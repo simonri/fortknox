@@ -54,7 +54,7 @@ url,file,module,lines,status,notes
 /commitments,src/app/(dashboard)/commitments/page.tsx,corporate,14,todo,
 /customers/[id],src/app/(dashboard)/customers/[id]/page.tsx,parties,553,done,apps/web/src/routes/_app/customers/$id.tsx
 /customers,src/app/(dashboard)/customers/page.tsx,parties,437,done,apps/web/src/routes/_app/customers/index.tsx
-/deadlines,src/app/(dashboard)/deadlines/page.tsx,tax,591,todo,
+/deadlines,src/app/(dashboard)/deadlines/page.tsx,tax,591,done,apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx)
 /dimensions,src/app/(dashboard)/dimensions/page.tsx,ledger,15,done,apps/web/src/routes/_app/dimensions/index.tsx; delta b0b481b9d..f55bc8614: the page renders DimensionsManager alone (the manager owns the page chrome; its row is DimensionsManager.tsx in this chunk)
 /dimensions/tagging,src/app/(dashboard)/dimensions/tagging/page.tsx,ledger,19,done,apps/web/src/routes/_app/dimensions/tagging.tsx; delta b0b481b9d..f55bc8614: PageHeader parent Verifikationer (/bookkeeping)
 /e/[sector]/[slug],src/app/(dashboard)/e/[sector]/[slug]/page.tsx,workspace,113,todo,
@@ -133,7 +133,7 @@ url,file,module,lines,status,notes
 /settings/templates,src/app/(dashboard)/settings/templates/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/templates.tsx renders TemplatesSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useBookingTemplates stub lands (RULINGS 14)
 /settings/whatsapp,src/app/(dashboard)/settings/whatsapp/page.tsx,channels,5,todo,
 /signering/[signerId],src/app/(dashboard)/signering/[signerId]/page.tsx,corporate,80,todo,
-/skattekonto,src/app/(dashboard)/skattekonto/page.tsx,tax,1415,todo,
+/skattekonto,src/app/(dashboard)/skattekonto/page.tsx,tax,1415,done,apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx)
 /skills/[id],src/app/(dashboard)/skills/[id]/page.tsx,agent,29,todo,
 /skills/granskning,src/app/(dashboard)/skills/granskning/page.tsx,agent,18,todo,
 /skills,src/app/(dashboard)/skills/page.tsx,agent,21,todo,

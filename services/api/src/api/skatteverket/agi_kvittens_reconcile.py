@@ -25,6 +25,7 @@ from api.auth.dates import js_date_parse
 from api.bookkeeping.rows import pg_error_message
 from api.common.logger import create_logger
 from api.companies.org_number import company_redovisare
+from api.deadlines.complete_tax_deadline import complete_tax_deadline
 from api.mcp.service import skatteverket_connector_mode
 from api.skatteverket.agi_client import AgiError, agi_get_kvittenser
 from api.skatteverket.agi_kvittens_history import AgiKvittens, AgiKvittensRecorder, record_agi_kvittenser
@@ -35,7 +36,6 @@ from api.skatteverket.format import format_redovisningsperiod
 from api.skatteverket.kvittens_notification import KvittensNotification, send_kvittens_notification
 from api.skatteverket.resolve_auth import NoReadAuth, resolve_user_read_auth
 from api.skatteverket.token_store import keep_written, written
-from api.tax.complete_tax_deadline import complete_tax_deadline
 
 log = create_logger("agi-kvittens-reconcile")
 

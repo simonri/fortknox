@@ -43,24 +43,13 @@ async def resolve_skattekonto_account(session: Any, company_id: Any) -> str:
   1630 for a firm on 2012 would book on the wrong account). Ported ahead by tenancy.delta.02 for GET
   /settings/booking-templates (stubs/tenancy.csv): every company that holds a seeded skattekonto pack reads it.
 
-  The SQL function it called, company_skattekonto_account() (db_objects disposition python_service, tax's row), is
-  this query; the PGRST202/42883 fallback for a deploy ahead of its migration has nothing to do here."""
-  from sqlalchemy import text
+  The SQL function it called is tax's company_skattekonto_account(); the PGRST202/42883 fallback for a deploy ahead of its
+  migration has nothing to do here."""
+  from api.tax.skattekonto_account import company_skattekonto_account
 
   try:
     async with session.begin_nested():
-      value = (
-        await session.execute(
-          text("""
-            SELECT COALESCE((
-              SELECT CASE WHEN COALESCE(cs.entity_type, c.entity_type) = 'enskild_firma' AND cs.skattekonto_account = '2012' THEN '2012' ELSE '1630' END
-              FROM companies c LEFT JOIN company_settings cs ON cs.company_id = c.id
-              WHERE c.id = :c LIMIT 1
-            ), '1630')
-          """),
-          {"c": company_id},
-        )
-      ).scalar_one()
+      value = await company_skattekonto_account(session, company_id)
   except Exception as e:
     raise RuntimeError(f"Kunde inte läsa skattekontots konto: {e}") from e
   return value if value in (SKATTEKONTO_ACCOUNT_DEFAULT, "2012") else SKATTEKONTO_ACCOUNT_DEFAULT

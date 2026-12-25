@@ -12,7 +12,7 @@ files,src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,dropped,delete
 tests,src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 files,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614
 routes,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614
-files,src/lib/skatteverket/skattekonto-account.ts,todo,"also web (in part, by bookkeeping.delta.18): apps/web/src/lib/skatteverket/skattekonto-account.ts (the account choices and templateSkattekontoAccount, for booking-templates.ts)"
+files,src/lib/skatteverket/skattekonto-account.ts,todo,"also web (in part, by bookkeeping.delta.18): apps/web/src/lib/skatteverket/skattekonto-account.ts (the account choices and templateSkattekontoAccount, for booking-templates.ts); in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_account.py (choices, derive from books, ensure derived)"
 files,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,done,services/api/src/api/skatteverket/endpoints.py
 routes,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,done,POST /skatteverket/tax-payments/{period}/mark-paid
 files,src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_tax_payment_mark_paid_route.py
@@ -40,3 +40,48 @@ files,src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.
 tests,src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,done,cases 13/14 (test_skattekonto_sync_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 stubs,api.worker.cron_placeholders.skatteverket_skattekonto_sync,done,ported: services/api/src/api/skatteverket/jobs.py
 crons,/api/extensions/skatteverket/skattekonto/sync/cron,replaced,"actor skatteverket.skattekonto_sync, 0 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
+files,src/extensions/general/skatteverket/lib/agi-kvittens-history.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/agi_kvittens_history.py
+files,src/extensions/general/skatteverket/lib/agi-kvittens-reconcile.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/agi_kvittens_reconcile.py
+files,src/extensions/general/skatteverket/lib/agi-tax-settlement.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/agi_tax_settlement.py
+files,src/extensions/general/skatteverket/lib/api-client.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/api_client.py (skvRequest is skv_request_with_auth with a user SkvAuth)
+files,src/extensions/general/skatteverket/lib/audit.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/audit.py
+files,src/extensions/general/skatteverket/lib/connection-store.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/connection_store.py
+files,src/extensions/general/skatteverket/lib/connector-mode.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/connector_mode.py
+files,src/extensions/general/skatteverket/lib/cron-error-slot.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/cron_error_slot.py
+files,src/extensions/general/skatteverket/lib/grant-probe.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/grant_probe.py
+files,src/extensions/general/skatteverket/lib/kvittens-notification.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/kvittens_notification.py
+files,src/extensions/general/skatteverket/lib/oauth.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/oauth.py
+files,src/extensions/general/skatteverket/lib/ombud-client.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/ombud_client.py
+files,src/extensions/general/skatteverket/lib/resolve-auth.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/resolve_auth.py
+files,src/extensions/general/skatteverket/lib/skattekonto-client.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_client.py
+files,src/extensions/general/skatteverket/lib/skattekonto-proposals.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_proposals.py
+files,src/extensions/general/skatteverket/lib/skattekonto-sync.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_sync.py
+files,src/extensions/general/skatteverket/lib/system-auth/config.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/system_auth/config.py
+files,src/extensions/general/skatteverket/lib/system-auth/token-provider.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/system_auth/token_provider.py
+files,src/extensions/general/skatteverket/lib/system-auth/transport.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/system_auth/transport.py
+files,src/extensions/general/skatteverket/lib/token-store.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/token_store.py
+files,src/lib/skatteverket/enabled.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/enabled.py
+files,src/lib/skatteverket/session-lifetime.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/session_lifetime.py
+files,src/lib/skatteverket/skattekonto-cancelled-entries.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_cancelled_entries.py
+files,src/lib/skatteverket/sync-order.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/sync_order.py
+files,src/lib/skatteverket/connection-state.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/service.py read_skatteverket_connection
+files,src/extensions/general/skatteverket/lib/agi-client.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/agi_client.py has agiGetKvittenser; the other six calls are open
+files,src/extensions/general/skatteverket/lib/skattekonto-match.ts,todo,"in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_match.py has the bulk matcher (findMatchSuggestionsBulk, the period parsers, combinedMatchWindow); the single-row search, the group search, the twin candidates and matchSkattekontoToEntry are open"
+files,src/lib/skatteverket/format.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/format.py has formatRedovisningsperiod; formatRedovisare is a stub in service.py
+files,src/lib/skatteverket/skattekonto-dedup.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_dedup.py has computeDedupKey and contentSignature; the file helpers are open
+files,src/lib/skatteverket/skattekonto-link.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_link.py has entrySettlesAmount and groupSettlesEntry; the rest is open or a stub in service.py
+env,SKATTEVERKET_ENABLED,done,FORTKNOX_SKATTEVERKET_ENABLED (services/api/src/api/settings.py)
+env,SKATTEVERKET_OAUTH2_CLIENT_ID,done,FORTKNOX_SKATTEVERKET_OAUTH2_CLIENT_ID (services/api/src/api/settings.py)
+env,SKATTEVERKET_OAUTH2_CLIENT_SECRET,done,FORTKNOX_SKATTEVERKET_OAUTH2_CLIENT_SECRET (services/api/src/api/settings.py)
+env,SKATTEVERKET_APIGW_CLIENT_ID,done,FORTKNOX_SKATTEVERKET_APIGW_CLIENT_ID (services/api/src/api/settings.py)
+env,SKATTEVERKET_APIGW_CLIENT_SECRET,done,FORTKNOX_SKATTEVERKET_APIGW_CLIENT_SECRET (services/api/src/api/settings.py)
+env,SKATTEVERKET_TOKEN_ENCRYPTION_KEY,done,FORTKNOX_SKATTEVERKET_TOKEN_ENCRYPTION_KEY (services/api/src/api/settings.py)
+env,SKATTEVERKET_ENV,done,FORTKNOX_SKATTEVERKET_ENV (services/api/src/api/settings.py)
+env,SKATTEVERKET_OAUTH_BASE_URL,done,FORTKNOX_SKATTEVERKET_OAUTH_BASE_URL (services/api/src/api/settings.py)
+env,SKATTEVERKET_API_BASE_URL,done,FORTKNOX_SKATTEVERKET_API_BASE_URL (services/api/src/api/settings.py)
+env,SKATTEVERKET_AGD_INLAMNING_API_BASE_URL,done,FORTKNOX_SKATTEVERKET_AGD_INLAMNING_API_BASE_URL (services/api/src/api/settings.py)
+env,SKATTEVERKET_AGD_PERIOD_API_BASE_URL,done,FORTKNOX_SKATTEVERKET_AGD_PERIOD_API_BASE_URL (services/api/src/api/settings.py)
+env,SKATTEVERKET_SKATTEKONTO_API_BASE_URL,done,FORTKNOX_SKATTEVERKET_SKATTEKONTO_API_BASE_URL (services/api/src/api/settings.py)
+env,SKATTEVERKET_DISABLED,done,FORTKNOX_SKATTEVERKET_DISABLED (services/api/src/api/settings.py)
+stubs,api.skatteverket.service.load_imported_storno_pairs,done,ported: services/api/src/api/skatteverket/skattekonto_cancelled_entries.py
+stubs,api.skatteverket.service.read_skatteverket_connection,done,ported: services/api/src/api/skatteverket/service.py

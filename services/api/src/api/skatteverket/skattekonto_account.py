@@ -12,6 +12,7 @@ from api.companies.entity_type import legal_form_profile, resolve_company_entity
 from api.companies.service import EntityType
 from api.skatteverket.service import SKATTEKONTO_ACCOUNT_DEFAULT, resolve_skattekonto_account
 from api.skatteverket.token_store import written
+from api.tax.skattekonto_account import derive_skattekonto_account
 
 SKATTEKONTO_ACCOUNT_EQUITY = "2012"
 
@@ -23,19 +24,10 @@ def skattekonto_account_choices(entity_type: EntityType) -> list[str]:
 
 
 async def derive_skattekonto_account_from_books(session: AsyncSession, company_id: UUID | str) -> str | None:
-  """What the books say: 1630 when any posted line is on 1630, else 2012 when one is on 2012, else None. The SQL function
-  derive_skattekonto_account()."""
+  """What the books say: 1630 when any posted line is on 1630, else 2012 when one is on 2012, else None."""
   try:
     async with session.begin_nested():
-      return (
-        await session.execute(
-          text("""
-            SELECT min(l.account_number) FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id = e.id
-             WHERE e.company_id = :c AND e.status IN ('posted', 'reversed') AND l.account_number IN ('1630', '2012')
-          """),
-          {"c": company_id},
-        )
-      ).scalar_one()
+      return await derive_skattekonto_account(session, company_id)
   except Exception as e:
     raise RuntimeError(f"Kunde inte läsa bokföringen på skattekontot: {e}") from e
 

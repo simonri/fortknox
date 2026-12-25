@@ -1,0 +1,4 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.mcp.service.get_connector_config,mcp,skatteverket.api.01,src/lib/connect/instance/config.ts:getConnectorConfig (ported ahead with the TS body; is_connector_configured is still mcp's)
+api.mcp.service.skatteverket_connector_mode,mcp,skatteverket.api.01,"src/lib/connect/instance/upstreams.ts:skatteverketConnectorMode (ported ahead with the TS body, and the CONNECTOR_UPSTREAM_* headers of src/lib/connect/contract.ts)"
+api.mcp.skatteverket_oauth,mcp,skatteverket.api.01,"src/lib/connect/upstreams/skatteverket-oauth.ts (ported ahead with the TS body: authorize URL, code exchange, refresh, dead-refresh-token test, PKCE; SKV_API_BASES and skvGatewayHeaders are still mcp's)"

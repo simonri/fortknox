@@ -47,3 +47,10 @@ class AssetTaxPlanLockedError(Exception):
 async def set_asset_tax_plan(session: AsyncSession, company_id: UUID, asset_id: str, input_: dict[str, Any], *, dry_run: bool = False) -> dict[str, Any]:
   """Answers the asset; dry_run runs the same checks and answers the asset as it would read, nothing written."""
   raise PortStub("src/lib/bokslut/assets/building-tax-service.ts:setAssetTaxPlan")
+
+
+async def load_building_tax_adjustment(session: AsyncSession, company_id: UUID | str, period: dict[str, Any]) -> dict[str, Any]:
+  """INK2S 4.9 for the period (a fiscal_periods row): {net, lines, warnings}. `net` (Decimal) is the book depreciation and
+  write-downs on fast egendom added back less the tax plan's deduction (IL 19-20 kap.). Stub for tax.api.01's INK2
+  engine."""
+  raise PortStub("src/lib/bokslut/assets/building-tax-service.ts:loadBuildingTaxAdjustment")

@@ -14,3 +14,297 @@ tests,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at
 chunks,tax.web.02,dropped,every file deleted upstream at f55bc8614
 db_objects,function:create_skattekonto_payment_order,done,"ported by banking.api.15 part 2 as a Python service: services/api/src/api/transactions/payments/create_orders.py (create_skattekonto_payment_order), called by order_prepare_skattekonto.py"
 files,src/lib/deadlines/agi-reporting-period.ts,done,ported early by salary.delta.12: services/api/src/api/tax/agi_reporting_period.py; also web: apps/web/src/lib/deadlines/agi-reporting-period.ts (salary.delta.01)
+files,src/app/api/calendar/feed/[token]/route.ts,done,services/api/src/api/tax/calendar_feed_endpoints.py get_public_feed
+files,src/app/api/calendar/feed/route.ts,done,services/api/src/api/tax/calendar_feed_endpoints.py
+files,src/app/api/deadlines/[id]/complete/route.ts,done,services/api/src/api/deadlines/endpoints.py complete_deadline
+files,src/app/api/deadlines/[id]/route.ts,done,services/api/src/api/deadlines/endpoints.py
+files,src/app/api/deadlines/route.ts,done,services/api/src/api/deadlines/endpoints.py
+files,src/app/api/deadlines/status/cron/route.ts,done,services/api/src/api/deadlines/jobs.py actor deadlines.status
+files,src/app/api/tax-assessment-notices/[id]/route.ts,done,services/api/src/api/tax/assessment_notice_endpoints.py update_notice
+files,src/app/api/tax-assessment-notices/route.ts,done,services/api/src/api/tax/assessment_notice_endpoints.py
+files,src/app/api/tax-deadlines/cron/route.ts,done,services/api/src/api/deadlines/jobs.py actor deadlines.tax_deadlines
+files,src/app/api/tax-deadlines/generate/route.ts,done,services/api/src/api/deadlines/endpoints.py generate_tax_deadlines
+files,src/extensions/general/calendar/index.ts,done,services/api/src/api/integrations/catalog.py (the calendar entry; its UI-only extension registers nothing else)
+files,src/extensions/general/calendar/manifest.json,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS calendar and integrations/i18n.py
+files,src/lib/calendar/ics-generator.ts,done,services/api/src/api/tax/ics_generator.py; parity fixture tax/calendar_feed
+files,src/lib/calendar/utils.ts,done,services/api/src/api/tax/calendar.py; also web: apps/web/src/lib/calendar/utils.ts (tax.web.01; without isInvoiceOverdue which no web code reads)
+files,src/lib/deadlines/complete-tax-deadline.ts,done,services/api/src/api/deadlines/complete_tax_deadline.py
+files,src/lib/deadlines/status-engine.ts,done,services/api/src/api/deadlines/status_engine.py
+files,src/lib/deadlines/completion.ts,done,services/api/src/api/deadlines/completion.py; ported early by tax.api.01
+files,src/lib/deadlines/open.ts,done,services/api/src/api/deadlines/open.py; ported early by tax.api.01; also web: apps/web/src/lib/deadlines/open.ts (tax.web.01)
+files,src/lib/deadlines/removal.ts,done,services/api/src/api/deadlines/removal.py; ported early by tax.api.01
+files,src/lib/tax/annual-report-deadlines.ts,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/annual-report-deadlines.ts with its suite (tax.web.01)
+files,src/lib/tax/deadline-config.ts,done,services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02
+files,src/lib/tax/deadline-generator.ts,done,services/api/src/api/tax/deadline_generator.py; ported early by tax.api.01 (parity fixture tax/detection); deadline-generator.test.ts is tax.api.03
+files,src/lib/tax/fiscal-year-eu-trade.ts,done,services/api/src/api/tax/fiscal_year_eu_trade.py; ported early by tax.api.01
+files,src/lib/tax/swedish-holidays.ts,done,services/api/src/api/tax/swedish_holidays.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/swedish-holidays.ts
+files,src/app/api/calendar/feed/[token]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py
+tests,src/app/api/calendar/feed/[token]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py; cases 8/8
+files,src/app/api/calendar/feed/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py
+tests,src/app/api/calendar/feed/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py; cases 12/12
+files,src/app/api/deadlines/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py
+tests,src/app/api/deadlines/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 10/10
+files,src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py
+tests,src/app/api/deadlines/[id]/complete/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 13/13
+files,src/app/api/deadlines/status/cron/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_jobs.py
+tests,src/app/api/deadlines/status/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 2/3 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
+files,src/app/api/tax-assessment-notices/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py
+tests,src/app/api/tax-assessment-notices/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_tax_assessment_notice_routes.py; cases 7/7
+files,src/app/api/tax-deadlines/cron/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_jobs.py
+tests,src/app/api/tax-deadlines/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/tax/test_deadline_jobs.py; cases 7/8 (1 dropped: the cron 401; no HTTP cron, PLAN 4.5)"
+files,src/app/api/tax-deadlines/generate/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py
+tests,src/app/api/tax-deadlines/generate/__tests__/route.test.ts,done,services/api/src/api/tests/tax/test_deadline_routes.py; cases 5/5
+files,src/lib/calendar/__tests__/ics-generator.test.ts,done,services/api/src/api/tests/tax/test_ics_generator.py
+tests,src/lib/calendar/__tests__/ics-generator.test.ts,done,services/api/src/api/tests/tax/test_ics_generator.py; cases 6/6
+files,src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/deadlines/__tests__/complete-tax-deadline.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4
+files,src/lib/deadlines/__tests__/days-until-deadline.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/deadlines/__tests__/days-until-deadline.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4
+files,src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/deadlines/__tests__/update-deadline-statuses.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3
+files,src/lib/deadlines/__tests__/open.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/deadlines/__tests__/open.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 4/4; ported early by tax.api.01
+files,src/lib/deadlines/__tests__/completion.test.ts,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py
+tests,src/lib/deadlines/__tests__/completion.test.ts,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 20/20; ported early by tax.api.01
+files,src/lib/deadlines/__tests__/removal.test.ts,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py
+tests,src/lib/deadlines/__tests__/removal.test.ts,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py; cases 7/7; ported early by tax.api.01
+files,src/lib/tax/__tests__/annual-report-deadlines.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py
+tests,src/lib/tax/__tests__/annual-report-deadlines.test.ts,done,services/api/src/api/tests/tax/test_deadline_status_engine.py; cases 3/3; ported early by tax.api.01
+files,src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py
+tests,src/lib/tax/__tests__/fiscal-year-eu-trade.test.ts,done,services/api/src/api/tests/tax/test_fiscal_year_eu_trade.py; cases 11/12 (1 dropped: missing table before its migration; migrations run first here); ported early by tax.api.01
+routes,src/app/api/calendar/feed/[token]/route.ts,done,GET /calendar/feed/{token}
+routes,src/app/api/calendar/feed/route.ts,done,GET POST PUT DELETE /calendar/feed
+routes,src/app/api/deadlines/route.ts,done,GET POST /deadlines
+routes,src/app/api/deadlines/[id]/route.ts,done,GET PUT DELETE /deadlines/{deadline_id}
+routes,src/app/api/deadlines/[id]/complete/route.ts,done,POST /deadlines/{deadline_id}/complete
+routes,src/app/api/tax-assessment-notices/route.ts,done,GET POST /tax-assessment-notices
+routes,src/app/api/tax-assessment-notices/[id]/route.ts,done,PATCH /tax-assessment-notices/{notice_id}
+routes,src/app/api/tax-deadlines/generate/route.ts,done,POST /tax-deadlines/generate
+routes,src/app/api/deadlines/status/cron/route.ts,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+routes,src/app/api/tax-deadlines/cron/route.ts,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+crons,/api/deadlines/status/cron,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+crons,/api/tax-deadlines/cron,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"
+stubs,api.worker.cron_placeholders.deadlines_status,done,services/api/src/api/deadlines/jobs.py
+stubs,api.worker.cron_placeholders.deadlines_tax_deadlines,done,services/api/src/api/deadlines/jobs.py
+stubs,api.deadlines.service.days_until_deadline,done,services/api/src/api/deadlines/status_engine.py
+stubs,api.deadlines.service.ACTION_NEEDED_THRESHOLD_DAYS,done,services/api/src/api/deadlines/status_engine.py
+stubs,api.deadlines.service.has_tax_relevant_fields,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.deadlines.service.should_regenerate_tax_deadlines,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.deadlines.service.to_deadline_settings,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.deadlines.service.regenerate_tax_deadlines_for_user,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.deadlines.service.generate_tax_deadlines_for_user,done,services/api/src/api/tax/deadline_generator.py
+stubs,api.tax.calendar.is_deadline_overdue,done,services/api/src/api/tax/calendar.py
+db_objects,function:replace_system_tax_deadlines,done,services/api/src/api/tax/deadline_generator.py replace_system_tax_deadlines; replace-system-tax-deadlines.pg.test.ts is tax.tests.02
+db_objects,policy:calendar_feeds.calendar_feeds_select,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_there_is_none_until_it_is_created / test_serves_the_companys_calendar_while_the_creator_is_a_member
+db_objects,policy:calendar_feeds.calendar_feeds_insert,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_a_viewer_reads_but_cannot_write
+db_objects,policy:calendar_feeds.calendar_feeds_update,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_a_viewer_reads_but_cannot_write
+db_objects,policy:calendar_feeds.calendar_feeds_delete,done,services/api/src/api/tests/tax/test_calendar_feed_routes.py test_a_viewer_reads_but_cannot_write (no row delete is offered; DELETE replaces the link)
+db_objects,policy:deadlines.deadlines_select,done,services/api/src/api/tests/tax/test_deadline_routes.py TestListAndCreate test_lists_by_due_date_with_the_customer_and_never_dismissed_or_another_companys
+db_objects,policy:deadlines.deadlines_insert,done,services/api/src/api/tests/tax/test_deadline_routes.py TestListAndCreate test_creates_the_users_own_deadline
+db_objects,policy:deadlines.deadlines_update,done,services/api/src/api/tests/tax/test_deadline_routes.py TestPut test_returns_404_when_the_deadline_does_not_exist_in_the_company
+db_objects,policy:deadlines.deadlines_delete,done,services/api/src/api/tests/tax/test_deadline_completion_and_removal.py TestRemoveDeadline test_is_not_found_for_another_companys_one_already_removed_or_a_malformed_id
+npm_deps,ics,replaced,"services/api/src/api/tax/ics_generator.py (an exact port of the ics 3.12.0 writer, no dependency)"
+files,src/lib/reports/ink2/account-mappings.ts,done,services/api/src/api/tax/ink2/account_mappings.py; parity fixture tax/ink2_tables
+files,src/lib/reports/ink2/ink2-engine.ts,done,services/api/src/api/tax/ink2/engine.py (reads in ink2/repository.py); parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/types.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/types.py; parity fixtures tax/ink2_tables and ink2_display_rows
+files,src/lib/reports/ink2/official-ink2r-coupling.json,done,ported early by tax.api.01: services/api/src/api/tax/ink2/official_ink2r_coupling.json (same data, biome layout)
+files,src/lib/reports/ink2/sru-generator.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/sru_generator.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/corporate-tax.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/corporate_tax.py
+files,src/lib/reports/ink2/periodiseringsfond-cohort.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/periodiseringsfond_cohort.py
+files,src/lib/reports/ink2/periodiseringsfond-uppraekning.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/periodiseringsfond_uppraekning.py (load_tax_year_spans is Ink2Repository.tax_year_spans); parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/prior-year-deficit.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/prior_year_deficit.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/sarskild-loneskatt-underlag.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/sarskild_loneskatt_underlag.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/ink2/schablonintakt.ts,done,ported early by tax.api.01: services/api/src/api/tax/ink2/schablonintakt.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/sru/envelope.ts,done,ported early by tax.api.01: services/api/src/api/tax/sru/envelope.py; parity fixture tax/ink2_declaration
+files,src/lib/reports/sru/format.ts,done,ported early by tax.api.01: services/api/src/api/tax/sru/format.py; parity fixture tax/ink2_sru_stamps
+files,src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,done,services/api/src/api/tests/tax/test_ink2_declaration.py; cases 52/52
+files,src/lib/reports/ink2/__tests__/ink2-engine.test.ts,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
+files,src/lib/reports/ink2/__tests__/official-coupling.test.ts,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5
+tests,src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,done,services/api/src/api/tests/tax/test_ink2_declaration.py; cases 52/52
+tests,src/lib/reports/ink2/__tests__/ink2-engine.test.ts,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
+tests,src/lib/reports/ink2/__tests__/official-coupling.test.ts,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5
+stubs,api.reports.service.ink2r_account_mappings,done,ported by tax.api.01: api.tax.ink2.account_mappings.INK2R_ACCOUNT_MAPPINGS (accounts/sru_mapping.py reads it)
+stubs,api.reports.service.is_account_in_mapping,done,ported by tax.api.01: api.tax.ink2.account_mappings.is_account_in_mapping
+stubs,api.reports.service.generate_ink2_declaration,done,ported by tax.api.01: api.tax.ink2.engine.generate_ink2_declaration
+stubs,api.reports.service.sru_amount,done,ported by tax.api.01: api.tax.sru.format.sru_amount
+stubs,api.tax.service.build_info_sru,done,ported by tax.api.01: api.tax.sru.envelope.build_info_sru
+stubs,api.tax.service.generate_sru_submission,done,ported by tax.api.01: api.tax.ink2.sru_generator.generate_sru_submission
+chunks,tax.api.01,done,
+files,src/lib/reports/ink2/official-ink2s-fields.json,done,services/api/src/api/tax/ink2/official_ink2s_fields.json (same data)
+files,src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,done,services/api/src/api/tests/tax/test_ink2_official_ink2s_fields.py; cases 3/3
+files,src/lib/reports/ink2/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
+tests,src/lib/reports/ink2/__tests__/official-ink2s-fields.test.ts,done,services/api/src/api/tests/tax/test_ink2_official_ink2s_fields.py; cases 3/3
+tests,src/lib/reports/ink2/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
+files,src/lib/reports/ne-bilaga/ne-engine.ts,done,services/api/src/api/tax/ne_bilaga/engine.py and tax/declaration_repository.py; parity fixtures tax/ne_tables and ne_declaration
+files,src/lib/reports/ne-bilaga/sru-generator.ts,done,services/api/src/api/tax/ne_bilaga/sru_generator.py; parity fixtures tax/ne_tables and ne_declaration
+files,src/lib/reports/ne-bilaga/types.ts,done,services/api/src/api/tax/ne_bilaga/types.py; parity fixture tax/ne_tables
+files,src/lib/reports/sru-encoding.ts,done,services/api/src/api/tax/sru/encoding.py; parity fixture tax/ne_sru_encoding
+files,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
+files,src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
+files,src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
+tests,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
+tests,src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
+tests,src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
+stubs,api.tax.service.generate_ne_sru_submission,done,api.tax.ne_bilaga.sru_generator.generate_ne_sru_submission (the service stub is gone)
+stubs,api.tax.service.get_agi_payment_due_date,done,ported by tax.api.02: api.tax.deadline_config.get_agi_payment_due_date (re-exported by api.tax.service)
+files,src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
+tests,src/lib/tax/__tests__/deadline-config-forenklat-arsbokslut.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 4/4
+files,src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 1/1
+tests,src/lib/tax/__tests__/deadline-config-gron-teknik.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 1/1
+files,src/lib/tax/__tests__/deadline-config-ink3.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 5/5 (the it.each as 8 parametrizations)
+tests,src/lib/tax/__tests__/deadline-config-ink3.test.ts,done,services/api/src/api/tests/tax/test_deadline_config_forms.py; cases 5/5 (the it.each as 8 parametrizations)
+files,src/lib/tax/__tests__/deadline-config.test.ts,done,services/api/src/api/tests/tax/test_deadline_config.py; cases 65/65
+tests,src/lib/tax/__tests__/deadline-config.test.ts,done,services/api/src/api/tests/tax/test_deadline_config.py; cases 65/65
+files,src/lib/tax/__tests__/deadline-fiscal-years.test.ts,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
+tests,src/lib/tax/__tests__/deadline-fiscal-years.test.ts,done,services/api/src/api/tests/tax/test_deadline_fiscal_years.py; cases 42/42 (the two backfill cases against the database)
+chunks,tax.api.02,done,
+files,src/lib/tax/expense-warnings.ts,done,services/api/src/api/tax/expense_warnings.py (parity fixtures tax/expense_*); also web: apps/web/src/lib/tax/expense-warnings.ts (brought to the pin)
+stubs,api.tax.service.suggest_category,done,services/api/src/api/tax/expense_warnings.py
+files,src/lib/tax/__tests__/deadline-generator.test.ts,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
+tests,src/lib/tax/__tests__/deadline-generator.test.ts,done,"services/api/src/api/tests/tax/test_deadline_generator.py, test_deadline_generator_detection.py, test_deadline_generator_eu_trade.py; cases 103/106 (3 have no counterpart: the PGRST202 fallback report and the two missing-table reads of the deploy window)"
+chunks,tax.api.03,done,
+files,src/app/(dashboard)/deadlines/loading.tsx,done,apps/web/src/routes/_app/deadlines.tsx pendingComponent (DeadlinesLoading)
+files,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx (reads: GET /deadlines/page, apps/web/src/lib/deadlines/page-reads.ts); test -deadlines-route.test.tsx"
+files,src/app/(dashboard)/skattekonto/loading.tsx,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
+files,src/lib/worklist/overdue-summary.ts,todo,also web: apps/web/src/lib/worklist/overdue-summary.ts (tax.web.01; OverdueInvoicesDue spelled there until agent ports lib/worklist/types.ts)
+pages,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx)"
+files,src/app/(dashboard)/skattekonto/page.tsx,done,"apps/web/src/routes/_app/skattekonto.tsx (its payment_orders read: GET /skattekonto/payment-orders, services/api/src/api/tax/skattekonto_payment_endpoints.py); test -skattekonto-route.test.tsx"
+pages,src/app/(dashboard)/skattekonto/page.tsx,done,"apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx)"
+files,src/components/deadlines/DeadlineForm.tsx,done,apps/web/src/components/deadlines/DeadlineForm.tsx; test DeadlineForm.test.tsx
+stubs,web:apps/web/src/components/deadlines/DeadlineForm.tsx DeadlineForm,done,apps/web/src/components/deadlines/DeadlineForm.tsx
+files,src/lib/skatteverket/interest-period.ts,todo,"also web: apps/web/src/lib/skatteverket/interest-period.ts (tax.web.01; the Skattekonto page is its one reader, so skatteverket.api.06 has nothing left to port)"
+files,src/lib/skatteverket/__tests__/interest-period.test.ts,todo,"also web: apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01), 8/8"
+files,src/components/deadlines/DeadlineGroupCard.tsx,done,apps/web/src/components/deadlines/DeadlineGroupCard.tsx; test DeadlineList.test.tsx
+files,src/components/deadlines/DeadlineList.tsx,done,apps/web/src/components/deadlines/DeadlineList.tsx; test DeadlineList.test.tsx
+files,src/components/deadlines/DeadlineRow.tsx,done,apps/web/src/components/deadlines/DeadlineRow.tsx (the source document opens through openApiFile); test DeadlineList.test.tsx
+files,src/components/skattekonto/SkattekontoBookDialog.tsx,done,apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx; test skattekonto-dialogs.test.tsx
+files,src/components/skattekonto/SkattekontoMatchDialog.tsx,done,apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx; test skattekonto-dialogs.test.tsx
+stubs,web:apps/web/src/components/deadlines/DeadlineList.tsx DeadlineList,done,apps/web/src/components/deadlines/DeadlineList.tsx
+stubs,web:apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx,done,ported by tax.web.01
+stubs,web:apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx,done,ported by tax.web.01
+stubs,web:source-pin suites waiting on tax.web.01,done,"the skattekonto page is at the pin; its use-bulk-selection case runs, and the settings, salary and year-end layout suite runs once its other owners close too"
+stubs,web:apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts,done,"ported whole by tax.web.01, whose book dialog stages the payload"
+files,src/lib/skatteverket/manual-verifikat-prefill.ts,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts (tax.web.01; only web code reads it, so skatteverket.api.06 has nothing left to port)"
+files,src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01), 13/13"
+files,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.ts (tax.web.01; only the book dialog reads it, so skatteverket.api.07 has nothing left to port)"
+files,src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
+chunks,tax.web.01,done,
+stubs,web:apps/web/src/lib/tax/annual-report-deadlines.ts,done,ported whole by tax.web.01; cases 3/3
+files,tests/pg/payroll-rates-calendar.pg.test.ts,done,services/api/src/api/tests/salary/test_pg_payroll_rates_calendar.py
+tests,tests/pg/payroll-rates-calendar.pg.test.ts,done,services/api/src/api/tests/salary/test_pg_payroll_rates_calendar.py; cases 1/1
+files,tests/pg/skattekonto-booking-invariants.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py
+tests,tests/pg/skattekonto-booking-invariants.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py; cases 7/7 (the race on two committed connections to a scratch database)
+files,tests/pg/vat-skattekonto-counter-entries.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_skattekonto_counter_entries.py
+tests,tests/pg/vat-skattekonto-counter-entries.pg.test.ts,done,"services/api/src/api/tests/vat/test_pg_vat_skattekonto_counter_entries.py; cases 9/9 (the ACL case is the one-door half, its grants have no counterpart)"
+chunks,tax.tests.01,done,
+files,src/lib/deadlines/agi-filed.ts,done,ported early by salary.delta.01: services/api/src/api/tax/agi_filed.py
+files,src/lib/deadlines/agi-payable-declaration.ts,done,services/api/src/api/tax/agi_payable_declaration.py (re-exported by api.tax.service)
+files,src/lib/deadlines/agi-period-filed.ts,done,services/api/src/api/tax/agi_period_filed.py; covered through the AGI generator by tests/salary/test_agi_generate_declaration.py
+files,src/lib/deadlines/agi-period-runs.ts,done,services/api/src/api/tax/agi_period_runs.py
+files,src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,done,services/api/src/api/tests/tax/test_agi_payable_declaration.py; cases 7/7 (plus 1)
+files,src/lib/reports/ink2/__tests__/periodiseringsfond-uppraekning.test.ts,done,services/api/src/api/tests/tax/test_ink2_periodiseringsfond_uppraekning.py; cases 14/14
+files,src/lib/reports/ink2/__tests__/prior-year-deficit.test.ts,done,services/api/src/api/tests/tax/test_ink2_prior_year_deficit.py; cases 4/4
+files,src/lib/reports/ink2/__tests__/sarskild-loneskatt-underlag.test.ts,done,services/api/src/api/tests/tax/test_ink2_sarskild_loneskatt_underlag.py; cases 6/6
+files,src/lib/reports/ink2/__tests__/schablonintakt.test.ts,done,services/api/src/api/tests/tax/test_ink2_schablonintakt.py; cases 14/14
+tests,src/lib/deadlines/__tests__/agi-payable-declaration.test.ts,done,services/api/src/api/tests/tax/test_agi_payable_declaration.py; cases 7/7 (plus 1)
+tests,src/lib/reports/ink2/__tests__/periodiseringsfond-uppraekning.test.ts,done,services/api/src/api/tests/tax/test_ink2_periodiseringsfond_uppraekning.py; cases 14/14
+tests,src/lib/reports/ink2/__tests__/prior-year-deficit.test.ts,done,services/api/src/api/tests/tax/test_ink2_prior_year_deficit.py; cases 4/4
+tests,src/lib/reports/ink2/__tests__/sarskild-loneskatt-underlag.test.ts,done,services/api/src/api/tests/tax/test_ink2_sarskild_loneskatt_underlag.py; cases 6/6
+tests,src/lib/reports/ink2/__tests__/schablonintakt.test.ts,done,services/api/src/api/tests/tax/test_ink2_schablonintakt.py; cases 14/14
+stubs,api.tax.agi_filed,done,services/api/src/api/tax/agi_filed.py
+stubs,api.tax.agi_period_filed.agi_period_filed,done,services/api/src/api/tax/agi_period_filed.py
+stubs,api.tax.agi_period_runs.read_other_runs_paid_in_period,done,services/api/src/api/tax/agi_period_runs.py
+stubs,api.tax.agi_period_runs.agi_period_conflict_details,done,services/api/src/api/tax/agi_period_runs.py
+stubs,api.tax.service.read_agi_payment_period_conflict,done,ported by tax.api.04: api.tax.agi_payable_declaration.read_agi_payment_period_conflict (re-exported by api.tax.service)
+stubs,api.tax.service.AGI_RECEIPT_STATUSES,done,ported by tax.api.04: api.tax.agi_filed.AGI_RECEIPT_STATUSES (re-exported by api.tax.service)
+files,src/lib/tax/ku-signal.ts,done,services/api/src/api/tax/ku_signal.py (re-exported by api.tax.service); parity fixture tax/ku_signal; also web (type only): apps/web/src/lib/tax/ku-signal.ts
+files,src/lib/tax/__tests__/ku-signal.test.ts,done,services/api/src/api/tests/tax/test_ku_signal.py; cases 8/8
+tests,src/lib/tax/__tests__/ku-signal.test.ts,done,services/api/src/api/tests/tax/test_ku_signal.py; cases 8/8
+files,src/lib/reports/ne-bilaga/official-ne-fields.json,done,services/api/src/api/tax/ne_bilaga/official_ne_fields.json (same data)
+files,src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,done,services/api/src/api/tests/tax/test_ne_balans.py; cases 7/7
+tests,src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,done,services/api/src/api/tests/tax/test_ne_balans.py; cases 7/7
+files,src/lib/reports/sru/__tests__/envelope.test.ts,done,services/api/src/api/tests/tax/test_sru_envelope.py; cases 14/14
+tests,src/lib/reports/sru/__tests__/envelope.test.ts,done,services/api/src/api/tests/tax/test_sru_envelope.py; cases 14/14
+stubs,api.tax.service.ku_signal_triggers,done,ported by tax.api.04: api.tax.ku_signal.ku_signal_triggers (re-exported by api.tax.service)
+stubs,api.tax.service.is_owner_loan_interest_account,done,ported by tax.api.04: api.tax.ku_signal.is_owner_loan_interest_account (re-exported by api.tax.service)
+stubs,"api.tax.service.OWNER_LOAN_ACCOUNTS,DIVIDEND_ACCOUNT",done,ported by tax.api.04: api.tax.ku_signal (re-exported by api.tax.service)
+stubs,web:apps/web/src/lib/tax/ku-signal.ts KuSignalTrigger,done,the web copy is the type the settings page reads; the rule runs in api.tax.ku_signal
+stubs,api.deadlines.service.create_linked_report_period,done,api.tax.deadline_generator.create_linked_report_period over the period string (re-exported by api.deadlines.service)
+chunks,tax.api.04,done,"32 of 32 file rows closed, the 19 lib files among them"
+files,src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,done,apps/web/src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx; ported early by banking.delta.01; test skattekonto-link-proposals.test.tsx
+files,src/components/skattekonto/use-ledger-proposal-count.ts,done,apps/web/src/components/skattekonto/use-ledger-proposal-count.ts; ported early by banking.delta.01; test skattekonto-link-proposals.test.tsx
+files,src/components/skattekonto/use-skattekonto-account.ts,done,apps/web/src/components/skattekonto/use-skattekonto-account.ts; ported early by banking.delta.05; test skattekonto-link-proposals.test.tsx
+stubs,web:apps/web/src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,done,"whole, checked against the pin by tax.web.03"
+stubs,web:apps/web/src/components/skattekonto/use-ledger-proposal-count.ts,done,"whole, checked against the pin by tax.web.03"
+chunks,tax.web.03,done,
+files,tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,dropped,cases 0/5; all five replay the one-time data backfill 20260911190100 over charts seeded before 2026-06-12; Fortknox starts fresh (PLAN 1 Data) and api.accounts.chart_seed writes the codes; the bas2026 and banking.tests.03 precedent
+tests,tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,dropped,cases 0/5; all five replay the one-time data backfill 20260911190100 over charts seeded before 2026-06-12; Fortknox starts fresh (PLAN 1 Data) and api.accounts.chart_seed writes the codes; the bas2026 and banking.tests.03 precedent
+files,tests/pg/company-skattekonto-account.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_company_skattekonto_account.py
+tests,tests/pg/company-skattekonto-account.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_company_skattekonto_account.py; cases 10/11; dropped: 'the one-time backfill' (PLAN 1 Data); the EXECUTE grants of 'a member reads the setting' have no counterpart (PLAN 4.1 step 4)
+files,tests/pg/deferred-tax.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_deferred_tax.py
+tests,tests/pg/deferred-tax.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_deferred_tax.py; cases 10/10 (plus 1: the tables' access policies)
+files,tests/pg/owner-tax.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_owner_tax.py
+tests,tests/pg/owner-tax.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_owner_tax.py; cases 10/10
+files,tests/pg/payment-orders-skattekonto.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_payment_orders_skattekonto.py
+tests,tests/pg/payment-orders-skattekonto.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_payment_orders_skattekonto.py; cases 16/16 (the EXECUTE grants of one have no counterpart, PLAN 4.1 step 4)"
+db_objects,function:company_skattekonto_account,done,services/api/src/api/tax/skattekonto_account.py company_skattekonto_account
+db_objects,function:derive_skattekonto_account,done,services/api/src/api/tax/skattekonto_account.py derive_skattekonto_account
+db_objects,function:skattekonto_shape_accounts,done,services/api/src/api/tax/skattekonto_account.py skattekonto_shape_accounts
+db_objects,policy:deferred_tax_assessments.deferred_tax_assessments_insert,done,services/api/src/api/tests/integrity/test_pg_deferred_tax.py TestTenancy
+db_objects,policy:deferred_tax_assessments.deferred_tax_assessments_select,done,services/api/src/api/tests/integrity/test_pg_deferred_tax.py TestTenancy
+db_objects,policy:deferred_tax_assessments.deferred_tax_assessments_update,done,services/api/src/api/tests/integrity/test_pg_deferred_tax.py TestTenancy
+db_objects,policy:deferred_tax_items.deferred_tax_items_select,done,services/api/src/api/tests/integrity/test_pg_deferred_tax.py TestTenancy
+stubs,api.tax.service.skattekonto_shape_accounts,done,ported by tax.tests.02: api.tax.skattekonto_account (re-exported by api.tax.service)
+files,tests/pg/replace-system-tax-deadlines.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_replace_system_tax_deadlines.py
+tests,tests/pg/replace-system-tax-deadlines.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_replace_system_tax_deadlines.py; cases 15/15 (the two lock cases on a scratch database)
+files,tests/pg/skattekonto-link-audit.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py
+tests,tests/pg/skattekonto-link-audit.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py; cases 8/8 (the behandlingshistorik_sources case is needs_stub: reports)
+files,tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518
+tests,tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518; cases 2/2
+files,tests/pg/skattekonto-rules-penalty-first.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPenaltyAheadOfTheTaxRules
+tests,tests/pg/skattekonto-rules-penalty-first.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPenaltyAheadOfTheTaxRules; cases 4/4
+files,tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestRotRutKvittning
+tests,tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestRotRutKvittning; cases 6/6
+files,tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestSlutligSkatt
+tests,tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestSlutligSkatt; cases 5/5
+files,tests/pg/tax-account-source-type.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_tax_account_source_type.py
+tests,tests/pg/tax-account-source-type.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_tax_account_source_type.py; cases 6/6 (the race on two committed connections to a scratch database)
+files,tests/pg/tax-loss-carryforwards.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py
+tests,tests/pg/tax-loss-carryforwards.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py; cases 10/11; dropped: 'is never deleted by a member: no DELETE grant or policy' (PLAN 4.1 step 4); the own-name half of one is needs_stub (closing's save_loss_carryforward)
+db_objects,policy:tax_loss_carryforwards.view own-company tax_loss_carryforwards,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py test_lets_company_members_read_strangers_see_nothing
+db_objects,policy:tax_loss_carryforwards.insert own-company tax_loss_carryforwards,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py test_refuses_a_viewers_write_and_a_strangers_write
+db_objects,policy:tax_loss_carryforwards.update own-company tax_loss_carryforwards,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py test_lets_a_viewer_read_but_not_change_a_row
+chunks,tax.tests.02,done,13 of 13 file rows closed
+mcp_tools,gnubok_book_skattekonto_row,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tax tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over skatteverket's skattekonto booking (RULINGS 14)"
+mcp_tools,gnubok_book_skattekonto_rows,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts tax tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over skatteverket's skattekonto booking (RULINGS 14)"
+mcp_tools,gnubok_complete_deadline,todo,"blocked by open stub agent:src/lib/operations/deadlines.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.19) over api.deadlines.completion and api.deadlines.removal (RULINGS 14)"
+mcp_tools,gnubok_delete_deadline,todo,"blocked by open stub agent:src/lib/operations/deadlines.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.19) over api.deadlines.completion and api.deadlines.removal (RULINGS 14)"
+mcp_tools,gnubok_list_deadlines,todo,"blocked by open stub agent:src/lib/operations/deadlines.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.19) over api.deadlines.completion and api.deadlines.removal (RULINGS 14)"
+mcp_tools,gnubok_get_ink2_declaration,todo,"blocked by open stub agent:src/lib/operations/filing-reports.ts ink2 and ne operations (agent, wave 6, not on master): defined in the operation registry (agent.api.08) over api.tax.ink2.engine and api.tax.ne_bilaga.engine (RULINGS 14)"
+mcp_tools,gnubok_get_ne_bilaga,todo,"blocked by open stub agent:src/lib/operations/filing-reports.ts ink2 and ne operations (agent, wave 6, not on master): defined in the operation registry (agent.api.08) over api.tax.ink2.engine and api.tax.ne_bilaga.engine (RULINGS 14)"
+mcp_tools,gnubok_set_deferred_tax_inputs,todo,"blocked by open stub agent:src/lib/operations/k3.ts deferred tax operation (agent, wave 6, not on master): defined in the operation registry (agent.api.21) over closing's deferred tax service (RULINGS 14)"
+mcp_tools,gnubok_get_tax_loss_carryforward,todo,"blocked by open stub agent:src/lib/operations/tax-loss-carryforwards.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.23) over closing's loss carryforward service (RULINGS 14)"
+mcp_tools,gnubok_list_tax_loss_carryforwards,todo,"blocked by open stub agent:src/lib/operations/tax-loss-carryforwards.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.23) over closing's loss carryforward service (RULINGS 14)"
+mcp_tools,gnubok_save_tax_loss_carryforward,todo,"blocked by open stub agent:src/lib/operations/tax-loss-carryforwards.ts operations (agent, wave 6, not on master): defined in the operation registry (agent.api.23) over closing's loss carryforward service (RULINGS 14)"
+events,skattekonto.balance.changed,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
+events,skattekonto.connection.expired,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
+events,skattekonto.synced,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
+events,skattekonto.transaction.upcoming,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
+files,src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,done,"services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8 ('binds user_id to the authenticated user' is needs_stub on import_export's import_skattekonto_file, the door that records the caller); ported early by the tax gate"
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,done,"services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8 ('binds user_id to the authenticated user' is needs_stub on import_export's import_skattekonto_file, the door that records the caller); ported early by the tax gate"
+files,src/extensions/general/skatteverket/__tests__/skattekonto-transactions.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py; cases 8/8; ported early by the tax gate
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-transactions.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py; cases 8/8; ported early by the tax gate
+db_objects,policy:skattekonto_file_imports.Users see skattekonto file imports for their companies,done,services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py test_a_user_only_sees_import_records_for_their_own_company
+db_objects,policy:skattekonto_file_imports.Users insert skattekonto file imports for their companies,done,services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py test_blocks_inserting_an_import_record_into_another_tenant / test_records_the_caller_as_the_importer
+db_objects,policy:skattekonto_file_imports.Users update skattekonto file imports for their companies,done,services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py test_an_update_or_delete_reaches_only_the_companys_own_records
+db_objects,policy:skattekonto_file_imports.Users delete skattekonto file imports for their companies,done,services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py test_an_update_or_delete_reaches_only_the_companys_own_records
+db_objects,policy:skattekonto_transactions.Users see skattekonto transactions for their companies,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py test_a_user_only_sees_rows_for_their_own_company
+db_objects,policy:skattekonto_transactions.Users insert skattekonto transactions for their companies,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py test_a_member_inserts_into_their_own_company_only_and_a_viewer_not_at_all
+db_objects,policy:skattekonto_transactions.Users update skattekonto transactions for their companies,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py test_an_update_cannot_move_a_row_to_another_tenant / test_keeps_a_non_member_from_ignoring_another_companys_row
+db_objects,policy:skattekonto_transactions.Users delete skattekonto transactions for their companies,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py test_a_delete_reaches_only_the_companys_own_rows
+db_objects,policy:skattekonto_rules.skattekonto_rules_select,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestTenancy test_a_member_reads_their_companys_rules_not_another_companys (system seeds: the every-company-reads cases)
+db_objects,policy:skattekonto_rules.skattekonto_rules_insert,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestTenancy test_a_member_writes_a_rule_for_their_own_company_only
+db_objects,policy:skattekonto_rules.skattekonto_rules_update,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestTenancy test_an_update_or_delete_leaves_other_companies_rules_and_the_system_seeds
+db_objects,policy:skattekonto_rules.skattekonto_rules_delete,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestTenancy test_an_update_or_delete_leaves_other_companies_rules_and_the_system_seeds
+stubs,web:apps/web/src/lib/tax/deadline-config.ts,done,"the web copy of the two AGI payment functions and swedish-holidays.ts, checked against the pin by the tax gate"
+stubs,api.tax.deadline_config,done,"ported by tax.api.02: services/api/src/api/tax/deadline_config.py, annual_report_deadlines.py, fiscal_year_eu_trade.py and swedish_holidays.py"
