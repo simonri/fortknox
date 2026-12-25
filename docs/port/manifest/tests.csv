@@ -675,7 +675,7 @@ src/app/api/settings/booking-templates/[id]/hide/__tests__/route.test.ts,test,te
 src/app/api/settings/booking-templates/__tests__/route.test.ts,test,tenancy,9,215,done,delta b0b481b9d..f55bc8614: +112/-1; services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 9/9
 src/app/api/settings/booking-templates/import/__tests__/route.test.ts,test,tenancy,5,113,done,"new at b0b481b9d..f55bc8614; services/api/src/api/tests/tenancy/test_booking_template_routes.py (TestImportBookingTemplates); cases 5/5; extra: a bag this company could not carry is dropped, not judged"
 src/app/api/settings/booking-templates/sync/cron/__tests__/route.test.ts,test,tenancy,4,76,done,services/api/src/api/tests/tenancy/test_booking_template_routes.py; cases 4/4 (against the booking_templates.sync actor; the missing-Supabase-config case became the schedule check)
-src/app/api/settings/collections/__tests__/routes.test.ts,test,tenancy,19,384,done,"services/api/src/api/tests/tenancy/test_collections_settings_routes.py; cases 2/19 (the 401 and member-403 wrapper cases; the other 17 drive invoicing's collections lib end to end through the routes and move with it, stubs/tenancy.csv api.invoices.collections and DECISIONS tenancy.api.05)"
+src/app/api/settings/collections/__tests__/routes.test.ts,test,tenancy,19,384,done,"services/api/src/api/tests/tenancy/test_collections_settings_routes.py (the 401 and the member-403 gate order) and services/api/src/api/tests/invoicing/test_collections_settings_routes.py (the rest, over the real library, invoicing.api.19); cases 19/19"
 src/app/api/settings/counterparty-templates/__tests__/route.test.ts,test,tenancy,21,328,done,"delta b0b481b9d..f55bc8614: +26/-0; services/api/src/api/tests/tenancy/test_settings_routes.py; cases 21/21 (the 1,000-row page case as 1,200 rows in one read)"
 src/app/api/settings/data-sharing/__tests__/route.test.ts,test,tenancy,7,92,done,"services/api/src/api/tests/tenancy/test_company_policy_routes.py TestDataSharing (workspace's store replaced, it is a stub); cases 7/7"
 src/app/api/settings/eu-trade-signal/__tests__/route.test.ts,test,tenancy,4,98,done,delta b0b481b9d..f55bc8614: +50/-13; services/api/src/api/tests/tenancy/test_settings_routes.py; cases 4/4 (euTradeInRutor faked while it is reports' stub)
@@ -2742,18 +2742,18 @@ src/lib/collections/__tests__/open-case.test.ts,test,invoicing,23,423,done,servi
 src/lib/collections/__tests__/overdue-banner.test.ts,test,invoicing,24,180,done,apps/web/src/lib/collections/overdue-banner.test.ts; cases 24/24
 src/lib/collections/__tests__/payment-record.test.ts,test,invoicing,8,110,done,services/api/src/api/tests/invoicing/test_collections_payment_record.py (ported early by invoicing.api.17); cases 8/8
 src/lib/collections/__tests__/personal-number.test.ts,test,invoicing,11,80,done,services/api/src/api/tests/invoicing/test_collections_personal_number.py; cases 11/11
-src/lib/collections/__tests__/posting-events.test.ts,test,invoicing,3,107,todo,
+src/lib/collections/__tests__/posting-events.test.ts,test,invoicing,3,107,todo,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 1/3 (the rebook storno); the 2 collectionSettlementBusinessEvent cases come with settlements.ts (invoicing.api.19 part 3)
 src/lib/collections/__tests__/provider-mark.test.ts,test,invoicing,4,26,done,services/api/src/api/tests/invoicing/test_collections_personal_number.py TestProviderMarkUrl; cases 4/4
 src/lib/collections/__tests__/readiness-fixtures.ts,test,invoicing,0,43,done,apps/web/src/lib/collections/readiness-fixtures.ts; 0 cases
-src/lib/collections/__tests__/rebook.test.ts,test,invoicing,10,284,todo,
-src/lib/collections/__tests__/reconcile.test.ts,test,invoicing,9,238,todo,
-src/lib/collections/__tests__/registry.test.ts,test,invoicing,4,54,todo,
-src/lib/collections/__tests__/reminder-guard.test.ts,test,invoicing,2,44,todo,
-src/lib/collections/__tests__/settlement-posting.test.ts,test,invoicing,26,480,todo,
-src/lib/collections/__tests__/settlement-reversal.test.ts,test,invoicing,3,73,todo,
-src/lib/collections/__tests__/settlement-samples.test.ts,test,invoicing,5,299,todo,
+src/lib/collections/__tests__/rebook.test.ts,test,invoicing,10,284,done,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 10/10 (a failed release now undoes the storno too)
+src/lib/collections/__tests__/reconcile.test.ts,test,invoicing,9,238,done,services/api/src/api/tests/invoicing/test_collections_reconcile.py; cases 9/9
+src/lib/collections/__tests__/registry.test.ts,test,invoicing,4,54,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 4/4
+src/lib/collections/__tests__/reminder-guard.test.ts,test,invoicing,2,44,done,services/api/src/api/tests/invoicing/test_collections_reminder_guard.py; cases 2/2
+src/lib/collections/__tests__/settlement-posting.test.ts,test,invoicing,26,480,done,services/api/src/api/tests/invoicing/test_collections_settlement_posting.py; cases 26/26
+src/lib/collections/__tests__/settlement-reversal.test.ts,test,invoicing,3,73,done,services/api/src/api/tests/invoicing/test_collections_settlement_reversal.py; cases 3/3
+src/lib/collections/__tests__/settlement-samples.test.ts,test,invoicing,5,299,done,"services/api/src/api/tests/invoicing/test_collections_settlement_posting.py TestProviderTestPayouts, TestPayoutOverSeveralClaims, over the recorded samples; cases 7/7"
 src/lib/collections/__tests__/settlement-samples.ts,test,invoicing,0,230,done,"recorded from Node as services/api/src/api/tests/parity/invoicing/collections_settlement_samples.expected.json.gz (SAMPLE_SETTLEMENTS and SAMPLE_MULTI_CLAIM_SETTLEMENT, for invoicing.api.19)"
-src/lib/collections/__tests__/settlements-ui.test.ts,test,invoicing,15,181,todo,
+src/lib/collections/__tests__/settlements-ui.test.ts,test,invoicing,15,181,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
 src/lib/collections/__tests__/settlements-view.test.ts,test,invoicing,13,270,todo,
 src/lib/collections/__tests__/settlements.test.ts,test,invoicing,41,972,todo,
 src/lib/collections/__tests__/stages.test.ts,test,invoicing,5,54,todo,
@@ -5127,7 +5127,7 @@ tests/pg/collection-daily-batch.pg.test.ts,pg_test,platform,13,265,done,"service
 tests/pg/collection-payment-forwards.pg.test.ts,pg_test,platform,25,740,done,"services/api/src/api/tests/integrity/test_pg_collection_payment_forwards.py; cases 25/25, 1 needs_stub (agent.api.13) plus the Att göra half of the members case, the grants half dropped"
 tests/pg/collection-settlement-resolution.pg.test.ts,pg_test,platform,3,107,done,"services/api/src/api/tests/integrity/test_pg_collection_settlement_resolution.py; cases 2/3, 1 dropped (grants)"
 tests/pg/collection-settlements.pg.test.ts,pg_test,platform,16,481,done,"services/api/src/api/tests/integrity/test_pg_collection_settlements.py; cases 16/16, the grants half of one case dropped"
-tests/pg/collections-rebook.pg.test.ts,pg_test,platform,7,277,done,"services/api/src/api/tests/integrity/test_pg_collections_rebook.py; cases 6/7, 4 needs_stub (invoicing.api.19), 1 dropped (grants)"
+tests/pg/collections-rebook.pg.test.ts,pg_test,platform,7,277,done,services/api/src/api/tests/integrity/test_pg_collections_rebook.py; cases 6/7: 'is not callable by a signed-in member' dropped under PLAN 4.1 step 4 (EXECUTE grants); the 4 release cases run since invoicing.api.19
 tests/pg/commit-journal-entry-event-outbox.pg.test.ts,pg_test,bookkeeping,7,220,done,services/api/src/api/tests/bookkeeping/test_pg_commit_journal_entry_event_outbox.py; cases 7/7
 tests/pg/commit-method-provenance.pg.test.ts,pg_test,bookkeeping,3,63,done,services/api/src/api/tests/bookkeeping/test_pg_commit_method_provenance.py; cases 3/3 (the it.each as one parametrized case)
 tests/pg/commitments-and-holdings.pg.test.ts,pg_test,corporate,13,269,todo,

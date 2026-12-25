@@ -1684,7 +1684,7 @@ files,src/lib/collections/open-case.ts,done,"services/api/src/api/invoices/colle
 files,src/lib/collections/case-document.ts,done,"services/api/src/api/invoices/collections_case_document.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/case-routes.ts,done,"services/api/src/api/invoices/collections_case_routes.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/responses.ts,done,"services/api/src/api/invoices/collections_responses.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
-files,src/lib/collections/settings-routes.ts,todo,in part by invoicing.api.16: collectionsRouteGate (services/api/src/api/invoices/collections.py) and routeActor (services/api/src/api/invoices/collections_case_routes.py)
+files,src/lib/collections/settings-routes.ts,done,services/api/src/api/invoices/collections.py; routeActor in collections_case_routes.py
 files,src/lib/collections/stages.ts,todo,in part by invoicing.api.15 and .16 (services/api/src/api/invoices/collections_stages.py: the action rules without START_CASE_ACTIONS and WEB_ONLY_CASE_ACTIONS); the web copy apps/web/src/lib/collections/stages.ts is whole
 files,src/lib/collections/forwarding.ts,done,"services/api/src/api/invoices/collection_forwarding.py, with claim_collection_forwards and finish_collection_forward; seedForwardsAtRegistration, caseForwardState and loadCaseForwardState were ported early by invoicing.api.16 and .17"
 files,src/lib/collections/invoice-collection.ts,done,services/api/src/api/invoices/invoice_collection.py; also web: apps/web/src/lib/collections/invoice-collection.ts (the view types)
@@ -1779,3 +1779,30 @@ stubs,api.invoices.invoice_collection.load_invoice_readiness,done,ported by invo
 stubs,api.invoices.invoice_collection.load_case_escalation_check,done,ported by invoicing.api.18
 stubs,web:apps/web/src/lib/collections/errors.ts,done,kept as the web copy by invoicing.api.18
 chunks,invoicing.api.18,done,
+files,src/lib/collections/rebook.ts,done,"services/api/src/api/invoices/collections_rebook.py (with the RPC collections_rebook_release); the storno, the release and the new booking are one transaction, docs/port/DECISIONS.md"
+files,src/lib/collections/reconcile.ts,done,services/api/src/api/invoices/collections_reconcile.py; reconcileForwardRows is collection_reconcile.py
+files,src/lib/collections/reminder-guard.ts,done,services/api/src/api/invoices/collections_reminder_guard.py
+files,src/lib/collections/settlement-posting.ts,done,services/api/src/api/invoices/collections_settlement_posting.py
+files,src/lib/collections/settlement-reversal.ts,done,services/api/src/api/invoices/collections_settlement_reversal.py
+files,src/lib/collections/settlements-ui.ts,done,"web copy apps/web/src/lib/collections/settlements-ui.ts, its types in settlements-types.ts; browser-only, no Python counterpart"
+files,src/lib/collections/__tests__/rebook.test.ts,done,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 10/10 (a failed release now undoes the storno too)
+tests,src/lib/collections/__tests__/rebook.test.ts,done,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 10/10 (a failed release now undoes the storno too)
+files,src/lib/collections/__tests__/reconcile.test.ts,done,services/api/src/api/tests/invoicing/test_collections_reconcile.py; cases 9/9
+tests,src/lib/collections/__tests__/reconcile.test.ts,done,services/api/src/api/tests/invoicing/test_collections_reconcile.py; cases 9/9
+files,src/lib/collections/__tests__/registry.test.ts,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 4/4
+tests,src/lib/collections/__tests__/registry.test.ts,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 4/4
+files,src/lib/collections/__tests__/reminder-guard.test.ts,done,services/api/src/api/tests/invoicing/test_collections_reminder_guard.py; cases 2/2
+tests,src/lib/collections/__tests__/reminder-guard.test.ts,done,services/api/src/api/tests/invoicing/test_collections_reminder_guard.py; cases 2/2
+files,src/lib/collections/__tests__/settlement-posting.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlement_posting.py; cases 26/26
+tests,src/lib/collections/__tests__/settlement-posting.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlement_posting.py; cases 26/26
+files,src/lib/collections/__tests__/settlement-reversal.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlement_reversal.py; cases 3/3
+tests,src/lib/collections/__tests__/settlement-reversal.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlement_reversal.py; cases 3/3
+files,src/lib/collections/__tests__/settlement-samples.test.ts,done,"services/api/src/api/tests/invoicing/test_collections_settlement_posting.py TestProviderTestPayouts, TestPayoutOverSeveralClaims, over the recorded samples; cases 7/7"
+tests,src/lib/collections/__tests__/settlement-samples.test.ts,done,"services/api/src/api/tests/invoicing/test_collections_settlement_posting.py TestProviderTestPayouts, TestPayoutOverSeveralClaims, over the recorded samples; cases 7/7"
+files,src/lib/collections/__tests__/settlements-ui.test.ts,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
+tests,src/lib/collections/__tests__/settlements-ui.test.ts,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
+files,src/lib/collections/__tests__/posting-events.test.ts,todo,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 1/3 (the rebook storno); the 2 collectionSettlementBusinessEvent cases come with settlements.ts (invoicing.api.19 part 3)
+tests,src/lib/collections/__tests__/posting-events.test.ts,todo,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 1/3 (the rebook storno); the 2 collectionSettlementBusinessEvent cases come with settlements.ts (invoicing.api.19 part 3)
+stubs,api.invoices.collections_rebook.rebook_collected_payment,done,ported by invoicing.api.19 part 1
+stubs,api.invoices.collections_settlement_reversal.release_settlement_after_reversal,done,ported by invoicing.api.19 part 1
+stubs,api.invoices.collections,done,"settings-routes.ts, its last part, ported by invoicing.api.19 part 1"
