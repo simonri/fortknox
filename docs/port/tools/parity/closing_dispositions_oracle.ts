@@ -105,6 +105,18 @@ export async function dispositions(state: any, options: any, pending: number) {
   });
 }
 
+/** The rows of a table through the id filter; awaited as it stands, or read with single. */
+function query(rows: any[]): any {
+  const one = async () => ({ data: rows[0] ?? null, error: null });
+  return Object.assign(Promise.resolve({ data: rows, error: null }), {
+    select: () => query(rows),
+    eq: (column: string, value: any) =>
+      query(column === "id" ? rows.filter((row) => row.id === value) : rows),
+    single: one,
+    maybeSingle: one,
+  });
+}
+
 function database(books: any): any {
   const rows: Record<string, any[]> = {
     fiscal_periods: books.fiscal_periods,
@@ -112,20 +124,7 @@ function database(books: any): any {
     companies: [{ id: "co", entity_type: books.entity_type }],
   };
   return {
-    from(table: string) {
-      let found = rows[table]!;
-      const chain: any = {
-        select: () => chain,
-        eq: (column: string, value: any) => {
-          if (column === "id") found = found.filter((row) => row.id === value);
-          return chain;
-        },
-        single: async () => ({ data: found[0] ?? null, error: null }),
-        maybeSingle: async () => ({ data: found[0] ?? null, error: null }),
-        then: (done: any) => done({ data: found, error: null }),
-      };
-      return chain;
-    },
+    from: (table: string) => query(rows[table]!),
   };
 }
 
