@@ -157,6 +157,12 @@ async def generate_trial_balance(
   raise PortStub("src/lib/reports/trial-balance.ts:generateTrialBalance")
 
 
+async def generate_balance_sheet(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/balance-sheet.ts generateBalanceSheet: {asset_sections, equity_liability_sections, ...} with the TS's keys. Stub
+  (PLAN 4.10) for closing.api.03's snapshot of the balance sheet over three years of books."""
+  raise PortStub("src/lib/reports/balance-sheet.ts:generateBalanceSheet")
+
+
 async def generate_ar_reconciliation(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
   """src/lib/reports/ar-reconciliation.ts generateARReconciliation: the customer ledger against 1510; the result
   carries `ar_ledger_total` (open invoices in SEK) and `unconverted_fx_count`. Stub (PLAN 4.10) for

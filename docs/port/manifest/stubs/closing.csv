@@ -14,3 +14,5 @@ api.sie.service.get_effective_opening_balances,import_export,closing.api.02,src/
 api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,corporate,closing.api.02,src/lib/bolaget/reconcile.ts:ShareCapitalReconciliation and ShareCapitalStatus (value stub; reconcileWithSettings is not ported)
 api.closing.service.build_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput (same module, closing.api.05)"
 api.closing.service.get_version_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/arsredovisning/version-ixbrl.ts:getVersionIxbrlInput (same module, closing.api.03)"
+api.corporate.service.load_share_capital_reconciliation,corporate,closing.api.03,src/lib/bolaget/share-register.ts:loadShareCapitalReconciliation (None without an aktiebok; open only for a company that keeps one)
+api.reports.service.generate_balance_sheet,reports,closing.api.03,src/lib/reports/balance-sheet.ts:generateBalanceSheet

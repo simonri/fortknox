@@ -28,9 +28,21 @@ from api.common.shared_types import AssetAcquisitionType
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, trim, uuid, zod_refine
 
 if TYPE_CHECKING:
+  from collections.abc import Sequence
+
+  from api.annual_report.build_data import ArsredovisningBuild
   from api.annual_report.capabilities import AnnualReportCapabilities
-  from api.annual_report.compliance_types import AnnualReportEligibilityResult, AnnualReportFramework
+  from api.annual_report.compliance_types import (
+    AnnualReportEligibilityResult,
+    AnnualReportFramework,
+    AnnualReportProfile,
+    AnnualReportValidationStage,
+    CanonicalAnnualReport,
+    CertificateSigner,
+  )
   from api.annual_report.file_service import ArsredovisningFileQuery
+  from api.annual_report.narrative_service import NarrativeRow
+  from api.annual_report.signature_service import SignatureRequest
   from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 
 __all__ = [
@@ -99,18 +111,31 @@ _AR = "src/lib/bokslut/arsredovisning/"
 
 
 async def build_canonical_annual_report(
-  session: Any,
-  company_id: Any,
+  session: AsyncSession,
+  company_id: UUID,
   fiscal_period_id: str,
   *,
-  stage: str = "draft",
+  stage: "AnnualReportValidationStage" = "draft",
   include_ixbrl: bool = True,
+  undertecknare: "CertificateSigner | None" = None,
+  proposed_dividend: Decimal | None = None,
   generated_at: str | None = None,
   today_iso: str | None = None,
-) -> Any:
-  """model.ts buildCanonicalAnnualReport: {report, profile, disclosures, eligibility, validation, entity_type, ixbrl}.
-  Raises 'Fiscal period not found' for a missing or foreign period."""
-  raise PortStub(_AR + "model.ts:buildCanonicalAnnualReport")
+) -> "CanonicalAnnualReport":
+  # The model imports the report builder, which imports this module.
+  from api.annual_report import model
+
+  return await model.build_canonical_annual_report(
+    session,
+    company_id,
+    UUID(fiscal_period_id),
+    stage=stage,
+    include_ixbrl=include_ixbrl,
+    undertecknare=undertecknare,
+    proposed_dividend=proposed_dividend,
+    generated_at=generated_at,
+    today_iso=today_iso,
+  )
 
 
 def annual_report_content_hash(model: Any) -> str:
@@ -118,16 +143,28 @@ def annual_report_content_hash(model: Any) -> str:
   raise PortStub(_AR + "version-service.ts:annualReportContentHash")
 
 
-async def build_ixbrl_input(session: AsyncSession, company_id: UUID, fiscal_period_id: str, *, proposed_dividend: Decimal | None = None) -> dict[str, Any]:
-  """ixbrl/build-input.ts buildIxbrlInput: the live draft's IxbrlArsredovisningInput, its keys in snake_case (period
-  {start, end}, entry_point_id, warnings, ...)."""
+async def build_ixbrl_input(
+  session: AsyncSession,
+  company_id: UUID,
+  fiscal_period_id: str,
+  *,
+  undertecknare: "CertificateSigner | None" = None,
+  proposed_dividend: Decimal | None = None,
+  today_iso: str | None = None,
+  report: "ArsredovisningBuild | None" = None,
+  signature_requests: "Sequence[SignatureRequest] | None" = None,
+  profile: "AnnualReportProfile | None" = None,
+) -> dict[str, Any]:
+  """ixbrl/build-input.ts buildIxbrlInput: the live draft's IxbrlArsredovisningInput, its keys in snake_case (period {start, end},
+  entry_point_id, warnings, ...); rr and br are the mapping's ConceptAmounts and totals its StatementTotals. `report`,
+  `signature_requests` and `profile` are what the canonical model already read, so the documents cannot diverge."""
   raise PortStub("src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput")
 
 
 async def get_version_ixbrl_input(session: AsyncSession, company_id: UUID, fiscal_period_id: str, version_id: str) -> dict[str, Any] | None:
-  """version-ixbrl.ts getVersionIxbrlInput: a version's frozen iXBRL input with what is recorded after the lock put on
-  top, None for a version that is missing or has none."""
-  raise PortStub(_AR + "version-ixbrl.ts:getVersionIxbrlInput")
+  from api.annual_report import version_ixbrl
+
+  return await version_ixbrl.get_version_ixbrl_input(session, company_id, UUID(fiscal_period_id), UUID(version_id))
 
 
 def generate_ixbrl_document(ixbrl: Any) -> Any:
@@ -218,12 +255,16 @@ async def get_arsredovisning_pdf_file(ctx: "OperationContext", input_: "Arsredov
   return await file_service.get_arsredovisning_pdf_file(ctx, input_, lease_live_read=lease_live_read)
 
 
-async def get_narrative(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
-  raise PortStub(_AR + "narrative-service.ts:getNarrative")
+async def get_narrative(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> "NarrativeRow | None":
+  from api.annual_report import narrative_service
+
+  return await narrative_service.get_narrative(session, company_id, UUID(fiscal_period_id))
 
 
-async def list_signature_requests(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
-  raise PortStub(_AR + "signature-service.ts:listSignatureRequests")
+async def list_signature_requests(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> "list[SignatureRequest]":
+  from api.annual_report import signature_service
+
+  return await signature_service.list_signature_requests(session, company_id, UUID(fiscal_period_id))
 
 
 async def list_annual_report_versions(session: Any, company_id: Any, fiscal_period_id: str) -> Any:

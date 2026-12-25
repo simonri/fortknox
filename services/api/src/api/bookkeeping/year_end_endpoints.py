@@ -111,9 +111,9 @@ async def arsredovisning_data(ctx: RouteContext, period_id: str) -> Response:
     model = await closing.build_canonical_annual_report(ctx.session, ctx.company_id, period_id, stage="draft", include_ixbrl=False)
     return JSONResponse(
       {
-        "data": model["report"],
+        "data": to_js_value(model["report"]),
         "compliance": {
-          "profile": model["profile"],
+          "profile": to_js_value(model["profile"]),
           "disclosures": model["disclosures"],
           "eligibility": model["eligibility"],
           "validation": model["validation"],
@@ -229,7 +229,7 @@ async def arsredovisning_narrative_get(ctx: RouteContext, period_id: str) -> Res
     # The POST handler's period-ownership pre-check, so company A cannot probe company B's period ids.
     if await _period(ctx, period_id, "id") is None:
       return error_response_from_code("PERIOD_NOT_FOUND", ctx.log, request_id=ctx.request_id)
-    return JSONResponse({"data": await closing.get_narrative(ctx.session, ctx.company_id, period_id)})
+    return JSONResponse({"data": to_js_value(await closing.get_narrative(ctx.session, ctx.company_id, period_id))})
   except Exception as err:
     return error_response(err, ctx.log, request_id=ctx.request_id)
 

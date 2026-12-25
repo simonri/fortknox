@@ -1,17 +1,21 @@
 """Annual report queries."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import Date, DateTime, null, or_, select, text, update
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.annual_report.asset_note_figures import PostedScheduleRow, TransitionSplitOpening
 from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.closing.rows import column_values
+from api.common.js_json import to_js_value
 from api.common.zod import js_trim
 from api.models.assets import AssetTransitionSplit, DepreciationSchedule
 from api.models.bookkeeping import FiscalPeriod
@@ -118,9 +122,74 @@ async def employment_windows(session: AsyncSession, company_id: UUID) -> list[di
   return [column_values(row, ("employment_start", "employment_end", "employment_degree")) for row in rows]
 
 
+def _db_values(model: type[ArsredovisningNarrative | AnnualReportProfile], values: Mapping[str, Any]) -> dict[str, Any]:
+  """The values of a save as the columns take them: dates and times from their ISO text, None as SQL NULL also in a jsonb
+  column, the amounts in a jsonb value as JSON numbers."""
+  columns = model.__table__.c
+
+  def value(name: str, given: Any) -> Any:
+    kind = columns[name].type
+    if given is None:
+      return null()
+    if isinstance(kind, JSONB):
+      return to_js_value(given)
+    if isinstance(given, str) and isinstance(kind, Date | DateTime):
+      return date.fromisoformat(given) if isinstance(kind, Date) else datetime.fromisoformat(given)
+    return given
+
+  return {name: value(name, given) for name, given in values.items()}
+
+
+async def _upsert_for_period[Row: ArsredovisningNarrative | AnnualReportProfile](session: AsyncSession, model: type[Row], values: Mapping[str, Any]) -> Row:
+  """Create the fiscal period's one row, or write the given columns to it. In a savepoint: a refused save leaves the session
+  usable."""
+  statement = pg_insert(model).values(_db_values(model, values))
+  statement = statement.on_conflict_do_update(index_elements=["company_id", "fiscal_period_id"], set_={name: statement.excluded[name] for name in values})
+  async with session.begin_nested():
+    return (await session.scalars(statement.returning(model), execution_options={"populate_existing": True})).one()
+
+
 async def narrative(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> ArsredovisningNarrative | None:
+  # populate_existing: a merged save reads the row again after another save changed it.
   return await session.scalar(
-    select(ArsredovisningNarrative).where(ArsredovisningNarrative.company_id == company_id, ArsredovisningNarrative.fiscal_period_id == fiscal_period_id)
+    select(ArsredovisningNarrative).where(ArsredovisningNarrative.company_id == company_id, ArsredovisningNarrative.fiscal_period_id == fiscal_period_id),
+    execution_options={"populate_existing": True},
+  )
+
+
+async def upsert_narrative(session: AsyncSession, values: Mapping[str, Any]) -> ArsredovisningNarrative:
+  return await _upsert_for_period(session, ArsredovisningNarrative, values)
+
+
+async def insert_narrative(session: AsyncSession, values: Mapping[str, Any]) -> ArsredovisningNarrative | None:
+  """A plain insert: None when the period has a row already."""
+  statement = pg_insert(ArsredovisningNarrative).values(_db_values(ArsredovisningNarrative, values))
+  statement = statement.on_conflict_do_nothing(index_elements=["company_id", "fiscal_period_id"])
+  async with session.begin_nested():
+    return (await session.scalars(statement.returning(ArsredovisningNarrative), execution_options={"populate_existing": True})).one_or_none()
+
+
+async def update_narrative_at(session: AsyncSession, values: Mapping[str, Any], updated_at: str) -> ArsredovisningNarrative | None:
+  """Write to the period's row as it was last changed at `updated_at`: None when another save changed it since."""
+  statement = (
+    update(ArsredovisningNarrative)
+    .where(
+      ArsredovisningNarrative.company_id == values["company_id"],
+      ArsredovisningNarrative.fiscal_period_id == values["fiscal_period_id"],
+      ArsredovisningNarrative.updated_at == datetime.fromisoformat(updated_at),
+    )
+    .values(_db_values(ArsredovisningNarrative, values))
+    .returning(ArsredovisningNarrative)
+  )
+  async with session.begin_nested():
+    return (await session.scalars(statement, execution_options={"populate_existing": True, "synchronize_session": False})).one_or_none()
+
+
+async def medelantal_override(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> int | None:
+  return await session.scalar(
+    select(ArsredovisningNarrative.medelantal_anstallda_override).where(
+      ArsredovisningNarrative.company_id == company_id, ArsredovisningNarrative.fiscal_period_id == fiscal_period_id
+    )
   )
 
 
@@ -130,12 +199,56 @@ async def profile(session: AsyncSession, company_id: UUID, fiscal_period_id: UUI
   )
 
 
+async def upsert_profile(session: AsyncSession, values: Mapping[str, Any]) -> AnnualReportProfile:
+  return await _upsert_for_period(session, AnnualReportProfile, values)
+
+
 async def version(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, version_id: UUID) -> AnnualReportVersion | None:
   return await session.scalar(
     select(AnnualReportVersion).where(
       AnnualReportVersion.id == version_id, AnnualReportVersion.company_id == company_id, AnnualReportVersion.fiscal_period_id == fiscal_period_id
     )
   )
+
+
+async def signature_requests(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> list[ArsredovisningSignatureRequest]:
+  """Every signer slot of the period, of its roster and its versions, oldest first."""
+  rows = await session.scalars(
+    select(ArsredovisningSignatureRequest)
+    .where(ArsredovisningSignatureRequest.company_id == company_id, ArsredovisningSignatureRequest.fiscal_period_id == fiscal_period_id)
+    .order_by(ArsredovisningSignatureRequest.created_at)
+  )
+  return list(rows)
+
+
+async def insert_signature_request(session: AsyncSession, **values: Any) -> ArsredovisningSignatureRequest:
+  request = ArsredovisningSignatureRequest(**values)
+  async with session.begin_nested():
+    session.add(request)
+    await session.flush()
+    await session.refresh(request)
+  return request
+
+
+async def sign_pending_request(
+  session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, request_id: UUID, version_id: UUID, **values: Any
+) -> ArsredovisningSignatureRequest | None:
+  """Write the signature to the slot while it is pending and bound to no other version: None when it is not."""
+  slot = ArsredovisningSignatureRequest
+  statement = (
+    update(slot)
+    .where(
+      slot.id == request_id,
+      slot.company_id == company_id,
+      slot.fiscal_period_id == fiscal_period_id,
+      slot.status == "pending",
+      or_(slot.annual_report_version_id.is_(None), slot.annual_report_version_id == version_id),
+    )
+    .values(status="signed", annual_report_version_id=version_id, **values)
+    .returning(slot)
+  )
+  async with session.begin_nested():
+    return (await session.scalars(statement, execution_options={"populate_existing": True, "synchronize_session": False})).one_or_none()
 
 
 async def version_signatures(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, version_id: UUID) -> list[ArsredovisningSignatureRequest]:

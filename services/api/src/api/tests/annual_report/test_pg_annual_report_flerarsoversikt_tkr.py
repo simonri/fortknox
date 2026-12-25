@@ -16,7 +16,7 @@ from api.tests.fixtures.report_books import report_books
 from api.tests.invoicing.pdf_doc import squeeze_ws
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.closing.service.build_canonical_annual_report")]
+pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.closing.service.generate_ixbrl_document")]
 
 
 async def _build(session: AsyncSession, tkr: bool | None) -> Any:

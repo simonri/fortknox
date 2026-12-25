@@ -35,7 +35,7 @@ from api.annual_report.report_notes import NoteInputs, ShareCapital, share_capit
 from api.annual_report.repository import FiscalYear
 from api.annual_report.statement_rows import build_br_rows, build_rr_rows
 from api.annual_report.trial_balance import TrialBalancePair
-from api.annual_report.types import ArsredovisningData, EquitySpecification, MemberDisclosures, ReportPeriod, StatementRow
+from api.annual_report.types import ArsredovisningData, EquitySpecification, MemberDisclosures, ReportDisclosures, ReportPeriod, StatementRow
 from api.bookkeeping.period_service import pick_previous_fiscal_period
 from api.closing import service as closing
 from api.common.error_messages import get_error_message
@@ -297,7 +297,7 @@ def _member_disclosures(narrative: Mapping[str, Any]) -> MemberDisclosures:
 
 def _disclosures(
   narrative: Mapping[str, Any], register_texts: RegisterDisclosureTexts | None, members: MemberDisclosures | None, framework: str
-) -> dict[str, Any]:
+) -> ReportDisclosures:
   """The narrative's own disclosure fields. A key that applies to some reports only is absent from the others, which keeps their
   content hash."""
   disclosures: dict[str, Any] = {
@@ -325,7 +325,7 @@ def _disclosures(
     field: bool(narrative.get(f"{field}_confirmed"))
     for field in ("long_term_debt_over_five_years", "securities_pledged", "contingent_liabilities", "parent_company")
   }
-  return disclosures
+  return cast(ReportDisclosures, disclosures)
 
 
 def _equity_below_half_share_capital(equity_liabilities: Sequence[StatementRow]) -> bool:

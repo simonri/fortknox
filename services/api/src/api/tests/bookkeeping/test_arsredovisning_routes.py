@@ -18,11 +18,13 @@ and generator where the real ones are still stubs.
 """
 
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
+from api.annual_report.narrative_service import upsert_narrative
 from api.closing import service as closing
 from api.models.closing import AnnualReportVersion
 from api.models.user import User
@@ -30,6 +32,7 @@ from api.tests.annual_report.report_data import minimal_k3_data
 from api.tests.bookkeeping.conftest import anonymous, insert_period
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -441,6 +444,14 @@ class TestNarrative:
     res = await client.get(AR.format(period) + "/narrative")
     assert res.status_code == 200
     assert res.json()["data"]["description"] == "Bolaget bedriver konsultverksamhet."
+
+  async def test_get_states_a_stored_amount_as_a_number_and_a_date_as_text(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    period = await period_of(session, user)
+    company = await session.scalar(text("SELECT company_id FROM fiscal_periods WHERE id = :p"), {"p": period})
+    await upsert_narrative(session, company, user.id, period, {"long_term_debt_over_five_years": Decimal("1500.50"), "agm_date": "2026-04-15"})
+    res = await client.get(AR.format(period) + "/narrative")
+    assert res.status_code == 200, res.text
+    assert (res.json()["data"]["long_term_debt_over_five_years"], res.json()["data"]["agm_date"]) == (1500.5, "2026-04-15")
 
   async def test_post_returns_401_when_not_authenticated(self, app: FastAPI) -> None:
     assert (await anonymous(app, "POST", AR.format(PERIOD_1) + "/narrative", json={"description": "x"})).status_code == 401

@@ -1,12 +1,16 @@
-"""Shapes of the årsredovisning report as its JSON carries them (src/lib/bokslut/arsredovisning/types.ts). The shapes owned
-by files still to be ported (the disclosure matrix, the first K3 year and the kassaflödesanalys) are
-plain mappings until closing.api.03 closes the file."""
+"""Shapes of the årsredovisning report as its JSON carries them (src/lib/bokslut/arsredovisning/types.ts). The
+kassaflödesanalys is the plain mapping its generator (api.reports) returns."""
 
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict
 
 from api.annual_report.equity_kinds import EquityMovementKind
 from api.annual_report.workflow_schemas import AuditorOpinion
 from api.money import Number
+
+if TYPE_CHECKING:
+  # These read this module's shapes.
+  from api.annual_report.disclosures.types import DisclosureAnswers, DisclosureEvaluation, K3FirstYearStatus
+  from api.annual_report.register_disclosures import RegisterDisclosureTexts
 
 
 class DepreciationPrinciple(TypedDict):
@@ -282,6 +286,45 @@ class AuditorPateckning(TypedDict):
   opinion: AuditorOpinion | None
 
 
+class DisclosureConfirmations(TypedDict):
+  long_term_debt_over_five_years: bool
+  securities_pledged: bool
+  contingent_liabilities: bool
+  parent_company: bool
+
+
+class ReportDisclosures(TypedDict):
+  """The manual disclosure overrides persisted on arsredovisning_narratives. None means the generated text."""
+
+  long_term_debt_over_five_years: Number | None
+  securities_pledged: str | None
+  contingent_liabilities: str | None
+  parent_company_name: str | None
+  parent_company_org_number: str | None
+  parent_company_city: str | None
+  # What the registers in Avtal och åtaganden say on the balance date; the fields above override them when filled in. Absent
+  # when no register has anything, so the content hash of every other report is unchanged.
+  from_registers: NotRequired["RegisterDisclosureTexts"]
+  # ÅRL 5:20 §: manual medelantal anställda. None: computed from the employees; the note and the iXBRL fact reflect whichever won.
+  medelantal_anstallda_override: int | None
+  # ÅRL 6 kap. 3 § inputs, ekonomisk förening only: absent for other forms so their content hash is untouched.
+  member_count_change: NotRequired[str | None]
+  insatser_repayable_next_year: NotRequired[Number | None]
+  forlagsinsatser_dividend_right: NotRequired[str | None]
+  forlagsinsatser_redeemable_two_years: NotRequired[Number | None]
+  # The choice to leave the K3 kassaflödesanalys out, and the confirmation that the company is not a större företag. Only
+  # honoured when the law permits (cash_flow_omission.py).
+  omit_kassaflodesanalys: bool
+  kassaflodesanalys_omission_confirmed: bool
+  # K3 only: the answers to the disclosure matrix, by requirement id.
+  disclosure_answers: NotRequired["DisclosureAnswers"]
+  # K3 only: the user's classification of equity verifikat the ledger cannot classify (journal entry id to kind, K3 6.3).
+  equity_movement_overrides: NotRequired[dict[str, EquityMovementKind]]
+  # K3 only: print the specification of changes in equity as a statement of its own.
+  equity_statement_separate: NotRequired[bool]
+  confirmations: DisclosureConfirmations
+
+
 class ArsredovisningData(TypedDict):
   """The structured data of an årsredovisning, generated from the income statement, the balance sheet, the asset register
   and the salary data; the PDFs and the in-app preview read it."""
@@ -312,12 +355,12 @@ class ArsredovisningData(TypedDict):
   # K3 only: the förvaltningsberättelse texts the disclosure matrix adds, in document order.
   k3_forvaltningsberattelse: NotRequired[list[K3ForvaltningsberattelseItem]]
   # K3 only: the disclosure matrix evaluated for this report.
-  k3_disclosures: NotRequired[list[dict[str, Any]]]
+  k3_disclosures: NotRequired["list[DisclosureEvaluation]"]
   # K3 only: whether the document is a granskningsutkast or released. Absent on versions saved before the release flag: a
   # granskningsutkast.
   k3_release: NotRequired[Literal["review_draft", "final"]]
   # K3 only: whether this is the company's first K3 year (K3 35.3).
-  k3_first_year: NotRequired[dict[str, Any]]
+  k3_first_year: NotRequired["K3FirstYearStatus"]
   # Board members and VD, and the revisor's slots (revisor roles, the revisorspåteckning).
   signatures: list[ReportSignature]
   # The profile's revisorspåteckning facts, read live when a file is rendered. Absent on versions and drafts made before
@@ -328,4 +371,4 @@ class ArsredovisningData(TypedDict):
   # Faults the build found that make the document wrong as filed: each blocks the lock. Absent when there is none.
   errors: NotRequired[list[str]]
   # The manual disclosure overrides persisted on arsredovisning_narratives.
-  disclosures: dict[str, Any]
+  disclosures: ReportDisclosures

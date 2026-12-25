@@ -1,9 +1,14 @@
 """Corporate (Bolaget) services. Stubs for the parts other modules need before corporate is ported (PLAN 4.10)."""
 
 from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.commitments_switch import commitments_enabled_for
 from api.common.port_stub import PortStub
+from api.corporate import repository
+from api.corporate.share_capital_reconciliation import ShareCapitalReconciliation
 
 
 async def company_identity(ctx: Any) -> Any:
@@ -38,3 +43,12 @@ async def load_register_note_texts(session: Any, company_id: Any, balance_date: 
   if not commitments_enabled_for(str(company_id)):
     return None
   raise PortStub("src/lib/commitments/disclosures.ts:loadRegisterNoteTexts")
+
+
+async def load_share_capital_reconciliation(session: AsyncSession, company_id: UUID) -> ShareCapitalReconciliation | None:
+  """src/lib/bolaget/share-register.ts loadShareCapitalReconciliation: the aktiebok as it stands today against the company settings.
+  None without an entry in the aktiebok: there is then nothing to reconcile, never a mismatch. Stub (PLAN 4.10) for a company that
+  keeps its aktiebok here, needed by closing.api.03."""
+  if not await repository.has_share_register_events(session, company_id):
+    return None
+  raise PortStub("src/lib/bolaget/share-register.ts:loadShareCapitalReconciliation")

@@ -127,7 +127,7 @@ def pateckning_datum(signed_dates: Sequence[str | None]) -> str | None:
   return max(recorded) if recorded and len(recorded) == len(signed_dates) else None
 
 
-def _split_name(full_name: str) -> tuple[str, str]:
+def split_name(full_name: str) -> tuple[str, str]:
   parts = full_name.split() or [""]
   return (parts[0], parts[0]) if len(parts) == 1 else (" ".join(parts[:-1]), parts[-1])
 
@@ -177,7 +177,7 @@ def build_revisorspateckning(revisor_rows: Sequence[Mapping[str, Any]], profile:
   firm = _trimmed(profile["auditor_firm_name"])
   revisorer: list[IxbrlRevisor] = []
   for row in revisor_rows:
-    first_name, last_name = _split_name(row["signer_name"])
+    first_name, last_name = split_name(row["signer_name"])
     titel = row["role"].strip()
     huvudansvarig = re.fullmatch("huvudansvarig revisor", titel, re.IGNORECASE) is not None if firm else None
     revisorer.append(IxbrlRevisor(first_name, last_name, titel, huvudansvarig, signature_date(row["signed_at"])))
