@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from api.common.pdf.number_text import js_date_parse_ms
+from api.common.port_stub import PortStub
 from api.money import Number, from_double, js_round2, to_double
 
 REFERENSRANTA_HISTORY: tuple[tuple[str, float], ...] = (
@@ -49,6 +50,11 @@ def _referensranta_at(day: str) -> float:
 def get_referensranta_at(day: str) -> Decimal:
   """The referensränta effective on `day` (YYYY-MM-DD) as a fraction; the earliest entry before the table starts."""
   return from_double(_referensranta_at(day))
+
+
+def has_referensranta_for(day: str) -> bool:
+  """True when the table holds the row for the calendar half-year `day` (YYYY-MM-DD) falls in (Räntelagen 9 §)."""
+  raise PortStub("src/lib/invoices/late-payment-interest.ts:hasReferensrantaFor")
 
 
 def _annual_rate(from_date: str, override_rate: Number | None) -> float:

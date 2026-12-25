@@ -1,5 +1,5 @@
-"""Port of src/lib/salary/__tests__/run-employees.test.ts (29 cases): add_employee_to_run, remove_employee_from_run
-and set_run_employee_salary on a draft run's roster.
+"""Port of src/lib/salary/__tests__/run-employees.test.ts (40 cases): add_employee_to_run,
+follow_employee_salary_in_draft_runs, remove_employee_from_run and set_run_employee_salary on a draft run's roster.
 
 The TS queued each read on a mock client and asserted the chain of tables touched. Here the run, the employee, the
 roster row, its base line and the calendar days are rows. "Without touching the DB" is a run id that does not exist
@@ -14,8 +14,8 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.models.user import User
-from api.salary.run_employees import add_employee_to_run, remove_employee_from_run, set_run_employee_salary
-from api.tests.salary.conftest import count, insert_employee, insert_line_item, insert_run, insert_run_employee, refuse, row
+from api.salary.run_employees import add_employee_to_run, follow_employee_salary_in_draft_runs, remove_employee_from_run, set_run_employee_salary
+from api.tests.salary.conftest import count, insert_employee, insert_line_item, insert_row, insert_run, insert_run_employee, refuse, rename_table, row
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -96,7 +96,7 @@ class TestAddEmployeeToRun:
       "quantity": None,
       "unit_price": None,
       "amount": Decimal("28000.00"),
-      "account_number": "7210",
+      "account_number": None,
       "sort_order": 0,
     }
 
@@ -388,3 +388,154 @@ class TestSetRunEmployeeSalary:
     assert result["data"]["monthly_salary"] == 45000
     assert (await r.sre_row())["monthly_salary"] == 35000
     assert (await r.line_row())["amount"] == 28000
+
+
+class TestLivePayTypeAndLateDays:
+  async def test_gives_an_hourly_employee_no_monthly_salary_on_the_run_even_with_one_left_on_the_employee(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    """A monthly figure kept on the employee from before the switch to timlön (crm#1337)."""
+    run_id = await insert_run(session, company, user.id)
+    eid = await insert_employee(session, company, user.id, **{**MONTHLY_EMPLOYEE, "salary_type": "hourly", "monthly_salary": 28000, "hourly_rate": 185})
+    result = await add_employee_to_run(session, company_id=company, salary_run_id=str(run_id), employee_id=str(eid), hours_worked=10)
+
+    assert result["ok"] is True
+    stored = await row(session, "salary_run_employees", result["data"]["id"])
+    assert (stored["salary_type"], stored["monthly_salary"]) == ("hourly", 0)
+    lines = "SELECT item_type, quantity, unit_price, amount FROM salary_line_items WHERE salary_run_employee_id = :s"
+    [timlon] = (await session.execute(text(lines), {"s": stored["id"]})).all()
+    assert tuple(timlon) == ("hourly_salary", 10, 185, 1850)
+
+  async def test_accepts_monthly_salary_when_the_employee_moved_to_monthly_pay_after_joining(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id = await insert_run(session, company, user.id)
+    eid = await insert_employee(session, company, user.id, salary_type="monthly")
+    sre = await insert_run_employee(session, company, run_id, eid, salary_type="hourly", monthly_salary=0, employment_degree=80)
+    await insert_line_item(session, company, sre, item_type="hourly_salary", description="Timlön", amount=0)
+    ids = {"company_id": company, "salary_run_id": str(run_id), "employee_id": str(eid)}
+
+    result = await set_run_employee_salary(session, **ids, monthly_salary=30000, has_monthly=True, has_hours=False)
+
+    assert (result["ok"], result["data"]["salary_type"], result["data"]["monthly_salary"]) == (True, "monthly", 30000)
+    stored = await row(session, "salary_run_employees", sre)
+    assert (stored["salary_type"], stored["monthly_salary"]) == ("monthly", 30000)
+    lines = (await session.execute(text("SELECT item_type, amount, account_number FROM salary_line_items WHERE salary_run_employee_id = :s"), {"s": sre})).all()
+    # The old Timlön row is gone, the new one priced at the degree: 30 000 x 80 %.
+    assert [tuple(li) for li in lines] == [("monthly_salary", Decimal("24000.00"), None)]
+
+  @pytest.mark.parametrize("dry_run", [True, False])
+  async def test_refuses_removal_while_late_days_are_carried_to_the_run(self, session: AsyncSession, user: User, company: UUID, dry_run: bool) -> None:
+    run_id = await insert_run(session, company, user.id)
+    eid = await insert_employee(session, company, user.id)
+    sre = await insert_run_employee(session, company, run_id, eid)
+    late = {"company_id": company, "employee_id": eid, "hours": 8, "carried_to_run_id": run_id}
+    for day in (date(2026, 10, 20), date(2026, 10, 19)):
+      await insert_row(session, "salary_absence_days", {**late, "absence_date": day, "absence_type": "vab"})
+    await insert_row(session, "salary_worked_days", {**late, "work_date": date(2026, 10, 21)})
+    result = await remove_employee_from_run(session, company_id=company, salary_run_id=str(run_id), employee_id=str(eid), dry_run=dry_run)
+    late_dates = ["2026-10-19", "2026-10-20", "2026-10-21"]
+    assert result == {"ok": False, "code": "SALARY_RUN_EMPLOYEE_HAS_LATE_DAYS", "details": {"late_dates": late_dates}}
+    assert (await row(session, "salary_run_employees", sre))["id"] == sre
+
+  async def test_a_correction_run_also_answers_for_the_late_days_carried_to_the_run_it_corrects(self, session: AsyncSession, user: User, company: UUID) -> None:
+    original = await insert_run(session, company, user.id, status="corrected")
+    run_id = await insert_run(session, company, user.id, is_correction=True, corrects_run_id=original)
+    eid = await insert_employee(session, company, user.id)
+    sre = await insert_run_employee(session, company, run_id, eid)
+    late = {"company_id": company, "employee_id": eid, "absence_date": date(2026, 6, 10), "absence_type": "vab", "hours": 8, "carried_to_run_id": original}
+    await insert_row(session, "salary_absence_days", late)
+
+    result = await remove_employee_from_run(session, company_id=company, salary_run_id=str(run_id), employee_id=str(eid))
+
+    assert result == {"ok": False, "code": "SALARY_RUN_EMPLOYEE_HAS_LATE_DAYS", "details": {"late_dates": ["2026-06-10"]}}
+    assert (await row(session, "salary_run_employees", sre))["id"] == sre
+
+  async def test_a_dry_run_checks_against_the_live_pay_type_without_writing(self, session: AsyncSession, user: User, company: UUID) -> None:
+    r = await moved_to_monthly_pay(session, user, company)
+    before = (await r.sre_row(), await r.line_row())
+    result = await r.set(monthly_salary=30000, dry_run=True)
+    assert (result["ok"], result["data"]["salary_type"]) == (True, "monthly")
+    assert (await r.sre_row(), await r.line_row()) == before
+
+  async def test_still_refuses_hours_on_an_employee_who_is_paid_monthly_now_even_with_a_stale_hourly_snapshot(
+    self, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    r = await moved_to_monthly_pay(session, user, company)
+    result = await r.set(hours_worked=160)
+    assert result == {"ok": False, "code": "SALARY_RUN_SALARY_FIELD_MISMATCH", "details": {"salary_type": "monthly"}}
+
+
+async def moved_to_monthly_pay(session: AsyncSession, user: User, company: UUID) -> Roster:
+  """The snapshot says hourly (taken when the employee joined the run); the employee is paid monthly now."""
+  r = await roster(session, user, company, salary_type="hourly", monthly_salary=0, hours_worked=None)
+  await session.execute(text("UPDATE employees SET salary_type = 'monthly' WHERE id = :e"), {"e": r.employee_id})
+  return r
+
+
+class TestFollowEmployeeSalaryInDraftRuns:
+  """crm#1337. The TS asserted the filters of each statement; here the rows they must leave alone stand beside the ones
+  that follow."""
+
+  MONTHLY: dict[str, Any] = {"salary_type": "monthly", "monthly_salary": 30000, "employment_degree": 80}
+  RAISED: dict[str, Any] = {**MONTHLY, "monthly_salary": 32000}
+
+  async def employee(self, session: AsyncSession, user: User, company: UUID) -> UUID:
+    return await insert_employee(session, company, user.id, **{**MONTHLY_EMPLOYEE, "monthly_salary": 32000})
+
+  async def payslip(self, session: AsyncSession, user: User, company: UUID, eid: UUID, month: int, status: str = "draft", **values: Any) -> UUID:
+    """A calculated payslip at the old salary, with its Grundlön line and a bonus."""
+    run_id = await insert_run(session, company, user.id, period_month=month, status=status)
+    figures = {"monthly_salary": 30000, "employment_degree": 80, "calculation_breakdown": '{"steps": []}', **values}
+    sre = await insert_run_employee(session, company, run_id, eid, **figures)
+    await insert_line_item(session, company, sre, item_type="monthly_salary", description="Grundlön", amount=24000)
+    await insert_line_item(session, company, sre, item_type="bonus", description="Bonus", amount=500)
+    return sre
+
+  async def figures(self, session: AsyncSession, sre: UUID) -> tuple[Any, ...]:
+    """(monthly salary, Grundlön, bonus)."""
+    lines = await session.execute(text("SELECT item_type, amount FROM salary_line_items WHERE salary_run_employee_id = :s"), {"s": sre})
+    amounts: dict[str, Any] = dict(tuple(line) for line in lines)
+    return (await row(session, "salary_run_employees", sre))["monthly_salary"], amounts["monthly_salary"], amounts["bonus"]
+
+  async def follow(self, session: AsyncSession, company: UUID, eid: UUID, current: dict[str, Any]) -> dict[str, Any]:
+    return await follow_employee_salary_in_draft_runs(session, company_id=company, employee_id=str(eid), previous=self.MONTHLY, current=current)
+
+  async def test_sets_the_new_salary_on_draft_rows_still_holding_the_old_one(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await self.employee(session, user, company)
+    drafts = [await self.payslip(session, user, company, eid, month) for month in (6, 7)]
+    booked = await self.payslip(session, user, company, eid, 5, "booked")
+    # Any other figure is a salary typed in the run: kept.
+    typed = await self.payslip(session, user, company, eid, 8, monthly_salary=45000)
+    colleague = await self.payslip(session, user, company, await insert_employee(session, company, user.id, personnummer="198502021234"), 9)
+
+    result = await self.follow(session, company, eid, self.RAISED)
+
+    assert result["ok"] is True
+    assert set(result["data"]["salary_run_employee_ids"]) == {str(sre) for sre in drafts}
+    # The display line at the employee's degree, as the calculation prices it: 32 000 x 80 %.
+    assert [await self.figures(session, sre) for sre in drafts] == [(32000, 25600, 500)] * 2
+    assert [await self.figures(session, sre) for sre in (booked, typed, colleague)] == [(30000, 24000, 500), (45000, 24000, 500), (30000, 24000, 500)]
+
+  async def test_touches_no_line_when_no_draft_row_still_held_the_old_salary(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await self.employee(session, user, company)
+    typed = await self.payslip(session, user, company, eid, 6, monthly_salary=45000)
+    assert await self.follow(session, company, eid, self.RAISED) == {"ok": True, "data": {"salary_run_employee_ids": []}}
+    assert await self.figures(session, typed) == (45000, 24000, 500)
+
+  async def test_writes_nothing_without_a_draft_run(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await self.employee(session, user, company)
+    booked = await self.payslip(session, user, company, eid, 6, "booked")
+    assert await self.follow(session, company, eid, self.RAISED) == {"ok": True, "data": {"salary_run_employee_ids": []}}
+    assert await self.figures(session, booked) == (30000, 24000, 500)
+
+  async def test_reads_nothing_for_an_unchanged_salary_or_an_employee_paid_hourly(self, session: AsyncSession, company: UUID) -> None:
+    await rename_table(session, "salary_runs")
+    for current in ({**self.MONTHLY, "employment_degree": 100}, {"salary_type": "hourly", "monthly_salary": 32000, "employment_degree": 100}):
+      assert await self.follow(session, company, uuid4(), current) == {"ok": True, "data": {"salary_run_employee_ids": []}}
+
+  async def test_reports_a_failed_read_without_writing(self, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await self.employee(session, user, company)
+    draft = await self.payslip(session, user, company, eid, 6)
+    await rename_table(session, "salary_runs")
+    result = await self.follow(session, company, eid, self.RAISED)
+    assert (result["ok"], result["code"]) == (False, "INTERNAL_ERROR")
+    assert await self.figures(session, draft) == (30000, 24000, 500)

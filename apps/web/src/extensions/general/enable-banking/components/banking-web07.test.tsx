@@ -21,6 +21,8 @@ import {
   type CompanyContextValue,
   CompanyProvider,
 } from "@/contexts/CompanyContext";
+import { forgetLedgerSuggestions } from "@/lib/cash-accounts/ledger-suggestion-client";
+import type { LedgerSuggestionView } from "@/lib/cash-accounts/ledger-suggestion-view";
 import { getSettingsPanel } from "@/lib/extensions/settings-panel-registry";
 import sv from "@/messages/sv.json";
 import type { BankConnection } from "@/types";
@@ -33,13 +35,34 @@ import { BankSyncProgressDialog } from "./BankSyncProgressDialog";
  * banking.web.07 (Accounted had no test for these five components): the settings panel through the registry's lazy
  * entry (it used to be a throwing stub), its reads over the API that replaced supabase-js, the OAuth callback's
  * ?select_accounts= hand-off, the account picker's save and lookback default, the progress dialog's work counts, the
- * bank list and a connection row's one primary action.
+ * bank list and a connection row's one primary action. banking.delta.07 adds what the five components gained at the
+ * new pin: the closed-to-new line, the paused rows, the banks connected elsewhere, the outcome sentences of a sync and
+ * the preselected ledger account.
  */
 
 const toastMock = vi.hoisted(() => vi.fn());
 vi.mock("@fortknox/ui/hooks/use-toast", () => ({
   useToast: () => ({ toast: toastMock }),
   toast: toastMock,
+}));
+
+// banking.web.09's hooks: what the server answers about the switch and about Open Payments.
+const campaign = vi.hoisted(() => ({ progress: null as unknown }));
+vi.mock("@/components/bank-feed/use-bank-switch-campaign", () => ({
+  useBankSwitchCampaign: () => ({
+    loaded: true,
+    progress: campaign.progress,
+    deadline: null,
+    refresh: () => {},
+  }),
+}));
+const openPayments = vi.hoisted(() => ({ status: "unavailable" }));
+vi.mock("@/components/bank-feed/use-open-payments-availability", () => ({
+  useOpenPaymentsAvailability: () => ({
+    status: openPayments.status,
+    banks: null,
+    refresh: () => {},
+  }),
 }));
 
 const COMPANY: CompanyContextValue = {
@@ -98,12 +121,17 @@ interface Call {
   body: unknown;
 }
 const calls: Call[] = [];
+let company = COMPANY;
 let respond: (call: Call) => Response | undefined = () => undefined;
 
 beforeEach(() => {
   calls.length = 0;
   toastMock.mockReset();
   respond = () => undefined;
+  company = COMPANY;
+  campaign.progress = null;
+  openPayments.status = "unavailable";
+  forgetLedgerSuggestions();
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -145,7 +173,7 @@ async function renderAt(node: () => ReactNode, url = "/settings/banking") {
       component: () => (
         <QueryClientProvider client={queryClient}>
           <IntlProvider locale="sv" messages={sv} onError={() => {}}>
-            <CompanyProvider value={COMPANY}>
+            <CompanyProvider value={company}>
               <Suspense>{node()}</Suspense>
             </CompanyProvider>
           </IntlProvider>
@@ -261,7 +289,7 @@ describe("AccountPickerDialog", () => {
     ));
     // The mirror card account is a line, never a row.
     expect(
-      screen.getByText(/Kortkontot SVEA_MQ_Debit_B2B stängs av när du sparar/),
+      screen.getByText(/Kortkontot SVEA_MQ_Debit_B2B hämtas inte/),
     ).toBeTruthy();
     expect(screen.getByText("2 av 2 valda")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Spara val" }));
@@ -455,5 +483,324 @@ describe("BankConnectionStatus", () => {
     expect(screen.getByText("Utgånget samtycke")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Förnya samtycke" }));
     expect(onReconnect).toHaveBeenCalledWith(expired);
+  });
+});
+
+const syncRoute = "/extensions/ext/enable-banking/sync";
+const accountsRoute = "/extensions/ext/enable-banking/accounts";
+
+/** The panel over these connection rows; `answer` for the other requests. */
+async function renderPanel(
+  rows: Array<BankConnection & { aggregator?: string }>,
+  answer: (call: Call) => Response | undefined = () => undefined,
+) {
+  respond = (c) =>
+    c.path === "/bank-connections" ? json({ data: rows }) : answer(c);
+  await renderAt(() => (Panel ? <Panel /> : null));
+}
+
+describe("BankingSettingsPanel at the delta pin", () => {
+  it("lists Enable Banking's connections only", async () => {
+    await renderPanel([
+      { ...connection({ bank_name: "Nordea" }), aggregator: "enable_banking" },
+      {
+        ...connection({ id: "bc2", bank_name: "Swedbank" }),
+        aggregator: "open_payments",
+      },
+    ]);
+    expect(await screen.findByText("Nordea")).toBeTruthy();
+    expect(screen.queryByText("Swedbank")).toBeNull();
+  });
+
+  it("says where a bank goes once the campaign is on, and starts no login of its own", async () => {
+    campaign.progress = {
+      campaign: { on: true, deadline: null, days_left: 5, passed: false },
+      company: null,
+    };
+    await renderPanel([
+      connection({
+        status: "expired",
+        consent_expires: "2020-01-01T00:00:00Z",
+      }),
+    ]);
+    expect(
+      await screen.findByText(
+        /Den tidigare kopplingen tar inte emot nya banker eller förnyelser\. Importera kontoutdrag som fil i stället\./,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Importera bankfil" })
+        .getAttribute("href"),
+    ).toBe("/import?mode=bank");
+    expect(
+      screen.queryByRole("button", { name: "Förnya samtycke" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Anslut en bank till" }),
+    ).toBeNull();
+    expect(screen.queryByText("Anslut ny bank")).toBeNull();
+  });
+
+  it("names Koppla bank in the closed line where Open Payments is open to the company", async () => {
+    campaign.progress = {
+      campaign: { on: true, deadline: null, days_left: 5, passed: false },
+      company: { pending: [] },
+    };
+    openPayments.status = "available";
+    await renderPanel([connection()]);
+    expect(
+      await screen.findByText(
+        /Koppla banken med Koppla bank under Ny bankkoppling ovan/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("pauses the rows of a company without the capability instead of telling it to sync", async () => {
+    company = { ...COMPANY, capabilities: [] };
+    await renderPanel([connection({ last_synced_at: "2026-01-01T00:00:00Z" })]);
+    expect((await screen.findAllByText(/abonnemang/i)).length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.queryByText(/kör Synka/)).toBeNull();
+  });
+
+  it("locks the connect button for a read-only member", async () => {
+    company = { ...COMPANY, role: "viewer" };
+    await renderPanel([connection()]);
+    const button = (await screen.findByRole("button", {
+      name: "Anslut en bank till",
+    })) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.title).not.toBe("");
+  });
+
+  async function syncAnswering(body: unknown, status = 200) {
+    await renderPanel([connection()], (c) =>
+      c.path === syncRoute ? json(body, status) : undefined,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Synka" }));
+    await waitFor(() => expect(toastMock).toHaveBeenCalled());
+    return toastMock.mock.calls[0][0] as { title: string; description: string };
+  }
+
+  it("says why a sync brought in nothing, with the file import beside it", async () => {
+    const toast = await syncAnswering({
+      imported: 0,
+      duplicates: 0,
+      not_booked: 2,
+      other_currency: 0,
+    });
+    expect(toast.title).toBe("Synkronisering klar");
+    expect(toast.description).toMatch(/^Banken skickade 2 transaktioner som/);
+    expect(
+      await screen.findByText(/Har du problem med bankanslutningen/),
+    ).toBeTruthy();
+  });
+
+  it("never calls a sync the bank did not finish done", async () => {
+    const toast = await syncAnswering({
+      imported: 3,
+      duplicates: 0,
+      incomplete: true,
+    });
+    expect(toast.title).toBe("Synkroniseringen blev inte klar");
+    expect(toast.description).toMatch(/lämnade inte ut alla sidor/);
+  });
+
+  it("names the rows set aside in another currency beside the ones that came in", async () => {
+    const toast = await syncAnswering({
+      imported: 3,
+      duplicates: 0,
+      other_currency: 1,
+    });
+    expect(toast.description).toMatch(
+      /^3 nya transaktioner importerade\. Banken skickade 1 transaktion i en annan valuta/,
+    );
+  });
+});
+
+describe("AccountPickerDialog at the delta pin", () => {
+  const account = {
+    uid: "a1",
+    iban: "SE11",
+    name: "Plusgirokonto",
+    currency: "SEK",
+    ledger_account: "1940",
+  };
+  const suggestion: LedgerSuggestionView = {
+    id: "move:cash-1>1920",
+    kind: "move",
+    accounts: [
+      {
+        cash_account_id: "cash-1",
+        connection_id: "bc1",
+        uid: "a1",
+        label: "••4417",
+        from_ledger: "1940",
+        from_ledger_name: "Övriga bankkonton",
+        to_ledger: "1920",
+        to_ledger_name: "PlusGiro",
+        basis: "transactions",
+        hits: 46,
+        balance_date: null,
+        booked_rows: 0,
+      },
+    ],
+    selection: {
+      connection_id: "bc1",
+      enabled_uids: ["a1"],
+      account_mappings: [{ uid: "a1", ledger_account: "1920" }],
+    },
+    one_click: true,
+    two_connections: false,
+  };
+
+  function picker(props: { isInitialSelection?: boolean } = {}) {
+    // One accounts identity across renders, as the panel hands it.
+    const accounts = [account];
+    return () => (
+      <AccountPickerDialog
+        open
+        onOpenChange={() => {}}
+        connectionId="bc1"
+        bankName="Svea"
+        accounts={accounts}
+        isInitialSelection={props.isInitialSelection ?? false}
+        onSaved={() => {}}
+      />
+    );
+  }
+
+  it("preselects the ledger account the books point at, and matches its transactions after the save", async () => {
+    respond = (c) =>
+      c.path === "/cash-accounts/ledger-suggestions"
+        ? json({ data: { suggestions: [suggestion] } })
+        : c.path === accountsRoute
+          ? json({ success: true, enabled_count: 1, total_count: 1 })
+          : c.path === "/reconciliation/bank/run"
+            ? json({ data: { applied: 46, suggested: 2 } })
+            : undefined;
+    await renderAt(picker());
+    expect(await screen.findByText(/förvalt/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Spara val" }));
+    await waitFor(() =>
+      expect(
+        calls.find((c) => c.path === "/reconciliation/bank/run")?.body,
+      ).toEqual({ account_number: "1920" }),
+    );
+    expect(calls.find((c) => c.path === accountsRoute)?.body).toMatchObject({
+      account_mappings: [{ uid: "a1", ledger_account: "1920" }],
+    });
+    await waitFor(() => expect(toastMock).toHaveBeenCalledTimes(2));
+  });
+
+  it("keeps the stored ledger account, and matches nothing, without a suggestion", async () => {
+    respond = (c) =>
+      c.path === "/cash-accounts/ledger-suggestions"
+        ? json({ error: "nej" }, 503)
+        : c.path === accountsRoute
+          ? json({ success: true, enabled_count: 1, total_count: 1 })
+          : undefined;
+    await renderAt(picker());
+    fireEvent.click(screen.getByRole("button", { name: "Spara val" }));
+    await waitFor(() => expect(toastMock).toHaveBeenCalledTimes(1));
+    expect(calls.find((c) => c.path === accountsRoute)?.body).toMatchObject({
+      account_mappings: [{ uid: "a1", ledger_account: "1940" }],
+    });
+    expect(calls.some((c) => c.path === "/reconciliation/bank/run")).toBe(
+      false,
+    );
+  });
+
+  it("says the bank did not hand out the whole history when the first import stays owed", async () => {
+    respond = (c) =>
+      c.path === accountsRoute
+        ? json({
+            success: true,
+            enabled_count: 1,
+            total_count: 1,
+            initial_sync_error: "initial_sync_incomplete",
+          })
+        : undefined;
+    await renderAt(picker({ isInitialSelection: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Spara val" }));
+    expect(
+      await screen.findByText(/banken lämnade inte ut hela historiken/),
+    ).toBeTruthy();
+  });
+
+  it("shows a refused save's own sentence, from the envelope as from a plain error", async () => {
+    const sentence =
+      "Bokföringskonto 1920 används redan av bankkontot Sparkonto.";
+    respond = (c) =>
+      c.path === accountsRoute
+        ? json({ error: { code: "CONFLICT", message: sentence } }, 409)
+        : undefined;
+    await renderAt(picker());
+    fireEvent.click(screen.getByRole("button", { name: "Spara val" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      `Kontovalet sparades inte: ${sentence}`,
+    );
+  });
+});
+
+describe("BankSyncProgressDialog at the delta pin", () => {
+  it("gives an answer with no booked entry its own sentence, not 'kortare historik'", async () => {
+    await renderAt(() => (
+      <BankSyncProgressDialog
+        open
+        onOpenChange={() => {}}
+        bankName="SEB"
+        accounts={[]}
+        state={{
+          kind: "done",
+          summary: {
+            imported: 0,
+            duplicates: 0,
+            requested_from: "2026-01-01",
+            returned_min_date: null,
+            returned_max_date: null,
+            not_booked: 1,
+          },
+        }}
+      />
+    ));
+    expect(
+      await screen.findByText(/Banken skickade 1 transaktion som/),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Till bankfilsimporten" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/kortare historik än begärt/)).toBeNull();
+  });
+});
+
+describe("BankSelector at the delta pin", () => {
+  it("offers the banks the door takes and says where a searched bank it leaves out is connected", async () => {
+    respond = (c) =>
+      c.path === "/extensions/ext/enable-banking/banks"
+        ? json({
+            banks: [
+              { name: "SEB", country: "SE" },
+              { name: "Wise", country: "SE" },
+            ],
+            sandbox: false,
+          })
+        : undefined;
+    await renderAt(() => (
+      <BankSelector onConnect={() => {}} offered={(b) => b.name === "Wise"} />
+    ));
+    expect(await screen.findByRole("button", { name: /Wise/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /SEB/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Sök efter din bank"), {
+      target: { value: "seb" },
+    });
+    expect(
+      screen.getByText(
+        "SEB kopplar du med Koppla bank under Ny bankkoppling ovan.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("Försök med ett annat sökord")).toBeNull();
   });
 });

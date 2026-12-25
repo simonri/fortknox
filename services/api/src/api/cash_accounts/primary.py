@@ -17,8 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cash_accounts.invoice_payee import is_bank_cash_account
 from api.common.js_error import database_error_fields
-from api.common.port_stub import PortStub
 from api.companies.permissions import user_is_company_admin
+from api.currency.currency_utils import is_ledger_currency
 
 type PrimaryIneligibleReason = Literal["not_found", "forbidden", "disabled", "not_sek", "not_bank_account"]
 
@@ -50,10 +50,13 @@ def primary_ineligible_reason(account: Mapping[str, Any]) -> Literal["disabled",
 
 
 def payment_bank_row(rows: Sequence[Mapping[str, Any]]) -> Mapping[str, Any] | None:
-  """src/lib/cash-accounts/primary.ts paymentBankRow: the UI-side mirror of resolve_primary_bank_account_row
-  (settlement-account.ts) over a list of cash accounts: the primary when it could be made primary today, else the only
-  enabled SEK bank account, else None. Stub (PLAN 4.10) for bookkeeping.delta.14; banking.delta.09 ports it."""
-  raise PortStub("src/lib/cash-accounts/primary.ts:paymentBankRow")
+  """paymentBankRow: the UI-side mirror of resolve_primary_bank_account_row (api.bookkeeping.settlement_account) over a list
+  of cash accounts: the primary when it could be made primary today, else the only enabled SEK bank account, else None."""
+  primary = next((row for row in rows if row.get("is_primary")), None)
+  if primary is not None and primary_ineligible_reason(primary) is None:
+    return primary
+  banks = [row for row in rows if row["enabled"] and (row.get("kind") or "bank") == "bank" and is_ledger_currency(row.get("currency"))]
+  return banks[0] if len(banks) == 1 else None
 
 
 async def _current_user_id(session: AsyncSession) -> Any:

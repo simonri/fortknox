@@ -178,6 +178,13 @@ async def generate_vacation_liability(session: AsyncSession, company_id: UUID | 
   raise PortStub("src/lib/reports/vacation-liability.ts:generateVacationLiability")
 
 
+async def generate_booked_vacation_spec(session: AsyncSession, company_id: UUID | str, as_of: str) -> dict[str, Any]:
+  """src/lib/reports/vacation-liability.ts generateBookedVacationSpec: the booked specification of 2920/2940 per employee;
+  `rows` are api.salary.vacation_liability_plan.BookedVacationSpecRow (employee_id, employee_name, accrued_amount,
+  accrued_avgifter, liability_change_account). Stub (PLAN 4.10) for salary.api.11 (the semesterlöneskuld remeasurement)."""
+  raise PortStub("src/lib/reports/vacation-liability.ts:generateBookedVacationSpec")
+
+
 async def validate_balance_continuity(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
   """src/lib/reports/continuity-check.ts validateBalanceContinuity: {valid, discrepancies: [{account_number,
   previous_ub_net, current_ib_net, difference}]}, the period's IB entry against the previous period's UB."""
@@ -307,6 +314,15 @@ VAT_INPUT_ACCOUNTS: list[str] = ["2640", "2641", "2642", "2645", "2646", "2647",
 VAT_SETTLEMENT_NET_ACCOUNTS: list[str] = ["2650", "1650"]
 
 
+async def resolve_period_dates(
+  session: AsyncSession, company_id: UUID | str, period_type: str, year: int, period: int, fiscal_period_id: UUID | str | None = None
+) -> dict[str, Any]:
+  """src/lib/reports/vat-declaration.ts resolvePeriodDates: the ISO dates a VAT period covers, {start, end, source}; a
+  yearly one is the räkenskapsår ending in `year` (source "fiscal_period"), one not started only when nothing else ends
+  there. Stub (PLAN 4.10) for vat.api.01 (period-selection-filed.test.ts)."""
+  raise PortStub("src/lib/reports/vat-declaration.ts:resolvePeriodDates")
+
+
 def rutor_from_totals(totals: Mapping[str, Mapping[str, Any]], dynamic_vat_accounts: Mapping[str, Any] | None = None) -> dict[str, Any]:
   """src/lib/reports/vat-declaration.ts rutorFromTotals: the momsdeklaration rutor (ruta05 .. ruta49, each a number)
   from the per-account {debit, credit} totals get_vat_declaration_totals returns, each account read on its ACCOUNT_RUTA
@@ -320,6 +336,15 @@ def customer_loss_vat_adjustment(rows: Sequence[Mapping[str, Any]]) -> dict[str,
   to 08 by ({ruta05 .. ruta08, base25, base12, base6, recovered_net}). Stub (PLAN 4.10) for parties.tests.02
   (tests/pg/customer-loss-recovery-ore)."""
   raise PortStub("src/lib/reports/vat-declaration.ts:customerLossVatAdjustment")
+
+
+async def compute_vat_declaration(
+  session: AsyncSession, company_id: UUID | str, period_type: str, year: int, period: int, *, fiscal_period_id: UUID | str | None = None
+) -> dict[str, Any]:
+  """src/lib/reports/vat-declaration.ts computeVatDeclaration: the momsdeklaration of a period from the books, {declaration: {rutor,
+  period: {start, end}, ...}, ...}; a yearly period takes the bounds of the räkenskapsår `fiscal_period_id` names. Raises when it cannot
+  be computed. Stub (PLAN 4.10) for banking.api.15 (what a filed declaration asks to have on the skattekonto)."""
+  raise PortStub("src/lib/reports/vat-declaration.ts:computeVatDeclaration")
 
 
 def build_filed_amounts(rutor: Mapping[str, Any]) -> dict[str, Any]:
@@ -377,6 +402,20 @@ def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
   """src/lib/reports/eu-trade.ts euTradeInRutor (re-exported by lib/vat/eu-trade.ts): the EU-trade boxes ({ruta, amount}) that carry
   an amount, {purchases (20, 21, 37), sales (35, 38, 39)}. Stub (PLAN 4.10) for tenancy.delta.02."""
   raise PortStub("src/lib/reports/eu-trade.ts:euTradeInRutor")
+
+
+def has_eu_trade(rutor: dict[str, Any]) -> bool:
+  """src/lib/reports/eu-trade.ts hasEuTrade (behaving stub until reports.api.12, over eu_trade_in_rutor): True when any
+  EU-trade box carries an amount. For tax.api.01 (the nightly helårsmoms pass)."""
+  found = eu_trade_in_rutor(rutor)
+  return bool(found["purchases"] or found["sales"])
+
+
+def helarsmoms_has_eu_trade(setting: bool | None, books_show_eu_trade: bool) -> bool:
+  """src/lib/reports/eu-trade.ts helarsmomsHasEuTrade (behaving stub until reports.api.12): whether a helårsmoms period
+  has the earlier EU-trade due date: the company says it trades with other EU countries (vat_has_eu_trade), or the
+  räkenskapsår's own rutor show it. For tax.api.01 (the deadline schedule)."""
+  return setting is True or books_show_eu_trade
 
 
 async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dict[str, Any]]) -> dict[str, int]:

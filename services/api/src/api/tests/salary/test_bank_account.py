@@ -1,15 +1,17 @@
-"""Port of src/lib/salary/payment/__tests__/bank-account.test.ts (45 cases): the one definition of a payable domestic
+"""Port of src/lib/payments/__tests__/bank-account.test.ts (45 cases): the one definition of a payable domestic
 bank account, the clearing tables, and the payee errors that name the payee but never the number. Every number is
-invented."""
+invented. TestSveaBank and TestSettingsBankBic are ours: Accounted covers those through its callers."""
 
 import re
 
 import pytest
 from api.common.error_messages import get_error_message
 from api.salary.payment.bank_account import (
+  SVEA_BANK_BICS,
   PayeeAccountError,
   describe_payee_account_problems,
   employee_bank_details_remark,
+  is_svea_bank_iban,
   is_valid_clearing,
   lookup_bank_by_clearing,
   lookup_bic_by_bank_name,
@@ -19,6 +21,7 @@ from api.salary.payment.bank_account import (
   payee_account_parts,
   payee_account_problem,
   resolve_domestic_bank_account,
+  settings_bank_bic,
   validate_employee_bank_account,
 )
 
@@ -252,3 +255,28 @@ class TestMaskPayeeAccount:
   def test_keeps_the_clearing_and_the_last_four_account_digits(self) -> None:
     assert mask_payee_account("6000", "123456789") == "6000-****6789"
     assert mask_payee_account("8327-9", "12 345 678") == "83279-****5678"
+
+
+class TestSveaBank:
+  def test_an_iban_with_bank_code_966_is_svea(self) -> None:
+    assert is_svea_bank_iban("SE0096600000000000000000") is True
+    assert is_svea_bank_iban("SE0050000000000000000966") is False
+    assert is_svea_bank_iban("SE009660") is False
+    assert is_svea_bank_iban("NO0096600000000000000000") is False
+
+  def test_no_svea_bic_is_ever_derived(self) -> None:
+    assert lookup_bic_by_clearing("9660") is None
+    assert lookup_bic_by_bank_name("Svea Bank") is None
+    assert {"SVEASES1", "SVEASESS"} == SVEA_BANK_BICS
+
+
+class TestSettingsBankBic:
+  def test_the_saved_bic_wins_then_the_clearing_then_the_name(self) -> None:
+    settings = {"bic": " HANDSESS ", "clearing_number": "5000", "bank_name": "Nordea"}
+    assert settings_bank_bic(settings) == "HANDSESS"
+    assert settings_bank_bic({**settings, "bic": "  "}) == "ESSESESS"
+    assert settings_bank_bic({**settings, "bic": None, "clearing_number": "9660"}) == "NDEASESS"
+
+  def test_none_when_nothing_names_a_bank(self) -> None:
+    assert settings_bank_bic({}) is None
+    assert settings_bank_bic({"bic": None, "clearing_number": None, "bank_name": "Min Lokala Bank"}) is None

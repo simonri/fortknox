@@ -30,4 +30,24 @@ export interface BookedDuplicateCandidate {
   amount_verified: boolean;
   /** Why the kr figure could not be fully established. Null whenever `amount_verified`. */
   unverified_reason: "transaction_missing_sek_value" | null;
+  /**
+   * Set only by detectCoveringVoucher: the candidate is not the same movement
+   * but a samlingsverifikat entered outside the feed that books the row's
+   * account, in the row's direction, for a period holding the row's day, and
+   * still has at least the row's amount that no transaction is linked to
+   * (issue #101). `amount` is then what the verifikat books on the account
+   * in that direction, never a figure for the row. Absent on every
+   * same-movement candidate.
+   */
+  covering?: CoveringVoucherFacts;
+}
+
+/** What a covering samlingsverifikat holds on the row's account (kr, positive). */
+export interface CoveringVoucherFacts {
+  /** What the verifikat books on the account in the row's direction. */
+  booked: number;
+  /** What transactions already linked to it hold of that. */
+  held: number;
+  /** booked - held: the part no transaction is linked to, at least the row's amount. */
+  unlinked: number;
 }

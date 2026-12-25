@@ -15,6 +15,7 @@ import pytest_asyncio
 from api.common.route_context import request_user
 from api.models.user import User
 from api.salary import document_endpoints
+from api.salary.payslips import load_payslip
 from api.salary.payslips.links import rotate_link_for_employee
 from api.salary.payslips.section_snapshot import IssuePayslipSectionsOutcome
 from api.tests.salary.conftest import insert_employee, insert_run, insert_run_employee
@@ -36,13 +37,13 @@ async def public(app: FastAPI) -> Any:
 @pytest.fixture
 def built(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
   calls: list[dict[str, Any]] = []
-  real = document_endpoints.build_payslip_data
+  real = load_payslip.build_payslip_data
 
   def record(**kwargs: Any) -> Any:
     calls.append(kwargs)
     return real(**kwargs)
 
-  monkeypatch.setattr(document_endpoints, "build_payslip_data", record)
+  monkeypatch.setattr(load_payslip, "build_payslip_data", record)
   return calls
 
 
@@ -176,7 +177,7 @@ async def test_returns_500_and_renders_nothing_when_the_issued_sections_cannot_b
   async def failing(*_args: Any, **_kwargs: Any) -> IssuePayslipSectionsOutcome:
     return IssuePayslipSectionsOutcome(ok=False, error=RuntimeError("timeout"))
 
-  monkeypatch.setattr(document_endpoints, "issue_payslip_sections", failing)
+  monkeypatch.setattr(load_payslip, "issue_payslip_sections", failing)
   raw, _ = await live_link(session, user, company)
   res = await public.get(f"/payslip/{raw}/pdf")
   assert res.status_code == 500

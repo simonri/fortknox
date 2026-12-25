@@ -4,17 +4,19 @@ bank_connections_select is `company_id IN (SELECT user_company_ids())`, so the p
 company the caller is a current member of (archived companies excluded), and the active-company reads add the
 `company_id = <active>` filter the component sent.
 
-BankingSettingsPanel:
+BankingSettingsPanel (its two lists are Enable Banking's; an Open Payments connection is listed by its own section):
 - GET /bank-connections: `bank_connections.select('*').eq('company_id', company.id).order('created_at', desc)`.
+  Of every aggregator, since the Kopplingar list reads it too; the panel keeps the Enable Banking rows (its
+  `.eq('aggregator', 'enable_banking')`).
 - GET /bank-connections/user-companies: `select('bank_name, company_id, session_id, status').in('status',
-  ['active', 'pending_selection'])` over every company of the caller (the one-session-per-PSU warning).
+  ['active', 'pending_selection']).eq('aggregator', 'enable_banking')` over every company of the caller (the one-session-per-PSU warning).
 - GET /bank-connections/{id}/company: `select('company_id').eq('id', id).maybeSingle()`, the OAuth callback's owner
   lookup; `{company_id: null}` when the caller cannot see the row (or the id is no uuid).
 
 AccountPickerDialog:
-- GET /bank-connections/booked-coverage: the newest posted journal_entries.entry_date and the earliest completed
-  sie_imports.fiscal_year_start; each read failing alone answers null for it, as the dialog read `data` and ignored
-  `error`.
+- GET /bank-connections/booked-coverage: the newest posted journal_entries.entry_date and the earliest
+  fiscal_year_start of an SIE import that is in place (whereSieImportInPlace); each read
+  failing alone answers null for it, as the dialog read `data` and ignored `error`.
 - GET /bank-connections/{id}/latest-import: the newest transaction date of the connection and of the rows it
   superseded. A failed superseded lookup falls back to the connection alone; a failed transaction read answers 500,
   because the dialog must not take an unknown state for a first connect.
@@ -31,6 +33,7 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.bookkeeping.rows import pg_row, pg_value
+from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.common.error_messages import get_error_message
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
@@ -79,7 +82,7 @@ async def list_user_company_bank_connections(ctx: RouteContext) -> Response:
     data = await _rows(
       ctx,
       f"""SELECT bank_name, company_id, session_id, status FROM bank_connections
-          WHERE status IN ('active', 'pending_selection') AND company_id IN {_CALLER_COMPANIES}""",
+          WHERE aggregator = 'enable_banking' AND status IN ('active', 'pending_selection') AND company_id IN {_CALLER_COMPANIES}""",
       {"u": ctx.user.id},
     )
   except DBAPIError as e:
@@ -102,8 +105,8 @@ async def booked_coverage(ctx: RouteContext) -> Response:
   try:
     sie_start = await _scalar(
       ctx,
-      """SELECT fiscal_year_start FROM sie_imports
-         WHERE company_id = :c AND status = 'completed' AND fiscal_year_start IS NOT NULL
+      f"""SELECT fiscal_year_start FROM sie_imports
+         WHERE company_id = :c AND {SIE_IMPORT_IN_PLACE_SQL} AND fiscal_year_start IS NOT NULL
          ORDER BY fiscal_year_start ASC LIMIT 1""",
       {"c": ctx.company_id},
     )

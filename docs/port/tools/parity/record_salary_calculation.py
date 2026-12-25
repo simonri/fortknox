@@ -12,11 +12,10 @@ and the leave calculators that salary.api.01 ported early for the calculate rout
 | tax_percentage.expected.json.gz               | percentageTax (jämkning and the flat 30 %)                | api.salary.tax_tables.calculate_*_tax           |
 | calculate_salary.expected.json.gz             | calculateWithFallback (calculateSalary)                   | api.salary.calculation_engine.calculate_salary  |
 | monthly_base_salary.expected.json.gz          | baseSalary / prorate                                      | api.salary.calculation_engine                   |
-| engine_helpers.expected.json.gz               | engineHelpers, vacationAccrual                            | api.salary.calculation_engine                   |
 | derive_absence.expected.json.gz               | derive (deriveAbsenceLineItems)                           | api.salary.derive_absence_line_items            |
 | sjukloneperioder.expected.json.gz             | sjukloneperioder                                          | api.salary.derive_absence_line_items            |
 | calendar_leave.expected.json.gz               | calendarLeave (calendarLeaveDeduction)                    | api.salary.calendar_leave                       |
-| absence_calculator.expected.json.gz           | absenceCalculator, vacationPay                            | api.salary.absence_calculator                   |
+| leave_deductions.expected.json.gz             | leaveDeductions (VAB, parental)                           | api.salary.derive_absence_line_items            |
 
 The lookup grid runs every table (29-42) and column (1-6) of the 2026 fallback at each bracket's boundaries and
 one krona either side, the open-ended top row, incomes far above it, 0, negatives and öre amounts. The engine cases
@@ -87,6 +86,7 @@ POLICY_OPTIONS = {
   "leave_context": ["all_registered", "through_deviation_end"],
   "net_rounding": ["up", "nearest"],
   "one_off_tax_rounding": ["truncate", "nearest"],
+  "vacation_day_value": ["daily_divisor", "percent_4_6"],
 }
 
 # (itemType, isTaxable, isAvgiftBasis, isVacationBasis, isGrossDeduction, isNetDeduction, sign)
@@ -115,6 +115,10 @@ LINE_KINDS = [
   ("expense_reimbursement", False, False, False, False, False, 1),
   ("mileage_taxfree", False, False, False, False, False, 1),
   ("traktamente_taxfree", False, False, False, False, False, 0),
+  ("traktamente_taxable", True, True, False, False, False, 1),
+  ("mileage_taxable", True, True, False, False, False, 1),
+  ("semesterersattning", True, True, False, False, False, 0),
+  ("bonus", True, True, True, False, False, 0),
 ]
 
 
@@ -148,6 +152,8 @@ def line(rng: random.Random) -> dict[str, object]:
     "isGrossDeduction": gross,
     "isNetDeduction": net,
   }
+  if item == "semesterersattning" and rng.random() < 0.5:
+    out["settlesVariableVacationPay"] = True
   r = rng.random()
   if item in ("bonus", "commission", "other", "correction", "semesterersattning") and amount > 0 and r < 0.35:
     out["oneOffTaxPercent"] = rng.choice([30, 34, 32.5, 0, 100, 51.25])
@@ -229,6 +235,13 @@ def engine_cases(rng: random.Random, n: int) -> list[list[object]]:
       "employmentStart": emp_start,
       "employmentEnd": emp_end,
     }
+    extra = rng.random()
+    if extra < 0.2:
+      inp["extraTaxAmount"] = rng.choice([500, 1000, 5000, 60000])
+    elif extra < 0.4:
+      inp["extraTaxPercentage"] = rng.choice([15, 33.5, 45, 100])
+    if rng.random() < 0.3:
+      inp["qualifyingAbsenceHours"] = rng.choice([0, 8, 24, 13.75])
     if salary_type == "hourly":
       inp["hourlyRate"] = rng.choice([UNDEFINED, 0, 185.5, 250, money(rng, 120, 600)])
       inp["hoursWorked"] = rng.choice([UNDEFINED, 0, 160, 37.5, money(rng, 1, 200)])
@@ -374,6 +387,13 @@ def derive_cases(rng: random.Random, n: int) -> list[list[object]]:
     }
     if rng.random() < 0.6:
       inp["lookbackSickDays"] = lookback
+    if rng.random() < 0.3:
+      inp["salaryType"] = "hourly"
+      inp["monthlySalary"] = 0
+      inp["hourlyRate"] = rng.choice([UNDEFINED, None, 0, 185.5, 200, 200, money(rng, 120, 600)])
+      if rng.random() < 0.8:
+        for d in [*period, *lookback]:
+          d["hours"] = d["hours"] or 8
     out.append([inp])
   return out
 
@@ -385,7 +405,7 @@ def calendar_cases(rng: random.Random, n: int) -> list[list[object]]:
     ps, pe = date(y, m, 1), month_end(y, m)
     if rng.random() < 0.2:
       ps = ps + timedelta(days=rng.randint(0, 14))
-      pe = ps + timedelta(days=rng.randint(-2, 20))
+      pe = ps + timedelta(days=rng.randint(-2, 80))
     days: list[dict[str, object]] = []
     hours = rng.choice([8, 4, 2, 0])
     for _ in range(rng.randint(0, 3)):
@@ -427,25 +447,6 @@ def main() -> None:
     record("percentageTax", percentage_cases(rng), SALARY / "tax_percentage.expected.json.gz", t)
     record("calculateWithFallback", engine_cases(rng, 2_500), SALARY / "calculate_salary.expected.json.gz", t)
     record("baseSalary", base_cases(rng), SALARY / "monthly_base_salary.expected.json.gz", t)
-    helpers = [
-      [rng.choice([0, 25000, 42000, money(rng, 1, 150000)]), rng.choice([0, 1, 2, 5, 14, 20, 0.5]), CONFIG, rng.choice([21, 13, 8.67])]
-      for _ in range(400)
-    ]
-    record("engineHelpers", helpers, SALARY / "engine_helpers.expected.json.gz", t)
-    accruals = [
-      [
-        {
-          "monthlySalary": 42000,
-          "vacationRule": rng.choice(["procentregeln", "sammaloneregeln", "none", "semesterersattning"]),
-          "vacationDaysPerYear": rng.choice([25, 30, 28]),
-          "semestertillaggRate": rng.choice([0.0043, 0.008]),
-          "vacationPayRate": rng.choice([UNDEFINED, None, 0.135]),
-          "vacationBasis": money(rng, 0, 90000),
-        }
-      ]
-      for _ in range(300)
-    ]
-    record("vacationAccrual", accruals, SALARY / "vacation_accrual.expected.json.gz", t)
     record("derive", derive_cases(rng, 2_500), SALARY / "derive_absence.expected.json.gz", t)
     periods = []
     for _ in range(600):
@@ -454,25 +455,11 @@ def main() -> None:
       periods.append([dates, rng.choice([UNDEFINED, None, 0, 1, 2, 3, 5, 7, 9, 2.5, "3"])])
     record("sjukloneperioder", periods, SALARY / "sjukloneperioder.expected.json.gz", t)
     record("calendarLeave", calendar_cases(rng, 2_000), SALARY / "calendar_leave.expected.json.gz", t)
-    absences = [
-      [rng.choice([42000, 25000, money(rng, 1, 120000)]), rng.choice([0, 1, 2, 5, 14, 20, 0.5]), rng.choice([0, 100, 119, 130]), CONFIG, rng.random() < 0.3, rng.choice([21, 13, 8.67])]
+    leaves = [
+      [rng.choice([42000, 25000, money(rng, 1, 120000)]), rng.choice([0, 1, 2, 5, 14, 20, 0.5]), rng.choice([0, 100, 119, 130]), rng.choice([21, 13, 8.67])]
       for _ in range(500)
     ]
-    record("absenceCalculator", absences, SALARY / "absence_calculator.expected.json.gz", t)
-    pays = [
-      [
-        {
-          "monthlySalary": rng.choice([42000, money(rng, 1, 120000)]),
-          "vacationDaysTaken": rng.choice([0, 1, 5, 2.5, 25]),
-          "vacationRule": rng.choice(["procentregeln", "sammaloneregeln", "none"]),
-          "semestertillaggRate": rng.choice([0.0043, 0.008]),
-          "vacationDaysPerYear": rng.choice([25, 30, 28]),
-          "vacationPayRate": rng.choice([UNDEFINED, None, 0.135, 0.13]),
-        }
-      ]
-      for _ in range(400)
-    ]
-    record("vacationPay", pays, SALARY / "vacation_pay.expected.json.gz", t)
+    record("leaveDeductions", leaves, SALARY / "leave_deductions.expected.json.gz", t)
 
 
 if __name__ == "__main__":

@@ -132,6 +132,9 @@ describe("createEditTracker", () => {
   });
 });
 
+/** The formatter wraps long expressions, so the wiring is compared without layout. */
+const flat = (s: string) => s.replace(/[\s;]/g, "").replace(/,([)}\]])/g, "$1");
+
 describe.each([
   [
     "NewSupplierInvoiceDialog",
@@ -176,14 +179,15 @@ describe.each([
     '<div className="contents" {...editProps}>',
   ],
 ])("%s Escape wiring", (_name, path, owner, hold, tracked) => {
-  const source = subjectSource(path);
+  // One space per line break: the formatter breaks a long opening tag over lines.
+  const source = subjectSource(path).replace(/\s+/g, " ");
   const waiting = waitingFor({ [path]: owner });
 
   it.skipIf(waiting.length > 0)(
     "lets Escape close it until something changed instead of always holding it",
     () => {
-      expect(source).toContain(hold);
-      expect(source).toContain(tracked);
+      expect(flat(source)).toContain(flat(hold));
+      expect(flat(source)).toContain(flat(tracked));
       expect(source).not.toContain(
         "onEscapeKeyDown={(e) => e.preventDefault()}",
       );

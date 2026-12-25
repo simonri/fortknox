@@ -168,6 +168,125 @@ describe("/salary", () => {
   });
 });
 
+describe("/salary at the f55bc8614 pin", () => {
+  function runRow(year: number, month: number, status = "booked") {
+    return {
+      id: `run-${year}-${month}`,
+      period_year: year,
+      period_month: month,
+      status,
+      payment_date: `${year}-${String(month).padStart(2, "0")}-25`,
+      total_gross: 30000,
+      total_net: 23000,
+    };
+  }
+
+  function respond(
+    routes: Record<string, () => Response>,
+    create?: (body: unknown) => Response,
+  ) {
+    apiFetch.mockImplementation(
+      async (path: string, init?: { method?: string; body?: string }) => {
+        if (path === "/salary/runs" && init?.method === "POST" && create)
+          return create(JSON.parse(init.body ?? "{}"));
+        return routes[path]?.() ?? json({ error: "Not found" }, 404);
+      },
+    );
+  }
+
+  async function renderLanding() {
+    const Page = SalaryRoute.options.component;
+    if (!Page) throw new Error("no component");
+    return renderPage(Page);
+  }
+
+  it("says the run list could not be read and reads it again on Försök igen", async () => {
+    let ok = false;
+    respond({
+      "/salary/runs": () =>
+        ok ? json({ data: [runRow(2026, 9)] }) : json({ error: "x" }, 500),
+      "/salary/employees": () => json({ data: [{ id: "e1" }] }),
+    });
+    await renderLanding();
+    expect(await screen.findByText(sv.salary.runs_load_failed)).toBeTruthy();
+    ok = true;
+    fireEvent.click(screen.getByRole("button", { name: sv.common.retry }));
+    expect(await screen.findByText("2026-09")).toBeTruthy();
+  });
+
+  it("offers no run to start while there is nobody to pay", async () => {
+    respond({
+      "/salary/runs": () => json({ data: [] }),
+      "/salary/employees": () => json({ data: [] }),
+    });
+    await renderLanding();
+    // While the reads are in flight the plain button stands there, disabled.
+    expect(
+      screen.getByRole("button", { name: /Starta lönekörning/ }),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /Starta lönekörning/ }),
+      ).toBeNull(),
+    );
+  });
+
+  it("lists a year of runs and the rest behind Visa alla", async () => {
+    const runs = Array.from({ length: 14 }, (_, i) =>
+      runRow(2025 + Math.floor((i + 7) / 12), ((i + 7) % 12) + 1),
+    ).reverse();
+    respond({
+      "/salary/runs": () => json({ data: runs }),
+      "/salary/employees": () => json({ data: [{ id: "e1" }] }),
+    });
+    await renderLanding();
+    expect(await screen.findByText("2026-09")).toBeTruthy();
+    expect(screen.queryByText("2025-08")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Visa alla (14)" }));
+    expect(screen.getByText("2025-08")).toBeTruthy();
+  });
+
+  it("names the pay day and the AGI month in the menu and starts the month that was picked", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-10-10T10:00:00Z"),
+    });
+    try {
+      const create = vi.fn(() => json({ data: { id: "run-new" } }, 201));
+      respond(
+        {
+          "/salary/runs": () => json({ data: [runRow(2026, 9)] }),
+          "/salary/employees": () => json({ data: [{ id: "e1" }] }),
+          "/settings": () => json({ data: { salary_pay_day: 27 } }),
+        },
+        create,
+      );
+      await renderLanding();
+      await screen.findByRole("button", { name: /2026-10/ });
+      fireEvent.click(
+        screen.getByRole("button", { name: sv.common.more_options }),
+      );
+      expect(
+        await screen.findByText(/Utbetalning 2026-08-27 · AGI för 2026-08/),
+      ).toBeTruthy();
+      // September has a run: the menu says so instead of starting a second one.
+      expect(screen.getByText(sv.salary.start_run_choice_exists)).toBeTruthy();
+      fireEvent.click(screen.getByText("Starta lönekörning 2026-08"));
+      await waitFor(() =>
+        expect(create).toHaveBeenCalledWith({
+          period_year: 2026,
+          period_month: 8,
+        }),
+      );
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith("/salary/runs/run-new"),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("/payslip/$token", () => {
   async function renderPayslip(body: unknown, status = 200) {
     vi.spyOn(PayslipRoute, "useParams").mockReturnValue({
@@ -196,7 +315,40 @@ describe("/payslip/$token", () => {
     ).toBeTruthy();
   });
 
-  it("shows the payslip with the effective tax and net, and links the PDF on the API", async () => {
+  it("shows the payslip's effective figures, and links the PDF on the API", async () => {
+    await renderPayslip({
+      data: {
+        status: "ok",
+        company_name: "Bolaget AB",
+        period_year: 2026,
+        period_month: 6,
+        payment_date: "2026-06-25",
+        gross_salary: 30000,
+        tax_withheld: 8000,
+        extra_tax_withheld: 1000,
+        net_salary: 22000,
+        employee: { first_name: "Anna", last_name: "Andersson" },
+      },
+    });
+    expect(await screen.findByText("Lönespecifikation juni 2026")).toBeTruthy();
+    expect(screen.getByText("Bolaget AB")).toBeTruthy();
+    expect(screen.getByText("Anna Andersson")).toBeTruthy();
+    const text = document.body.textContent ?? "";
+    expect(text.replace(/\s/g, "")).toContain("Skatteavdrag−8000kr");
+    expect(text.replace(/\s/g, "")).toContain(
+      "varavextraskatteavdrag(begärt)−1000kr",
+    );
+    expect(text.replace(/\s/g, "")).toContain("Nettolön22000kr");
+    expect(screen.getByText("Lönespecifikation juni 2026.pdf")).toBeTruthy();
+    expect(screen.getByText("via Fortknox")).toBeTruthy();
+    expect(apiFetch).toHaveBeenCalledWith("/payslip/tok", {
+      cache: "no-store",
+    });
+    const link = screen.getByRole("link", { name: /Ladda ner PDF/ });
+    expect(link.getAttribute("href")).toMatch(/\/payslip\/tok\/pdf$/);
+  });
+
+  it("leaves the extra tax row out when none was requested", async () => {
     await renderPayslip({
       data: {
         status: "ok",
@@ -206,22 +358,12 @@ describe("/payslip/$token", () => {
         payment_date: "2026-06-25",
         gross_salary: 30000,
         tax_withheld: 7000,
-        tax_withheld_override: 6500,
+        extra_tax_withheld: 0,
         net_salary: 23000,
-        employee: { first_name: "Anna", last_name: "Andersson" },
+        employee: null,
       },
     });
     expect(await screen.findByText("Lönespecifikation juni 2026")).toBeTruthy();
-    expect(screen.getByText("Bolaget AB")).toBeTruthy();
-    expect(screen.getByText("Anna Andersson")).toBeTruthy();
-    const text = document.body.textContent ?? "";
-    // Override 6 500 replaces the 7 000 withheld, so the net grows by the 500.
-    expect(text.replace(/\s/g, "")).toContain("−6500kr");
-    expect(text.replace(/\s/g, "")).toContain("23500kr");
-    expect(apiFetch).toHaveBeenCalledWith("/payslip/tok", {
-      cache: "no-store",
-    });
-    const link = screen.getByRole("link", { name: /Ladda ner PDF/ });
-    expect(link.getAttribute("href")).toMatch(/\/payslip\/tok\/pdf$/);
+    expect(screen.queryByText(/extra skatteavdrag/)).toBeNull();
   });
 });

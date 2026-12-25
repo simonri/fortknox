@@ -11,8 +11,8 @@ state the call produced. The other modules' stubbed helpers run their TS bodies 
 sibling scans answer the {own, siblings} describeCashAccountSiblings computes from the TS fixture's rows and
 connection statuses.
 
-The suite is at f55bc8614. Link learning is banking.api.19's (api.transactions.link_learning, a behaving stub until
-then): the cases here spy on what each door hands it.
+The suite is at f55bc8614. Link learning (api.transactions.link_learning) has its own suite,
+tests/banking/test_link_learning_lib.py: the cases here spy on what each door hands it.
 
 The status cases the TS suite moved to tests/pg/bank-reconciliation-facts.pg.test.ts at the pin are in
 test_pg_bank_reconciliation_facts.py; the unscoped-status warning stays here, since that suite asserts only the count

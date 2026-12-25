@@ -34,13 +34,24 @@ class UnderlagDocument(TypedDict):
   mime_type: str | None
 
 
+class UnderlagRow(TypedDict):
+  """The bank row itself, for a reader that holds only its id (the review of a samlingsverifikat, crm#1977). `text` is
+  the counterparty the bank named, else the row's title."""
+
+  date: str | None
+  text: str | None
+  amount: float | None
+  currency: str
+
+
 class TransactionUnderlag(TypedDict):
-  """What GET /transactions/{id}/underlag returns: the document from either door, and its facts."""
+  """What GET /transactions/{id}/underlag returns: the document from either door, its facts and the row."""
 
   source: Literal["pinned", "matched"] | None
   document: UnderlagDocument | None
   inbox_item_id: str | None
   facts: UnderlagFacts | None
+  row: UnderlagRow
 
 
 # The Swedish moms rates, in the percent form the extraction writes.

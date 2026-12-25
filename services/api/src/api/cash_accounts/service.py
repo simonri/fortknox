@@ -1,6 +1,6 @@
 """Canonical read/write surface for cash_accounts (port of src/lib/cash-accounts/service.ts and resolve-account.ts).
 Most of it was ported early by banking.api.01 and .02 for their routes; banking.api.06 adds upsert_from_psd2,
-ensure_manual_cash_account, set_ledger_account and set_primary. The PSD2 half lives in api.cash_accounts.psd2.
+ensure_manual_cash_account. The PSD2 half lives in api.cash_accounts.psd2.
 
 Accounted's methods took an RLS-scoped Supabase client and filtered by company_id as defense in depth; here the
 company_id predicate is the tenancy.
@@ -22,16 +22,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cash_accounts import invoice_payee
 from api.cash_accounts import primary as primary_rules
-from api.cash_accounts.ledger_slots import default_ledger_for_currency, holder_adoptable_by, normalize_iban, overflow_ledger_slots
+from api.cash_accounts.card_ledger import card_ledgers_of
+from api.cash_accounts.ledger_slots import (
+  currency_key,
+  default_ledger_for_currency,
+  holder_adoptable_by,
+  normalize_iban,
+  overflow_ledger_slots,
+  physical_account_key,
+  same_cash_account,
+  seeded_row_belongs_to_another,
+)
 from api.common.js_error import database_error_fields
 from api.common.zod import js_trim
+from api.currency.currency_utils import is_kronor_currency
 
 __all__ = [
   "describe_cash_account_siblings",
   "find_free_ledger_account",
   "find_orphaned_counter_ledger",
   "find_pairable_cash_account_by_iban",
-  "get_orphaned_counter_ledgers",
   "guard_booked_counter_lines",
   "guard_counter_legs",
   "load_cash_account_topology",
@@ -66,14 +76,15 @@ def _db_message(error: DBAPIError) -> str:
 def resolve_account(cash_accounts: Sequence[Any], cash_account_id: str | None, currency: str) -> dict[str, Any]:
   """src/lib/cash-accounts/resolve-account.ts resolveAccount: the BAS ledger account for a bank transaction,
   `{"account": "<number>", "fallback": bool}`. The bound cash account's ledger when cash_account_id is set (an id
-  not in the list answers 1930 with fallback: the missing link is a data integrity signal), else the one enabled
-  account in the currency, else 1930 with fallback."""
+  not in the list answers 1930 with fallback: the missing link is a data integrity signal), else the one enabled bank
+  account in the currency, else 1930 with fallback. A company card never claims an unbound row, and never makes the only
+  bank account ambiguous."""
   if cash_account_id:
     bound = next((a for a in cash_accounts if a["id"] == cash_account_id), None)
     if bound is not None:
       return {"account": bound["ledger_account"], "fallback": False}
     return {"account": "1930", "fallback": True}
-  same_currency = [a for a in cash_accounts if a["enabled"] and a["currency"] == currency]
+  same_currency = [a for a in cash_accounts if a["enabled"] and (a.get("kind") or "bank") == "bank" and a["currency"] == currency]
   if len(same_currency) == 1:
     return {"account": same_currency[0]["ledger_account"], "fallback": False}
   return {"account": "1930", "fallback": True}
@@ -220,18 +231,28 @@ async def find_free_ledger_account(
   *,
   strict_reads: bool = False,
   iban: str | None = None,
+  bban: str | None = None,
+  consent: Sequence[Mapping[str, Any]] | None = None,
 ) -> str | None:
   """A free BAS class-19 slot for a new bank account (UNIQUE (company_id, ledger_account)): the currency default
   when no row holds it or its holder can be promoted in place to the incoming account (holder_adoptable_by), else
   the first overflow slot (1931-1959, never a currency default, never a held slot, chart-free numbers first).
-  `exclude` carries slots already handed out by the caller. None when no slot is free or the lookup fails (strict
+  `consent` is every account the caller is placing from the same consent, the incoming one included: a seeded row whose
+  payment details name another of them is left to that account (seeded_row_belongs_to_another). `exclude` carries slots
+  already handed out by the caller. None when no slot is free or the lookup fails (strict
   reads raise instead)."""
   excluded = set(exclude)
   preferred = default_ledger_for_currency(currency)
   try:
     async with session.begin_nested():
       rows = (
-        (await session.execute(text("SELECT ledger_account, bank_connection_id, iban, currency FROM cash_accounts WHERE company_id = :c"), {"c": company_id}))
+        (
+          await session.execute(
+            text("""SELECT ledger_account, bank_connection_id, iban, currency, clearing_number, account_number, payee_iban
+                      FROM cash_accounts WHERE company_id = :c"""),
+            {"c": company_id},
+          )
+        )
         .mappings()
         .all()
       )
@@ -259,13 +280,18 @@ async def find_free_ledger_account(
 
   any_taken = [r["ledger_account"] for r in rows]
   holder = next((r for r in rows if r["ledger_account"] == preferred), None)
-  preferred_free = holder is None or holder_adoptable_by(
-    {
-      "iban": holder["iban"],
-      "currency": holder["currency"],
-      "live": holder["bank_connection_id"] is not None and str(holder["bank_connection_id"]) not in revoked,
-    },
-    {"iban": iban, "currency": currency},
+  # Also when the named account already has a row of its own: the seeded row and the statement rows on it then stay where
+  # they are, never moved to an account its details do not name.
+  preferred_free = holder is None or (
+    holder_adoptable_by(
+      {
+        "iban": holder["iban"],
+        "currency": holder["currency"],
+        "live": holder["bank_connection_id"] is not None and str(holder["bank_connection_id"]) not in revoked,
+      },
+      {"iban": iban, "currency": currency},
+    )
+    and not (consent and seeded_row_belongs_to_another(holder, {"iban": iban, "bban": bban, "currency": currency}, consent))
   )
   if preferred not in excluded and preferred_free:
     return preferred
@@ -291,31 +317,17 @@ async def set_enabled(session: AsyncSession, company_id: UUID | str, cash_accoun
 
 
 async def has_open_transactions(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str) -> bool:
-  """Whether a cash account still has an unbooked, non-ignored transaction. A NULL journal_entry_id alone overcounts:
-  a row split over several verifikat (transaction_voucher_links, #1553) is not open work, so junction-anchored rows
-  are subtracted. invoice_payments / supplier_invoice_payments anchors are deliberately not (counting one as open
-  errs toward refusing the disable). No row cap (BFL 5 kap): every candidate is read."""
-  candidates = [
-    str(r[0])
-    for r in (
-      await session.execute(
-        text("SELECT id FROM transactions WHERE company_id = :c AND cash_account_id = :ca AND journal_entry_id IS NULL AND is_ignored = false ORDER BY id"),
-        {"c": company_id, "ca": cash_account_id},
-      )
-    ).all()
-  ]
-  if not candidates:
-    return False
-  linked = {
-    str(r[0])
-    for r in (
-      await session.execute(
-        text("SELECT transaction_id FROM transaction_voucher_links WHERE company_id = :c AND transaction_id = ANY(:ids)").bindparams(_IDS),
-        {"c": company_id, "ids": candidates},
-      )
-    ).all()
-  }
-  return any(c not in linked for c in candidates)
+  """Whether a cash account still has work pending (open_bank_rows). Disabling an account with open work would hide it
+  from Konton and the booking flows while its rows still need a decision. No row cap, so none can wave through an account
+  that still has unbokförda affärshändelser (BFL 5 kap)."""
+  async with session.begin_nested():
+    return bool(
+      (
+        await session.execute(
+          text("SELECT EXISTS (SELECT 1 FROM open_bank_rows WHERE company_id = :c AND cash_account_id = :ca)"), {"c": company_id, "ca": cash_account_id}
+        )
+      ).scalar_one()
+    )
 
 
 async def set_voucher_series(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, voucher_series: str | None) -> dict[str, Any] | None:
@@ -336,10 +348,54 @@ async def set_voucher_series(session: AsyncSession, company_id: UUID | str, cash
 class CashAccountServiceError(Exception):
   """A thrown `Object.assign(new Error(message), { code })`: errorResponse reads the code."""
 
-  def __init__(self, message: str, code: str | None = None) -> None:
+  def __init__(self, message: str, code: str | None = None, details: dict[str, Any] | None = None) -> None:
     super().__init__(message)
     if code is not None:
       self.code = code
+    if details is not None:
+      self.details = details
+
+
+def is_cash_account_disabled_payee(err: object) -> bool:
+  """isCashAccountDisabledPayee: reenable_if_unused's refusal of a turned-off invoice payee, so a caller can answer it as
+  a refusal instead of a failure."""
+  return isinstance(err, Exception) and getattr(err, "code", None) == "CASH_ACCOUNT_DISABLED_PAYEE"
+
+
+def cash_account_currency_mismatch(ledger_account: str, account_currency: str | None, currency: str) -> CashAccountServiceError | None:
+  """cashAccountCurrencyMismatch: a ledger holds one currency ((company_id, ledger_account) is UNIQUE), so a row in
+  another currency can never be bound to the kassakonto already on its ledger. The refusal for that
+  (CASH_ACCOUNT_CURRENCY_MISMATCH), or None when the account is in the row's currency or has none recorded. The one
+  definition: ensure_manual_cash_account refuses with it, and a door asks it before it stages
+  (find_cash_account_currency_mismatch)."""
+  upper = currency.upper()
+  if not account_currency or account_currency.upper() == upper:
+    return None
+  return CashAccountServiceError(
+    f"Cash account {ledger_account} is denominated in {account_currency}, not {upper}",
+    "CASH_ACCOUNT_CURRENCY_MISMATCH",
+    {"ledger_account": ledger_account, "account_currency": account_currency, "currency": upper},
+  )
+
+
+def is_cash_account_currency_mismatch(err: object) -> bool:
+  return isinstance(err, Exception) and getattr(err, "code", None) == "CASH_ACCOUNT_CURRENCY_MISMATCH"
+
+
+async def find_cash_account_currency_mismatch(
+  session: AsyncSession, company_id: UUID | str, ledger_account: str, currency: str
+) -> CashAccountServiceError | None:
+  """findCashAccountCurrencyMismatch: the refusal ensure_manual_cash_account would give a row in `currency` on
+  `ledger_account`, read without writing anything. None when the ledger has no kassakonto yet or has one in that currency.
+  A failed read answers None: the approval checks again before it stores anything."""
+  try:
+    async with session.begin_nested():
+      row = (
+        await session.execute(text("SELECT currency FROM cash_accounts WHERE company_id = :c AND ledger_account = :l"), {"c": company_id, "l": ledger_account})
+      ).one_or_none()
+  except DBAPIError:
+    return None
+  return cash_account_currency_mismatch(ledger_account, row.currency, currency) if row is not None else None
 
 
 async def reenable_if_unused(session: AsyncSession, company_id: UUID | str, row: Mapping[str, Any]) -> bool:
@@ -452,12 +508,13 @@ async def ensure_manual_cash_account(session: AsyncSession, company_id: UUID | s
   upper = currency.upper()
 
   # (company_id, ledger_account) is UNIQUE, so a ledger holds exactly one currency. A different-currency transaction
-  # pointing at the same ledger is a real conflict (a SEK row landing on a ledger already claimed for USD): fail loudly
-  # instead of binding it to the wrong-currency account. Applied to the row found up front and to the winner of a 23505
+  # pointing at the same ledger is a real conflict (a SEK row landing on a ledger already claimed for USD): refuse
+  # with CASH_ACCOUNT_CURRENCY_MISMATCH instead of binding it to the wrong-currency account. Applied to the row found up front and to the winner of a 23505
   # race alike.
   def id_if_same_currency(row: Mapping[str, Any]) -> str:
-    if row["currency"] and row["currency"].upper() != upper:
-      raise CashAccountServiceError(f"Cash account {ledger_account} is denominated in {row['currency']}, not {upper}")
+    mismatch = cash_account_currency_mismatch(ledger_account, row["currency"], currency)
+    if mismatch:
+      raise mismatch
     return str(row["id"])
 
   if existing:
@@ -488,44 +545,12 @@ async def ensure_manual_cash_account(session: AsyncSession, company_id: UUID | s
   return str(inserted)
 
 
-async def set_ledger_account(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, ledger_account: str) -> None:
-  """src/lib/cash-accounts/service.ts setLedgerAccount: remap a cash account to a different BAS ledger account. The
-  (company_id, ledger_account) UNIQUE constraint is surfaced as an error so the UI can prompt the user to resolve."""
-  try:
-    async with session.begin_nested():
-      await session.execute(
-        text("UPDATE cash_accounts SET ledger_account = :l WHERE company_id = :c AND id = :id"), {"l": ledger_account, "c": company_id, "id": cash_account_id}
-      )
-  except DBAPIError as e:
-    raise CashAccountServiceError(f"cash_accounts setLedgerAccount failed: {_db_message(e)}") from e
-
-
-async def set_primary(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str) -> None:
-  """src/lib/cash-accounts/service.ts setPrimary: mark a cash account as the company's primary through the
-  set_cash_account_primary port, so the clear-old-primary and set-new-primary updates happen in one transaction (a
-  savepoint here). The intermediate "no primary" state is never visible to concurrent readers: skattekonto-booking's
-  __PRIMARY_SEK__ resolver runs through get_primary() and would otherwise see None in the gap."""
-  from api.cash_accounts import psd2
-  from api.cash_accounts.manage import CashAccountRpcError
-
-  try:
-    async with session.begin_nested():
-      await psd2.set_cash_account_primary(session, company_id, cash_account_id)
-  except (CashAccountRpcError, DBAPIError) as e:
-    message = _db_message(e) if isinstance(e, DBAPIError) else str(e)
-    raise CashAccountServiceError(f"cash_accounts setPrimary failed: {message}") from e
-
-
 # ---------------------------------------------------------------------------
 # Cash-account topology: twins, orphans and siblings (issue #1643). Ported early by banking.api.01 for the book and
 # categorize routes' counter-leg guards.
 # ---------------------------------------------------------------------------
 
 _CASH_LEDGER = re.compile(r"^19\d{2}$")
-
-
-def _currency_key(currency: Any) -> str:
-  return str(currency if currency is not None else "").upper()
 
 
 def _id(value: Any) -> str | None:
@@ -550,21 +575,6 @@ class CashAccountTopology:
     """A row no connection holds a claim on any more: no bank_connection_id, or a REVOKED connection."""
     cid = _id(row.get("bank_connection_id"))
     return cid is None or self.statuses.get(cid) == "revoked"
-
-
-def physical_account_key(row: Mapping[str, Any]) -> str | None:
-  """Normalized IBAN plus currency, or None for rows without an IBAN (manual, CSV, kassa)."""
-  iban = normalize_iban(row.get("iban"))
-  return f"{iban}|{_currency_key(row.get('currency'))}" if iban else None
-
-
-def same_cash_account(a: str | None, b: str | None, physical_key_by_id: Mapping[str, str]) -> bool:
-  """Whether two cash_accounts row ids may be the same bank account (ingest's content-dedup guard): a None id stays
-  compatible; two ids match only when both carry an equal physical key."""
-  if a is None or b is None or a == b:
-    return True
-  key_a = physical_key_by_id.get(a)
-  return key_a is not None and key_a == physical_key_by_id.get(b)
 
 
 async def load_cash_account_topology(session: AsyncSession, company_id: UUID | str) -> CashAccountTopology | None:
@@ -625,9 +635,11 @@ class CounterLegContext:
 
 @dataclass(slots=True)
 class CounterLegTopology:
-  """`orphaned`: ledgers that must never be PROPOSED or accepted as a counter leg; `context_for(cash_account_id)`."""
+  """`orphaned`: ledgers that must never be PROPOSED or accepted as a counter leg; `card_ledgers`: the ledgers of the
+  company's cards, money ledgers besides 19xx; `context_for(cash_account_id)`."""
 
   orphaned: AbstractSet[str]
+  card_ledgers: tuple[str, ...]
   _topology: CashAccountTopology
   _cache: dict[str, CounterLegContext]
 
@@ -655,7 +667,8 @@ async def load_counter_leg_topology(session: AsyncSession, company_id: UUID | st
   topology = await load_cash_account_topology(session, company_id)
   if not topology:
     return None
-  return CounterLegTopology(orphaned=topology.orphaned, _topology=topology, _cache={})
+  cards = card_ledgers_of(topology.rows)
+  return CounterLegTopology(orphaned=topology.orphaned, card_ledgers=tuple(cards), _topology=topology, _cache={})
 
 
 async def find_pairable_cash_account_by_iban(
@@ -677,8 +690,8 @@ async def find_pairable_cash_account_by_iban(
   own = next((r for r in on_iban if r["id"] == own_id), None) if own_id else None
   rows = [r for r in on_iban if r["enabled"] and r["id"] != own_id and r["ledger_account"] not in topology.orphaned]
   if own:
-    own_currency = _currency_key(own.get("currency"))
-    rows = [r for r in rows if _currency_key(r.get("currency")) != own_currency]
+    own_currency = currency_key(own.get("currency"))
+    rows = [r for r in rows if currency_key(r.get("currency")) != own_currency]
   if not rows:
     return None
   if len(rows) > 1:
@@ -703,7 +716,7 @@ def _describe_siblings_from_topology(topology: CashAccountTopology, own_row: Map
   wanted = normalize_iban(own_row.get("iban"))
   if not wanted:
     return {"own": own, "siblings": []}
-  own_currency = _currency_key(own_row.get("currency"))
+  own_currency = currency_key(own_row.get("currency"))
   seen: set[str] = set()
   siblings: list[dict[str, Any]] = []
   for row in topology.rows:
@@ -712,7 +725,7 @@ def _describe_siblings_from_topology(topology: CashAccountTopology, own_row: Map
     # A row the user deselected is never a destination.
     if not row["enabled"]:
       continue
-    if normalize_iban(row.get("iban")) != wanted or _currency_key(row.get("currency")) != own_currency:
+    if normalize_iban(row.get("iban")) != wanted or currency_key(row.get("currency")) != own_currency:
       continue
     if row["ledger_account"] in seen:
       continue
@@ -742,21 +755,6 @@ def should_repoint_to_sibling(described: Mapping[str, Any], sibling: Mapping[str
   return not any(row["live"] for row in described["siblings"])
 
 
-async def list_sibling_cash_accounts(session: AsyncSession, company_id: UUID | str, cash_account_id: str) -> list[dict[str, Any]]:
-  described = await describe_cash_account_siblings(session, company_id, cash_account_id)
-  return described["siblings"] if described else []
-
-
-async def list_sibling_ledger_accounts(session: AsyncSession, company_id: UUID | str, cash_account_id: str) -> list[str]:
-  return [row["ledger_account"] for row in await list_sibling_cash_accounts(session, company_id, cash_account_id)]
-
-
-async def get_orphaned_counter_ledgers(session: AsyncSession, company_id: UUID | str) -> set[str]:
-  """Ledgers that must never be proposed or accepted as a booking's counter-account (orphaned twins)."""
-  topology = await load_cash_account_topology(session, company_id)
-  return topology.orphaned if topology else set()
-
-
 def find_orphaned_counter_ledger(accounts: Iterable[str | None], settlement_account: str, orphaned_ledgers: AbstractSet[str]) -> str | None:
   """The first 19xx account (other than the settlement account) in the orphaned set, or None."""
   for account in accounts:
@@ -774,7 +772,9 @@ async def guard_counter_legs(
 ) -> dict[str, Any]:
   """Commit-time guard of every categorize path: a 19xx counter leg that is a twin of the settlement row is
   rewritten to the settlement account (refused when that books the account against itself); a remaining orphaned
-  19xx counter leg is refused. `{mappingResult, refusedLedger}`."""
+  19xx counter leg is refused. `{mappingResult, refusedLedger, currencyLegs}`: currencyLegs are the counter legs
+  (`{account_number, currency}`) on a cash account kept in another currency (an own transfer to or from it), whose lines
+  are booked in kronor only, so a door can say so."""
 
   def is_counter_cash_leg(a: Any) -> bool:
     return bool(a) and a != settlement_account and bool(_CASH_LEDGER.search(a))
@@ -788,10 +788,10 @@ async def guard_counter_legs(
 
   legs = legs_of(mapping_result)
   if not legs:
-    return {"mappingResult": mapping_result, "refusedLedger": None}
+    return {"mappingResult": mapping_result, "refusedLedger": None, "currencyLegs": []}
   topology = await load_cash_account_topology(session, company_id)
   if not topology:
-    return {"mappingResult": mapping_result, "refusedLedger": None}
+    return {"mappingResult": mapping_result, "refusedLedger": None, "currencyLegs": []}
   own_id = _id(settlement_cash_account_id)
   own = next((r for r in topology.rows if r["id"] == own_id), None) if own_id else None
   twins = _twin_ledgers_of(topology, own, settlement_account)
@@ -810,10 +810,18 @@ async def guard_counter_legs(
       "vat_lines": [{**ln, "account_number": rewrite(ln.get("account_number"))} for ln in mapping_result.get("vat_lines") or []],
     }
     if result["debit_account"] == settlement_account and result["credit_account"] == settlement_account:
-      return {"mappingResult": mapping_result, "refusedLedger": rewritten_twin}
+      return {"mappingResult": mapping_result, "refusedLedger": rewritten_twin, "currencyLegs": []}
 
-  orphaned = find_orphaned_counter_ledger(legs_of(result), settlement_account, topology.orphaned)
-  return {"mappingResult": result, "refusedLedger": orphaned}
+  remaining = legs_of(result)
+  orphaned = find_orphaned_counter_ledger(remaining, settlement_account, topology.orphaned)
+  currency_legs: list[dict[str, str]] = []
+  for account in dict.fromkeys(remaining):
+    currencies = {(r["currency"] if r.get("currency") is not None else "SEK").upper() for r in topology.rows if r["ledger_account"] == account}
+    if len(currencies) == 1:
+      (currency,) = currencies
+      if not is_kronor_currency(currency):
+        currency_legs.append({"account_number": account, "currency": currency})
+  return {"mappingResult": result, "refusedLedger": orphaned, "currencyLegs": currency_legs}
 
 
 async def guard_booked_counter_lines(
@@ -869,3 +877,29 @@ async def guard_booked_counter_lines(
   if twin:
     return {"refusedLedger": twin, "repointCashAccountId": None}
   return {"refusedLedger": find_orphaned_counter_ledger(counter_legs, settlement_account, topology.orphaned), "repointCashAccountId": None}
+
+
+async def resolve_default_cash_account(
+  session: AsyncSession, company_id: UUID | str, currency: str, bank_connection_id: UUID | str | None = None
+) -> dict[str, str] | None:
+  """resolveDefaultCashAccount: the account a row created without naming one belongs to, `{id, ledger_account}`: the
+  company's only enabled bank account in the currency, else the primary among them (crm#1171). Bank accounts only: a
+  card never takes such a row and never makes the only bank account ambiguous. A failed read answers None (the row
+  stays unassigned, as before) rather than failing the write it rides along with."""
+  try:
+    async with session.begin_nested():
+      rows = (
+        await session.execute(
+          text("""
+            SELECT id, ledger_account, is_primary, bank_connection_id FROM cash_accounts
+            WHERE company_id = :c AND enabled = true AND kind = 'bank' AND currency = :currency
+          """),
+          {"c": company_id, "currency": currency.upper()},
+        )
+      ).all()
+  except DBAPIError as err:
+    log.warning("resolveDefaultCashAccount lookup failed; row stays unassigned", companyId=str(company_id), currency=currency, error=str(err.orig))
+    return None
+  candidates = [r for r in rows if str(r.bank_connection_id) == str(bank_connection_id)] if bank_connection_id else rows
+  picked = candidates[0] if len(candidates) == 1 else next((r for r in candidates if r.is_primary is True), None)
+  return {"id": str(picked.id), "ledger_account": picked.ledger_account} if picked else None

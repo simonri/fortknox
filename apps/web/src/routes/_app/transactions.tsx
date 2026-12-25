@@ -1,7 +1,8 @@
-// Port of Accounted's src/app/(dashboard)/transactions/page.tsx (banking.web.02); its loading.tsx (TransactionsLoading, banking.web.01) is the route's pendingComponent.
+"use client";
+
+// Port of Accounted's src/app/(dashboard)/transactions/page.tsx (banking.web.02); its loading.tsx (ListPageSkeleton) is the route's pendingComponent.
 
 import { Button } from "@fortknox/ui/components/button";
-import { DataListEmpty } from "@fortknox/ui/components/data-list";
 import {
   DestructiveConfirmDialog,
   useDestructiveConfirm,
@@ -21,14 +22,18 @@ import {
   DropdownMenuTrigger,
 } from "@fortknox/ui/components/dropdown-menu";
 import { QUIET_LINK_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
+import { FLOATING_BULK_BAR_CLASS } from "@fortknox/ui/components/floating-bulk-bar";
 import { SegmentedControl } from "@fortknox/ui/components/segmented-control";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { ToastAction } from "@fortknox/ui/components/toast";
-import { ToolbarSearch } from "@fortknox/ui/components/toolbar-search";
+import {
+  TOOLBAR_SEARCH_END_CLASS,
+  ToolbarSearch,
+} from "@fortknox/ui/components/toolbar-search";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { PAGE_BOTTOM_BAR_PROPS } from "@fortknox/ui/lib/fab-clearance";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Loader2, SlidersHorizontal } from "lucide-react";
 import {
   type ComponentProps,
   useCallback,
@@ -37,21 +42,38 @@ import {
   useRef,
   useState,
 } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { Link } from "@/components/auth/HrefLink";
 import {
   ContextPicker,
   type ContextPickerItem,
 } from "@/components/common/ContextPicker";
-import { ALL_YEARS_VALUE } from "@/components/common/FiscalYearSelector";
-import { FyPicker } from "@/components/common/FyPicker";
-import BankSyncNowButton from "@/components/transactions/BankSyncNowButton";
-import BankSyncSinceLastVisit from "@/components/transactions/BankSyncSinceLastVisit";
+import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
+import { SidebarFiscalYear } from "@/components/dashboard/SidebarFiscalYear";
+import {
+  AdjustmentsHorizontalIcon,
+  CheckIcon,
+  CreditCardIcon,
+  SpinnerIcon,
+} from "@/components/icons";
+import { useFiscalScope } from "@/components/providers/FiscalScopeProvider";
+import { useSkattekontoLedgerProposalCount } from "@/components/skattekonto/use-ledger-proposal-count";
+import { useBankLedgerSuggestionNotice } from "@/components/transactions/BankLedgerSuggestionNotice";
 import BankSyncStatusChip from "@/components/transactions/BankSyncStatusChip";
 import type { BatchDuplicateRow } from "@/components/transactions/BatchDuplicateDialog";
 import { CategoryPopover } from "@/components/transactions/CategoryPopover";
 import { resolveDetachErrorMessage } from "@/components/transactions/detach-underlag";
 import InboxZeroState from "@/components/transactions/InboxZeroState";
+import type {
+  ConfirmOpts,
+  MatchAlreadyBooked,
+} from "@/components/transactions/InvoiceMatchDialog";
+import { usePreviousSystemRowsNotice } from "@/components/transactions/PreviousSystemRowsNotice";
+import {
+  fetchExpensePayoutMatches,
+  fetchPotentialMatches,
+  suggestedMatchDialog,
+} from "@/components/transactions/potential-matches";
 import { useProposalWhy } from "@/components/transactions/proposal-why";
 import {
   type CarriedUnderlag,
@@ -70,24 +92,38 @@ import TransactionHistoryList from "@/components/transactions/TransactionHistory
 import type { RowProposal } from "@/components/transactions/TransactionInboxCard";
 import TransactionInboxCard from "@/components/transactions/TransactionInboxCard";
 import TransactionStatusBar from "@/components/transactions/TransactionStatusBar";
-import { TransactionsLoading } from "@/components/transactions/TransactionsLoading";
 import type {
   CategorizeHandler,
-  PotentialRotRutPayout,
+  HistoryFilter,
   PotentialRotRutPayoutRequest,
-  PotentialVoucher,
   SourceFilter,
   TransactionWithInvoice,
   ViewMode,
 } from "@/components/transactions/transaction-types";
+import {
+  readStoredViewMode,
+  resolveInitialViewMode,
+  writeStoredViewMode,
+} from "@/components/transactions/view-mode-storage";
 import { AttnLine } from "@/components/ui/attn-line";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { CreateDrawer } from "@/components/ui/create-drawer";
 import { DialogLoadingSkeleton } from "@/components/ui/dialog-loading-skeleton";
-import { useCompany } from "@/contexts/CompanyContext";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError } from "@/components/ui/load-error";
+import { OpenOnParam } from "@/components/ui/open-on-param";
+import { useViewerLock } from "@/components/ui/viewer-lock";
+import {
+  useAssistantReadsAvailable,
+  useBookingScreenEnabled,
+  useCompany,
+} from "@/contexts/CompanyContext";
 import {
   type AssistantRead,
   readIsFresh,
 } from "@/lib/agent/categorize/read-shape";
+import { bookingScreenHref } from "@/lib/bookkeeping/booking-screen";
+import { stagePickedProposal } from "@/lib/bookkeeping/booking-screen-pick";
 import type { BookingTemplate } from "@/lib/bookkeeping/booking-templates";
 import {
   type BookingProposal,
@@ -96,6 +132,9 @@ import {
   proposalHue,
 } from "@/lib/bookkeeping/proposal";
 import type { ProposalLine } from "@/lib/bookkeeping/proposal-lines";
+import { supplierInvoiceReference } from "@/lib/bookkeeping/supplier-invoice-description";
+import type { ReverseChargeKind } from "@/lib/bookkeeping/vat-entries";
+import type { VoucherWarning } from "@/lib/bookkeeping/voucher-plausibility";
 import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
 import {
   cashAccountKontoLabel,
@@ -103,19 +142,17 @@ import {
 } from "@/lib/cash-accounts/labels";
 import { mapWithConcurrency } from "@/lib/concurrency";
 import { dynamic } from "@/lib/dynamic";
-import { getErrorMessage } from "@/lib/errors/get-error-message";
 import {
-  groupExpenseClaimsByPerson,
-  matchTransactionsToExpensePayouts,
-} from "@/lib/expenses/expense-payout-candidates";
-import { useRangeSelect } from "@/lib/hooks/use-range-select";
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
+import { useBulkSelection } from "@/lib/hooks/use-bulk-selection";
 import { useUiState } from "@/lib/hooks/use-ui-state";
+import { refreshWorklistBadges } from "@/lib/hooks/use-worklist-badges";
 import { UUID_RE } from "@/lib/invariants/uuid";
-// MATCHABLE_INVOICE_STATUSES, MATCHABLE_SUPPLIER_INVOICE_STATUSES (lib/invoices/matchable-statuses) and
-// OPEN_ROT_RUT_PAYOUT_STATUSES (lib/invoices/rot-rut-payout-matching) filter the reads on the API now
-// (api.transactions.page_reads spells the same lists).
-import { matchTransactionsToRotRutPayoutSets } from "@/lib/invoices/rot-rut-payout-set-matching";
+import { collectPages } from "@/lib/lists/collect-pages";
 import { roundOre } from "@/lib/money";
+import { useAppRouter } from "@/lib/navigation/app-router";
 import { useSearchParams } from "@/lib/navigation/use-search-params";
 import {
   type SkvStatusLike,
@@ -123,11 +160,17 @@ import {
 } from "@/lib/notices/predicates";
 import { useCashAccounts } from "@/lib/reference-data/hooks";
 import { findBankSkvCounterparts } from "@/lib/skatteverket/bank-counterpart";
-import { SKATTEKONTO_ACCOUNT } from "@/lib/skatteverket/manual-verifikat-prefill";
+import {
+  isSkattekontoLedgerAccount,
+  SKATTEKONTO_ACCOUNT_DEFAULT,
+  type SkattekontoLedgerAccount,
+} from "@/lib/skatteverket/skattekonto-account";
+import { isOpenSkattekontoRow } from "@/lib/skatteverket/skattekonto-open-rows";
 import {
   type BatchCategorizeOutcome,
   type DeferredDuplicateBooking,
   foldDeferredRetries,
+  foldFiledVatRetries,
   runDeferredDuplicateRetries,
   tallyBatchOutcomes,
 } from "@/lib/transactions/batch-duplicates";
@@ -141,16 +184,34 @@ import {
   TX_COLUMNS,
   type TxColumnId,
 } from "@/lib/transactions/columns-v2";
-import { booksWithoutReview } from "@/lib/transactions/direct-booking";
+import {
+  type DirectBookingSettings,
+  reviewRequired,
+} from "@/lib/transactions/direct-booking";
+import {
+  type GiroCounterparty,
+  type GiroRegister,
+  readGiroCounterparty,
+} from "@/lib/transactions/giro-counterparty";
+import { loadGiroRegister } from "@/lib/transactions/giro-register";
+import type { BatchAllocationPrefill } from "@/lib/transactions/parts-read";
+import {
+  activationFor,
+  isPersonChoice,
+  type ReviewChoice,
+  type ReviewChoices,
+  rememberReviewChoice,
+  reviewChoiceFor,
+} from "@/lib/transactions/review-choice";
+import type { SalaryRunPayout } from "@/lib/transactions/salary-run-payouts";
 import { revalidateUnderlagQuery } from "@/lib/transactions/underlag-query";
 import { persistUiState } from "@/lib/ui-state/client";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import type { ExpensePayoutDue } from "@/lib/worklist/types";
+import { getCountryName } from "@/lib/vat/country-codes";
 import type {
   BookingTemplateLibrary,
   CreateTransactionInput,
   Customer,
-  DeductionType,
   EntityType,
   Invoice,
   Supplier,
@@ -183,13 +244,17 @@ const ASSISTANT_WARM_LIMIT = 8;
 const ASSISTANT_WARM_WINDOW = 30;
 
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import {
+  bankRowInSource,
+  countInboxScope,
+  skattekontoInSource,
+} from "@/lib/transactions/inbox-scope";
+import { withLivePointer } from "@/lib/transactions/is-booked";
 import { isImportedTransaction } from "@/lib/transactions/origin";
 import {
-  countPendingTransactions,
-  fetchMigrationCoverageEnd,
+  countTransactions,
+  fetchIgnoredTransactionRows,
   fetchPendingTransactionRows,
-  fetchPotentialMatchReads,
-  fetchRegisteredExpenseClaims,
   fetchTransactionWindow,
   fetchUnderlagStatusReads,
   getInvoiceReferencesForJournalEntries,
@@ -202,14 +267,17 @@ import {
   computeJeUnderlagStatus,
   type JeUnderlagStatus,
 } from "@/lib/transactions/underlag-status";
-import type { FiscalPeriod } from "@/types";
 
 // Every list fetch embeds the junction so a row split over several verifikat
 // (journal_entry_id NULL, #1553) renders as booked with its verifikat instead
 // of "Ej bokförd" (crm#48). The nested journal_entry gives the row a label per
 // link (V200, V201); see getLinkedJournalEntryIds.
-// TRANSACTION_LIST_SELECT ('*, transaction_voucher_links(journal_entry_id, role, journal_entry:journal_entries(
-// voucher_series, voucher_number))') is the API's: GET /transactions/page-window and /transactions/pending-rows.
+// TRANSACTION_LIST_SELECT ('*, transaction_voucher_links(...), parts_count:bank_transaction_parts(count)') and
+// TRANSACTION_WINDOW_SELECT (the same with is_booked) are the API's (api.transactions.page_reads): GET
+// /transactions/pending-rows reads the first; /transactions/page-window and /transactions/ignored-rows the second.
+// parts_count: how many parts the row's Bankgirot split has (the inbox row's
+// "N delbetalningar"); the parts themselves load in the drawer. is_booked tells a stale pointer from a live
+// one (withLivePointer).
 
 function InlineDialogContentLoading() {
   return (
@@ -256,12 +324,15 @@ const InvoicePicker = dynamic(
   () => import("@/components/transactions/InvoicePicker"),
   { loading: InlineDialogContentLoading },
 );
-const SupplierInvoicePicker = dynamic(
-  () => import("@/components/transactions/SupplierInvoicePicker"),
-  { loading: InlineDialogContentLoading },
-);
 const MatchAllocationDialog = dynamic(
   () => import("@/components/transactions/MatchAllocationDialog"),
+  { loading: DialogLoadingSkeleton },
+);
+// The match suggestion says what the bank holds for its invoices: loaded when
+// it opens, with that read, as the other dialogs here are.
+const SupplierInvoiceMatchSuggestionDialog = dynamic(
+  () =>
+    import("@/components/transactions/SupplierInvoiceMatchSuggestionDialog"),
   { loading: DialogLoadingSkeleton },
 );
 const BulkBookDialog = dynamic(
@@ -299,26 +370,37 @@ const SkattekontoBookDialog = dynamic(
   () => import("@/components/skattekonto/SkattekontoBookDialog"),
   { loading: DialogLoadingSkeleton },
 );
+const SkattekontoLinkProposalsDialog = dynamic(
+  () =>
+    import("@/components/skattekonto/SkattekontoLinkProposalsDialog").then(
+      (module) => module.SkattekontoLinkProposalsDialog,
+    ),
+  { loading: DialogLoadingSkeleton },
+);
 const DuplicateBookingDialog = dynamic(
   () => import("@/components/transactions/DuplicateBookingDialog"),
+  { loading: DialogLoadingSkeleton },
+);
+// The confirm step of a booking-time warning (the typed verifikat's dialog):
+// here for a bank row whose category booking changes the underlag for a
+// momsdeklaration already filed.
+const VoucherWarningsDialog = dynamic(
+  () => import("@/components/bookkeeping/VoucherWarningsDialog"),
   { loading: DialogLoadingSkeleton },
 );
 const BatchDuplicateDialog = dynamic(
   () => import("@/components/transactions/BatchDuplicateDialog"),
   { loading: DialogLoadingSkeleton },
 );
+// The bank row's picker: its Konton search also finds the BAS accounts the
+// company has not added yet (crm#1101).
 const TemplatePicker = dynamic(
-  () => import("@/components/transactions/TemplatePicker"),
+  () =>
+    import("@/components/transactions/TemplatePicker").then(
+      (m) => m.BankRowTemplatePicker,
+    ),
   { loading: InlineDialogContentLoading },
 );
-
-type InvoiceWithCustomer = Invoice & { customer?: Customer };
-type SupplierInvoiceWithSupplier = SupplierInvoice & { supplier?: Supplier };
-
-// Page-local fiscal-year scope (FyPicker appends the company id). Deliberately
-// NOT the shared report scope (Accounted:fiscal-year:): a year picked on a
-// report page must never silently hide pending inbox rows here, and vice versa.
-const PERIOD_FILTER_STORAGE_PREFIX = "Accounted:transactions-fy-scope:v1:";
 
 // Journal-entry ids get interpolated into the supplier-invoice .or() filter
 // string in the underlag-badge effect below. They come from journal_entries.id
@@ -350,251 +432,6 @@ function isSkvSelectable(row: SkattekontoTransactionWithSuggestion): boolean {
   return !row.journal_entry_id && !row.is_ignored;
 }
 
-function buildInvoiceMap(
-  rows: InvoiceWithCustomer[] | null,
-): Record<string, InvoiceWithCustomer> {
-  if (!rows) return {};
-  return rows.reduce<Record<string, InvoiceWithCustomer>>((acc, inv) => {
-    acc[inv.id] = inv;
-    return acc;
-  }, {});
-}
-
-function buildSupplierInvoiceMap(
-  rows: SupplierInvoiceWithSupplier[] | null,
-): Record<string, SupplierInvoiceWithSupplier> {
-  if (!rows) return {};
-  return rows.reduce<Record<string, SupplierInvoiceWithSupplier>>(
-    (acc, inv) => {
-      acc[inv.id] = inv;
-      return acc;
-    },
-    {},
-  );
-}
-
-// Pair unbooked outflows with the person whose registered utlägg they repay
-// in full (lib/expenses/expense-payout-candidates). Read-time: the open claims
-// are the candidate pool, so this is one small query and nothing for the
-// companies without any. Non-fatal like fetchPotentialMatches.
-async function fetchExpensePayoutMatches(
-  companyId: string | null,
-  rows: {
-    id: string;
-    amount: number;
-    currency: string | null;
-    is_business: boolean | null;
-    journal_entry_id: string | null;
-  }[],
-): Promise<{
-  byTransaction: Map<string, ExpensePayoutDue>;
-  people: ExpensePayoutDue[];
-}> {
-  const out = new Map<string, ExpensePayoutDue>();
-  if (!companyId || rows.length === 0)
-    return { byTransaction: out, people: [] };
-  // Every registered claim, paged past the PostgREST row cap: a truncated set
-  // would understate a person's debt and suggest a payout for part of it.
-  let claimRows: Parameters<typeof groupExpenseClaimsByPerson>[0];
-  try {
-    // Fortknox: GET /transactions/registered-expense-claims, every row in one read (lib/transactions/page-reads).
-    claimRows =
-      await fetchRegisteredExpenseClaims<
-        Parameters<typeof groupExpenseClaimsByPerson>[0][number]
-      >();
-  } catch (error) {
-    console.error(
-      "[fetchExpensePayoutMatches] expense_claims query failed",
-      error,
-    );
-    return { byTransaction: out, people: [] };
-  }
-  const people = groupExpenseClaimsByPerson(claimRows);
-  for (const [txId, m] of matchTransactionsToExpensePayouts(rows, people))
-    out.set(txId, m.person);
-  return { byTransaction: out, people };
-}
-
-// Fetch the potential invoice/supplier-invoice matches referenced by a page
-// of transactions in one parallel round trip. A single-query PostgREST embed
-// on potential_supplier_invoice_id is blocked until that FK exists in the
-// prod schema cache (see DECISIONS.md archive 2026-07-06).
-async function fetchPotentialMatches(
-  companyId: string | null,
-  rows: {
-    id: string;
-    amount: number;
-    currency: string | null;
-    description?: string | null;
-    merchant_name?: string | null;
-    is_business: boolean | null;
-    journal_entry_id: string | null;
-    potential_invoice_id: string | null;
-    potential_supplier_invoice_id: string | null;
-    potential_rot_rut_payout_request_id?: string | null;
-    potential_journal_entry_id?: string | null;
-  }[],
-) {
-  const potentialInvoiceIds = Array.from(
-    new Set(
-      rows.flatMap((t) =>
-        t.potential_invoice_id ? [t.potential_invoice_id] : [],
-      ),
-    ),
-  );
-  const potentialSupplierInvoiceIds = Array.from(
-    new Set(
-      rows.flatMap((t) =>
-        t.potential_supplier_invoice_id
-          ? [t.potential_supplier_invoice_id]
-          : [],
-      ),
-    ),
-  );
-  const potentialJournalEntryIds = Array.from(
-    new Set(
-      rows.flatMap((t) =>
-        t.potential_journal_entry_id ? [t.potential_journal_entry_id] : [],
-      ),
-    ),
-  );
-
-  // Fortknox: the four reads are one POST /transactions/potential-matches (lib/transactions/page-reads); the id
-  // lists travel in the body, so the TS's 150-id .in() chunks are not needed. Each read keeps its own error.
-  // The hint columns are never revisited once written, so an invoice settled
-  // by a different transaction leaves a stale pointer behind. Revalidate here:
-  // an unmatchable candidate must not reach the row or the match dialog, which
-  // would otherwise compare the transaction against a 0 kr remaining balance
-  // and call it a partial payment. Journal-entry match suggestions (the
-  // sweep's 0.75-0.89 band) are revalidated to posted entries. Open ROT/RUT
-  // begäran (Skatteverkets utbetalning): the company's whole open pool, not
-  // the hinted ids, serving both the persisted 1:1 hint and the read-time
-  // covering set (#2239).
-  const reads = await fetchPotentialMatchReads<
-    InvoiceWithCustomer,
-    SupplierInvoiceWithSupplier,
-    unknown,
-    unknown
-  >({
-    invoiceIds: potentialInvoiceIds,
-    supplierInvoiceIds: potentialSupplierInvoiceIds,
-    journalEntryIds: potentialJournalEntryIds,
-    rotRut: !!companyId,
-  });
-  const invoiceResults = [reads.invoices];
-  const supplierInvoiceResults = [reads.supplier_invoices];
-  const voucherResults = [reads.journal_entries];
-  const rotRutResult = reads.rot_rut_payout_requests;
-
-  // Non-fatal: the transaction list still renders without match hints, but
-  // log so a DB failure isn't mistaken for "no potential match".
-  for (const r of invoiceResults) {
-    if (r.error)
-      console.error("[fetchPotentialMatches] invoices query failed", r.error);
-  }
-  for (const r of supplierInvoiceResults) {
-    if (r.error)
-      console.error(
-        "[fetchPotentialMatches] supplier_invoices query failed",
-        r.error,
-      );
-  }
-  for (const r of voucherResults) {
-    if (r.error)
-      console.error(
-        "[fetchPotentialMatches] journal_entries query failed",
-        r.error,
-      );
-  }
-  if (rotRutResult.error) {
-    console.error(
-      "[fetchPotentialMatches] rot_rut_payout_requests query failed",
-      rotRutResult.error,
-    );
-  }
-
-  const rotRutRequests: PotentialRotRutPayoutRequest[] = (
-    (rotRutResult.data ?? []) as Array<{
-      id: string;
-      name: string;
-      deduction_type: DeductionType;
-      status: string;
-      requested_total: number | string;
-      decided_total: number | string | null;
-      settlement_journal_entry_id: string | null;
-      items?: Array<{
-        requested_amount: number | string;
-        invoice?:
-          | { invoice_number: string | null }
-          | { invoice_number: string | null }[]
-          | null;
-      }> | null;
-    }>
-  ).map((req) => ({
-    id: req.id,
-    name: req.name,
-    deduction_type: req.deduction_type,
-    status: req.status,
-    requested_total: req.requested_total,
-    decided_total: req.decided_total,
-    settlement_journal_entry_id: req.settlement_journal_entry_id,
-    invoices: (req.items ?? []).map((item) => {
-      const inv = Array.isArray(item.invoice) ? item.invoice[0] : item.invoice;
-      return {
-        invoice_number: inv?.invoice_number ?? null,
-        requested_amount: item.requested_amount,
-      };
-    }),
-  }));
-  const rotRutById = new Map(
-    rotRutRequests.map((req) => [req.id, req] as const),
-  );
-  // Per row: the persisted 1:1 hint when its begäran is still open, else the
-  // exact covering set over the open pool (several begäran in one transfer).
-  const rotRutByTransaction = new Map<string, PotentialRotRutPayout>();
-  for (const row of rows) {
-    const hinted = row.potential_rot_rut_payout_request_id
-      ? rotRutById.get(row.potential_rot_rut_payout_request_id)
-      : undefined;
-    if (hinted) rotRutByTransaction.set(row.id, { requests: [hinted] });
-  }
-  for (const [txId, match] of matchTransactionsToRotRutPayoutSets(
-    rows,
-    rotRutRequests,
-  )) {
-    rotRutByTransaction.set(txId, { requests: match.requests });
-  }
-
-  const voucherMap: Record<string, PotentialVoucher> = {};
-  for (const je of voucherResults.flatMap(
-    (r) =>
-      (r.data ?? []) as Array<{
-        id: string;
-        voucher_series: string;
-        voucher_number: number;
-        entry_date: string;
-        description: string | null;
-      }>,
-  )) {
-    voucherMap[je.id] = {
-      journal_entry_id: je.id,
-      voucher_series: je.voucher_series,
-      voucher_number: je.voucher_number,
-      entry_date: je.entry_date,
-      description: je.description,
-    };
-  }
-
-  return {
-    invoiceMap: buildInvoiceMap(invoiceResults.flatMap((r) => r.data ?? [])),
-    supplierInvoiceMap: buildSupplierInvoiceMap(
-      supplierInvoiceResults.flatMap((r) => r.data ?? []),
-    ),
-    voucherMap,
-    rotRutByTransaction,
-  };
-}
-
 interface QuickReviewState {
   transaction: TransactionWithInvoice;
   /** What will be booked and why: one object whoever proposed it (lib/bookkeeping/proposal.ts). */
@@ -606,20 +443,24 @@ interface QuickReviewState {
 }
 
 /**
- * /transactions. Fortknox: the client page is the route component and loading.tsx's skeleton (TransactionsLoading,
- * banking.web.01) is its pendingComponent (PLAN 4.7). Next wrapped nothing in a Suspense here; the router-state
+ * /transactions. Fortknox: the client page is the route component and loading.tsx's skeleton (ListPageSkeleton)
+ * is its pendingComponent (PLAN 4.7). Next wrapped nothing in a Suspense here; the router-state
  * search params need none.
  */
 export const Route = createFileRoute("/_app/transactions")({
   component: TransactionsPage,
-  pendingComponent: TransactionsLoading,
+  pendingComponent: () => <ListPageSkeleton />,
 });
 
 function TransactionsPage() {
   const { company } = useCompany();
   const companyId = company?.id ?? null;
+  const canAskAssistant = useAssistantReadsAvailable();
+  const bookingScreen = useBookingScreenEnabled();
+  const router = useAppRouter();
   const searchParams = useSearchParams();
   const t = useTranslations("transactions");
+  const errorLocale = useLocale() as ErrorLocale;
   const whyFor = useProposalWhy();
   // Kategori and Konto columns plus per-user column visibility
   // (ui_state.tx_columns), UI v2 PR 4.
@@ -644,16 +485,65 @@ function TransactionsPage() {
     );
   };
   const tDetach = useTranslations("tx_detach");
+  const tCommon = useTranslations("common");
+  const { canWrite, lockedTitle } = useViewerLock();
   const [transactions, setTransactions] = useState<TransactionWithInvoice[]>(
     [],
   );
   const [isLoading, setIsLoading] = useState(true);
+  // The last list fetch failed (failed) or loaded only the window, without the
+  // older pending rows (partial). Said in the page, never in a toast: with no
+  // rows on screen in place of the list, with rows as one line above them.
+  const [loadFailure, setLoadFailure] = useState<"failed" | "partial" | null>(
+    null,
+  );
   const [mode, setMode] = useState<ViewMode>("inbox");
+  // The view is remembered per company (view-mode-storage.ts) and applied
+  // once per company and per ?view= link, after mount: reading localStorage
+  // in the initial state would differ from the server render. Only the tabs
+  // write the choice; the highlight widening, the review nudge and the
+  // "show ignored" toast change the view in memory only.
+  const appliedViewKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!companyId) return;
+    const urlView = searchParams.get("view");
+    const key = `${companyId}|${urlView ?? ""}`;
+    if (appliedViewKeyRef.current === key) return;
+    appliedViewKeyRef.current = key;
+    setMode(
+      resolveInitialViewMode({
+        urlView,
+        hasHighlight: Boolean(searchParams.get("highlight")),
+        stored: readStoredViewMode(companyId),
+      }),
+    );
+  }, [companyId, searchParams]);
+  const handleModeChange = useCallback(
+    (next: ViewMode) => {
+      setMode(next);
+      if (companyId) writeStoredViewMode(companyId, next);
+    },
+    [companyId],
+  );
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [templateSuggestions, setTemplateSuggestions] = useState<
     Record<string, SuggestedTemplate[]>
   >({});
+  // The rows a booked salary run already pays out, with the run's verifikat,
+  // read with the proposals (crm#1685): the row is matched to it, never booked.
+  const [salaryPayouts, setSalaryPayouts] = useState<
+    Record<string, SalaryRunPayout>
+  >({});
+  const salaryPayoutFor = (
+    tx: TransactionWithInvoice,
+  ): SalaryRunPayout | undefined =>
+    tx.journal_entry_id ? undefined : salaryPayouts[tx.id];
+  // The company's one-click switch, read with the proposals. Until it has
+  // arrived no row books without its review.
+  const [directBooking, setDirectBooking] =
+    useState<DirectBookingSettings | null>(null);
   // The assistant's reads for the loaded rows, so the review opens with one
   // instead of fetching it. A ref, not state: only the review reads them, and
   // it reads at open time, so a landing read has nothing to re-render.
@@ -667,7 +557,7 @@ function TransactionsPage() {
   const [searchTerm, setSearchTerm] = useState("");
 
   // Batch selection: hover checkboxes + bulkbar (concept), no mode toggle.
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // The selections themselves are bankSelection and skvSelection below.
   const [showBatchSelector, setShowBatchSelector] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{
     done: number;
@@ -682,6 +572,12 @@ function TransactionsPage() {
   const [selectedTransaction, setSelectedTransaction] =
     useState<TransactionWithInvoice | null>(null);
   const [isConfirmingMatch, setIsConfirmingMatch] = useState(false);
+  // The match refused a booked row (MATCH_SI_TX_ALREADY_BOOKED,
+  // MATCH_INVOICE_TX_ALREADY_BOOKED): the dialog's soft block, for the row it
+  // was refused for.
+  const [matchAlreadyBooked, setMatchAlreadyBooked] = useState<
+    (MatchAlreadyBooked & { transactionId: string }) | null
+  >(null);
   // ROT/RUT payout confirm (Skatteverkets utbetalning for an open begäran):
   // its own dialog, same selectedTransaction / isConfirmingMatch plumbing.
   const [rotRutMatchDialogOpen, setRotRutMatchDialogOpen] = useState(false);
@@ -761,6 +657,11 @@ function TransactionsPage() {
   const [splitMatchOpen, setSplitMatchOpen] = useState(false);
   const [splitMatchTransaction, setSplitMatchTransaction] =
     useState<TransactionWithInvoice | null>(null);
+  // The allocations the row's Bankgirot split suggests, when the drawer's
+  // "Matcha N fakturor" opened the dialog; null from the plain split item.
+  const [splitMatchPrefill, setSplitMatchPrefill] = useState<
+    BatchAllocationPrefill[] | null
+  >(null);
   // "Matcha mot befintlig verifikation": link a bank tx to an already-booked
   // voucher (salary, Fortnox import, manual entry) with no new bokföring.
   const [matchVoucherTx, setMatchVoucherTx] =
@@ -770,6 +671,19 @@ function TransactionsPage() {
   // Quick review dialog (suggestion review before booking)
   const [quickReviewOpen, setQuickReviewOpen] = useState(false);
   const [quickReview, setQuickReview] = useState<QuickReviewState | null>(null);
+  // The bookings people set in the review, by row: an account or moms they
+  // changed, a template they picked. Closing the review used to forget it
+  // and the row came back with the machine's proposal (PostHog 170). Kept
+  // for the visit only (lib/transactions/review-choice.ts): nothing is stored.
+  const [reviewChoices, setReviewChoices] = useState<ReviewChoices>({});
+  const handleReviewProposalChange = useCallback(
+    (transactionId: string, held: ReviewChoice) => {
+      setReviewChoices((prev) =>
+        rememberReviewChoice(prev, transactionId, held),
+      );
+    },
+    [],
+  );
 
   // Prong B: prompt to match against an open supplier invoice instead of
   // categorizing direct to 2440. Triggered by a 409 TX_CATEGORIZE_SUGGEST_SI_MATCH.
@@ -780,14 +694,13 @@ function TransactionsPage() {
     retry: () => Promise<unknown>;
     candidates: Array<{
       supplier_invoice_id: string;
-      invoice_number: string;
+      invoice_number: string | null;
       invoice_date: string;
       remaining_amount: number;
       currency: string;
       supplier_name: string | null;
     }>;
   } | null>(null);
-  const [siMatchProcessing, setSiMatchProcessing] = useState(false);
 
   // Prong B (customer side): prompt to match against an unpaid customer
   // invoice instead of categorizing direct to 1510 on an inbound bank tx.
@@ -826,6 +739,32 @@ function TransactionsPage() {
     candidate: BookedDuplicateCandidate;
   } | null>(null);
   const [duplicateProcessing, setDuplicateProcessing] = useState(false);
+  // TX_CATEGORIZE_VAT_PERIOD_FILED: the row is dated in a filed momsperiod and
+  // its booking changes the underlag for that declaration. The person reads
+  // the warning and books anyway (retry sends confirm_filed_vat_period) or
+  // leaves the row. A row of a selection is not asked here: the batch names
+  // the reason once for the rows it holds back.
+  const [filedVatConfirm, setFiledVatConfirm] = useState<{
+    warnings: VoucherWarning[];
+    retry: () => Promise<unknown>;
+  } | null>(null);
+  const [filedVatProcessing, setFiledVatProcessing] = useState(false);
+  // The same question for a selection, asked once after the pool settles
+  // (as the duplicate guard does, #2488): each held row parks its retry.
+  const batchFiledVatRef = useRef<
+    Array<{
+      transactionId: string;
+      warning: VoucherWarning;
+      retry: () => Promise<BatchCategorizeOutcome>;
+    }>
+  >([]);
+  const batchFiledVatAnswerRef = useRef<((confirmed: boolean) => void) | null>(
+    null,
+  );
+  const [batchFiledVatAsk, setBatchFiledVatAsk] = useState<{
+    warnings: VoucherWarning[];
+    count: number;
+  } | null>(null);
 
   // The same guard, asked once for a whole batch (#2488). The slot above holds
   // ONE answer, so N rows booking in parallel wrote it N times: only the last
@@ -852,6 +791,9 @@ function TransactionsPage() {
   // Pagination
   const [hasMore, setHasMore] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  // The last "Ladda fler" page could not be read: said by the button, which
+  // turns into the retry, instead of a spinner that just stops.
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
 
   // The history view pages through ALL transactions newest-first, while the
   // inbox needs every pending row regardless of age. Both live in the single
@@ -870,11 +812,6 @@ function TransactionsPage() {
   // active period scope's window and paging state with stale rows.
   const fetchGenerationRef = useRef(0);
 
-  // True uncategorized count from DB (not limited by pagination)
-  const [totalUncategorizedCount, setTotalUncategorizedCount] = useState<
-    number | null
-  >(null);
-
   // Set of transaction IDs that are animating out (just categorized)
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
 
@@ -884,16 +821,24 @@ function TransactionsPage() {
   const [skvRows, setSkvRows] = useState<
     SkattekontoTransactionWithSuggestion[]
   >([]);
+  // The company's skattekonto account (1630, or 2012 for an enskild firma that
+  // runs it there), as the rows' list route reports it.
+  const [skvAccount, setSkvAccount] = useState<SkattekontoLedgerAccount>(
+    SKATTEKONTO_ACCOUNT_DEFAULT,
+  );
+  // The date of the ingående balans on that account, as the same route
+  // reports it: a row dated before it is carried by the IB and is no work
+  // here (isOpenSkattekontoRow, the reading Att göra counts with).
+  const [skvOpeningDate, setSkvOpeningDate] = useState<string | null>(null);
   const [skvMatchTarget, setSkvMatchTarget] =
     useState<StoredSkattekontoTransaction | null>(null);
   // Inline single-row booking dialog (replaces the old draft-then-navigate
   // flow that dumped the user in /bookkeeping and lost all list state).
   const [skvBookTarget, setSkvBookTarget] =
     useState<SkattekontoTransactionWithSuggestion | null>(null);
-  // SKV bulk selection: deliberately a SEPARATE set from the bank
-  // `selectedIds`: every bank batch handler POSTs /api/transactions/* and
-  // would 404 on skattekonto ids.
-  const [skvSelectedIds, setSkvSelectedIds] = useState<Set<string>>(new Set());
+  // SKV bulk selection (skvSelection below): deliberately a SEPARATE set
+  // from the bank `selectedIds`: every bank batch handler POSTs
+  // /api/transactions/* and would 404 on skattekonto ids.
   const [skvBulkConfirmOpen, setSkvBulkConfirmOpen] = useState(false);
   const [skvBulkSubmitting, setSkvBulkSubmitting] = useState(false);
   // True when an SKV connection exists but is dead (needs_reconsent, or
@@ -926,47 +871,30 @@ function TransactionsPage() {
     [companyId],
   );
 
-  // Period filter (rakenskapsar). FyPicker owns the persistence under the
-  // page-local key. Quarter chips existed briefly (#1545) but were dropped:
-  // they crowded the filter row, and on a brutet rakenskapsar they were not
-  // momsdeklaration quarters, which made them misleading rather than useful.
-  const [fyPeriodId, setFyPeriodId] = useState<string | null>(null);
-  const [fyPeriod, setFyPeriod] = useState<FiscalPeriod | null>(null);
+  // Period scope (räkenskapsår): the app-wide year beside the company name
+  // (Stil v3), visible on every page, so a year chosen elsewhere never hides
+  // pending rows here unseen; the footer still names rows outside it. Rows
+  // the scope hides leave both batch selections when it renders
+  // (useBulkSelection): every batch action operates on "what you see".
+  // Quarter chips existed briefly (#1545) but were dropped: on a brutet
+  // räkenskapsår they were not momsdeklaration quarters.
+  const fiscalScope = useFiscalScope();
+  // Footer "Visa alla": this visit lists every year, without moving the
+  // app-wide year. A new year chosen in the sidebar ends it.
+  const [showAllYears, setShowAllYears] = useState(false);
+  const [seenYear, setSeenYear] = useState<string | null | undefined>(
+    undefined,
+  );
+  if (fiscalScope.ready && seenYear !== fiscalScope.periodId) {
+    setSeenYear(fiscalScope.periodId);
+    if (seenYear !== undefined) setShowAllYears(false);
+  }
+  const fyPeriod = showAllYears ? null : fiscalScope.period;
   const periodBounds = useMemo(
     () => resolvePeriodBounds(fyPeriod, null),
     [fyPeriod],
   );
-
-  const handlePeriodChange = useCallback(
-    (periodId: string | null, period?: FiscalPeriod | null) => {
-      setFyPeriodId(periodId);
-      setFyPeriod(period ?? null);
-      // Batch selections may reference rows the new scope hides; every batch
-      // action operates on "what you see", so drop them.
-      setSelectedIds(new Set());
-      setSkvSelectedIds(new Set());
-    },
-    [],
-  );
-
-  // Footer "Visa alla" escape hatch: clears the period scope AND its
-  // persisted value (FyPicker only writes storage from its own dropdown).
-  const clearPeriodFilter = useCallback(() => {
-    setFyPeriodId(null);
-    setFyPeriod(null);
-    setSelectedIds(new Set());
-    setSkvSelectedIds(new Set());
-    if (companyId) {
-      try {
-        window.localStorage.setItem(
-          PERIOD_FILTER_STORAGE_PREFIX + companyId,
-          ALL_YEARS_VALUE,
-        );
-      } catch {
-        // localStorage may be unavailable; the in-memory state is cleared.
-      }
-    }
-  }, [companyId]);
+  const clearPeriodFilter = useCallback(() => setShowAllYears(true), []);
   // Registered cash accounts (cash_accounts): the account chooser's rows,
   // with PSD2 balances when the bank reports them.
   // Registered, enabled cash accounts for the account chooser: session-cached
@@ -994,15 +922,23 @@ function TransactionsPage() {
   // stands in the Kategori cell so the person sees what Bokför will do
   // before clicking anything. Suggestions arrive with the list
   // (fetchCategorySuggestions), so nothing is computed on click.
+  // The booking the person set in the review, while it stands, comes before
+  // every proposal: the row wears it and Bokför opens the review on it.
+  const rowProposalFor = (
+    tx: TransactionWithInvoice,
+  ): SuggestedTemplate | undefined =>
+    reviewChoiceFor(reviewChoices, tx) ??
+    rowProposal(templateSuggestions[tx.id]);
   const proposalFor = (tx: TransactionWithInvoice): RowProposal | null => {
     if (tx.journal_entry_id || tx.is_business !== null) return null;
-    const s = rowProposal(templateSuggestions[tx.id]);
+    const s = rowProposalFor(tx);
     if (!s) return null;
     return {
       label: s.name_sv,
       hue: proposalHue(s),
       confidence: s.confidence,
       why: whyFor(s),
+      own: isPersonChoice(s),
     };
   };
   const categoryLabelFor = (tx: TransactionWithInvoice): string | null => {
@@ -1013,6 +949,9 @@ function TransactionsPage() {
     if (tx.potential_supplier_invoice) return t("cat_hint_supplier_invoice");
     if (tx.potential_rot_rut_payout) return t("cat_hint_rot_rut");
     if (tx.potential_expense_payout) return t("cat_hint_expense");
+    const salaryPayout = salaryPayoutFor(tx);
+    if (salaryPayout)
+      return t("cat_hint_salary_run", { period: salaryPayout.period });
     if (tx.potential_voucher) return t("cat_hint_voucher");
     return null;
   };
@@ -1028,7 +967,56 @@ function TransactionsPage() {
   // Fortknox: no Supabase client; the reads go through lib/transactions/page-reads, and the realtime channel
   // below is a focus/visibility refresh plus a poll (DECISIONS).
   const queryClient = useQueryClient();
+  // A company with no bank row in any year meets the start card, not the
+  // period line: "Välj Alla räkenskapsår" names rows that do not exist. Asked
+  // only when the year's list comes back empty.
+  const [noRowsInAnyYear, setNoRowsInAnyYear] = useState(false);
+  const yearListEmpty =
+    !isLoading &&
+    !!periodBounds &&
+    transactions.length === 0 &&
+    skvRows.length === 0;
+  useEffect(() => {
+    if (!companyId || !yearListEmpty) return;
+    let cancelled = false;
+    void countTransactions().then(({ count, error }) => {
+      if (!cancelled && !error) setNoRowsInAnyYear(count === 0);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [companyId, yearListEmpty]);
+  // Whose giro number a row that names nobody shows (crm#1204): the company's
+  // own bankgiro, or the one supplier card carrying it. Read once per company;
+  // nothing is shown until the register is in, so a row never flips from
+  // "likely" to "yours".
+  const [giroLoaded, setGiroLoaded] = useState<{
+    companyId: string;
+    register: GiroRegister;
+  } | null>(null);
+  useEffect(() => {
+    if (!companyId) return;
+    let live = true;
+    void loadGiroRegister().then((register) => {
+      if (live) setGiroLoaded({ companyId, register });
+    });
+    return () => {
+      live = false;
+    };
+  }, [companyId]);
+  const giroRegister =
+    giroLoaded && giroLoaded.companyId === companyId
+      ? giroLoaded.register
+      : null;
+  const giroCounterpartyFor = useCallback(
+    (tx: TransactionWithInvoice): GiroCounterparty | null =>
+      giroRegister ? readGiroCounterparty(tx, giroRegister) : null,
+    [giroRegister],
+  );
   const highlightId = searchParams.get("highlight");
+  // ?open=match beside ?highlight: also open the row's suggested match (Att
+  // göra sends a match that needs a decision here, e.g. an overpayment).
+  const openMatchOnHighlight = searchParams.get("open") === "match";
   // Tracks the last highlight target we acted on so re-renders don't re-trigger
   // the auto-open every time the user closes the categorize panel.
   const handledHighlightRef = useRef<string | null>(null);
@@ -1038,30 +1026,64 @@ function TransactionsPage() {
   // "Kör matchning igen" in the review surface.
   const [rerunningMatch, setRerunningMatch] = useState(false);
 
-  // End of the company's SIE-migration data coverage (latest imported
-  // voucher date, see lib/transactions/migration-coverage.ts). Drives the
-  // quiet "från perioden före din migrering" marker on inbox rows: date-based
-  // on purpose, it labels rows the imported bokföring should already cover,
-  // it never suggests a sync skip date (that was #917). Not fiscal_year_end:
-  // for a mid-year migration that is a future date and the marker fired on
-  // every new transaction until New Year.
-  const [sieCoverageEnd, setSieCoverageEnd] = useState<string | null>(null);
+  // Open rows that carry the quiet "från perioden före din migrering" marker:
+  // dated inside the imported bokföring's coverage AND explained by it (an
+  // unlinked voucher set of the same amount within a week, see
+  // GET /api/transactions/migration-coverage). Date alone marked rows the old
+  // system never booked as "most likely already imported" (crm#1239). It
+  // never suggests a sync skip date (that was #917).
+  //
+  // Asked again only when rows ARRIVE (first load, a sync, a company switch):
+  // a booked or ignored row just leaves the inbox and needs no new answer. A
+  // generation counter, not an effect cleanup, discards a stale answer, so a
+  // booking mid-request (the count drops) does not cancel the in-flight one.
+  const [preMigrationIds, setPreMigrationIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const pendingRowCount = useMemo(
+    () =>
+      transactions.reduce(
+        (n, t) => (t.is_business === null && !t.is_ignored ? n + 1 : n),
+        0,
+      ),
+    [transactions],
+  );
+  const preMigrationAskedRef = useRef<{
+    companyId: string | null;
+    count: number;
+  }>({ companyId: null, count: 0 });
+  const preMigrationGenerationRef = useRef(0);
   useEffect(() => {
-    if (!companyId) {
-      setSieCoverageEnd(null);
-      return;
+    const asked = preMigrationAskedRef.current;
+    const sameCompany = asked.companyId === companyId;
+    preMigrationAskedRef.current = { companyId, count: pendingRowCount };
+    if (!sameCompany) {
+      preMigrationGenerationRef.current++;
+      setPreMigrationIds(new Set());
     }
-    let cancelled = false;
+    if (
+      !companyId ||
+      pendingRowCount === 0 ||
+      (sameCompany && pendingRowCount <= asked.count)
+    )
+      return;
+    const generation = ++preMigrationGenerationRef.current;
     (async () => {
-      const coverageEnd = await fetchMigrationCoverageEnd();
-      if (!cancelled) {
-        setSieCoverageEnd(coverageEnd);
+      try {
+        const response = await apiFetch("/transactions/migration-coverage");
+        if (!response.ok) return;
+        const payload = (await response.json()) as {
+          data?: { explained_ids?: string[] };
+        };
+        if (generation === preMigrationGenerationRef.current) {
+          setPreMigrationIds(new Set(payload.data?.explained_ids ?? []));
+        }
+      } catch {
+        // Advisory: without an answer no row carries the marker, the same as
+        // a row the ledger does not explain. The booking doors keep their guard.
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [companyId]);
+  }, [companyId, pendingRowCount]);
 
   // Computed lists. Exiting rows (just booked/ignored/deleted) stay IN this
   // list on purpose: they render for the 350ms exit window with the .row-exit
@@ -1129,9 +1151,19 @@ function TransactionsPage() {
       };
 
   const skvUnmatched = useMemo(
-    () => skvRows.filter((row) => !row.journal_entry_id && !row.is_ignored),
-    [skvRows],
+    () => skvRows.filter((row) => isOpenSkattekontoRow(row, skvOpeningDate)),
+    [skvRows, skvOpeningDate],
   );
+  // Booking, matching or ignoring a skattekonto row here changes the nav
+  // badge, which counts these rows too; skattekonto has no realtime channel,
+  // so the reloaded list moves it. The first count is the page load itself.
+  const skvUnmatchedCountRef = useRef<number | null>(null);
+  useEffect(() => {
+    const previous = skvUnmatchedCountRef.current;
+    skvUnmatchedCountRef.current = skvUnmatched.length;
+    if (previous !== null && previous !== skvUnmatched.length)
+      refreshWorklistBadges();
+  }, [skvUnmatched.length]);
 
   const bankToSkvHints = useMemo(
     () =>
@@ -1150,16 +1182,20 @@ function TransactionsPage() {
   // rows merged in for the inbox would otherwise render as sparse, gap-ridden
   // months below the window and read as missing bookkeeping. Same-date rows at
   // the boundary may slip in; they are real rows of that date, so harmless.
+  // Under Ignorerade every ignored row in state shows, window or not: that
+  // list is sparse by nature and reads as nothing missing.
   const historyTransactions = useMemo(
     () =>
       transactions.filter(
         (t) =>
-          (!pagedThroughDate || t.date >= pagedThroughDate) &&
+          (!pagedThroughDate ||
+            t.date >= pagedThroughDate ||
+            (historyFilter === "ignored" && t.is_ignored)) &&
           // Server-side scope catches up on refetch; this keeps the view
           // correct in the transition frame after a filter change.
           isWithinBounds(t.date, periodBounds),
       ),
-    [transactions, pagedThroughDate, periodBounds],
+    [transactions, pagedThroughDate, periodBounds, historyFilter],
   );
 
   // SKV rows shown in the history view, narrowed to the active period. The
@@ -1171,40 +1207,17 @@ function TransactionsPage() {
     [skvRows, periodBounds],
   );
 
-  // Tab badge: DB-true pending count normally; with a period filter active,
-  // the pending rows inside the scope (complete, since the pending backlog
-  // fetch is unscoped and fully in state).
-  const inboxBadgeCount = useMemo(() => {
-    if (!periodBounds)
-      return totalUncategorizedCount ?? uncategorizedTransactions.length;
-    return uncategorizedTransactions.filter((tx) =>
-      isWithinBounds(tx.date, periodBounds),
-    ).length;
-  }, [periodBounds, totalUncategorizedCount, uncategorizedTransactions]);
-
-  // Pending work the active period filter hides (bank + skattekonto). BFL
-  // 5 kap: pending affarshandelser must never disappear silently, so the
-  // footer names this count and offers a one-click way back to everything.
-  const pendingOutsideCount = useMemo(() => {
-    if (!periodBounds) return 0;
-    const bankOutside = uncategorizedTransactions.filter(
-      (tx) => !isWithinBounds(tx.date, periodBounds),
-    ).length;
-    const skvOutside = skvRows.filter(
-      (r) =>
-        !r.journal_entry_id &&
-        !r.is_ignored &&
-        !isWithinBounds(r.transaktionsdatum, periodBounds),
-    ).length;
-    return bankOutside + skvOutside;
-  }, [periodBounds, skvRows, uncategorizedTransactions]);
-
   // Account chooser (concept scene 10): the source picker doubles as a
   // balance readout. The total sums only SEK ledgers (mixing currencies into
-  // one figure would be a lie); null hides the annotation entirely.
+  // one figure would be a lie); null hides the annotation entirely. A company
+  // card's balance is a debt, not cash: "Alla konton" never nets it against
+  // the bank (the card keeps its own figure in the picker).
   const totalSourceBalance = useMemo(() => {
     const sekBalances = cashAccounts.filter(
-      (a) => a.currency === "SEK" && a.balance != null,
+      (a) =>
+        a.currency === "SEK" &&
+        a.balance != null &&
+        (a.kind ?? "bank") === "bank",
     );
     if (sekBalances.length === 0) return null;
     return sekBalances.reduce((sum, a) => sum + (a.balance ?? 0), 0);
@@ -1281,6 +1294,52 @@ function TransactionsPage() {
     [sourceFilter, sourceItems],
   );
 
+  // The company card the source picker narrows to, if it is one.
+  const emptyCardSource = useMemo(
+    () =>
+      cashAccounts.find(
+        (a) => a.kind === "card" && `acct:${a.id}` === effectiveSourceFilter,
+      ) ?? null,
+    [cashAccounts, effectiveSourceFilter],
+  );
+
+  // Skattekonto rows a verifikat already holds (imported history, PH 171):
+  // one line with the one action that links them all, instead of a cover
+  // answer per row. Read only while open skattekonto rows are in view; the
+  // count reloads as the open rows change.
+  const [skvLinkAllOpen, setSkvLinkAllOpen] = useState(false);
+  const { count: skvLedgerProposals, refresh: refreshSkvLedgerProposals } =
+    useSkattekontoLedgerProposalCount(
+      skvUnmatched.length > 0 && skattekontoInSource(effectiveSourceFilter),
+      skvUnmatched.length,
+    );
+
+  // Every pending row (bank + skattekonto) in exactly one bucket: shown by
+  // the active source and period (the tab badge), hidden by the source, or
+  // outside the period. The badge reads the same source predicate as the
+  // list below (lib/transactions/inbox-scope), so it counts what the list
+  // shows: before, it counted bank rows only, from a separate DB head count
+  // that ignored the source picker (crm#1056, crm#1043). BFL 5 kap: pending
+  // affarshandelser must never disappear silently, so the footer names each
+  // hidden count with a one-click way back.
+  const inboxScope = useMemo(
+    () =>
+      countInboxScope({
+        bankRows: uncategorizedTransactions,
+        skattekontoRows: skvUnmatched,
+        source: effectiveSourceFilter,
+        period: periodBounds,
+        leaving: exitingIds,
+      }),
+    [
+      effectiveSourceFilter,
+      exitingIds,
+      periodBounds,
+      skvUnmatched,
+      uncategorizedTransactions,
+    ],
+  );
+
   // Declared after sourceItems/effectiveSourceFilter because the inbox must
   // filter by the EFFECTIVE source, never the raw wanted one.
   const inboxItems = useMemo<InboxItem[]>(() => {
@@ -1291,16 +1350,7 @@ function TransactionsPage() {
         // The refetch already narrows state server-side; this check makes the
         // filter correct immediately on change, before the refetch lands.
         if (!isWithinBounds(tx.date, periodBounds)) continue;
-        if (
-          effectiveSourceFilter.startsWith("acct:") &&
-          tx.cash_account_id !== effectiveSourceFilter.slice("acct:".length)
-        ) {
-          continue;
-        }
-        if (
-          effectiveSourceFilter === "bank:other" &&
-          tx.cash_account_id != null
-        )
+        if (!bankRowInSource(tx.cash_account_id, effectiveSourceFilter))
           continue;
         if (
           query &&
@@ -1313,16 +1363,14 @@ function TransactionsPage() {
         items.push({ source: "bank", date: tx.date, data: tx });
       }
     }
-    if (
-      effectiveSourceFilter === "all" ||
-      effectiveSourceFilter === "skatteverket"
-    ) {
-      // Inbox only shows SKV rows that need action (no verifikat yet).
+    if (skattekontoInSource(effectiveSourceFilter)) {
+      // Inbox only shows SKV rows that need action: no verifikat yet, and
+      // not carried by the IB on the skattekonto account.
       for (const r of skvRows) {
         // Exiting rows stay rendered for the exit animation, even if a
         // refetch already gave them a journal_entry_id (or an ignore) mid-
         // window (see above).
-        if ((r.journal_entry_id || r.is_ignored) && !exitingIds.has(r.id))
+        if (!isOpenSkattekontoRow(r, skvOpeningDate) && !exitingIds.has(r.id))
           continue;
         // SKV rows live client-side only, so the period filter applies here.
         if (!isWithinBounds(r.transaktionsdatum, periodBounds)) continue;
@@ -1352,6 +1400,7 @@ function TransactionsPage() {
     exitingIds,
     periodBounds,
     searchTerm,
+    skvOpeningDate,
     skvRows,
     uncategorizedTransactions,
   ]);
@@ -1390,16 +1439,13 @@ function TransactionsPage() {
   // Shift-click ranges run per selection set: bank rows and skattekonto rows
   // are interleaved in one table but are booked through different endpoints,
   // so each range walks only its own selectable ids in rendered order.
-  const bankRange = useRangeSelect({
-    visibleIds: selectableInboxIds,
-    selectedIds,
-    setSelectedIds,
-  });
-  const skvRange = useRangeSelect({
-    visibleIds: selectableSkvIds,
-    selectedIds: skvSelectedIds,
-    setSelectedIds: setSkvSelectedIds,
-  });
+  // Each selection holds only its own selectable rows of the current view:
+  // a search, source, period or exit animation that hides a ticked row drops
+  // it, so the bar never counts or acts on a row the user cannot see.
+  const bankSelection = useBulkSelection(selectableInboxIds);
+  const skvSelection = useBulkSelection(selectableSkvIds);
+  const selectedIds = bankSelection.selectedIds;
+  const skvSelectedIds = skvSelection.selectedIds;
 
   const skvSelectedRows = useMemo(
     () => skvRows.filter((r) => skvSelectedIds.has(r.id)),
@@ -1492,8 +1538,15 @@ function TransactionsPage() {
       if (skvFetchSeqRef.current !== seq) return;
       const booked = (json.data?.booked ??
         []) as SkattekontoTransactionWithSuggestion[];
-      // Keep all booked SKV rows in state: inbox view filters to obokförda
-      // (journal_entry_id null), history view shows all of them (matched
+      if (isSkattekontoLedgerAccount(json.data?.skattekonto_account))
+        setSkvAccount(json.data.skattekonto_account);
+      setSkvOpeningDate(
+        typeof json.data?.opening_balance_date === "string"
+          ? json.data.opening_balance_date
+          : null,
+      );
+      // Keep all booked SKV rows in state: inbox view filters to the open
+      // rows (isOpenSkattekontoRow), history view shows all of them (matched
       // and unmatched) interleaved with bank tx by date.
       setSkvRows(booked);
     } catch {
@@ -1501,6 +1554,12 @@ function TransactionsPage() {
       setSkvRows([]);
     }
   }, []);
+
+  // Rows were linked from the skattekonto cover answer or the line above.
+  const handleSkvLinked = useCallback(() => {
+    void loadSkvRows();
+    refreshSkvLedgerProposals();
+  }, [loadSkvRows, refreshSkvLedgerProposals]);
 
   const fetchTransactions = useCallback(
     async (
@@ -1526,71 +1585,90 @@ function TransactionsPage() {
         // pending affarshandelser to be booked promptly, so every pending row
         // must stay in state regardless of the filter. The inbox applies the
         // period client-side and the footer surfaces what falls outside it.
-        // Fortknox: the three reads are GET /transactions/page-window, /pending-count and /pending-rows
+        // Fortknox: the reads are GET /transactions/page-window, /pending-rows and /ignored-rows
         // (lib/transactions/page-reads), with the same filters, order and range.
-        const [
-          { data: txData, error: txError },
-          { count: uncatCount },
-          pendingRows,
-        ] = await Promise.all([
+        const windowPage = async (offset: number, limit: number) => {
           // The id tie-breaker keeps offset paging deterministic when many
           // rows share a date; without it .range() pages can skip or repeat
           // same-date rows.
-          fetchTransactionWindow<TransactionWithInvoice>({
-            offset: 0,
-            limit: windowSize,
-            bounds: periodBounds,
-          }),
-          // Same predicate as lib/worklist countUnbookedTransactions: ignored
-          // rows are handled, not pending.
-          countPendingTransactions(),
-          // The inbox is a worklist: it must contain every pending row, even ones
-          // older than the newest-first window above. Falls back to null so the
-          // page still renders the windowed rows if this fetch dies; the failure
-          // is surfaced below, never silently absorbed (an inbox that renders as
-          // complete while missing older pending rows would be a lie).
-          fetchPendingTransactionRows<TransactionWithInvoice>().catch(
-            (error: unknown) => {
-              console.error(
-                "[transactions] pending backlog fetch failed; inbox may be missing older rows",
-                error,
-              );
-              return null;
-            },
-          ),
-        ]);
+          const { data, error } =
+            await fetchTransactionWindow<TransactionWithInvoice>({
+              offset,
+              limit,
+              bounds: periodBounds,
+            });
+          if (error) throw error;
+          return { data: (data ?? []).map(withLivePointer) };
+        };
+
+        const [{ data: txData, error: txError }, pendingRows, ignoredRows] =
+          await Promise.all([
+            // A refresh after "Visa fler" reloads the whole window the user paged
+            // through, collected in chunks (collectPages).
+            collectPages(windowPage, { want: windowSize }).then(
+              ({ data }) => ({ data, error: null }),
+              (error: unknown) => ({ data: null, error }),
+            ),
+            // The inbox is a worklist: it must contain every pending row, even ones
+            // older than the newest-first window above. Falls back to null so the
+            // page still renders the windowed rows if this fetch dies; the failure
+            // is surfaced below, never silently absorbed (an inbox that renders as
+            // complete while missing older pending rows would be a lie).
+            fetchPendingTransactionRows<TransactionWithInvoice>().catch(
+              (error: unknown) => {
+                console.error(
+                  "[transactions] pending backlog fetch failed; inbox may be missing older rows",
+                  error,
+                );
+                return null;
+              },
+            ),
+            // Alla → Ignorerade promises every ignored row of the period, the
+            // place the ignore texts send users to restore one (crm#1612), so
+            // they all load, not only those inside the window. They are few.
+            fetchIgnoredTransactionRows<TransactionWithInvoice>(
+              periodBounds,
+            ).then(
+              (rows) => rows.map(withLivePointer),
+              (error: unknown) => {
+                console.error(
+                  "[transactions] ignored rows fetch failed; Ignorerade may be missing older rows",
+                  error,
+                );
+                return null;
+              },
+            ),
+          ]);
 
         // A newer fetch (scope change, refresh) started while this one was in
         // flight: its results own the state now, so this response must not
-        // apply. Toasts are skipped too; the newer request reports its own fate.
+        // apply. Its failure state is skipped too; the newer request reports
+        // its own fate.
         if (fetchGenerationRef.current !== generation) return;
 
         if (txError) {
-          toast({
-            title: t("load_failed_title"),
-            description: t("load_failed_description"),
-            variant: "destructive",
-          });
+          setLoadFailure("failed");
           return;
         }
 
-        if (pendingRows === null) {
-          // Partial load: the windowed rows render, but older pending rows are
-          // absent. Say so instead of presenting a complete-looking inbox.
-          toast({
-            title: t("load_failed_title"),
-            description: t("load_failed_description"),
-            variant: "destructive",
-          });
-        }
+        // Partial load: the windowed rows render, but older pending (or
+        // ignored) rows are absent. Say so instead of presenting a
+        // complete-looking list.
+        setLoadFailure(
+          pendingRows === null || ignoredRows === null ? "partial" : null,
+        );
 
         const rows = txData || [];
         const windowIds = new Set(rows.map((r) => r.id));
         const olderPending = (pendingRows ?? []).filter(
           (r) => !windowIds.has(r.id),
         );
-        const allRows = [...rows, ...olderPending].sort((a, b) =>
-          b.date.localeCompare(a.date),
+        // Never pending (the backlog excludes ignored rows), so no overlap there.
+        const olderIgnored = (ignoredRows ?? []).filter(
+          (r) => !windowIds.has(r.id),
+        );
+        const allRows = [...rows, ...olderPending, ...olderIgnored].sort(
+          (a, b) => b.date.localeCompare(a.date),
         );
         const [
           { invoiceMap, supplierInvoiceMap, voucherMap, rotRutByTransaction },
@@ -1624,12 +1702,12 @@ function TransactionsPage() {
         );
 
         setTransactions(transactionsWithInvoices);
-        setTotalUncategorizedCount(uncatCount ?? 0);
         pagedCountRef.current = rows.length;
         setPagedThroughDate(
           rows.length >= windowSize ? rows[rows.length - 1].date : null,
         );
         setHasMore(rows.length >= windowSize);
+        setLoadMoreFailed(false);
       } finally {
         // Only the newest request may touch the skeleton: a stale one must not
         // clear what a newer showLoading request just put up. The newest always
@@ -1638,7 +1716,7 @@ function TransactionsPage() {
         if (fetchGenerationRef.current === generation) setIsLoading(false);
       }
     },
-    [companyId, loadSkvRows, periodBounds, t, toast],
+    [companyId, loadSkvRows, periodBounds],
   );
 
   const refreshTransactions = useCallback(async () => {
@@ -1666,69 +1744,79 @@ function TransactionsPage() {
     // instead of appending old-scope rows and corrupting the paging offsets.
     const generation = ++fetchGenerationRef.current;
     setIsLoadingMore(true);
-    // Offset counts only the contiguous newest-first window, not the older
-    // pending rows merged into state for the inbox.
-    const offset = pagedCountRef.current;
-    // Same period scope as the initial window fetch: mixed-scope pages would
-    // corrupt the offset bookkeeping. Same stable order as the initial window
-    // fetch: offset paging over a date-only order can skip or repeat same-date
-    // rows between pages. Fortknox: GET /transactions/page-window.
-    const { data: txData, error: txError } =
-      await fetchTransactionWindow<TransactionWithInvoice>({
-        offset,
-        limit: PAGE_SIZE,
-        bounds: periodBounds,
+    setLoadMoreFailed(false);
+    try {
+      // Offset counts only the contiguous newest-first window, not the older
+      // pending rows merged into state for the inbox.
+      const offset = pagedCountRef.current;
+      // Same period scope as the initial window fetch: mixed-scope pages would
+      // corrupt the offset bookkeeping. Same stable order as the initial window
+      // fetch: offset paging over a date-only order can skip or repeat same-date
+      // rows between pages. Fortknox: GET /transactions/page-window.
+      const { data: txData, error: txError } =
+        await fetchTransactionWindow<TransactionWithInvoice>({
+          offset,
+          limit: PAGE_SIZE,
+          bounds: periodBounds,
+        });
+
+      if (fetchGenerationRef.current !== generation) return;
+      if (txError || !txData) {
+        setLoadMoreFailed(true);
+        return;
+      }
+
+      const pageRows = (txData as TransactionWithInvoice[]).map(
+        withLivePointer,
+      );
+
+      const [
+        { invoiceMap, supplierInvoiceMap, voucherMap, rotRutByTransaction },
+        expensePayouts,
+      ] = await Promise.all([
+        fetchPotentialMatches(companyId, pageRows),
+        fetchExpensePayoutMatches(companyId, pageRows),
+      ]);
+      const expensePayoutMap = expensePayouts.byTransaction;
+
+      // Same staleness rule after the enrichment await: a newer fetch has
+      // already reset the offsets.
+      if (fetchGenerationRef.current !== generation) return;
+
+      // The offsets move only once the page is sure to land, so a failed
+      // read or enrichment leaves "Ladda fler" asking for the same page.
+      pagedCountRef.current += txData.length;
+      setPagedThroughDate(
+        txData.length >= PAGE_SIZE ? txData[txData.length - 1].date : null,
+      );
+      setHasMore(txData.length >= PAGE_SIZE);
+
+      const newTransactions: TransactionWithInvoice[] = pageRows.map((t) => ({
+        ...t,
+        potential_expense_payout: expensePayoutMap.get(t.id),
+        potential_invoice: t.potential_invoice_id
+          ? invoiceMap[t.potential_invoice_id]
+          : undefined,
+        potential_supplier_invoice: t.potential_supplier_invoice_id
+          ? supplierInvoiceMap[t.potential_supplier_invoice_id]
+          : undefined,
+        potential_rot_rut_payout: rotRutByTransaction.get(t.id),
+        potential_voucher: t.potential_journal_entry_id
+          ? voucherMap[t.potential_journal_entry_id]
+          : undefined,
+      }));
+
+      // The page may overlap pending rows already merged into state: keep the
+      // existing row (it may carry local edits) and drop the duplicate.
+      setTransactions((prev) => {
+        const prevIds = new Set(prev.map((t) => t.id));
+        return [...prev, ...newTransactions.filter((t) => !prevIds.has(t.id))];
       });
-
-    if (fetchGenerationRef.current !== generation || txError || !txData) {
+    } catch {
+      if (fetchGenerationRef.current === generation) setLoadMoreFailed(true);
+    } finally {
       setIsLoadingMore(false);
-      return;
     }
-
-    pagedCountRef.current += txData.length;
-    setPagedThroughDate(
-      txData.length >= PAGE_SIZE ? txData[txData.length - 1].date : null,
-    );
-    setHasMore(txData.length >= PAGE_SIZE);
-
-    const [
-      { invoiceMap, supplierInvoiceMap, voucherMap, rotRutByTransaction },
-      expensePayouts,
-    ] = await Promise.all([
-      fetchPotentialMatches(companyId, txData),
-      fetchExpensePayoutMatches(companyId, txData),
-    ]);
-    const expensePayoutMap = expensePayouts.byTransaction;
-
-    // Same staleness rule after the enrichment await: the offsets above were
-    // written under this generation, but a newer fetch has already reset them.
-    if (fetchGenerationRef.current !== generation) {
-      setIsLoadingMore(false);
-      return;
-    }
-
-    const newTransactions: TransactionWithInvoice[] = txData.map((t) => ({
-      ...t,
-      potential_expense_payout: expensePayoutMap.get(t.id),
-      potential_invoice: t.potential_invoice_id
-        ? invoiceMap[t.potential_invoice_id]
-        : undefined,
-      potential_supplier_invoice: t.potential_supplier_invoice_id
-        ? supplierInvoiceMap[t.potential_supplier_invoice_id]
-        : undefined,
-      potential_rot_rut_payout: rotRutByTransaction.get(t.id),
-      potential_voucher: t.potential_journal_entry_id
-        ? voucherMap[t.potential_journal_entry_id]
-        : undefined,
-    }));
-
-    // The page may overlap pending rows already merged into state: keep the
-    // existing row (it may carry local edits) and drop the duplicate.
-    setTransactions((prev) => {
-      const prevIds = new Set(prev.map((t) => t.id));
-      return [...prev, ...newTransactions.filter((t) => !prevIds.has(t.id))];
-    });
-    setIsLoadingMore(false);
   }
 
   // Underlag-status enrichment for booked rows. Five RLS-scoped reads per
@@ -1896,7 +1984,7 @@ function TransactionsPage() {
   }, [companyId, transactions]);
 
   useEffect(() => {
-    if (!companyId || !warmKey) return;
+    if (!companyId || !warmKey || !canAskAssistant) return;
     if (warmedReadsRef.current.companyId !== companyId) {
       warmedReadsRef.current = { companyId, ids: new Set() };
       assistantReadsRef.current = {};
@@ -1942,7 +2030,7 @@ function TransactionsPage() {
     // The key already encodes the rows; re-running on the list's identity
     // would walk the backlog on every realtime echo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [companyId, warmKey]);
+  }, [companyId, warmKey, canAskAssistant]);
 
   async function fetchCategorySuggestions(txIds: string[]) {
     if (txIds.length === 0) return;
@@ -1957,6 +2045,12 @@ function TransactionsPage() {
       if (data.template_suggestions) {
         setTemplateSuggestions(data.template_suggestions);
       }
+      if (data.salary_payouts)
+        setSalaryPayouts(
+          data.salary_payouts as Record<string, SalaryRunPayout>,
+        );
+      if (data.direct_booking)
+        setDirectBooking(data.direct_booking as DirectBookingSettings);
       if (data.assistant_reads)
         Object.assign(assistantReadsRef.current, data.assistant_reads);
     } catch {
@@ -1964,13 +2058,11 @@ function TransactionsPage() {
     }
   }
 
-  // The initial fetch waits for FyPicker to finish restoring the persisted
-  // period scope (onReady fires after its restore onChange). Fetching at
+  // The initial fetch waits for the app-wide year to restore. Fetching at
   // mount used to race the restore: an unscoped fetch painted the list, the
   // restore re-created fetchTransactions and re-ran this effect with a second
   // skeleton takeover, so every visit flashed list → skeleton → list.
-  const [fyReady, setFyReady] = useState(false);
-  const handleFyReady = useCallback(() => setFyReady(true), []);
+  const fyReady = fiscalScope.ready;
   // Whether anything is on screen, readable from the effect without making
   // row state a dependency (which would refetch on every row patch).
   const hasRowsRef = useRef(false);
@@ -1984,23 +2076,16 @@ function TransactionsPage() {
   const [isScopeRefreshing, setIsScopeRefreshing] = useState(false);
   const scopeRefreshSeqRef = useRef(0);
 
-  // Fiscal scope must not survive a company switch: periodBounds from the
-  // previous company would scope the first fetch for the new one, and a
-  // non-null fyPeriodId makes FyPicker skip its persisted-scope restore
-  // (it only restores when value === null). Resetting during render (React's
-  // adjust-state-on-prop-change pattern) rather than in an effect guarantees
-  // FyPicker's restore effect observes the cleared value: its effect captures
-  // `value` at commit time, and child effects run before a parent effect
-  // could reset it. fyReady = false holds the fetch effect until the new
-  // company's restore completes via onReady.
+  // Page state must not survive a company switch (React's
+  // adjust-state-on-prop-change pattern). The app-wide year resets itself:
+  // fiscalScope.ready is false until the new company's year is restored,
+  // which holds the fetch effect below.
   const [scopeCompanyId, setScopeCompanyId] = useState<string | null>(
     companyId,
   );
   if (scopeCompanyId !== companyId) {
     setScopeCompanyId(companyId);
-    setFyReady(false);
-    setFyPeriodId(null);
-    setFyPeriod(null);
+    setShowAllYears(false);
     // A scope refresh in flight belongs to the old company: invalidate its
     // finally-guard and drop the cue.
     scopeRefreshSeqRef.current++;
@@ -2013,7 +2098,6 @@ function TransactionsPage() {
     // they reset with them.
     setTransactions([]);
     setSkvRows([]);
-    setTotalUncategorizedCount(null);
     setPagedThroughDate(null);
     setHasMore(false);
     pagedCountRef.current = 0;
@@ -2047,6 +2131,9 @@ function TransactionsPage() {
 
     const refreshFromRealtime = async () => {
       if (cancelled) return;
+      // The nav badge has no channel of its own any more: this one, live
+      // while the user looks at the inbox, moves it.
+      refreshWorklistBadges();
       await refreshTransactions();
     };
 
@@ -2098,6 +2185,9 @@ function TransactionsPage() {
       ? tx.is_business !== null || tx.is_ignored
       : Boolean(skvRow?.journal_entry_id || skvRow?.is_ignored);
     if (outsideInbox && mode === "inbox") setMode("history");
+    // The history chip must show it too: an ignored row lives under
+    // Ignorerade, which also reaches past the loaded window (crm#1612).
+    if (outsideInbox) setHistoryFilter(tx?.is_ignored ? "ignored" : "all");
 
     // A deep link must land on a visible row: when the remembered source
     // filter would hide the highlighted transaction, widen to 'all' in
@@ -2128,7 +2218,24 @@ function TransactionsPage() {
         }
       });
     });
-  }, [highlightId, mode, skvRows, sourceFilter, transactions]);
+
+    // The row's suggested match, whichever kind it is, in the dialog its own
+    // button opens (Att bokföra sends its suggested rows here).
+    const dialog = openMatchOnHighlight && tx ? suggestedMatchDialog(tx) : null;
+    if (tx && dialog) {
+      setSelectedTransaction(tx);
+      if (dialog === "rot_rut") setRotRutMatchDialogOpen(true);
+      else if (dialog === "expense_payout") setExpensePayoutDialogOpen(true);
+      else setMatchDialogOpen(true);
+    }
+  }, [
+    highlightId,
+    mode,
+    openMatchOnHighlight,
+    skvRows,
+    sourceFilter,
+    transactions,
+  ]);
 
   // Auto-fetch suggestions when transactions load
   useEffect(() => {
@@ -2228,7 +2335,6 @@ function TransactionsPage() {
     undoneIdsRef.current.delete(id);
 
     setExitingIds((prev) => new Set(prev).add(id));
-    setTotalUncategorizedCount((prev) => Math.max(0, (prev ?? 1) - 1));
 
     if (silent) {
       // No per-row toast: fall through to the delayed state patch below.
@@ -2257,7 +2363,6 @@ function TransactionsPage() {
                         : t,
                     ),
                   );
-                  setTotalUncategorizedCount((prev) => (prev ?? 0) + 1);
                   toast({
                     title: t("undone_title"),
                     description: t("undone_description"),
@@ -2338,15 +2443,29 @@ function TransactionsPage() {
     isBusiness: boolean;
     category?: TransactionCategory;
     vatTreatment?: VatTreatment;
+    /** The basis box of a reverse charge the proposal names (ruta 21 or 22): sent as reverse_charge_kind. */
+    reverseChargeKind?: ReverseChargeKind;
     accountOverride?: string;
     templateId?: string;
     /** A learned counterpart rule: the server books its stored lines. */
     counterpartyTemplateId?: string;
+    /** The suggestion the booking started from, recorded in suggestion_log. */
+    proposalId?: string;
+    /** false: the row's one click; true: booked from Granska bokföring. Sent as review_shown. */
+    reviewShown?: boolean;
+    /** Bokför valda: no booking's review seen, so a booking a block matches is refused (in_bulk). */
+    inBulk?: boolean;
+    /** The server sent a one click to its review (TX_CATEGORIZE_REVIEW_REQUIRED): open it instead of a failure toast. */
+    onReviewRequired?: () => void;
     inboxItemId?: string;
     dimensions?: Record<string, string>;
     /** The underlag's moms (transaction currency): sent as vat_amount. */
     vatAmount?: number;
     confirmNoMatch: boolean;
+    /** The person's word that the VAT on the underlag is foreign VAT charged in error: sent as confirm_foreign_seller_vat (crm#1765). */
+    confirmForeignSellerVat?: boolean;
+    /** The person's answer to the filed-momsperiod warning: sent as confirm_filed_vat_period. */
+    confirmFiledVatPeriod?: boolean;
     // Set after the user confirms the booking-time duplicate warning. force
     // bypasses the guard; the bypass is bound to the reviewed candidate's
     // voucher (journal_entry_id), present on both a sibling-transaction and a
@@ -2374,13 +2493,20 @@ function TransactionsPage() {
       isBusiness,
       category,
       vatTreatment,
+      reverseChargeKind,
       accountOverride,
       templateId,
       counterpartyTemplateId,
+      proposalId,
+      reviewShown,
+      inBulk,
+      onReviewRequired,
       inboxItemId,
       dimensions,
       vatAmount,
       confirmNoMatch,
+      confirmForeignSellerVat,
+      confirmFiledVatPeriod,
       force,
       expectedDuplicateJournalEntryId,
       silent,
@@ -2395,17 +2521,27 @@ function TransactionsPage() {
           is_business: isBusiness,
           category,
           vat_treatment: vatTreatment,
+          ...(reverseChargeKind
+            ? { reverse_charge_kind: reverseChargeKind }
+            : {}),
           account_override: accountOverride,
           template_id: templateId,
           ...(counterpartyTemplateId
             ? { counterparty_template_id: counterpartyTemplateId }
             : {}),
+          ...(proposalId ? { proposal_id: proposalId } : {}),
+          ...(reviewShown !== undefined ? { review_shown: reviewShown } : {}),
+          ...(inBulk ? { in_bulk: true } : {}),
           inbox_item_id: inboxItemId,
           ...(dimensions && Object.keys(dimensions).length > 0
             ? { dimensions }
             : {}),
           ...(vatAmount != null ? { vat_amount: vatAmount } : {}),
           ...(confirmNoMatch ? { confirm_no_match: true } : {}),
+          ...(confirmForeignSellerVat
+            ? { confirm_foreign_seller_vat: true }
+            : {}),
+          ...(confirmFiledVatPeriod ? { confirm_filed_vat_period: true } : {}),
           ...(force && expectedDuplicateJournalEntryId
             ? {
                 force: true,
@@ -2418,6 +2554,17 @@ function TransactionsPage() {
 
       const result = await response.json();
       if (!response.ok) {
+        if (
+          result?.error?.code === "TX_CATEGORIZE_REVIEW_REQUIRED" &&
+          onReviewRequired
+        ) {
+          // The company or the rule asks for a review the page did not know
+          // of yet (a setting changed in another tab): nothing was booked,
+          // so the review opens on the same proposal.
+          setProcessingId(null);
+          onReviewRequired();
+          return { ok: false, journalEntryId: null };
+        }
         if (
           result?.error?.code === "TX_CATEGORIZE_SUGGEST_SI_MATCH" &&
           Array.isArray(result.error.details?.candidates)
@@ -2660,6 +2807,70 @@ function TransactionsPage() {
           setProcessingId(null);
           return { ok: false, journalEntryId: null };
         }
+        if (
+          result?.error?.code === "TX_CATEGORIZE_VAT_PERIOD_FILED" &&
+          Array.isArray(result.error.details?.warnings) &&
+          result.error.details.warnings.length > 0
+        ) {
+          // Nothing was booked. The dialog shows the warning (the period and
+          // its filing date); "Bokför ändå" sends the same booking again with
+          // the confirmation, and the server asks its question once more.
+          const warnings = result.error.details.warnings as VoucherWarning[];
+          const retry = () =>
+            runCategorize({ ...args, confirmFiledVatPeriod: true });
+          if (silent) {
+            // A batch row: park it, and handleBatchCategorize asks once for
+            // every held row after the pool settles.
+            batchFiledVatRef.current.push({
+              transactionId: id,
+              warning: warnings[0],
+              retry,
+            });
+            setProcessingId(null);
+            return { ok: false, journalEntryId: null, heldForFiledVat: true };
+          }
+          setFiledVatConfirm({ warnings, retry });
+          setProcessingId(null);
+          return { ok: false, journalEntryId: null };
+        }
+        if (
+          !silent &&
+          result?.error?.code === "TX_CATEGORIZE_REVERSE_CHARGE_SELLER_VAT" &&
+          result.error.details?.reason === "not_confirmed"
+        ) {
+          // crm#1765: the underlag shows the seller's VAT. Foreign VAT charged
+          // in error still books as reverse charge, on the whole amount paid,
+          // once the person says that is what it is; a Swedish seller's VAT
+          // (reason seller_vat_swedish) keeps the plain refusal below. A
+          // Swedish VAT number beside an address abroad (address_country)
+          // asks whether the seller is established in Sweden for the sale.
+          const addressCountry = result.error.details?.address_country;
+          const abroad =
+            typeof addressCountry === "string" && addressCountry !== "";
+          const confirmLabel = abroad
+            ? t("rc_seller_vat_se_abroad_confirm_action")
+            : t("rc_seller_vat_confirm_action");
+          toast({
+            title: t("rc_seller_vat_title"),
+            description: abroad
+              ? t("rc_seller_vat_se_abroad_description", {
+                  country: getCountryName(addressCountry, errorLocale),
+                })
+              : t("rc_seller_vat_description"),
+            action: (
+              <ToastAction
+                altText={confirmLabel}
+                onClick={() =>
+                  void runCategorize({ ...args, confirmForeignSellerVat: true })
+                }
+              >
+                {confirmLabel}
+              </ToastAction>
+            ),
+          });
+          setProcessingId(null);
+          return { ok: false, journalEntryId: null };
+        }
         if (result?.error?.code === "TX_CATEGORIZE_PRIVATE_PERIOD_LOCKED") {
           // Issue #1661: a private marking is a real booking (eget uttag /
           // insättning), so a locked period refuses it. The row being cleared
@@ -2697,7 +2908,17 @@ function TransactionsPage() {
           });
         }
         setProcessingId(null);
-        return { ok: false, journalEntryId: null };
+        // The batch toast names why its failed rows were refused (for #206):
+        // a silent row has no toast of its own to say it.
+        return {
+          ok: false,
+          journalEntryId: null,
+          failureReason: getErrorMessage(result, {
+            context: "transaction",
+            statusCode: response.status,
+            locale: errorLocale,
+          }),
+        };
       }
 
       finishBooking({
@@ -2721,7 +2942,11 @@ function TransactionsPage() {
         });
       }
       setProcessingId(null);
-      return { ok: false, journalEntryId: null };
+      return {
+        ok: false,
+        journalEntryId: null,
+        failureReason: t("booking_failed_description"),
+      };
     }
   }
 
@@ -2759,7 +2984,6 @@ function TransactionsPage() {
       });
       setCiMatchSuggestion(null);
       setExitingIds((prev) => new Set(prev).add(transactionId));
-      setTotalUncategorizedCount((prev) => Math.max(0, (prev ?? 1) - 1));
       setTimeout(() => {
         setTransactions((prev) =>
           prev.map((t) =>
@@ -2791,81 +3015,44 @@ function TransactionsPage() {
     }
   }
 
-  async function handleMatchSuggestedSupplierInvoice(
+  // The suggestion dialog booked the match (SupplierInvoiceMatchSuggestionDialog): the row leaves the list.
+  function handleSuggestedSupplierInvoiceMatched(
     transactionId: string,
     supplierInvoiceId: string,
+    journalEntryId: string | null,
   ) {
-    setSiMatchProcessing(true);
-    try {
-      const response = await apiFetch(
-        `/transactions/${transactionId}/match-supplier-invoice`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ supplier_invoice_id: supplierInvoiceId }),
-        },
+    setSiMatchSuggestion(null);
+    setExitingIds((prev) => new Set(prev).add(transactionId));
+    setTimeout(() => {
+      setTransactions((prev) =>
+        prev.map((t) =>
+          t.id === transactionId
+            ? {
+                ...t,
+                supplier_invoice_id: supplierInvoiceId,
+                is_business: true,
+                journal_entry_id: journalEntryId ?? t.journal_entry_id,
+              }
+            : t,
+        ),
       );
-      const result = await response.json();
-      if (!response.ok) {
-        toast({
-          title: "Matchning misslyckades",
-          description: getErrorMessage(result, {
-            context: "transaction",
-            statusCode: response.status,
-          }),
-          variant: "destructive",
-        });
-        setSiMatchProcessing(false);
-        return;
-      }
-
-      toast({
-        title: t("supplier_invoice_matched_title"),
-        description: t("supplier_invoice_matched_description"),
+      setExitingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(transactionId);
+        return next;
       });
-      setSiMatchSuggestion(null);
-      setExitingIds((prev) => new Set(prev).add(transactionId));
-      setTotalUncategorizedCount((prev) => Math.max(0, (prev ?? 1) - 1));
-      setTimeout(() => {
-        setTransactions((prev) =>
-          prev.map((t) =>
-            t.id === transactionId
-              ? {
-                  ...t,
-                  supplier_invoice_id: supplierInvoiceId,
-                  is_business: true,
-                  journal_entry_id:
-                    result.journal_entry_id ?? t.journal_entry_id,
-                }
-              : t,
-          ),
-        );
-        setExitingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(transactionId);
-          return next;
-        });
-      }, 350);
-    } catch {
-      toast({
-        title: t("match_failed_title"),
-        description: t("match_failed_description_retry"),
-        variant: "destructive",
-      });
-    } finally {
-      setSiMatchProcessing(false);
-    }
+    }, 350);
   }
 
   async function handleIgnoreTransaction(tx: TransactionWithInvoice) {
     // Mirrors BankReconciliationView's ignore flow: Ignorera is fully
     // reversible, but the row vanishes immediately: confirmation before the
-    // write plus an Ångra toast gives two recovery affordances. The
-    // "Ignorerade transaktioner" card on Rapporter → Bankavstämning is the
-    // standing third.
+    // write plus an Ångra toast gives two recovery affordances. Alla →
+    // Ignorerade on this page (Återställ per row) is the standing third, and
+    // the account's Ignorerade band under Konton a fourth (crm#1612).
     const ok = await confirm({
       title: "Ignorera transaktionen?",
-      description: `${tx.description}, ${formatCurrency(tx.amount, tx.currency)} (${formatDate(tx.date)}) försvinner från listan utan att bokföras. Använd bara för poster som inte är affärshändelser, t.ex. dubbletter eller överföringar mellan egna konton. Riktiga köp och betalningar ska bokföras. Du kan återställa den under Bankavstämning när som helst.`,
+      description: `${tx.description}, ${formatCurrency(tx.amount, tx.currency)} (${formatDate(tx.date)}) försvinner från listan utan att bokföras. Använd bara för poster som inte är affärshändelser, t.ex. dubbletter eller överföringar mellan egna konton. Riktiga köp och betalningar ska bokföras. Du kan återställa den när som helst under Alla → Ignorerade.`,
       confirmLabel: "Ignorera",
       cancelLabel: "Avbryt",
       variant: "warning",
@@ -2881,14 +3068,14 @@ function TransactionsPage() {
       if (!res.ok || result.error) {
         toast({
           title: "Kunde inte ignorera transaktionen",
-          description:
-            typeof result.error === "string" ? result.error : undefined,
+          description: result.error
+            ? getErrorMessage(result, { locale: errorLocale })
+            : undefined,
           variant: "destructive",
         });
         return;
       }
       setExitingIds((prev) => new Set(prev).add(tx.id));
-      setTotalUncategorizedCount((prev) => Math.max(0, (prev ?? 1) - 1));
       setTimeout(() => {
         setTransactions((prev) =>
           prev.map((t) => (t.id === tx.id ? { ...t, is_ignored: true } : t)),
@@ -2937,7 +3124,6 @@ function TransactionsPage() {
           t.id === transactionId ? { ...t, is_ignored: false } : t,
         ),
       );
-      setTotalUncategorizedCount((prev) => (prev ?? 0) + 1);
     } catch {
       toast({
         title: "Kunde inte återställa transaktionen",
@@ -2946,16 +3132,7 @@ function TransactionsPage() {
     }
   }
 
-  async function handleConfirmInvoiceMatch(opts?: {
-    force?: boolean;
-    expected_journal_entry_id?: string;
-    lines?: Array<{
-      account_number: string;
-      debit_amount: number;
-      credit_amount: number;
-      line_description?: string;
-    }>;
-  }) {
+  async function handleConfirmInvoiceMatch(opts?: ConfirmOpts) {
     if (!selectedTransaction) return;
     const isSupplier = !!selectedTransaction.potential_supplier_invoice;
     const isCustomer = !!selectedTransaction.potential_invoice;
@@ -2973,7 +3150,7 @@ function TransactionsPage() {
               selectedTransaction.potential_supplier_invoice!.id,
           }
         : { invoice_id: selectedTransaction.potential_invoice!.id };
-      if (!isSupplier && opts?.force) {
+      if (opts?.force) {
         body.force = true;
         // Bind the override to the candidate the user saw in the dialog.
         // The server re-detects the candidate and rejects the bypass if
@@ -2989,6 +3166,27 @@ function TransactionsPage() {
       if (opts?.lines && opts.lines.length >= 2) {
         body.lines = opts.lines;
       }
+      // Where a customer's excess goes, with the excess the dialog showed:
+      // the route books exactly that or refuses (crm#1045).
+      if (
+        !isSupplier &&
+        opts?.overpayment_account &&
+        opts.overpayment_amount !== undefined
+      ) {
+        body.overpayment_account = opts.overpayment_account;
+        body.overpayment_amount = opts.overpayment_amount;
+      }
+      // The payment provider's fee on 6570, with the fee the dialog showed
+      // (crm#1364): booked exactly or refused, like the overpayment.
+      if (!isSupplier && opts?.fee_account && opts.fee_amount !== undefined) {
+        body.fee_account = opts.fee_account;
+        body.fee_amount = opts.fee_amount;
+      }
+      // Reverse the row's own categorization and match: only from the soft
+      // block's button, after the refusal named the verifikat.
+      if (isSupplier && opts?.storno_existing) {
+        body.storno_existing = true;
+      }
 
       const response = await apiFetch(url, {
         method: "POST",
@@ -2997,6 +3195,42 @@ function TransactionsPage() {
       });
       const result = await response.json();
       if (!response.ok) {
+        // A booked row is not a failure to toast: the dialog says which
+        // verifikat books it, and how the row opens again.
+        const refusal = (
+          result as {
+            error?: {
+              code?: unknown;
+              details?: {
+                journal_entry_id?: unknown;
+                voucher?: unknown;
+                storno_allowed?: unknown;
+              };
+            };
+          }
+        )?.error;
+        if (
+          refusal?.code ===
+          (isSupplier
+            ? "MATCH_SI_TX_ALREADY_BOOKED"
+            : "MATCH_INVOICE_TX_ALREADY_BOOKED")
+        ) {
+          setMatchAlreadyBooked({
+            transactionId: selectedTransaction.id,
+            journalEntryId:
+              typeof refusal.details?.journal_entry_id === "string"
+                ? refusal.details.journal_entry_id
+                : null,
+            voucher:
+              typeof refusal.details?.voucher === "string"
+                ? refusal.details.voucher
+                : null,
+            stornoAllowed: refusal.details?.storno_allowed === true,
+            message: getErrorMessage(result, { locale: errorLocale }),
+          });
+          setIsConfirmingMatch(false);
+          return;
+        }
         toast({
           title: isSupplier
             ? "Leverantörsfakturamatchning misslyckades"
@@ -3009,13 +3243,18 @@ function TransactionsPage() {
       }
 
       const label = isSupplier
-        ? `Leverantörsfaktura ${selectedTransaction.potential_supplier_invoice!.supplier_invoice_number} markerad som betald`
+        ? `Leverantörsfaktura ${supplierInvoiceReference(
+            selectedTransaction.potential_supplier_invoice!
+              .supplier_invoice_number,
+            selectedTransaction.potential_supplier_invoice!.arrival_number,
+          )} markerad som betald`
         : `Faktura ${selectedTransaction.potential_invoice!.invoice_number} markerad som betald`;
       toast({
         title: isSupplier ? "Leverantörsfaktura matchad" : "Faktura matchad",
         description: label,
       });
       setMatchDialogOpen(false);
+      setMatchAlreadyBooked(null);
 
       // Mark as exiting for animation
       setExitingIds((prev) => new Set(prev).add(selectedTransaction.id));
@@ -3040,7 +3279,8 @@ function TransactionsPage() {
                     potential_invoice_id: null,
                     potential_invoice: undefined,
                     is_business: true,
-                    category: "income_services" as TransactionCategory,
+                    category: (result.category ??
+                      t.category) as TransactionCategory,
                     journal_entry_id: result.journal_entry_id,
                   }
               : t,
@@ -3120,7 +3360,6 @@ function TransactionsPage() {
     personKey: string,
   ) {
     setExitingIds((prev) => new Set(prev).add(transactionId));
-    setTotalUncategorizedCount((prev) => Math.max(0, (prev ?? 1) - 1));
     setTimeout(() => {
       setTransactions((prev) =>
         prev.map((tx) => {
@@ -3489,6 +3728,38 @@ function TransactionsPage() {
     }
   }, [refreshTransactions, t, toast]);
 
+  // A bank account that books on another 19xx ledger account than the books
+  // say (crm#1066): one sentence with the button that changes it, or null.
+  // Read after the first render; applying it relinks, so the list is refetched.
+  const ledgerSuggestionNotice = useBankLedgerSuggestionNotice({
+    onApplied: refreshTransactions,
+  });
+
+  // Bank rows from before the SIE import's last verifikat that the previous
+  // system already booked (crm#1954): one sentence, and the confirm that sets
+  // the ignore flag on them. The marked rows fold out like an ignored row.
+  const handlePreviousSystemMarked = useCallback((ids: string[]) => {
+    const marked = new Set(ids);
+    setExitingIds((prev) => new Set([...prev, ...marked]));
+    setTimeout(() => {
+      setTransactions((prev) =>
+        prev.map((t) => (marked.has(t.id) ? { ...t, is_ignored: true } : t)),
+      );
+      setExitingIds(
+        (prev) => new Set([...prev].filter((id) => !marked.has(id))),
+      );
+    }, 350);
+  }, []);
+  const showIgnoredRows = useCallback(() => {
+    setHistoryFilter("ignored");
+    setMode("history");
+  }, []);
+  const previousSystemNotice = usePreviousSystemRowsNotice({
+    openRowCount: pendingRowCount,
+    onMarked: handlePreviousSystemMarked,
+    onShowIgnored: showIgnoredRows,
+  });
+
   function handleSelectInvoiceFromPicker(
     invoice: Invoice & { customer?: Customer },
   ) {
@@ -3533,6 +3804,45 @@ function TransactionsPage() {
     setMatchDialogOpen(true);
   }
 
+  // Several invoices ticked in either picker (PH 192): close it and open the
+  // batch allocation with them, where the samlingsverifikat is confirmed.
+  function handleSelectSeveralFromPicker(
+    allocations: BatchAllocationPrefill[],
+  ) {
+    const tx = invoicePickerTransaction ?? supplierInvoicePickerTransaction;
+    if (!tx || allocations.length === 0) return;
+    setInvoicePickerOpen(false);
+    setInvoicePickerTransaction(null);
+    setSupplierInvoicePickerOpen(false);
+    setSupplierInvoicePickerTransaction(null);
+    openSplitMatchDialog(tx, allocations);
+  }
+
+  // The row pays more than the one invoice in the match dialog: carry that
+  // invoice into the batch allocation, where the other ones are added.
+  function handleSplitFromMatchDialog() {
+    const tx = selectedTransaction;
+    if (!tx) return;
+    const prefill: BatchAllocationPrefill[] = [];
+    if (tx.amount > 0 && tx.potential_invoice) {
+      const invoice = tx.potential_invoice;
+      prefill.push({
+        kind: "customer_invoice",
+        invoice_id: invoice.id,
+        amount: roundOre(Number(invoice.remaining_amount ?? invoice.total)),
+      });
+    } else if (tx.amount < 0 && tx.potential_supplier_invoice) {
+      const invoice = tx.potential_supplier_invoice;
+      prefill.push({
+        kind: "supplier_invoice",
+        supplier_invoice_id: invoice.id,
+        amount: roundOre(Number(invoice.remaining_amount ?? invoice.total)),
+      });
+    }
+    setMatchDialogOpen(false);
+    openSplitMatchDialog(tx, prefill);
+  }
+
   function openInvoiceMatchPicker(transaction: TransactionWithInvoice) {
     if (transaction.amount >= 0) {
       setInvoicePickerTransaction(transaction);
@@ -3543,8 +3853,12 @@ function TransactionsPage() {
     }
   }
 
-  function openSplitMatchDialog(transaction: TransactionWithInvoice) {
+  function openSplitMatchDialog(
+    transaction: TransactionWithInvoice,
+    prefill?: BatchAllocationPrefill[],
+  ) {
     setSplitMatchTransaction(transaction);
+    setSplitMatchPrefill(prefill ?? null);
     setSplitMatchOpen(true);
   }
 
@@ -3575,7 +3889,7 @@ function TransactionsPage() {
       return next;
     });
     await refreshTransactions();
-    setSelectedIds(new Set());
+    bankSelection.clear();
     setTimeout(() => {
       setExitingIds((prev) => {
         const next = new Set(prev);
@@ -3691,17 +4005,7 @@ function TransactionsPage() {
           // Drop the row from the batch selection immediately: leaving it there
           // keeps the bulk bar counting (and acting on) a row that no longer
           // exists once the timer removes it.
-          setSelectedIds((prev) => {
-            if (!prev.has(id)) return prev;
-            const next = new Set(prev);
-            next.delete(id);
-            return next;
-          });
-          // The realtime echo is not guaranteed for DELETE on a filtered
-          // subscription, so the pending badge must decrement locally.
-          if (transaction.is_business === null && !transaction.is_ignored) {
-            setTotalUncategorizedCount((prev) => Math.max(0, (prev ?? 1) - 1));
-          }
+          bankSelection.deselect([id]);
           toast({
             title: t("deleted_title"),
             description: t("deleted_description"),
@@ -3833,12 +4137,7 @@ function TransactionsPage() {
    */
   function handleSkvBooked(rowId: string, result: SkattekontoBatchRowResult) {
     setSkvBookTarget(null);
-    setSkvSelectedIds((prev) => {
-      if (!prev.has(rowId)) return prev;
-      const next = new Set(prev);
-      next.delete(rowId);
-      return next;
-    });
+    skvSelection.deselect([rowId]);
     setExitingIds((prev) => new Set(prev).add(rowId));
     setTimeout(() => {
       setSkvRows((prev) =>
@@ -3878,7 +4177,7 @@ function TransactionsPage() {
   }
 
   function toggleSkvSelect(id: string, extend?: boolean) {
-    skvRange.toggle(id, extend);
+    skvSelection.toggle(id, extend);
   }
 
   async function handleSkvUnignore(id: string) {
@@ -3944,12 +4243,7 @@ function TransactionsPage() {
     );
     if (!ok) return;
 
-    setSkvSelectedIds((prev) => {
-      if (!prev.has(row.id)) return prev;
-      const next = new Set(prev);
-      next.delete(row.id);
-      return next;
-    });
+    skvSelection.deselect([row.id]);
     setExitingIds((prev) => new Set(prev).add(row.id));
     setTimeout(() => {
       setSkvRows((prev) =>
@@ -3985,7 +4279,7 @@ function TransactionsPage() {
     const ids = skvBookableSelectedRows.map((r) => r.id);
     if (ids.length === 0) {
       setSkvBulkConfirmOpen(false);
-      setSkvSelectedIds(new Set());
+      skvSelection.clear();
       return;
     }
     setSkvBulkConfirmOpen(false);
@@ -4062,7 +4356,7 @@ function TransactionsPage() {
         });
       }, 350);
     }
-    setSkvSelectedIds(new Set());
+    skvSelection.clear();
 
     const succeeded = results.filter((r) => r.ok).length;
     const failures = results.filter((r) => !r.ok);
@@ -4090,7 +4384,11 @@ function TransactionsPage() {
                   ? t("skv_err_commit_failed")
                   : code === "LEDGER_TWIN_EXISTS"
                     ? t("skv_err_ledger_twin")
-                    : t("skv_err_other");
+                    : code === "LEDGER_COVER_EXISTS"
+                      ? t("skv_err_ledger_cover")
+                      : code === "LEDGER_DIRECT_EXISTS"
+                        ? t("skv_err_ledger_direct")
+                        : t("skv_err_other");
       const parts = [t("skv_bulk_partial_ok", { count: succeeded })];
       for (const [code, n] of codeCounts) parts.push(`${n} ${codeLabel(code)}`);
       toast({
@@ -4127,10 +4425,6 @@ function TransactionsPage() {
     matched?: boolean,
   ) {
     setExitingIds((prev) => new Set(prev).add(transactionId));
-    // The row leaves the unbooked inbox either way (booked, or linked to an
-    // existing voucher), so the header count has to follow: every other path
-    // that removes a row decrements, this one did not.
-    setTotalUncategorizedCount((prev) => Math.max(0, (prev ?? 1) - 1));
     setTimeout(() => {
       setTransactions((prev) =>
         prev.map((t) =>
@@ -4169,6 +4463,21 @@ function TransactionsPage() {
 
   function openAttachDocumentDialog(transaction: TransactionWithInvoice) {
     setAttachDocTx(transaction);
+  }
+
+  // The booking dialogs pin a document to the row the moment it is attached
+  // there, and take it off on its x (crm#1101): the list follows, so the
+  // row shows its underlag and the next open starts with it. The dialogs
+  // revalidate the underlag read and tell the inbox card themselves.
+  function handleUnderlagChanged(
+    transactionId: string,
+    documentId: string | null,
+  ) {
+    setTransactions((prev) =>
+      prev.map((t) =>
+        t.id === transactionId ? { ...t, document_id: documentId } : t,
+      ),
+    );
   }
 
   function handleDocumentAttached(transactionId: string, documentId: string) {
@@ -4262,14 +4571,12 @@ function TransactionsPage() {
   const BATCH_CONCURRENCY = 5;
 
   function toggleBatchSelect(id: string, extend?: boolean) {
-    bankRange.toggle(id, extend);
+    bankSelection.toggle(id, extend);
   }
 
   function exitBatchMode() {
-    setSelectedIds(new Set());
-    setSkvSelectedIds(new Set());
-    bankRange.resetAnchor();
-    skvRange.resetAnchor();
+    bankSelection.clear();
+    skvSelection.clear();
   }
 
   async function handleBatchDelete() {
@@ -4456,11 +4763,6 @@ function TransactionsPage() {
         for (const id of ignoredSkv) next.add(id);
         return next;
       });
-      if (ignoredBank.size > 0) {
-        setTotalUncategorizedCount((prev) =>
-          Math.max(0, (prev ?? ignoredBank.size) - ignoredBank.size),
-        );
-      }
       setTimeout(() => {
         if (ignoredBank.size > 0) {
           setTransactions((prev) =>
@@ -4486,20 +4788,21 @@ function TransactionsPage() {
     }
     setBatchProgress(null);
     if (failed === 0) {
-      // Restore lives where the rows now live: Bankavstämning for bank rows,
-      // the Skattekonto page for skattekonto rows.
+      // Restore lives where the rows now live: Alla → Ignorerade on this page
+      // for bank rows, the Skattekonto page for skattekonto rows.
       toast({
         title: t("batch_done_title"),
         description: t("batch_ignore_done_description", { count: successes }),
         action:
           ignoredBank.size > 0 ? (
             <ToastAction
-              altText={t("batch_ignore_open_reconciliation_alt")}
-              asChild
+              altText={t("batch_ignore_show_ignored_alt")}
+              onClick={() => {
+                setHistoryFilter("ignored");
+                setMode("history");
+              }}
             >
-              <Link href="/reconciliation">
-                {t("batch_ignore_open_reconciliation")}
-              </Link>
+              {t("batch_ignore_show_ignored")}
             </ToastAction>
           ) : (
             <ToastAction
@@ -4556,14 +4859,43 @@ function TransactionsPage() {
     resolve?.(confirmed);
   }
 
+  /**
+   * Show the filed-momsperiod warning for the rows a batch held back, each
+   * distinct warning once, and resolve with the person's answer.
+   */
+  function askBatchFiledVat(
+    held: Array<{ warning: VoucherWarning }>,
+  ): Promise<boolean> {
+    const distinct = new Map<string, VoucherWarning>();
+    for (const { warning } of held)
+      if (!distinct.has(warning.message_sv))
+        distinct.set(warning.message_sv, warning);
+    return new Promise<boolean>((resolve) => {
+      batchFiledVatAnswerRef.current = resolve;
+      setBatchFiledVatAsk({
+        warnings: [...distinct.values()],
+        count: held.length,
+      });
+    });
+  }
+
+  function answerBatchFiledVat(confirmed: boolean) {
+    setBatchFiledVatAsk(null);
+    const resolve = batchFiledVatAnswerRef.current;
+    batchFiledVatAnswerRef.current = null;
+    resolve?.(confirmed);
+  }
+
   async function handleBatchCategorize(
     category: TransactionCategory,
     vatTreatment?: VatTreatment,
+    reverseChargeKind?: ReverseChargeKind,
   ) {
     const ids = Array.from(selectedIds);
     // Fresh collector per batch: rows the guard flags park here instead of
     // fighting over the single-row modal slot.
     batchDuplicatesRef.current = [];
+    batchFiledVatRef.current = [];
     setBatchProgress({ done: 0, total: ids.length });
     let completed = 0;
     const results = await mapWithConcurrency(
@@ -4578,8 +4910,11 @@ function TransactionsPage() {
           isBusiness: true,
           category,
           vatTreatment,
+          // The box the person named for the selection (BatchCategorySelector).
+          reverseChargeKind,
           confirmNoMatch: false,
           silent: true,
+          inBulk: true,
         });
         completed++;
         setBatchProgress({ done: completed, total: ids.length });
@@ -4610,6 +4945,21 @@ function TransactionsPage() {
       setBatchProgress(null);
       tally = foldDeferredRetries(tally, retried);
     }
+    // The rows dated in a filed momsperiod whose booking changes the underlag
+    // for that declaration, a confirmed duplicate among them: one question,
+    // then every parked retry with its confirmation.
+    const heldFiledVat = batchFiledVatRef.current;
+    batchFiledVatRef.current = [];
+    if (heldFiledVat.length > 0 && (await askBatchFiledVat(heldFiledVat))) {
+      setBatchProgress({ done: 0, total: heldFiledVat.length });
+      const retried = await runDeferredDuplicateRetries(
+        heldFiledVat,
+        BATCH_CONCURRENCY,
+        (done, total) => setBatchProgress({ done, total }),
+      );
+      setBatchProgress(null);
+      tally = foldFiledVatRetries(tally, retried);
+    }
     // One Ångra-alla for the whole batch: it runs the same storno endpoint as
     // the per-row toast's Ångra, which requires a posted journal entry, so
     // only rows that actually got one are undoable. A successful flag-flip
@@ -4624,7 +4974,11 @@ function TransactionsPage() {
           {t("batch_undo_all")}
         </ToastAction>
       ) : undefined;
-    if (tally.failedCount === 0 && tally.deferredCount === 0) {
+    if (
+      tally.failedCount === 0 &&
+      tally.deferredCount === 0 &&
+      tally.filedVatHeldCount === 0
+    ) {
       toast({
         title: t("batch_done_title"),
         description: t("batch_categorize_done_description", {
@@ -4645,12 +4999,34 @@ function TransactionsPage() {
           : t("batch_categorize_done_description", {
               count: tally.successCount,
             });
+      // Why the failed rows were refused, one sentence per reason with its
+      // row count (for #206): "2 misslyckades" alone left nothing to act on.
+      const details = [
+        ...tally.failureReasons.map((group) =>
+          t("batch_categorize_failed_reason", {
+            count: group.count,
+            reason: group.reason,
+          }),
+        ),
+        ...(tally.deferredCount > 0
+          ? [
+              t("batch_categorize_duplicates_held_back", {
+                count: tally.deferredCount,
+              }),
+            ]
+          : []),
+        ...(tally.filedVatHeldCount > 0
+          ? [
+              t("batch_categorize_filed_vat_held_back", {
+                count: tally.filedVatHeldCount,
+              }),
+            ]
+          : []),
+      ];
       toast({
         title: t("batch_partial_title"),
         description:
-          tally.deferredCount > 0
-            ? `${booked}. ${t("batch_categorize_duplicates_held_back", { count: tally.deferredCount })}`
-            : booked,
+          details.length > 0 ? `${booked}. ${details.join(" ")}` : booked,
         ...(tally.failedCount > 0 ? { variant: "destructive" as const } : {}),
         action: undoAllAction,
       });
@@ -4695,7 +5071,6 @@ function TransactionsPage() {
             : tx,
         ),
       );
-      setTotalUncategorizedCount((prev) => (prev ?? 0) + undoneIds.size);
     }
     const failed = ids.length - undoneIds.size;
     if (failed === 0) {
@@ -4720,20 +5095,14 @@ function TransactionsPage() {
   function openMatchDialog(transaction: TransactionWithInvoice) {
     setSelectedTransaction(transaction);
     // An invoice hint wins when both are present (mirrors the inbox card's
-    // label precedence); the ROT/RUT payout has its own confirm dialog.
-    if (
-      !transaction.potential_invoice &&
-      !transaction.potential_supplier_invoice &&
-      transaction.potential_rot_rut_payout
-    ) {
+    // label precedence); the ROT/RUT payout and the utlägg repayment have
+    // their own confirm dialogs.
+    const dialog = suggestedMatchDialog(transaction);
+    if (dialog === "rot_rut") {
       setRotRutMatchDialogOpen(true);
       return;
     }
-    if (
-      !transaction.potential_invoice &&
-      !transaction.potential_supplier_invoice &&
-      transaction.potential_expense_payout
-    ) {
+    if (dialog === "expense_payout") {
       setExpensePayoutDialogOpen(true);
       return;
     }
@@ -4759,6 +5128,25 @@ function TransactionsPage() {
     proposal: BookingProposal,
     picked: boolean,
   ) {
+    // With the booking screen switched on, the row opens there with the
+    // proposal used (a pick, or one the server would not book unreviewed).
+    if (bookingScreen) {
+      setTemplatePickerOpen(false);
+      setTemplatePickerUnderlag(null);
+      stagePickedProposal(transaction.id, proposal);
+      router.push(
+        bookingScreenHref(
+          {
+            kind: "transaction",
+            transactionId: transaction.id,
+            account: null,
+            picked: true,
+          },
+          `/transactions${window.location.search}`,
+        ),
+      );
+      return;
+    }
     const underlag = underlagForReview(templatePickerUnderlag, {
       transactionId: transaction.id,
       fromPicker: templatePickerOpen,
@@ -4778,14 +5166,32 @@ function TransactionsPage() {
     openReview(tx, proposalFromTemplate(template, "manual"), true);
   }
 
+  // With the booking screen switched on, Bokför on a row opens the row there,
+  // as from Att bokföra and Hem: the screen offers the row's suggestion.
+  function openRowOnBookingScreen(transaction: TransactionWithInvoice) {
+    router.push(
+      bookingScreenHref(
+        { kind: "transaction", transactionId: transaction.id, account: null },
+        `/transactions${window.location.search}`,
+      ),
+    );
+  }
+
   // Bokför on a row that carries a proposal goes straight to the
   // review with that template set; no picker in between.
   function bookProposal(transaction: TransactionWithInvoice) {
-    const s = rowProposal(templateSuggestions[transaction.id]);
-    if (!s) return openCategoryDialog(transaction);
+    const s = rowProposalFor(transaction);
+    if (!s)
+      return bookingScreen
+        ? openRowOnBookingScreen(transaction)
+        : openCategoryDialog(transaction);
     // A decision the company already made (a rule, a settled counterpart, a
     // sure read of a receipt) books from the row; Ångra sits on the toast.
-    if (booksWithoutReview(s)) return void bookDirect(transaction, s);
+    // The company's switch and the rule's own say come first
+    // (lib/transactions/direct-booking.ts), and the server judges it again.
+    if (directBooking && !reviewRequired(s, directBooking))
+      return void bookDirect(transaction, s);
+    if (bookingScreen) return openRowOnBookingScreen(transaction);
     openReview(transaction, s, false);
   }
 
@@ -4798,7 +5204,9 @@ function TransactionsPage() {
       dimensions?: Record<string, string>;
       vatAmount?: number;
       narration?: string;
-    } = {},
+      reviewShown: boolean;
+      onReviewRequired?: () => void;
+    },
   ): Promise<{ ok: boolean; journalEntryId: string | null }> {
     const body = categorizeBodyFor(proposal, {
       dimensions: extras.dimensions,
@@ -4809,9 +5217,13 @@ function TransactionsPage() {
       isBusiness: true,
       category: body.category,
       vatTreatment: body.vat_treatment,
+      reverseChargeKind: body.reverse_charge_kind,
       accountOverride: body.account_override,
       templateId: body.template_id,
       counterpartyTemplateId: body.counterparty_template_id,
+      proposalId: body.proposal_id,
+      reviewShown: extras.reviewShown,
+      onReviewRequired: extras.onReviewRequired,
       dimensions: body.dimensions,
       vatAmount: body.vat_amount,
       confirmNoMatch: false,
@@ -4826,6 +5238,8 @@ function TransactionsPage() {
     await bookProposalNow(transaction, s, {
       dimensions: s.default_dimensions ?? undefined,
       narration: `${s.name_sv} · ${whyFor(s)}`,
+      reviewShown: false,
+      onReviewRequired: () => openReview(transaction, s, false),
     });
   }
 
@@ -4865,6 +5279,22 @@ function TransactionsPage() {
 
   function handleManualBooking() {
     setTemplatePickerOpen(false);
+    // With the booking screen switched on, "Bokför manuellt" opens the row
+    // there (betalning, underlag and kontering on one page) instead of the
+    // dialog.
+    if (templatePickerTransaction && bookingScreen) {
+      router.push(
+        bookingScreenHref(
+          {
+            kind: "transaction",
+            transactionId: templatePickerTransaction.id,
+            account: null,
+          },
+          `/transactions${window.location.search}`,
+        ),
+      );
+      return;
+    }
     if (templatePickerTransaction) {
       setBookingDialogTransaction(templatePickerTransaction);
       setBookingDialogTemplate(null);
@@ -4901,6 +5331,20 @@ function TransactionsPage() {
   // prefilled on the counter line of the journal entry form.
   function handlePickAccount(accountNumber: string) {
     if (!templatePickerTransaction) return;
+    if (bookingScreen) {
+      setTemplatePickerOpen(false);
+      router.push(
+        bookingScreenHref(
+          {
+            kind: "transaction",
+            transactionId: templatePickerTransaction.id,
+            account: accountNumber,
+          },
+          `/transactions${window.location.search}`,
+        ),
+      );
+      return;
+    }
     setBookingDialogTransaction(templatePickerTransaction);
     setBookingDialogTemplate(null);
     setBookingDialogProposalLines(null);
@@ -4932,7 +5376,7 @@ function TransactionsPage() {
     const tx = quickReview?.transaction;
     const { journalEntryId } =
       tx && tx.id === id
-        ? await bookProposalNow(tx, proposal, extras)
+        ? await bookProposalNow(tx, proposal, { ...extras, reviewShown: true })
         : { journalEntryId: null };
     // Always close: whether the server created a verifikation, returned a
     // structured 4xx (ACCOUNTS_NOT_IN_CHART, INVALID_MAPPING, …), or hit a
@@ -4961,10 +5405,35 @@ function TransactionsPage() {
     onPickLibraryTemplate: handlePickLibraryTemplate,
     onSelectAccount: handlePickAccount,
   };
+  const templatePickerSalaryPayout = templatePickerTransaction
+    ? salaryPayoutFor(templatePickerTransaction)
+    : undefined;
+  // "Matcha mot befintlig verifikation" on a row a salary run pays out opens
+  // with the run's verifikat picked, whichever door opened it.
+  const matchVoucherSalaryPayout = matchVoucherTx
+    ? salaryPayoutFor(matchVoucherTx)
+    : undefined;
   // Alternate paths as quiet links (concept vact): the templates are the
   // main content, not three stacked buttons.
   const templatePickerLinks = (
     <>
+      {/* A booked salary run pays this row out (crm#1685): matched to
+                the run's verifikat, never booked a second time. */}
+      {templatePickerTransaction && templatePickerSalaryPayout && (
+        <button
+          type="button"
+          className={QUIET_LINK_CLASS}
+          onClick={() => {
+            const tx = templatePickerTransaction;
+            setTemplatePickerOpen(false);
+            openMatchVoucherDialog(tx);
+          }}
+        >
+          {t("dialog_match_salary_run", {
+            period: templatePickerSalaryPayout.period,
+          })}
+        </button>
+      )}
       <button
         type="button"
         className={QUIET_LINK_CLASS}
@@ -4986,6 +5455,22 @@ function TransactionsPage() {
           Matcha med faktura
         </button>
       )}
+      {/* The outgoing twin (PH 192): the supplier picker, where one
+                payment for several supplier invoices is ticked. */}
+      {templatePickerTransaction && templatePickerTransaction.amount < 0 && (
+        <button
+          type="button"
+          className={QUIET_LINK_CLASS}
+          onClick={() => {
+            const tx = templatePickerTransaction;
+            setTemplatePickerOpen(false);
+            setSupplierInvoicePickerTransaction(tx);
+            setSupplierInvoicePickerOpen(true);
+          }}
+        >
+          {t("dialog_pick_supplier_invoice")}
+        </button>
+      )}
       {templatePickerTransaction && (
         <button
           type="button"
@@ -5005,11 +5490,25 @@ function TransactionsPage() {
       {/* Page header (concept scene 10): title + Importera split button */}
       <TransactionStatusBar onOpenCreateDialog={() => setIsDialogOpen(true)} />
 
-      {skvNeedsReconnect && sourceFilter === "skatteverket" ? (
+      {loadFailure && transactions.length > 0 ? (
+        // The list could not refresh (or loaded without its older pending
+        // rows) while rows are on screen: the rows stay, this line says so,
+        // and it takes the place of any softer line (one per page).
+        <AttnLine
+          action={{
+            label: tCommon("retry"),
+            onClick: () => void fetchTransactions(false, true),
+          }}
+        >
+          {loadFailure === "partial"
+            ? t("load_partial")
+            : tCommon("refresh_failed")}
+        </AttnLine>
+      ) : skvNeedsReconnect && sourceFilter === "skatteverket" ? (
         // Only while the person is looking at Skatteverket's rows. The dead
         // connection has its own channel on the Skattekonto page and the
         // Konton row (lib/notices predicate), so a line on every visit to the
-        // bank list was noise (founder feedback 2026-09-09). The line still
+        // bank list was noise (feedback 2026-09-09). The line still
         // renders only while the connection is actually broken.
         <AttnLine
           action={{
@@ -5018,6 +5517,25 @@ function TransactionsPage() {
           }}
         >
           {t("skv_reconnect_body")}
+        </AttnLine>
+      ) : ledgerSuggestionNotice ? (
+        // The mapping is the cause of the backlog the lines below describe:
+        // until the bank account books on the ledger account the imported
+        // verifikat use, neither the review list nor the bulk match can find
+        // them. So this line wins over both.
+        ledgerSuggestionNotice
+      ) : (skvLedgerProposals ?? 0) > 0 &&
+        skattekontoInSource(effectiveSourceFilter) ? (
+        <AttnLine
+          action={{
+            label: t("skv_ledger_attn_cta"),
+            onClick: () => setSkvLinkAllOpen(true),
+          }}
+        >
+          {t("skv_ledger_attn_body", {
+            count: skvLedgerProposals ?? 0,
+            skattekonto: skvAccount,
+          })}
         </AttnLine>
       ) : suggestionItems.length > 0 && mode !== "review" ? (
         // Migrated-history review nudge. Max one attn line per page
@@ -5030,16 +5548,28 @@ function TransactionsPage() {
         >
           {t("review_attn_body", { count: suggestionItems.length })}
         </AttnLine>
+      ) : previousSystemNotice && effectiveSourceFilter !== "skatteverket" ? (
+        // Rows the previous system booked split, so no single imported bank
+        // line pairs with them (crm#1954). After the review nudge: a row with
+        // a proposed verifikat is better linked than marked, and is not
+        // counted here.
+        previousSystemNotice
       ) : null}
 
-      {/* Toolbar (concept order): [Att bokföra/Alla-seg] [sök] [Välj flera]
-          ... [source ContextPicker far right] */}
+      {/* Toolbar: [Att bokföra/Alla-seg] [source ContextPicker] ... [sök] */}
       <div className="flex flex-wrap items-center gap-2">
+        {/* Fortknox: the app-wide year choice, until the sidebar carries it (reports.web.06's DashboardNav). */}
+        <SidebarFiscalYear placement="sheet" />
         <SegmentedControl
           value={mode}
-          onChange={setMode}
+          onChange={handleModeChange}
           options={[
-            { value: "inbox", label: t("mode_inbox"), count: inboxBadgeCount },
+            // With Att bokföra in the menu the name means that list: this tab is the register's unbooked rows.
+            {
+              value: "inbox",
+              label: t(bookingScreen ? "mode_inbox_unbooked" : "mode_inbox"),
+              count: inboxScope.inScope,
+            },
             { value: "history", label: t("mode_all") },
             // Review tab exists only while suggestions do (or while the user is
             // standing in it after emptying the list): a permanent third tab
@@ -5055,108 +5585,65 @@ function TransactionsPage() {
               : []),
           ]}
         />
+        {/* V7 toolbar order: view segments, then the source filter, then the
+            search at the right end (one width on every list). */}
+        {sourceItems.length > 1 && (
+          <ContextPicker
+            value={effectiveSourceFilter}
+            onChange={(id) => handleSourceFilterChange(id as SourceFilter)}
+            triggerLabel={(() => {
+              const active =
+                sourceItems.find((item) => item.id === effectiveSourceFilter) ??
+                sourceItems[0];
+              // The annotation is a balance: a colon, not a middle dot,
+              // which reads as a minus sign in front of an amount on a
+              // small screen (PostHog PH 119).
+              return active.annotation
+                ? `${active.label}: ${active.annotation}`
+                : active.label;
+            })()}
+            items={sourceItems}
+          />
+        )}
+        {/* Quiet cue that a scope change is reconciling behind the rendered
+            list (the list itself never swaps to a skeleton for it). */}
+        {isScopeRefreshing && (
+          <SpinnerIcon
+            className="h-3.5 w-3.5 animate-spin text-muted-foreground"
+            aria-label={t("refreshing")}
+          />
+        )}
         <ToolbarSearch
+          containerClassName={TOOLBAR_SEARCH_END_CLASS}
           placeholder="Sök transaktioner…"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
-        {/* Far-right context group, shared by both view modes: period scope
-            (rakenskapsar chip) and the account chooser (concept scene 10).
-            Approved deviation from convention 8's single chip: booking is
-            period work, so the period scope earns the second chip (user
-            request 2026-08-12). The Q1-Q4 chips that briefly rendered here
-            (#1545) were removed: they crowded the row into a second line,
-            and on a brutet rakenskapsar they were not momsdeklaration
-            quarters, so they misled more than they scoped. */}
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          {/* Column visibility, persisted per user. */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="text-muted-foreground hover:text-foreground"
-                aria-label={t("columns_button")}
-                title={t("columns_button")}
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-[12rem]">
-              {TX_COLUMNS.filter((c) => c.optional).map((c) => (
-                <DropdownMenuItem
-                  key={c.id}
-                  onSelect={(e) => e.preventDefault()}
-                  onClick={() => toggleColumn(c.id)}
-                >
-                  <Check
-                    className={cn(
-                      "h-4 w-4",
-                      txColumns.has(c.id) ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                  {t(c.labelKey)}
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuItem onClick={() => setColumnsHidden([])}>
-                {t("columns_reset")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {/* Quiet cue that a scope change is reconciling behind the rendered
-              list (the list itself never swaps to a skeleton for it). */}
-          {isScopeRefreshing && (
-            <Loader2
-              className="h-3.5 w-3.5 animate-spin text-muted-foreground"
-              aria-label={t("refreshing")}
-            />
-          )}
-          <FyPicker
-            value={fyPeriodId}
-            onChange={handlePeriodChange}
-            onReady={handleFyReady}
-            storageKeyPrefix={PERIOD_FILTER_STORAGE_PREFIX}
-          />
-          {sourceItems.length > 1 && (
-            <ContextPicker
-              value={effectiveSourceFilter}
-              onChange={(id) => handleSourceFilterChange(id as SourceFilter)}
-              triggerLabel={(() => {
-                const active =
-                  sourceItems.find(
-                    (item) => item.id === effectiveSourceFilter,
-                  ) ?? sourceItems[0];
-                // The annotation is a balance: a colon, not a middle dot,
-                // which reads as a minus sign in front of an amount on a
-                // small screen (PostHog PH 119).
-                return active.annotation
-                  ? `${active.label}: ${active.annotation}`
-                  : active.label;
-              })()}
-              items={sourceItems}
-            />
-          )}
-        </div>
       </div>
 
       {/* Content based on mode */}
       {isLoading ? (
         // Same shape as loading.tsx and the list it resolves into: borderless
-        // one-line rows, not a boxed card with two-line rows.
-        <div aria-busy>
+        // one-line 44px rows, not a boxed card with two-line rows.
+        <LateReveal>
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="flex items-center justify-between gap-4 border-b border-border py-3"
+              className="flex h-11 items-center justify-between gap-4 border-b-hairline"
             >
-              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-3.5 w-48" />
               <div className="flex items-center gap-6">
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-3.5 w-20" />
+                <Skeleton className="h-3.5 w-16" />
               </div>
             </div>
           ))}
-        </div>
+        </LateReveal>
+      ) : loadFailure && transactions.length === 0 ? (
+        <LoadError
+          title={t("load_failed_title")}
+          onRetry={() => void fetchTransactions(true, true)}
+        />
       ) : mode === "review" ? (
         <SuggestionReviewList
           items={suggestionItems}
@@ -5168,21 +5655,34 @@ function TransactionsPage() {
         />
       ) : mode === "inbox" ? (
         inboxItems.length === 0 ? (
-          searchTerm || effectiveSourceFilter !== "all" || periodBounds ? (
-            <DataListEmpty
-              title="Inga träffar"
-              description={
-                searchTerm
-                  ? t("no_search_results")
-                  : effectiveSourceFilter !== "all"
-                    ? t("source_empty")
-                    : t("period_empty")
-              }
+          emptyCardSource && !searchTerm ? (
+            // A company card with nothing to book: its rows come from the
+            // card statement, so the way forward is importing the next one.
+            <EmptyState
+              icon={CreditCardIcon}
+              title={t("card_empty_title")}
+              description={t("card_empty_description")}
+              actionLabel={t("card_empty_action")}
+              actionHref={`/import?mode=bank&account=${emptyCardSource.id}`}
             />
+          ) : searchTerm ? (
+            // No hits: one muted line in the list, not a block.
+            <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+              <span>{t("no_search_results")}</span>
+              <Button variant="link" onClick={() => setSearchTerm("")}>
+                {tCommon("clear_search")}
+              </Button>
+            </div>
+          ) : effectiveSourceFilter !== "all" ||
+            (periodBounds && !(noRowsInAnyYear && yearListEmpty)) ? (
+            <p className="py-3 text-[13px] text-muted-foreground">
+              {effectiveSourceFilter !== "all"
+                ? t("source_empty")
+                : t("period_empty")}
+            </p>
           ) : (
             <InboxZeroState
               hasTransactions={transactions.length > 0 || skvRows.length > 0}
-              onCreateTransaction={() => setIsDialogOpen(true)}
             />
           )
         ) : (
@@ -5190,20 +5690,18 @@ function TransactionsPage() {
             {/* Bulkbar (concept): hidden until at least one transaction is
                 selected via the hover checkboxes, then it pops in with the
                 count and the batch actions. */}
-            {(selectedIds.size > 0 || skvSelectedIds.size > 0) && (
+            {/* batchProgress keeps it up while a run animates its booked rows
+                out of the selection, so the counter stays to the end. */}
+            {(selectedIds.size > 0 ||
+              skvSelectedIds.size > 0 ||
+              batchProgress) && (
               <div
-                className={cn(
-                  "flex items-center gap-x-5 gap-y-2 text-[12.5px] animate-fade-in",
-                  // A floating bar centred over the panel (concept .floatbar),
-                  // so it stays in view however far down the selection
-                  // reaches and the list does not shift under it. Offset by
-                  // --bottom-nav-h so it clears the mobile bottom nav (#2738).
-                  "fixed bottom-[calc(var(--bottom-nav-h)+1rem)] left-1/2 z-30 max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-x-auto whitespace-nowrap rounded-full border border-border bg-background px-4 py-2 shadow-[var(--shadow-md)] md:left-[calc(50%+var(--nav-w)/2)]",
-                )}
+                {...PAGE_BOTTOM_BAR_PROPS}
+                className={FLOATING_BULK_BAR_CLASS}
               >
                 {batchProgress ? (
                   <span className="flex items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                     {t("batch_progress", {
                       done: batchProgress.done,
                       total: batchProgress.total,
@@ -5222,8 +5720,9 @@ function TransactionsPage() {
                     {selectedIds.size > 0 && (
                       <>
                         <Button
-                          size="sm"
                           onClick={() => setShowBatchSelector(true)}
+                          disabled={!canWrite}
+                          title={lockedTitle}
                         >
                           {t("batch_book")}
                         </Button>
@@ -5231,14 +5730,14 @@ function TransactionsPage() {
                             on the same date + same direction. Disabled state
                             explains why via title. */}
                         <Button
-                          size="sm"
                           variant="outline"
                           onClick={() => setBulkBookOpen(true)}
-                          disabled={!bulkBookEligible}
+                          disabled={!canWrite || !bulkBookEligible}
                           title={
-                            !bulkBookEligible
+                            lockedTitle ??
+                            (!bulkBookEligible
                               ? t("batch_bulk_book_hint")
-                              : undefined
+                              : undefined)
                           }
                         >
                           {t("batch_bulk_book")}
@@ -5250,6 +5749,8 @@ function TransactionsPage() {
                             "hover:text-destructive",
                           )}
                           onClick={handleBatchDelete}
+                          disabled={!canWrite}
+                          title={lockedTitle}
                         >
                           {t("batch_delete")}
                         </button>
@@ -5261,8 +5762,9 @@ function TransactionsPage() {
                         the rest is still ignorable below. */}
                     {skvBookableSelectedRows.length > 0 && (
                       <Button
-                        size="sm"
                         onClick={() => setSkvBulkConfirmOpen(true)}
+                        disabled={!canWrite}
+                        title={lockedTitle}
                       >
                         {t("batch_skv_book", {
                           count: skvBookableSelectedRows.length,
@@ -5275,6 +5777,8 @@ function TransactionsPage() {
                       type="button"
                       className={QUIET_LINK_CLASS}
                       onClick={handleBatchIgnore}
+                      disabled={!canWrite}
+                      title={lockedTitle}
                     >
                       {t("batch_ignore")}
                     </button>
@@ -5284,10 +5788,8 @@ function TransactionsPage() {
                         type="button"
                         className={QUIET_LINK_CLASS}
                         onClick={() => {
-                          setSelectedIds(new Set(selectableInboxIds));
-                          setSkvSelectedIds(new Set(selectableSkvIds));
-                          bankRange.resetAnchor();
-                          skvRange.resetAnchor();
+                          bankSelection.selectAll();
+                          skvSelection.selectAll();
                         }}
                       >
                         {t("batch_select_all", {
@@ -5309,8 +5811,11 @@ function TransactionsPage() {
             )}
 
             {/* Negative margin + matching padding: the scroll container runs
-                to the panel edges while the columns keep the page padding. */}
-            <div className="overflow-x-auto -mx-4 px-4 md:-mx-6 md:px-6">
+                to the panel edges while the columns keep the page padding.
+                On a phone (below sm) a row is its description, the amount and
+                Bokför: Datum, Kategori and Konto hide (the drawer shows them),
+                and so does the chooser that toggles them. */}
+            <div className="overflow-x-auto -mx-4 px-2 md:-mx-6 md:px-4">
               <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr>
@@ -5320,16 +5825,24 @@ function TransactionsPage() {
                       aria-hidden="true"
                     />
                     {txColumns.has("date") && (
-                      <th className={cn(TH_CLASS, "!pl-0")}>{t("th_date")}</th>
+                      <th
+                        className={cn(TH_CLASS, "hidden !pl-0 sm:table-cell")}
+                      >
+                        {t("th_date")}
+                      </th>
                     )}
                     <th className={cn(TH_CLASS, "w-full")}>
                       {t("th_description")}
                     </th>
                     {txColumns.has("category") && (
-                      <th className={TH_CLASS}>{t("th_category")}</th>
+                      <th className={cn(TH_CLASS, "hidden sm:table-cell")}>
+                        {t("th_category")}
+                      </th>
                     )}
                     {txColumns.has("account") && (
-                      <th className={TH_CLASS}>{t("th_account")}</th>
+                      <th className={cn(TH_CLASS, "hidden sm:table-cell")}>
+                        {t("th_account")}
+                      </th>
                     )}
                     {txColumns.has("amount") && (
                       <th className={cn(TH_CLASS, "text-right")}>
@@ -5338,6 +5851,50 @@ function TransactionsPage() {
                     )}
                     <th className={cn(TH_CLASS, "text-right !pr-0")}>
                       {t("th_status")}
+                      {/* Column visibility, persisted per user. It lives on the
+                          table it changes, above the rows' own menus, not in the
+                          page toolbar: 2 of 945 page users touched it in 14 days,
+                          and Alla and Granska förslag have no optional columns. */}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="-my-2 ml-2 mr-2 hidden align-middle text-muted-foreground hover:text-foreground sm:inline-flex"
+                            aria-label={t("columns_button")}
+                            title={t("columns_button")}
+                          >
+                            <AdjustmentsHorizontalIcon className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="end"
+                          className="min-w-[12rem]"
+                        >
+                          {TX_COLUMNS.filter((c) => c.optional).map((c) => (
+                            <DropdownMenuItem
+                              key={c.id}
+                              onSelect={(e) => e.preventDefault()}
+                              onClick={() => toggleColumn(c.id)}
+                            >
+                              <CheckIcon
+                                className={cn(
+                                  "h-4 w-4",
+                                  txColumns.has(c.id)
+                                    ? "opacity-100"
+                                    : "opacity-0",
+                                )}
+                              />
+                              {t(c.labelKey)}
+                            </DropdownMenuItem>
+                          ))}
+                          <DropdownMenuItem
+                            onClick={() => setColumnsHidden([])}
+                          >
+                            {t("columns_reset")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </th>
                   </tr>
                 </thead>
@@ -5375,13 +5932,20 @@ function TransactionsPage() {
                         onMoveCashAccount={openMoveAccountDialog}
                         cashAccounts={cashAccounts}
                         onToggleSelect={toggleBatchSelect}
-                        preMigrationCutoff={sieCoverageEnd}
+                        preMigration={preMigrationIds.has(item.data.id)}
                         columns={txColumns}
                         accountLabel={accountLabelFor(item.data)}
                         categoryLabel={categoryLabelFor(item.data)}
                         accountLogo={accountLogoFor(item.data)}
                         proposal={proposalFor(item.data)}
                         onBookProposal={bookProposal}
+                        onOpenBookingScreen={
+                          bookingScreen ? openRowOnBookingScreen : undefined
+                        }
+                        salaryRunPeriod={
+                          salaryPayoutFor(item.data)?.period ?? null
+                        }
+                        giroCounterparty={giroCounterpartyFor(item.data)}
                       />
                     ) : (
                       <SkattekontoInboxCard
@@ -5399,36 +5963,14 @@ function TransactionsPage() {
                         onIgnore={handleSkvIgnore}
                         columns={txColumns}
                         accountLabel={tSkvCard("account_label", {
-                          account: SKATTEKONTO_ACCOUNT,
+                          account: skvAccount,
                         })}
-                        accountLogo="/logos/skatteverket_color.svg"
                       />
                     ),
                   )}
                 </tbody>
               </table>
             </div>
-            {/* Bridge to the bulk-match flow: a backlog of unbooked bank rows
-                is usually a migration/import whose counterpart vouchers
-                already exist, and the only match affordance here is per-row.
-                Static text + count (no probe): the reconciliation preview is
-                the honest source of how many actually match. Sits below the
-                list so the rows themselves stay first, and yields to the
-                review-suggestions attn at the top of the page (max one ochre
-                sentence per page): when the sweep has already persisted
-                suggestions, "Granska förslagen" is the more precise
-                destination for the same backlog. */}
-            {selectableInboxIds.length >= 5 && suggestionItems.length === 0 && (
-              <AttnLine
-                className="px-1 pt-3"
-                action={{
-                  label: t("recon_attn_action"),
-                  href: "/reconciliation?autorun=1",
-                }}
-              >
-                {t("recon_attn", { count: selectableInboxIds.length })}
-              </AttnLine>
-            )}
           </div>
         )
       ) : (
@@ -5437,10 +5979,17 @@ function TransactionsPage() {
           skvRows={skvRowsInScope}
           exitingIds={exitingIds}
           searchTerm={searchTerm}
+          onClearSearch={() => setSearchTerm("")}
           sourceFilter={effectiveSourceFilter}
+          filter={historyFilter}
+          onFilterChange={setHistoryFilter}
+          onUnignore={(id) => void handleUnignoreTransaction(id)}
           jeUnderlagStatus={jeUnderlagStatus}
           onOpenMatchDialog={openMatchDialog}
           onOpenCategoryDialog={openCategoryDialog}
+          onOpenBookingScreen={
+            bookingScreen ? openRowOnBookingScreen : undefined
+          }
           onOpenAttachDocument={openAttachDocumentDialog}
           onDetachDocument={handleDetachDocument}
           onOpenMatchVoucher={openMatchVoucherDialog}
@@ -5449,24 +5998,21 @@ function TransactionsPage() {
           onSkvMatch={(r) => setSkvMatchTarget(r)}
           hasMore={hasMore}
           isLoadingMore={isLoadingMore}
+          loadMoreFailed={loadMoreFailed}
           onLoadMore={loadMoreTransactions}
+          giroCounterpartyFor={giroCounterpartyFor}
         />
       )}
 
-      {/* Footer status line (concept): honest counter from the visible
-          rows + bank sync status/actions + the Bankavstämning path (the
-          ignore flows point users there). */}
+      {/* Footer status line (concept): what the current scope hides, the
+          bank sync status (silent while healthy) and the way to Konton, where
+          each bank account is reconciled. The count of rows to handle
+          lives on the segment chip and the sync action in the header split
+          button, so neither repeats here. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 text-xs text-muted-foreground">
-        {/* The count only when there is one: "Inget att hantera" over an
-            empty list says what the empty list already says. */}
-        {mode === "inbox" && inboxItems.length > 0 && (
+        {mode === "inbox" && inboxScope.outsidePeriod > 0 && (
           <span className="tabular-nums">
-            {t("footer_to_handle", { count: inboxItems.length })}
-          </span>
-        )}
-        {mode === "inbox" && pendingOutsideCount > 0 && (
-          <span className="tabular-nums">
-            {t("period_pending_outside", { count: pendingOutsideCount })}{" "}
+            {t("period_pending_outside", { count: inboxScope.outsidePeriod })}{" "}
             <button
               type="button"
               className={QUIET_LINK_CLASS}
@@ -5476,14 +6022,24 @@ function TransactionsPage() {
             </button>
           </span>
         )}
+        {mode === "inbox" && inboxScope.hiddenBySource > 0 && (
+          <span className="tabular-nums">
+            {t("source_pending_hidden", { count: inboxScope.hiddenBySource })}{" "}
+            <button
+              type="button"
+              className={QUIET_LINK_CLASS}
+              onClick={() => handleSourceFilterChange("all")}
+            >
+              {t("source_show_all")}
+            </button>
+          </span>
+        )}
         <BankSyncStatusChip />
-        <BankSyncNowButton />
-        <BankSyncSinceLastVisit />
         <Link
-          href="/reconciliation"
+          href="/accounts"
           className="ml-auto transition-colors duration-150 hover:text-foreground"
         >
-          Bankavstämning →
+          {t("footer_accounts_link")}
         </Link>
       </div>
 
@@ -5501,11 +6057,21 @@ function TransactionsPage() {
       {matchDialogOpen && (
         <InvoiceMatchDialog
           open
-          onOpenChange={setMatchDialogOpen}
+          onOpenChange={(open) => {
+            setMatchDialogOpen(open);
+            if (!open) setMatchAlreadyBooked(null);
+          }}
           transaction={selectedTransaction}
           isConfirming={isConfirmingMatch}
           onConfirm={handleConfirmInvoiceMatch}
           onLinkToExisting={handleLinkToExistingVoucher}
+          onSplitAcrossInvoices={handleSplitFromMatchDialog}
+          alreadyBooked={
+            matchAlreadyBooked &&
+            matchAlreadyBooked.transactionId === selectedTransaction?.id
+              ? matchAlreadyBooked
+              : null
+          }
         />
       )}
 
@@ -5548,6 +6114,16 @@ function TransactionsPage() {
           }}
           transaction={matchVoucherTx}
           onLinked={handleVoucherLinked}
+          preferredJournalEntryId={
+            matchVoucherSalaryPayout?.journal_entry_id ?? null
+          }
+          preferredNote={
+            matchVoucherSalaryPayout
+              ? t("salary_run_payout_note", {
+                  period: matchVoucherSalaryPayout.period,
+                })
+              : null
+          }
         />
       )}
 
@@ -5556,9 +6132,13 @@ function TransactionsPage() {
           open
           onOpenChange={(o) => {
             setSplitMatchOpen(o);
-            if (!o) setSplitMatchTransaction(null);
+            if (!o) {
+              setSplitMatchTransaction(null);
+              setSplitMatchPrefill(null);
+            }
           }}
           transaction={splitMatchTransaction}
+          initialAllocations={splitMatchPrefill}
           onSuccess={handleSplitMatchSuccess}
         />
       )}
@@ -5590,6 +6170,7 @@ function TransactionsPage() {
           proposalLineDescription={bookingDialogLineDescription}
           preselectedAccount={bookingDialogAccount}
           onBooked={handleTransactionBooked}
+          onUnderlagChange={handleUnderlagChanged}
         />
       )}
 
@@ -5617,10 +6198,14 @@ function TransactionsPage() {
           anchor={templatePickerAnchor}
           onClose={() => setTemplatePickerOpen(false)}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2 text-[12.5px]">
+          <div className="flex min-w-0 items-center justify-between gap-3 border-b-hairline px-3 py-2 text-xs">
             {templatePickerTransaction && (
               <>
-                <span className="truncate" data-ph-mask>
+                <span
+                  className="min-w-0 truncate"
+                  title={templatePickerTransaction.description}
+                  data-ph-mask
+                >
                   {templatePickerTransaction.description}
                 </span>
                 <span
@@ -5639,7 +6224,7 @@ function TransactionsPage() {
           <div className="flex min-h-0 flex-col overflow-hidden">
             <TemplatePicker {...templatePickerProps} dense />
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-background px-3 py-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t-hairline bg-background px-3 py-2">
             {templatePickerLinks}
           </div>
         </CategoryPopover>
@@ -5650,7 +6235,7 @@ function TransactionsPage() {
           {/* Width capped at the space left of a docked sheet (--agent-sheet-w
             is docked-only) so the picker never clips off-screen left on
             narrow desktops; sheet closed = the old max-w-lg. */}
-          <DialogContent className="max-w-[min(32rem,calc(100vw-var(--agent-sheet-w,0px)))] max-h-[80vh] overflow-y-auto">
+          <DialogContent className="max-w-[min(32rem,calc(100vw-var(--agent-sheet-w,0px)))]">
             <DialogHeader>
               <DialogTitle>Bokför transaktion</DialogTitle>
             </DialogHeader>
@@ -5686,13 +6271,13 @@ function TransactionsPage() {
             if (!open) setInvoicePickerTransaction(null);
           }}
         >
-          <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogContent size="form">
             <DialogHeader>
               <DialogTitle>{t("dialog_match_invoice")}</DialogTitle>
             </DialogHeader>
             {invoicePickerTransaction && (
               <>
-                <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
+                <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm bg-control shadow-raised">
                   <span className="truncate text-muted-foreground">
                     {invoicePickerTransaction.description}
                   </span>
@@ -5707,6 +6292,7 @@ function TransactionsPage() {
                 <InvoicePicker
                   transaction={invoicePickerTransaction}
                   onSelect={handleSelectInvoiceFromPicker}
+                  onSelectSeveral={handleSelectSeveralFromPicker}
                   onSelectRotRutPayout={handleSelectRotRutPayoutFromPicker}
                 />
               </>
@@ -5723,13 +6309,13 @@ function TransactionsPage() {
             if (!open) setSupplierInvoicePickerTransaction(null);
           }}
         >
-          <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogContent size="form">
             <DialogHeader>
-              <DialogTitle>Matcha med leverantörsfaktura</DialogTitle>
+              <DialogTitle>{t("dialog_pick_supplier_invoice")}</DialogTitle>
             </DialogHeader>
             {supplierInvoicePickerTransaction && (
               <>
-                <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
+                <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm bg-control shadow-raised">
                   <span className="truncate text-muted-foreground">
                     {supplierInvoicePickerTransaction.description}
                   </span>
@@ -5740,9 +6326,11 @@ function TransactionsPage() {
                     )}
                   </span>
                 </div>
-                <SupplierInvoicePicker
+                <InvoicePicker
+                  kind="supplier"
                   transaction={supplierInvoicePickerTransaction}
                   onSelect={handleSelectSupplierInvoiceFromPicker}
+                  onSelectSeveral={handleSelectSeveralFromPicker}
                 />
               </>
             )}
@@ -5774,21 +6362,46 @@ function TransactionsPage() {
               : null
           }
           onEditLines={handleEditProposedLines}
+          onUnderlagChange={handleUnderlagChanged}
+          onProposalChange={handleReviewProposalChange}
+          activateOnBooking={
+            quickReview
+              ? activationFor(
+                  reviewChoices,
+                  quickReview.transaction.id,
+                  quickReview.proposal,
+                )
+              : null
+          }
         />
       )}
 
+      {/* ?new opens the drawer: the Pengar area's create button links here. */}
+      {/* A viewer cannot create: the top bar's button is locked for them, and the
+          ?new link (the area sidebar's create row) opens nothing either. */}
+      <OpenOnParam
+        param="new"
+        onOpen={() => {
+          if (canWrite) setIsDialogOpen(true);
+        }}
+      />
+      {/* A manual transaction is created in a drawer over the list (V7
+          creation forms); the title is the create button's label. */}
       {isDialogOpen && (
-        <Dialog open onOpenChange={setIsDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("dialog_add_transaction")}</DialogTitle>
-            </DialogHeader>
-            <TransactionForm
-              onSubmit={handleCreateTransaction}
-              isLoading={isCreating}
-            />
-          </DialogContent>
-        </Dialog>
+        <CreateDrawer
+          open
+          onOpenChange={setIsDialogOpen}
+          title={t("action_new_transaction")}
+          formId="create-transaction-form"
+          submitLabel={t("create_submit")}
+          submitting={isCreating}
+        >
+          <TransactionForm
+            onSubmit={handleCreateTransaction}
+            isLoading={isCreating}
+            formId="create-transaction-form"
+          />
+        </CreateDrawer>
       )}
 
       <DestructiveConfirmDialog {...confirmDialogProps} />
@@ -5824,12 +6437,14 @@ function TransactionsPage() {
           open
           onClose={() => setSkvMatchTarget(null)}
           onMatched={handleSkvMatched}
+          skattekontoAccount={skvAccount}
         />
       )}
 
       {skvBookTarget && (
         <SkattekontoBookDialog
           row={skvBookTarget}
+          skattekontoAccount={skvAccount}
           open
           onOpenChange={(o) => {
             if (!o) setSkvBookTarget(null);
@@ -5839,6 +6454,18 @@ function TransactionsPage() {
             setSkvMatchTarget(skvBookTarget);
             setSkvBookTarget(null);
           }}
+          onLinked={handleSkvLinked}
+        />
+      )}
+
+      {skvLinkAllOpen && (
+        <SkattekontoLinkProposalsDialog
+          open
+          onOpenChange={(o) => {
+            if (!o) setSkvLinkAllOpen(false);
+          }}
+          onLinked={handleSkvLinked}
+          skattekontoAccount={skvAccount}
         />
       )}
 
@@ -5881,7 +6508,7 @@ function TransactionsPage() {
                 </span>
               </div>
             ))}
-            <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2 font-medium">
+            <div className="flex items-baseline justify-between gap-4 border-t-hairline pt-2 font-medium">
               <span>
                 {t("skv_bulk_total", { count: skvBookableSelectedRows.length })}
               </span>
@@ -5896,75 +6523,23 @@ function TransactionsPage() {
 
       {/* Prong B: match-against-supplier-invoice suggestion */}
       {siMatchSuggestion && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setSiMatchSuggestion(null);
+        <SupplierInvoiceMatchSuggestionDialog
+          transactionId={siMatchSuggestion.transactionId}
+          candidates={siMatchSuggestion.candidates}
+          onMatched={(supplierInvoiceId, journalEntryId) =>
+            handleSuggestedSupplierInvoiceMatched(
+              siMatchSuggestion.transactionId,
+              supplierInvoiceId,
+              journalEntryId,
+            )
+          }
+          onCancel={() => setSiMatchSuggestion(null)}
+          onBookAnyway={async () => {
+            const retry = siMatchSuggestion.retry;
+            setSiMatchSuggestion(null);
+            await retry();
           }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("dialog_match_supplier_invoice")}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Det finns en öppen leverantörsfaktura med samma belopp från
-                samma leverantör. Matcha mot fakturan istället för att bokföra
-                direkt på leverantörsskuldskontot, annars skapas en dubblerad
-                verifikation som måste stornas (BFL 5 kap 5 §).
-              </p>
-              <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
-                {siMatchSuggestion?.candidates.map((c) => (
-                  <div
-                    key={c.supplier_invoice_id}
-                    className="flex items-center justify-between gap-3 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium">
-                        {c.supplier_name || "Leverantör"} · {c.invoice_number}
-                      </div>
-                      <div className="text-xs text-muted-foreground tabular-nums">
-                        {formatDate(c.invoice_date)} · kvar{" "}
-                        {formatCurrency(c.remaining_amount, c.currency)}
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        handleMatchSuggestedSupplierInvoice(
-                          siMatchSuggestion.transactionId,
-                          c.supplier_invoice_id,
-                        )
-                      }
-                      disabled={siMatchProcessing}
-                    >
-                      Matcha
-                    </Button>
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Button
-                  variant="outline"
-                  onClick={() => setSiMatchSuggestion(null)}
-                >
-                  Avbryt
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    const retry = siMatchSuggestion?.retry;
-                    setSiMatchSuggestion(null);
-                    if (retry) await retry();
-                  }}
-                  disabled={siMatchProcessing}
-                >
-                  Bokför på leverantörsskulder ändå
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+        />
       )}
 
       {/* Prong B (customer side): match-against-customer-invoice suggestion */}
@@ -5986,7 +6561,7 @@ function TransactionsPage() {
                 kundfordringskontot, annars skapas en dubblerad verifikation som
                 måste stornas (BFL 5 kap 5 §).
               </p>
-              <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+              <div className="space-y-2 rounded-lg p-3 bg-control shadow-raised">
                 {ciMatchSuggestion?.candidates.map((c) => (
                   <div
                     key={c.invoice_id}
@@ -6010,7 +6585,6 @@ function TransactionsPage() {
                       </div>
                     </div>
                     <Button
-                      size="sm"
                       onClick={() =>
                         handleMatchSuggestedInvoice(
                           ciMatchSuggestion.transactionId,
@@ -6048,6 +6622,36 @@ function TransactionsPage() {
         </Dialog>
       )}
 
+      {filedVatConfirm && (
+        <VoucherWarningsDialog
+          warnings={filedVatConfirm.warnings}
+          processing={filedVatProcessing}
+          cancelLabel={tCommon("cancel")}
+          onCancel={() => setFiledVatConfirm(null)}
+          onConfirm={async () => {
+            const retry = filedVatConfirm.retry;
+            setFiledVatProcessing(true);
+            try {
+              await retry();
+            } finally {
+              setFiledVatProcessing(false);
+              setFiledVatConfirm(null);
+            }
+          }}
+        />
+      )}
+
+      {batchFiledVatAsk && (
+        <VoucherWarningsDialog
+          warnings={batchFiledVatAsk.warnings}
+          processing={false}
+          intro={t("batch_filed_vat_intro", { count: batchFiledVatAsk.count })}
+          cancelLabel={tCommon("cancel")}
+          onCancel={() => answerBatchFiledVat(false)}
+          onConfirm={() => answerBatchFiledVat(true)}
+        />
+      )}
+
       {duplicateWarning && (
         <DuplicateBookingDialog
           candidate={duplicateWarning.candidate}
@@ -6076,7 +6680,6 @@ function TransactionsPage() {
             setDuplicateWarning(null);
             const ignoredTx = transactions.find((t) => t.id === transactionId);
             setExitingIds((prev) => new Set(prev).add(transactionId));
-            setTotalUncategorizedCount((prev) => Math.max(0, (prev ?? 1) - 1));
             setTimeout(() => {
               setTransactions((prev) =>
                 prev.map((t) =>

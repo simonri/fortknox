@@ -1,4 +1,4 @@
-"""Port of src/extensions/general/enable-banking/__tests__/sync-filter.test.ts (2 cases): POST /sync refuses a connection
+"""Port of src/extensions/general/enable-banking/__tests__/sync-filter.test.ts (3 cases): POST /sync refuses a connection
 that is not active and one whose every account is deselected, before any bank call. The TS answered the connection
 read from a mocked supabase chain; here the row is inserted and the accounts-route Harness replaces
 syncAccountTransactions (it must not be reached)."""
@@ -40,6 +40,23 @@ class TestSyncAccountFiltering:
     connection_id = await h.connection(
       status="active",
       accounts_data=[{"uid": "acc-1", "currency": "SEK", "enabled": False}, {"uid": "acc-2", "currency": "SEK", "enabled": False}],
+    )
+    res = await sync(h, connection_id)
+    assert res.status_code == 400
+    error = body_of(res)["error"]
+    assert "inga konton är valda" in error.lower()
+    # Names the picker by the label the page shows (crm#1097), not "Hantera konton", a control that does not exist.
+    assert "Välj konton" in error
+    assert "Hantera" not in error
+    assert h.sync_calls == []
+
+  async def test_counts_a_mirror_card_account_switched_on_as_no_account_to_sync(self, h: Harness) -> None:
+    connection_id = await h.connection(
+      status="active",
+      accounts_data=[
+        {"uid": "acc-1", "currency": "SEK", "enabled": False, "iban": "SE1"},
+        {"uid": "card", "currency": "SEK", "enabled": True, "name": "SVEA_MQ_Debit_B2B"},
+      ],
     )
     res = await sync(h, connection_id)
     assert res.status_code == 400

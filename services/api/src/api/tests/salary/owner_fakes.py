@@ -1,5 +1,5 @@
 """TS-behavior fakes for purchasing's stubs the salary payment-file code reaches (src/lib/bankgiro/*), reports'
-salary journal rows and tax's holiday calendar, used only while the stub still raises PortStub (fake_if_stubbed), so
+salary journal rows, tax's holiday calendar and AGI period reads, used only while the stub still raises PortStub (fake_if_stubbed), so
 the cases run the real port once the owner lands.
 
 Each fake is the TS function it stands in for, translated line for line. luhnCheckDigit, luhnValidate and
@@ -10,8 +10,15 @@ import re
 from datetime import date, timedelta
 from typing import Any
 
+from api.common.dates import add_months_iso, previous_month_end_iso
 from api.money import js_round2, to_double
+from api.salary.agi.reporting_period import AgiReportingPeriod, agi_reporting_period
+from api.salary.rows import attempt, json_rows
+from api.tax.agi_filed import AGI_RECEIPT_STATUSES
+from api.tax.agi_period_filed import AgiPeriodFiledRead
+from api.tax.agi_period_runs import AGI_ELIGIBLE_RUN_STATUSES, OtherRunsRead
 from api.tests.tenancy.owner_fakes import luhn_validate
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # src/lib/bankgiro/account-number.ts
 _MOD11_WEIGHTS = [1, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
@@ -165,3 +172,73 @@ def is_swedish_holiday_iso(iso_date: str) -> bool:
   if not iso_date[0:4].isdigit():
     return False
   return iso_date in _swedish_holidays(int(iso_date[0:4]))
+
+
+# src/lib/deadlines/agi-period-filed.ts and agi-period-runs.ts (tax). agiReportingPeriod is salary's port.
+def _payout_month(period_year: int, period_month: int) -> dict[str, date]:
+  start = date(period_year, period_month, 1)
+  return {"s": start, "e": date.fromisoformat(previous_month_end_iso(add_months_iso(start.isoformat(), 1)))}
+
+
+async def agi_period_filed(session: AsyncSession, company_id: Any, *, period_year: int, period_month: int, declaration: Any) -> AgiPeriodFiledRead:
+  if declaration and declaration["status"] in AGI_RECEIPT_STATUSES:
+    return AgiPeriodFiledRead(filed=True)
+  kvittenser = await attempt(
+    session,
+    "SELECT id FROM agi_kvittenser WHERE company_id = :c AND period_year = :y AND period_month = :m LIMIT 1",
+    {"c": company_id, "y": period_year, "m": period_month},
+  )
+  filed_runs = await attempt(
+    session,
+    "SELECT period_year, period_month, payment_date FROM salary_runs "
+    + "WHERE company_id = :c AND payment_date >= :s AND payment_date <= :e AND agi_submitted_at IS NOT NULL",
+    {"c": company_id, **_payout_month(period_year, period_month)},
+  )
+  error = kvittenser.error if kvittenser.error is not None else filed_runs.error
+  if error is not None:
+    return AgiPeriodFiledRead(error=error)
+  period = AgiReportingPeriod(period_year, period_month)
+  return AgiPeriodFiledRead(filed=bool(kvittenser.rows) or any(agi_reporting_period(run) == period for run in json_rows(filed_runs)))
+
+
+async def read_other_runs_paid_in_period(session: AsyncSession, company_id: Any, *, period_year: int, period_month: int, run: Any) -> OtherRunsRead:
+  result = await attempt(
+    session,
+    "SELECT id, status, period_year, period_month, payment_date, corrects_run_id FROM salary_runs "
+    + "WHERE company_id = :c AND status = ANY(:live) AND payment_date >= :s AND payment_date <= :e",
+    {"c": company_id, "live": [s for s in AGI_ELIGIBLE_RUN_STATUSES if s != "corrected"], **_payout_month(period_year, period_month)},
+  )
+  if result.error is not None:
+    return OtherRunsRead(error=result.error)
+  period = AgiReportingPeriod(period_year, period_month)
+  others = [
+    other
+    for other in json_rows(result)
+    if other["id"] not in (run["id"], run.get("corrects_run_id")) and other["corrects_run_id"] != run["id"] and agi_reporting_period(other) == period
+  ]
+  return OtherRunsRead(runs=sorted(others, key=lambda other: other["payment_date"]))
+
+
+def agi_period_conflict_details(*, period_year: int, period_month: int, runs: Any, explain: Any) -> dict[str, Any]:
+  period = f"{period_year}-{period_month:02d}"
+
+  def run_period(run: Any) -> str:
+    return f"{run['period_year']}-{run['period_month']:02d}"
+
+  parts = [f"{run_period(run)} med utbetalning {run['payment_date']}" for run in runs]
+  listed = f"{', '.join(parts[:-1])} och {parts[-1]}" if len(parts) > 1 else parts[0]
+  return {
+    "period": period,
+    "other_salary_run_id": runs[0]["id"],
+    "other_run_period": run_period(runs[0]),
+    "other_runs": [{"salary_run_id": run["id"], "run_period": run_period(run), "payment_date": run["payment_date"], "status": run["status"]} for run in runs],
+    "message": explain(f"{'Lönekörningarna' if len(runs) > 1 else 'Lönekörningen'} för {listed}", period),
+  }
+
+
+async def open_payments_door(ctx: Any) -> dict[str, Any]:
+  return {"ok": True, "provider": "enable_banking"}
+
+
+async def generate_booked_vacation_spec(session: AsyncSession, company_id: Any, as_of: str) -> dict[str, Any]:
+  return {"rows": []}

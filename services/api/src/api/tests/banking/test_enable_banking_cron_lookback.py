@@ -1,9 +1,9 @@
-"""Port of src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts (6 cases): incrementalLookbackDays
-(api.open_banking.cron_plan.incremental_lookback_days, ported early by banking.api.01)."""
+"""Port of src/extensions/general/enable-banking/lib/__tests__/cron-lookback.test.ts (11 cases): incrementalLookbackDays
+and cronLookbackDays (api.open_banking.cron_plan incremental_lookback_days and cron_lookback_days; the first ported early by banking.api.01)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from api.open_banking.cron_plan import incremental_lookback_days
+from api.open_banking.cron_plan import cron_lookback_days, incremental_lookback_days
 
 NOW = datetime(2026, 9, 2, 5, tzinfo=UTC).timestamp() * 1000
 
@@ -37,3 +37,32 @@ class TestIncrementalLookbackDays:
 
   def test_never_goes_below_7_days_for_a_future_timestamp_clock_skew(self) -> None:
     assert incremental_lookback_days(days_ago(-2), NOW) == 7
+
+
+class TestCronLookbackDays:
+  def test_takes_the_90_day_first_import_while_it_is_still_owed_and_no_date_was_saved(self) -> None:
+    # Whatever the last manual sync.
+    assert cron_lookback_days({"initial_sync_completed_at": None, "last_synced_at": days_ago(1)}, NOW) == 90
+    assert cron_lookback_days({"last_synced_at": None}, NOW) == 90
+
+  def test_starts_the_owed_first_import_at_the_date_saved_with_the_account_selection(self) -> None:
+    # NOW is 2026-09-02T05:00Z: a saved 2026-08-03 is 30 whole days back, so the cron's from date is 2026-08-03 again.
+    assert cron_lookback_days({"initial_sync_completed_at": None, "initial_sync_requested_from": "2026-08-03"}, NOW) == 30
+    # The column is a date.
+    assert cron_lookback_days({"initial_sync_completed_at": None, "initial_sync_requested_from": date(2026, 8, 3)}, NOW) == 30
+    # A year's history the user picked is not cut to the 90 days.
+    assert cron_lookback_days({"initial_sync_completed_at": None, "initial_sync_requested_from": "2025-09-02"}, NOW) == 365
+    # A date saved today still fetches a day.
+    assert cron_lookback_days({"initial_sync_completed_at": None, "initial_sync_requested_from": "2026-09-02"}, NOW) == 1
+
+  def test_keeps_90_days_for_a_first_import_without_a_usable_saved_date(self) -> None:
+    assert cron_lookback_days({"initial_sync_completed_at": None, "initial_sync_requested_from": None}, NOW) == 90
+    assert cron_lookback_days({"initial_sync_completed_at": None, "initial_sync_requested_from": "soon"}, NOW) == 90
+
+  def test_ignores_the_saved_date_once_the_first_import_is_done(self) -> None:
+    connection = {"initial_sync_completed_at": days_ago(30), "initial_sync_requested_from": "2025-09-02", "last_synced_at": days_ago(1)}
+    assert cron_lookback_days(connection, NOW) == 7
+
+  def test_takes_the_incremental_window_once_the_first_import_is_done(self) -> None:
+    assert cron_lookback_days({"initial_sync_completed_at": days_ago(30), "last_synced_at": days_ago(1)}, NOW) == 7
+    assert cron_lookback_days({"initial_sync_completed_at": days_ago(30), "last_synced_at": days_ago(20)}, NOW) == 21

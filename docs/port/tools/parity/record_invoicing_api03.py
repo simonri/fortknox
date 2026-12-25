@@ -13,7 +13,8 @@
 The bank matches are seeded around the bands the plan draws: exact, short and over payments by öre, by just under and
 exactly one krona and by fees up to and past RESIDUAL_MAX_AMOUNT, part-paid invoices with and without a stored
 remaining, SEK and foreign invoices with and without a booking rate, SEK and foreign bank rows with and without
-amount_sek, booked and never-booked invoices under both accounting methods. The batches mix allocation orders,
+amount_sek, with and without a payment-day rate and a ledger figure for 244x, booked and never-booked invoices under both
+accounting methods. The batches mix allocation orders,
 öre and krona residuals, cross-currency rows with usable and unusable rates, missing invoice rows, totals off by more
 than the RPC's tolerance and mixed or empty batches (recorded as the throw). The backfill plans cover every skip reason.
 """
@@ -34,7 +35,7 @@ CURRENCIES = ["SEK", "SEK", "SEK", "EUR", "USD"]
 RATES = [None, 11, 11.055, 0, 10.987654, 9.5, -1]
 
 
-def supplier_match(rng: random.Random) -> list[object]:
+def supplier_match(rng: random.Random, fx_rng: random.Random) -> list[object]:
   total = rng.choice(TOTALS) if rng.random() < 0.6 else rng.randint(1, 5_000_000) / 100
   paid = rng.choice([0, 0, 0, None, round(total * rng.choice([0.25, 0.5]), 2), 0.4])
   stored_remaining = rng.random() < 0.8
@@ -51,6 +52,11 @@ def supplier_match(rng: random.Random) -> list[object]:
   if rng.random() < 0.08:
     amount = round(rng.uniform(0.01, 50000), 2)
   amount_sek = None if tx_currency == "SEK" or rng.random() < 0.3 else -round(amount * rng.choice([10.5, 11, 11.077, 9.9]), 2)
+  fx: dict[str, float | None] = {}
+  if fx_rng.random() < 0.7:
+    fx["paymentRate"] = fx_rng.choice([None, 10.5, 11, 11.077, 9.9, 0])
+  if fx_rng.random() < 0.6:
+    fx["carriedSek"] = fx_rng.choice([None, 0, round(due * fx_rng.choice([10.5, 11, 11.055]) + fx_rng.choice([0, 0.01, -0.01]), 2)])
   return [
     {
       "invoice": {
@@ -63,6 +69,7 @@ def supplier_match(rng: random.Random) -> list[object]:
       },
       "transaction": {"amount": -amount, "currency": tx_currency, "amount_sek": amount_sek},
       "accountingMethod": rng.choice(["accrual", "cash", None, "", "cash"]),
+      **fx,
     }
   ]
 
@@ -168,13 +175,14 @@ def record(module: str, export: str, cases: list[list[object]], out_name: str) -
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / f"{out_name}.cases.json"
     inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
-    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(OUT / f"{out_name}.expected.json.gz")], check=True)
+    out = OUT / f"{out_name}.expected.json.gz"
+    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out), "--conditions", "react-server"], check=True)
 
 
 def main() -> None:
-  rng = random.Random(SEED)
+  rng, fx_rng = random.Random(SEED), random.Random(SEED + 1)
   OUT.mkdir(exist_ok=True)
-  record("src/lib/invoices/apply-supplier-payment.ts", "planSupplierBankMatch", [supplier_match(rng) for _ in range(4000)], "plan_supplier_bank_match")
+  record("src/lib/invoices/apply-supplier-payment.ts", "planSupplierBankMatch", [supplier_match(rng, fx_rng) for _ in range(4000)], "plan_supplier_bank_match")
   record("src/lib/invoices/batch-allocation-preview.ts", "buildBatchAllocationPreview", [batch(rng, k) for k in range(2000)], "batch_allocation_preview")
   record("src/lib/invoices/backfill-invoice-payment-rows.ts", "planInvoicePaymentBackfill", [backfill(rng) for _ in range(2000)], "invoice_payment_backfill")
   record("src/lib/invoices/backfill-invoice-payment-rows.ts", "settlementSekFromLines", [lines(rng) for _ in range(1500)], "settlement_sek_from_lines")

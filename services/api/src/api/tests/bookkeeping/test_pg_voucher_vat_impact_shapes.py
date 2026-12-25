@@ -7,7 +7,8 @@ stands on, so the restatement is given the lines, not only their accounts.
 
 The account lists are the real ones the app passes (VAT_ACCOUNTS and VAT_SETTLEMENT_NET_ACCOUNTS).
 
-needs_stub: the restatement and the totals are vat's, skattekonto_shape_accounts is tax's.
+While tax's skattekonto_shape_accounts and invoicing's vat_invoice_deferral_shares are stubs, Accounted's own SQL answers
+for them (accounted_sql).
 """
 
 from datetime import date
@@ -15,12 +16,14 @@ from decimal import Decimal
 
 import pytest
 from api.reports.service import VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
-from api.tax.service import skattekonto_shape_accounts
+from api.tax import service as tax_service
 from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_fiscal_period, insert_posted_journal_entry, insert_user
+from api.tests.vat.conftest import accounted_sql
 from api.vat.service import get_vat_declaration_totals, momsredovisning_shape_of_lines
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.vat.service.momsredovisning_shape_of_lines")]
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("accounted_sql")]
+__all__ = ["accounted_sql"]
 
 ALL_ACCOUNTS = [*VAT_ACCOUNTS, *VAT_SETTLEMENT_NET_ACCOUNTS]
 START, END = date(2026, 1, 1), date(2026, 12, 31)
@@ -85,7 +88,7 @@ async def disagreements(session: AsyncSession, entity_type: str) -> list[str]:
     for number, rows in enumerate(CASES, start=1)
   ]
 
-  tax_accounts = await skattekonto_shape_accounts(session, company_id)
+  tax_accounts = await tax_service.skattekonto_shape_accounts(session, company_id)
   payload = await get_vat_declaration_totals(session, company_id, START, END, ALL_ACCOUNTS, VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS)
   shaped = {str(entry["id"]) for entry in payload["settlement_shaped_entries"]}
 

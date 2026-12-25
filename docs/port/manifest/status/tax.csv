@@ -12,3 +12,5 @@ tests,src/lib/calendar/__tests__/utils.test.ts,dropped,deleted upstream at f55bc
 files,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/lib/tax/__tests__/expense-warnings.test.ts,dropped,deleted upstream at f55bc8614
 chunks,tax.web.02,dropped,every file deleted upstream at f55bc8614
+db_objects,function:create_skattekonto_payment_order,done,"ported by banking.api.15 part 2 as a Python service: services/api/src/api/transactions/payments/create_orders.py (create_skattekonto_payment_order), called by order_prepare_skattekonto.py"
+files,src/lib/deadlines/agi-reporting-period.ts,done,ported early by salary.delta.12: services/api/src/api/tax/agi_reporting_period.py; also web: apps/web/src/lib/deadlines/agi-reporting-period.ts (salary.delta.01)

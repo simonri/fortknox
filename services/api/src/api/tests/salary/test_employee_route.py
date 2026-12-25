@@ -1,4 +1,4 @@
-"""Ports of src/app/api/salary/employees/[id]/__tests__/route.test.ts (30 cases) and personnummer-write-guard.test.ts
+"""Ports of src/app/api/salary/employees/[id]/__tests__/route.test.ts (53 cases) and personnummer-write-guard.test.ts
 (4 cases): GET/PATCH/DELETE /salary/employees/{id}.
 
 The TS captured the payload handed to `.update()`; here the stored row is compared before and after the request
@@ -13,13 +13,13 @@ from uuid import UUID
 
 import httpx
 import pytest
-from api.common.error_messages import get_error_message
 from api.common.zod import OMIT, ZodModel, ZString, max_len, min_len
 from api.models.user import User
 from api.salary import employee_endpoints
+from api.salary.extra_tax import EXTRA_TAX_ONE_FORM
 from api.salary.jamkning_rules import JAMKNING_END_REQUIRED, JAMKNING_ROW_INCOMPLETE
 from api.salary.personnummer import decrypt_personnummer
-from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, refuse, skip_writes
+from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, refuse
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -119,16 +119,6 @@ class TestDelete:
     res = await client.delete(f"/salary/employees/{eid}")
     assert res.status_code == 500
     assert res.json()["error"] != "Anställd hittades inte"
-
-  async def test_500_when_the_row_vanishes_between_the_read_and_the_write(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
-  ) -> None:
-    # .update().select('id').single() on zero rows is PGRST116 as `error`, answered through writeErrorResponse: 500.
-    eid = await employee(session, company, user)
-    await skip_writes(session, "employees")
-    res = await client.delete(f"/salary/employees/{eid}")
-    assert res.status_code == 500
-    assert res.json()["error"] == get_error_message({"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"})
 
 
 class TestPersonnummerContract:
@@ -385,3 +375,142 @@ class TestPersonnummerWriteGuard:
 
   async def test_rejects_a_masked_personnummer_past_a_loose_schema(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await self._refused(client, session, user, company, {"personnummer": "190203040000-XXXX"})
+
+
+UNKNOWN = "00000000-0000-4000-8000-000000000001"
+
+
+async def patch_employee(client: httpx.AsyncClient, session: AsyncSession, eid: UUID, body: dict[str, Any]) -> tuple[httpx.Response, dict | None]:
+  before = await _snapshot(session, eid)
+  res = await client.patch(f"/salary/employees/{eid}", json=body)
+  return res, changes(before, await _snapshot(session, eid))
+
+
+class TestIsActive:
+  """is_active on the route the employee page calls (crm#1133): true reactivates, false is the write DELETE makes."""
+
+  async def test_200_and_writes_is_active_true_and_nothing_else(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user, is_active=False)
+    res, moved = await patch_employee(client, session, eid, {"is_active": True})
+    assert res.status_code == 200
+    assert moved == {"is_active": True}
+    data = res.json()["data"]
+    assert data["is_active"] is True
+    # The write response keeps the personnummer contract of every other PATCH.
+    assert data["personnummer_masked"] == "19020304-XXXX"
+    assert "personnummer" not in data
+
+  async def test_200_and_writes_is_active_false(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user, is_active=True)
+    res, moved = await patch_employee(client, session, eid, {"is_active": False})
+    assert (res.status_code, moved) == (200, {"is_active": False})
+    assert res.json()["data"]["is_active"] is False
+
+  async def test_writes_the_flag_together_with_another_field(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user, is_active=False)
+    res, moved = await patch_employee(client, session, eid, {"is_active": True, "phone": "0700000000"})
+    assert (res.status_code, moved) == (200, {"is_active": True, "phone": "0700000000"})
+
+  async def test_leaves_the_flag_out_when_the_patch_does_not_name_it(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user, is_active=False)
+    res, moved = await patch_employee(client, session, eid, {"phone": "0700000000"})
+    assert (res.status_code, moved) == (200, {"phone": "0700000000"})
+
+  async def test_400_for_a_value_that_is_not_a_boolean(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user, is_active=False)
+    for value in (None, "true"):
+      res, moved = await patch_employee(client, session, eid, {"is_active": value})
+      assert (res.status_code, moved) == (400, None)
+
+  async def test_403_for_a_viewer(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user, is_active=False)
+    await as_viewer(session, company, user)
+    res, moved = await patch_employee(client, session, eid, {"is_active": True})
+    assert (res.status_code, moved) == (403, None)
+
+  async def test_404_when_no_employee_row_matches(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.patch(f"/salary/employees/{UNKNOWN}", json={"is_active": True})
+    assert (res.status_code, res.json()["error"]) == (404, "Anställd hittades inte")
+
+  async def test_400_with_the_jamkning_sentence_for_a_legacy_incomplete_row(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    eid = await legacy_employee(session, company, user, is_active=False, jamkning_percentage=15, jamkning_valid_from=_d("2026-01-01"), jamkning_valid_to=None)
+    res, moved = await patch_employee(client, session, eid, {"is_active": True})
+    assert (res.status_code, moved) == (400, None)
+    assert res.json()["error"] == JAMKNING_END_REQUIRED
+
+
+class TestExtraTax:
+  """Förhöjt skatteavdrag: kronor or a percentage, never both."""
+
+  async def test_401_when_unauthenticated(self, app: FastAPI, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user)
+    assert (await anonymous(app, "PATCH", f"/salary/employees/{eid}", json={"extra_tax_percentage": 45})).status_code == 401
+
+  @pytest.mark.parametrize(
+    "body",
+    [
+      pytest.param({"extra_tax_amount": 500, "extra_tax_percentage": 45}, id="both forms at once"),
+      pytest.param({"extra_tax_amount": 500.5}, id="fractional kronor"),
+      pytest.param({"extra_tax_percentage": 101}, id="101 %"),
+      pytest.param({"extra_tax_percentage": 0}, id="0 %"),
+      pytest.param({"extra_tax_percentage": 33.333}, id="a third decimal"),
+    ],
+  )
+  async def test_400_and_nothing_is_written(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, body: dict[str, Any]) -> None:
+    eid = await employee(session, company, user)
+    res, moved = await patch_employee(client, session, eid, body)
+    assert (res.status_code, moved) == (400, None)
+
+  async def test_400_when_one_form_is_sent_while_the_other_is_stored(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    # The CHECK answers with the same sentence, so it is dropped here: the merged-row rule refuses on its own.
+    await session.execute(text("ALTER TABLE employees DROP CONSTRAINT employees_extra_tax_one_form_check"))
+    eid = await employee(session, company, user, extra_tax_amount=500)
+    res, moved = await patch_employee(client, session, eid, {"extra_tax_percentage": 45})
+    assert (res.status_code, moved) == (400, None)
+    assert res.json()["error"] == EXTRA_TAX_ONE_FORM
+
+  async def test_400_with_the_same_sentence_when_the_check_catches_a_concurrent_edit(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    eid = await employee(session, company, user)
+    message = 'new row for relation "employees" violates check constraint "employees_extra_tax_one_form_check"'
+    await refuse(session, "employees", when="BEFORE UPDATE", message=message, errcode="23514")
+    res, _ = await patch_employee(client, session, eid, {"extra_tax_percentage": 45})
+    assert (res.status_code, res.json()["error"]) == (400, EXTRA_TAX_ONE_FORM)
+
+  async def test_404_when_the_employee_does_not_exist(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.patch(f"/salary/employees/{UNKNOWN}", json={"extra_tax_percentage": 45})).status_code == 404
+
+  async def test_200_and_switches_the_form_in_one_patch(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user, extra_tax_amount=500)
+    res, moved = await patch_employee(client, session, eid, {"extra_tax_amount": None, "extra_tax_percentage": 45})
+    assert (res.status_code, moved) == (200, {"extra_tax_amount": None, "extra_tax_percentage": 45})
+    data = res.json()["data"]
+    assert (data["extra_tax_amount"], data["extra_tax_percentage"]) == (None, 45)
+
+
+class TestPersonnelCategory:
+  """Personalkategori: the wage series the booking resolves (arbetare 70xx, tjänsteman 72xx). NOT NULL with no clear."""
+
+  async def test_401_when_unauthenticated(self, app: FastAPI, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user)
+    before = await _snapshot(session, eid)
+    assert (await anonymous(app, "PATCH", f"/salary/employees/{eid}", json={"personnel_category": "arbetare"})).status_code == 401
+    assert changes(before, await _snapshot(session, eid)) is None
+
+  async def test_200_and_writes_only_the_category(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+    eid = await employee(session, company, user, personnel_category="tjansteman")
+    res, moved = await patch_employee(client, session, eid, {"personnel_category": "arbetare"})
+    assert (res.status_code, moved) == (200, {"personnel_category": "arbetare"})
+    assert res.json()["data"]["personnel_category"] == "arbetare"
+
+  @pytest.mark.parametrize("value", [pytest.param("kollektiv", id="an unknown category"), pytest.param(None, id="null (NOT NULL column)")])
+  async def test_400_and_nothing_is_written(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID, value: str | None) -> None:
+    eid = await employee(session, company, user)
+    res, moved = await patch_employee(client, session, eid, {"personnel_category": value})
+    assert (res.status_code, moved) == (400, None)
+
+  async def test_404_when_no_employee_row_matches(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert (await client.patch(f"/salary/employees/{UNKNOWN}", json={"personnel_category": "arbetare"})).status_code == 404

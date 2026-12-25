@@ -1,14 +1,30 @@
 "use client";
 
+import { Button } from "@fortknox/ui/components/button";
+import { Checkbox } from "@fortknox/ui/components/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@fortknox/ui/components/dialog";
+import { Input } from "@fortknox/ui/components/input";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useCallback, useState } from "react";
-import { markPortStub } from "@/lib/port-stub";
-
-/**
- * Stub of Accounted's src/components/bank-feed/SignatoryLinkDialog.tsx (banking.web.08), for the Kopplingar section
- * (ConnectionsSettingsContent, tenancy.delta.06). The flow hook is plain state and copied as the TS has it; the dialog
- * renders nothing. The Kopplingar section mounts it only while Open Payments is available, which the stubbed
- * availability hook never reports. banking replaces it with the port. Row: docs/port/manifest/stubs/tenancy.csv.
- */
+import { useLocale, useTranslations } from "use-intl";
+import { AttnLine } from "@/components/ui/attn-line";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
+// Port of Accounted's src/components/bank-feed/SignatoryLinkDialog.tsx (banking.web.08).
+import { apiFetch } from "@/lib/extensions/api-fetch";
+import {
+  OPEN_PAYMENTS_SESSION_BASE,
+  OpenPaymentsClientError,
+} from "./open-payments-client";
 
 export interface SignatoryLinkOptions {
   /** The bank the link is for, when the row names one. */
@@ -35,9 +51,191 @@ export function useSignatoryLinkFlow(): SignatoryLinkFlow {
   return { session, open, close };
 }
 
-export function SignatoryLinkDialog(_props: { flow: SignatoryLinkFlow }) {
-  markPortStub(
-    "src/components/bank-feed/SignatoryLinkDialog.tsx:SignatoryLinkDialog",
+interface IssuedLink {
+  url: string;
+  expires_at: string;
+  email_sent: boolean;
+}
+
+async function issueLink(body: Record<string, unknown>): Promise<IssuedLink> {
+  const res = await apiFetch(`${OPEN_PAYMENTS_SESSION_BASE}/invites`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  let parsed: unknown = null;
+  try {
+    parsed = await res.json();
+  } catch {
+    parsed = null;
+  }
+  if (!res.ok) throw new OpenPaymentsClientError(parsed, res.status);
+  return (parsed as { data: IssuedLink }).data;
+}
+
+/**
+ * Skicka länk till firmatecknare: the small dialog beside Koppla bank and
+ * Byt till ny koppling. An email sends the link by mail; without one the link
+ * is only created. Either way the URL is shown with a copy button, so the
+ * sender can pass it on in their own channel. The link is valid 7 days.
+ */
+export function SignatoryLinkDialog({ flow }: { flow: SignatoryLinkFlow }) {
+  if (!flow.session) return null;
+  return (
+    <SignatoryLinkDialogInner
+      key={flow.session.key}
+      options={flow.session.options}
+      onClose={flow.close}
+    />
   );
-  return null;
+}
+
+function SignatoryLinkDialogInner({
+  options,
+  onClose,
+}: {
+  options: SignatoryLinkOptions;
+  onClose: () => void;
+}) {
+  const t = useTranslations("bank_connect_invite");
+  const locale = useLocale() as ErrorLocale;
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [offerPayments, setOfferPayments] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [issued, setIssued] = useState<IssuedLink | null>(null);
+
+  const trimmedEmail = email.trim();
+  const emailValid =
+    trimmedEmail.length === 0 ||
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
+  const bankName = options.bank?.name?.trim() || null;
+
+  async function submit() {
+    if (!emailValid) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const link = await issueLink({
+        bic: options.bank?.bic || null,
+        replace_connection_id: options.replaceConnectionId ?? null,
+        offer_payments: offerPayments,
+        recipient_email: trimmedEmail || null,
+        bank_name: bankName,
+      });
+      setIssued(link);
+      if (trimmedEmail && !link.email_sent) setError(t("mail_not_sent"));
+    } catch (err) {
+      const body = err instanceof OpenPaymentsClientError ? err.body : null;
+      setError(getErrorMessage(body, { locale, fallback: t("create_failed") }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copy() {
+    if (!issued) return;
+    try {
+      await navigator.clipboard.writeText(issued.url);
+      toast({ title: t("copied") });
+    } catch {
+      toast({ title: t("copy_failed"), variant: "destructive" });
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(next) => !next && onClose()}>
+      <DialogContent size="confirm">
+        <DialogHeader>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>
+            {bankName
+              ? t("description_bank", { bank: bankName })
+              : t("description")}
+          </DialogDescription>
+        </DialogHeader>
+
+        {issued ? (
+          <div className="space-y-4">
+            <p className="text-[13px] leading-relaxed">
+              {issued.email_sent
+                ? t("sent_to", { email: trimmedEmail })
+                : t("created")}
+            </p>
+            <div className="flex items-center gap-2">
+              <Input
+                readOnly
+                value={issued.url}
+                aria-label={t("link_label")}
+                className="font-mono text-xs"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <Button variant="outline" onClick={copy}>
+                {t("copy")}
+              </Button>
+            </div>
+            {error && <AttnLine>{error}</AttnLine>}
+            <p className="text-xs text-muted-foreground">{t("valid_days")}</p>
+            <DialogFooter>
+              <Button onClick={onClose}>{t("close")}</Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            {/* biome-ignore lint/a11y/noLabelWithoutControl: the Input inside the label is its control; copied from Accounted. */}
+            <label className="block space-y-2 text-[13px]">
+              <span className="text-muted-foreground">{t("email_label")}</span>
+              <Input
+                type="email"
+                autoComplete="off"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t("email_placeholder")}
+                aria-invalid={!emailValid || undefined}
+                aria-describedby="signatory-link-email-hint"
+              />
+              <span
+                id="signatory-link-email-hint"
+                className="block text-xs text-muted-foreground"
+              >
+                {t("email_hint")}
+              </span>
+            </label>
+            <label className="flex items-start gap-3 text-[13px]">
+              <Checkbox
+                checked={offerPayments}
+                onCheckedChange={(checked) =>
+                  setOfferPayments(checked === true)
+                }
+                className="mt-1"
+              />
+              <span>
+                <span className="block">{t("offer_payments")}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {t("offer_payments_hint")}
+                </span>
+              </span>
+            </label>
+            <p className="text-xs text-muted-foreground">{t("valid_days")}</p>
+            {error && <AttnLine>{error}</AttnLine>}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                {t("cancel")}
+              </Button>
+              <Button type="submit" loading={busy} disabled={!emailValid}>
+                {trimmedEmail ? t("send") : t("create_link")}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
 }

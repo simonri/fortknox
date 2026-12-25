@@ -2902,9 +2902,7 @@ export interface CategorizationTemplate {
   counterparty_aliases: string[];
   debit_account: string;
   credit_account: string;
-  // Fortknox web copy: held at b0b481b9d until banking.delta.17 (category-suggestions.ts) reads
-  // 'unknown': the pin's TemplateVatTreatment.
-  vat_treatment: VatTreatment | null;
+  vat_treatment: TemplateVatTreatment | null;
   vat_account: string | null;
   category: TransactionCategory | null;
   line_pattern: LinePatternEntry[] | null;
@@ -5841,9 +5839,9 @@ export type SalaryLineItemType =
   | "net_deduction_other"
   | "oresavrundning"
   | "correction"
-  | "other";
-// Fortknox web copy: held at b0b481b9d until salary.delta.01 (salary/runs/[id]/employees/[employeeId]/page.tsx)
-// brings its Record<SalaryLineItemType> labels to the pin: 'text' is left out.
+  | "other"
+  /** A row of words only, no money (lib/salary/text-rows.ts). */
+  | "text";
 
 export type ShiftPremiumItemType =
   | "overtime_50"

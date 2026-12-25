@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/__tests__/derive-absence-line-items.test.ts (46 cases): payroll line items derived from the
+"""Port of src/lib/salary/__tests__/derive-absence-line-items.test.ts (85 cases): payroll line items derived from the
 per-day absence records. The whole input space is also pinned by the parity fixtures derive_absence and
 sjukloneperioder (tests/parity/salary)."""
 
@@ -6,9 +6,28 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
-from api.money import js_math_round
+from api.money import js_math_round, round_ore_double
 from api.salary.calculation_policy import DEFAULT_SALARY_CALCULATION_POLICY, parse_policy
-from api.salary.derive_absence_line_items import build_sjukloneperioder, derive_absence_line_items, sjukloneperiod_gap_tolerance
+from api.salary.derive_absence_line_items import (
+  AbsenceInputError,
+  back_at_work_between,
+  build_sjukloneperioder,
+  calculate_parental_leave_deduction,
+  calculate_vab_deduction,
+  derive_absence_line_items,
+  sjukloneperiod_day_index,
+  sjukloneperiod_gap_tolerance,
+)
+from api.tax import service as tax_service
+from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.tests.salary.owner_fakes import is_swedish_holiday_iso
+
+
+@pytest.fixture(autouse=True)
+def _holidays(monkeypatch: pytest.MonkeyPatch) -> None:
+  """tax's holiday calendar (stub) says whether a gap between two sick rows held a working day."""
+  fake_if_stubbed(monkeypatch, tax_service, "is_swedish_holiday_iso", is_swedish_holiday_iso)
+
 
 CONFIG: dict[str, Any] = {
   "configYear": 2026,
@@ -275,8 +294,8 @@ class TestKarensCapCarryAndPartialDays:
     )
     vab = of_type(result, "vab")
     assert len(vab) == 2
-    assert (vab[0]["quantity"], vab[0]["is_vacation_basis"], vab[0]["description"]) == (0.5, True, "VAB (1 dagar)")
-    assert (vab[1]["quantity"], vab[1]["is_vacation_basis"], vab[1]["description"]) == (0.5, False, "VAB (1 dagar, ej semestergrundande)")
+    assert (vab[0]["quantity"], vab[0]["is_vacation_basis"], vab[0]["description"]) == (0.5, False, "VAB (1 dagar)")
+    assert (vab[1]["quantity"], vab[1]["is_vacation_basis"], vab[1]["description"]) == (0.5, True, "VAB (1 dagar, ej semestergrundande)")
     assert r2(vab[0]["amount"] + vab[1]["amount"]) == -1428.58  # 2 x r(714.285), one öre off the whole day
     assert result["aggregated"]["vabDays"] == 2
 
@@ -295,14 +314,14 @@ class TestVab:
     assert vab[0]["quantity"] == 2
     assert vab[0]["amount"] == -2857.14
     assert vab[0]["description"] == "VAB (2 dagar)"
-    assert vab[0]["is_vacation_basis"] is True  # at most 120 days YTD
+    assert vab[0]["is_vacation_basis"] is False  # at most 120 days YTD: the base keeps the pay
     assert result["aggregated"]["vabDays"] == 2
 
   def test_marks_vab_non_vacation_basis_when_ytd_reaches_120(self) -> None:
     result = derive(period_days=days([("2026-04-10", "vab")]), vab_days_ytd=120)
     vab = of_type(result, "vab")
     assert len(vab) == 1
-    assert vab[0]["is_vacation_basis"] is False
+    assert vab[0]["is_vacation_basis"] is True
     assert vab[0]["quantity"] == 1
     assert vab[0]["description"] == "VAB (1 dagar, ej semestergrundande)"
 
@@ -328,9 +347,17 @@ class TestTheDateCapSplit:
     whole = derive(**{ytd_key: 0}, period_days=self._two_dates(absence_type))
     rows = of_type(split, item_type)
     assert len(rows) == 2
-    common = {"item_type": item_type, "quantity": 1, "amount": -1428.57, "is_taxable": True, "is_avgift_basis": True, "is_gross_deduction": True}
-    assert rows[0] == {**common, "description": f"{label} (1 dagar)", "is_vacation_basis": True}
-    assert rows[1] == {**common, "description": f"{label} (1 dagar, ej semestergrundande)", "is_vacation_basis": False}
+    common = {
+      "item_type": item_type,
+      "quantity": 1,
+      "amount": -1428.57,
+      "is_taxable": True,
+      "is_avgift_basis": True,
+      "is_gross_deduction": True,
+      "is_net_deduction": False,
+    }
+    assert rows[0] == {**common, "description": f"{label} (1 dagar)", "is_vacation_basis": False}
+    assert rows[1] == {**common, "description": f"{label} (1 dagar, ej semestergrundande)", "is_vacation_basis": True}
     whole_rows = of_type(whole, item_type)
     assert len(whole_rows) == 1
     assert r2(rows[0]["amount"] + rows[1]["amount"]) == whole_rows[0]["amount"]
@@ -349,7 +376,7 @@ class TestTheDateCapSplit:
     rows = of_type(result, item_type)
     assert len(rows) == 1
     assert rows[0]["quantity"] == 1
-    assert rows[0]["is_vacation_basis"] is True
+    assert rows[0]["is_vacation_basis"] is False
     assert rows[0]["description"] == f"{label} (2 dagar)"
 
   def test_emits_one_non_qualifying_row_when_the_cap_was_already_reached(self, label: str, absence_type: str, item_type: str, ytd_key: str) -> None:
@@ -357,7 +384,7 @@ class TestTheDateCapSplit:
     assert len(rows) == 1
     assert rows[0]["quantity"] == 1
     assert rows[0]["amount"] == -1428.57
-    assert rows[0]["is_vacation_basis"] is False
+    assert rows[0]["is_vacation_basis"] is True
     assert rows[0]["description"] == f"{label} (1 dagar, ej semestergrundande)"
 
   def test_walks_the_rows_in_date_order_regardless_of_input_order(self, label: str, absence_type: str, item_type: str, ytd_key: str) -> None:
@@ -371,8 +398,8 @@ class TestTheDateCapSplit:
     )
     rows = of_type(result, item_type)
     assert len(rows) == 2
-    assert (rows[0]["quantity"], rows[0]["is_vacation_basis"]) == (0.5, True)
-    assert (rows[1]["quantity"], rows[1]["is_vacation_basis"]) == (1, False)
+    assert (rows[0]["quantity"], rows[0]["is_vacation_basis"]) == (0.5, False)
+    assert (rows[1]["quantity"], rows[1]["is_vacation_basis"]) == (1, True)
 
   def test_does_not_disturb_the_other_absence_rows(self, label: str, absence_type: str, item_type: str, ytd_key: str) -> None:
     # A sick day and an unpaid day next to a split period: the split adds exactly one row.
@@ -405,7 +432,7 @@ class TestUnpaidLeave:
     assert unpaid["amount"] == -4000
     # False: the engine's Step 3 absence sum already subtracts unpaid_leave; the flag would double-count in Step 4.
     assert unpaid["is_gross_deduction"] is False
-    assert unpaid["is_vacation_basis"] is False
+    assert unpaid["is_vacation_basis"] is True
     assert result["aggregated"]["unpaidLeaveDays"] == 2
 
 
@@ -547,8 +574,8 @@ class TestLongLeaveCalendarAfterFiveWorkdays:
     # 30 000 kr: five calendar days at 986,30 = 4 931,50 in all.
     parental = of_type(result, "parental_leave")
     assert len(parental) == 2
-    assert (parental[0]["is_vacation_basis"], parental[0]["amount"]) == (True, -1972.6)
-    assert (parental[1]["is_vacation_basis"], parental[1]["amount"]) == (False, -2958.9)
+    assert (parental[0]["is_vacation_basis"], parental[0]["amount"]) == (False, -1972.6)
+    assert (parental[1]["is_vacation_basis"], parental[1]["amount"]) == (True, -2958.9)
     assert r2(parental[0]["amount"] + parental[1]["amount"]) == -4931.5
 
   def test_prices_sick_day_15_plus_per_calendar_day_from_its_first_day_keeping_partial_extents_continuous(self) -> None:
@@ -643,3 +670,373 @@ class TestOneWorkingDayAWeekContinuouslySick:
   def test_a_skipped_working_day_she_worked_still_starts_a_new_period(self) -> None:
     result = one_day_a_week(period_days=[{"absence_date": d, "absence_type": "sick", "hours": 4} for d in ("2026-09-02", "2026-09-16")])
     assert len(of_type(result, "sick_karens")) == 2
+
+
+class TestCalculateVabDeduction:
+  def test_calculates_daily_rate_deduction(self) -> None:
+    assert calculate_vab_deduction(30000, 3)["deduction"] == r2(30000 / 21 * 3)
+
+  def test_marks_as_semesterlonegrundande_within_120_days(self) -> None:
+    assert calculate_vab_deduction(30000, 5, 100)["semesterGrundande"] is True  # 100 + 5 = 105
+
+  def test_marks_as_not_semesterlonegrundande_after_120_days(self) -> None:
+    assert calculate_vab_deduction(30000, 5, 118)["semesterGrundande"] is False  # 118 + 5 = 123
+
+
+class TestCalculateParentalLeaveDeduction:
+  def test_calculates_daily_rate_deduction(self) -> None:
+    # The daily rate is rounded first, then multiplied.
+    assert calculate_parental_leave_deduction(30000, 10)["deduction"] == r2(r2(30000 / 21) * 10)
+
+  def test_marks_as_semesterlonegrundande_within_120_days_per_pregnancy(self) -> None:
+    assert calculate_parental_leave_deduction(30000, 10, 100)["semesterGrundande"] is True  # 100 + 10 = 110
+
+
+def april(first: int, count: int, hours: float = 8) -> list[dict[str, Any]]:
+  """`count` consecutive sick rows from 2026-04-`first`."""
+  return [{"absence_date": f"2026-04-{first + i:02d}", "absence_type": "sick", "hours": hours} for i in range(count)]
+
+
+def sick(entries: list[tuple[str, float]]) -> list[dict[str, Any]]:
+  return [{"absence_date": d, "absence_type": "sick", "hours": hours} for d, hours in entries]
+
+
+def hourly(**over: Any) -> dict[str, Any]:
+  """An hourly employee at 200 kr/h on a 40 h, five-day week."""
+  base: dict[str, Any] = {
+    "monthly_salary": 0,
+    "salary_type": "hourly",
+    "hourly_rate": 200,
+    "hours_per_day": 8,
+    "hours_per_week": 40,
+    "workdays_per_week": 5,
+  }
+  return derive(**{**base, **over})
+
+
+def one(result: dict[str, Any], item_type: str) -> dict[str, Any]:
+  li = find(result, item_type)
+  assert li is not None, item_type
+  return li
+
+
+class TestHourlyPay:
+  """#60 part A, SjLL 6 §."""
+
+  def test_pays_80_percent_of_timlon_for_the_sick_hours_and_takes_20_percent_of_a_weeks_sjuklon_as_karensavdrag(self) -> None:
+    # Was 0 kr: sjuklön priced from monthly_salary, which is 0 for timlön.
+    result = hourly(period_days=sick([("2026-04-06", 8), ("2026-04-07", 8), ("2026-04-08", 8)]))
+    karens, sjuklon = one(result, "sick_karens"), one(result, "sick_day2_14")
+    # 3 x 8 h x 200 x 0,8 = 3 840; karens 0,2 x 0,8 x 200 x 40 = 1 280.
+    assert sjuklon["amount"] == 3840
+    assert sjuklon["quantity"] == 24
+    assert sjuklon["description"] == "Sjuklön dag 1-14 (3 dagar, 24 tim)"
+    assert (sjuklon["is_taxable"], sjuklon["is_avgift_basis"], sjuklon["is_vacation_basis"]) == (True, True, False)
+    assert karens["amount"] == -1280
+    assert karens["description"] == "Karensavdrag (2026-04-06, 40 tim/vecka)"
+    assert r2(sum(li["amount"] for li in result["lineItems"])) == 2560
+    assert result["aggregated"]["sickDays"] == 3
+
+  def test_takes_the_karensavdrag_from_the_weekly_hours_on_the_schedule(self) -> None:
+    # 28 h at 120 kr/h.
+    result = hourly(
+      hourly_rate=120, hours_per_day=7, hours_per_week=28, workdays_per_week=4, period_days=sick([("2026-04-06", 7), ("2026-04-07", 7), ("2026-04-08", 7)])
+    )
+    # A week's sjuklön 120 x 0,8 x 28 = 2 688, karens 20 % = 537,60.
+    assert one(result, "sick_karens")["amount"] == -537.6
+    assert one(result, "sick_day2_14")["amount"] == 2016
+
+  def test_prices_the_hours_on_the_row_also_a_shift_longer_than_the_average_day(self) -> None:
+    sjuklon = one(hourly(period_days=sick([("2026-04-06", 10), ("2026-04-07", 3.5)])), "sick_day2_14")
+    assert sjuklon["quantity"] == 13.5
+    assert sjuklon["amount"] == 2160  # 13,5 x 200 x 0,8
+
+  def test_caps_the_karensavdrag_at_the_sjuklon_the_period_yields(self) -> None:
+    result = hourly(period_days=sick([("2026-04-06", 4)]))
+    assert one(result, "sick_day2_14")["amount"] == 640
+    assert one(result, "sick_karens")["amount"] == -640
+    assert r2(sum(li["amount"] for li in result["lineItems"])) == 0
+
+  def test_carries_the_unconsumed_karensavdrag_into_the_next_month_of_the_same_period(self) -> None:
+    july = hourly(period_days=sick([("2026-07-01", 8)]), lookback_sick_dates=["2026-06-30"], lookback_sick_days=sick([("2026-06-30", 4)]))
+    # June's 4 h absorbed 640 of the 1 280; July takes the remaining 640.
+    assert one(july, "sick_karens")["amount"] == -640
+    assert one(july, "sick_day2_14")["amount"] == 1280
+
+  def test_takes_no_karensavdrag_past_the_hogriskskydd_cap_and_keeps_the_full_sjuklon(self) -> None:
+    lookback = [_iso(date(2026, 1, 5) + timedelta(days=i * 10)) for i in range(10)]
+    result = hourly(lookback_sick_dates=lookback, period_days=sick([("2026-07-06", 8)]))
+    assert find(result, "sick_karens") is None
+    assert one(result, "sick_day2_14")["amount"] == 1280
+
+  def test_pays_days_1_14_only_and_deducts_nothing_from_day_15(self) -> None:
+    # Försäkringskassan.
+    result = hourly(period_days=april(6, 16))
+    assert one(result, "sick_day2_14")["amount"] == 17920  # 14 x 8 x 160
+    assert find(result, "sick_day15_plus") is None
+    assert result["flagFkReporting"] is True
+    assert result["flagLakarintyg"] is True
+
+  def test_never_prices_hourly_sick_pay_from_a_monthly_salary_left_on_the_employee(self) -> None:
+    period_days = april(6, 2)
+    assert hourly(period_days=period_days, monthly_salary=30000)["lineItems"] == hourly(period_days=period_days)["lineItems"]
+
+  @pytest.mark.parametrize("hours", [float("nan"), 0])
+  def test_refuses_a_sick_row_without_hours_rather_than_paying_0_kr(self, hours: float) -> None:
+    with pytest.raises(AbsenceInputError, match="Sjukdagen 2026-04-07 saknar timmar"):
+      hourly(period_days=sick([("2026-04-06", 8), ("2026-04-07", hours)]))
+
+  @pytest.mark.parametrize("over", [{"hourly_rate": None}, {"hourly_rate": 0}])
+  def test_refuses_sick_days_without_a_timlon_rather_than_paying_0_kr(self, over: dict[str, Any]) -> None:
+    with pytest.raises(AbsenceInputError, match="Timlön saknas"):
+      hourly(**over, period_days=sick([("2026-04-06", 8)]))
+
+  def test_needs_no_timlon_when_the_period_has_no_sick_days(self) -> None:
+    result = hourly(hourly_rate=None, period_days=[{"absence_date": "2026-04-06", "absence_type": "vab", "hours": 8}])
+    assert [li["item_type"] for li in result["lineItems"]] == ["vab"]
+
+
+class TestMonthlyPayIsUnchangedByTheHourlyModel:
+  def test_gives_the_identical_result_whether_salary_type_is_omitted_or_monthly_with_any_hourly_rate(self) -> None:
+    inputs: dict[str, Any] = {
+      "period_days": [
+        *sick([("2026-04-06", 8), ("2026-04-07", 4)]),
+        *april(8, 14),
+        {"absence_date": "2026-04-27", "absence_type": "vab", "hours": 8},
+        {"absence_date": "2026-04-28", "absence_type": "parental", "hours": 8},
+        {"absence_date": "2026-04-29", "absence_type": "unpaid_leave", "hours": 4},
+      ],
+      "lookback_sick_dates": ["2026-03-02"],
+      "lookback_sick_days": sick([("2026-03-02", 8)]),
+    }
+    omitted = derive(**inputs)
+    assert derive(**inputs, salary_type="monthly", hourly_rate=250) == omitted
+    # The monthly model still deducts: karens and the 20 % gap are negative.
+    assert one(omitted, "sick_karens")["amount"] == -1107.69
+    assert one(omitted, "sick_day2_14")["amount"] < 0
+    assert one(omitted, "sick_day15_plus")["amount"] < 0
+
+
+def flags(result: dict[str, Any]) -> dict[str, list[bool]]:
+  """is_vacation_basis per item_type; a split type lists its rows in order."""
+  out: dict[str, list[bool]] = {}
+  for li in result["lineItems"]:
+    out.setdefault(li["item_type"], []).append(li["is_vacation_basis"])
+  return out
+
+
+class TestSemesterlonegrundandeFranvaroMonthlyPay:
+  """The procentregeln base (#60 part C, SemL 16 b § andra och tredje stycket, 17-17 a §§): a qualifying deduction stays
+  out of the base, one that does not qualify enters it."""
+
+  def test_sick_days_1_14_the_karensavdrag_and_day_15_plus_all_keep_the_base_whole(self) -> None:
+    # 17 §.
+    result = derive(period_days=april(6, 16))
+    assert flags(result) == {"sick_karens": [False], "sick_day2_14": [False], "sick_day15_plus": [False]}
+    assert result["qualifyingAbsenceHours"] == 0
+
+  def test_vab_within_the_120_dates_keeps_the_base_whole_past_them_lowers_it(self) -> None:
+    # 17 a § 1 p.
+    assert flags(derive(vab_days_ytd=10, period_days=days([("2026-04-10", "vab")]))) == {"vab": [False]}
+    assert flags(derive(vab_days_ytd=120, period_days=days([("2026-04-10", "vab")]))) == {"vab": [True]}
+
+  def test_parental_leave_within_the_120_dates_keeps_the_base_whole_past_them_lowers_it(self) -> None:
+    # 17 a § 3 p.
+    split = derive(parental_days_pregnancy_ytd=119, period_days=days([("2026-04-09", "parental"), ("2026-04-10", "parental")]))
+    assert flags(split) == {"parental_leave": [False, True]}
+
+  def test_unpaid_leave_is_never_semesterlonegrundande_it_lowers_the_base(self) -> None:
+    assert flags(derive(period_days=days([("2026-04-10", "unpaid_leave")]))) == {"unpaid_leave": [True]}
+
+  def test_reports_no_qualifying_hours_the_monthly_salary_already_holds_the_pay(self) -> None:
+    result = derive(period_days=days([("2026-04-06", "sick"), ("2026-04-07", "vab"), ("2026-04-08", "parental"), ("2026-04-09", "unpaid_leave")]))
+    assert result["qualifyingAbsenceHours"] == 0
+
+
+class TestSemesterlonegrundandeFranvaroHourlyPay:
+  """The hours the employee would have worked on qualifying days."""
+
+  def test_counts_every_sick_hour_and_keeps_the_80_percent_sjuklon_out_of_the_base(self) -> None:
+    result = hourly(period_days=[*april(6, 1, 6), *april(7, 15)])
+    # Karens day and day 15+ included: 6 + 15 x 8 = 126 hours; the sjuklön row is pay for qualifying days.
+    assert result["qualifyingAbsenceHours"] == 126
+    assert flags(result) == {"sick_karens": [False], "sick_day2_14": [False]}
+
+  def test_counts_vab_hours_within_the_120_dates_only(self) -> None:
+    result = hourly(
+      vab_days_ytd=119,
+      period_days=[{"absence_date": "2026-04-09", "absence_type": "vab", "hours": 5}, {"absence_date": "2026-04-10", "absence_type": "vab", "hours": 8}],
+    )
+    assert result["qualifyingAbsenceHours"] == 5
+
+  def test_counts_parental_hours_within_the_120_dates_only(self) -> None:
+    period_days = [{"absence_date": "2026-04-10", "absence_type": "parental", "hours": 7.5}]
+    assert hourly(period_days=period_days)["qualifyingAbsenceHours"] == 7.5
+    assert hourly(parental_days_pregnancy_ytd=120, period_days=period_days)["qualifyingAbsenceHours"] == 0
+
+  def test_counts_nothing_for_unpaid_leave_those_hours_were_never_earned(self) -> None:
+    assert hourly(period_days=days([("2026-04-10", "unpaid_leave")]))["qualifyingAbsenceHours"] == 0
+
+  def test_sums_the_qualifying_types_together(self) -> None:
+    period_days = days([("2026-04-06", "sick"), ("2026-04-08", "vab"), ("2026-04-09", "parental"), ("2026-04-10", "unpaid_leave")])
+    period_days[1]["hours"] = 4
+    assert hourly(period_days=period_days)["qualifyingAbsenceHours"] == 20
+
+  def test_reports_no_qualifying_hours_without_absence(self) -> None:
+    assert derive()["qualifyingAbsenceHours"] == 0
+    assert hourly()["qualifyingAbsenceHours"] == 0
+
+
+def weekdays(start: str, end: str) -> list[str]:
+  """Every Monday-to-Friday date from `start` to `end`, inclusive: the days a sick row exists on."""
+  first, last = date.fromisoformat(start), date.fromisoformat(end)
+  return [_iso(d) for d in (first + timedelta(days=i) for i in range((last - first).days + 1)) if d.weekday() < 5]
+
+
+def sick_rows(dates: list[str], hours: float = 8) -> list[dict[str, Any]]:
+  return sick([(d, hours) for d in dates])
+
+
+class TestAterinsjuknandeOnlySickDaysCountTowardTheFourteen:
+  """SjLL 7 §. LB-11: månadslön 36 000, sick 5-14 October 2026 (Monday to Wednesday the week after), back at work 15-16
+  October, sick again 19-23 October."""
+
+  FIRST_SPELL = weekdays("2026-10-05", "2026-10-14")
+  SECOND_SPELL = weekdays("2026-10-19", "2026-10-23")
+
+  def test_back_at_work_between_a_weekend_is_no_working_day_a_weekday_without_a_sick_row_is(self) -> None:
+    # Friday to Monday: only the weekend in between.
+    assert back_at_work_between("2026-10-09", "2026-10-12") is False
+    # Wednesday to Monday: Thursday and Friday were working days.
+    assert back_at_work_between("2026-10-14", "2026-10-19") is True
+    # Consecutive days never hold a day in between.
+    assert back_at_work_between("2026-10-05", "2026-10-06") is False
+    # Easter 2026: Thursday 2 April to Tuesday 7 April holds only Långfredag, the weekend and Annandag påsk, so the
+    # illness never stopped.
+    assert back_at_work_between("2026-04-02", "2026-04-07") is False
+    # A one-day-a-week schedule has no weekdays on record: 7 days apart can be two consecutive working days, 8 cannot.
+    assert back_at_work_between("2026-09-02", "2026-09-09", 1) is False
+    assert back_at_work_between("2026-09-02", "2026-09-10", 1) is True
+    # Four days a week: consecutive working days are at most 4 apart.
+    assert back_at_work_between("2026-10-15", "2026-10-19", 4) is False
+    assert back_at_work_between("2026-10-15", "2026-10-20", 4) is True
+
+  def test_splits_one_sjukloneperiod_into_two_spells_and_numbers_the_second_from_where_the_first_left_off(self) -> None:
+    segments = build_sjukloneperioder([*self.FIRST_SPELL, *self.SECOND_SPELL])
+    assert len(segments) == 1
+    seg = segments[0]
+    assert seg["spells"] == [{"startDate": "2026-10-05", "endDate": "2026-10-14"}, {"startDate": "2026-10-19", "endDate": "2026-10-23"}]
+    # The weekend inside the first spell counts: 12 October is day 8.
+    assert sjukloneperiod_day_index(seg, "2026-10-12") == 8
+    assert sjukloneperiod_day_index(seg, "2026-10-14") == 10
+    # The healthy 15-18 October do not: 19 October is day 11, 23 October day 15.
+    assert sjukloneperiod_day_index(seg, "2026-10-19") == 11
+    assert sjukloneperiod_day_index(seg, "2026-10-22") == 14
+    assert sjukloneperiod_day_index(seg, "2026-10-23") == 15
+
+  def test_lb_11_pays_80_percent_sjuklon_on_19_22_october_and_leaves_only_23_october_to_forsakringskassan(self) -> None:
+    result = derive(monthly_salary=36000, period_days=sick_rows([*self.FIRST_SPELL, *self.SECOND_SPELL]))
+    # With one karensavdrag.
+    karens = of_type(result, "sick_karens")
+    assert [(k["description"], k["amount"]) for k in karens] == [("Karensavdrag (2026-10-05)", -1329.23)]
+    # 8 + 4 sick weekdays in days 1-14: 12 x (1 714,29 - 80 %).
+    sjuklon = one(result, "sick_day2_14")
+    assert (sjuklon["quantity"], sjuklon["amount"]) == (12, -4114.3)
+    fk = one(result, "sick_day15_plus")
+    assert (fk["quantity"], fk["amount"]) == (1, -1714.29)
+    assert result["flagFkReporting"] is True
+    # Gross on the payslip: 36 000 less the three rows.
+    assert round_ore_double(36000 + sum(li["amount"] for li in result["lineItems"])) == 28842.18
+
+  def test_a_weekend_between_two_sick_weekdays_of_one_illness_still_counts_as_before(self) -> None:
+    # Sick every weekday 5-19 October: the weekends are sick days 6-7 and 13-14, so 19 October is day 15.
+    dates = weekdays("2026-10-05", "2026-10-19")
+    assert build_sjukloneperioder(dates)[0]["spells"] == [{"startDate": "2026-10-05", "endDate": "2026-10-19"}]
+    result = derive(monthly_salary=36000, period_days=sick_rows(dates))
+    assert one(result, "sick_day2_14")["quantity"] == 10
+    assert one(result, "sick_day15_plus")["quantity"] == 1
+    assert len(of_type(result, "sick_karens")) == 1
+
+  def test_a_public_holiday_without_a_sick_row_inside_one_illness_is_no_return_to_work(self) -> None:
+    # Thursday 2 April, then Tuesday 7 April after Easter: one spell, 7 April is day 6.
+    seg = build_sjukloneperioder(["2026-04-02", "2026-04-07"])[0]
+    assert seg["spells"] == [{"startDate": "2026-04-02", "endDate": "2026-04-07"}]
+    assert sjukloneperiod_day_index(seg, "2026-04-07") == 6
+
+  def test_a_gap_longer_than_five_days_is_a_new_sjukloneperiod_with_a_new_karensavdrag_as_before(self) -> None:
+    # Sick Monday to Wednesday 5-7 October, back, sick again Wednesday 14 October (7 days later).
+    result = derive(monthly_salary=36000, period_days=sick_rows(["2026-10-05", "2026-10-06", "2026-10-07", "2026-10-14"]))
+    assert [k["description"] for k in of_type(result, "sick_karens")] == ["Karensavdrag (2026-10-05)", "Karensavdrag (2026-10-14)"]
+    assert one(result, "sick_day2_14")["quantity"] == 4
+    assert of_type(result, "sick_day15_plus") == []
+
+  def test_continues_a_spell_of_the_previous_month_with_only_the_days_it_left_and_no_new_karensavdrag(self) -> None:
+    # Lookback: sick Monday 21 to Wednesday 30 September (10 calendar days, karensavdrag taken then). Back 1-2 October.
+    # Sick again 5-9 October.
+    lookback = weekdays("2026-09-21", "2026-09-30")
+    result = derive(
+      monthly_salary=36000,
+      lookback_sick_dates=lookback,
+      lookback_sick_days=sick_rows(lookback),
+      period_days=sick_rows(weekdays("2026-10-05", "2026-10-09")),
+    )
+    assert of_type(result, "sick_karens") == []
+    # 5-8 October are days 11-14; 9 October is day 15.
+    assert one(result, "sick_day2_14")["quantity"] == 4
+    assert one(result, "sick_day15_plus")["quantity"] == 1
+
+  def test_a_two_spell_sjukloneperiod_is_one_period_for_allmant_hogriskskydd_as_before(self) -> None:
+    # Nine single-day sjuklöneperioder earlier in the twelve months: LB-11 is the tenth (karensavdrag) and a new illness
+    # on 30 October the eleventh (none).
+    result = derive(
+      monthly_salary=36000,
+      lookback_sick_dates=[
+        "2026-01-13",
+        "2026-02-10",
+        "2026-03-10",
+        "2026-04-14",
+        "2026-05-12",
+        "2026-06-09",
+        "2026-07-14",
+        "2026-08-11",
+        "2026-09-08",
+      ],
+      period_days=sick_rows([*self.FIRST_SPELL, *self.SECOND_SPELL, "2026-10-30"]),
+    )
+    assert [k["description"] for k in of_type(result, "sick_karens")] == ["Karensavdrag (2026-10-05)"]
+
+  def test_on_a_four_day_week_a_gap_wider_than_two_consecutive_working_days_ends_the_spell(self) -> None:
+    # Monday to Thursday. Sick 5-15 October (11 calendar days), back Monday 19 October, sick again Tuesday 20 to
+    # Thursday 22 and Monday 26.
+    october = (5, 6, 7, 8, 12, 13, 14, 15, 20, 21, 22, 26)
+    result = derive(
+      monthly_salary=36000,
+      period_days=sick_rows([f"2026-10-{day:02d}" for day in october]),
+      hours_per_day=8,
+      hours_per_week=32,
+      workdays_per_week=4,
+      daily_divisor=17.33,
+    )
+    # 20-22 October are days 12-14; Monday 26 October (same spell: Thursday to Monday is the schedule's own gap) is
+    # day 18.
+    assert one(result, "sick_day2_14")["quantity"] == 11
+    assert one(result, "sick_day15_plus")["quantity"] == 1
+    assert len(of_type(result, "sick_karens")) == 1
+
+  def test_on_a_two_day_week_counts_calendar_days_as_before(self) -> None:
+    # No gap inside a sjuklöneperiod can prove a working day. Tuesday 6 and Monday 12 October, 6 days apart: one spell,
+    # 12 October is day 7.
+    seg = build_sjukloneperioder(["2026-10-06", "2026-10-12"], 2)[0]
+    assert len(seg["spells"]) == 1
+    assert sjukloneperiod_day_index(seg, "2026-10-12") == 7
+
+  def test_a_part_time_employee_on_a_five_day_week_is_numbered_the_same_way_by_date(self) -> None:
+    result = derive(
+      monthly_salary=18000,
+      period_days=sick_rows([*self.FIRST_SPELL, *self.SECOND_SPELL], 4),
+      hours_per_day=4,
+      hours_per_week=20,
+      workdays_per_week=5,
+    )
+    assert one(result, "sick_day2_14")["quantity"] == 12
+    assert one(result, "sick_day15_plus")["quantity"] == 1

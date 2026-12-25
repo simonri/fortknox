@@ -1,8 +1,8 @@
-"""Port of src/lib/salary/__tests__/day-value-sek.test.ts (5 cases): day_value_sek is the one day valuation shared by
+"""Port of src/lib/salary/__tests__/day-value-sek.test.ts (7 cases): day_value_sek is the one day valuation shared by
 the semesterårsavslut, the MCP vacation-balance tool and the v1 vacation-balance route. A kollektivavtal semesterlön
 rate must reach all three through it."""
 
-from typing import Any
+from typing import Any, ClassVar
 
 from api.salary.semesterberedning import day_value_sek
 
@@ -45,3 +45,17 @@ class TestDayValueSek:
     assert day_value_sek({**MONTHLY_PROCENT, "vacation_rule": "sammaloneregeln", "semestertillagg_rate": 0.008}) == 1668.57
     # null falls back to the statutory 0.43 %.
     assert day_value_sek({**MONTHLY_PROCENT, "vacation_rule": "sammaloneregeln", "semestertillagg_rate": None}) == 1557.57
+
+  class TestAShortWeek:
+    """The value is per paid day, the unit the ledger counts."""
+
+    FOUR_DAYS: ClassVar[dict[str, Any]] = {**MONTHLY_PROCENT, "employment_degree": 80, "workdays_per_week": 4}
+
+    def test_sammaloneregeln_spreads_the_dagslon_of_a_day_off_over_the_paid_days_it_uses(self) -> None:
+      # 24000 / 17.33 per day off, over 1.25 paid days, + 24000 x 0.0043: 1107.91 + 103.20. Twenty days off and 25 paid
+      # days of tillägg come to the same 30 277 kr either way.
+      assert day_value_sek({**self.FOUR_DAYS, "vacation_rule": "sammaloneregeln"}) == 1211.11
+
+    def test_procentregeln_already_divides_by_the_paid_days_and_is_unchanged(self) -> None:
+      # 24000 x 12 x 0.12 / 25 = 1382.4
+      assert day_value_sek(self.FOUR_DAYS) == 1382.4

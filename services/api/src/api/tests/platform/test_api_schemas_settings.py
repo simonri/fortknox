@@ -6,7 +6,6 @@ from api.common.api_schemas.settings import UpdateSettingsSchema
 from api.tests.platform.api_schemas_helpers import data, find, issues, ok, parse
 
 S = UpdateSettingsSchema
-VAT_NUMBER_STUB = "api.vat.service.normalize_vat_number"
 
 
 class TestUpdateSettingsSchema:
@@ -72,7 +71,6 @@ class TestUpdateSettingsSchema:
     assert not ok(S, {"next_arrival_number": -5})
     assert not ok(S, {"next_arrival_number": 1.5})
 
-  @pytest.mark.needs_stub(VAT_NUMBER_STUB)
   def test_accepts_vat_registered_true_with_required_vat_number_and_moms_period(self) -> None:
     assert ok(S, {"vat_registered": True, "vat_number": "SE556123456701", "moms_period": "quarterly"})
 
@@ -80,16 +78,13 @@ class TestUpdateSettingsSchema:
     # The route-level check uses the effective state.
     assert ok(S, {"vat_registered": True, "moms_period": "quarterly"})
 
-  @pytest.mark.needs_stub(VAT_NUMBER_STUB)
   def test_accepts_vat_registered_true_without_moms_period_at_schema_level(self) -> None:
     assert ok(S, {"vat_registered": True, "vat_number": "SE556123456701"})
 
-  @pytest.mark.needs_stub(VAT_NUMBER_STUB)
   def test_normalises_vat_number_to_the_canonical_se_12_form(self) -> None:
     # lowercase, spaces, hyphens
     assert data(S, {"vat_registered": True, "vat_number": "se 556123-4567 01", "moms_period": "quarterly"})["vat_number"] == "SE556123456701"
 
-  @pytest.mark.needs_stub(VAT_NUMBER_STUB)
   def test_rejects_vat_number_with_14_digits(self) -> None:
     # The SE + 12-digit personnummer + 01 bug.
     vat_error = find(issues(S, {"vat_registered": True, "vat_number": "SE19900101123401", "moms_period": "quarterly"}), path_has="vat_number")
@@ -106,7 +101,6 @@ class TestUpdateSettingsSchema:
   def test_allows_enskild_firma_with_kontantmetoden(self) -> None:
     assert ok(S, {"entity_type": "enskild_firma", "accounting_method": "cash"})
 
-  @pytest.mark.needs_stub(VAT_NUMBER_STUB)
   def test_accepts_full_update(self) -> None:
     raw = {
       "entity_type": "aktiebolag",

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.ops import attempt, db_message
 from api.bookkeeping.rows import pg_row
+from api.common.dates import add_days_iso
 
 SALARY_DEVIATION_PERIOD_SETTINGS = ("same_month", "previous_month")
 type SalaryDeviationPeriodSetting = Literal["same_month", "previous_month"]
@@ -79,6 +80,10 @@ def has_custom_deviation_window(run: dict[str, Any]) -> bool:
   return effective.start != pay.start or effective.end != pay.end
 
 
+def _days_inclusive(start: str, end: str) -> int:
+  return (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+
+
 def _parse(value: str) -> date | None:
   try:
     return date.fromisoformat(value)
@@ -105,7 +110,7 @@ def validate_explicit_window(start: Any, end: Any) -> DateWindow:
     raise invalid("dates must be real calendar dates")
   if start_d > end_d:
     raise invalid("deviation_period_start must not be after deviation_period_end")
-  if (end_d - start_d).days + 1 > DEVIATION_WINDOW_MAX_DAYS:
+  if _days_inclusive(start, end) > DEVIATION_WINDOW_MAX_DAYS:
     raise invalid(f"the window must not exceed {DEVIATION_WINDOW_MAX_DAYS} days")
   return DateWindow(start=start, end=end)
 
@@ -126,7 +131,8 @@ async def resolve_deviation_window_for_new_run(
   explicit_start: str | None = None,
   explicit_end: str | None = None,
 ) -> ResolvedDeviationWindow:
-  """Explicit dates win; otherwise company_settings.salary_deviation_period (a missing row is 'same_month')."""
+  """Explicit dates win; otherwise company_settings.salary_deviation_period (a missing row is 'same_month'), started
+  where the previous month's run stopped reading."""
   result = await attempt(session, "SELECT salary_deviation_period FROM company_settings WHERE company_id = :c", {"c": company_id})
   if result.error is not None:
     raise RuntimeError(f"Failed to load salary settings: {db_message(result.error)}")
@@ -136,7 +142,33 @@ async def resolve_deviation_window_for_new_run(
   has_end = explicit_end is not None and explicit_end != ""
   if has_start or has_end:
     return ResolvedDeviationWindow(window=validate_explicit_window(explicit_start, explicit_end), source="explicit", setting=setting)
-  return ResolvedDeviationWindow(window=default_deviation_window(period_year, period_month, setting), source="setting", setting=setting)
+  window = await _start_after_previous_run(session, company_id, period_year, period_month, default_deviation_window(period_year, period_month, setting))
+  return ResolvedDeviationWindow(window=window, source="setting", setting=setting)
+
+
+async def _start_after_previous_run(session: AsyncSession, company_id: Any, period_year: int, period_month: int, window: DateWindow) -> DateWindow:
+  """The setting's window, started the day after the window of the run of the month before when that one ended earlier.
+  Otherwise the days between are read by no run: after a switch from previous_month to same_month, October's run read
+  September and November's would read November, so October's absence and worked hours would be deducted, paid and
+  reported nowhere. Read by November, their frånvarouppgifter go in November's AGI, the period whose pay they affect
+  (Skatteverket, Teknisk beskrivning 1.1.18.2, 5.6 and 8.4). Only the run of the month before counts: a month without a
+  run paid nobody. A window that would pass DEVIATION_WINDOW_MAX_DAYS stays as the setting says."""
+  year, month = previous_month(period_year, period_month)
+  result = await attempt(
+    session,
+    "SELECT period_year, period_month, deviation_period_start, deviation_period_end FROM salary_runs "
+    + "WHERE company_id = :c AND period_year = :y AND period_month = :m",
+    {"c": company_id, "y": year, "m": month},
+  )
+  if result.error is not None:
+    raise RuntimeError(f"Failed to load the previous salary run: {db_message(result.error)}")
+  if not result.rows:
+    return window
+  # An original and its corrections share one window; the latest end is the edge.
+  start = add_days_iso(max(run_deviation_window(pg_row(row)).end for row in result.rows), 1)
+  if start >= window.start or _days_inclusive(start, window.end) > DEVIATION_WINDOW_MAX_DAYS:
+    return window
+  return DateWindow(start=start, end=window.end)
 
 
 def _overlap(a: DateWindow, b: DateWindow) -> bool:

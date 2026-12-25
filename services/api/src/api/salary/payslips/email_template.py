@@ -3,10 +3,9 @@ only (employee-facing). No salary data and no attachment, just the secure link. 
 
 from dataclasses import dataclass
 
+from api.common.swedish_months import swedish_month_name
 from api.mailer.user_text import escape_html, sanitize_subject_line
 from api.salary.payslips.links import PAYSLIP_LINK_TTL_DAYS
-
-MONTH_NAMES_SV = ("januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december")
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,7 +18,7 @@ class PayslipLinkEmail:
 def build_payslip_link_email(
   *, employee_first_name: str, company_name: str, period_year: int, period_month: int, payment_date: str, url: str
 ) -> PayslipLinkEmail:
-  month_name = MONTH_NAMES_SV[period_month - 1]
+  month_name = swedish_month_name(period_month)
   subject = sanitize_subject_line(f"Lönespecifikation {month_name} {period_year} — {company_name}")
   first_name = escape_html(employee_first_name)
   company = escape_html(company_name)

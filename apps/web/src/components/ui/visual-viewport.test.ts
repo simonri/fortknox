@@ -2,7 +2,7 @@
  * Port of Accounted's src/components/ui/__tests__/visual-viewport.test.ts (web_shell.web.06, ported early by
  * web_shell.delta.02). The kit files it reads (slide-over.tsx, dialog.tsx) are in packages/ui/src/components, and the
  * source patterns accept either quote, since Fortknox formats with double quotes. CategoryPopover is banking's: its
- * case reads it at its Fortknox place and waits, skipped, until banking.delta.04 closes.
+ * case reads it at its Fortknox place.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +14,7 @@ import {
   revealScrollTop,
 } from "@fortknox/ui/lib/visual-viewport";
 import { describe, expect, it } from "vitest";
-import { subjectSource, waitingFor } from "@/routes/_app/-source-pins";
+import { subjectSource } from "@/routes/_app/-source-pins";
 
 /**
  * On a phone the on-screen keyboard shrinks only the visual viewport, so a
@@ -176,13 +176,11 @@ describe("keyboard fit wiring", () => {
 
 const CATEGORY_POPOVER = "components/transactions/CategoryPopover.tsx";
 
-describe.skipIf(
-  waitingFor({ [CATEGORY_POPOVER]: "banking.delta.04" }).length > 0,
-)("category picker focus", () => {
+describe("category picker focus", () => {
   it("keeps the search from taking focus on a touch screen, so the keyboard does not cover the list", () => {
     const popover = subjectSource(CATEGORY_POPOVER);
     expect(popover).toMatch(
-      /onOpenAutoFocus=\{\(e\) => \{\s*if \(!window\.matchMedia\(['"]\(pointer: coarse\)['"]\)\.matches\) return\s*e\.preventDefault\(\)/,
+      /onOpenAutoFocus=\{\(e\) => \{\s*if \(!window\.matchMedia\(['"]\(pointer: coarse\)['"]\)\.matches\) return;?\s*e\.preventDefault\(\)/,
     );
   });
 });

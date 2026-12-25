@@ -2,7 +2,7 @@
 src/extensions/general/enable-banking/lib/prefill-credentials.ts, ported early by banking.api.03).
 
 Handelsbanken (business) asks for "Företags-ID" on that page: the organisationsnummer as 10 digits, no hyphen, and the
-page shows no format hint and rejects "556809-8239". The company's org number is already in the ledger, so it is sent
+page shows no format hint and rejects "554455-6672". The company's org number is already in the ledger, so it is sent
 prefilled (the page still shows it, autosubmit is off). The signer's personnummer is never known here and is left to
 the person.
 
@@ -14,10 +14,10 @@ Generic on the declared credential, not the bank: any method declaring a `compan
 only when it matches the method's own template, so a value the page would reject is never sent.
 """
 
-import re
 from collections.abc import Mapping
 from typing import Any
 
+from api.common.invariants.org_number import org_number_key
 from api.common.js_regex import js_re
 
 COMPANY_ID_CREDENTIAL = "companyId"
@@ -25,9 +25,8 @@ COMPANY_ID_CREDENTIAL = "companyId"
 
 
 def company_id_digits(company: Mapping[str, Any]) -> str | None:
-  """The 10-digit organisationsnummer Swedish banks call företags-ID. None when the stored number is not 10 digits."""
-  digits = re.sub(r"\D", "", company.get("org_number") or "", flags=re.ASCII)
-  return digits if len(digits) == 10 else None
+  """The 10-digit organisationsnummer Swedish banks call företags-ID. None when the stored number reads as none."""
+  return org_number_key(company.get("org_number"))
 
 
 def _credentials(method: Mapping[str, Any] | None) -> list[Any]:

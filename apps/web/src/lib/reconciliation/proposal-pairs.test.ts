@@ -1,6 +1,7 @@
+// Port of Accounted's src/lib/reconciliation/__tests__/proposal-pairs.test.ts (reconciliation.api.05), with the web half banking.delta.01 brought ahead.
 import { describe, expect, it } from "vitest";
-import { proposalPairsOf } from "./proposal-pairs";
-import type { ReconciliationItem } from "./schemas";
+import { proposalPairsOf } from "@/lib/reconciliation/proposal-pairs";
+import type { ReconciliationItem } from "@/lib/reconciliation/schemas";
 
 function proposed(
   id: string,

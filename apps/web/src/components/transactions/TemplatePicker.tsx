@@ -5,20 +5,22 @@
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
 import { Input } from "@fortknox/ui/components/input";
-import {
-  AlertTriangle,
-  Briefcase,
-  ChevronDown,
-  ChevronUp,
-  Info,
-  PenLine,
-  Search,
-} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
+  BriefcaseIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ExclamationTriangleIcon,
+  InformationCircleIcon,
+  MagnifyingGlassIcon,
+  PencilSquareIcon,
+} from "@/components/icons";
+import {
   type AccountSearchItem,
+  buildAccountIndex,
   buildActiveAccountIndex,
+  type SearchableAccount,
   searchAccounts,
 } from "@/lib/bookkeeping/account-search";
 import {
@@ -32,13 +34,7 @@ import {
   formatAccountWithName,
   getAccountName,
 } from "@/lib/bookkeeping/client-account-names";
-import { isCounterpartyTemplateId } from "@/lib/bookkeeping/counterparty-templates";
-import {
-  accountHue,
-  HUE_DOT_CLASS,
-  type TemplateHue,
-  templateGroupHue,
-} from "@/lib/bookkeeping/template-group-colors";
+import { isCounterpartyTemplateId } from "@/lib/bookkeeping/counterparty-template-format";
 import {
   GROUP_LABEL_KEYS,
   GROUP_ORDER,
@@ -50,6 +46,7 @@ import {
   LIBRARY_TEMPLATE_PREFIX,
 } from "@/lib/bookkeeping/template-library";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { useBasCatalog } from "@/lib/hooks/use-bas-catalog";
 import { useAccounts, useBookingTemplates } from "@/lib/reference-data/hooks";
 import type { SuggestedTemplate } from "@/lib/transactions/category-suggestions";
 import { cn } from "@/lib/utils";
@@ -65,14 +62,12 @@ function categoryAccount(debit: string, credit: string): string {
  * template with a colour dot for its family, the name, and the account.
  */
 function DenseRow({
-  hue,
   name,
   account,
   note,
   selected,
   onClick,
 }: {
-  hue: TemplateHue;
   name: string;
   account?: string | null;
   note?: string | null;
@@ -88,18 +83,12 @@ function DenseRow({
         selected && "bg-secondary",
       )}
     >
-      <span
-        className={cn("h-2.5 w-2.5 shrink-0 rounded-full", HUE_DOT_CLASS[hue])}
-        aria-hidden
-      />
       <span className="min-w-0 flex-1 truncate">{name}</span>
       {note && (
-        <span className="shrink-0 text-[11px] text-muted-foreground">
-          {note}
-        </span>
+        <span className="shrink-0 text-xs text-muted-foreground">{note}</span>
       )}
       {account && (
-        <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+        <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
           {account}
         </span>
       )}
@@ -192,7 +181,6 @@ function LibraryTemplateCard({
       : (shownLine?.account ?? null);
     return (
       <DenseRow
-        hue={templateGroupHue(libraryTemplateGroup(raw))}
         name={raw.name}
         account={account}
         note={vatLabelKey ? t(vatLabelKey) : null}
@@ -236,14 +224,14 @@ function LibraryTemplateCard({
             {vatLabelKey && (
               <Badge
                 variant={getVatBadgeVariant(converted?.vat_treatment)}
-                className="text-[11px] px-1.5 py-0"
+                className="text-xs px-1.5 py-0"
               >
                 {t(vatLabelKey)}
               </Badge>
             )}
             {!converted && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                <PenLine className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                <PencilSquareIcon className="h-3 w-3" />
                 {t("opens_editor_badge")}
               </span>
             )}
@@ -251,7 +239,7 @@ function LibraryTemplateCard({
         </div>
       </div>
       {raw.description && (
-        <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
+        <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
           {raw.description}
         </p>
       )}
@@ -271,7 +259,6 @@ function TemplateCard({
   if (dense) {
     return (
       <DenseRow
-        hue={templateGroupHue(template.group)}
         name={template.name_sv}
         account={categoryAccount(
           template.debit_account,
@@ -309,28 +296,25 @@ function TemplateCard({
             {vatLabelKey && (
               <Badge
                 variant={getVatBadgeVariant(template.vat_treatment)}
-                className="text-[11px] px-1.5 py-0"
+                className="text-xs px-1.5 py-0"
               >
                 {t(vatLabelKey)}
               </Badge>
             )}
             {template.requires_vat_registration_data && (
-              <Badge
-                variant="warning"
-                className="text-[11px] px-1.5 py-0 gap-0.5"
-              >
-                <AlertTriangle className="h-2.5 w-2.5" />
+              <Badge variant="warning" className="text-xs px-1.5 py-0 gap-0.5">
+                <ExclamationTriangleIcon className="h-2.5 w-2.5" />
                 {t("requires_vat_reg")}
               </Badge>
             )}
           </div>
         </div>
         {template.requires_review && (
-          <Info className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0 mt-0.5" />
+          <InformationCircleIcon className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0 mt-0.5" />
         )}
       </div>
       {template.special_rules_sv && !compact && (
-        <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
+        <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
           {template.special_rules_sv}
         </p>
       )}
@@ -352,13 +336,18 @@ function AccountResultCard({
   dense?: boolean;
 }) {
   const t = useTranslations("tx_template_picker");
+  const tJournal = useTranslations("journal_form");
+  // A catalogue account the company has not added says so, as in the
+  // booking dialogs' kontoväljare: the booking adds it.
+  const note = account.isActive
+    ? t("opens_editor_badge")
+    : tJournal("account_not_activated");
   if (dense) {
     return (
       <DenseRow
-        hue={accountHue(account.account_number)}
         name={account.account_name}
         account={account.account_number}
-        note={t("opens_editor_badge")}
+        note={note}
         onClick={onClick}
       />
     );
@@ -367,7 +356,7 @@ function AccountResultCard({
     <button
       type="button"
       onClick={onClick}
-      className="w-full text-left rounded-lg border border-border px-3 py-2.5 transition-colors hover:bg-secondary/60"
+      className="w-full text-left rounded-lg px-3 py-2.5 transition-colors hover:bg-secondary/60 bg-control shadow-raised"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
@@ -378,9 +367,9 @@ function AccountResultCard({
             {account.account_name}
           </span>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
-          <PenLine className="h-3 w-3" />
-          {t("opens_editor_badge")}
+        <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+          <PencilSquareIcon className="h-3 w-3" />
+          {note}
         </span>
       </div>
     </button>
@@ -401,6 +390,13 @@ interface TemplatePickerProps {
   // into the manual booking flow with the account prefilled. Omitting it
   // keeps the picker template-only (and skips the accounts fetch).
   onSelectAccount?: (accountNumber: string) => void;
+  /**
+   * Standard BAS accounts the company has not added, searched in the Konton
+   * group beside the active chart and marked as activated at booking. Only
+   * for a host whose account pick books through the engine, which adds a
+   * missing standard account (BankRowTemplatePicker).
+   */
+  accountCatalog?: SearchableAccount[];
   /** One line per template, colour dot, no cards (the picker sits beside the row). */
   dense?: boolean;
   selectedTemplateId?: string;
@@ -421,6 +417,7 @@ export default function TemplatePicker({
   onSelectCounterparty,
   onPickLibraryTemplate,
   onSelectAccount,
+  accountCatalog,
   dense = false,
   selectedTemplateId,
   includeSystemLibrary = false,
@@ -469,8 +466,14 @@ export default function TemplatePicker({
   const bothDirections = direction === "all";
 
   const accountIndex = useMemo(
-    () => buildActiveAccountIndex(chartAccounts),
-    [chartAccounts],
+    () =>
+      accountCatalog
+        ? buildAccountIndex({
+            active: chartAccounts.filter((a) => a.is_active !== false),
+            catalog: accountCatalog,
+          })
+        : buildActiveAccountIndex(chartAccounts),
+    [chartAccounts, accountCatalog],
   );
 
   // Lazy convertibility map. A template is "convertible" if it fits the
@@ -698,9 +701,14 @@ export default function TemplatePicker({
   }, [suggestedTemplates]);
   const resolvedSuggestions = useMemo(() => {
     if (!suggestedTemplates) return [];
+    // A clearing proposal is no template, and neither is the company's own
+    // earlier booking: the row and its review carry them.
     return suggestedTemplates.filter(
       (s) =>
-        !isCounterpartyTemplateId(s.template_id) && s.source !== "assistant",
+        !isCounterpartyTemplateId(s.template_id) &&
+        s.source !== "assistant" &&
+        s.source !== "clearing" &&
+        s.source !== "precedent",
     );
   }, [suggestedTemplates]);
   const hasCounterparty =
@@ -715,7 +723,7 @@ export default function TemplatePicker({
           dense ? "relative px-3 pt-2.5 pb-1.5" : "relative px-4 pt-3 pb-2"
         }
       >
-        <Search
+        <MagnifyingGlassIcon
           className={cn(
             "absolute top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground mt-0.5",
             dense ? "left-6" : "left-7",
@@ -814,10 +822,10 @@ export default function TemplatePicker({
                 own templates are shown regardless of expense/income context. */}
             {sortedLibraryRaw.length > 0 && (
               <div>
-                <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
-                  <Briefcase className="h-3 w-3" />
+                <div className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
+                  <BriefcaseIcon className="h-3 w-3" />
                   {t("my_templates")}
-                </p>
+                </div>
                 <div className={dense ? "space-y-px" : "space-y-1.5"}>
                   {sortedLibraryRaw.map((raw) => (
                     <LibraryTemplateCard
@@ -847,11 +855,6 @@ export default function TemplatePicker({
                     dense ? (
                       <DenseRow
                         key={s.template_id}
-                        hue={accountHue(
-                          s.line_pattern?.find((lp) => lp.type === "business")
-                            ?.account ??
-                            categoryAccount(s.debit_account, s.credit_account),
-                        )}
                         name={s.name_sv}
                         account={
                           s.line_pattern?.find((lp) => lp.type === "business")
@@ -866,7 +869,7 @@ export default function TemplatePicker({
                         key={s.template_id}
                         type="button"
                         onClick={() => onSelectCounterparty!(s.template_id)}
-                        className="w-full text-left rounded-lg border border-border px-3 py-2.5 transition-colors hover:bg-secondary/60"
+                        className="w-full text-left rounded-lg px-3 py-2.5 transition-colors hover:bg-secondary/60 bg-control shadow-raised"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
@@ -894,7 +897,7 @@ export default function TemplatePicker({
                               )}
                             </div>
                           </div>
-                          <span className="text-[11px] text-muted-foreground flex-shrink-0 mt-0.5">
+                          <span className="text-xs text-muted-foreground flex-shrink-0 mt-0.5">
                             {s.description_sv}
                           </span>
                         </div>
@@ -941,7 +944,7 @@ export default function TemplatePicker({
               <div className="space-y-3">
                 {commonGroups.map((group) => (
                   <div key={group}>
-                    <p className="text-[11px] font-medium text-muted-foreground/70 uppercase tracking-wider mb-1">
+                    <p className="text-xs font-medium text-muted-foreground mb-1">
                       {t(GROUP_LABEL_KEYS[group])}
                     </p>
                     <div className={dense ? "space-y-px" : "space-y-1.5"}>
@@ -979,15 +982,14 @@ export default function TemplatePicker({
               <div>
                 <Button
                   variant="ghost"
-                  size="sm"
                   className="w-full justify-between text-muted-foreground"
                   onClick={() => setShowAdvanced(!showAdvanced)}
                 >
                   {t("more_templates", { count: allAdvanced.length })}
                   {showAdvanced ? (
-                    <ChevronUp className="h-3.5 w-3.5" />
+                    <ChevronUpIcon className="h-3.5 w-3.5" />
                   ) : (
-                    <ChevronDown className="h-3.5 w-3.5" />
+                    <ChevronDownIcon className="h-3.5 w-3.5" />
                   )}
                 </Button>
                 {showAdvanced && (
@@ -995,7 +997,7 @@ export default function TemplatePicker({
                     {GROUP_ORDER.filter((g) => advancedGrouped.has(g)).map(
                       (group) => (
                         <div key={group}>
-                          <p className="text-[11px] font-medium text-muted-foreground/70 uppercase tracking-wider mb-1">
+                          <p className="text-xs font-medium text-muted-foreground mb-1">
                             {t(GROUP_LABEL_KEYS[group])}
                           </p>
                           <div className={dense ? "space-y-px" : "space-y-1.5"}>
@@ -1022,4 +1024,17 @@ export default function TemplatePicker({
       </div>
     </div>
   );
+}
+
+/**
+ * The picker a bank row's Bokför opens (Transaktioner): its Konton search
+ * also finds the standard BAS accounts the company has not added, marked as
+ * activated at booking, as the booking dialogs' kontoväljare do (crm#1101).
+ * An account pick opens the manual booking dialog, whose engine path adds
+ * the account. A deactivated account stays out, as in the plain picker. The
+ * catalogue loads only while the picker is open.
+ */
+export function BankRowTemplatePicker(props: TemplatePickerProps) {
+  const { catalog } = useBasCatalog();
+  return <TemplatePicker {...props} accountCatalog={catalog} />;
 }

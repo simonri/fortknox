@@ -82,7 +82,7 @@ url,file,module,lines,status,notes
 /orders,src/app/(dashboard)/orders/page.tsx,invoicing,838,delta,delta b0b481b9d..f55bc8614: +296/-152; apps/web/src/routes/_app/orders/index.tsx
 /,src/app/(dashboard)/page.tsx,workspace,260,todo,
 /parties,src/app/(dashboard)/parties/page.tsx,parties,442,done,apps/web/src/routes/_app/parties/index.tsx
-/payments,src/app/(dashboard)/payments/page.tsx,banking,18,todo,
+/payments,src/app/(dashboard)/payments/page.tsx,banking,18,done,banking.web.08 part 1: apps/web/src/routes/_app/payments.tsx
 /pending/[id],src/app/(dashboard)/pending/[id]/page.tsx,agent,6,todo,
 /pending,src/app/(dashboard)/pending/page.tsx,agent,2593,todo,
 /questions,src/app/(dashboard)/questions/page.tsx,agent,29,todo,
@@ -94,11 +94,11 @@ url,file,module,lines,status,notes
 /reports,src/app/(dashboard)/reports/page.tsx,reports,84,todo,
 /rules/[id],src/app/(dashboard)/rules/[id]/page.tsx,bookkeeping,8,done,apps/web/src/routes/_app/rules/$id.tsx
 /rules,src/app/(dashboard)/rules/page.tsx,bookkeeping,86,done,delta b0b481b9d..f55bc8614: +70/-5; apps/web/src/routes/_app/rules/index.tsx (brought to f55bc8614 by bookkeeping.delta.02 over the bookkeeping.web.11 and agent stubs)
-/salary/employees/[id],src/app/(dashboard)/salary/employees/[id]/page.tsx,salary,1108,delta,delta b0b481b9d..f55bc8614: +355/-58; apps/web/src/routes/_app/salary/employees/$id.tsx
-/salary/employees,src/app/(dashboard)/salary/employees/page.tsx,salary,208,delta,delta b0b481b9d..f55bc8614: +85/-43; apps/web/src/routes/_app/salary/employees/index.tsx
-/salary,src/app/(dashboard)/salary/page.tsx,salary,364,delta,delta b0b481b9d..f55bc8614: +186/-89; apps/web/src/routes/_app/salary/index.tsx
-/salary/runs/[id]/employees/[employeeId],src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,salary,565,delta,delta b0b481b9d..f55bc8614: +172/-105; apps/web/src/routes/_app/salary/runs/$id/employees/$employeeId.tsx
-/salary/runs/[id],src/app/(dashboard)/salary/runs/[id]/page.tsx,salary,1444,delta,delta b0b481b9d..f55bc8614: +553/-183; apps/web/src/routes/_app/salary/runs/$id/index.tsx
+/salary/employees/[id],src/app/(dashboard)/salary/employees/[id]/page.tsx,salary,1108,done,"at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/employees/$id.tsx; cases in -salary-pages-mount.test.tsx; EmployeeRecurringLinesPanel takes the default-account props, read from salary.delta.03"
+/salary/employees,src/app/(dashboard)/salary/employees/page.tsx,salary,208,done,at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/employees/index.tsx; cases in -salary-pages-mount.test.tsx
+/salary,src/app/(dashboard)/salary/page.tsx,salary,364,done,at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/index.tsx; cases in src/routes/-salary-routes.test.tsx
+/salary/runs/[id]/employees/[employeeId],src/app/(dashboard)/salary/runs/[id]/employees/[employeeId]/page.tsx,salary,565,done,"at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/runs/$id/employees/$employeeId.tsx; cases in -salary-pages-mount.test.tsx; AddPayslipLineDialog takes the four new props, read from its own delta"
+/salary/runs/[id],src/app/(dashboard)/salary/runs/[id]/page.tsx,salary,1444,done,apps/web/src/routes/_app/salary/runs/$id/index.tsx; at f55bc8614; PaySalaryViaBankDialog is a stub
 /sales-orders/[id]/edit,src/app/(dashboard)/sales-orders/[id]/edit/page.tsx,invoicing,119,delta,delta b0b481b9d..f55bc8614: +54/-14; apps/web/src/routes/_app/sales-orders/$id/edit.tsx
 /sales-orders/[id],src/app/(dashboard)/sales-orders/[id]/page.tsx,invoicing,548,delta,delta b0b481b9d..f55bc8614: +119/-83; apps/web/src/routes/_app/sales-orders/$id/index.tsx
 /sales-orders/new,src/app/(dashboard)/sales-orders/new/page.tsx,invoicing,43,delta,delta b0b481b9d..f55bc8614: +25/-10; apps/web/src/routes/_app/sales-orders/new.tsx
@@ -143,7 +143,7 @@ url,file,module,lines,status,notes
 /supplier-invoices/payment-files,src/app/(dashboard)/supplier-invoices/payment-files/page.tsx,purchasing,589,delta,delta b0b481b9d..f55bc8614: +214/-63; apps/web/src/routes/_app/supplier-invoices/payment-files.tsx
 /suppliers/[id],src/app/(dashboard)/suppliers/[id]/page.tsx,parties,525,done,apps/web/src/routes/_app/suppliers/$id.tsx
 /suppliers,src/app/(dashboard)/suppliers/page.tsx,parties,296,done,apps/web/src/routes/_app/suppliers/index.tsx
-/transactions,src/app/(dashboard)/transactions/page.tsx,banking,5556,delta,delta b0b481b9d..f55bc8614: +1206/-873; apps/web/src/routes/_app/transactions.tsx; renders (apps/web/src/routes/_app/-transactions-route.test.tsx)
+/transactions,src/app/(dashboard)/transactions/page.tsx,banking,5556,done,"at f55bc8614: apps/web/src/routes/_app/transactions.tsx; renders, lists an ignored row, and retries a failed load (apps/web/src/routes/_app/-transactions-route.test.tsx)"
 /wiki/[kind]/[id],src/app/(dashboard)/wiki/[kind]/[id]/page.tsx,agent,7,todo,
 /wiki,src/app/(dashboard)/wiki/page.tsx,agent,53,todo,
 /onboarding/agent,src/app/(onboarding)/onboarding/agent/page.tsx,onboarding,10,todo,
@@ -157,7 +157,7 @@ url,file,module,lines,status,notes
 /terms,src/app/(public)/terms/page.tsx,workspace,598,todo,
 /attest/[token],src/app/attest/[token]/page.tsx,purchasing,49,todo,
 /attest/lista/[token],src/app/attest/lista/[token]/page.tsx,purchasing,49,todo,
-/betala/[token],src/app/betala/[token]/page.tsx,banking,48,todo,
+/betala/[token],src/app/betala/[token]/page.tsx,banking,48,done,banking.web.08 part 1: apps/web/src/routes/betala/$token.tsx
 /companies/new,src/app/companies/new/page.tsx,tenancy,40,done,apps/web/src/routes/companies/new.tsx over POST /company/new/context (ensure_user_team); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
 /companies/new-client,src/app/companies/new-client/page.tsx,tenancy,43,done,apps/web/src/routes/companies/new-client.tsx over GET /clients/new-client (the owner/admin gate); the journey is an onboarding stub. Gate page run: the route answers 500 until parties ports api.parties.service.is_scb_configured (its companySearchEnabled; RULINGS 14)
 /docs/api/anslut-claude,src/app/docs/api/anslut-claude/page.tsx,public_api,18,todo,
@@ -173,8 +173,8 @@ url,file,module,lines,status,notes
 /docs/api/versioning,src/app/docs/api/versioning/page.tsx,public_api,17,todo,
 /docs/api/webhooks,src/app/docs/api/webhooks/page.tsx,public_api,17,todo,
 /invite/[token],src/app/invite/[token]/page.tsx,tenancy,394,done,"delta b0b481b9d..f55bc8614: +220/-218; apps/web/src/routes/invite/$token.tsx at the pin (standalone frame, gone reasons via lib/auth/invite-gone.ts, already-joined answer, prepared profile line, cookie lifetime INVITE_TTL_SECONDS); session email from the auth provider, sign-out is the provider's logout returning to /login or /register as reloadTo did"
-/koppla/[token],src/app/koppla/[token]/page.tsx,banking,67,todo,
-/payslip/[token],src/app/payslip/[token]/page.tsx,salary,142,delta,delta b0b481b9d..f55bc8614: +71/-78; apps/web/src/routes/payslip/$token.tsx
+/koppla/[token],src/app/koppla/[token]/page.tsx,banking,67,done,banking.web.08 part 1: apps/web/src/routes/koppla/$token.tsx
+/payslip/[token],src/app/payslip/[token]/page.tsx,salary,142,done,apps/web/src/routes/payslip/$token.tsx; at f55bc8614 since salary.delta.03
 /sandbox/agenter/[id],src/app/sandbox/agenter/[id]/page.tsx,onboarding,28,todo,
 /sandbox/agenter,src/app/sandbox/agenter/page.tsx,onboarding,11,todo,
 /sandbox,src/app/sandbox/page.tsx,onboarding,187,todo,

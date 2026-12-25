@@ -1,4 +1,4 @@
-"""Port of tests/pg/bank-disconnect.pg.test.ts (12): the disconnect_bank_connection RPC, against the kept
+"""Port of tests/pg/bank-disconnect.pg.test.ts (13): the disconnect_bank_connection RPC, against the kept
 configuration-writer and provider-session guards.
 
 The RPC is mcp's (db_objects module mcp, python_service) and still a stub (api.mcp.service.disconnect_bank_connection,
@@ -31,6 +31,7 @@ from api.tests.banking.pg_world import (
   scalar,
   scratch_engine_for,
   statement_timeout,
+  subset,
   wait_blocked,
 )
 from api.tests.fixtures.pg import Seeded, insert_user, seed_company
@@ -246,6 +247,14 @@ class TestAtomicBankDisconnect:
     await as_user(w.session, await insert_user(w.session) if kind == "foreign-user" else w.owner.user_id)
     actor: Any = uuid4() if kind == "forged-actor" else None if kind == "null-actor" else "owner"
     assert (await refusal(w.session, w.disconnect(expected, actor))).code == "42501"
+
+  async def test_releases_a_deleted_companys_connection_as_service_role_the_owner_who_deleted_it_the_actor(self, w: World) -> None:
+    # What company.deleted does after the archive (company-deleted-bank-feed-handler.ts): members stay on an archived company.
+    await w.sql("UPDATE companies SET archived_at = now() WHERE id = :c", c=w.owner.company_id)
+    expected = await w.token()
+    await as_service(w.session)
+    assert subset(await w.disconnect(expected), {"connection_id": str(w.connection_id), "session_id": w.session_id})
+    assert subset((await w.state())["connection"], {"status": "revoked", "session_id": None})
 
   async def test_refuses_a_missing_connection(self, w: World) -> None:
     assert (await refusal(w.session, w.disconnect(await w.token(), "owner", uuid4()))).code == "P0002"

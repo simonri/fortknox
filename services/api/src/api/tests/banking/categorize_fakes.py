@@ -24,8 +24,7 @@ from api.public_v1 import service as public_v1
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.ledger.conftest import insert_entry, insert_period
 from api.tests.ledger.owner_fakes import escape_like_pattern, fake_if_stubbed, resolve_vat_treatment_ruta
-from api.transactions import booking_duplicate
-from api.transactions import endpoints as tx_endpoints
+from api.transactions import booking_duplicate, categorize_core
 from api.vat import service as vat_service
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -163,7 +162,15 @@ class Fakes:
   history: list[Any] = field(default_factory=list)
   emitted: list[Any] = field(default_factory=list)
   real_mapping: bool = False
-  on_upsert: Any = None
+  upserts: list[tuple[Any, ...]] = field(default_factory=list)
+  # snapshotSuggestions' answer, its calls, and recordDecisions' calls (snapshot, decisions, user_id).
+  suggestion_snapshot: dict[str, Any] = field(default_factory=dict)
+  snapshots: list[list[str]] = field(default_factory=list)
+  recorded: list[tuple[Any, ...]] = field(default_factory=list)
+  # linkOtherAccountRows' calls (company_id, user_id, voucher, booked accounts).
+  linked_other: list[tuple[Any, ...]] = field(default_factory=list)
+  # Awaited inside the faked engine, before it answers.
+  on_create: Any = None
   session: Any = None
   company: Any = None
   user: Any = None
@@ -173,7 +180,7 @@ class Fakes:
 def fakes(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, user: User) -> Fakes:
   f = Fakes(session=session, company=company, user=user)
   install_invoicing_fakes(monkeypatch)
-  real_category = tx_endpoints.build_mapping_result_from_category
+  real_category = categorize_core.build_mapping_result_from_category
 
   def build(*args: Any) -> Any:
     f.mapping_calls.append(args)
@@ -181,8 +188,10 @@ def fakes(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID,
       return real_category(*args)
     return dict(f.mapping or DEFAULT_MAPPING)
 
-  async def create(_session: Any, company_id: Any, user_id: Any, transaction: Any, mapping: Any) -> Any:
-    f.created.append({"transaction": transaction, "mapping": mapping})
+  async def create(_session: Any, company_id: Any, user_id: Any, transaction: Any, mapping: Any, _notes: Any = None, options: Any = None) -> Any:
+    f.created.append({"transaction": transaction, "mapping": mapping, "options": options})
+    if f.on_create:
+      await f.on_create()
     if isinstance(f.entry, BaseException):
       raise f.entry
     if f.entry == "posted":
@@ -193,15 +202,19 @@ def fakes(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID,
       bank = next((a for a in (legs[1], legs[0]) if a.startswith("19")), "1930")
       other = next((a for a in legs if a != bank), "3001")
       lines = [(bank, amount, 0), (other, 0, amount)] if signed > 0 else [(other, amount, 0), (bank, 0, amount)]
-      return {"id": str(await posted_entry(session, company, user, lines))}
-    return f.entry
+      entry_id = str(await posted_entry(session, company, user, lines))
+      return {
+        "id": entry_id,
+        "entry_date": str(transaction["date"]),
+        "lines": [{"account_number": a, "debit_amount": d, "credit_amount": c} for a, d, c in lines],
+      }
+    return {"entry_date": str(transaction["date"]), "lines": [], **f.entry} if f.entry else f.entry
 
   async def save_rule(*args: Any) -> None:
     f.saved_rules.append(args[1:])
 
-  async def upsert(*_args: Any) -> None:
-    if f.on_upsert:
-      await f.on_upsert()
+  async def upsert(*args: Any, **_options: Any) -> None:
+    f.upserts.append(args[1:])
 
   async def reverse(*args: Any) -> None:
     f.reversed.append(args[1:])
@@ -222,16 +235,30 @@ def fakes(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID,
   async def emit(evt: Any, **_kw: Any) -> None:
     f.emitted.append(evt)
 
-  monkeypatch.setattr(tx_endpoints, "build_mapping_result_from_category", build)
-  monkeypatch.setattr(tx_endpoints, "create_transaction_journal_entry", create)
-  monkeypatch.setattr(tx_endpoints, "save_user_mapping_rule", save_rule)
-  monkeypatch.setattr(tx_endpoints, "upsert_counterparty_template", upsert)
-  monkeypatch.setattr(tx_endpoints, "reverse_orphaned_journal_entry", reverse)
+  async def snapshot(_session: Any, company_id: Any, ids: Any) -> dict[str, Any]:
+    f.snapshots.append(list(ids))
+    return {"companyId": company_id, "byTransaction": {}, **f.suggestion_snapshot}
+
+  async def record(*args: Any) -> None:
+    f.recorded.append(args[1:])
+
+  async def link_other(*args: Any) -> dict[str, int]:
+    f.linked_other.append(args[1:5])
+    return {"linked": 0, "suggested": 0}
+
+  monkeypatch.setattr(categorize_core, "build_mapping_result_from_category", build)
+  monkeypatch.setattr(categorize_core, "create_transaction_journal_entry", create)
+  monkeypatch.setattr(categorize_core, "save_user_mapping_rule", save_rule)
+  monkeypatch.setattr(categorize_core, "upsert_counterparty_template", upsert)
+  monkeypatch.setattr(categorize_core, "reverse_orphaned_journal_entry", reverse)
   monkeypatch.setattr(public_v1, "check_period_lock", period_lock)
-  monkeypatch.setattr(tx_endpoints, "find_unresolvable_accounts", missing)
+  monkeypatch.setattr(categorize_core, "find_unresolvable_accounts", missing)
   monkeypatch.setattr(booking_duplicate, "detect_booking_duplicate", detect)
   monkeypatch.setattr(booking_duplicate, "append_processing_history_with_session", history)
   monkeypatch.setattr(event_bus, "emit", emit)
+  monkeypatch.setattr(categorize_core, "snapshot_suggestions", snapshot)
+  monkeypatch.setattr(categorize_core, "record_decisions", record)
+  monkeypatch.setattr(categorize_core, "link_other_account_rows", link_other)
   return f
 
 

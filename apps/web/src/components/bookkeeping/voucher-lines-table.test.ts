@@ -1,6 +1,6 @@
 /**
  * Port of Accounted's src/components/bookkeeping/__tests__/voucher-lines-table.test.ts. Fortknox: the cell pin tolerates
- * biome's line breaks, and QuickReviewDialog, still at the previous pin, is it.fails until banking.delta.06 lands.
+ * biome's line breaks.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -61,7 +61,7 @@ describe("surfaces on the shared voucher lines table", () => {
     "components/bookkeeping/year-end/PreviewStep.tsx",
     "routes/_app/bookkeeping/$id.tsx",
   ])("%s", onTheSharedTable);
-  it.fails("components/transactions/QuickReviewDialog.tsx (behind_pin banking.delta.06)", () => {
+  it("components/transactions/QuickReviewDialog.tsx", () => {
     onTheSharedTable("components/transactions/QuickReviewDialog.tsx");
   });
 

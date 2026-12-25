@@ -11176,7 +11176,7 @@
           "cash-accounts"
         ],
         "summary": "Create a manual bank account",
-        "description": "Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency\nunless one is given. Owner/admin only: it becomes a printable payee.",
+        "description": "Name, currency and the payee details customers pay to. Gets the next free 19xx ledger slot for its currency\nunless one is given. Owner/admin only: it becomes a printable payee. With kind 'card': a company card (f\u00f6retagskort)\non a liability account (2480-2489, 2890, 2894, 2896, 2899), the suggested one unless given; also owner/admin only.",
         "operationId": "create_cash_account",
         "responses": {
           "200": {
@@ -11226,6 +11226,31 @@
         "summary": "Set the default payee account for a currency",
         "description": "Set (or clear with null) the default payee account for one currency. Owner/admin only. The mirror trigger\nrewrites the legacy company_settings map from the chosen account.",
         "operationId": "set_payee_default",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/cash-accounts/ledger-suggestions": {
+      "get": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Suggest ledger accounts from the books",
+        "description": "The connected bank accounts whose own bookkeeping says they belong on another 19xx ledger account (crm#1066), each\nwith the evidence, the names, and the bank picker's own save request that would make the change. Read only.\n?connection_id= keeps the suggestions that involve an account of that connection.",
+        "operationId": "list_ledger_suggestions",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -11379,6 +11404,52 @@
         }
       }
     },
+    "/cash-accounts/{cash_account_id}/archive": {
+      "post": {
+        "tags": [
+          "cash-accounts"
+        ],
+        "summary": "Archive a cash account",
+        "description": "Turn off a bank account that removal must keep (its ledger holds the company's own history, or a row on it was\nbooked), every row kept; a refusal names the reason in its own code (409). ?dry_run=true answers the same checks\nwithout writing. Owner/admin only.",
+        "operationId": "archive_cash_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cash_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cash Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/transactions/{transaction_id}/cash-account": {
       "patch": {
         "tags": [
@@ -11431,7 +11502,7 @@
           "transactions"
         ],
         "summary": "Attach a document to a transaction",
-        "description": "Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a\nbooked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless\nthat one is already r\u00e4kenskapsinformation (api.transactions.document_attach, shared with v1 and MCP).",
+        "description": "Pin an unmatched document_attachments row to a bank transaction, before or after it is categorized; on a\nbooked transaction the link propagates to the verifikat at once. Idempotent: overwrites any existing link unless\nthat one is already r\u00e4kenskapsinformation; on the row's own verifikat the new document is then added beside it as one\nmore underlag (api.transactions.document_attach, shared with v1 and MCP).",
         "operationId": "attach_document",
         "security": [
           {
@@ -11521,7 +11592,7 @@
           "transactions"
         ],
         "summary": "Book a transaction on explicit lines",
-        "description": "The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.\nRefuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a\ntwin/orphaned 19xx counter line, and a bank line on the wrong side; a posted verifikat that loses the link race is\nreversed (storno).",
+        "description": "The booking dialog: a verifikat on the caller's own lines, linked to the transaction in a CAS on its pointer.\nRefuses an already-booked row, warns on a booking-time duplicate (force=true bound to the reviewed candidate), a\ntwin/orphaned 19xx counter line, importmoms without its base, a bank line on the wrong side or in the row's foreign\namount, and asks about the booking-time warnings until they are acknowledged; a posted verifikat that loses the link\nrace is reversed (storno).",
         "operationId": "book_transaction",
         "security": [
           {
@@ -11567,7 +11638,7 @@
           "transactions"
         ],
         "summary": "Categorize a transaction",
-        "description": "Business or private, by category, booking template or learned counterparty template: builds the mapping,\nbooks the verifikat and links it to the transaction in a CAS. Refuses an already-booked row, a booking-time\nduplicate (force bound to the candidate), an orphaned/twin counter leg, accounts missing from the kontoplan, a\npayment an open invoice covers (unless confirm_no_match) and a private marking in a locked period; a verifikat that\ncannot be created is a typed refusal, never a categorized-but-unbooked row (#1947).",
+        "description": "The dashboard's categorize door: renders the outcome of categorize_core.categorize_transaction, the one booking path\nthe v1 routes, the approval executor and the MCP tool share. A row a posted verifikat already books gets its flags\nupdated and keeps its verifikat. A row's one click (review_shown false) on a proposal the direct-booking policy sends to\na review is refused with TX_CATEGORIZE_REVIEW_REQUIRED, nothing written.\n\nA row dated in a momsperiod whose declaration is filed, booked with lines that declaration reads, is asked about first:\n409 TX_CATEGORIZE_VAT_PERIOD_FILED with the warning in details.warnings, until the same request comes back with\nconfirm_filed_vat_period. The booking made past it is recorded on the verifikat.",
         "operationId": "categorize_transaction",
         "security": [
           {
@@ -11607,13 +11678,1063 @@
         }
       }
     },
+    "/bank/open-payments/banks": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List the banks to connect",
+        "description": "Pages ask this on load to choose which bank entry points to show, so a closed door is an answer (200, available:\nfalse with the reason), not a refusal.",
+        "operationId": "list_banks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank/open-payments/banks/{bic}": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get a bank to connect",
+        "operationId": "get_bank",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bic",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bic"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List the Open Payments bank connections",
+        "operationId": "list_connections",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Start a bank consent",
+        "description": "Create the consent at the bank and start its signing: BankID in our screen (same_device, qr) or on the bank's own\npage (redirect). With replace_connection_id the new connection takes over from that one at account selection.",
+        "operationId": "start_connection",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get an Open Payments bank connection",
+        "operationId": "get_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Disconnect an Open Payments bank connection",
+        "operationId": "disconnect_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}/poll": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Poll the signing of a bank consent",
+        "description": "The body is optional and a malformed one is read as none. A refusal from the bank is a 4xx, so the poll ends; a bank\nthat does not answer is a 5xx, and the poll asks again.",
+        "operationId": "poll_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}/restart": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Restart the signing of a bank consent",
+        "description": "The body is optional and a malformed one is read as none.",
+        "operationId": "restart_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}/select": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Choose the accounts of a bank connection",
+        "description": "The first import starts inside this request (the extended history the bank serves right after the consent); the\nanswer comes after a short wait and the import finishes after the response.",
+        "operationId": "select_accounts",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/connections/{connection_id}/sync": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Fetch bank transactions now",
+        "operationId": "sync_connection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/open-payments/invites": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Create a signatory link for a bank consent",
+        "description": "A signed link, valid 7 days, that lets the firmatecknare run the consent without a login; mailed when\nrecipient_email is given. The URL is answered once and never stored. Owner/admin only.",
+        "operationId": "create_invite",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank/open-payments/switch-progress": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the bank switch campaign's progress",
+        "description": "The campaign and where this company stands; owners and admins also get the totals across companies.",
+        "operationId": "switch_progress",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bank/connections/{connection_id}/ledgers": {
+      "patch": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Change the ledger accounts of a bank connection",
+        "description": "The bank ledger (19xx) each named synced account books on from now on, for a connection of either aggregator.\n?dry_run=true answers the moves without writing.",
+        "operationId": "change_ledgers",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bank/return": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Forward a bank's redirect return",
+        "description": "The hop bank_return_bounce names: a person who signed on the bank's own page comes to the canonical origin, and goes\non to the page the signing started from with the bank's parameters. No session is read (the browser may have none on\nthis origin): a target that is no trusted origin or no signing page answers the canonical home.",
+        "operationId": "bank_return",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/page": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the page of a signatory link",
+        "description": "`status` is the page's branch: `not_switched_on` (the company's door to Open Payments is closed) or `ok` with the\ncompany, who asked, the flow's mode, the bank the link names and the connection it replaces. A link that opens nothing\nis the token routes' 404.",
+        "operationId": "get_connect_invite_page",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/banks": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List the banks to connect from a signatory link",
+        "operationId": "list_link_banks",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/banks/{bic}": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get a bank to connect from a signatory link",
+        "operationId": "get_link_bank",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "bic",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bic"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Start a bank consent from a signatory link",
+        "description": "As the session route, with the link's own replaced connection; a link that names a bank starts at that bank only.",
+        "operationId": "start_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the bank connection of a signatory link",
+        "operationId": "get_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Abandon a bank consent from a signatory link",
+        "description": "Only an attempt that never became a connection: a link must not disconnect a bank the company uses.",
+        "operationId": "abandon_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}/poll": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Poll the signing from a signatory link",
+        "operationId": "poll_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}/restart": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Restart the signing from a signatory link",
+        "operationId": "restart_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}/select": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Choose the accounts from a signatory link",
+        "description": "The first import starts inside this request and finishes after the response, as on the session route. The link is\nconsumed: it has made its connection.",
+        "operationId": "select_link_accounts",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/connections/{connection_id}/sync": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Fetch bank transactions from a signatory link",
+        "operationId": "sync_link_connection",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/verification": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the payments verification from a signatory link",
+        "description": "Only when the sender offered payments. ?refresh=1 asks the provider again.",
+        "operationId": "get_link_verification",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/koppla/{token}/verification/start": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Start the payments verification from a signatory link",
+        "operationId": "start_link_verification",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/transactions/suggest-categories": {
       "post": {
         "tags": [
           "transactions"
         ],
         "summary": "Suggest booking proposals for transactions",
-        "description": "The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the\nassistant's fresh stored reads. Batch size limited to 50.",
+        "description": "The booking proposals for a batch of transactions (propose_for_transactions), keyed by transaction id, plus the\nassistant's fresh stored reads and the company's one-click switch the page decides a row's Bokf\u00f6r with\n(`direct_booking`). Batch size limited to 50.\n\n`salary_payouts` names the rows a booked salary run already pays out, with the run's verifikat: the row is matched to\nthat verifikat, never booked again (crm#1685). Only rows with a cash account, since the match names the bank account.\nBest effort: the proposals never wait on it.",
         "operationId": "suggest_categories",
         "responses": {
           "200": {
@@ -11638,7 +12759,7 @@
           "transactions"
         ],
         "summary": "Bulk-book transactions on one samlingsverifikation",
-        "description": "Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap\n6\u00a7): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in\napi.transactions.bulk_book, shared with the v1 door.",
+        "description": "Bulk-book N bank transactions on the same date into one combined verifikat (samlingsverifikation per BFL 5 kap\n6\u00a7): link them to an existing voucher, expand a booking template, or pass manual lines. The rules live in\napi.transactions.bulk_book, shared with the v1 door.\n\nA new samlingsverifikat dated in a momsperiod whose declaration is filed, with lines that declaration reads, is asked\nabout first: 409 BULK_BOOK_VAT_PERIOD_FILED with the warning in details.warnings, until the same request comes back\nwith confirm_filed_vat_period. The booking made past it is recorded on the verifikat.",
         "operationId": "bulk_book",
         "responses": {
           "200": {
@@ -11663,7 +12784,7 @@
           "transactions"
         ],
         "summary": "Allocate a transaction across several invoices",
-        "description": "Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows\nthrough the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.",
+        "description": "Allocate one bank transaction across N customer OR N supplier invoices: one samlingsverifikat and N payment rows\nthrough the match_batch_allocate RPC. The rules live in api.transactions.match_batch, shared with the v1 door.\n\n?dry_run=true answers the verifikat the request would post (expected_lines, the bank leg on the row's own account)\nand writes nothing, as v1's dry run does: the dialog's voucher preview for fee rows.",
         "operationId": "match_batch_route",
         "security": [
           {
@@ -11709,7 +12830,7 @@
           "transactions"
         ],
         "summary": "Preview an invoice match",
-        "description": "The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only. The rows\ncome from the builders the POST books with, fed the POST's arguments, so what the dialog shows is what is booked.",
+        "description": "The journal entry lines match-invoice would create for this (transaction, invoice) pair. Read-only.\n\n`overpayment_account` (optional): where a SEK customer's excess of a krona or more goes, as the POST takes it. Without it\nsuch a match previews no rows and `overpayment` names the excess and the accounts that may take it (crm#1045).\n`fee_account` (optional, 6570): the mirror for a SEK payment short by what could be the payment provider's fee; without it\nthe match is a partial payment, except on a never-booked kontantmetod invoice, where `payment_fee.required` asks for it\n(crm#1364).",
         "operationId": "match_invoice_preview",
         "security": [
           {
@@ -11755,7 +12876,7 @@
           "transactions"
         ],
         "summary": "Confirm an invoice match",
-        "description": "Confirm an invoice match, partial payments included: storno a conflicting categorization verifikat, book the\npayment verifikat (clearing or kontantmetoden cash entry), settle the invoice under an optimistic lock, record the\ninvoice_payments row and link the transaction. Every refusal that can be decided up front runs before anything is\nwritten; a failure after the first posted verifikat names it (`posted_ids`).",
+        "description": "Match an income row to a customer invoice: a person confirms a suggestion in the match dialog. The booking itself (the\nguards, the verifikat, the row and invoice compare-and-sets, the payment row, the invoice PDF, the log and the events) is\nbook_customer_bank_match, shared with the v1 door and the approval of a staged match. A row that is already booked answers\n409 MATCH_INVOICE_TX_ALREADY_BOOKED, naming the verifikat and how to undo it first; nothing here reverses anything.",
         "operationId": "match_invoice",
         "security": [
           {
@@ -11933,14 +13054,62 @@
         }
       }
     },
-    "/transactions/bank-sync-count": {
+    "/transactions/migration-coverage": {
       "get": {
         "tags": [
           "transactions"
         ],
-        "summary": "Enable Banking rows created since a moment",
-        "description": "`{count}`: the company's transactions with import_source 'enable_banking' and created_at after `since` (an\nISO timestamp, compared as PostgREST compared the filter value, cast to timestamptz).",
-        "operationId": "bank_sync_count",
+        "summary": "Open rows the imported bookkeeping already explains",
+        "description": "The open rows dated on or before the end of the imported bookkeeping that the ledger already explains: one to\nfour posted vouchers with no bank link whose bank legs add up to the row to the \u00f6re within \u00b17 days (crm#1239).\n\nThe marker tells the user to match the row instead of booking it, so it may only appear where there is something to\nmatch. The answer comes from the detector the booking doors refuse a double booking with. Read-only and advisory: the\ndetector fails open (no ids), and the booking doors keep their own guard.",
+        "operationId": "migration_coverage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/previous-system": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Count the rows the previous system already booked",
+        "description": "How many open rows lie on or before the last day the SIE import covers, linked to nothing (crm#1954).",
+        "operationId": "previous_system_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Mark the rows the previous system already booked",
+        "description": "Set the ignore flag on those rows, given the cut-off the person saw: one that has moved since (an import undone or\nreplaced) writes nothing and answers 409.",
+        "operationId": "mark_previous_system",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -11964,7 +13133,7 @@
           "transactions"
         ],
         "summary": "The company's bank connections for the sync chip",
-        "description": "`{data: [{id, status, last_synced_at, consent_expires}]}` for every bank connection of the company, in the\ntable's order (the select had no order).",
+        "description": "`{data: [{id, status, last_synced_at, consent_expires, aggregator, accounts_data}]}` for every bank connection of\nthe company, in the table's order (the select had no order).",
         "operationId": "bank_connection_status",
         "responses": {
           "200": {
@@ -11989,7 +13158,7 @@
           "transactions"
         ],
         "summary": "A newest-first page of the transactions list",
-        "description": "The page's window and load-more query: `.select(TRANSACTION_LIST_SELECT).eq('company_id')`, narrowed to\n`[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.",
+        "description": "The page's window and load-more query: `.select(TRANSACTION_WINDOW_SELECT).eq('company_id')`, narrowed to\n`[start, end]` when the period filter is set, `.order('date', desc).order('id', asc).range(offset, offset+limit-1)`.",
         "operationId": "transactions_page_window",
         "responses": {
           "200": {
@@ -12033,14 +13202,64 @@
         ]
       }
     },
-    "/transactions/pending-count": {
+    "/transactions/ignored-rows": {
       "get": {
         "tags": [
           "transactions"
         ],
-        "summary": "How many rows are pending",
-        "description": "`{count}` of `.select('*', {count: 'exact', head: true}).is('is_business', null).eq('is_ignored', false)`.",
-        "operationId": "transactions_pending_count",
+        "summary": "Every ignored row of a period",
+        "description": "Alla \u2192 Ignorerade (fetchAllRows over `.select(TRANSACTION_WINDOW_SELECT).eq('is_ignored', true)`, narrowed to\n`[start, end]` when the period filter is set, date desc, id asc): every ignored row, not only those in the window.",
+        "operationId": "transactions_ignored_rows",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/row-count": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "How many bank rows the company has",
+        "description": "`{count}` of `.select('id', {count: 'exact', head: true}).eq('company_id')`: a company with no row in any year\nmeets the start card instead of the period line.",
+        "operationId": "transactions_row_count",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/giro-register": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The giro numbers the company has on file",
+        "description": "loadGiroRegister's three reads (src/lib/transactions/giro-register.ts) as buildGiroRegister's source: the\ncompany's own bankgiro and plusgiro (settings, then every cash account) and the supplier cards that carry a giro.\nA read that fails leaves its part empty: a missing reading is never an error.",
+        "operationId": "transactions_giro_register",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -12066,6 +13285,31 @@
         "summary": "The match hints a page of transactions points at",
         "description": "fetchPotentialMatches' four reads, each judged on its own as the page did: the hinted invoices still matchable\n(with customer), the hinted supplier invoices still matchable (with supplier), the hinted verifikat still posted,\nand the company's open ROT/RUT beg\u00e4ran (with items) when `rot_rut` is true.",
         "operationId": "transactions_potential_matches",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/salary-run-payouts": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Which open bank rows pay out a booked salary run",
+        "description": "Att bokf\u00f6ra's read of findSalaryRunPayouts for its open rows: `{data: {transaction_id: SalaryRunPayout}}`.",
+        "operationId": "transactions_salary_run_payouts",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -12113,8 +13357,8 @@
         "tags": [
           "transactions"
         ],
-        "summary": "Every registered expense claim",
-        "description": "fetchExpensePayoutMatches' claim pool: `expense_claims.select('id, employee_id, claimant_name, liability_account,\namount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row.",
+        "summary": "Every expense claim that waits for a payout",
+        "description": "fetchExpensePayoutMatches' claim pool (listExpenseClaimsAwaitingPayout): `expense_claims.select('id, employee_id, claimant_name, liability_account,\namount_sek, expense_date').eq('status', 'registered')`, expense_date then id ascending, every row, less the claims\non a payslip line of any run (salary repays those).",
         "operationId": "registered_expense_claims",
         "responses": {
           "200": {
@@ -12183,64 +13427,14 @@
         ]
       }
     },
-    "/transactions/migration-coverage-end": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "The last day the migrated books cover",
-        "description": "fetchMigrationCoverageEnd: `{end}` (YYYY-MM-DD or null).",
-        "operationId": "migration_coverage_end",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/bank-connections/sync-list": {
       "get": {
         "tags": [
           "transactions"
         ],
         "summary": "The bank connections the sync button acts on",
-        "description": "BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at')\n.in('status', ['active', 'expired', 'error', 'pending_selection'])`.",
+        "description": "BankSyncNowButton's `bank_connections.select('id, bank_name, status, provider, last_synced_at, aggregator')\n.in('status', ['active', 'expired', 'error', 'pending_selection'])`.",
         "operationId": "bank_connection_sync_list",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/transactions/bulk-book-templates": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "The library templates the bulk booking dialog offers",
-        "description": "BulkBookDialog's two reads, each judged on its own: the active library templates (system, the company's and its\nteam's, as GET /settings/booking-templates scopes them), system first then by name; and the company's hidden ids.",
-        "operationId": "bulk_book_templates",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -12264,7 +13458,7 @@
           "transactions"
         ],
         "summary": "Open customer invoices a payment can be matched to",
-        "description": "InvoicePicker (`order=invoice_date`, `limit=200`) and MatchAllocationDialog (`order=due_date`): true invoices\n(document_type 'invoice', not a credit) in sent/overdue/partially_paid with a remaining balance, with the customer.",
+        "description": "searchOpenInvoices (`limit=200`), newest first: what\nfilterOwedInvoices keeps (document_type 'invoice', not a credit note, a remaining balance), with the customer. `q`\nmatches the invoice number or the customer's name across every open invoice, not only the newest.",
         "operationId": "open_invoices",
         "responses": {
           "200": {
@@ -12289,7 +13483,7 @@
           "transactions"
         ],
         "summary": "Which of the given invoices already carry a payment voucher",
-        "description": "InvoicePicker's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)\n.not('journal_entry_id', 'is', null)`.",
+        "description": "loadOpenInvoicesForMatch's status-leak guard: `invoice_payments.select('invoice_id').in('invoice_id', ids)\n.not('journal_entry_id', 'is', null)`.",
         "operationId": "paid_invoice_ids",
         "responses": {
           "200": {
@@ -12314,7 +13508,7 @@
           "transactions"
         ],
         "summary": "Open supplier invoices a payment can be matched to",
-        "description": "SupplierInvoicePicker (approved/overdue/partially_paid, `order=invoice_date`, `limit=200`) and\nMatchAllocationDialog (`with_registered=1`, `order=due_date`): with a remaining balance, with the supplier.",
+        "description": "searchOpenSupplierInvoices (`limit=200`), newest first: the\nstatuses match-supplier-invoice takes a payment in (registered too), with a remaining balance and the supplier. `q`\nmatches the supplier's invoice number or name across every open invoice.",
         "operationId": "open_supplier_invoices",
         "responses": {
           "200": {
@@ -12339,8 +13533,58 @@
           "transactions"
         ],
         "summary": "Which of the given supplier invoices already carry a payment voucher",
-        "description": "SupplierInvoicePicker's status-leak guard over supplier_invoice_payments.",
+        "description": "loadOpenInvoicesForMatch's status-leak guard over supplier_invoice_payments.",
         "operationId": "paid_supplier_invoice_ids",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/invoices-for-paste": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The invoices a pasted list of numbers is resolved against",
+        "description": "loadInvoicesForPaste's reads: every open invoice of the direction (`open`, by id) and the invoices outside that set\n(`closed`) whose number, or for a supplier invoice also payment reference, is one of `numbers`.",
+        "operationId": "invoices_for_paste",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/transactions/invoices-by-id": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Invoices of one direction by id, with the counterparty",
+        "description": "MatchAllocationDialog's prefill read: the suggested invoices past the newest the picker loads.",
+        "operationId": "invoices_by_id",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -12364,7 +13608,7 @@
           "transactions"
         ],
         "summary": "Unmatched outgoing bank transactions an invoice can be paid against",
-        "description": "BankTransactionPicker (banking.web.03): `.select('id, date, description, amount, currency').lt('amount', 0)\n.is('journal_entry_id', null).is('supplier_invoice_id', null).is('invoice_id', null).order('date', desc).limit(200)`.\nNo currency filter: the picker ranks by currency and amount itself.",
+        "description": "BankTransactionPicker's read (searchUnmatchedOutgoingTransactions): the open bank rows (open_bank_rows) with money\nout and no invoice or supplier invoice link, newest first, at most 200. `q` matches the description across every\nsuch row, not only the newest. No currency filter: the picker ranks by currency and amount itself.",
         "operationId": "unmatched_outgoing",
         "responses": {
           "200": {
@@ -12389,7 +13633,7 @@
           "transactions"
         ],
         "summary": "List bank transactions",
-        "description": "The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` keeps unbooked,\nnon-ignored rows (and drops rows anchored only through transaction_voucher_links); `reconciled=true` keeps booked\nones; `only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the\nunassigned rows for the primary), `currency` to a currency, `date_from`/`date_to` to a date range. Every row carries\nits transaction_voucher_links (journal_entry_id, role).",
+        "description": "The company's bank transactions, newest first, capped at 500 with `has_more`. `unmatched=true` answers the open rows\n(open_bank_rows: unbooked through every anchor, not ignored, not private); `reconciled=true` keeps booked ones;\n`only_ignored=true` the ignored ones. `account_number` scopes to one cash account (its id, plus the unassigned rows\nfor the primary), `currency` to a currency, `date_from`/`date_to` to a date range; `q` searches description and\nmerchant. An open row carries what the matcher pointed it at, every other its transaction_voucher_links\n(journal_entry_id, role). When there is more, `next` is the cursor of the following page, sent back as `after_date`\nand `after_id`.",
         "operationId": "list_transactions",
         "responses": {
           "200": {
@@ -12709,8 +13953,54 @@
           "transactions"
         ],
         "summary": "The underlag behind a transaction",
-        "description": "The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or\nthe inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read\noff it: the inbox item's reading, or for a document that never went through the inbox its own extraction.",
+        "description": "The underlag a transaction has, from either door: the document pinned to the row (transactions.document_id) or\nthe inbox item the matcher paired with it. Returns the document to show, where it came from, and the facts read\noff it: the inbox item's reading, or for a document that never went through the inbox its own extraction. The row\nitself (date, text, amount) comes with it, for the review of a samlingsverifikat, which holds only its rows' ids.",
         "operationId": "transaction_underlag",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{transaction_id}/parts": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "The Bankgirot split of a bank row",
+        "description": "The Bankgirot split of a bank row (bank_transaction_parts): one part per payer or payee with the open invoice\ningest suggested for it (number, counterparty, what is left to pay), so the drawer can list the split and prefill the\nbatch allocation from it. Empty for a row without a split.",
+        "operationId": "transaction_parts",
         "security": [
           {
             "HTTPBearer": []
@@ -12755,7 +14045,7 @@
           "transactions"
         ],
         "summary": "Duplicate-payment pre-flight",
-        "description": "The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers\nwhose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same\ndetectors as the match-invoice and match-batch pre-flights. Both fail open. The selected columns stay narrow:\nnothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).",
+        "description": "The verifikation that already books this bank row (`candidate`, 1:1) and the set of posted unlinked vouchers\nwhose bank legs add up exactly to it (`candidate_set`), so the match dialogs can warn before a doomed submit. Same\ndetectors as the match-invoice and match-batch pre-flights. `?side=supplier` asks for the supplier match's reading\n(skipClaimed, accounted#58), which the supplier match refuses with. Both fail open. The selected columns stay\nnarrow: nothing here may leak description or counterparty fields (GDPR Art.5(1)(c)).",
         "operationId": "duplicate_payment_check",
         "security": [
           {
@@ -12795,38 +14085,13 @@
         }
       }
     },
-    "/transactions/batch-match-invoices": {
-      "post": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Suggest invoice matches for income rows",
-        "description": "Invoice matching for the 50 newest uncategorized income rows without a suggestion. Rows that match no invoice\nare tried against the open ROT/RUT payout requests (Skatteverkets utbetalning).",
-        "operationId": "batch_match_invoices",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/transactions/{transaction_id}/match-supplier-invoice/preview": {
       "get": {
         "tags": [
           "transactions"
         ],
         "summary": "Preview a supplier-invoice match",
-        "description": "Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line\nbuilder with the same inputs (the 3740 \u00f6resavrundning, the 6570 bank fee, the kursdifferens and the invoice's\ndimensions on every leg), so it refuses exactly where the commit refuses.",
+        "description": "Read-only preview of the verifikat rows match-supplier-invoice would book: the POST's own plan and the same line\nbuilder with the same inputs (the 3740 \u00f6resavrundning, the 6570 bank fee, the kursdifferens and the invoice's\ndimensions on every leg), so it refuses exactly where the commit refuses. A deferring company's unbooked invoice\n(defer_invoice_booking) is booked first by the Bokf\u00f6r step: `registration_entry` is that verifikat as its dry run builds\nit, and `lines` the payment that clears it.",
         "operationId": "match_supplier_invoice_preview",
         "security": [
           {
@@ -12872,7 +14137,7 @@
           "transactions"
         ],
         "summary": "Match a transaction to a supplier invoice",
-        "description": "Match a negative transaction (expense) to a supplier invoice: book the payment verifikat from the plan, settle the\ninvoice under an optimistic lock, record the supplier_invoice_payments row and link the transaction.",
+        "description": "Match a negative transaction (expense) to a supplier invoice: a person confirms a suggestion. The booking itself (the\nbooked-row gate, plan, verifikat, ledger update, payment row, link, log, events) is book_supplier_bank_match, shared with the\nv1 door, the Inkorg and the debit of a bank payment order. A row that is already booked answers 409\nMATCH_SI_TX_ALREADY_BOOKED; the dialog then offers to reverse the row's own categorization and resends with\nstorno_existing. A verifikat that already books the payment answers 409 MATCH_SI_POSSIBLE_DUPLICATE; \"Skapa ny verifikation\n\u00e4nd\u00e5\" resends with force bound to it.",
         "operationId": "match_supplier_invoice",
         "security": [
           {
@@ -12887,6 +14152,867 @@
             "schema": {
               "type": "string",
               "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/allowance-requests": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Ask for more bank payments a month",
+        "description": "Beg\u00e4r fler betalningar: stores the request and mails support. One open request per company per day (409).",
+        "operationId": "request_allowance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/availability": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get whether the company can pay through the bank",
+        "operationId": "get_availability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/creditor-lookup": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Look up who a giro number belongs to",
+        "description": "Without a giro it is a probe: whether the premium lookup is on, asked before a dialog shows it. Advice, never a gate.",
+        "operationId": "lookup_creditor",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/giro-numbers": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List the giro numbers registered to the company",
+        "operationId": "list_giro_numbers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List the payment orders",
+        "description": "The company's orders, newest first (200 at most), narrowed by ?status (comma-separated; an unknown status is\ndropped), ?supplier_invoice_id and ?salary_run_id.",
+        "operationId": "list_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Prepare payment orders from supplier invoices",
+        "operationId": "prepare_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders/approve": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Approve payment orders",
+        "operationId": "approve_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders/unapprove": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Move approved payment orders back to draft",
+        "operationId": "unapprove_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders/skattekonto": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Prepare a payment in to the skattekonto",
+        "description": "Pays a declaration (vat_declaration, agi), every declaration due on a day (due_date) or the next charge.",
+        "operationId": "prepare_skattekonto",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/orders/{order_id}/cancel": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Cancel a payment order",
+        "description": "An order the bank has is cancelled there first. release_unsigned lets go of an unsigned payment the bank will not\ncancel.",
+        "operationId": "cancel_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/orders/{order_id}/resolve": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Resolve a payment order whose outcome is unknown",
+        "description": "A person says what the bank cannot: the payment is not at the bank, or it was paid and booked by a payment row.",
+        "operationId": "resolve_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/signing-links": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List the open payment signing links",
+        "operationId": "list_signing_links",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Create a payment signing link",
+        "description": "A signed link, valid 72 hours, that lets the firmatecknare sign the named orders without a login; mailed when\nrecipient_email is given. The URL is answered once and never stored.",
+        "operationId": "issue_signing_link",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/signing-links/{link_id}": {
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Cancel a payment signing link",
+        "operationId": "cancel_signing_link",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/signing": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Send approved payments to the bank and start BankID",
+        "description": "Answers the challenge (QR data or an autostart token) the person signs with; the browser then polls. For a bank that\nsigns on its own page the challenge carries redirectUrl, and the browser comes back to /payments?signing=<batch>.\nBrowser-only by design: signing money out is the account holder's own act. A run cut off mid-signing leaves its orders in\npayment with an unknown outcome, never failed.",
+        "operationId": "start_signing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/signing/{batch_id}/poll": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get where the BankID signing of payments stands",
+        "description": "While pending it answers fresh QR data (the animated QR changes every second); once finalised it has read and applied\neach payment's status.",
+        "operationId": "poll_signing",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/signing/{batch_id}/restart": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Start BankID again on a payment signing",
+        "description": "For a signing whose payments wait unsigned at the bank.",
+        "operationId": "restart_signing",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/signing/{batch_id}/second-signature": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Start the second signatory's BankID",
+        "description": "For a signing the bank holds for the other signatory (awaiting_second_signer) at a bank that takes the second signature\nthrough the API. The poll route follows it as any signing.",
+        "operationId": "start_second_signature",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/usage": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the month's bank payments against the plan",
+        "description": "?period=YYYY-MM, the current month without one (or with anything else).",
+        "operationId": "get_usage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/payments/verification": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get whether the payment provider has verified the company",
+        "description": "?refresh=1 asks the provider even when the stored answer is fresh: the dialog's poll while a form is open.",
+        "operationId": "get_verification",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Create a link to the provider's verification form",
+        "description": "The link is valid 24 h. `{\"handoff\": true}` when it is for a firmatecknare: the state then reads awaiting_signatory.",
+        "operationId": "start_verification",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/betala/{token}": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the basket of a payment signing link",
+        "description": "Who asked and for which company, the note, each payment, the bank and account paying, the total, where the link's\nsigning stands and the state (ready, in_signing, second_signature, done, changed). Answers for a short while after the\nsigning consumed the link, so the last screen can reload.",
+        "operationId": "get_basket",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betala/{token}/page": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Get the page of a payment signing link",
+        "description": "`status` is the page's branch: `not_switched_on` (the company may not pay through the bank right now) or `ok` with the\nbasket as GET /betala/{token} answers it. A link its signing consumed still opens on the done screen for a short while,\nwhatever the door says. A link that opens nothing is the token routes' 404.",
+        "operationId": "get_signing_link_page",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betala/{token}/signing": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Start signing from a payment signing link",
+        "description": "Acts as the sender for the company of the link. Refused with PAYMENT_SIGNING_LINK_ORDERS_CHANGED when any order left\n'approved' since the link was made. A link that asks for the second signature starts the other signatory's BankID on its\nsigning instead. A bank that signs on its own page sends the browser back to this link.",
+        "operationId": "start_link_signing",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betala/{token}/signing/{signing_id}/poll": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Poll a signing of a payment signing link",
+        "description": "Once a second while BankID runs; a POST, so the personnummer never rides in a URL. Only the link's own signing answers.\nA finalised signing consumes the link; a failed second signature leaves it open for another try.",
+        "operationId": "poll_link_signing",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "signing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/betala/{token}/signing/{signing_id}/restart": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Restart a signing of a payment signing link",
+        "description": "BankID again on a signing of the link whose payments wait unsigned at the bank. The signing may move to a new batch over\nthe same payments: the link follows it.",
+        "operationId": "restart_link_signing",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "signing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Id"
             }
           }
         ],
@@ -19220,51 +21346,6 @@
         }
       }
     },
-    "/salary/ku/{year}": {
-      "get": {
-        "tags": [
-          "salary"
-        ],
-        "summary": "KU10 kontrolluppgift XML for a calendar year",
-        "operationId": "get_ku10",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "year",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Year"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/salary/runs/{run_id}/agi/xml": {
       "get": {
         "tags": [
@@ -19318,6 +21399,50 @@
         ],
         "summary": "Download the salary run's pain.001 payment file",
         "operationId": "get_salary_pain001",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Make a new version of the salary run's pain.001 payment file",
+        "description": "New message and transaction ids, so the bank takes the file although an earlier one for the run reached it\n(crm#1219). The body carries the person's confirmation that the earlier file was not approved at the bank. Every\nlater GET returns this version.",
+        "operationId": "create_salary_pain001_version",
         "security": [
           {
             "HTTPBearer": []
@@ -19491,6 +21616,77 @@
         }
       }
     },
+    "/salary/payment-account": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "The bank account the payment files pay from",
+        "description": "The account as the dashboard shows it (crm#1483): its summary (name, ledger account, last four of the IBAN), whether a\npain.001 can be made from it, the bank whose upload instructions open first, and whether Swedbank's or Nordea's ids are\nneeded. With run_id, a booked run answers the account its salary verifikat credits; without, the primary bank account.\nReads only.",
+        "operationId": "get_payment_account",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/runs/{run_id}/payment/pay-via-bank": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Prepare the run's net pay as draft bank payments",
+        "description": "One draft per employee with a payout, to the account on the employee card. Nothing reaches the bank: the drafts are\napproved and signed with BankID like supplier payments. The rules live in api.salary.payment.pay_via_bank.",
+        "operationId": "pay_salary_via_bank",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/salary/runs/{run_id}/underlag/pdf": {
       "get": {
         "tags": [
@@ -19543,7 +21739,7 @@
           "salary"
         ],
         "summary": "One employee's payslip PDF in a salary run",
-        "description": "The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out. A member\nwho may write the run issues it on that download (section-snapshot); a viewer only reads.",
+        "description": "The employer's own view (every section) or, with ?audience=employee, the copy the employer hands out: a member who\nmay write the run issues it on that download (section-snapshot), a viewer only reads. `&preview=1` is the employer\nlooking at that copy first: it renders what the employee would get and never issues the run, whoever asks.",
         "operationId": "get_run_payslip_pdf",
         "security": [
           {
@@ -19598,7 +21794,7 @@
           "salary"
         ],
         "summary": "Public payslip summary behind an emailed link",
-        "description": "What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a\nserver component in Accounted): the link's state, and for a live link the run's period and payout date, the\nemployee's name, the company name and the four amounts. `data.status` is the page's branch: `expired`, `revoked`,\n`not_found` (an invalid or unknown token) or `unavailable` (a live link whose run, payslip row or company could not\nbe read). The token is the authentication; no-store, and the raw token is never logged.",
+        "description": "What the public /payslip/[token] page read through the service client (src/app/payslip/[token]/page.tsx, a\nserver component in Accounted): the link's state, and for a live link the run's period and payout date, the\nemployee's name, the employer as the PDF prints it and the effective amounts (effective_row). `data.status` is the\npage's branch: `expired`, `revoked`, `not_found` (an invalid or unknown token) or `unavailable` (a live link whose\npayslip could not be loaded). The token is the authentication; no-store, and the raw token is never logged.",
         "operationId": "get_public_payslip",
         "parameters": [
           {
@@ -19679,8 +21875,8 @@
         "tags": [
           "salary"
         ],
-        "summary": "Email every employee a secure link to their payslip",
-        "description": "Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log\n(lib: api.salary.payslips.send, shared with the v1 operation).",
+        "summary": "Send the run's employees their payslips",
+        "description": "Links, never attachments; each send rotates the employee's link and every attempt lands in the delivery log\n(lib: api.salary.payslips.send, shared with the v1 operation). Optional body: `channel` 'kivra' or 'billo' sends the\nPDF to the employee's digital mailbox where it reaches them and the email link to the rest; `employee_ids`\n(employees.id, all on the run) limits the send to those employees (crm#1658).",
         "operationId": "send_run_payslips",
         "security": [
           {
@@ -19897,51 +22093,6 @@
         }
       }
     },
-    "/salary/payroll-config/{year}": {
-      "get": {
-        "tags": [
-          "salary"
-        ],
-        "summary": "The year's payroll figures",
-        "operationId": "get_payroll_config",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "year",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Year"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/salary/employees/{employee_id}/absence": {
       "get": {
         "tags": [
@@ -20048,6 +22199,164 @@
             "schema": {
               "type": "string",
               "title": "Employee Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salary/fora": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Fora's monthly report for a payment month",
+        "operationId": "get_fora_report",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/premium-rules": {
+      "get": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "List the shift premium rules",
+        "operationId": "list_premium_rules",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Create a shift premium rule",
+        "operationId": "create_premium_rule",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/premium-rules/{rule_id}": {
+      "patch": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Update a shift premium rule",
+        "operationId": "update_premium_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Delete a shift premium rule, or switch off a used one",
+        "operationId": "delete_premium_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
             }
           }
         ],
@@ -20777,7 +23086,7 @@
           "salary"
         ],
         "summary": "Book a paid salary run (creates its journal entries)",
-        "description": "paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the\nbook_salary_run pending-operation executor (MCP gnubok_book_salary_run).",
+        "description": "paid -> booked (creates immutable journal entries). The core is api.salary.book_run, shared with the v1 :book verb\nand the book_salary_run pending-operation executor (MCP gnubok_book_salary_run). The optional body\n`{ confirm_payment_date_ahead: true }` is the Bokf\u00f6r dialog's confirmation of a payment date still ahead (crm#1216).",
         "operationId": "book_run",
         "security": [
           {
@@ -21046,6 +23355,7 @@
           "salary"
         ],
         "summary": "Send a draft run to review",
+        "description": "draft -> review (freeze the calculation). Only a run whose calculation is current is frozen (calculation_state,\nthe rule the run page shows and the approve step enforces): a run in review cannot be calculated, so a stale one\nwould be stuck there (crm#1001). An unverified F-skatt status is a warning, not a refusal.",
         "operationId": "review_run",
         "security": [
           {
@@ -21332,6 +23642,7 @@
           "salary"
         ],
         "summary": "Mark an approved run as paid",
+        "description": "approved -> paid over api.salary.mark_paid. The optional body `{ confirm_payment_date_ahead: true }` is the run\npage's answer to \"Har l\u00f6nen redan betalats ut?\" when the payment date has not come yet (crm#1216).",
         "operationId": "mark_run_paid",
         "security": [
           {
@@ -21377,7 +23688,7 @@
           "salary"
         ],
         "summary": "Approve a salary run in review",
-        "description": "review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable\n\"bank details missing or invalid\" guard: the payment-file generators hard-block on their own.",
+        "description": "review -> approved (the authorization, after the pre-approve validation). ?force=true passes the overridable\n\"bank details missing or invalid\" guard: the payment-file generators hard-block on their own. The rules and the step\nare api.salary.approve_run, shared with the v1 :approve verb and the MCP book tool.",
         "operationId": "approve_run",
         "security": [
           {
@@ -21575,7 +23886,7 @@
           "salary"
         ],
         "summary": "Edit one employee's salary or overrides in a run",
-        "description": "monthly_salary (draft only) or the tax/avgifter overrides (review only), never both in one request.",
+        "description": "monthly_salary or hours_worked, this month's base pay (draft only), or the tax/avgifter overrides (review only),\nnever both in one request.",
         "operationId": "update_run_employee",
         "security": [
           {
@@ -21746,13 +24057,13 @@
         ]
       }
     },
-    "/salary/tax-tables/lookup": {
+    "/salary/tax-tables/status": {
       "get": {
         "tags": [
           "salary"
         ],
-        "summary": "Look up the tax withholding for an income",
-        "operationId": "lookup",
+        "summary": "Whether Skatteverket's tax table API is reachable",
+        "operationId": "status",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -21770,13 +24081,60 @@
         ]
       }
     },
-    "/salary/tax-tables/status": {
+    "/salary/vacation-liability/reconcile": {
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Book the semesterl\u00f6neskuld at its computed value on a date",
+        "operationId": "reconcile_vacation_liability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/salary/vacation-liability/method": {
       "get": {
         "tags": [
           "salary"
         ],
-        "summary": "Whether Skatteverket's tax table API is reachable",
-        "operationId": "status",
+        "summary": "How the company books the semesterl\u00f6neskuld",
+        "operationId": "get_vacation_liability_method",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "salary"
+        ],
+        "summary": "Change how the semesterl\u00f6neskuld is booked",
+        "description": "To 'remeasure' the catch-up verifikat as of today posts first, then the setting changes. Owner or admin:\ncompany_settings is admin written.",
+        "operationId": "set_vacation_liability_method",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -22433,6 +24791,31 @@
             }
           }
         }
+      }
+    },
+    "/vat/validate": {
+      "post": {
+        "tags": [
+          "vat"
+        ],
+        "summary": "Check an EU VAT number against VIES",
+        "description": "Answers the VatValidationResult. With `customer_id` and a valid number the customer's validated columns are written and\nits open drafts re-derive their VAT header (reverse charge once the number is validated); issued invoices never move.",
+        "operationId": "validate_vat_number",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     }
   },

@@ -163,7 +163,6 @@ class TestThisYear:
     assert resolve_sandbox_salary_periods(NEW_YEAR_NIGHT)["booked"]["year"] == 2027
     assert "2027" in build_sandbox_vat_deadline(NEW_YEAR_NIGHT)["period"]
 
-  @behind_pin("files", "src/lib/salary/rates-calendar.ts", "the rate years from the Swedish year")
   def test_the_years_the_rate_tables_must_cover(self) -> None:
     from api.salary.rates_calendar import PAYROLL_RATES_DUE, required_years
 
@@ -192,7 +191,6 @@ class TestThisYear:
 
 
 class TestThisMonth:
-  @pytest.mark.needs_stub("api.vat.service.current_vat_period")
   def test_the_vat_period_running_and_the_last_one_ended(self) -> None:
     from api.vat.service import current_vat_period, most_recent_ended_vat_period
 
@@ -201,13 +199,11 @@ class TestThisMonth:
     assert most_recent_ended_vat_period("quarterly", NEW_YEAR_NIGHT) == {"year": 2026, "period": 4}
     assert most_recent_ended_vat_period("yearly", NEW_YEAR_NIGHT) == {"year": 2026, "period": 1}
 
-  @behind_pin("files", "src/lib/salary/next-run-period.ts", "the next run and the start menu from the Swedish month")
-  def test_the_next_salary_run_with_no_run_before_it_and_the_start_menu(self) -> None:
-    from api.salary.next_run_period import next_run_period, run_period_choices  # type: ignore[attr-defined]
+  def test_the_next_salary_run_with_no_run_before_it(self) -> None:
+    """The case's start menu (runPeriodChoices) is web only: apps/web/src/lib/salary/next-run-period.test.ts."""
+    from api.salary.next_run_period import next_run_period
 
     assert next_run_period([], NEW_YEAR_NIGHT) == {"period_year": 2027, "period_month": 1}
-    first = run_period_choices([], NEW_YEAR_NIGHT)[0]
-    assert (first["period_year"], first["period_month"]) == (2027, 1)
 
   @pytest.mark.needs_stub("api.agent.service.is_salary_run_late")
   def test_a_salary_run_two_swedish_months_back_is_late(self) -> None:
@@ -316,7 +312,6 @@ class TestToday:
     info = build_info_sru({"identity12": "165566778899", "name": "Test AB"}, NEW_YEAR_NIGHT)
     assert "#SKAPAD 20270101 003000" in info
 
-  @behind_pin("files", "src/lib/salary/personnummer-format.ts", "the century of a ten-digit personnummer from the Swedish day")
   def test_a_ten_digit_personnummer_born_today_is_this_century(self) -> None:
     from api.salary.personnummer import expand_personnummer_to_12
 

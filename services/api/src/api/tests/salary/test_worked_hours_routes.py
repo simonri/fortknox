@@ -1,11 +1,11 @@
-"""Ports of src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts (14 cases) and
-worked-hours/batch/__tests__/route.test.ts (17 cases). __tests__/recording-supabase.ts, the TS's recording Supabase
+"""Ports of src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts (15 cases) and
+worked-hours/batch/__tests__/route.test.ts (18 cases). __tests__/recording-supabase.ts, the TS's recording Supabase
 double, is replaced by the database itself: what it recorded is read back from salary_worked_days, and the insert
 order from an AFTER INSERT log trigger.
 
-The double also recorded inserts the database refused; a refused insert here is rolled back with its savepoint, so
-the cases that counted attempted inserts assert the rows that landed (restores included) instead. Queued insert
-errors are a trigger raising that SQLSTATE for the batch's own rows only (hours = 8), so the restore goes through.
+The double also recorded writes the database refused; a refused upsert here is rolled back with its savepoint, so the
+cases that counted attempted writes assert the rows that landed instead. Queued write errors are a trigger raising that
+SQLSTATE.
 """
 
 from datetime import date, time
@@ -16,8 +16,7 @@ import httpx
 import pytest
 from api.models.user import User
 from api.salary.shift_premium_engine import compute_premium_lines
-from api.tests.port_manifest import behind_pin
-from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, insert_row, insert_run, insert_run_employee, rename_table
+from api.tests.salary.conftest import anonymous, as_viewer, insert_employee, insert_row, insert_run, insert_run_employee, refuse, rename_table, row
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,7 +48,7 @@ async def stored(session: AsyncSession, employee_id: UUID) -> dict[str, dict[str
 
 
 async def refuse_batch_rows(session: AsyncSession, work_date: str, message: str, errcode: str) -> None:
-  """Refuse inserts of the batch's own rows (hours = 8) on `work_date`; a restore of a stored row goes through."""
+  """Refuse the batch's rows (hours = 8) on `work_date`."""
   await session.execute(
     text(
       "CREATE OR REPLACE FUNCTION pg_temp.wd_refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
@@ -57,7 +56,7 @@ async def refuse_batch_rows(session: AsyncSession, work_date: str, message: str,
       + "RETURN NEW; END $$"
     )
   )
-  await session.execute(text("CREATE TRIGGER wd_refuse_trg BEFORE INSERT ON salary_worked_days FOR EACH ROW EXECUTE FUNCTION pg_temp.wd_refuse()"))
+  await session.execute(text("CREATE TRIGGER wd_refuse_trg BEFORE INSERT OR UPDATE ON salary_worked_days FOR EACH ROW EXECUTE FUNCTION pg_temp.wd_refuse()"))
 
 
 async def worked_day(session: AsyncSession, company: UUID, employee_id: UUID, work_date: str, **values: Any) -> UUID:
@@ -112,14 +111,17 @@ class TestPostWorkedHours:
     assert res.status_code == 201, res.text
     assert res.json()["data"]["id"] == str((await stored(session, eid))["2026-07-01"]["id"])
 
+  async def test_takes_one_scheduled_day_of_the_employee_when_the_hours_are_left_out(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    eid = await insert_employee(session, company, user.id, hours_per_week=40, workdays_per_week=4)
+    res = await client.post(f"/salary/employees/{eid}/worked-hours", json={"work_date": "2026-07-01"})
+    assert res.status_code == 201
+    assert float((await stored(session, eid))["2026-07-01"]["hours"]) == 10
+
   async def test_returns_404_when_the_employee_is_not_in_the_company(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.post(f"/salary/employees/{UNKNOWN}/worked-hours", json={"work_date": "2026-07-01", "hours": 8})).status_code == 404
 
-  @behind_pin(
-    "files",
-    "src/app/api/salary/employees/[id]/worked-hours/route.ts",
-    "the registry at the pin words SALARY_REGISTER_DATES_LOCKED_BY_RUN without avvikelseperioden (platform.delta.06)",
-  )
   async def test_returns_409_when_a_calculated_run_already_read_the_date(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -130,7 +132,7 @@ class TestPostWorkedHours:
     assert res.status_code == 409
     body = res.json()
     assert body["code"] == "SALARY_REGISTER_DATES_LOCKED_BY_RUN"
-    assert "avvikelseperioden" in body["error"]
+    assert "Återställ den till utkast" in body["error"]
     assert body["details"]["salary_run_id"] == str(run_id)
     assert body["details"]["locked_dates"] == ["2026-07-01"]
     # Nothing was touched: the stored day keeps its hours.
@@ -171,7 +173,6 @@ class TestPostWorkedHours:
       rules=[rule],
     )
 
-  @pytest.mark.needs_stub("api.tax.service.is_swedish_holiday_iso")
   async def test_makes_a_night_shift_trigger_ob_natt(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     lines = await self._priced(client, session, user, company, {"work_date": "2026-07-01", "hours": 8, "start_time": "22:00", "end_time": "06:00"}, make_rule())
     assert len(lines) == 1
@@ -179,7 +180,6 @@ class TestPostWorkedHours:
     assert lines[0]["hours"] == 8
     assert lines[0]["amount"] == 1120
 
-  @pytest.mark.needs_stub("api.tax.service.is_swedish_holiday_iso")
   async def test_prices_a_saturday_evening_shift_on_its_real_hours(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     rule = make_rule(id="rule-weekend", name="OB helg", item_type="ob_weekend", day_of_week=[6, 7], start_time="00:00", end_time="00:00", premium_percent=100)
     lines = await self._priced(client, session, user, company, {"work_date": "2026-07-04", "hours": 5, "start_time": "18:00", "end_time": "23:00"}, rule)
@@ -240,21 +240,27 @@ class TestBatch:
     assert (await self._post(client, eid, {**VALID_BATCH, "end_time": "06:00"})).status_code == 400
     assert await stored(session, eid) == {}
 
-  async def test_bulk_inserts_worked_days(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_writes_every_date(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     eid = await hourly_employee(session, company, user)
     res = await self._post(client, eid, VALID_BATCH)
     assert res.status_code == 201
     assert res.json()["data"] == {"inserted": 2, "conflicts": []}
     assert sorted(await stored(session, eid)) == ["2026-07-01", "2026-07-02"]
 
+  async def test_takes_one_scheduled_day_when_the_hours_are_left_out_and_clears_the_calculation(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    eid = await insert_employee(session, company, user.id, salary_type="hourly", hourly_rate=200, hours_per_week=40, workdays_per_week=4)
+    slip = await insert_run_employee(session, company, await insert_run(session, company, user.id), eid)
+    await session.execute(text("UPDATE salary_run_employees SET calculation_breakdown = '{}'::jsonb WHERE id = :id"), {"id": slip})
+    res = await self._post(client, eid, {"dates": ["2026-07-02", "2026-07-01"]})
+    assert res.status_code == 201
+    assert [float(d["hours"]) for d in (await stored(session, eid)).values()] == [10, 10]
+    assert (await row(session, "salary_run_employees", slip))["calculation_breakdown"] is None
+
   async def test_returns_404_when_the_employee_is_not_in_the_company(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.post(f"/salary/employees/{UNKNOWN}/worked-hours/batch", json=VALID_BATCH)).status_code == 404
 
-  @behind_pin(
-    "files",
-    "src/app/api/salary/employees/[id]/worked-hours/batch/route.ts",
-    "the registry at the pin words SALARY_REGISTER_DATES_LOCKED_BY_RUN without avvikelseperioden (platform.delta.06)",
-  )
   async def test_returns_409_when_a_calculated_run_already_read_a_date(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -265,7 +271,7 @@ class TestBatch:
     assert res.status_code == 409
     body = res.json()
     assert body["code"] == "SALARY_REGISTER_DATES_LOCKED_BY_RUN"
-    assert "avvikelseperioden" in body["error"]
+    assert "Återställ den till utkast" in body["error"]
     assert body["details"]["salary_run_id"] == str(run_id)
     assert body["details"]["locked_dates"] == ["2026-07-01", "2026-07-02"]
     assert await inserted_rows(session) == []
@@ -313,80 +319,43 @@ class TestBatch:
     assert days["2026-07-01"]["salary_run_employee_id"] == sre
     assert days["2026-07-02"]["salary_run_employee_id"] is None
 
-  async def test_reads_the_existing_rows_before_deleting_them(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
-    # The read-before-delete order is what lets the stored note, window and hours survive (the cases above); here
-    # the stored hours of a day the batch replaces are read and restored on a conflict.
+  async def test_upserts_each_date_and_never_deletes(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     eid = await hourly_employee(session, company, user)
-    await worked_day(session, company, eid, "2026-07-01", hours=5, notes="Halvdag", start_time=time(8, 0), end_time=time(13, 0))
-    await refuse_batch_rows(session, "2026-07-01", "Total tid över 24h", "23514")
-    await self._post(client, eid, VALID_BATCH)
+    previous = await worked_day(session, company, eid, "2026-07-01", hours=5, notes="Halvdag", start_time=time(8, 0), end_time=time(13, 0))
+    await refuse(session, "salary_worked_days", "BEFORE DELETE")
+    assert (await self._post(client, eid, VALID_BATCH)).status_code == 201
     day = (await stored(session, eid))["2026-07-01"]
-    assert (float(day["hours"]), day["notes"], day["start_time"]) == (5, "Halvdag", time(8, 0))
+    assert (day["id"], float(day["hours"]), day["notes"], day["start_time"]) == (previous, 8, "Halvdag", time(8, 0))
 
-  async def test_restores_the_pre_existing_row_on_a_24h_conflict(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_reports_a_date_the_24h_cap_refuses_as_a_conflict_and_leaves_its_stored_row_alone(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
     eid = await hourly_employee(session, company, user)
-    run_id = await insert_run(session, company, user.id)
-    sre = await insert_run_employee(session, company, run_id, eid)
+    sre = await insert_run_employee(session, company, await insert_run(session, company, user.id), eid)
     await worked_day(session, company, eid, "2026-07-01", hours=5, notes="Halvdag", salary_run_employee_id=sre, start_time=time(8, 0), end_time=time(13, 0))
+    before = (await stored(session, eid))["2026-07-01"]
     await refuse_batch_rows(session, "2026-07-01", "Total tid över 24h", "23514")
-    await start_log(session)
     res = await self._post(client, eid, VALID_BATCH)
     assert res.status_code == 207
     data = res.json()["data"]
     assert data["inserted"] == 1
-    assert len(data["conflicts"]) == 1
-    assert data["conflicts"][0]["date"] == "2026-07-01"
-    rows = await inserted_rows(session)
-    assert len(rows) == 2  # the restore, then date 2 (the refused insert rolled back)
-    assert {k: rows[0][k] for k in ("work_date", "hours", "notes", "salary_run_employee_id", "start_time", "end_time")} == {
-      "work_date": "2026-07-01",
-      "hours": 5,
-      "notes": "Halvdag",
-      "salary_run_employee_id": str(sre),
-      "start_time": "08:00:00",
-      "end_time": "13:00:00",
-    }
-    assert (rows[1]["work_date"], rows[1]["hours"]) == ("2026-07-02", 8)
+    assert [c["date"] for c in data["conflicts"]] == ["2026-07-01"]
+    days = await stored(session, eid)
+    assert days["2026-07-01"] == before
+    assert float(days["2026-07-02"]["hours"]) == 8
 
-  async def test_does_not_restore_a_conflicting_date_with_no_prior_row(
+  async def test_stops_at_an_unexpected_error_leaving_the_dates_after_it_untouched(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
     eid = await hourly_employee(session, company, user)
-    await refuse_batch_rows(session, "2026-07-01", "Total tid över 24h", "23514")
-    await start_log(session)
-    res = await self._post(client, eid, VALID_BATCH)
-    assert res.status_code == 207
-    assert res.json()["data"]["inserted"] == 1
-    assert len(res.json()["data"]["conflicts"]) == 1
-    assert [r["work_date"] for r in await inserted_rows(session)] == ["2026-07-02"]
-
-  async def test_restores_the_remaining_dates_when_an_unexpected_error_aborts(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
-  ) -> None:
-    eid = await hourly_employee(session, company, user)
-    run_id = await insert_run(session, company, user.id)
-    sre = await insert_run_employee(session, company, run_id, eid)
-    await worked_day(session, company, eid, "2026-07-02", hours=4, notes="Halvdag")
-    await worked_day(session, company, eid, "2026-07-03", hours=6, notes="Kundbesök", salary_run_employee_id=sre, start_time=time(10, 0), end_time=time(16, 0))
-    await refuse_batch_rows(session, "2026-07-02", "connection reset", "08006")
-    await start_log(session)
+    await worked_day(session, company, eid, "2026-07-03", hours=6, notes="Kundbesök")
+    await refuse_batch_rows(session, "2026-07-02", "disk full", "53100")
     res = await self._post(client, eid, {"dates": ["2026-07-01", "2026-07-02", "2026-07-03"], "hours": 8})
     assert res.status_code == 500
     assert res.json()["inserted"] == 1
-    rows = await inserted_rows(session)
-    assert len(rows) == 3  # date 1, then the restores of date 2 and 3
-    assert (rows[1]["work_date"], rows[1]["hours"], rows[1]["notes"]) == ("2026-07-02", 4, "Halvdag")
-    assert {k: rows[2][k] for k in ("work_date", "hours", "notes", "salary_run_employee_id", "start_time", "end_time")} == {
-      "work_date": "2026-07-03",
-      "hours": 6,
-      "notes": "Kundbesök",
-      "salary_run_employee_id": str(sre),
-      "start_time": "10:00:00",
-      "end_time": "16:00:00",
-    }
-    assert len([r for r in rows if r["work_date"] == "2026-07-01"]) == 1
+    assert {d: float(v["hours"]) for d, v in (await stored(session, eid)).items()} == {"2026-07-01": 8, "2026-07-03": 6}
 
-  async def test_aborts_without_deleting_anything_when_the_prefetch_fails(
+  async def test_aborts_without_writing_anything_when_the_register_cannot_be_read(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
     eid = await hourly_employee(session, company, user)
@@ -398,3 +367,14 @@ class TestBatch:
     days = await stored(session, eid)
     assert list(days) == ["2026-07-01"]
     assert float(days["2026-07-01"]["hours"]) == 4
+
+  async def test_carries_hours_on_a_booked_runs_dates_registered_from_a_draft_payslip_to_that_payslips_run(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
+  ) -> None:
+    eid = await hourly_employee(session, company, user)
+    await insert_run(session, company, user.id, period_month=7, status="booked")
+    august = await insert_run(session, company, user.id, period_month=8)
+    slip = await insert_run_employee(session, company, august, eid, salary_type="hourly")
+    res = await self._post(client, eid, {**VALID_BATCH, "salary_run_employee_id": str(slip)})
+    assert res.status_code == 201, res.text
+    assert [d["carried_to_run_id"] for d in (await stored(session, eid)).values()] == [august, august]

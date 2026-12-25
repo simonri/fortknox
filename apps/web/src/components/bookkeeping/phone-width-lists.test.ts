@@ -1,8 +1,7 @@
 /**
  * Port of Accounted's src/components/bookkeeping/__tests__/phone-width-lists.test.ts. Fortknox: biome writes double
  * quotes and breaks long JSX over lines, so the pins read the double-quoted spellings and tolerate the breaks.
- * A subject that is still a stub reads as "", and the case on
- * TransactionBookingDialog, still at the previous pin, is it.fails until banking.delta.06 lands.
+ * A subject that is still a stub reads as "".
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -144,7 +143,7 @@ describe("Stacked receipt viewers on a phone", () => {
     expect(BOOKING_SCREEN).not.toMatch(/className="h-\[(45|60)vh\]/);
   });
 
-  it.fails("are 35vh below lg and keep their desktop height (behind_pin banking.delta.06)", () => {
+  it("are 35vh below lg and keep their desktop height", () => {
     expect(BOOKING_DIALOG).toContain(
       'className="h-[35vh] rounded-lg bg-control shadow-raised lg:h-auto lg:min-h-0 lg:flex-1"',
     );

@@ -10,9 +10,9 @@ from uuid import UUID, uuid4
 import pytest
 from api.cash_accounts.manage import CashAccountRpcError
 from api.models.user import User
-from api.open_banking import ingest_route
-from api.open_banking.ingest_route import is_bank_route_unresolved, is_bank_routing_conflict, resolve_bank_ingest_route, resolve_bank_ingest_route_rpc
 from api.tests.banking.conftest import insert_cash_account
+from api.transactions import ingest_route
+from api.transactions.ingest_route import is_bank_route_unresolved, is_bank_routing_conflict, resolve_bank_ingest_route, resolve_bank_ingest_route_rpc
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -141,6 +141,8 @@ class TestResolveBankIngestRouteRpc:
       "cashAccountId": str(cash_id),
       "ledgerAccount": "1930",
       "currency": "SEK",
+      "aggregator": "enable_banking",
+      "bic": None,
       "token": expected,
     }
     # The wrapper accepts it (lower-case currency in, upper-case route out) and the locked variant agrees.

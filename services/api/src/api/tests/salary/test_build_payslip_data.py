@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/payslips/__tests__/build-payslip-data.test.ts (26 cases): the shared PayslipData assembly
+"""Port of src/lib/salary/payslips/__tests__/build-payslip-data.test.ts (36 cases): the shared PayslipData assembly
 (override coalescing, breakdown steps, the tax table the run used, engångsskatt marks), which sections each audience's
 copy carries, and the sections fixed on the run when it was issued (BFL 7 kap. 1 §).
 
@@ -15,6 +15,7 @@ from api.salary.payslips.build_payslip_data import (
   build_payslip_data,
   issued_payslip_sections,
   parse_payslip_audience_param,
+  parse_payslip_preview_param,
   payslip_file_name,
   payslip_sections_for,
 )
@@ -118,6 +119,18 @@ class TestBuildPayslipData:
     override_row = next(s for s in data["breakdownSteps"] if s["label"] == "Manuell justering: Skatteavdrag")
     assert override_row["formula"] == "jämkning"
 
+  def test_ignores_an_avgifter_override_on_an_f_skatt_payee_as_the_booking_and_the_agi_do(self) -> None:
+    data = build_payslip_data(
+      run=RUN,
+      sre=sre(avgifter_amount=0, avgifter_amount_override=5000, override_reason="fel"),
+      employee={**EMPLOYEE, "f_skatt_status": "f_skatt"},
+      company={"name": "Bolaget AB", "org_number": "5560000000"},
+      audience=EMPLOYER,
+    )
+    assert data["employerCost"]["avgifterAmount"] == 0
+    assert data["employerCost"]["totalEmployerCost"] == 40519.74
+    assert "Manuell justering: Arbetsgivaravgifter" not in labels(data)
+
   def test_falls_back_to_schablon_tax_reference_and_omits_bank_account_when_data_missing(self) -> None:
     data = build_payslip_data(
       run=RUN,
@@ -177,6 +190,22 @@ class TestTaxTableTheRunUsed:
   def test_prints_column_1_when_the_snapshot_has_a_table_but_no_column_as_the_engine_calculated(self) -> None:
     ref = self._ref(sre(tax_table_number=33, tax_column=None, tax_table_year=2026), {**EMPLOYEE, "tax_table_number": 34, "tax_column": 3})
     assert ref == "Tabell 33, kol 1"
+
+
+class TestForhojtSkatteavdrag:
+  def build(self, **overrides: Any) -> dict[str, Any]:
+    return build_payslip_data(run=RUN, sre=sre(**overrides), employee=EMPLOYEE, company={"name": "Bolaget AB", "org_number": None}, audience=EMPLOYER)
+
+  def test_carries_the_frozen_extra_next_to_the_total_tax(self) -> None:
+    data = self.build(tax_withheld=11000, extra_tax_withheld=3000, net_salary=24000)
+    assert (data["taxWithheld"], data["extraTaxWithheld"], data["netSalary"]) == (11000, 3000, 24000)
+
+  def test_drops_the_split_under_a_per_run_tax_override_the_override_is_one_figure(self) -> None:
+    data = self.build(tax_withheld=11000, extra_tax_withheld=3000, net_salary=24000, tax_withheld_override=9000)
+    assert (data["taxWithheld"], data["extraTaxWithheld"], data["netSalary"]) == (9000, 0, 26000)
+
+  def test_reads_a_row_calculated_before_the_column_existed_as_no_extra(self) -> None:
+    assert self.build()["extraTaxWithheld"] == 0
 
 
 class TestPayslipFileName:
@@ -340,3 +369,81 @@ class TestParsePayslipAudienceParam:
     assert parse_payslip_audience_param("employee") == "employee"
     assert parse_payslip_audience_param("Employee") is None
     assert parse_payslip_audience_param("auditor") is None
+
+
+class TestParsePayslipPreviewParam:
+  def test_reads_an_absent_empty_or_off_value_as_no_preview(self) -> None:
+    for value in (None, "", "0", "false"):
+      assert parse_payslip_preview_param(value) is False
+
+  def test_reads_1_or_true_as_a_preview_and_refuses_anything_else(self) -> None:
+    assert parse_payslip_preview_param("1") is True
+    assert parse_payslip_preview_param("true") is True
+    assert parse_payslip_preview_param("yes") is None
+    assert parse_payslip_preview_param("TRUE") is None
+
+
+class TestTextRows:
+  """lib/salary/text-rows.ts."""
+
+  def build(self, line_items: list[dict[str, Any]]) -> dict[str, Any]:
+    return build_payslip_data(run=RUN, sre=sre(line_items=line_items), employee=EMPLOYEE, company={"name": "Bolaget AB", "org_number": None}, audience=EMPLOYER)
+
+  def test_orders_base_salary_recurring_text_manual_text_then_the_rest_by_sort_order(self) -> None:
+    data = self.build(
+      [
+        {"item_type": "bonus", "description": "Bonus", "amount": 5000, "sort_order": 1},
+        {"item_type": "text", "description": "Manuell text sist", "amount": 0, "sort_order": 300, "source_recurring_line_id": None},
+        {"item_type": "net_deduction_union", "description": "Fackavgift", "amount": -450, "sort_order": 250, "source_recurring_line_id": "rec-union"},
+        {"item_type": "text", "description": "Återkommande text två", "amount": 0, "sort_order": 11, "source_recurring_line_id": "rec-2"},
+        {"item_type": "monthly_salary", "description": "Grundlön", "amount": 35000, "sort_order": 0},
+        {"item_type": "text", "description": "Manuell text först", "amount": 0, "sort_order": 5},
+        {"item_type": "text", "description": "Återkommande text ett", "amount": 0, "sort_order": 10, "source_recurring_line_id": "rec-1"},
+        {"item_type": "vacation", "description": "Semester", "amount": 336, "quantity": 2, "sort_order": 20},
+      ]
+    )
+    assert [li["description"] for li in data["lineItems"]] == [
+      "Grundlön",
+      "Återkommande text ett",
+      "Återkommande text två",
+      "Manuell text först",
+      "Manuell text sist",
+      "Bonus",
+      "Semester",
+      "Fackavgift",
+    ]
+
+  def test_maps_a_text_row_to_its_words_amount_0_and_text_true_and_leaves_money_rows_unmarked(self) -> None:
+    data = self.build(
+      [
+        {"item_type": "monthly_salary", "description": "Grundlön", "amount": 35000, "quantity": 1, "unit_price": 35000, "sort_order": 0},
+        {
+          "item_type": "text",
+          "description": "Lön enligt kollektivavtal",
+          "amount": 0,
+          "quantity": None,
+          "unit_price": None,
+          "one_off_tax_percent": None,
+          "sort_order": 5,
+        },
+      ]
+    )
+    money, words = data["lineItems"]
+    assert words == {"description": "Lön enligt kollektivavtal", "amount": 0, "text": True}
+    assert money.get("text") is None
+    assert (money["description"], money["amount"], money["quantity"], money["unitPrice"]) == ("Grundlön", 35000, 1, 35000)
+
+  def test_never_changes_the_pay_everything_but_the_lines_is_the_same_with_and_without_text_rows(self) -> None:
+    lines = [{"item_type": "monthly_salary", "description": "Grundlön", "amount": 35000, "sort_order": 0}]
+    plain = self.build(lines)
+    with_text = self.build([*lines, {"item_type": "text", "description": "Textrad", "amount": 0, "sort_order": 10, "source_recurring_line_id": "rec-1"}])
+    assert {k: v for k, v in with_text.items() if k != "lineItems"} == {k: v for k, v in plain.items() if k != "lineItems"}
+    assert len(with_text["lineItems"]) == 2
+
+  def test_does_not_reorder_the_stored_line_array_it_was_given(self) -> None:
+    line_items = [
+      {"item_type": "text", "description": "Text", "amount": 0, "sort_order": 5},
+      {"item_type": "monthly_salary", "description": "Grundlön", "amount": 35000, "sort_order": 0},
+    ]
+    self.build(line_items)
+    assert [li["description"] for li in line_items] == ["Text", "Grundlön"]

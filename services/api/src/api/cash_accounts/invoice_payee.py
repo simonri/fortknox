@@ -10,15 +10,12 @@ from collections.abc import Mapping
 from typing import Any, TypedDict
 from uuid import UUID
 
-import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_reference import get_bas_reference
 from api.invoices import service as invoices
 from api.sie import service as sie
-
-log = structlog.get_logger("cash-accounts/invoice-payee")
 
 PAYEE_FIELDS: tuple[str, ...] = (
   "bank_name",
@@ -94,29 +91,6 @@ async def load_invoice_payee_state(session: AsyncSession, company_id: UUID | str
   return {"accounts": [a for a in accounts if is_bank_cash_account(a)], "defaults": defaults}
 
 
-async def get_default_invoice_payee(session: AsyncSession, company_id: UUID | str, currency: str) -> dict[str, Any] | None:
-  """The default payee account for `currency`, or None when none is configured (a failed read logs and is None)."""
-  try:
-    row = (
-      (
-        await session.execute(
-          text("""
-            SELECT ca.* FROM invoice_payee_defaults d
-            JOIN cash_accounts ca ON ca.company_id = d.company_id AND ca.id = d.cash_account_id
-            WHERE d.company_id = :c AND d.currency = :cur
-          """),
-          {"c": company_id, "cur": currency},
-        )
-      )
-      .mappings()
-      .one_or_none()
-    )
-  except Exception as e:  # the TS logged and answered null
-    log.warning("getDefaultInvoicePayee failed", companyId=str(company_id), currency=currency, error=str(e))
-    return None
-  return dict(row) if row else None
-
-
 def _has(update: Mapping[str, Any], key: str) -> bool:
   """`key in update && update[key] !== undefined`: a supplied key (None is an explicit null)."""
   return key in update
@@ -175,6 +149,26 @@ async def update_cash_account_payee(
   return dict(row) if row else None
 
 
+async def set_typed_account_identity(session: AsyncSession, company_id: UUID | str, cash_account_id: UUID | str, iban: str | None) -> dict[str, Any] | None:
+  """Point the bank identity (iban) of a disabled account typed in by hand at its printed IBAN, or clear it with None
+  (api.cash_accounts.manage decides when). The UPDATE carries the conditions itself, under the same company lock every
+  bank identity writer takes: a row a bank connection took over, or one turned back on, in the meantime keeps its
+  identity and answers None."""
+  row = (
+    (
+      await session.execute(
+        text("""UPDATE cash_accounts SET iban = :iban
+                 WHERE company_id = :c AND id = :id AND source = 'manual' AND enabled = false AND bank_connection_id IS NULL
+                 RETURNING *"""),
+        {"iban": iban, "c": company_id, "id": cash_account_id},
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  return dict(row) if row else None
+
+
 async def set_invoice_payee_default(session: AsyncSession, company_id: UUID | str, currency: str, cash_account_id: UUID | str | None) -> None:
   """Make `cash_account_id` the default payee for `currency`, or clear the default when None. The composite FK
   rejects another company's account and the caller sees the error."""
@@ -191,7 +185,7 @@ async def set_invoice_payee_default(session: AsyncSession, company_id: UUID | st
 
 
 async def plan_manual_bank_account(session: AsyncSession, company_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
-  """The read-only half of create_manual_bank_account: which 19xx slot the new account gets, and whether anything
+  """The read-only half of creating a bank account the user types in (no PSD2 connection): which 19xx slot the new account gets, and whether anything
   refuses it: `{ok: True, plan: {ledger_account, currency, iban}}` or `{ok: False, reason: 'ledger_taken' |
   'no_free_ledger' | 'iban_duplicate', ...}`. Refuses an IBAN another of the company's rows already carries, as its
   bank identity (iban) or as its printed payee IBAN (the Grönsinka 1938 case)."""
@@ -224,15 +218,11 @@ async def plan_manual_bank_account(session: AsyncSession, company_id: UUID | str
   return {"ok": True, "plan": {"ledger_account": ledger, "currency": currency, "iban": iban}}
 
 
-async def insert_manual_bank_account(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any], plan: Mapping[str, Any]
-) -> dict[str, Any]:
-  """The writing half: make sure the planned number exists in the chart so bookings and pickers can see it, then
-  insert the manual row."""
-  ledger = plan["ledger_account"]
-  currency = plan["currency"]
+async def ensure_chart_account(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, ledger: str, fallback_name: str) -> None:
+  """Make sure a cash account's ledger exists in the company's chart, named by BAS (or the fallback name for a number BAS
+  does not name), so bookings and pickers can see it. Shared by the bank and the company-card create paths."""
   ref = get_bas_reference(ledger)
-  chart_name = ref["account_name"] if ref else f"Bankkonto {currency}"
+  chart_name = ref["account_name"] if ref else fallback_name
   sync = await sie.sync_mapped_accounts(
     session,
     company_id,
@@ -252,6 +242,16 @@ async def insert_manual_bank_account(
   )
   if sync.get("error"):
     raise RuntimeError(f"chart sync failed for {ledger}: {sync['error']}")
+
+
+async def insert_manual_bank_account(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any], plan: Mapping[str, Any]
+) -> dict[str, Any]:
+  """The writing half: make sure the planned number exists in the chart so bookings and pickers can see it, then
+  insert the manual row."""
+  ledger = plan["ledger_account"]
+  currency = plan["currency"]
+  await ensure_chart_account(session, company_id, user_id, ledger, f"Bankkonto {currency}")
 
   payee = input_.get("payee") or {}
   row = (
@@ -291,19 +291,6 @@ async def insert_manual_bank_account(
     .one()
   )
   return dict(row)
-
-
-async def create_manual_bank_account(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
-  """A bank account the user types in (no PSD2 connection). Raises on a refusal; api.cash_accounts.manage answers
-  the same refusals as codes."""
-  planned = await plan_manual_bank_account(session, company_id, input_)
-  if not planned["ok"]:
-    if planned["reason"] == "ledger_taken":
-      raise RuntimeError(f"Ledger account {planned['ledger_account']} is already a cash account of this company")
-    if planned["reason"] == "iban_duplicate":
-      raise RuntimeError(f"IBAN {planned['iban']} is already on cash account {planned['cash_account_id']}")
-    raise RuntimeError("No free 19xx ledger account for a new bank account")
-  return await insert_manual_bank_account(session, company_id, user_id, input_, planned["plan"])
 
 
 _LEGACY_KEYS = ("bank_name", "clearing_number", "account_number", "bankgiro", "plusgiro", "swish", "iban", "bic")

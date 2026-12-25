@@ -1,4 +1,4 @@
-"""Port of src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts (11 cases): the single-payment LB file to a
+"""Port of src/lib/salary/payment/__tests__/bg-lb-tax-payment.test.ts (12 cases): the single-payment LB file to a
 bankgiro receiver (skatt + arbetsgivaravgifter to Skatteverket with the Skattekontot OCR)."""
 
 from typing import Any
@@ -34,11 +34,14 @@ class TestGenerateBankgiroPaymentBgLb:
   def test_encodes_receiver_bankgiro_right_justified_zero_padded(self) -> None:
     assert generate()["content"].split("\r\n")[1][2:12] == "0050501055"
 
-  def test_encodes_ocr_right_justified_zero_padded_in_pos_13_37(self) -> None:
-    field = generate()["content"].split("\r\n")[1][12:37]
-    assert field == "00000000000000055601234566"[-25:]
-    assert len(field) == 25
-    assert field.endswith("55601234566")
+  def test_writes_the_ocr_left_justified_and_blank_filled_so_the_bank_reads_its_exact_digits(self) -> None:
+    # The supplier payment file's field style: a zero-filled OCR reads as another number and the bank refuses the file
+    # (crm#1952).
+    assert generate()["content"].split("\r\n")[1][12:37] == "55601234566" + " " * 14
+
+  def test_keeps_an_ocr_of_the_full_25_digits_intact(self) -> None:
+    ocr = "1234567890123456789012345"
+    assert generate(ocr=ocr)["content"].split("\r\n")[1][12:37] == ocr
 
   def test_encodes_amount_in_ore(self) -> None:
     assert generate(12345.67)["content"].split("\r\n")[1][37:49] == "000001234567"

@@ -43,6 +43,7 @@ ruling 15).
    - Use real Postgres (Bessel's fixtures) rather than Supabase mocks.
    - Accounting, tax, report and format outputs get a parity fixture under `services/api/src/api/tests/parity/<module>/`, recorded with `docs/port/tools/parity/run.mjs`.
    - Break the code each new test covers once, see it fail, then restore.
+     A broken loop can eat all memory (it killed the machine on 2026-12-24): run every such pytest run under a limit, `(ulimit -d 2500000; FORTKNOX_ENV=testing uv run python -m pytest <file> -q)`, and never break a loop's exit condition so that it cannot end.
 5. **Cross-module calls.** If you need code owned by another module that is not ported, add a `PortStub` and a row in `manifest/stubs/<your module>.csv` (PLAN §4.10). When you implement a stub your module owns, close it with a `stubs` row in your status file. Never port another module's code into yours. If the code is owned by your module but sits in a later chunk, port the needed function now and mark its row `done` with note `ported early by <chunk>`.
 6. **Update the manifest.**
    - Never hand-edit the generated CSVs. Write statuses to `docs/port/manifest/status/<module>.csv` (columns `table,key,status,notes`, one file per module so parallel branches never conflict).

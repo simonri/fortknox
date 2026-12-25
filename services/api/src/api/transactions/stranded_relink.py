@@ -1,10 +1,11 @@
 """Stranded bank rows re-linked to their verifikat (issue #2835): port of the `relink_stranded_transactions` RPC
-(migrations 20260921230500 and 20260922090239; db_objects: banking, python_service), ported at the banking gate.
+(migrations 20260921230500, 20260922090239 and 20261016180600; db_objects: banking, python_service), ported at the
+banking gate.
 
 A bank row left as is_business = true with no verifikat anchor, whose bank event sits on an unlinked posted 19xx line
-of the same signed amount and date, is re-linked to that verifikat: transactions.journal_entry_id and
-reconciliation_method = 'auto_exact' only, never a journal entry, with one BankTransactionStrandedRelinked
-behandlingshistorik event per row. Only a unique pairing is linked, plus balanced n:n groups when
+of the same signed amount and date, is re-linked to that verifikat: transactions.journal_entry_id,
+reconciliation_method = 'auto_exact' and the link basis ('rule_amount_date' with its rule id) only, never a journal
+entry, with one BankTransactionStrandedRelinked behandlingshistorik event per row. Only a unique pairing is linked, plus balanced n:n groups when
 pair_balanced_groups is True; every other stranded row is reported (unsupported_currency, no_counterpart, ambiguous)
 and left alone.
 
@@ -25,6 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.cash_accounts.psd2 import jtext
+from api.common.link_basis import door_link_basis
 from api.transactions.bank_booking_state import RpcError
 
 type LockState = Literal["open", "locked", "closed", "company_lock_date", "no_period"]
@@ -174,6 +176,9 @@ _RELINK_SQL = text("""
     UPDATE public.transactions t
     SET journal_entry_id = g.entry_id,
         reconciliation_method = 'auto_exact',
+        link_basis = CAST(:link_basis AS text),
+        link_evidence = jsonb_build_object('rule_id',
+          CASE g.outcome WHEN 'unique' THEN 'auto_exact_unique' ELSE 'auto_exact_balanced_group' END),
         updated_at = now()
     FROM paired g
     WHERE NOT CAST(:dry_run AS boolean)
@@ -260,6 +265,8 @@ async def relink_stranded_transactions(
       "dry_run": dry_run,
       "pair_balanced_groups": pair_balanced_groups,
       "actor": json.dumps(dict(actor)) if isinstance(actor, Mapping) else None,
+      # resolve_link_basis: a rule door is the same whoever runs it.
+      "link_basis": door_link_basis("rule_amount_date", None),
       "correlation_id": str(correlation_id) if correlation_id is not None else str(uuid4()),
     },
   )

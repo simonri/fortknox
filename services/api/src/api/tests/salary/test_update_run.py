@@ -1,4 +1,4 @@
-"""api.salary.update_run (src/lib/salary/update-run.ts has no test file in Accounted): the draft run header update's
+"""Port of src/lib/salary/__tests__/update-run.test.ts (8 cases) with what Fortknox pinned before it existed: the draft run header update's
 field rules, the draft-only gate and its optimistic lock, the dry run, and the calculation_breakdown clear a supplied
 payment_date makes."""
 
@@ -28,36 +28,52 @@ async def draft_run(session: AsyncSession, user: User, company: UUID, **values: 
 
 
 async def update(session: AsyncSession, company: UUID, run_id: UUID | str, patch: dict[str, Any], dry_run: bool = False) -> dict[str, Any]:
-  return await update_draft_salary_run(session, company_id=company, salary_run_id=str(run_id), patch=patch, dry_run=dry_run)
+  """The result without `row`, which TestRow covers."""
+  result = await update_draft_salary_run(session, company_id=company, salary_run_id=str(run_id), patch=patch, dry_run=dry_run)
+  if result["ok"]:
+    assert result["data"].pop("row")["id"] == str(run_id)
+  return result
 
 
 @pytest.mark.asyncio
 class TestValidation:
   @pytest.mark.parametrize(
-    ("patch", "field", "message"),
+    ("patch", "field", "message", "message_sv"),
     [
-      ({"payment_date": "2026-7-25"}, "payment_date", "Expected YYYY-MM-DD date format"),
-      ({"payment_date": "2026-07-25\n"}, "payment_date", "Expected YYYY-MM-DD date format"),
-      ({"payment_date": None}, "payment_date", "Expected YYYY-MM-DD date format"),
-      ({"voucher_series": "LL"}, "voucher_series", "Verifikationsserie måste vara en bokstav A-Z"),
-      ({"voucher_series": "l"}, "voucher_series", "Verifikationsserie måste vara en bokstav A-Z"),
-      ({"voucher_series": "L\n"}, "voucher_series", "Verifikationsserie måste vara en bokstav A-Z"),
-      ({"voucher_series": None}, "voucher_series", "Verifikationsserie måste vara en bokstav A-Z"),
-      ({"notes": "x" * 2001}, "notes", "Max 2000 tecken"),
+      ({"payment_date": "2026-7-25"}, "payment_date", "Expected YYYY-MM-DD date format", "Ogiltigt datum (ÅÅÅÅ-MM-DD)"),
+      ({"payment_date": "2026-07-25\n"}, "payment_date", "Expected YYYY-MM-DD date format", "Ogiltigt datum (ÅÅÅÅ-MM-DD)"),
+      ({"payment_date": None}, "payment_date", "Expected YYYY-MM-DD date format", "Ogiltigt datum (ÅÅÅÅ-MM-DD)"),
+      ({"voucher_series": "LL"}, "voucher_series", "Verifikationsserie måste vara en bokstav A-Z", "Verifikationsserie måste vara en bokstav A-Z"),
+      ({"voucher_series": "l"}, "voucher_series", "Verifikationsserie måste vara en bokstav A-Z", "Verifikationsserie måste vara en bokstav A-Z"),
+      ({"voucher_series": "L\n"}, "voucher_series", "Verifikationsserie måste vara en bokstav A-Z", "Verifikationsserie måste vara en bokstav A-Z"),
+      ({"voucher_series": None}, "voucher_series", "Verifikationsserie måste vara en bokstav A-Z", "Verifikationsserie måste vara en bokstav A-Z"),
+      ({"notes": "x" * 2001}, "notes", "Max 2000 tecken", "Anteckningen får vara högst 2000 tecken"),
       # 1001 astral characters are 2002 UTF-16 units: over the limit as JS counts length.
-      ({"notes": "😀" * 1001}, "notes", "Max 2000 tecken"),
-      ({"notes": 5}, "notes", "Max 2000 tecken"),
+      ({"notes": "😀" * 1001}, "notes", "Max 2000 tecken", "Anteckningen får vara högst 2000 tecken"),
+      ({"notes": 5}, "notes", "Max 2000 tecken", "Anteckningen får vara högst 2000 tecken"),
     ],
   )
   async def test_refuses_a_field_the_v1_schema_refuses_before_reading_the_run(
-    self, session: AsyncSession, company: UUID, patch: dict[str, Any], field: str, message: str
+    self, session: AsyncSession, company: UUID, patch: dict[str, Any], field: str, message: str, message_sv: str
   ) -> None:
     result = await update(session, company, UNKNOWN, patch)
-    assert result == {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": field, "message": message}}
+    assert result == {"ok": False, "code": "VALIDATION_ERROR", "details": {"field": field, "message": message, "message_sv": message_sv}}
 
-  async def test_refuses_an_empty_patch(self, session: AsyncSession, company: UUID) -> None:
-    result = await update(session, company, UNKNOWN, {"other": 1})
-    assert result == {"ok": False, "code": "VALIDATION_ERROR", "details": {"message": "At least one of payment_date, voucher_series, notes is required"}}
+  async def test_answers_an_empty_patch_with_the_run_unchanged_and_writes_nothing(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, sre = await draft_run(session, user, company)
+    await refuse(session, "salary_runs", "BEFORE UPDATE")
+    result = await update_draft_salary_run(session, company_id=company, salary_run_id=str(run_id), patch={"other": 1})
+    assert result["ok"] is True
+    assert result["data"]["row"] == {
+      "id": str(run_id),
+      "status": "draft",
+      "period_year": 2026,
+      "period_month": 7,
+      "payment_date": "2026-07-25",
+      "voucher_series": "L",
+      "notes": "Juli",
+    }
+    assert (await row(session, "salary_run_employees", sre))["calculation_breakdown"] is not None
 
   async def test_accepts_null_notes_and_a_2000_unit_note(self, session: AsyncSession, user: User, company: UUID) -> None:
     run_id, _ = await draft_run(session, user, company)
@@ -97,7 +113,7 @@ class TestGates:
       return found
 
     monkeypatch.setattr(update_run, "select_rows", read_before_calculate)
-    result = await update(session, company, run_id, {"payment_date": "2026-08-25"})
+    result = await update(session, company, run_id, {"notes": "x"})
     assert result == {"ok": False, "code": "SALARY_RUN_PATCH_NOT_DRAFT", "details": {"reason": "race"}}
     assert (await row(session, "salary_runs", run_id))["payment_date"] == date(2026, 7, 25)
     assert (await row(session, "salary_run_employees", sre))["calculation_breakdown"] is not None
@@ -166,13 +182,31 @@ class TestWrite:
     assert (await update(session, company, run_id, {"notes": "Ny"}))["data"]["notes"] == "Ny"
     assert (await row(session, "salary_run_employees", sre))["calculation_breakdown"] is not None
 
-  async def test_surfaces_a_failed_clear_as_internal_error(self, session: AsyncSession, user: User, company: UUID) -> None:
+  async def test_writes_nothing_when_the_calculation_could_not_be_cleared(self, session: AsyncSession, user: User, company: UUID) -> None:
     run_id, _ = await draft_run(session, user, company)
     await refuse(session, "salary_run_employees", "BEFORE UPDATE", message="clear refused")
     result = await update(session, company, run_id, {"payment_date": "2026-08-05"})
     assert result == {"ok": False, "code": "INTERNAL_ERROR", "details": {"message": "clear refused"}}
+    assert (await row(session, "salary_runs", run_id))["payment_date"] == date(2026, 7, 25)
 
   async def test_answers_internal_error_for_a_date_the_database_cannot_read(self, session: AsyncSession, user: User, company: UUID) -> None:
     run_id, _ = await draft_run(session, user, company)
     result = await update(session, company, run_id, {"payment_date": "2026-02-31"})
     assert (result["ok"], result["code"]) == (False, "INTERNAL_ERROR")
+
+
+@pytest.mark.asyncio
+class TestRow:
+  async def test_reads_and_returns_the_callers_columns_as_the_row(self, session: AsyncSession, user: User, company: UUID) -> None:
+    run_id, _ = await draft_run(session, user, company)
+    header = ["id", "status", "period_year", "period_month", "payment_date", "voucher_series", "notes"]
+
+    async def answered(columns: str | None) -> dict[str, Any]:
+      result = await update_draft_salary_run(session, company_id=company, salary_run_id=str(run_id), patch={"notes": "Julbonus"}, columns=columns)
+      assert result["ok"] is True
+      assert result["data"]["row"]["notes"] == "Julbonus"
+      return result["data"]["row"]
+
+    assert list(await answered(None)) == header
+    assert list(await answered("total_gross, created_at")) == [*header, "total_gross", "created_at"]
+    assert (await answered("*"))["company_id"] == str(company)

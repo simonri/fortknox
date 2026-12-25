@@ -12,9 +12,12 @@ from uuid import UUID
 
 import httpx
 import pytest
+import structlog
 from api.agent import service as agent_service
 from api.cash_accounts import service as cash_service
+from api.cash_accounts.manage import CashAccountOperationContext, update_cash_account
 from api.models.user import User
+from api.tests.banking.cash_world import hidden
 from api.tests.banking.conftest import cash_account, insert_bank_connection, insert_cash_account, insert_transaction, refuse, set_role
 from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
 from api.tests.tenancy.conftest import make_company
@@ -208,6 +211,13 @@ class TestEnabledToggle:
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "CASH_ACCOUNT_DISABLE_UNRESOLVED"
 
+  async def test_refuses_the_disable_when_the_open_row_count_fails(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    """A guard that did not run lets nothing through."""
+    await insert_cash_account(session, company, id=CA_1)
+    async with hidden(session, "open_bank_rows"):
+      assert (await patch(client, {"enabled": False})).status_code >= 400
+    assert (await row(session))["enabled"] is True
+
   async def test_disables_a_manual_non_primary_account_with_no_open_transactions(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await insert_cash_account(session, company, id=CA_1)
     res = await patch(client, {"enabled": False})
@@ -264,6 +274,68 @@ class TestEnabledToggle:
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "CASH_ACCOUNT_ENABLED_BANK_MANAGED"
     assert (await row(session))["enabled"] is True
+
+
+IBAN = "SE3550000000054910000003"
+OTHER_IBAN = "SE4550000000058398257466"
+
+
+class TestTypedBankIdentity:
+  """crm#1270: a disabled account typed in by hand takes its bank identity (iban) along with its printed IBAN."""
+
+  async def _duplicate(self, session: AsyncSession, company: UUID, **columns: Any) -> None:
+    await insert_cash_account(session, company, **{"id": CA_1, "ledger_account": "1938", "enabled": False, "iban": IBAN, "payee_iban": IBAN, **columns})
+
+  async def _identity(self, session: AsyncSession) -> tuple[str | None, str | None]:
+    found = await row(session)
+    return found["iban"], found["payee_iban"]
+
+  async def test_clearing_the_iban_of_a_disabled_account_lets_go_of_the_identity(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await self._duplicate(session, company)
+    res = await patch(client, {"iban": ""})
+    assert res.status_code == 200
+    assert (res.json()["data"]["iban"], res.json()["data"]["payee_iban"]) == (None, None)
+    assert await self._identity(session) == (None, None)
+    # The real account can now carry it.
+    created = await client.post("/cash-accounts", json={"name": "Rätt konto", "currency": "SEK", "payee": {"iban": IBAN}})
+    assert created.status_code == 201
+
+  async def test_changing_it_moves_the_identity_along(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await self._duplicate(session, company)
+    assert (await patch(client, {"iban": OTHER_IBAN})).status_code == 200
+    assert await self._identity(session) == (OTHER_IBAN, OTHER_IBAN)
+
+  async def test_turning_the_account_off_in_the_same_request_counts(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await self._duplicate(session, company, enabled=True)
+    assert (await patch(client, {"iban": None, "enabled": False})).status_code == 200
+    assert await self._identity(session) == (None, None)
+
+  @pytest.mark.parametrize("columns", [{"enabled": True}, {"source": "enable_banking"}], ids=["an account in use", "a row a bank held"])
+  async def test_keeps_the_identity_of(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, columns: dict[str, Any]) -> None:
+    await self._duplicate(session, company, **columns)
+    assert (await patch(client, {"iban": None})).status_code == 200
+    assert await self._identity(session) == (IBAN, None)
+
+  async def test_keeps_an_identity_another_row_shares(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    connection = await insert_bank_connection(session, company, user.id)
+    await insert_cash_account(session, company, iban=IBAN, bank_connection_id=connection, source="enable_banking")
+    await self._duplicate(session, company)
+    assert (await patch(client, {"iban": None})).status_code == 200
+    assert await self._identity(session) == (IBAN, None)
+
+  async def test_a_disabled_row_still_counts_as_the_other_account(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+    await self._duplicate(session, company)
+    other = await insert_cash_account(session, company)
+    res = await patch(client, {"iban": IBAN}, other)
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "CASH_ACCOUNT_IBAN_DUPLICATE"
+
+  async def test_a_dry_run_names_the_move_and_writes_nothing(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await self._duplicate(session, company)
+    ctx = CashAccountOperationContext(session=session, company_id=company, user_id=user.id, log=structlog.get_logger("test"))
+    outcome = await update_cash_account(ctx, str(CA_1), {"iban": ""}, dry_run=True)
+    assert outcome.preview == {"cash_account_id": str(CA_1), "changes": {"iban": None, "bank_identity_iban": None}}
+    assert await self._identity(session) == (IBAN, IBAN)
 
 
 async def _link(session: AsyncSession, company: UUID, tx: UUID, entry: UUID) -> None:

@@ -6246,14 +6246,11 @@
     "reverse_charge_box_placeholder": "Choose box",
     "reverse_charge_box_hint": "The box applies to every selected expense. Select only purchases from sellers in the same area: don't mix EU and non-EU sellers, or goods and services. Swedish sellers and goods from outside the EU are booked one at a time.",
     "expenses_label": "Expenses",
-    "income_label": "Income",
-    "underlag_reminder": "Receipts need to be attached separately for each transaction after posting."
+    "income_label": "Income"
   },
   "tx_inbox_zero": {
     "done_title": "All transactions posted!",
-    "done_description": "Nice work! All your transactions are posted. Import more or switch to history.",
-    "import_more_btn": "Import more",
-    "new_btn": "New transaction"
+    "done_description": "Nice work! All your transactions are posted. Import more or switch to history."
   },
   "tx_template_picker": {
     "group_goods": "Goods & Materials",
@@ -6473,9 +6470,7 @@
     "invoices_picked_partial": "{amount} more than the bank row: {number} is paid in part",
     "invoices_picked_over": "{amount} more than the bank row: untick an invoice",
     "invoices_picked_short": "{amount} of the bank row has no invoice: select more invoices",
-    "invoices_match_picked": "Match {count, plural, one {selected} other {# selected}}",
-    "status_overdue": "Overdue",
-    "status_partially_paid": "Partially paid"
+    "invoices_match_picked": "Match {count, plural, one {selected} other {# selected}}"
   },
   "tx_bulk_book": {
     "consequence": "Creates one combined verifikat of {amount} for {count, plural, one {# transaction} other {# transactions}}.",
@@ -6518,10 +6513,7 @@
     "mixed_currency_blocked": "A combined verifikat must be reported in a single currency (BFL 4 kap 6 §). The amounts cannot be summed together, so this selection cannot be booked. Select transactions one currency at a time.",
     "close": "Close",
     "cancel": "Cancel",
-    "confirm": "Confirm booking",
-    "summary_count": "{count, plural, one {# transaction} other {# transactions}}",
-    "preview_truncated": "+ {remaining} more lines on booking",
-    "total_label": "Total"
+    "confirm": "Confirm booking"
   },
   "settings_whatsapp": {
     "group_label": "WhatsApp documents",
@@ -11832,18 +11824,12 @@
     "bank_sync_auto_nightly": "Synced automatically each night",
     "bank_sync_last_separator": " · last ",
     "bank_sync_latency_hint": "Banks report transactions with up to 48 hours of delay. Today's transactions often only appear the next morning.",
-    "bank_sync_requires_connector_key": "Bank sync requires a connector key or your own Enable Banking credentials",
-    "bank_sync_requires_subscription": "Bank sync requires a subscription",
-    "bank_sync_upsell_connector_key": "Requires a connector key (FORTKNOX_CONNECTOR_KEY).",
-    "bank_sync_upsell_subscription": "Requires a subscription.",
-    "bank_sync_upsell_upgrade": "Upgrade",
     "bank_sync_new_since_last_visit_dismiss": "Dismiss",
     "bank_choose_accounts": "Choose accounts",
     "import_duplicate_rows_title": "{count} rows already exist",
     "import_duplicate_rows_body": "These rows already exist in your bookkeeping and are skipped automatically during import. Nothing is imported twice.",
     "create_manual_desc": "Cash, personal outlays",
     "batch_ignore_open_reconciliation": "Reconciliation",
-    "batch_ignore_open_reconciliation_alt": "Open Bank reconciliation",
     "footer_to_handle": "{count, plural, =0 {Nothing to handle} =1 {1 to handle} other {# to handle}}",
     "recon_attn": "{count, plural, one {1 unbooked bank transaction: the bank reconciliation can find automatic matches against existing vouchers.} other {# unbooked bank transactions: the bank reconciliation can find automatic matches against existing vouchers.}}",
     "recon_attn_action": "Preview matches"

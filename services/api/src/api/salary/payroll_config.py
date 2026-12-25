@@ -1,6 +1,6 @@
 """The year's statutory payroll figures from salary_payroll_config (port of src/lib/salary/payroll-config.ts, ported
-early by salary.api.01). Values keep PostgREST's JSON shape (numeric as a JSON number) because the config is answered
-as is by GET /salary/payroll-config/{year} and snapshotted into salary_runs.calculation_params.
+early by salary.api.01). Values keep PostgREST's JSON shape (numeric as a JSON number) because the config is
+snapshotted as is into salary_runs.calculation_params.
 """
 
 from typing import Any

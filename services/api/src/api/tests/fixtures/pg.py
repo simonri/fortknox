@@ -298,6 +298,7 @@ async def insert_draft_journal_entry(
   committed_by: UUID | None = None,
   fiscal_period_id: UUID | None = None,
   legacy_import: bool = False,
+  committed_at: datetime | None = None,
 ) -> UUID:
   """A draft header without lines. voucher_number 0 is the placeholder the engine overwrites on commit."""
   return await _insert_header(
@@ -313,6 +314,7 @@ async def insert_draft_journal_entry(
     committed_by=committed_by,
     fiscal_period_id=fiscal_period_id,
     legacy_import=legacy_import,
+    committed_at=committed_at,
   )
 
 
@@ -374,6 +376,7 @@ async def insert_posted_bank_journal_entry(
   entry_date: date = date(2026, 6, 1),
   description: str = "Test entry",
   voucher_series: str = "A",
+  committed_at: datetime | None = None,
 ) -> UUID:
   """Accounted's insertPostedBankJournalEntry: a bank_transaction verifikat whose bank_booking_context is a real
   snapshot of its (same-company) source transaction, as application posting writes it."""
@@ -405,6 +408,7 @@ async def insert_posted_bank_journal_entry(
     source_type="bank_transaction",
     source_id=transaction_id,
     bank_booking_context=[dict(rows[0])],
+    committed_at=committed_at,
   )
 
 
@@ -454,3 +458,14 @@ async def refused(session: AsyncSession, match: str | None = None) -> AsyncItera
   refusal.message = str(cause) if cause is not None else str(raised.value)
   refusal.sqlstate = getattr(cause, "sqlstate", None)
   refusal.constraint = getattr(cause, "constraint_name", None)
+
+
+async def constraint_definition(session: AsyncSession, table: str, name: str) -> tuple[str, bool]:
+  """A constraint's definition and whether it is validated; ('', False) when the table has none of that name."""
+  row = (
+    await session.execute(
+      text("SELECT pg_get_constraintdef(oid), convalidated FROM pg_constraint WHERE conrelid = CAST(CAST(:t AS text) AS regclass) AND conname = :n"),
+      {"t": f"public.{table}", "n": name},
+    )
+  ).one_or_none()
+  return (row[0], row[1]) if row else ("", False)

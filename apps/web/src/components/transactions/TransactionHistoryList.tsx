@@ -19,30 +19,36 @@ import {
   TH_CLASS,
 } from "@fortknox/ui/components/dry-table";
 import { SegmentedControl } from "@fortknox/ui/components/segmented-control";
-import {
-  ArrowLeftRight,
-  FileSearch,
-  FileText,
-  Landmark,
-  Link2,
-  MoreHorizontal,
-  Paperclip,
-  Trash2,
-  Unlink,
-} from "lucide-react";
-import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { Link } from "@/components/auth/HrefLink";
-import CorrectionAffordance from "@/components/bookkeeping/CorrectionAffordance";
+import { VoucherPeekLink } from "@/components/bookkeeping/VoucherPeekLink";
+import { WithCorrection } from "@/components/bookkeeping/WithCorrection";
+import {
+  ArrowsRightLeftIcon,
+  BuildingLibraryIcon,
+  DocumentMagnifyingGlassIcon,
+  DocumentTextIcon,
+  EllipsisHorizontalIcon,
+  LinkIcon,
+  LinkSlashIcon,
+  PaperClipIcon,
+  TrashIcon,
+} from "@/components/icons";
+import { useViewerLock } from "@/components/ui/viewer-lock";
 import { useCanWrite } from "@/lib/hooks/use-can-write";
-import { getCategoryDisplayName } from "@/lib/tax/expense-warnings";
+import type { GiroCounterparty } from "@/lib/transactions/giro-counterparty";
+import {
+  bankRowMatchesHistoryFilter,
+  skattekontoRowMatchesHistoryFilter,
+} from "@/lib/transactions/history-filter";
 import {
   embeddedVoucherLabel,
   getLinkedJournalEntryIds,
 } from "@/lib/transactions/is-booked";
 import { isImportedTransaction } from "@/lib/transactions/origin";
+import { bankRowCategoryLabel } from "@/lib/transactions/row-category-label";
+import { bankRowTitle } from "@/lib/transactions/row-title";
 import type { JeUnderlagStatus } from "@/lib/transactions/underlag-status";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatDate, formatRowAmount } from "@/lib/utils";
 import type {
   SkattekontoTransactionWithSuggestion,
   StoredSkattekontoTransaction,
@@ -54,6 +60,7 @@ import type {
   SourceFilter,
   TransactionWithInvoice,
 } from "./transaction-types";
+import { useGiroText } from "./use-giro-text";
 
 type HistoryRow =
   | { source: "bank"; date: string; data: TransactionWithInvoice }
@@ -70,14 +77,24 @@ interface TransactionHistoryListProps {
    *  rendered with .row-exit so the departure is visible, not a hard jump. */
   exitingIds?: Set<string>;
   searchTerm?: string;
+  /** Empties the page's search (the no-hits line's "Rensa sökningen"). */
+  onClearSearch?: () => void;
   /** Page-level source chip selection (the toolbar ContextPicker on
    *  /transactions, shared with the inbox mode). */
   sourceFilter: SourceFilter;
+  /** The Alla/Företag/Privat/Ignorerade chip. Held by the page so the ignore
+   *  toast can open Ignorerade directly. */
+  filter: HistoryFilter;
+  onFilterChange: (filter: HistoryFilter) => void;
+  /** Restore an ignored bank row (DELETE /api/transactions/[id]/ignore). */
+  onUnignore?: (id: string) => void;
   /** Underlag status per journal_entry_id (computeJeUnderlagStatus): drives
    *  the per-row "Underlag"/"Underlag saknas" badges on booked rows. */
   jeUnderlagStatus?: Record<string, JeUnderlagStatus>;
   onOpenMatchDialog: (transaction: TransactionWithInvoice) => void;
   onOpenCategoryDialog: (transaction: TransactionWithInvoice) => void;
+  /** Bokför opens the row on the booking screen, as in Obokförda, when the page hands this (the screen is switched on). */
+  onOpenBookingScreen?: (transaction: TransactionWithInvoice) => void;
   /** Open the attach-underlag dialog (pin an inbox doc / fresh upload). */
   onOpenAttachDocument?: (transaction: TransactionWithInvoice) => void;
   /** Detach the pinned underlag. Unbooked rows only (see canDetachDocument). */
@@ -92,23 +109,36 @@ interface TransactionHistoryListProps {
   onSkvMatch?: (row: StoredSkattekontoTransaction) => void;
   hasMore?: boolean;
   isLoadingMore?: boolean;
+  /** The last page could not be read: the button says so and becomes the retry. */
+  loadMoreFailed?: boolean;
   onLoadMore?: () => void;
+  /** Whose giro number a row that names nobody shows (lib/transactions/giro-counterparty, crm#1204). */
+  giroCounterpartyFor?: (
+    transaction: TransactionWithInvoice,
+  ) => GiroCounterparty | null;
 }
 
 /**
  * "Alla" view: every transaction (booked and not), rendered in the same
  * dry-table language as the inbox so the two modes read as one page.
- * Bokförd is the normal state (muted text); Ej bokförd is the exception chip.
+ * Bokförd is the normal state (muted text); an unbooked row shows its
+ * action (Bokför, Matcha) and nothing else, one signal per row; an ignored
+ * row says Ignorerad and offers Återställ.
  */
 export default function TransactionHistoryList({
   transactions,
   skvRows = [],
   exitingIds,
   searchTerm = "",
+  onClearSearch,
   sourceFilter,
+  filter,
+  onFilterChange,
+  onUnignore,
   jeUnderlagStatus,
   onOpenMatchDialog,
   onOpenCategoryDialog,
+  onOpenBookingScreen,
   onOpenAttachDocument,
   onDetachDocument,
   onOpenMatchVoucher,
@@ -117,14 +147,14 @@ export default function TransactionHistoryList({
   onSkvMatch,
   hasMore,
   isLoadingMore,
+  loadMoreFailed = false,
   onLoadMore,
+  giroCounterpartyFor,
 }: TransactionHistoryListProps) {
   const t = useTranslations("tx_history");
-  const [filter, setFilter] = useState<HistoryFilter>("all");
+  const tCommon = useTranslations("common");
 
-  // The bank/private filter doesn't apply to SKV rows: they have no
-  // is_business flag. So when the filter is 'business' or 'private' we
-  // implicitly hide SKV.
+  // Which chip shows which row: lib/transactions/history-filter.
   const bankFiltered = transactions.filter((tx) => {
     if (
       sourceFilter.startsWith("acct:") &&
@@ -137,15 +167,11 @@ export default function TransactionHistoryList({
     const matchesSearch = tx.description
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
-    const matchesFilter =
-      filter === "all" ||
-      (filter === "business" && tx.is_business === true) ||
-      (filter === "private" && tx.is_business === false);
-    return matchesSearch && matchesFilter;
+    return matchesSearch && bankRowMatchesHistoryFilter(tx, filter);
   });
 
   const skvFiltered = skvRows.filter((r) => {
-    if (filter !== "all") return false;
+    if (!skattekontoRowMatchesHistoryFilter(r, filter)) return false;
     return r.transaktionstext.toLowerCase().includes(searchTerm.toLowerCase());
   });
 
@@ -177,15 +203,16 @@ export default function TransactionHistoryList({
     { key: "all", labelKey: "filter_all" },
     { key: "business", labelKey: "filter_business" },
     { key: "private", labelKey: "filter_private" },
+    { key: "ignored", labelKey: "filter_ignored" },
   ];
 
   return (
     <div className="space-y-4">
-      {/* Business/private seg; the source chip lives in the page toolbar. */}
+      {/* Business/private/ignored seg; the source chip lives in the page toolbar. */}
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl
           value={filter}
-          onChange={setFilter}
+          onChange={onFilterChange}
           options={FILTERS.map(({ key, labelKey }) => ({
             value: key,
             label: t(labelKey),
@@ -193,16 +220,28 @@ export default function TransactionHistoryList({
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && searchTerm ? (
+        // No hits for the search: one muted line in the list, not a block.
+        <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+          <span>{t("empty_search")}</span>
+          {onClearSearch && (
+            <Button variant="link" onClick={onClearSearch}>
+              {tCommon("clear_search")}
+            </Button>
+          )}
+        </div>
+      ) : filtered.length === 0 ? (
         <DataListEmpty
-          icon={<ArrowLeftRight className="h-6 w-6" />}
+          icon={<ArrowsRightLeftIcon className="h-6 w-6" />}
           title={t("empty_title")}
-          description={searchTerm ? t("empty_search") : t("empty_filter")}
+          description={
+            filter === "ignored" ? t("empty_ignored") : t("empty_filter")
+          }
         />
       ) : (
         /* Negative margin + matching padding: keeps the columns flush with
            the page edges (mirrors the inbox table on the transactions page). */
-        <div className="-mx-5 overflow-x-auto px-5 md:-mx-8 md:px-8">
+        <div className="-mx-4 overflow-x-auto px-2 md:-mx-6 md:px-4">
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
@@ -228,10 +267,13 @@ export default function TransactionHistoryList({
                     jeUnderlagStatus={jeUnderlagStatus}
                     onOpenMatchDialog={onOpenMatchDialog}
                     onOpenCategoryDialog={onOpenCategoryDialog}
+                    onOpenBookingScreen={onOpenBookingScreen}
                     onOpenAttachDocument={onOpenAttachDocument}
                     onDetachDocument={onDetachDocument}
                     onOpenMatchVoucher={onOpenMatchVoucher}
                     onDelete={onDelete}
+                    onUnignore={onUnignore}
+                    giroCounterparty={giroCounterpartyFor?.(item.data) ?? null}
                   />
                 ) : (
                   <SkattekontoHistoryRow
@@ -250,19 +292,30 @@ export default function TransactionHistoryList({
       {/* Pagination pages BANK rows: keep it reachable whenever more exist,
           even when the current page has no rows matching an acct:/bank:other
           scope (filtered.length would hide the only way to older matches),
-          and drop it for the skattekonto scope where it cannot change the
+          and drop it for the skattekonto scope and under Ignorerade (the page
+          loads every ignored row of the period) where it cannot change the
           visible list. */}
       {hasMore &&
         onLoadMore &&
         !searchTerm &&
-        sourceFilter !== "skatteverket" && (
-          <div className="flex justify-center">
+        sourceFilter !== "skatteverket" &&
+        filter !== "ignored" && (
+          <div className="flex flex-col items-center gap-2">
+            {loadMoreFailed && !isLoadingMore && (
+              <p role="alert" className="text-[13px] text-muted-foreground">
+                {t("load_more_failed")}
+              </p>
+            )}
             <Button
               variant="outline"
               onClick={onLoadMore}
               loading={isLoadingMore}
             >
-              {isLoadingMore ? t("loading_more") : t("load_more")}
+              {isLoadingMore
+                ? t("loading_more")
+                : loadMoreFailed
+                  ? tCommon("retry")
+                  : t("load_more")}
             </Button>
           </div>
         )}
@@ -276,28 +329,36 @@ function BankHistoryRow({
   jeUnderlagStatus,
   onOpenMatchDialog,
   onOpenCategoryDialog,
+  onOpenBookingScreen,
   onOpenAttachDocument,
   onDetachDocument,
   onOpenMatchVoucher,
   onDelete,
+  onUnignore,
+  giroCounterparty = null,
 }: {
   transaction: TransactionWithInvoice;
+  giroCounterparty?: GiroCounterparty | null;
   isExiting?: boolean;
   jeUnderlagStatus?: Record<string, JeUnderlagStatus>;
   onOpenMatchDialog: (transaction: TransactionWithInvoice) => void;
   onOpenCategoryDialog: (transaction: TransactionWithInvoice) => void;
+  onOpenBookingScreen?: (transaction: TransactionWithInvoice) => void;
   onOpenAttachDocument?: (transaction: TransactionWithInvoice) => void;
   onDetachDocument?: (transaction: TransactionWithInvoice) => void;
   onOpenMatchVoucher?: (transaction: TransactionWithInvoice) => void;
   onDelete?: (id: string) => void;
+  onUnignore?: (id: string) => void;
 }) {
   const t = useTranslations("tx_history");
   const tDetach = useTranslations("tx_detach");
+  const giroText = useGiroText();
   // Viewers must not see write affordances. CorrectionAffordance opens a
   // dialog that stages a storno + correction journal entry; the API path
   // already 403s for viewers but rendering the trigger creates a confusing
   // dead end.
   const { canWrite } = useCanWrite();
+  const { lockedTitle } = useViewerLock();
   const isIncome = transaction.amount > 0;
   // The pointer alone misses a row split over several verifikat (#1553): its
   // journal_entry_id is NULL and the anchors sit in transaction_voucher_links,
@@ -312,8 +373,14 @@ function BankHistoryRow({
   // ignore-only. Mirrors the server guard in DELETE /api/transactions/[id].
   const canDelete = !isBooked && !isImportedTransaction(transaction);
   const isLinkedToInvoice = !!transaction.invoice_id;
+  // Ignored: neither booked nor waiting. It says so and offers Återställ
+  // instead of Bokför (crm#1612); booking or matching it starts by restoring.
+  const isIgnored = transaction.is_ignored === true && !isBooked;
   const hasInvoiceMatch =
-    !isLinkedToInvoice && !!transaction.potential_invoice && !isBooked;
+    !isLinkedToInvoice &&
+    !!transaction.potential_invoice &&
+    !isBooked &&
+    !isIgnored;
 
   // Underlag status: see computeJeUnderlagStatus. Unknown/not-yet-loaded JE
   // renders neither badge (no false "saknas" flash while the enrichment loads).
@@ -333,7 +400,9 @@ function BankHistoryRow({
   });
   // Same affordance as the inbox card: an unbooked row may need to be linked
   // to an already-booked voucher (e.g. the other leg of a transfer).
-  const showMatchVoucherItem = canWrite && !isBooked && !!onOpenMatchVoucher;
+  const showMatchVoucherItem =
+    canWrite && !isBooked && !isIgnored && !!onOpenMatchVoucher;
+  const correctionEntryId = isBooked && canWrite ? primaryEntryId : null;
   const showOverflowMenu =
     hasInvoiceMatch ||
     (canDelete && !!onDelete) ||
@@ -343,11 +412,7 @@ function BankHistoryRow({
     showMatchVoucherItem;
 
   const isPrivate = transaction.is_business === false;
-  const categoryLabel =
-    transaction.is_business === true &&
-    !(transaction.category === "uncategorized" && transaction.journal_entry_id)
-      ? getCategoryDisplayName(transaction.category)
-      : null;
+  const categoryLabel = bankRowCategoryLabel(transaction);
 
   return (
     <tr
@@ -365,7 +430,7 @@ function BankHistoryRow({
       <td
         className={cn(
           TD_CLASS,
-          "!pl-0 whitespace-nowrap tabular-nums text-muted-foreground",
+          "!pl-0 whitespace-nowrap date-figures text-muted-foreground",
         )}
       >
         {formatDate(transaction.date)}
@@ -374,7 +439,15 @@ function BankHistoryRow({
           truncate and would paint over Belopp. */}
       <td className={cn(TD_CLASS, "max-w-0 w-full overflow-hidden")}>
         <span className="row-collapsible flex min-w-0 items-center gap-2">
-          <span className="truncate">{transaction.description}</span>
+          <span className="truncate">{bankRowTitle(transaction)}</span>
+          {giroCounterparty && (
+            <span
+              className="hidden max-w-[16rem] shrink-0 truncate text-xs text-muted-foreground md:inline-block"
+              title={giroText.sentence(giroCounterparty)}
+            >
+              {giroText.short(giroCounterparty)}
+            </span>
+          )}
           <TransactionAttachmentIndicator
             documentId={transaction.document_id}
             journalEntryId={primaryEntryId}
@@ -393,7 +466,7 @@ function BankHistoryRow({
           )}
           {isLinkedToInvoice && (
             <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground md:inline-flex">
-              <Link2 className="h-3 w-3" />
+              <LinkIcon className="h-3 w-3" />
               {t("linked_to_invoice")}
             </span>
           )}
@@ -403,7 +476,7 @@ function BankHistoryRow({
               variant="secondary"
               className="hidden shrink-0 gap-1 font-normal md:inline-flex"
             >
-              <FileText className="h-3 w-3" />
+              <DocumentTextIcon className="h-3 w-3" />
               {t("possible_match_invoice", {
                 number: transaction.potential_invoice!.invoice_number ?? "",
               })}
@@ -419,12 +492,12 @@ function BankHistoryRow({
         )}
         title={
           transaction.currency !== "SEK" && transaction.amount_sek != null
-            ? formatCurrency(transaction.amount_sek)
+            ? formatRowAmount(transaction.amount_sek)
             : undefined
         }
       >
         {isIncome ? "+" : ""}
-        {formatCurrency(transaction.amount, transaction.currency)}
+        {formatRowAmount(transaction.amount, transaction.currency)}
       </td>
       <td
         className={cn(TD_CLASS, "whitespace-nowrap text-right !pr-0 py-[9px]")}
@@ -444,117 +517,135 @@ function BankHistoryRow({
                   (l) => l.journal_entry_id === entryId,
                 );
                 return (
-                  <Link
+                  <VoucherPeekLink
                     key={entryId}
-                    href={`/bookkeeping/${entryId}`}
+                    entryId={entryId}
                     className={QUIET_LINK_CLASS}
                   >
                     {(link ? embeddedVoucherLabel(link) : null) ??
                       (index === 0 ? t("view_voucher_short") : `+${index}`)}
-                  </Link>
+                  </VoucherPeekLink>
                 );
               })}
+            </>
+          ) : isIgnored ? (
+            <>
+              <span className="text-muted-foreground">
+                {t("ignored_badge")}
+              </span>
+              {canWrite && onUnignore && (
+                <button
+                  type="button"
+                  className={QUIET_LINK_CLASS}
+                  onClick={() => onUnignore(transaction.id)}
+                >
+                  {t("unignore")}
+                </button>
+              )}
             </>
           ) : isPrivate ? (
             <span className="text-muted-foreground">{t("private_badge")}</span>
           ) : (
-            <>
-              <Badge variant="secondary" className="font-normal">
-                {t("not_posted")}
-              </Badge>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => onOpenCategoryDialog(transaction)}
-              >
-                {t("book")}
-              </Button>
-            </>
+            // One signal per row: the Bokför button already says the row is
+            // not booked, so no "Ej bokförd" chip beside it. It opens the
+            // booking screen where it is switched on, else the picker.
+            <Button
+              variant="outline"
+              onClick={() =>
+                (onOpenBookingScreen ?? onOpenCategoryDialog)(transaction)
+              }
+              disabled={!canWrite}
+              title={lockedTitle}
+            >
+              {t("book")}
+            </Button>
           )}
           {showOverflowMenu && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                {/* mr-2 tucks the button in so the dots glyph sits under
-                    the middle of the STATUS header, not at the page edge. */}
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className={cn(
-                    "mr-2 text-muted-foreground hover:text-foreground data-[state=open]:opacity-100",
-                    HOVER_REVEAL_CLASS,
-                  )}
-                  aria-label="Fler alternativ"
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {hasInvoiceMatch && (
-                  <DropdownMenuItem
-                    onSelect={() => onOpenMatchDialog(transaction)}
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                    {t("possible_match_invoice", {
-                      number:
-                        transaction.potential_invoice!.invoice_number ?? "",
-                    })}
-                  </DropdownMenuItem>
-                )}
-                {showMatchVoucherItem && (
-                  <DropdownMenuItem
-                    onSelect={() => onOpenMatchVoucher!(transaction)}
-                  >
-                    <FileSearch className="h-3.5 w-3.5" />
-                    {t("match_voucher")}
-                  </DropdownMenuItem>
-                )}
-                {/* Attach underlag: available on both booked rows (the route
-                    propagates the doc onto the verifikation) and unbooked. */}
-                {showAttachItem && (
-                  <DropdownMenuItem
-                    onSelect={() => onOpenAttachDocument!(transaction)}
-                  >
-                    <Paperclip className="h-3.5 w-3.5" />
-                    {t("attach_document")}
-                  </DropdownMenuItem>
-                )}
-                {showDetachItem && (
-                  <DropdownMenuItem
-                    onSelect={() => onDetachDocument!(transaction)}
-                  >
-                    <Unlink className="h-3.5 w-3.5" />
-                    {tDetach("menu_item")}
-                  </DropdownMenuItem>
-                )}
-                {isBooked && canWrite && primaryEntryId && (
-                  <CorrectionAffordance journalEntryId={primaryEntryId}>
-                    {({ open, isLoading }) => (
+            <WithCorrection journalEntryId={correctionEntryId}>
+              {(correction) => (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    {/* mr-2 tucks the button in so the dots glyph sits under
+                        the middle of the STATUS header, not at the page edge. */}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={cn(
+                        "mr-2 text-muted-foreground hover:text-foreground data-[state=open]:opacity-100",
+                        HOVER_REVEAL_CLASS,
+                      )}
+                      aria-label="Fler alternativ"
+                    >
+                      <EllipsisHorizontalIcon className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {hasInvoiceMatch && (
                       <DropdownMenuItem
-                        onSelect={() => open()}
-                        disabled={isLoading}
+                        onSelect={() => onOpenMatchDialog(transaction)}
                       >
-                        {isLoading ? t("fetching") : t("create_correction")}
+                        <DocumentTextIcon className="h-3.5 w-3.5" />
+                        {t("possible_match_invoice", {
+                          number:
+                            transaction.potential_invoice!.invoice_number ?? "",
+                        })}
                       </DropdownMenuItem>
                     )}
-                  </CorrectionAffordance>
-                )}
-                {canDelete && onDelete && (
-                  <>
-                    {(hasInvoiceMatch ||
-                      showAttachItem ||
-                      showDetachItem ||
-                      showMatchVoucherItem) && <DropdownMenuSeparator />}
-                    <DropdownMenuItem
-                      onSelect={() => onDelete(transaction.id)}
-                      className="text-destructive focus:text-destructive"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      {t("delete")}
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    {showMatchVoucherItem && (
+                      <DropdownMenuItem
+                        onSelect={() => onOpenMatchVoucher!(transaction)}
+                      >
+                        <DocumentMagnifyingGlassIcon className="h-3.5 w-3.5" />
+                        {t("match_voucher")}
+                      </DropdownMenuItem>
+                    )}
+                    {/* Attach underlag: available on both booked rows (the route
+                        propagates the doc onto the verifikation) and unbooked. */}
+                    {showAttachItem && (
+                      <DropdownMenuItem
+                        onSelect={() => onOpenAttachDocument!(transaction)}
+                      >
+                        <PaperClipIcon className="h-3.5 w-3.5" />
+                        {t("attach_document")}
+                      </DropdownMenuItem>
+                    )}
+                    {showDetachItem && (
+                      <DropdownMenuItem
+                        onSelect={() => onDetachDocument!(transaction)}
+                      >
+                        <LinkSlashIcon className="h-3.5 w-3.5" />
+                        {tDetach("menu_item")}
+                      </DropdownMenuItem>
+                    )}
+                    {correction && (
+                      <DropdownMenuItem
+                        onSelect={() => correction.open()}
+                        disabled={correction.isLoading}
+                      >
+                        {correction.isLoading
+                          ? t("fetching")
+                          : t("create_correction")}
+                      </DropdownMenuItem>
+                    )}
+                    {canDelete && onDelete && (
+                      <>
+                        {(hasInvoiceMatch ||
+                          showAttachItem ||
+                          showDetachItem ||
+                          showMatchVoucherItem) && <DropdownMenuSeparator />}
+                        <DropdownMenuItem
+                          onSelect={() => onDelete(transaction.id)}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <TrashIcon className="h-3.5 w-3.5" />
+                          {t("delete")}
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </WithCorrection>
           )}
         </span>
       </td>
@@ -572,6 +663,7 @@ function SkattekontoHistoryRow({
   onMatch?: (row: StoredSkattekontoTransaction) => void;
 }) {
   const t = useTranslations("tx_history");
+  const skvLock = useViewerLock();
   const amount = Number(row.belopp_skatteverket);
   const isIncome = amount > 0;
   const isBooked = !!row.journal_entry_id;
@@ -585,7 +677,7 @@ function SkattekontoHistoryRow({
       <td
         className={cn(
           TD_CLASS,
-          "!pl-0 whitespace-nowrap tabular-nums text-muted-foreground",
+          "!pl-0 whitespace-nowrap date-figures text-muted-foreground",
         )}
       >
         {formatDate(row.transaktionsdatum)}
@@ -597,13 +689,13 @@ function SkattekontoHistoryRow({
           {/* Source marker, not an exception: muted text instead of a chip
               that would repeat on every Skatteverket row. */}
           <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground md:inline-flex">
-            <Landmark className="h-3 w-3" />
+            <BuildingLibraryIcon className="h-3 w-3" />
             {t("skv_badge")}
           </span>
           {!isBooked && row.match_suggestion && (
             <Badge
               variant="warning"
-              className="h-4 shrink-0 px-1.5 py-0 text-[11px]"
+              className="h-4 shrink-0 px-1.5 py-0 text-xs"
             >
               {t("possible_duplicate")}
             </Badge>
@@ -618,32 +710,31 @@ function SkattekontoHistoryRow({
         )}
       >
         {isIncome ? "+" : ""}
-        {formatCurrency(amount)}
+        {formatRowAmount(amount)}
       </td>
       <td
         className={cn(TD_CLASS, "whitespace-nowrap text-right !pr-0 py-[9px]")}
       >
         <span className="inline-flex items-center justify-end gap-2">
-          {isBooked ? (
+          {row.journal_entry_id ? (
             <>
               <span className="text-muted-foreground">{t("posted")}</span>
-              <Link
-                href={`/bookkeeping/${row.journal_entry_id}`}
+              <VoucherPeekLink
+                entryId={row.journal_entry_id}
                 className={QUIET_LINK_CLASS}
               >
                 {t("view_voucher_short")}
-              </Link>
+              </VoucherPeekLink>
             </>
           ) : (
+            // The actions say the row is not booked: no chip beside them.
             <>
-              <Badge variant="secondary" className="font-normal">
-                {t("not_posted")}
-              </Badge>
               {onMatch && (
                 <Button
-                  size="sm"
                   variant="outline"
                   onClick={() => onMatch(row)}
+                  disabled={!skvLock.canWrite}
+                  title={skvLock.lockedTitle}
                 >
                   {row.match_suggestion ? t("link") : t("match")}
                 </Button>
@@ -653,6 +744,8 @@ function SkattekontoHistoryRow({
                   type="button"
                   className={QUIET_LINK_CLASS}
                   onClick={() => onBokfor(row)}
+                  disabled={!skvLock.canWrite}
+                  title={skvLock.lockedTitle}
                 >
                   {t("book")}
                 </button>
