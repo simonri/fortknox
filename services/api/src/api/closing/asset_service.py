@@ -171,7 +171,7 @@ async def create_asset(session: AsyncSession, company_id: UUID, user_id: UUID, b
   }
   opening_amount, opening_date = body.get("opening_accumulated_depreciation"), body.get("opening_depreciation_date")
   if components:
-    # The components carry the salvage values, lives and openings; the asset row shows their sums once they are written.
+    # The components carry the salvage values, lives and openings; the asset row shows cost and opening as their sums once they are written.
     # An asset-level start date is the default of the components that state none.
     dated = [{**c, "depreciation_start_date": c.get("depreciation_start_date") or start_date} for c in components] if start_date else components
     components = resolve_component_openings(dated, opening_amount, opening_date, acquired_on)
