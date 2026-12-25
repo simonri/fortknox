@@ -89,12 +89,16 @@ async def company(session: AsyncSession, user: User) -> UUID:
 
 
 async def new_team(session: AsyncSession, member: User | UUID, *, kind: str = "personal", role: str = "owner", name: str = "Byrån") -> UUID:
-  """A team (`kind` personal or byra) with `member` in `role`."""
+  """A team (`kind` personal or byra) with `member` in `role`. The earliest byrå membership is the user's byrå, so each
+  gets the clock's time: now() is the same for every team of the test's transaction."""
   user_id = member.id if isinstance(member, User) else member
   team_id = uuid4()
   await session.execute(text("INSERT INTO teams (id, name, created_by, kind) VALUES (:id, :n, :u, :k)"), {"id": team_id, "n": name, "u": user_id, "k": kind})
   await session.execute(
-    text("INSERT INTO team_members (team_id, user_id, role) VALUES (:t, :u, :r) ON CONFLICT (team_id, user_id) DO UPDATE SET role = EXCLUDED.role"),
+    text(
+      "INSERT INTO team_members (team_id, user_id, role, created_at) VALUES (:t, :u, :r, clock_timestamp()) "
+      + "ON CONFLICT (team_id, user_id) DO UPDATE SET role = EXCLUDED.role, created_at = EXCLUDED.created_at"
+    ),
     {"t": team_id, "u": user_id, "r": role},
   )
   return team_id
