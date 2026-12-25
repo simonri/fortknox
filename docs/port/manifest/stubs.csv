@@ -1308,9 +1308,9 @@ api.invoices.collections_case.load_case_events,invoicing,invoicing.api.15,src/li
 api.invoices.collections_case.case_view,invoicing,invoicing.api.15,src/lib/collections/case.ts:caseView (invoicing.api.17),done,ported by invoicing.api.16
 api.invoices.collections_case_routes.web_case_service_deps,invoicing,invoicing.api.15,src/lib/collections/case-routes.ts:webCaseServiceDeps (invoicing.api.17),done,ported by invoicing.api.16
 api.invoices.collections_case_routes.case_refusal_response,invoicing,invoicing.api.15,src/lib/collections/case-routes.ts:caseRefusalResponse (invoicing.api.17),done,ported by invoicing.api.16
-api.invoices.invoice_collection.load_invoice_case,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadInvoiceCase (invoicing.api.18),todo,
-api.invoices.invoice_collection.load_invoice_readiness,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadInvoiceReadiness (invoicing.api.18),todo,
-api.invoices.invoice_collection.load_case_escalation_check,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadCaseEscalationCheck (invoicing.api.18),todo,
+api.invoices.invoice_collection.load_invoice_case,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadInvoiceCase (invoicing.api.18),done,ported by invoicing.api.18
+api.invoices.invoice_collection.load_invoice_readiness,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadInvoiceReadiness (invoicing.api.18),done,ported by invoicing.api.18
+api.invoices.invoice_collection.load_case_escalation_check,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadCaseEscalationCheck (invoicing.api.18),done,ported by invoicing.api.18
 api.invoices.collection_forwarding.act_on_forward_issue,invoicing,invoicing.api.15,src/lib/collections/forwarding.ts:actOnForwardIssue (invoicing.api.18),done,ported by invoicing.api.18
 api.invoices.collections_bank_sweep.dismiss_possible_payment,invoicing,invoicing.api.15,src/lib/collections/bank-sweep.ts:dismissPossiblePayment (invoicing.api.16),done,ported by invoicing.api.16
 api.invoices.collections_autopilot.run_ladder_cron,invoicing,invoicing.api.15,src/lib/collections/autopilot.ts:runLadderCron (invoicing.api.16),done,ported by invoicing.api.16

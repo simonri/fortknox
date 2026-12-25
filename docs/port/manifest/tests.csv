@@ -427,9 +427,9 @@ src/app/api/invoices/[id]/attachments/[documentId]/__tests__/route.test.ts,test,
 src/app/api/invoices/[id]/attachments/__tests__/route.test.ts,test,invoicing,10,192,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 10/10
 src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,251,done,delta b0b481b9d..f55bc8614: +8/-2; cases 12/12 (test_book_route.py; the verifikat is the real one through the engine)
 src/app/api/invoices/[id]/cancel/__tests__/route.test.ts,test,invoicing,6,129,done,cases 6/6 (test_cancel_route.py)
-src/app/api/invoices/[id]/collection/__tests__/route.test.ts,test,invoicing,16,259,done,"cases 11/16: 401, 400, 404, the viewer and the first step without an agreed reminder fee; the 503, the paywall, the handover, the changed amount, the actions and the 404 without an open case over the real library in test_collections_case_actions.py TestTheRoutes, with the action halves of the pause with every gate closed and of the withdrawal fee. 5 owed by invoicing.api.18, FOLLOWUPS.md ""route scenarios owed"""
-src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,test,invoicing,5,134,done,"cases 3/5: 401, 400 and the viewer (TestTheDoor); TestForwards asserts the route's half over patched stubs. 2 owed by invoicing.api.18, FOLLOWUPS.md ""route scenarios owed"""
-src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,test,invoicing,5,139,done,"cases 5/5: 401, 400 and the viewer in services/api/src/api/tests/invoicing/test_invoice_collection_routes.py; the 404 and the dismissal over the real library in services/api/src/api/tests/invoicing/test_collections_bank_sweep.py TestTheRoute, the dismissal waiting on needs_stub load_invoice_case (invoicing.api.18)"
+src/app/api/invoices/[id]/collection/__tests__/route.test.ts,test,invoicing,16,259,done,"cases 16/16: 401, 400, 404, the viewer and the first step without an agreed reminder fee in services/api/src/api/tests/invoicing/test_invoice_collection_routes.py; the other 11 over the real library in services/api/src/api/tests/invoicing/test_collections_case_actions.py TestTheRoutes"
+src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,test,invoicing,5,134,done,"cases 5/5: 401, 400 and the viewer in services/api/src/api/tests/invoicing/test_invoice_collection_routes.py; the 404 and the retry over the real library in services/api/src/api/tests/invoicing/test_collection_forwarding.py TestTheRoute"
+src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,test,invoicing,5,139,done,"cases 5/5: 401, 400 and the viewer in services/api/src/api/tests/invoicing/test_invoice_collection_routes.py; the 404 and the dismissal over the real library in services/api/src/api/tests/invoicing/test_collections_bank_sweep.py TestTheRoute"
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,30,810,done,delta b0b481b9d..f55bc8614: +345/-10; cases 33/33 (test_convert_route.py)
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,491,done,delta b0b481b9d..f55bc8614: +7/-2; cases 21/21 (test_convert_to_order_route.py; the races are competing writes between the pre-checks and the insert/mark)
 src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,test,invoicing,9,148,done,cases 9/9 (the TS mocked the services too)
@@ -2733,18 +2733,18 @@ src/lib/collections/__tests__/errors.test.ts,test,invoicing,6,65,done,services/a
 src/lib/collections/__tests__/fake-adapter.test.ts,test,invoicing,16,232,done,services/api/src/api/tests/invoicing/test_collections_fake_adapter.py; cases 16/16
 src/lib/collections/__tests__/flags.test.ts,test,invoicing,19,236,done,services/api/src/api/tests/invoicing/test_collections_flags.py; cases 19/19
 src/lib/collections/__tests__/forward-hook.test.ts,test,invoicing,4,76,done,services/api/src/api/tests/invoicing/test_collection_forward_hook.py; cases 4/4 (plus 2 of the job)
-src/lib/collections/__tests__/forwarding.test.ts,test,invoicing,18,491,done,"services/api/src/api/tests/invoicing/test_collection_forwarding.py; cases 18/18 (plus 3 of its own and 2 of the forwards route's owed cases, 1 needs_stub on load_invoice_case)"
+src/lib/collections/__tests__/forwarding.test.ts,test,invoicing,18,491,done,services/api/src/api/tests/invoicing/test_collection_forwarding.py; cases 18/18 (plus 3 of its own and 2 of the forwards route's)
 src/lib/collections/__tests__/handover-dialog.test.ts,test,invoicing,21,210,done,apps/web/src/lib/collections/handover-dialog.test.ts; cases 21/21
-src/lib/collections/__tests__/invoice-collection.test.ts,test,invoicing,8,154,todo,
-src/lib/collections/__tests__/invoice-entry.test.ts,test,invoicing,10,85,todo,
+src/lib/collections/__tests__/invoice-collection.test.ts,test,invoicing,8,154,done,services/api/src/api/tests/invoicing/test_invoice_collection.py; cases 8/8 (plus 8 of its own)
+src/lib/collections/__tests__/invoice-entry.test.ts,test,invoicing,10,85,done,apps/web/src/lib/collections/invoice-entry.test.ts; cases 10/10
 src/lib/collections/__tests__/memory-supabase.ts,test,invoicing,0,411,replaced,in-memory PostgREST stand-in; the collections cases run on real Postgres
-src/lib/collections/__tests__/open-case.test.ts,test,invoicing,23,423,todo,
-src/lib/collections/__tests__/overdue-banner.test.ts,test,invoicing,24,180,todo,
+src/lib/collections/__tests__/open-case.test.ts,test,invoicing,23,423,done,services/api/src/api/tests/invoicing/test_collections_open_case.py TestOpenCollectionCase and TestPriorPaymentsFor; cases 23/23
+src/lib/collections/__tests__/overdue-banner.test.ts,test,invoicing,24,180,done,apps/web/src/lib/collections/overdue-banner.test.ts; cases 24/24
 src/lib/collections/__tests__/payment-record.test.ts,test,invoicing,8,110,done,services/api/src/api/tests/invoicing/test_collections_payment_record.py (ported early by invoicing.api.17); cases 8/8
-src/lib/collections/__tests__/personal-number.test.ts,test,invoicing,11,80,todo,
+src/lib/collections/__tests__/personal-number.test.ts,test,invoicing,11,80,done,services/api/src/api/tests/invoicing/test_collections_personal_number.py; cases 11/11
 src/lib/collections/__tests__/posting-events.test.ts,test,invoicing,3,107,todo,
-src/lib/collections/__tests__/provider-mark.test.ts,test,invoicing,4,26,todo,
-src/lib/collections/__tests__/readiness-fixtures.ts,test,invoicing,0,43,todo,
+src/lib/collections/__tests__/provider-mark.test.ts,test,invoicing,4,26,done,services/api/src/api/tests/invoicing/test_collections_personal_number.py TestProviderMarkUrl; cases 4/4
+src/lib/collections/__tests__/readiness-fixtures.ts,test,invoicing,0,43,done,apps/web/src/lib/collections/readiness-fixtures.ts; 0 cases
 src/lib/collections/__tests__/rebook.test.ts,test,invoicing,10,284,todo,
 src/lib/collections/__tests__/reconcile.test.ts,test,invoicing,9,238,todo,
 src/lib/collections/__tests__/registry.test.ts,test,invoicing,4,54,todo,

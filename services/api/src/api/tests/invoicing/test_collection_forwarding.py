@@ -418,7 +418,6 @@ class TestTheRoute:
     assert (await client.post(own, json={"forward_id": str(uuid4()), "action": "retry"})).status_code == 404
     await box.has(row, status="failed")
 
-  @pytest.mark.needs_stub("api.invoices.invoice_collection.load_invoice_case")
   async def test_retries_a_failed_report_with_every_start_gate_closed_and_answers_the_case_with_what_is_left(
     self, client: httpx.AsyncClient, box: Outbox, monkeypatch: pytest.MonkeyPatch
   ) -> None:

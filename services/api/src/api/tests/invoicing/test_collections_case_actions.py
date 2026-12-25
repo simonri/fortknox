@@ -244,6 +244,48 @@ class TestTheRoutes:
   async def action(client: httpx.AsyncClient, world: CaseWorld, **body: Any) -> httpx.Response:
     return await client.post(f"/invoices/{world.invoice}/collection/actions", json=body)
 
+  @staticmethod
+  async def read(client: httpx.AsyncClient, world: CaseWorld, query: str = "") -> dict[str, Any]:
+    res = await client.get(f"/invoices/{world.invoice}/collection{query}")
+    assert res.status_code == 200, res.text
+    return res.json()["data"]  # type: ignore[no-any-return]
+
+  async def test_answers_hidden_and_no_case_while_collections_is_dark(
+    self, client: httpx.AsyncClient, world: CaseWorld, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(collections, "read_collections_env", lambda: ENV_OFF)
+    data = await self.read(client, world, "?readiness=1")
+    assert (data["availability"]["start"], data["case"], data["readiness"]) == ("hidden", None, None)
+
+  async def test_answers_the_dialog_checklist_once_the_company_can_hand_over(self, client: httpx.AsyncClient, world: CaseWorld) -> None:
+    data = await self.read(client, world, "?readiness=1")
+    availability, readiness = data["availability"], data["readiness"]
+    assert (availability["start"], availability["displayName"]) == ("ready", "Acme Inkasso")
+    # The overdue banner names the company's configured first step.
+    assert availability["connection"]["defaultStartStep"] == "reminder"
+    assert (readiness["eligible"], readiness["deliveryAttestation"], readiness["watching"]) == (True, None, False)
+    assert (readiness["claim"]["amount"], readiness["claim"]["remaining"]) == (1250, 1250)
+    customer = readiness["customer"]
+    assert (customer["kind"], customer["identity"], customer["missingAddress"]) == ("business", "not_needed", [])
+    assert readiness["bankCheck"]["outcome"] == "pass"
+
+  async def test_answers_the_customer_has_paid_with_the_payment_to_book_and_checks_an_approval_when_the_dialog_opens(
+    self, client: httpx.AsyncClient, world: CaseWorld
+  ) -> None:
+    await self.open(client, world)
+    case = await load_open_case_for_invoice(world.session, world.company, world.invoice)
+    assert case is not None
+    await world.set("collection_cases", case["id"], stage="awaiting_decision", decision_kind="debtor_says_paid", actions=["already_paid", "confirm_not_paid"])
+    paid = await self.action(client, world, action="already_paid")
+    assert (paid.status_code, paid.json()["error"]["code"]) == (409, "COLLECTION_REGISTER_PAYMENT")
+
+    await world.set("collection_cases", case["id"], decision_kind="approve_collection_notice", actions=["approve_step", "pause", "withdraw"])
+    data = await self.read(client, world, "?readiness=1")
+    escalation = data["escalation"]
+    assert data["readiness"] is None
+    assert (escalation["remaining"], escalation["providerOutstanding"], escalation["refusal"]) == (1250, 1250, None)
+    assert escalation["bankCheck"]["outcome"] == "pass"
+
   async def test_answers_503_while_collections_is_switched_off_and_hands_nothing_over(
     self, client: httpx.AsyncClient, world: CaseWorld, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -282,7 +324,7 @@ class TestTheRoutes:
     assert (await self.action(client, world, action="resume")).status_code == 200
     assert [e["label"] for e in await world.events("user_action")] == ["pause", "resume"]
 
-  async def test_an_open_case_with_every_start_gate_closed_can_be_paused(
+  async def test_an_open_case_with_every_start_gate_closed_stays_readable_and_can_be_paused(
     self, client: httpx.AsyncClient, world: CaseWorld, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     assert (await self.open(client, world)).status_code == 200
@@ -292,6 +334,10 @@ class TestTheRoutes:
 
     monkeypatch.setattr(collections, "read_collections_env", lambda: ENV_OFF)
     monkeypatch.setattr(collections_availability.capabilities, "has_capability", unpaid)
+    case = (await self.read(client, world))["case"]
+    assert case["stage"] == "registered"
+    assert "pause" in case["actions"]
+
     res = await self.action(client, world, action="pause")
     assert (res.status_code, res.json()["data"]["case"]["stage"]) == (200, "paused")
 
@@ -304,6 +350,8 @@ class TestTheRoutes:
     case = await load_open_case_for_invoice(world.session, world.company, world.invoice)
     assert case is not None
     await world.set("collection_cases", case["id"], opened_at=world.now - timedelta(days=20))
+    fee = (await self.read(client, world))["withdrawFee"]
+    assert (fee["mayApply"], fee["freeDays"]) == (True, 14)
 
     refused = await self.action(client, world, action="withdraw")
     error = refused.json()["error"]

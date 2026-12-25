@@ -215,7 +215,6 @@ class TestTheRoute:
       assert (res.status_code, res.json()["error"]["code"]) == (404, "COLLECTION_POSSIBLE_PAYMENT_NOT_FOUND")
     assert [h["status"] for h in await world.hits()] == ["open", "open"]
 
-  @pytest.mark.needs_stub("api.invoices.invoice_collection.load_invoice_case")
   async def test_dismisses_with_every_start_gate_closed_and_answers_the_case_without_it_then_409(
     self, client: httpx.AsyncClient, world: CaseWorld, hits: list[str]
   ) -> None:
