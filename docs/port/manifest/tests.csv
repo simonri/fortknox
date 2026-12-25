@@ -339,7 +339,7 @@ src/app/api/extensions/arcim-migration/document-import/cron/__tests__/route.test
 src/app/api/extensions/arcim-migration/fortnox-topup/cron/__tests__/route.test.ts,test,import_export,4,52,todo,
 src/app/api/extensions/arcim-migration/register-repair/cron/__tests__/route.test.ts,test,import_export,6,60,todo,
 src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,import_export,3,30,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 2/3; dropped 1: CRON_SECRET (PLAN 4.5)
-src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,test,import_export,47,1124,todo,
+src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,test,import_export,47,1124,done,services/api/src/api/tests/import_export/test_backup_auto_sync.py; cases 46/47; dropped 1: CRON_SECRET (PLAN 4.5)
 src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,test,banking,1,18,done,cases 1/1 (test_enable_banking_finalize_page.py; the script runs in node:vm as in the TS when Node is installed)
 src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,banking,38,415,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 38/38 (test_enable_banking_callback.py; it.each parametrized; test_enable_banking_callback_e2e.py runs the ported RPCs with only the provider faked)
 src/app/api/extensions/enable-banking/health-probe/cron/__tests__/route.test.ts,test,banking,10,237,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 10/10 (test_open_banking_health_probe.py)
@@ -373,15 +373,15 @@ src/app/api/grants/pause/__tests__/route.test.ts,test,agent,4,65,todo,
 src/app/api/grants/review/__tests__/route.test.ts,test,agent,4,72,todo,
 src/app/api/health/__tests__/route.test.ts,test,platform,3,70,done,services/api/src/api/tests/platform/test_platform_probes.py; cases 3/3
 src/app/api/health/cron-runs/cron/__tests__/route.test.ts,test,platform,4,53,done,"services/api/src/api/tests/platform/test_cron_runs_watch_job.py; cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5)"
-src/app/api/import/articles/__tests__/execute.test.ts,test,import_export,18,442,todo,
+src/app/api/import/articles/__tests__/execute.test.ts,test,import_export,18,442,done,services/api/src/api/tests/import_export/test_article_import_execute.py; cases 18/18
 src/app/api/import/articles/__tests__/match.test.ts,test,import_export,5,87,todo,
-src/app/api/import/articles/__tests__/parse.test.ts,test,import_export,7,129,todo,
-src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,test,import_export,8,234,todo,
-src/app/api/import/bank-file/__tests__/route.test.ts,test,import_export,6,171,todo,
-src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,test,import_export,10,196,todo,
+src/app/api/import/articles/__tests__/parse.test.ts,test,import_export,7,129,done,services/api/src/api/tests/import_export/test_article_import_parse.py; cases 7/7
+src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,test,import_export,8,234,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 8/8
+src/app/api/import/bank-file/__tests__/route.test.ts,test,import_export,6,171,done,services/api/src/api/tests/import_export/test_bank_file_list.py; cases 6/6
+src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,test,import_export,10,196,done,services/api/src/api/tests/import_export/test_bank_file_check_duplicates.py; cases 10/10
 src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,import_export,10,167,todo,
-src/app/api/import/bank-file/execute/__tests__/route.test.ts,test,import_export,26,695,todo,
-src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,import_export,19,386,todo,
+src/app/api/import/bank-file/execute/__tests__/route.test.ts,test,import_export,26,695,done,services/api/src/api/tests/import_export/test_bank_file_execute.py; cases 26/26
+src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,import_export,19,386,done,services/api/src/api/tests/import_export/test_bank_file_parse.py; cases 19/19
 src/app/api/import/customers/__tests__/execute.test.ts,test,import_export,21,384,todo,
 src/app/api/import/customers/__tests__/parse.test.ts,test,import_export,8,188,todo,
 src/app/api/import/customers/execute/__tests__/route.test.ts,test,import_export,33,799,todo,

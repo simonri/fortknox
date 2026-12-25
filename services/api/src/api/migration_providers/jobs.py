@@ -73,7 +73,7 @@ async def run_complete_invoice_lines(ctx: CronContext) -> dict[str, Any]:
     if reason == "MIGRATION_DEADLINE":
       ctx.log.warning("Bokio supplier completion deferred: out of time")
     else:
-      ctx.log.error("Bokio supplier completion failed", exc_info=error, code=getattr(error, "code", None) or reason)
+      ctx.log.error("Bokio supplier completion failed", exc_info=error, code=getattr(error, "code", None) or reason)  # noqa: TRY400
     supplier_completion = {"failed": True}
   async with _service_session(operation) as session:
     summary = await service.run_invoice_completion(session, deadline)
@@ -91,8 +91,6 @@ async def arcim_worker() -> None:
   await run_migration_worker()
 
 
-@actor(
-  actor_name="migration_providers.arcim_complete_invoice_lines", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("20 * * * *"), max_retries=0
-)
+@actor(actor_name="migration_providers.arcim_complete_invoice_lines", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("20 * * * *"), max_retries=0)
 async def arcim_complete_invoice_lines() -> None:
   await run_complete_invoice_lines()

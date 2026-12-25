@@ -265,12 +265,6 @@ def build_register_export(spec: list[dict[str, Any]], *, export_format: Literal[
   raise PortStub("src/lib/export/register-export.ts:buildRegisterExport")
 
 
-def detect_article_columns(headers: list[str]) -> dict[str, Any]:
-  """src/lib/import/articles/column-detector.ts detectArticleColumns: the article importer's column detection over a header
-  row ({confidence, name_col, price_col, vat_rate_col, revenue_account_col, ...})."""
-  raise PortStub("src/lib/import/articles/column-detector.ts:detectArticleColumns")
-
-
 def ledger_claims(cash_accounts: list[dict[str, Any]], connection_id: str | None = None) -> dict[str, Any]:
   """src/lib/onboarding-books/ledger.ts ledgerClaims: the onboarding ledger preview's view of the company's
   cash_accounts rows for a connection being set up: `{used, connected, holders}`. Stub (PLAN 4.10), needed by

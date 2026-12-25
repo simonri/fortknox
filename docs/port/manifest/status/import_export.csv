@@ -106,3 +106,62 @@ files,src/lib/providers/consent-tokens.ts,done,services/api/src/api/migration_pr
 routes,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,replaced,"actor migration_providers.arcim_cleanup (PLAN 4.5: crons are actors, no HTTP route)"
 routes,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,replaced,"actor migration_providers.arcim_complete_invoice_lines (PLAN 4.5: crons are actors, no HTTP route)"
 routes,src/app/api/extensions/arcim-migration/worker/cron/route.ts,replaced,"actor migration_providers.arcim_worker (PLAN 4.5: crons are actors, no HTTP route)"
+files,src/app/api/import/bank-file/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py list_bank_file_imports
+routes,src/app/api/import/bank-file/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py list_bank_file_imports
+files,src/app/api/import/bank-file/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_list.py
+tests,src/app/api/import/bank-file/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_list.py; cases 6/6
+files,src/app/api/import/bank-file/[id]/undo/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py undo_bank_file_import
+routes,src/app/api/import/bank-file/[id]/undo/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py undo_bank_file_import
+files,src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_undo.py
+tests,src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 8/8
+files,src/app/api/import/bank-file/check-duplicates/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py check_bank_file_duplicates
+routes,src/app/api/import/bank-file/check-duplicates/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py check_bank_file_duplicates
+files,src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_check_duplicates.py
+tests,src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_check_duplicates.py; cases 10/10
+files,src/app/api/import/bank-file/execute/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py execute_bank_file_import
+routes,src/app/api/import/bank-file/execute/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py execute_bank_file_import
+files,src/app/api/import/bank-file/execute/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_execute.py
+tests,src/app/api/import/bank-file/execute/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_execute.py; cases 26/26
+files,src/app/api/import/bank-file/parse/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py parse_bank_file_upload
+routes,src/app/api/import/bank-file/parse/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py parse_bank_file_upload
+files,src/app/api/import/bank-file/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_parse.py
+tests,src/app/api/import/bank-file/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_parse.py; cases 19/19
+files,src/app/api/import/articles/execute/route.ts,done,services/api/src/api/sie/articles/endpoints.py execute_article_import_route; sie/articles/execute.py
+routes,src/app/api/import/articles/execute/route.ts,done,services/api/src/api/sie/articles/endpoints.py execute_article_import_route; sie/articles/execute.py
+files,src/app/api/import/articles/__tests__/execute.test.ts,done,services/api/src/api/tests/import_export/test_article_import_execute.py
+tests,src/app/api/import/articles/__tests__/execute.test.ts,done,services/api/src/api/tests/import_export/test_article_import_execute.py; cases 18/18
+files,src/app/api/import/articles/parse/route.ts,done,services/api/src/api/sie/articles/endpoints.py parse_article_import
+routes,src/app/api/import/articles/parse/route.ts,done,services/api/src/api/sie/articles/endpoints.py parse_article_import
+files,src/app/api/import/articles/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_article_import_parse.py
+tests,src/app/api/import/articles/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_article_import_parse.py; cases 7/7
+files,src/lib/import/bank-file/account-identity.ts,done,"services/api/src/api/sie/bank_file/account_identity.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/currency-summary.ts,done,"services/api/src/api/sie/bank_file/currency_summary.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/columns.ts,done,"services/api/src/api/sie/bank_file/columns.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/types.ts,done,"services/api/src/api/sie/bank_file/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/parser.ts,done,"services/api/src/api/sie/bank_file/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/arrival.ts,done,"services/api/src/api/sie/bank_file/arrival.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/undo.ts,done,"services/api/src/api/sie/bank_file/undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/undo-operation.ts,done,"services/api/src/api/sie/bank_file/undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/import-file.ts,done,"services/api/src/api/sie/bank_file/import_file.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/workbook.ts,done,"services/api/src/api/sie/bank_file/workbook.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/encoding.ts,done,"services/api/src/api/sie/shared/encoding.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/column-utils.ts,done,"services/api/src/api/sie/shared/column_utils.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/workbook-reader.ts,done,"services/api/src/api/sie/shared/workbook_reader.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/register-parse-route.ts,done,"services/api/src/api/sie/shared/register_parse_route.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/articles/types.ts,done,"services/api/src/api/sie/articles/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/articles/match.ts,done,"services/api/src/api/sie/articles/match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/articles/column-detector.ts,done,"services/api/src/api/sie/articles/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/articles/parser.ts,done,"services/api/src/api/sie/articles/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/articles/bulk-update.ts,done,"services/api/src/api/sie/articles/bulk_update.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/notices.ts,done,"services/api/src/api/sie/notices.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+db_objects,function:undo_bank_file_import,done,services/api/src/api/sie/bank_file/undo.py undo_bank_file_import
+stubs,api.sie.service.detect_article_columns,done,ported: services/api/src/api/sie/articles/column_detector.py detect_article_columns (stub removed; its one test calls that)
+stubs,api.sie.article_import_types.ARTICLE_MATCH_MAX_ROWS,done,ported: services/api/src/api/sie/article_import_types.py
+files,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,done,services/api/src/api/backup/jobs.py run_auto_sync (actor backup.auto_sync)
+files,src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_backup_auto_sync.py
+tests,src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_backup_auto_sync.py; cases 46/47; dropped 1: CRON_SECRET (PLAN 4.5)
+routes,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,replaced,"actor backup.auto_sync (PLAN 4.5: crons are actors, no HTTP route)"
+crons,/api/extensions/cloud-backup/auto-sync/cron,replaced,"actor backup.auto_sync, 0 * * * * UTC (services/api/src/api/backup/jobs.py)"
+stubs,api.worker.cron_placeholders.backup_auto_sync,done,ported: services/api/src/api/backup/jobs.py auto_sync (placeholder row removed)
+files,src/extensions/general/cloud-backup/types.ts,done,services/api/src/api/backup/types.py; ported early by import_export.api.01
+files,src/extensions/general/cloud-backup/lib/schedule.ts,done,services/api/src/api/backup/schedule.py; ported early by import_export.api.01 (its test row stays with import_export.api.05)

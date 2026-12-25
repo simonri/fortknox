@@ -7,7 +7,7 @@ it. Column names come from the route code, never from the request.
 """
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.accounts.ops import DbResult, attempt, sqlstate
 from api.bookkeeping.rows import pg_row
 
-__all__ = ["DbResult", "bind", "insert_returning", "json_rows", "select_rows", "sqlstate", "update_returning"]
+__all__ = ["DbResult", "bind", "insert_many_returning", "insert_returning", "json_rows", "select_rows", "sqlstate", "update_returning"]
 
 # Columns that are uuids: bound as text and cast, so a bad value is refused by Postgres (22P02).
 _UUID_COLUMNS = frozenset({"id", "company_id", "user_id", "party_id", "customer_id", "supplier_id", "article_id", "merged_into"})
@@ -84,3 +84,13 @@ async def update_returning(session: AsyncSession, table: str, values: Mapping[st
   assignments = ", ".join(f"{c} = {_placeholder(c, f'v_{c}')}" for c in values) or "id = id"
   params |= {f"v_{c}": _bind_column(c, v) for c, v in values.items()}
   return await attempt(session, f"UPDATE {table} SET {assignments} WHERE {where} RETURNING *", params)
+
+
+async def insert_many_returning(session: AsyncSession, table: str, rows: Sequence[Mapping[str, Any]], *, upsert: bool = False) -> DbResult:
+  """`.insert(rows).select()`, or `.upsert(rows, { onConflict: 'id' }).select()`: one statement for rows with the same
+  columns, answering the rows as written, in order."""
+  columns = list(rows[0])
+  params = {f"{c}_{i}": _bind_column(c, row[c]) for i, row in enumerate(rows) for c in columns}
+  values = ", ".join(f"({', '.join(_placeholder(c, f'{c}_{i}') for c in columns)})" for i in range(len(rows)))
+  conflict = f" ON CONFLICT (id) DO UPDATE SET {', '.join(f'{c} = EXCLUDED.{c}' for c in columns)}" if upsert else ""
+  return await attempt(session, f"INSERT INTO {table} ({', '.join(columns)}) VALUES {values}{conflict} RETURNING *", params)

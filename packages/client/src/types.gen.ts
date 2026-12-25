@@ -16406,3 +16406,116 @@ export type ValidateVatNumberResponses = {
    */
   200: unknown;
 };
+
+export type ParseArticleImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/articles/parse";
+};
+
+export type ParseArticleImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteArticleImportRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/articles/execute";
+};
+
+export type ExecuteArticleImportRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListBankFileImportsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file";
+};
+
+export type ListBankFileImportsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseBankFileUploadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file/parse";
+};
+
+export type ParseBankFileUploadResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CheckBankFileDuplicatesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file/check-duplicates";
+};
+
+export type CheckBankFileDuplicatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteBankFileImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file/execute";
+};
+
+export type ExecuteBankFileImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UndoBankFileImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/bank-file/{import_id}/undo";
+};
+
+export type UndoBankFileImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UndoBankFileImportError =
+  UndoBankFileImportErrors[keyof UndoBankFileImportErrors];
+
+export type UndoBankFileImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

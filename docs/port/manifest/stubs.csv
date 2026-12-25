@@ -992,7 +992,7 @@ api.worker.cron_placeholders.zettle_orders,webshops,events.api.01,src/app/api/ex
 api.worker.cron_placeholders.documents_verify,documents,events.api.01,src/app/api/documents/verify/cron/route.ts:GET,done,documents.api.01: the real actor documents.verify in services/api/src/api/documents/jobs.py
 api.worker.cron_placeholders.documents_reanchor,documents,events.api.01,src/app/api/documents/reanchor/cron/route.ts:GET,done,documents.api.01: the real actor documents.reanchor in services/api/src/api/documents/jobs.py
 api.worker.cron_placeholders.onboarding_sandbox_cleanup,onboarding,events.api.01,src/app/api/sandbox/cleanup/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.backup_auto_sync,import_export,events.api.01,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.backup_auto_sync,import_export,events.api.01,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts:GET,done,ported: services/api/src/api/backup/jobs.py auto_sync (placeholder row removed)
 api.worker.cron_placeholders.operations_expire_pending,agent,events.api.01,src/app/api/pending-operations/expire/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.skatteverket_ombud_sync,skatteverket,events.api.01,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.skatteverket_skattekonto_sync,skatteverket,events.api.01,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts:GET,todo,
@@ -1064,6 +1064,14 @@ api.notifications.digital_mailboxes.on_kivra_integration_deleted,channels,events
 api.migration_providers.service.run_provider_migration_worker,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker,todo,
 api.migration_providers.service.run_invoice_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion,todo,
 api.migration_providers.service.run_bokio_supplier_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion,todo,
+api.sie.bank_file.formats.get_format,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:getFormat,todo,
+api.sie.bank_file.formats.get_all_formats,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:getAllFormats,todo,
+api.sie.bank_file.formats.detect_file_format,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:detectFileFormat,todo,
+api.sie.bgmax.parser.detect_bg_max,import_export,import_export.api.01,src/lib/import/bgmax/parser.ts:detectBgMax,todo,
+api.sie.camt054.parser.detect_camt054,import_export,import_export.api.01,src/lib/import/camt054/parser.ts:detectCamt054,todo,
+api.sie.skattekonto_file.parser.detect_skattekonto_file,import_export,import_export.api.01,src/lib/import/skattekonto-file/parser.ts:detectSkattekontoFile,todo,
+api.backup.alert.send_backup_failure_alert,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/backup-alert.ts:sendBackupFailureAlert,todo,
+api.backup.sync.perform_sync,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/sync.ts:performSync,todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
@@ -1328,7 +1336,7 @@ api.reports.service.decimal_column,reports,parties.api.01,src/lib/reports/xlsx-e
 api.reports.service.integer_column,reports,parties.api.01,src/lib/reports/xlsx-export.ts:integerColumn,todo,
 api.sie.service.parse_export_format,import_export,parties.api.01,src/lib/export/register-export.ts:parseExportFormat,todo,
 api.sie.service.build_register_export,import_export,parties.api.01,src/lib/export/register-export.ts:buildRegisterExport,todo,
-api.sie.service.detect_article_columns,import_export,parties.api.01,src/lib/import/articles/column-detector.ts:detectArticleColumns (test-only: the article export round-trip case),todo,
+api.sie.service.detect_article_columns,import_export,parties.api.01,src/lib/import/articles/column-detector.ts:detectArticleColumns (test-only: the article export round-trip case),done,ported: services/api/src/api/sie/articles/column_detector.py detect_article_columns (stub removed; its one test calls that)
 web:apps/web/src/components/reports/ReportExportMenu.tsx,reports,parties.web.01,"src/components/reports/ReportExportMenu.tsx:ReportExportMenu (renders nothing, markPortStub; ExportMenuFormat/ReportExportItem types copied; the article, customer and supplier registers)",todo,
 web:apps/web/src/components/import/RegisterImportButton.tsx,import_export,parties.web.01,"src/components/import/RegisterImportButton.tsx:RegisterImportButton (renders nothing, markPortStub; RegisterImportEntity copied; the article, customer and supplier registers)",todo,
 web:apps/web/src/components/invoices/UnitPicker.tsx,invoicing,parties.web.01,"src/components/invoices/UnitPicker.tsx:default (markPortStub: a plain text input holding the free-text unit, at most UNIT_MAX_LENGTH; UnitPickerProps copied; ArticleForm)",done,ported: apps/web/src/components/invoices/UnitPicker.tsx (invoicing.web.06; the parties.web.01 text-input stub replaced)
@@ -1613,7 +1621,7 @@ api.agent.pending_operation_limits.PERSON_REJECTION_CATEGORIES,agent,platform.de
 api.documents.remove_items.MAX_INBOX_ITEMS_PER_REMOVAL,documents,platform.delta.03,src/lib/inkorg/remove-items.ts:MAX_INBOX_ITEMS_PER_REMOVAL,done,documents.api.07: remove-items.ts ported (the constant stays in api.documents.remove_items; the rest of the file is web only)
 api.reports.vat_declaration_checks.VAT_DECLARATION_CHECK_CODES,reports,platform.delta.03,src/lib/reports/vat-declaration-checks.ts:VAT_DECLARATION_CHECK_CODES,todo,
 api.reports.behandlingshistorik_types.BEHANDLINGSHISTORIK_CATEGORIES,reports,platform.delta.03,src/lib/reports/behandlingshistorik-types.ts:BEHANDLINGSHISTORIK_CATEGORIES,todo,
-api.sie.article_import_types.ARTICLE_MATCH_MAX_ROWS,import_export,platform.delta.03,src/lib/import/articles/types.ts:ARTICLE_MATCH_MAX_ROWS,todo,
+api.sie.article_import_types.ARTICLE_MATCH_MAX_ROWS,import_export,platform.delta.03,src/lib/import/articles/types.ts:ARTICLE_MATCH_MAX_ROWS,done,ported: services/api/src/api/sie/article_import_types.py
 api.supplier_invoices.purchase_categories.PURCHASE_CATEGORY_CODES,purchasing,platform.delta.03,src/lib/categories/purchase-categories.ts:PURCHASE_CATEGORY_CODES,done,ported: services/api/src/api/supplier_invoices/purchase_categories.py
 api.expenses.expense_claim_vat.EXPENSE_CLAIM_REVERSE_CHARGE_KINDS,purchasing,platform.delta.03,src/lib/expenses/expense-claim-vat.ts:EXPENSE_CLAIM_REVERSE_CHARGE_KINDS,done,ported (purchasing.api.07)
 api.expenses.mileage_counter_accounts.MILEAGE_COUNTER_ACCOUNTS,purchasing,platform.delta.03,src/lib/mileage/counter-accounts.ts:MILEAGE_COUNTER_ACCOUNTS (mileage_service still has the previous pin's three),done,"ported: services/api/src/api/expenses/mileage_counter_accounts.py, read by mileage_service"

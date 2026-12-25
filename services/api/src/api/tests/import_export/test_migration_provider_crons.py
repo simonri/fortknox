@@ -46,9 +46,7 @@ def enabled(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def consent(session: AsyncSession, company: UUID) -> UUID:
   return (
-    await session.execute(
-      text("INSERT INTO provider_consents (company_id, name, provider) VALUES (:c, 'Fortnox', 'fortnox') RETURNING id"), {"c": company}
-    )
+    await session.execute(text("INSERT INTO provider_consents (company_id, name, provider) VALUES (:c, 'Fortnox', 'fortnox') RETURNING id"), {"c": company})
   ).scalar_one()
 
 

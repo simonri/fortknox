@@ -377,7 +377,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/arcim-migration/fortnox-topup/cron,GET,src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,import_export,,custom,,25,todo,
 /api/extensions/arcim-migration/register-repair/cron,GET,src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,import_export,,custom,,29,todo,
 /api/extensions/arcim-migration/worker/cron,GET,src/app/api/extensions/arcim-migration/worker/cron/route.ts,import_export,,custom,,11,replaced,"actor migration_providers.arcim_worker (PLAN 4.5: crons are actors, no HTTP route)"
-/api/extensions/cloud-backup/auto-sync/cron,GET,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,import_export,,custom,,632,todo,
+/api/extensions/cloud-backup/auto-sync/cron,GET,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,import_export,,custom,,632,replaced,"actor backup.auto_sync (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/enable-banking/callback,GET,src/app/api/extensions/enable-banking/callback/route.ts,banking,,custom,yes,826,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: GET /extensions/enable-banking/callback (services/api/src/api/open_banking/callback.py)
 /api/extensions/enable-banking/health-probe/cron,GET,src/app/api/extensions/enable-banking/health-probe/cron/route.ts,banking,,custom,,151,done,"delta b0b481b9d..f55bc8614 ported by banking.api.01: actor open_banking.health_probe (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/enable-banking/sync/cron,GET,src/app/api/extensions/enable-banking/sync/cron/route.ts,banking,,custom,yes,501,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp: every Enable Banking call of the sync goes through them). run_bank_sync is ported at the f55bc8614 pin (services/api/src/api/open_banking/jobs.py, cases 37/37) with its whole banking chain; scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when mcp lands them (RULINGS 14)"
@@ -411,15 +411,15 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/health/cron-runs/cron,GET,src/app/api/health/cron-runs/cron/route.ts,platform,,custom,,24,replaced,"actor common.cron_runs_watch (services/api/src/api/common/jobs.py; PLAN 4.5: crons are actors, no HTTP route)"
 /api/health,GET,src/app/api/health/route.ts,platform,,custom,,128,done,GET /health (services/api/src/api/common/endpoints.py); /healthz kept
 /api/idempotency/cleanup/cron,GET,src/app/api/idempotency/cleanup/cron/route.ts,platform,,custom,,24,done,actor idempotency.cleanup (services/api/src/api/idempotency/jobs.py); maxDuration is Vercel-only
-/api/import/articles/execute,POST,src/app/api/import/articles/execute/route.ts,import_export,,route_context,yes,389,todo,
+/api/import/articles/execute,POST,src/app/api/import/articles/execute/route.ts,import_export,,route_context,yes,389,done,services/api/src/api/sie/articles/endpoints.py execute_article_import_route; sie/articles/execute.py
 /api/import/articles/match,POST,src/app/api/import/articles/match/route.ts,import_export,,route_context,,40,todo,
-/api/import/articles/parse,POST,src/app/api/import/articles/parse/route.ts,import_export,,custom,,28,todo,
-/api/import/bank-file/[id]/undo,DELETE,src/app/api/import/bank-file/[id]/undo/route.ts,import_export,,route_context,,41,todo,
-/api/import/bank-file/check-duplicates,POST,src/app/api/import/bank-file/check-duplicates/route.ts,import_export,,route_context,,69,todo,
+/api/import/articles/parse,POST,src/app/api/import/articles/parse/route.ts,import_export,,custom,,28,done,services/api/src/api/sie/articles/endpoints.py parse_article_import
+/api/import/bank-file/[id]/undo,DELETE,src/app/api/import/bank-file/[id]/undo/route.ts,import_export,,route_context,,41,done,services/api/src/api/sie/bank_file/endpoints.py undo_bank_file_import
+/api/import/bank-file/check-duplicates,POST,src/app/api/import/bank-file/check-duplicates/route.ts,import_export,,route_context,,69,done,services/api/src/api/sie/bank_file/endpoints.py check_bank_file_duplicates
 /api/import/bank-file/deposit-specification,POST,src/app/api/import/bank-file/deposit-specification/route.ts,import_export,,route_context,,56,todo,
-/api/import/bank-file/execute,POST,src/app/api/import/bank-file/execute/route.ts,import_export,,route_context,,119,todo,
-/api/import/bank-file/parse,POST,src/app/api/import/bank-file/parse/route.ts,import_export,,route_context,,191,todo,
-/api/import/bank-file,GET,src/app/api/import/bank-file/route.ts,import_export,,route_context,,85,todo,
+/api/import/bank-file/execute,POST,src/app/api/import/bank-file/execute/route.ts,import_export,,route_context,,119,done,services/api/src/api/sie/bank_file/endpoints.py execute_bank_file_import
+/api/import/bank-file/parse,POST,src/app/api/import/bank-file/parse/route.ts,import_export,,route_context,,191,done,services/api/src/api/sie/bank_file/endpoints.py parse_bank_file_upload
+/api/import/bank-file,GET,src/app/api/import/bank-file/route.ts,import_export,,route_context,,85,done,services/api/src/api/sie/bank_file/endpoints.py list_bank_file_imports
 /api/import/customers/execute,POST,src/app/api/import/customers/execute/route.ts,import_export,,route_context,yes,376,todo,
 /api/import/customers/parse,POST,src/app/api/import/customers/parse/route.ts,import_export,,custom,,44,todo,
 /api/import/documents/attach,POST,src/app/api/import/documents/attach/route.ts,import_export,,route_context,,237,todo,

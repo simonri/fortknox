@@ -1,0 +1,108 @@
+{
+  "statement.xlsx": {
+    "sheet": "Rörelser",
+    "text": [
+      ["Bokföringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      ["10/3/25", "Kortköp; \"ICA\"", "-1,234.50", "10,075", "TRUE", "18:00"],
+      ["rad\nbryt", "", "0", "1000000", "FALSE", ""],
+      ["", "", "", "", "", ""],
+      ["2023-03-15 12:00", "  mellan  ", "12", "33.33%", "", ""]
+    ],
+    "values": [
+      ["Bokföringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      [45933.083333333336, "Kortköp; \"ICA\"", -1234.5, 10075.25, true, 0.75],
+      ["rad\nbryt", "", 0, 1000000, false, ""],
+      ["", "", "", "", "", ""],
+      [45000.5, "  mellan  ", 12, 0.3333333333333333, "", ""]
+    ]
+  },
+  "biff8.xls": {
+    "sheet": "Rörelser",
+    "text": [
+      ["Bokföringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      ["10/3/25", "Kortköp; \"ICA\"", "-1,234.50", "10,075", "TRUE", "18:00"],
+      ["rad\r\nbryt", "", "0", "1000000", "FALSE", ""],
+      ["", "", "", "", "", ""],
+      ["2023-03-15 12:00", "  mellan  ", "12", "33.33%", "", ""]
+    ],
+    "values": [
+      ["Bokföringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      [45933.083333333336, "Kortköp; \"ICA\"", -1234.5, 10075.25, true, 0.75],
+      ["rad\r\nbryt", "", 0, 1000000, false, ""],
+      ["", "", "", "", "", ""],
+      [45000.5, "  mellan  ", 12, 0.3333333333333333, "", ""]
+    ]
+  },
+  "biff5.xls": {
+    "sheet": "R_relser",
+    "text": [
+      ["Bokf_ringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      ["10/3/25", "Kortk_p; \"ICA\"", "-1,234.50", "10,075", "TRUE", "18:00"],
+      ["rad\r\nbryt", "", "0", "1000000", "FALSE", ""],
+      ["", "", "", "", "", ""],
+      ["2023-03-15 12:00", "  mellan  ", "12", "33.33%", "", ""]
+    ],
+    "values": [
+      ["Bokf_ringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      [45933.083333333336, "Kortk_p; \"ICA\"", -1234.5, 10075.25, true, 0.75],
+      ["rad\r\nbryt", "", 0, 1000000, false, ""],
+      ["", "", "", "", "", ""],
+      [45000.5, "  mellan  ", 12, 0.3333333333333333, "", ""]
+    ]
+  },
+  "statement.ods": {
+    "sheet": "Rörelser",
+    "text": [
+      ["Bokföringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      ["10/3/25", "Kortköp; \"ICA\"", "-1234.5", "10075.25", "TRUE", "0.75"],
+      ["rad\r\nbryt", "", "0", "1000000", "FALSE", ""],
+      ["", "", "", "", "", ""],
+      ["45000.5", "  mellan  ", "12", "0.3333333333333333", "", ""]
+    ]
+  },
+  "spreadsheetml.xls": {
+    "sheet": "Rörelser",
+    "text": [
+      ["Bokföringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      ["10/3/25", "Kortköp; \"ICA\"", "-1,234.50", "10,075", "TRUE", "18:00"],
+      ["rad\r\nbryt", "", "0", "1000000", "FALSE", ""],
+      ["", "", "", "", "", ""],
+      ["2023-03-15 12:00", "  mellan  ", "12", "33.33%", "", ""]
+    ],
+    "values": [
+      ["Bokföringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      [45933.083333333336, "Kortköp; \"ICA\"", -1234.5, 10075.25, true, 0.75],
+      ["rad\r\nbryt", "", 0, 1000000, false, ""],
+      ["", "", "", "", "", ""],
+      [45000.5, "  mellan  ", 12, 0.3333333333333333, "", ""]
+    ]
+  },
+  "quoted.csv": {
+    "sheet": "Sheet1",
+    "text": [
+      ["ID", "Namn", "Pris"],
+      ["1", "A \"x\"\nrad", "1 200,50"],
+      ["", "", ""],
+      ["=\"007\"", "", "2025-10-03"]
+    ],
+    "values": [
+      ["ID", "Namn", "Pris"],
+      ["1", "A \"x\"\nrad", "1 200,50"],
+      ["", "", ""],
+      ["=\"007\"", "#N/A", "2025-10-03"]
+    ]
+  },
+  "table.xls": {
+    "sheet": "Sheet1",
+    "text": [
+      ["Rubrik", "", "B"],
+      ["x & y", "1 234,50\nkr", ""],
+      ["", "fet", "2025-10-03"]
+    ],
+    "values": [
+      ["Rubrik", "", "B"],
+      ["x & y", "1 234,50\nkr", ""],
+      ["", "fet", "2025-10-03"]
+    ]
+  }
+}

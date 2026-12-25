@@ -1,8 +1,7 @@
-"""The article register import (lib/import/articles/types.ts, import_export.api.06).
+"""The article match route's request limits (src/lib/import/articles/types.ts). They live apart from the rest of the
+importer's types (api.sie.articles.types) because api.common.api_schemas reads them."""
 
-Typed stub: only what lib/api/schemas.ts reads at the f55bc8614 pin, ported early by platform.delta.03
-(stubs/platform.csv).
-"""
-
-# The most rows one POST /api/import/articles/match takes; the client sends a larger file in batches.
+# The keys one POST /api/import/articles/match takes, by count and by size: the browser sends a larger file in batches.
+# With the request held to 2 MB the answer stays near 72 bytes per key plus the request, about 3.4 MB at the row cap.
 ARTICLE_MATCH_MAX_ROWS = 20_000
+ARTICLE_MATCH_MAX_BYTES = 2 * 1024 * 1024

@@ -92,6 +92,7 @@ import {
   categorizeTransaction,
   changeEmail,
   changeLedgers,
+  checkBankFileDuplicates,
   checkOrgNumber,
   classification,
   clearByraTaskDone,
@@ -241,6 +242,8 @@ import {
   enrichCandidates,
   entryCount,
   euTradeSignal,
+  executeArticleImportRoute,
+  executeBankFileImport,
   explainVoucherGap,
   exportArticles,
   exportBookingTemplates,
@@ -383,6 +386,7 @@ import {
   listAssets,
   listAttachments,
   listBankConnections,
+  listBankFileImports,
   listBanks,
   listBenefits,
   listBlocks,
@@ -489,6 +493,8 @@ import {
   type Options,
   paidInvoiceIds,
   paidSupplierInvoiceIds,
+  parseArticleImport,
+  parseBankFileUpload,
   passwordReset,
   patchByraBrand,
   patchCurrentCompany,
@@ -680,6 +686,7 @@ import {
   uncategorizeTransaction,
   uncreditSupplierInvoice,
   underlagStatusReads,
+  undoBankFileImport,
   undoCustomerMerge,
   unenrollMfaFactor,
   unhideBookingTemplate,
@@ -886,6 +893,7 @@ import type {
   ChangeEmailData,
   ChangeLedgersData,
   ChangeLedgersError,
+  CheckBankFileDuplicatesData,
   CheckOrgNumberData,
   ClassificationData,
   ClassificationError,
@@ -1118,6 +1126,8 @@ import type {
   EntryCountData,
   EntryCountError,
   EuTradeSignalData,
+  ExecuteArticleImportRouteData,
+  ExecuteBankFileImportData,
   ExplainVoucherGapData,
   ExportArticlesData,
   ExportBookingTemplatesData,
@@ -1339,6 +1349,7 @@ import type {
   ListAttachmentsData,
   ListAttachmentsError,
   ListBankConnectionsData,
+  ListBankFileImportsData,
   ListBanksData,
   ListBenefitsData,
   ListBenefitsError,
@@ -1478,6 +1489,8 @@ import type {
   OpenSupplierInvoicesData,
   PaidInvoiceIdsData,
   PaidSupplierInvoiceIdsData,
+  ParseArticleImportData,
+  ParseBankFileUploadData,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
@@ -1765,6 +1778,8 @@ import type {
   UncreditSupplierInvoiceData,
   UncreditSupplierInvoiceError,
   UnderlagStatusReadsData,
+  UndoBankFileImportData,
+  UndoBankFileImportError,
   UndoCustomerMergeData,
   UnenrollMfaFactorData,
   UnhideBookingTemplateData,
@@ -22789,6 +22804,221 @@ export const validateVatNumberMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await validateVatNumber({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Parse an article register file
+ *
+ * Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing article,
+ * by article number first and then by name. Writes nothing.
+ */
+export const parseArticleImportMutation = (
+  options?: Partial<Options<ParseArticleImportData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ParseArticleImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ParseArticleImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await parseArticleImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Import confirmed article rows
+ *
+ * Creates the new articles, and updates or skips the existing ones. A revenue account that is not an active class 1-3
+ * account is dropped with a warning; the chart of accounts is never changed.
+ */
+export const executeArticleImportRouteMutation = (
+  options?: Partial<Options<ExecuteArticleImportRouteData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ExecuteArticleImportRouteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ExecuteArticleImportRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await executeArticleImportRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listBankFileImportsQueryKey = (
+  options?: Options<ListBankFileImportsData>,
+) => createQueryKey("listBankFileImports", options);
+
+/**
+ * List the company's bank file imports
+ *
+ * {data, count, limit, offset}, newest first; feeds the 'Tidigare bankfilsimporter' table, where the undo lives. A
+ * limit, offset or status it cannot use is a 400, and limit is capped so one request cannot page the whole table.
+ */
+export const listBankFileImportsOptions = (
+  options?: Options<ListBankFileImportsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listBankFileImportsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBankFileImports({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBankFileImportsQueryKey(options),
+  });
+
+/**
+ * Parse a bank file
+ *
+ * Reads a CSV, XML or Excel (.xls, .xlsx) statement, detecting its format, and answers its rows. A workbook is read as
+ * semicolon text, which is answered as `file_content` for the manual column mapping; one the reader cannot open is
+ * refused, and a 500 is left for a fault on our side. The file is archived here as the import's original. Which rows are
+ * duplicates is /check-duplicates' question, since a generic CSV is parsed again in the browser.
+ */
+export const parseBankFileUploadMutation = (
+  options?: Partial<Options<ParseBankFileUploadData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ParseBankFileUploadData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ParseBankFileUploadData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await parseBankFileUpload({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Preview which bank file rows are duplicates
+ *
+ * The rows execute-side ingest will skip, so the wizard can warn before the user confirms. A door of its own because
+ * the generic CSV path re-parses in the browser. Runs the decision function execute runs over the same external ids;
+ * advisory while no settlement account is picked. Writes nothing.
+ */
+export const checkBankFileDuplicatesMutation = (
+  options?: Partial<Options<CheckBankFileDuplicatesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CheckBankFileDuplicatesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CheckBankFileDuplicatesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await checkBankFileDuplicates({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Import confirmed bank file rows
+ *
+ * Imports the rows the person confirmed: the ledger they picked is checked first, then import_bank_file does what
+ * every door does. A viewer is let through, and their rows land raw. The per-row skip list stays server-side: the
+ * wizard's preview already marked those rows; the answer keeps the count and its split by reason.
+ */
+export const executeBankFileImportMutation = (
+  options?: Partial<Options<ExecuteBankFileImportData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ExecuteBankFileImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ExecuteBankFileImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await executeBankFileImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo a bank file import
+ *
+ * Deletes the import's unbooked transactions, ignored ones included, and marks it 'undone' so the same file can be
+ * imported again. Booked rows and rows with match history stay and are reported. Owner/admin only.
+ */
+export const undoBankFileImportMutation = (
+  options?: Partial<Options<UndoBankFileImportData>>,
+): UseMutationOptions<
+  unknown,
+  UndoBankFileImportError,
+  Options<UndoBankFileImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UndoBankFileImportError,
+    Options<UndoBankFileImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await undoBankFileImport({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -22,6 +22,7 @@ import httpx
 import pytest
 from api.customers.endpoints import customer_export_row
 from api.models.user import User
+from api.sie.articles.column_detector import detect_article_columns
 from api.suppliers.endpoints import supplier_stats
 from api.tests.parties.conftest import anonymous, insert_article, insert_customer, insert_row, insert_supplier, row
 from api.tests.parties.owner_fakes import encrypt_personnummer
@@ -30,7 +31,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 REGISTER_EXPORT = "api.sie.service.build_register_export"
-DETECT_ARTICLE_COLUMNS = "api.sie.service.detect_article_columns"
 
 
 def xlsx_rows(content: bytes) -> list[list[Any]]:
@@ -354,12 +354,9 @@ class TestExportArticles:
     assert (await anonymous(app, "GET", "/export/articles")).status_code == 401
 
   @pytest.mark.needs_stub(REGISTER_EXPORT)
-  @pytest.mark.needs_stub(DETECT_ARTICLE_COLUMNS)
   async def test_returns_an_xlsx_workbook_whose_headers_round_trip_through_the_importer(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
-    from api.sie import service as sie_service
-
     await insert_article(session, company, user.id, **ARTICLE)
     res = await client.get("/export/articles")
     assert res.status_code == 200
@@ -368,7 +365,7 @@ class TestExportArticles:
     assert "attachment" in disposition and "artiklar-acme-ab" in disposition and ".xlsx" in disposition
     rows = xlsx_rows(res.content)
     headers = [str(h) for h in rows[0]]
-    detected = sie_service.detect_article_columns(headers)  # type: ignore[attr-defined]
+    detected = detect_article_columns(headers)
     assert detected["confidence"] >= 0.8
     assert detected["name_col"] >= 0
     assert detected["price_col"] is not None and detected["vat_rate_col"] is not None and detected["revenue_account_col"] is not None

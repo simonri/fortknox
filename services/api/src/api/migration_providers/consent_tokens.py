@@ -115,7 +115,7 @@ async def save_consent_tokens(session: AsyncSession, row: ConsentTokenInput) -> 
   return await attempt(
     session,
     f"INSERT INTO provider_consent_tokens ({', '.join(sealed)}) VALUES ({', '.join(_placeholder(c) for c in sealed)}) "
-    f"ON CONFLICT (consent_id) DO UPDATE SET {updates}",
+    + f"ON CONFLICT (consent_id) DO UPDATE SET {updates}",
     sealed,
   )
 
@@ -134,7 +134,7 @@ async def update_consent_tokens(session: AsyncSession, consent_id: str, patch: C
   return await attempt(
     session,
     f"UPDATE provider_consent_tokens SET {', '.join(f'{c} = {_placeholder(c)}' for c in sealed)} "
-    f"WHERE consent_id = CAST(CAST(:consent AS text) AS uuid){guard} RETURNING consent_id::text, credential_revision::text",
+    + f"WHERE consent_id = CAST(CAST(:consent AS text) AS uuid){guard} RETURNING consent_id::text, credential_revision::text",
     {**sealed, "consent": consent_id, **({"guard": credential_revision} if credential_revision is not None else {})},
   )
 
@@ -181,7 +181,7 @@ async def seal_legacy_consent_tokens(session: AsyncSession, limit: int = LEGACY_
     found = await attempt(
       session,
       "SELECT consent_id::text, access_token, refresh_token, credential_revision::text FROM provider_consent_tokens "
-      f"WHERE {column} NOT LIKE :sealed LIMIT :limit",
+      + f"WHERE {column} NOT LIKE :sealed LIMIT :limit",
       {"sealed": f"{SEALED_PREFIX}%", "limit": limit},
     )
     if found.error is not None:

@@ -61,7 +61,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/shopify/orders/cron", "15 3 * * *", "webshops", "shopify.orders"),
   _route("/api/extensions/zettle/orders/cron", "30 3 * * *", "webshops", "zettle.orders"),
   _route("/api/sandbox/cleanup/cron", "0 4 * * *", "onboarding", "onboarding.sandbox_cleanup"),
-  _route("/api/extensions/cloud-backup/auto-sync/cron", "0 * * * *", "import_export", "backup.auto_sync"),
   _route("/api/pending-operations/expire/cron", "30 2 * * *", "agent", "operations.expire_pending"),
   _route("/api/extensions/skatteverket/ombud/sync/cron", "50 * * * *", "skatteverket", "skatteverket.ombud_sync"),
   _route("/api/extensions/skatteverket/skattekonto/sync/cron", "0 * * * *", "skatteverket", "skatteverket.skattekonto_sync"),

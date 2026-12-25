@@ -324,6 +324,12 @@ class Settings(BaseSettings):
   # Unset means no campaign. SWITCH_MAILS exactly "true" lets it send mail.
   OPENPAYMENTS_SWITCH_DEADLINE: str = ""
   OPENPAYMENTS_SWITCH_MAILS: str = ""
+  # The cloud backup destinations' OAuth clients (Accounted's names; api.backup.providers): a provider without both of its
+  # values is shown as not available, and its schedules are not run.
+  GOOGLE_CLIENT_ID: str = ""
+  GOOGLE_CLIENT_SECRET: str = ""
+  DROPBOX_APP_KEY: str = ""
+  DROPBOX_APP_SECRET: str = ""
   SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   QVALIA_API_KEY: str = ""

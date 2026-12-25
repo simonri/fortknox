@@ -2,3 +2,11 @@ stub,owner_module,needed_by_chunk,ts_source
 api.migration_providers.service.run_provider_migration_worker,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker
 api.migration_providers.service.run_invoice_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion
 api.migration_providers.service.run_bokio_supplier_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion
+api.sie.bank_file.formats.get_format,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:getFormat
+api.sie.bank_file.formats.get_all_formats,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:getAllFormats
+api.sie.bank_file.formats.detect_file_format,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:detectFileFormat
+api.sie.bgmax.parser.detect_bg_max,import_export,import_export.api.01,src/lib/import/bgmax/parser.ts:detectBgMax
+api.sie.camt054.parser.detect_camt054,import_export,import_export.api.01,src/lib/import/camt054/parser.ts:detectCamt054
+api.sie.skattekonto_file.parser.detect_skattekonto_file,import_export,import_export.api.01,src/lib/import/skattekonto-file/parser.ts:detectSkattekontoFile
+api.backup.alert.send_backup_failure_alert,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/backup-alert.ts:sendBackupFailureAlert
+api.backup.sync.perform_sync,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/sync.ts:performSync
