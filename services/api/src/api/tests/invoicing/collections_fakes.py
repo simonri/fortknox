@@ -1,0 +1,82 @@
+"""What the collections cases share: the contract's own fixtures (packages/connect-contract/src/__tests__/fixtures.ts, recorded by
+docs/port/tools/parity/record_invoicing_collections.py) and mcp's half of the Connect round trip while it is a PortStub:
+callConnectorOperation of src/lib/connect/instance/connector-fetch.ts over the ported collections contract."""
+
+import asyncio
+import gzip
+import json
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+import pytest
+from api.mcp import connect_collections_contract as contract
+from api.mcp import service as connect
+from api.money import to_double
+from api.tests.banking.eb_fakes import safe_parse_connector_error
+from api.tests.ledger.owner_fakes import fake_if_stubbed
+
+_RECORDED = Path(__file__).parents[1] / "parity/invoicing/collections_connect_fixtures.expected.json.gz"
+_LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+CONNECT_FIXTURES: dict[str, dict[str, Any]] = json.loads(gzip.decompress(_RECORDED.read_bytes()))["cases"][0]["result"]
+
+
+def _issues(error: Any) -> str:
+  return "; ".join(f"{'.'.join(str(p) for p in i.path)}: {i.message}" for i in error.issues[:3])
+
+
+async def call_connector_operation(
+  *,
+  upstream: dict[str, str],
+  operation: str,
+  definition: Any,
+  body: Any,
+  timeout_ms: float,
+  company_id: str | None = None,
+  connection_handle: str | None = None,
+  fetch: Any = None,
+) -> Any:
+  def fail(what: str, code: str, *, retryable: bool = False, **extra: Any) -> connect.ConnectorCallError:
+    return connect.ConnectorCallError(f"Connector {operation}: {what}", code=code, retryable=retryable, **extra)
+
+  url = urlsplit(upstream["baseUrl"])
+  if url.scheme != "https" and not (url.scheme == "http" and url.hostname in _LOOPBACK_HOSTS):
+    raise fail("the service URL must be https", "CONNECTOR_INSECURE_URL")
+  if definition["company"] and not company_id:
+    raise fail("a company is required", "CONNECTOR_COMPANY_MISSING")
+  name: Any = operation.removeprefix("collections.")
+  assert definition is contract.COLLECTIONS_OPERATIONS[name]
+  request = contract.safe_parse_collections(name, "request", body)
+  if not request.success:
+    raise fail("the request does not match the contract", connect.CONNECTOR_REQUEST_INVALID_CODE, detail=_issues(request.error))
+  headers = connect.connector_headers(
+    key=upstream["key"], company_id=company_id if definition["company"] else None, connection_handle=connection_handle, json=True
+  )
+  try:
+    async with asyncio.timeout(timeout_ms / 1000):
+      response = await fetch(
+        f"{upstream['baseUrl']}{definition['path']}",
+        {"method": definition["method"], "headers": headers, "body": json.dumps(request.data, default=to_double), "redirect": "error"},
+      )
+      answer = json.loads(await response.aread() or b"null")
+  except Exception as error:
+    raise fail("could not reach the service", connect.CONNECTOR_UNREACHABLE_CODE, retryable=True) from error
+  if not response.is_success:
+    parsed = safe_parse_connector_error(answer)
+    envelope = parsed["data"] if parsed["success"] else {}
+    raise fail(
+      envelope.get("error") or f"answered {response.status_code}",
+      envelope.get("code") or f"HTTP_{response.status_code}",
+      retryable=envelope.get("retryable", response.status_code == 429 or response.status_code >= 500),
+      detail=envelope.get("detail"),
+      status=response.status_code,
+    )
+  result = contract.safe_parse_collections(name, "response", answer)
+  if not result.success:
+    raise fail("unexpected response shape", "CONNECTOR_PROTOCOL_ERROR", detail=_issues(result.error), status=response.status_code)
+  return result.data
+
+
+def fake_connector(monkeypatch: pytest.MonkeyPatch) -> None:
+  fake_if_stubbed(monkeypatch, connect, "call_connector_operation", call_connector_operation)

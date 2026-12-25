@@ -131,3 +131,6 @@ api.invoices.reminders_invoice_ladder.load_invoice_reminder_ladder,invoicing,inv
 api.invoices.reminders_overview.load_reminder_summary,invoicing,invoicing.api.15,src/lib/reminders/overview.ts:loadReminderSummary (invoicing.api.28)
 api.invoices.reminders_overview.load_reminder_overview,invoicing,invoicing.api.15,src/lib/reminders/overview.ts:loadReminderOverview (invoicing.api.28)
 api.invoices.reminders_preview.render_reminder_preview,invoicing,invoicing.api.15,src/lib/reminders/preview.ts:renderReminderPreview and NoInvoiceToPreviewError (the class is ported) (invoicing.api.28)
+api.mcp.service.collections_connector_mode,mcp,invoicing.api.15,src/lib/connect/instance/upstreams.ts:collectionsConnectorMode (collections_adapters.ensure_collections_adapters; PortStub caught: no Connect adapter until mcp lands)
+api.mcp.service.CONNECTOR_REQUEST_INVALID_CODE,mcp,invoicing.api.15,"src/lib/connect/instance/connector-error.ts:CONNECTOR_REQUEST_INVALID_CODE (value stub, RULINGS 1; pinned by the literal in tests/invoicing/test_collections_fake_adapter.py)"
+api.mcp.connect_collections_contract,mcp,invoicing.api.15,"packages/connect-contract/src/index.ts: the collections family (COLLECTIONS_OPERATIONS and its schemas) (value stub, RULINGS 1; pinned by tests/parity/invoicing/test_parity_collections_adapters.py)"

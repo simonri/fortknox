@@ -1602,3 +1602,29 @@ files,src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,done,se
 tests,src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,done,"cases 4/4 (TestReportRoute, over the real report)"
 stubs,api.vat.service.is_eu_vat_area_country,done,"ported by vat.api.01, exported from api.vat.service"
 stubs,api.vat.document_vat,done,vat.api.02 owns the module since the vat merge
+files,src/lib/collections/activation-form.ts,done,services/api/src/api/invoices/collections_activation_form.py (the schemas reached through collections.py's accessors); parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py
+files,src/lib/collections/amount-text.ts,done,services/api/src/api/invoices/collections_amount_text.py
+files,src/lib/collections/adapters/connector.ts,done,services/api/src/api/invoices/collections_adapters/connector.py over api.mcp.service.call_connector_operation (mcp stub) and api/mcp/connect_collections_contract.py (owner values)
+files,src/lib/collections/adapters/fake.ts,done,services/api/src/api/invoices/collections_adapters/fake.py; parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py
+files,src/lib/collections/adapters/index.ts,done,services/api/src/api/invoices/collections_adapters/__init__.py
+files,src/lib/collections/port.ts,done,ported early by invoicing.api.15; services/api/src/api/invoices/collections_port.py
+files,src/lib/collections/registry.ts,done,ported early by invoicing.api.15; services/api/src/api/invoices/collections_registry.py
+files,src/lib/collections/__tests__/activation-copy.test.ts,done,apps/web/src/lib/collections/activation-copy.test.ts; cases 2/2
+tests,src/lib/collections/__tests__/activation-copy.test.ts,done,apps/web/src/lib/collections/activation-copy.test.ts; cases 2/2
+files,src/lib/collections/__tests__/activation-defaults.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 10/10
+tests,src/lib/collections/__tests__/activation-defaults.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 10/10
+files,src/lib/collections/__tests__/activation-form.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14
+tests,src/lib/collections/__tests__/activation-form.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14
+files,src/lib/collections/__tests__/amount-text.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py TestAmountText; cases 5/5
+tests,src/lib/collections/__tests__/amount-text.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py TestAmountText; cases 5/5
+files,src/lib/collections/__tests__/connector-adapter.test.ts,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 7/7
+tests,src/lib/collections/__tests__/connector-adapter.test.ts,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 7/7
+files,src/lib/collections/__tests__/fake-adapter.test.ts,done,services/api/src/api/tests/invoicing/test_collections_fake_adapter.py; cases 16/16
+tests,src/lib/collections/__tests__/fake-adapter.test.ts,done,services/api/src/api/tests/invoicing/test_collections_fake_adapter.py; cases 16/16
+files,src/lib/collections/__tests__/client-boundary.test.ts,dropped,"it keeps next/server and the engine out of the browser bundle; the server is Python here, so web code cannot import it"
+tests,src/lib/collections/__tests__/client-boundary.test.ts,dropped,"it keeps next/server and the engine out of the browser bundle; the server is Python here, so web code cannot import it"
+files,src/lib/collections/__tests__/memory-supabase.ts,replaced,in-memory PostgREST stand-in; the collections cases run on real Postgres
+tests,src/lib/collections/__tests__/memory-supabase.ts,replaced,in-memory PostgREST stand-in; the collections cases run on real Postgres
+files,src/lib/collections/__tests__/settlement-samples.ts,done,"recorded from Node as services/api/src/api/tests/parity/invoicing/collections_settlement_samples.expected.json.gz (SAMPLE_SETTLEMENTS and SAMPLE_MULTI_CLAIM_SETTLEMENT, for invoicing.api.19)"
+tests,src/lib/collections/__tests__/settlement-samples.ts,done,"recorded from Node as services/api/src/api/tests/parity/invoicing/collections_settlement_samples.expected.json.gz (SAMPLE_SETTLEMENTS and SAMPLE_MULTI_CLAIM_SETTLEMENT, for invoicing.api.19)"
+chunks,invoicing.api.15,done,

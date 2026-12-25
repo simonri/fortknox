@@ -803,6 +803,8 @@ else:
   type ZMoney = Annotated[float, Strict(), AfterValidator(_finite), MONEY, PlainSerializer(_money_out)]
 type ZInt = Annotated[int, BeforeValidator(_integral), Strict(), _check(_safe_int)]
 type ZBool = Annotated[bool, Strict()]
+# z.literal(true): a plain Literal[True] would take the number 1, which equals True in Python.
+type ZTrue = Annotated[Literal[True], BeforeValidator(lambda v: v if isinstance(v, bool) else None)]
 
 
 # ── Constraints (each raises Zod's code, with the schema's own message or Zod's default) ─────────────────────
@@ -1522,6 +1524,7 @@ __all__ = [
   "MONEY",
   "ZMoney",
   "ZNumber",
+  "ZTrue",
   "is_money",
   "ZString",
   "ZodIssue",

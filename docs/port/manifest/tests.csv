@@ -2698,10 +2698,10 @@ src/lib/categories/__tests__/purchase-category-override.test.ts,test,purchasing,
 src/lib/categories/__tests__/purchase-category-search.test.ts,test,purchasing,11,101,todo,
 src/lib/clients/__tests__/aggregate.test.ts,test,tenancy,19,239,done,delta b0b481b9d..f55bc8614: +34/-10; services/api/src/api/tests/tenancy/test_byra_aggregates.py at f55bc8614 (ported early by tenancy.delta.01); cases 19/19
 src/lib/clients/__tests__/fetch-client-overview.test.ts,test,tenancy,9,131,done,new at f55bc8614; services/api/src/api/tests/tenancy/test_fetch_client_overview.py; cases 9/9 (the attest happy path needs_stub on purchasing's loadAttestQueues)
-src/lib/collections/__tests__/activation-copy.test.ts,test,invoicing,2,34,todo,
-src/lib/collections/__tests__/activation-defaults.test.ts,test,invoicing,10,82,todo,
-src/lib/collections/__tests__/activation-form.test.ts,test,invoicing,14,171,todo,
-src/lib/collections/__tests__/amount-text.test.ts,test,invoicing,5,44,todo,
+src/lib/collections/__tests__/activation-copy.test.ts,test,invoicing,2,34,done,apps/web/src/lib/collections/activation-copy.test.ts; cases 2/2
+src/lib/collections/__tests__/activation-defaults.test.ts,test,invoicing,10,82,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 10/10
+src/lib/collections/__tests__/activation-form.test.ts,test,invoicing,14,171,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14
+src/lib/collections/__tests__/amount-text.test.ts,test,invoicing,5,44,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py TestAmountText; cases 5/5
 src/lib/collections/__tests__/autopilot-decision-backlog.test.ts,test,invoicing,1,87,todo,
 src/lib/collections/__tests__/autopilot.test.ts,test,invoicing,28,462,todo,
 src/lib/collections/__tests__/availability.test.ts,test,invoicing,9,115,todo,
@@ -2723,21 +2723,21 @@ src/lib/collections/__tests__/case-fixtures.ts,test,invoicing,0,210,todo,
 src/lib/collections/__tests__/case-readout.test.ts,test,invoicing,4,114,todo,
 src/lib/collections/__tests__/case-reload.test.ts,test,invoicing,5,62,todo,
 src/lib/collections/__tests__/catalogue.test.ts,test,invoicing,8,102,todo,
-src/lib/collections/__tests__/client-boundary.test.ts,test,invoicing,4,190,todo,
+src/lib/collections/__tests__/client-boundary.test.ts,test,invoicing,4,190,dropped,"it keeps next/server and the engine out of the browser bundle; the server is Python here, so web code cannot import it"
 src/lib/collections/__tests__/collected-payments.test.ts,test,invoicing,35,710,todo,
 src/lib/collections/__tests__/connection-service.test.ts,test,invoicing,32,638,todo,
-src/lib/collections/__tests__/connector-adapter.test.ts,test,invoicing,7,126,todo,
+src/lib/collections/__tests__/connector-adapter.test.ts,test,invoicing,7,126,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 7/7
 src/lib/collections/__tests__/customer-exclusion.test.ts,test,invoicing,3,56,todo,
 src/lib/collections/__tests__/eligibility.test.ts,test,invoicing,26,270,todo,
 src/lib/collections/__tests__/errors.test.ts,test,invoicing,6,65,todo,
-src/lib/collections/__tests__/fake-adapter.test.ts,test,invoicing,16,232,todo,
+src/lib/collections/__tests__/fake-adapter.test.ts,test,invoicing,16,232,done,services/api/src/api/tests/invoicing/test_collections_fake_adapter.py; cases 16/16
 src/lib/collections/__tests__/flags.test.ts,test,invoicing,19,236,todo,
 src/lib/collections/__tests__/forward-hook.test.ts,test,invoicing,4,76,todo,
 src/lib/collections/__tests__/forwarding.test.ts,test,invoicing,18,491,todo,
 src/lib/collections/__tests__/handover-dialog.test.ts,test,invoicing,21,210,todo,
 src/lib/collections/__tests__/invoice-collection.test.ts,test,invoicing,8,154,todo,
 src/lib/collections/__tests__/invoice-entry.test.ts,test,invoicing,10,85,todo,
-src/lib/collections/__tests__/memory-supabase.ts,test,invoicing,0,411,todo,
+src/lib/collections/__tests__/memory-supabase.ts,test,invoicing,0,411,replaced,in-memory PostgREST stand-in; the collections cases run on real Postgres
 src/lib/collections/__tests__/open-case.test.ts,test,invoicing,23,423,todo,
 src/lib/collections/__tests__/overdue-banner.test.ts,test,invoicing,24,180,todo,
 src/lib/collections/__tests__/payment-record.test.ts,test,invoicing,8,110,todo,
@@ -2752,7 +2752,7 @@ src/lib/collections/__tests__/reminder-guard.test.ts,test,invoicing,2,44,todo,
 src/lib/collections/__tests__/settlement-posting.test.ts,test,invoicing,26,480,todo,
 src/lib/collections/__tests__/settlement-reversal.test.ts,test,invoicing,3,73,todo,
 src/lib/collections/__tests__/settlement-samples.test.ts,test,invoicing,5,299,todo,
-src/lib/collections/__tests__/settlement-samples.ts,test,invoicing,0,230,todo,
+src/lib/collections/__tests__/settlement-samples.ts,test,invoicing,0,230,done,"recorded from Node as services/api/src/api/tests/parity/invoicing/collections_settlement_samples.expected.json.gz (SAMPLE_SETTLEMENTS and SAMPLE_MULTI_CLAIM_SETTLEMENT, for invoicing.api.19)"
 src/lib/collections/__tests__/settlements-ui.test.ts,test,invoicing,15,181,todo,
 src/lib/collections/__tests__/settlements-view.test.ts,test,invoicing,13,270,todo,
 src/lib/collections/__tests__/settlements.test.ts,test,invoicing,41,972,todo,

@@ -417,7 +417,7 @@ reconciliation.api.05,reconciliation,api,2,16,3478,src/lib/reconciliation/accoun
 reconciliation.api.06,reconciliation,api,2,6,1477,src/lib/unexplained/checks/unbooked-bank.ts,src/lib/unexplained/types.ts,done,every file row closed; parity fixture tests/parity/reconciliation/unexplained_checks now holds the six checks and the registry answers
 reconciliation.web.02,reconciliation,web,2,1,31,src/components/reconciliation/verdict.ts,src/components/reconciliation/verdict.ts,done,"ported early by reconciliation.delta.01 (its one file, verdict.ts)"
 assets.api.02,assets,api,3,8,271,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,src/app/api/assets/car-benefits/route.ts,done,8 routes + 5 test files (39 cases); 24 closing stubs (stubs/assets.csv)
-invoicing.api.15,invoicing,api,3,49,3385,src/app/api/collections/availability/route.ts,src/lib/collections/amount-text.ts,todo,
+invoicing.api.15,invoicing,api,3,49,3385,src/app/api/collections/availability/route.ts,src/lib/collections/amount-text.ts,done,
 invoicing.api.16,invoicing,api,3,11,3212,src/lib/collections/autopilot.ts,src/lib/collections/case-actions.ts,todo,
 invoicing.api.17,invoicing,api,3,11,3340,src/lib/collections/case-card.ts,src/lib/collections/customer-exclusion.ts,todo,
 invoicing.api.18,invoicing,api,3,15,3400,src/lib/collections/eligibility.ts,src/lib/collections/readiness.ts,todo,

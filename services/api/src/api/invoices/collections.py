@@ -1,23 +1,23 @@
 """Collections (inkasso) services. Stubs for the parts other modules need before invoicing ports src/lib/collections
 (invoicing.api.15 to .20, PLAN 4.10): the /settings/collections routes (tenancy.api.05) call them.
 
-Each keeps the TS signature and raises PortStub("<ts file>:<export>"). The zod body schemas of activation-form.ts
-are reached through accessor functions, so a route validates with them once invoicing replaces the accessor's body
-with its schema class.
+Each keeps the TS signature and raises PortStub("<ts file>:<export>"). The zod body schemas (collections_activation_form) are
+reached through accessor functions.
 """
 
 from typing import Any
 
 from api.common.port_stub import PortStub
+from api.invoices import collections_activation_form as activation_form
+from api.invoices.collections_registry import choose_collections_route as choose_collections_route
 
 _FLAGS = "src/lib/collections/flags.ts"
-_FORM = "src/lib/collections/activation-form.ts"
 _CONNECTION = "src/lib/collections/connection.ts"
 _SERVICE = "src/lib/collections/connection-service.ts"
 _ROUTES = "src/lib/collections/settings-routes.ts"
 
 
-# ── flags.ts, availability.ts, registry.ts, catalogue.ts ───────────────────────────────────────────────────
+# ── flags.ts, availability.ts, catalogue.ts ───────────────────────────────────────────────────
 
 
 def read_collections_env() -> Any:
@@ -30,11 +30,6 @@ async def get_collections_availability(session: Any, company_id: Any, *, env: An
   raise PortStub("src/lib/collections/availability.ts:getCollectionsAvailability")
 
 
-def choose_collections_route(*, sandbox: bool, fake_adapter_requested: bool) -> Any:
-  """registry.ts chooseCollectionsRoute: the provider route a new connection takes."""
-  raise PortStub("src/lib/collections/registry.ts:chooseCollectionsRoute")
-
-
 async def get_collections_provider(route: Any) -> Any:
   """catalogue.ts getCollectionsProvider: the provider's profile and features from the Connect catalogue."""
   raise PortStub("src/lib/collections/catalogue.ts:getCollectionsProvider")
@@ -43,29 +38,24 @@ async def get_collections_provider(route: Any) -> Any:
 # ── activation-form.ts: the body schemas ─────────────────────────────────────────────────────────────────────
 
 
-def settings_patch_schema() -> Any:
-  """activation-form.ts SettingsPatchSchema."""
-  raise PortStub(f"{_FORM}:SettingsPatchSchema")
+def settings_patch_schema() -> type[activation_form.SettingsPatchSchema]:
+  return activation_form.SettingsPatchSchema
 
 
-def consent_body_schema() -> Any:
-  """activation-form.ts ConsentBodySchema."""
-  raise PortStub(f"{_FORM}:ConsentBodySchema")
+def consent_body_schema() -> type[activation_form.ConsentBodySchema]:
+  return activation_form.ConsentBodySchema
 
 
-def onboarding_body_schema() -> Any:
-  """activation-form.ts OnboardingBodySchema."""
-  raise PortStub(f"{_FORM}:OnboardingBodySchema")
+def onboarding_body_schema() -> type[activation_form.OnboardingBodySchema]:
+  return activation_form.OnboardingBodySchema
 
 
-def signature_body_schema() -> Any:
-  """activation-form.ts SignatureBodySchema."""
-  raise PortStub(f"{_FORM}:SignatureBodySchema")
+def signature_body_schema() -> type[activation_form.SignatureBodySchema]:
+  return activation_form.SignatureBodySchema
 
 
-def terms_body_schema() -> Any:
-  """activation-form.ts TermsBodySchema."""
-  raise PortStub(f"{_FORM}:TermsBodySchema")
+def terms_body_schema() -> type[activation_form.TermsBodySchema]:
+  return activation_form.TermsBodySchema
 
 
 # ── connection.ts ────────────────────────────────────────────────────────────────────────────────────────────
