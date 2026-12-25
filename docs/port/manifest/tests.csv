@@ -5479,7 +5479,7 @@ tests/pg/remove-cash-account.pg.test.ts,pg_test,banking,16,413,done,"cases 16/16
 tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,banking,5,282,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 5/5 (test_pg_repair_stranded_transactions.py; early, with is_transaction_booked)"
 tests/pg/replace-period-opening-balance-link-service-actor.pg.test.ts,pg_test,import_export,6,225,todo,
 tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,import_export,3,138,todo,
-tests/pg/replace-system-tax-deadlines.pg.test.ts,pg_test,tax,15,478,todo,
+tests/pg/replace-system-tax-deadlines.pg.test.ts,pg_test,tax,15,478,done,services/api/src/api/tests/tax/test_pg_replace_system_tax_deadlines.py; cases 15/15 (the two lock cases on a scratch database)
 tests/pg/representation-account-descriptions.pg.test.ts,pg_test,platform,4,158,dropped,"cases 0/4; the one-time data migration 20261023011000 over existing charts has no Fortknox counterpart (PLAN 1 Data, DECISIONS 2026-11-15)"
 tests/pg/request-trace-ids.pg.test.ts,pg_test,platform,7,149,done,services/api/src/api/tests/integrity/test_pg_request_trace_ids.py; cases 7/7
 tests/pg/reset-fiscal-year.pg.test.ts,pg_test,platform,19,629,done,"services/api/src/api/tests/integrity/test_pg_reset_fiscal_year.py; cases 19/19, all run against api.bookkeeping.fiscal_year_reset_rpc (ported early by bookkeeping.api.01)"
@@ -5554,11 +5554,11 @@ tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,import_export,4,220,todo,
 tests/pg/signing-pending-types.pg.test.ts,pg_test,corporate,2,30,todo,
 tests/pg/signing-requests.pg.test.ts,pg_test,corporate,35,947,todo,
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,tax,7,176,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py; cases 7/7 (the race on two committed connections to a scratch database)
-tests/pg/skattekonto-link-audit.pg.test.ts,pg_test,tax,8,306,todo,
-tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,tax,2,34,todo,
-tests/pg/skattekonto-rules-penalty-first.pg.test.ts,pg_test,tax,4,72,todo,
-tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,pg_test,tax,6,85,todo,
-tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,pg_test,tax,5,82,todo,
+tests/pg/skattekonto-link-audit.pg.test.ts,pg_test,tax,8,306,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py; cases 8/8 (the behandlingshistorik_sources case is needs_stub: reports)
+tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,tax,2,34,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518; cases 2/2
+tests/pg/skattekonto-rules-penalty-first.pg.test.ts,pg_test,tax,4,72,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPenaltyAheadOfTheTaxRules; cases 4/4
+tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,pg_test,tax,6,85,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestRotRutKvittning; cases 6/6
+tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,pg_test,tax,5,82,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestSlutligSkatt; cases 5/5
 tests/pg/skatteverket-audit-system-calls.pg.test.ts,pg_test,skatteverket,5,82,todo,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 2/5; dropped 1 (RLS read: no RLS, PLAN 4.1 step 4); the other 2 call get_company_migration_reset_eligibility (python_service, import_export) and move with its port"
 tests/pg/skatteverket-company-connections.pg.test.ts,pg_test,skatteverket,5,140,todo,
 tests/pg/skatteverket-ombud-ownership-proof.pg.test.ts,pg_test,skatteverket,8,272,todo,
@@ -5598,10 +5598,10 @@ tests/pg/suppliers-default-purchase-category-port-children.pg.test.ts,pg_test,pa
 tests/pg/suppliers-org-number-canonical.pg.test.ts,pg_test,parties,4,133,done,"cases 2/4; services/api/src/api/tests/parties/test_supplier_columns_pg.py TestCanonicalOrgNumber (the spellings and the party link, held against the register's create and update); dropped 2: the reset-company skip and idempotency of the one-time backfill 20260908094409, which Fortknox does not ship (PLAN 1 Data, the banking.tests.03 backfill precedent)"
 tests/pg/support-remove-undone-sie-import.pg.test.ts,pg_test,workspace,10,511,done,"services/api/src/api/tests/integrity/test_pg_support_remove_undone_sie_import.py; cases 10/10 (the scenario seeded directly, the SIE job RPCs being unported import_export services; the grant half of 'is the service role's alone' dropped under PLAN 4.1 step 4, its second-path half as no SQL function left; the service role setting the renumber flag itself a strict xfail with Accounted's expected value, DECISIONS 2026-12-05)"
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,platform,4,224,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py at the pin: the covered invoices.journal_entry_id index is idx_invoices_journal_entry_id_unique (platform.schema.02), its behind_pin marker removed; cases 4/4 (4 run)"
-tests/pg/tax-account-source-type.pg.test.ts,pg_test,tax,6,106,todo,
+tests/pg/tax-account-source-type.pg.test.ts,pg_test,tax,6,106,done,services/api/src/api/tests/tax/test_pg_tax_account_source_type.py; cases 6/6 (the race on two committed connections to a scratch database)
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
-tests/pg/tax-loss-carryforwards.pg.test.ts,pg_test,tax,11,236,todo,
+tests/pg/tax-loss-carryforwards.pg.test.ts,pg_test,tax,11,236,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py; cases 10/11; dropped: 'is never deleted by a member: no DELETE grant or policy' (PLAN 4.1 step 4); the own-name half of one is needs_stub (closing's save_loss_carryforward)
 tests/pg/team-member-company-access.pg.test.ts,pg_test,tenancy,16,304,done,"services/api/src/api/tests/integrity/test_pg_team_member_company_access.py; cases 15/16 (dropped 1: the EXECUTE grant from a user session, no client database role)"
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,documents,14,345,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,banking,6,94,done,"cases 6/6 (services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py; the RLS SELECT and WITH CHECK cases run under company_scope, the cross-company write refused by CrossTenantWriteError; DECISIONS banking.tests.02)"

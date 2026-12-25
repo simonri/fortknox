@@ -12100,7 +12100,7 @@ tests/pg/remove-cash-account.pg.test.ts,pg_test,api,413,banking,banking.tests.02
 tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,api,282,banking,banking.tests.02,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: ported early by banking.script.01: services/api/src/api/tests/banking/test_pg_repair_stranded_transactions.py
 tests/pg/replace-period-opening-balance-link-service-actor.pg.test.ts,pg_test,api,225,import_export,import_export.tests.03,todo,
 tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,api,138,import_export,import_export.tests.02,todo,
-tests/pg/replace-system-tax-deadlines.pg.test.ts,pg_test,api,478,tax,tax.tests.02,todo,
+tests/pg/replace-system-tax-deadlines.pg.test.ts,pg_test,api,478,tax,tax.tests.02,done,services/api/src/api/tests/tax/test_pg_replace_system_tax_deadlines.py
 tests/pg/representation-account-descriptions.pg.test.ts,pg_test,api,158,platform,platform.tests.11,dropped,"cases 0/4; all 4 run the one-time data migration 20261023011000_representation_account_descriptions.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) on a schema-only baseline, so the migration has no counterpart (as bas2026-retired-12xx-labels, DECISIONS 2026-11-15)"
 tests/pg/request-trace-ids.pg.test.ts,pg_test,api,149,platform,platform.tests.11,done,"services/api/src/api/tests/integrity/test_pg_request_trace_ids.py; cases 7/7 (the member case under as_user, no database roles)"
 tests/pg/reset-fiscal-year.pg.test.ts,pg_test,api,629,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_reset_fiscal_year.py; cases 19/19, all run against api.bookkeeping.fiscal_year_reset_rpc (ported early by bookkeeping.api.01)"
@@ -12180,11 +12180,11 @@ tests/pg/sie-writer-fixture.ts,doc,knowledge,27,platform,platform.knowledge.01,d
 tests/pg/signing-pending-types.pg.test.ts,pg_test,api,30,corporate,corporate.tests.01,todo,
 tests/pg/signing-requests.pg.test.ts,pg_test,api,947,corporate,corporate.tests.01,todo,
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,api,176,tax,tax.tests.01,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py
-tests/pg/skattekonto-link-audit.pg.test.ts,pg_test,api,306,tax,tax.tests.02,todo,
-tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,api,34,tax,tax.tests.02,todo,
-tests/pg/skattekonto-rules-penalty-first.pg.test.ts,pg_test,api,72,tax,tax.tests.02,todo,
-tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,pg_test,api,85,tax,tax.tests.02,todo,
-tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,pg_test,api,82,tax,tax.tests.02,todo,
+tests/pg/skattekonto-link-audit.pg.test.ts,pg_test,api,306,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py
+tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,api,34,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518
+tests/pg/skattekonto-rules-penalty-first.pg.test.ts,pg_test,api,72,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPenaltyAheadOfTheTaxRules
+tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,pg_test,api,85,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestRotRutKvittning
+tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,pg_test,api,82,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestSlutligSkatt
 tests/pg/skatteverket-audit-system-calls.pg.test.ts,pg_test,api,82,skatteverket,skatteverket.tests.01,todo,
 tests/pg/skatteverket-company-connections.pg.test.ts,pg_test,api,140,skatteverket,skatteverket.tests.01,todo,
 tests/pg/skatteverket-ombud-ownership-proof.pg.test.ts,pg_test,api,272,skatteverket,skatteverket.tests.02,todo,
@@ -12247,10 +12247,10 @@ tests/pg/suppliers-default-purchase-category-port-children.pg.test.ts,pg_test,ap
 tests/pg/suppliers-org-number-canonical.pg.test.ts,pg_test,api,133,parties,parties.tests.03,done,services/api/src/api/tests/parties/test_supplier_columns_pg.py
 tests/pg/support-remove-undone-sie-import.pg.test.ts,pg_test,api,511,workspace,,done,"services/api/src/api/tests/integrity/test_pg_support_remove_undone_sie_import.py; cases 10/10 (the scenario seeded directly, the SIE job RPCs being unported import_export services; the grant half of 'is the service role's alone' dropped under PLAN 4.1 step 4, its second-path half as no SQL function left; the service role setting the renumber flag itself a strict xfail with Accounted's expected value, DECISIONS 2026-12-05)"
 tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,api,224,platform,platform.tests.02,done,"delta b0b481b9d..f55bc8614: +2/-2; services/api/src/api/tests/integrity/test_pg_targeted_fk_indexes.py at the pin: the covered invoices.journal_entry_id index is idx_invoices_journal_entry_id_unique (platform.schema.02), its behind_pin marker removed; cases 4/4 (4 run)"
-tests/pg/tax-account-source-type.pg.test.ts,pg_test,api,106,tax,tax.tests.02,todo,
+tests/pg/tax-account-source-type.pg.test.ts,pg_test,api,106,tax,tax.tests.02,done,services/api/src/api/tests/tax/test_pg_tax_account_source_type.py
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,api,111,agent,agent.tests.01,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,api,192,assets,assets.tests.01,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
-tests/pg/tax-loss-carryforwards.pg.test.ts,pg_test,api,236,tax,tax.tests.02,todo,
+tests/pg/tax-loss-carryforwards.pg.test.ts,pg_test,api,236,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py
 tests/pg/team-member-company-access.pg.test.ts,pg_test,api,304,tenancy,tenancy.tests.03,done,"services/api/src/api/tests/integrity/test_pg_team_member_company_access.py; cases 15/16 (the all_companies default and team sync triggers, the team_members and team_invitations CHECKs as SQL, set_team_member_companies and sync_team_to_company through their Python ports, the reads through the user's memberships; dropped 1: the function's EXECUTE grant, no client database role)"
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,api,345,documents,documents.tests.01,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,api,94,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py

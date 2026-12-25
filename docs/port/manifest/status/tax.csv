@@ -255,3 +255,23 @@ db_objects,policy:deferred_tax_assessments.deferred_tax_assessments_select,done,
 db_objects,policy:deferred_tax_assessments.deferred_tax_assessments_update,done,services/api/src/api/tests/integrity/test_pg_deferred_tax.py TestTenancy
 db_objects,policy:deferred_tax_items.deferred_tax_items_select,done,services/api/src/api/tests/integrity/test_pg_deferred_tax.py TestTenancy
 stubs,api.tax.service.skattekonto_shape_accounts,done,ported by tax.tests.02: api.tax.skattekonto_account (re-exported by api.tax.service)
+files,tests/pg/replace-system-tax-deadlines.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_replace_system_tax_deadlines.py
+tests,tests/pg/replace-system-tax-deadlines.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_replace_system_tax_deadlines.py; cases 15/15 (the two lock cases on a scratch database)
+files,tests/pg/skattekonto-link-audit.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py
+tests,tests/pg/skattekonto-link-audit.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py; cases 8/8 (the behandlingshistorik_sources case is needs_stub: reports)
+files,tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518
+tests,tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518; cases 2/2
+files,tests/pg/skattekonto-rules-penalty-first.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPenaltyAheadOfTheTaxRules
+tests,tests/pg/skattekonto-rules-penalty-first.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPenaltyAheadOfTheTaxRules; cases 4/4
+files,tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestRotRutKvittning
+tests,tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestRotRutKvittning; cases 6/6
+files,tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestSlutligSkatt
+tests,tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestSlutligSkatt; cases 5/5
+files,tests/pg/tax-account-source-type.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_tax_account_source_type.py
+tests,tests/pg/tax-account-source-type.pg.test.ts,done,services/api/src/api/tests/tax/test_pg_tax_account_source_type.py; cases 6/6 (the race on two committed connections to a scratch database)
+files,tests/pg/tax-loss-carryforwards.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py
+tests,tests/pg/tax-loss-carryforwards.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py; cases 10/11; dropped: 'is never deleted by a member: no DELETE grant or policy' (PLAN 4.1 step 4); the own-name half of one is needs_stub (closing's save_loss_carryforward)
+db_objects,policy:tax_loss_carryforwards.view own-company tax_loss_carryforwards,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py test_lets_company_members_read_strangers_see_nothing
+db_objects,policy:tax_loss_carryforwards.insert own-company tax_loss_carryforwards,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py test_refuses_a_viewers_write_and_a_strangers_write
+db_objects,policy:tax_loss_carryforwards.update own-company tax_loss_carryforwards,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py test_lets_a_viewer_read_but_not_change_a_row
+chunks,tax.tests.02,done,13 of 13 file rows closed

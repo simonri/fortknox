@@ -511,6 +511,11 @@ async def generate_tax_deadlines_for_user(
   return await replace_system_tax_deadlines(session, company_id, list(deadlines.values()), from_date=today_iso, to_date=f"{max(years) + 1}-12-31")
 
 
+# The deadlines policies' INSERT and DELETE half: the function ran with its caller's rights (SECURITY INVOKER). The nightly
+# passes have no user and are not held to it, as the service role was not.
+_REFUSED_WRITER = text("SELECT public.jwt_caller_is_end_user() AND NOT public.caller_can_write_company(CAST(:company_id AS uuid))")
+
+
 async def replace_system_tax_deadlines(
   session: AsyncSession, company_id: UUID | str, rows: Sequence[Mapping[str, Any]], *, from_date: str, to_date: str
 ) -> dict[str, int]:
@@ -528,6 +533,9 @@ async def replace_system_tax_deadlines(
   # deadline has no business here.
   if any(str(row.get("company_id")) != company or row.get("source") != "system" for row in rows):
     raise ValueError(f"replace_system_tax_deadlines: every row must be a system deadline of company {company}")
+
+  if (await session.execute(_REFUSED_WRITER, {"company_id": company})).scalar_one():
+    raise PermissionError('new row violates row-level security policy for table "deadlines"')
 
   # One regeneration of a company at a time, until this transaction ends.
   await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('tax-deadlines:' || :company_id, 0))"), {"company_id": company})
