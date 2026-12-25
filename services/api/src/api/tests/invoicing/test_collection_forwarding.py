@@ -356,9 +356,9 @@ class TestRegistrationSeedsTheForwards:
     seeded: list[tuple[Any, ...]] = []
     seed = collection_forwarding.seed_collection_forwards
 
-    async def seeding(session: AsyncSession, case_id: UUID, payments: Any, credits: Any) -> int:
-      seeded.append((str(case_id), payments, credits, (await world.case(str(case_id)))["submission_status"]))
-      return await seed(session, case_id, payments, credits)
+    async def seeding(session: AsyncSession, case_id: UUID, payments: Any, credit_notes: Any) -> int:
+      seeded.append((str(case_id), payments, credit_notes, (await world.case(str(case_id)))["submission_status"]))
+      return await seed(session, case_id, payments, credit_notes)
 
     monkeypatch.setattr(collection_forwarding, "seed_collection_forwards", seeding)
     monkeypatch.setattr(collections_open_case, "resolve_handover_document", handover_document)

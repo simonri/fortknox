@@ -373,7 +373,9 @@ async def drain_collection_forwards(
       except Exception as error:
         # A failure of our own (a lookup, the finish call): leave the lease to run out, so the row is claimed again later.
         await deps.session.rollback()
-        deps.logger.error("collection forward failed unexpectedly", error=failure_text(error), forwardId=str(row["id"]), caseId=str(row["case_id"]))
+        deps.logger.error(  # noqa: TRY400 (a database error's traceback carries the row's values)
+          "collection forward failed unexpectedly", error=failure_text(error), forwardId=str(row["id"]), caseId=str(row["case_id"])
+        )
         outcome = "retried"
       setattr(summary, outcome, getattr(summary, outcome) + 1)
   return summary

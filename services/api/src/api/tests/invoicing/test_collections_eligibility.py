@@ -5,13 +5,7 @@ from decimal import Decimal
 from typing import Any, cast
 
 import pytest
-from api.invoices.collections_eligibility import (
-  EligibilityFacts,
-  collection_claim,
-  debtor_country_code,
-  evaluate_eligibility,
-  missing_address_fields,
-)
+from api.invoices.collections_eligibility import EligibilityFacts, collection_claim, debtor_country_code, evaluate_eligibility, missing_address_fields
 
 TODAY = "2026-10-06"
 

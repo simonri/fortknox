@@ -64,9 +64,7 @@ class TestScheduleCollectionForwardDrain:
 
 @pytest.mark.asyncio
 class TestTheJob:
-  async def test_drains_the_company_it_was_scheduled_for(
-    self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
+  async def test_drains_the_company_it_was_scheduled_for(self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     world = await create_case_world(session, company, user.id)
     case = await world.open_case()
     await insert_row(

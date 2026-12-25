@@ -332,9 +332,7 @@ async def drain_company_forwards(company_id: str) -> None:
     async with _company_session(company_id) as session:
       await drain_collection_forwards(ForwardDrainDeps(session=session, budget_ms=FORWARD_DRAIN_BUDGET_MS), company_id=company_id)
   except Exception as error:
-    _forward_hook_log.warning(
-      "collection forward drain after the request failed; the sync cron retries", companyId=company_id, error=failure_text(error)
-    )
+    _forward_hook_log.warning("collection forward drain after the request failed; the sync cron retries", companyId=company_id, error=failure_text(error))
 
 
 @actor(actor_name=FORWARD_DRAIN_ACTOR, priority=TaskPriority.HIGH, time_limit=COLLECTIONS_TIME_LIMIT_MS, max_retries=0)

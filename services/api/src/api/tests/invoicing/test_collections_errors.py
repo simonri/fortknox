@@ -36,9 +36,7 @@ class TestCollectionsErrorWords:
     named = collections_error_message("CONNECTOR_UNREACHABLE", provider="Acme Inkasso")
     assert named == "Kunde inte nå Acme Inkasso just nu. Försök igen om en stund."
     refused = "CONNECTOR_COLLECTIONS_DEBTOR_INVALID"
-    assert collections_error_message(refused) == (
-      "Inkassobolaget godtog inte kunduppgifterna. Kontrollera adress och person- eller organisationsnummer."
-    )
+    assert collections_error_message(refused) == ("Inkassobolaget godtog inte kunduppgifterna. Kontrollera adress och person- eller organisationsnummer.")
     assert collections_error_message(refused, locale="en").startswith("The collection agency did not accept")
 
   @pytest.mark.parametrize(
