@@ -76,7 +76,7 @@ tests,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (te
 files,src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,todo,cases 15/17 (tests/closing/test_component_depreciation.py) by closing.api.01; the 2 allocateOpeningToComponents cases come with k3-components.ts
 files,src/lib/bokslut/assets/depreciation-engine.ts,todo,partly ported by closing.api.01: closing/depreciation_engine.py holds the pure engine (computeAnnualDepreciation and its helpers); proposals and postings remain
 files,src/lib/bokslut/arsredovisning/types.ts,done,services/api/src/api/annual_report/types.py
-files,src/lib/bokslut/arsredovisning/workflow-schemas.ts,todo,partly ported by closing.api.01: annual_report/workflow_schemas.py holds the auditor opinions and signer roles
+files,src/lib/bokslut/arsredovisning/workflow-schemas.ts,done,services/api/src/api/annual_report/schemas.py (the request bodies) and workflow_schemas.py (the vocabularies); parity tests/parity/closing/workflow_schemas
 chunks,closing.api.01,done,all file rows closed; the 7 cases over buildCanonicalAnnualReport are needs_stub until closing.api.03
 files,src/lib/bokslut/arsredovisning/build-data.ts,done,"services/api/src/api/annual_report/build_data.py with trial_balance, multi_year_overview, report_notes, k2_notes, k3_notes and repository; parity tests/parity/closing/build_report"
 files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
@@ -127,7 +127,7 @@ files,src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,done,cases 22
 tests,src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
 files,src/lib/bokslut/arsredovisning/file-service.ts,done,services/api/src/api/annual_report/file_service.py (tests/annual_report/test_pg_file_service.py)
 files,src/lib/bokslut/arsredovisning/profile-service.ts,done,services/api/src/api/annual_report/profile_service.py; the insert and update policies' role check is in the service
-files,src/lib/bokslut/arsredovisning/version-service.ts,todo,"partly ported by closing.api.02: annual_report/version_service.py holds getAnnualReportVersion; left: the list, the content hash, the creation"
+files,src/lib/bokslut/arsredovisning/version-service.ts,done,"services/api/src/api/annual_report/version_service.py, with the three create RPCs; tests/annual_report/test_pg_version_service.py"
 files,src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,done,cases 33/33 (tests/annual_report/test_k3_noter_builder.py; 35 with the parametrized ones)
 tests,src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,done,cases 33/33 (tests/annual_report/test_k3_noter_builder.py; 35 with the parametrized ones)
 files,src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,done,cases 3/3 (tests/annual_report/test_pg_file_service.py TestThePateckningOnALockedVersion)
@@ -169,3 +169,22 @@ stubs,api.closing.service.build_canonical_annual_report,done,implemented by clos
 stubs,api.closing.service.get_version_ixbrl_input,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_ixbrl.py
 stubs,api.closing.service.get_narrative,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/narrative_service.py
 stubs,api.closing.service.list_signature_requests,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/signature_service.py
+files,src/lib/bokslut/arsredovisning/workflow-service.ts,done,services/api/src/api/annual_report/workflow_service.py; tests/annual_report/test_pg_workflow_service.py and tests/bookkeeping/test_arsredovisning_routes.py
+files,src/lib/bokslut/arsredovisning/bankid-signing.ts,todo,partly ported by closing.api.03: annual_report/bankid_signing.py holds slotCoveredByBankidSigning and cancelSigningForSupersededVersions; left: requestArsredovisningSignatures
+files,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,done,services/api/src/api/annual_report/ixbrl/entry_points.py; ported early by closing.api.03; parity tests/parity/closing/entry_points
+files,src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,done,cases 7/7 (tests/annual_report/test_pg_version_service.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,done,cases 7/7 (tests/annual_report/test_pg_version_service.py)
+stubs,api.closing.service.annual_report_content_hash,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_service.py
+stubs,api.closing.service.list_annual_report_versions,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_service.py
+stubs,api.closing.service.compliance_response_data,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.compliance_update_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.narrative_update_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.signature_transition_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.signatory_create_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.version_create_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.update_arsredovisning_compliance,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.update_arsredovisning_narrative,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.record_arsredovisning_signature,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.remove_arsredovisning_signatory,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.add_arsredovisning_signatory,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.create_arsredovisning_version,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py

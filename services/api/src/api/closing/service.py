@@ -25,7 +25,26 @@ from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
 from api.common.invariants.iso_date import ISO_DATE_RE
 from api.common.port_stub import PortStub
 from api.common.shared_types import AssetAcquisitionType
-from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, regex, trim, uuid, zod_refine
+from api.common.zod import (
+  OMIT,
+  RefineCtx,
+  ZBool,
+  ZInt,
+  ZMoney,
+  ZNumber,
+  ZodModel,
+  ZString,
+  gt,
+  gte,
+  lte,
+  max_len,
+  min_len,
+  regex,
+  trim,
+  uuid,
+  zod_output,
+  zod_refine,
+)
 
 if TYPE_CHECKING:
   from collections.abc import Sequence
@@ -37,6 +56,7 @@ if TYPE_CHECKING:
     AnnualReportFramework,
     AnnualReportProfile,
     AnnualReportValidationStage,
+    AnnualReportVersionSummary,
     CanonicalAnnualReport,
     CertificateSigner,
   )
@@ -107,8 +127,6 @@ async def calculate_bolagsskatt(session: Any, company_id: str, fiscal_period_id:
 # Each carries the TS signature; `ctx` is an operations context (session, company_id, user_id, log) and an outcome
 # has OperationOutcome's shape (ok, data, dry_run, preview, code, details, error, message_sv).
 
-_AR = "src/lib/bokslut/arsredovisning/"
-
 
 async def build_canonical_annual_report(
   session: AsyncSession,
@@ -138,9 +156,10 @@ async def build_canonical_annual_report(
   )
 
 
-def annual_report_content_hash(model: Any) -> str:
-  """version-service.ts annualReportContentHash: the sha256 of what a version locks, the signing dates left out."""
-  raise PortStub(_AR + "version-service.ts:annualReportContentHash")
+def annual_report_content_hash(model: "CanonicalAnnualReport") -> str:
+  from api.annual_report import version_service
+
+  return version_service.annual_report_content_hash(model)
 
 
 async def build_ixbrl_input(
@@ -181,59 +200,92 @@ def get_annual_report_capabilities(
   return capabilities.get_annual_report_capabilities(entity_type, framework, eligibility)
 
 
-def compliance_response_data(model: Any) -> Any:
-  """workflow-service.ts complianceResponseData: the compliance GET body's `data`."""
-  raise PortStub(_AR + "workflow-service.ts:complianceResponseData")
+def compliance_response_data(model: "CanonicalAnnualReport") -> dict[str, Any]:
+  """The compliance GET body's `data`."""
+  from api.annual_report import workflow_service
+
+  return workflow_service.compliance_response_data(model)
 
 
 def compliance_update_schema() -> Any:
-  """workflow-schemas.ts ComplianceUpdateSchema (the PATCH body)."""
-  raise PortStub(_AR + "workflow-schemas.ts:ComplianceUpdateSchema")
+  """The compliance PATCH body."""
+  from api.annual_report import schemas
+
+  return schemas.ComplianceUpdateSchema
 
 
 def narrative_update_schema() -> Any:
-  """workflow-schemas.ts NarrativeUpdateSchema (the narrative POST body)."""
-  raise PortStub(_AR + "workflow-schemas.ts:NarrativeUpdateSchema")
+  """The narrative POST body."""
+  from api.annual_report import schemas
+
+  return schemas.NarrativeUpdateSchema
 
 
 def signature_transition_schema() -> Any:
-  """workflow-schemas.ts SignatureTransitionSchema (the signature PATCH body)."""
-  raise PortStub(_AR + "workflow-schemas.ts:SignatureTransitionSchema")
+  """The signature PATCH body."""
+  from api.annual_report import schemas
+
+  return schemas.SignatureTransitionSchema
 
 
 def signatory_create_schema() -> Any:
-  """workflow-schemas.ts SignatoryCreateSchema (the signatures POST body)."""
-  raise PortStub(_AR + "workflow-schemas.ts:SignatoryCreateSchema")
+  """The signatures POST body."""
+  from api.annual_report import schemas
+
+  return schemas.SignatoryCreateSchema
 
 
 def version_create_schema() -> Any:
-  """workflow-schemas.ts VersionCreateSchema (the versions POST body)."""
-  raise PortStub(_AR + "workflow-schemas.ts:VersionCreateSchema")
+  """The versions POST body."""
+  from api.annual_report import schemas
+
+  return schemas.VersionCreateSchema
 
 
-async def update_arsredovisning_compliance(ctx: Any, fiscal_period_id: str, body: Any, *, dry_run: bool = False) -> Any:
-  raise PortStub(_AR + "workflow-service.ts:updateArsredovisningCompliance")
+# The workflow's writes take the parsed body of their schema, or its plain values.
 
 
-async def update_arsredovisning_narrative(ctx: Any, fiscal_period_id: str, body: Any, *, dry_run: bool = False) -> Any:
-  raise PortStub(_AR + "workflow-service.ts:updateArsredovisningNarrative")
+async def update_arsredovisning_compliance(ctx: "OperationContext", fiscal_period_id: str, body: Any, *, dry_run: bool = False) -> "OperationOutcome":
+  from api.annual_report import workflow_service
+
+  return await workflow_service.update_arsredovisning_compliance(ctx, fiscal_period_id, zod_output(body), dry_run=dry_run)
 
 
-async def record_arsredovisning_signature(ctx: Any, fiscal_period_id: str, signature_id: str, body: Any, *, dry_run: bool = False) -> Any:
-  raise PortStub(_AR + "workflow-service.ts:recordArsredovisningSignature")
+async def update_arsredovisning_narrative(ctx: "OperationContext", fiscal_period_id: str, body: Any, *, dry_run: bool = False) -> "OperationOutcome":
+  from api.annual_report import workflow_service
+
+  return await workflow_service.update_arsredovisning_narrative(ctx, fiscal_period_id, zod_output(body), dry_run=dry_run)
 
 
-async def remove_arsredovisning_signatory(ctx: Any, fiscal_period_id: str, signature_id: str, *, dry_run: bool = False) -> Any:
-  raise PortStub(_AR + "workflow-service.ts:removeArsredovisningSignatory")
+async def record_arsredovisning_signature(
+  ctx: "OperationContext", fiscal_period_id: str, signature_id: str, body: Any, *, dry_run: bool = False
+) -> "OperationOutcome":
+  from api.annual_report import workflow_service
+
+  return await workflow_service.record_arsredovisning_signature(ctx, fiscal_period_id, signature_id, zod_output(body), dry_run=dry_run)
 
 
-async def add_arsredovisning_signatory(ctx: Any, fiscal_period_id: str, body: Any, *, dry_run: bool = False) -> Any:
-  raise PortStub(_AR + "workflow-service.ts:addArsredovisningSignatory")
+async def remove_arsredovisning_signatory(ctx: "OperationContext", fiscal_period_id: str, signature_id: str, *, dry_run: bool = False) -> "OperationOutcome":
+  from api.annual_report import workflow_service
+
+  return await workflow_service.remove_arsredovisning_signatory(ctx, fiscal_period_id, signature_id, dry_run=dry_run)
 
 
-async def create_arsredovisning_version(ctx: Any, fiscal_period_id: str, body: Any, *, dry_run: bool = False) -> Any:
+async def add_arsredovisning_signatory(ctx: "OperationContext", fiscal_period_id: str, body: Any, *, dry_run: bool = False) -> "OperationOutcome":
+  from api.annual_report import workflow_service
+
+  return await workflow_service.add_arsredovisning_signatory(ctx, fiscal_period_id, zod_output(body), dry_run=dry_run)
+
+
+async def create_arsredovisning_version(
+  ctx: "OperationContext", fiscal_period_id: str, body: Any, *, dry_run: bool = False, expected_content_hash: str | None = None
+) -> "OperationOutcome":
   """Success data is the frozen version (the route answers 201)."""
-  raise PortStub(_AR + "workflow-service.ts:createArsredovisningVersion")
+  from api.annual_report import workflow_service
+
+  return await workflow_service.create_arsredovisning_version(
+    ctx, fiscal_period_id, zod_output(body), dry_run=dry_run, expected_content_hash=expected_content_hash
+  )
 
 
 async def get_arsredovisning_ixbrl_file(ctx: "OperationContext", input_: "ArsredovisningFileQuery", *, lease_live_read: bool = True) -> "OperationOutcome":
@@ -267,8 +319,10 @@ async def list_signature_requests(session: AsyncSession, company_id: UUID, fisca
   return await signature_service.list_signature_requests(session, company_id, UUID(fiscal_period_id))
 
 
-async def list_annual_report_versions(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
-  raise PortStub(_AR + "version-service.ts:listAnnualReportVersions")
+async def list_annual_report_versions(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> "list[AnnualReportVersionSummary]":
+  from api.annual_report import version_service
+
+  return await version_service.list_annual_report_versions(session, company_id, UUID(fiscal_period_id))
 
 
 class BokslutChecklistError(Exception):

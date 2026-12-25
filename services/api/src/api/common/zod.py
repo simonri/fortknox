@@ -285,6 +285,7 @@ class OneOf(BeforeValidator):
 # union or key failure) aborts the object's refinements.
 _CONTINUABLE = {
   "unrecognized_keys",
+  "extra_forbidden",
   "too_small",
   "too_big",
   "invalid_format",
@@ -1059,6 +1060,19 @@ _GUID_RE = compile_js_regex(r"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-
 _EMAIL_RE = compile_js_regex(r"^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$")
 
 
+# z.string().datetime(): Zod's regexes.datetime({}) (v4/core/regexes.js dateSource + timeSource), verbatim: ISO 8601 in UTC
+# (Z) with seconds, a fraction optional, and only real calendar dates (month lengths, leap years).
+_ZOD_LEAP_DAY = r"(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29"
+_ZOD_MONTH_DAYS = r"(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8]))"
+_ZOD_DATE_SOURCE = rf"(?:{_ZOD_LEAP_DAY}|\d{{4}}-{_ZOD_MONTH_DAYS})"
+_ISO_DATETIME = rf"^{_ZOD_DATE_SOURCE}T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$"
+
+
+def iso_datetime() -> AfterValidator:
+  """.datetime() on a string."""
+  return regex(_ISO_DATETIME, "Invalid ISO datetime")
+
+
 def uuid(message: str | None = None) -> AfterValidator:
   """z.string().uuid() / z.uuid(): RFC 9562 variant and version, plus the nil and max UUIDs."""
 
@@ -1398,7 +1412,11 @@ def issues_of(error: ValidationError, schema: Any = None) -> list[ZodIssue]:
       out.append(ZodIssue("not_multiple_of", loc, f"Invalid number: must be a multiple of {ctx.get('multiple_of')}"))
       continue
     if kind == "extra_forbidden":
-      out.append(ZodIssue("unrecognized_keys", loc[:-1], f'Unrecognized key: "{loc[-1]}"', {"keys": [loc[-1]]}))
+      # Pydantic reports each key on its own; Zod reports an object's unknown keys as one issue.
+      same = out and out[-1].code == "unrecognized_keys" and list(out[-1].path) == loc[:-1]
+      keys = [*(out.pop().params["keys"] if same else []), loc[-1]]
+      message = ("Unrecognized keys: " if len(keys) > 1 else "Unrecognized key: ") + ", ".join(_json(key) for key in keys)
+      out.append(ZodIssue("unrecognized_keys", loc[:-1], message, {"keys": keys}))
       continue
     if kind in ("value_error", "assertion_error"):
       message = str(ctx.get("error") or err["msg"]).removeprefix("Value error, ").removeprefix("Assertion failed, ")
@@ -1532,6 +1550,7 @@ __all__ = [
   "gte",
   "guid",
   "int_check",
+  "iso_datetime",
   "issues_of",
   "length",
   "lt",

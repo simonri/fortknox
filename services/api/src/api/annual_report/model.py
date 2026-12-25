@@ -5,7 +5,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, NamedTuple, cast
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,7 +19,7 @@ from api.annual_report.build_data import (
   k3_contents_notice,
 )
 from api.annual_report.cash_flow_omission import cash_flow_omission_rule, resolve_cash_flow_omission
-from api.annual_report.completeness import validate_annual_report_completeness, validate_statement_integrity
+from api.annual_report.completeness import statements_of, validate_annual_report_completeness, validate_statement_integrity
 from api.annual_report.compliance_types import (
   ANNUAL_REPORT_SCHEMA_VERSION,
   AnnualReportDisclosureState,
@@ -34,7 +34,6 @@ from api.annual_report.disclosures.evaluation import evaluate_disclosures
 from api.annual_report.disclosures.facts import temporary_difference_signals
 from api.annual_report.disclosures.types import DisclosureContext, DisclosureEvaluation, DisclosurePlacement, K3FirstYearStatus
 from api.annual_report.eligibility import K3ScopeInput, evaluate_annual_report_eligibility
-from api.annual_report.ixbrl.k2_mapper import ConceptAmounts, StatementTotals
 from api.annual_report.ixbrl.k3_release import k3_ixbrl_enabled
 from api.annual_report.k3_release import k3_arsredovisning_released_for
 from api.annual_report.narrative_service import get_medelantal_override
@@ -47,12 +46,6 @@ from api.companies.accounting_framework import PreviousYearFramework, is_reliabl
 from api.companies.entity_type import cash_flow_statement_requirement, is_entity_type, keeps_share_register
 from api.corporate import service as corporate
 from api.salary.medelantal import resolve_medelantal_anstallda
-
-
-class _IxbrlStatements(NamedTuple):
-  rr: ConceptAmounts
-  br: ConceptAmounts
-  totals: StatementTotals
 
 
 def report_metrics(
@@ -274,11 +267,7 @@ async def build_canonical_annual_report(
       signature_requests=signatures,
       profile=profile,
     )
-    mismatches = [
-      issue
-      for issue in validate_statement_integrity(report, _IxbrlStatements(ixbrl["rr"], ixbrl["br"], ixbrl["totals"]))
-      if issue["code"] == "AR-IXBRL-STATEMENT-MISMATCH"
-    ]
+    mismatches = [issue for issue in validate_statement_integrity(report, statements_of(ixbrl)) if issue["code"] == "AR-IXBRL-STATEMENT-MISMATCH"]
     if mismatches:
       validation = {
         **validation,

@@ -1,9 +1,9 @@
 """What an årsredovisning still lacks before it can be locked for signature and filed
 (src/lib/bokslut/arsredovisning/completeness.ts)."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
-from typing import Protocol, cast
+from typing import Any, NamedTuple, Protocol, cast
 
 from api.annual_report.cash_flow_omission import cash_flow_omission_issues
 from api.annual_report.compliance_types import (
@@ -47,6 +47,17 @@ class IxbrlStatements(Protocol):
   def br(self) -> ConceptAmounts: ...
   @property
   def totals(self) -> StatementTotals: ...
+
+
+class _InputStatements(NamedTuple):
+  rr: ConceptAmounts
+  br: ConceptAmounts
+  totals: StatementTotals
+
+
+def statements_of(ixbrl: Mapping[str, Any]) -> IxbrlStatements:
+  """The statements of api.closing.service.build_ixbrl_input's answer."""
+  return _InputStatements(ixbrl["rr"], ixbrl["br"], ixbrl["totals"])
 
 
 def _parse_iso_date(value: str | None) -> date | None:

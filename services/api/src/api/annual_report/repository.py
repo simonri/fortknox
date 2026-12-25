@@ -2,12 +2,12 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Date, DateTime, null, or_, select, text, update
+from sqlalchemy import Date, DateTime, delete, func, null, or_, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,7 +19,8 @@ from api.common.js_json import to_js_value
 from api.common.zod import js_trim
 from api.models.assets import AssetTransitionSplit, DepreciationSchedule
 from api.models.bookkeeping import FiscalPeriod
-from api.models.closing import AnnualReportProfile, AnnualReportVersion, ArsredovisningNarrative, ArsredovisningSignatureRequest
+from api.models.closing import AnnualReportProfile, AnnualReportVersion, ArsredovisningNarrative, ArsredovisningSignatureRequest, ArsredovisningSubmission
+from api.models.corporate import SigningRequest, SigningRequestSigner
 from api.models.import_export import SieImport
 from api.models.salary import Employee
 from api.models.tenancy import Company, CompanySettings
@@ -280,3 +281,235 @@ async def sie_imports_in_place(session: AsyncSession, company_id: UUID, fiscal_p
     .order_by(SieImport.id)
   )
   return list(rows)
+
+
+async def period_exists(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> bool:
+  return await session.scalar(select(FiscalPeriod.id).where(FiscalPeriod.id == fiscal_period_id, FiscalPeriod.company_id == company_id)) is not None
+
+
+async def has_registered_submission(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> bool:
+  submission = ArsredovisningSubmission
+  found = await session.scalar(
+    select(submission.id)
+    .where(submission.company_id == company_id, submission.fiscal_period_id == fiscal_period_id, submission.status == "registrerad")
+    .limit(1)
+  )
+  return found is not None
+
+
+async def clear_narrative_confirmation(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> None:
+  await session.execute(
+    update(AnnualReportProfile)
+    .where(AnnualReportProfile.company_id == company_id, AnnualReportProfile.fiscal_period_id == fiscal_period_id)
+    .values(narrative_confirmed_at=None)
+  )
+
+
+async def signer_roster_confirmed_at(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> datetime | None:
+  return await session.scalar(
+    select(AnnualReportProfile.signer_roster_confirmed_at).where(
+      AnnualReportProfile.company_id == company_id, AnnualReportProfile.fiscal_period_id == fiscal_period_id
+    )
+  )
+
+
+async def lock_versions(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> None:
+  """One version of a period is created at a time, until the transaction ends."""
+  await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": f"{company_id}:{fiscal_period_id}"})
+
+
+async def versions(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> list[AnnualReportVersion]:
+  """Every version of the period, newest first."""
+  rows = await session.scalars(
+    select(AnnualReportVersion)
+    .where(AnnualReportVersion.company_id == company_id, AnnualReportVersion.fiscal_period_id == fiscal_period_id)
+    .order_by(AnnualReportVersion.version_number.desc()),
+    execution_options={"populate_existing": True},
+  )
+  return list(rows)
+
+
+async def version_with_content(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, content_hash: str) -> AnnualReportVersion | None:
+  return await session.scalar(
+    select(AnnualReportVersion).where(
+      AnnualReportVersion.company_id == company_id,
+      AnnualReportVersion.fiscal_period_id == fiscal_period_id,
+      AnnualReportVersion.content_hash == content_hash,
+    ),
+    execution_options={"populate_existing": True},
+  )
+
+
+async def latest_version(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> tuple[int, UUID] | None:
+  """The number and id of the period's newest version."""
+  row = (
+    await session.execute(
+      select(AnnualReportVersion.version_number, AnnualReportVersion.id)
+      .where(AnnualReportVersion.company_id == company_id, AnnualReportVersion.fiscal_period_id == fiscal_period_id)
+      .order_by(AnnualReportVersion.version_number.desc())
+      .limit(1)
+    )
+  ).first()
+  return row._tuple() if row else None
+
+
+async def insert_version(session: AsyncSession, *, ixbrl_data: Any, **values: Any) -> AnnualReportVersion:
+  statement = pg_insert(AnnualReportVersion).values(**values, ixbrl_data=null() if ixbrl_data is None else ixbrl_data).returning(AnnualReportVersion)
+  return (await session.scalars(statement)).one()
+
+
+async def finalize_version(session: AsyncSession, version: AnnualReportVersion, user_id: UUID) -> AnnualReportVersion:
+  """Lock a draft for signing; the version it replaces can then no longer be signed or filed."""
+  finalized = (
+    await session.scalars(
+      update(AnnualReportVersion)
+      .where(AnnualReportVersion.id == version.id, AnnualReportVersion.company_id == version.company_id)
+      .values(status="ready_for_signature", finalized_at=func.now(), finalized_by=user_id)
+      .returning(AnnualReportVersion),
+      execution_options={"populate_existing": True, "synchronize_session": False},
+    )
+  ).one()
+  await session.execute(
+    update(AnnualReportVersion)
+    .where(
+      AnnualReportVersion.id == version.supersedes_version_id,
+      AnnualReportVersion.company_id == version.company_id,
+      AnnualReportVersion.status.in_(("ready_for_signature", "signed")),
+    )
+    .values(status="superseded"),
+    execution_options={"synchronize_session": False},
+  )
+  return finalized
+
+
+async def bind_roster(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, version_id: UUID) -> int:
+  """Bind the pending roster to a version. The number of slots bound."""
+  slot = ArsredovisningSignatureRequest
+  bound = await session.scalars(
+    update(slot)
+    .where(slot.company_id == company_id, slot.fiscal_period_id == fiscal_period_id, slot.status == "pending", slot.annual_report_version_id.is_(None))
+    .values(annual_report_version_id=version_id)
+    .returning(slot.id),
+    execution_options={"synchronize_session": False},
+  )
+  return len(bound.all())
+
+
+async def copy_latest_roster(session: AsyncSession, company_id: UUID, user_id: UUID, fiscal_period_id: UUID, version_id: UUID) -> None:
+  """Give a version pending slots for the signers of the newest other version that has any, each role and name once."""
+  await session.execute(
+    text("""
+      INSERT INTO arsredovisning_signature_requests
+        (user_id, company_id, fiscal_period_id, annual_report_version_id, role, signer_name, status)
+      SELECT CAST(:user AS uuid), CAST(:company AS uuid), CAST(:period AS uuid), CAST(:version AS uuid), roster.role, roster.signer_name, 'pending'
+      FROM (
+        SELECT DISTINCT ON (lower(trim(request.role)), lower(trim(request.signer_name))) request.role, request.signer_name
+        FROM arsredovisning_signature_requests request
+        JOIN annual_report_versions prior_version ON prior_version.id = request.annual_report_version_id
+        WHERE prior_version.company_id = :company
+          AND prior_version.fiscal_period_id = :period
+          AND prior_version.id <> :version
+          AND prior_version.version_number = (
+            SELECT max(candidate.version_number)
+            FROM annual_report_versions candidate
+            WHERE candidate.company_id = :company
+              AND candidate.fiscal_period_id = :period
+              AND candidate.id <> :version
+              AND EXISTS (SELECT 1 FROM arsredovisning_signature_requests slot WHERE slot.annual_report_version_id = candidate.id)
+          )
+        ORDER BY lower(trim(request.role)), lower(trim(request.signer_name)), request.created_at DESC
+      ) AS roster
+    """),
+    {"user": user_id, "company": company_id, "period": fiscal_period_id, "version": version_id},
+  )
+
+
+async def signature_request(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, request_id: UUID) -> ArsredovisningSignatureRequest | None:
+  """A signer slot while it is pending."""
+  slot = ArsredovisningSignatureRequest
+  return await session.scalar(
+    select(slot).where(slot.id == request_id, slot.company_id == company_id, slot.fiscal_period_id == fiscal_period_id, slot.status == "pending"),
+    execution_options={"populate_existing": True},
+  )
+
+
+async def is_on_roster(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, role: str, signer_name: str) -> bool:
+  """Whether the pending roster has a slot for the role and name, in any case."""
+  slot = ArsredovisningSignatureRequest
+  found = await session.scalar(
+    select(slot.id)
+    .where(
+      slot.company_id == company_id,
+      slot.fiscal_period_id == fiscal_period_id,
+      slot.status == "pending",
+      slot.annual_report_version_id.is_(None),
+      slot.role.ilike(role),
+      slot.signer_name.ilike(signer_name),
+    )
+    .limit(1)
+  )
+  return found is not None
+
+
+async def has_bankid_signature(session: AsyncSession, company_id: UUID, version_id: UUID) -> bool:
+  slot = ArsredovisningSignatureRequest
+  found = await session.scalar(
+    select(slot.id)
+    .where(slot.company_id == company_id, slot.annual_report_version_id == version_id, slot.status == "signed", slot.signing_method == "bankid")
+    .limit(1)
+  )
+  return found is not None
+
+
+async def decline_pending_request(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, request_id: UUID) -> ArsredovisningSignatureRequest | None:
+  """None when the slot is not pending."""
+  slot = ArsredovisningSignatureRequest
+  statement = (
+    update(slot)
+    .where(slot.id == request_id, slot.company_id == company_id, slot.fiscal_period_id == fiscal_period_id, slot.status == "pending")
+    .values(status="declined")
+    .returning(slot)
+  )
+  async with session.begin_nested():
+    return (await session.scalars(statement, execution_options={"populate_existing": True, "synchronize_session": False})).one_or_none()
+
+
+async def delete_roster_request(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, request_id: UUID) -> bool:
+  """Remove a pending slot no version has bound: False when there is no such slot."""
+  slot = ArsredovisningSignatureRequest
+  statement = (
+    delete(slot)
+    .where(
+      slot.id == request_id,
+      slot.company_id == company_id,
+      slot.fiscal_period_id == fiscal_period_id,
+      slot.status == "pending",
+      slot.annual_report_version_id.is_(None),
+    )
+    .returning(slot.id)
+  )
+  async with session.begin_nested():
+    return (await session.scalars(statement, execution_options={"synchronize_session": False})).one_or_none() is not None
+
+
+async def bankid_signer_statuses(session: AsyncSession, company_id: UUID, request_id: UUID) -> list[tuple[str, str]]:
+  """The status of each BankID signer of a slot, with the status of the signing request it belongs to."""
+  rows = await session.execute(
+    select(SigningRequestSigner.status, SigningRequest.status)
+    .join(SigningRequest, SigningRequest.id == SigningRequestSigner.signing_request_id)
+    .where(SigningRequestSigner.company_id == company_id, SigningRequestSigner.annual_report_signature_id == request_id)
+  )
+  return [(signer, request) for signer, request in rows]
+
+
+async def cancel_signing_of_superseded_versions(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> None:
+  superseded = select(AnnualReportVersion.id).where(
+    AnnualReportVersion.company_id == company_id, AnnualReportVersion.fiscal_period_id == fiscal_period_id, AnnualReportVersion.status == "superseded"
+  )
+  statement = (
+    update(SigningRequest)
+    .where(SigningRequest.company_id == company_id, SigningRequest.annual_report_version_id.in_(superseded), SigningRequest.status == "open")
+    .values(status="cancelled", cancelled_at=datetime.now(UTC))
+  )
+  async with session.begin_nested():
+    await session.execute(statement, execution_options={"synchronize_session": False})

@@ -78,8 +78,8 @@ db_objects,function:company_migration_reset_snapshot_before_sie_jobs,dropped,dro
 db_objects,function:complete_annual_report_version_signing,done,disposition=sql_integrity trigger projects the version status to signed once every signature request is signed; in 0003_reviewed_functions
 db_objects,function:complete_invoice_rows,done,disposition=python_service helper of ported RPCs complete_invoice_rows_with_history and commit_provider_migration_records (no TS caller); ported by invoicing.api.04: services/api/src/api/invoices/complete_invoice_rows.py complete_invoice_rows_rpc
 db_objects,function:complete_sie_import_job,todo,disposition=python_service RPC called from lib/import/sie-job-worker.ts; ported with the import_export service
-db_objects,function:create_annual_report_version,todo,disposition=python_service RPC called from lib/bokslut/arsredovisning/version-service.ts; also helper of RPC create_annual_report_version_with_signatures (python_service); ported with the closing service
-db_objects,function:create_annual_report_version_with_signatures,todo,disposition=python_service RPC called from lib/bokslut/arsredovisning/version-service.ts; ported with the closing service
+db_objects,function:create_annual_report_version,done,ported by closing.api.03: services/api/src/api/annual_report/version_service.py create_draft_version; tests/annual_report/test_pg_version_service.py
+db_objects,function:create_annual_report_version_with_signatures,done,ported by closing.api.03: services/api/src/api/annual_report/version_service.py create_final_version; tests/annual_report/test_pg_version_service.py
 db_objects,function:create_team_with_owner,dropped,disposition=drop RPC with no TS caller (only a pg test uses it as a fixture); team creation goes through the tenancy service
 db_objects,function:date_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:dimension_retag_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
@@ -395,7 +395,7 @@ db_objects,function:oid_dist,done,"disposition=sql_keep btree_gist extension mem
 db_objects,function:payment_match_log_immutable,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:peppol_delivery_status_rank,todo,disposition=python_service helper of ported RPC record_peppol_delivery_event (no TS caller)
 db_objects,function:pre_request_statement_timeout,done,"delta b0b481b9d..f55bc8614: +1/-5; services/api/src/api/common/db/statement_timeout.py RPC_STATEMENT_TIMEOUTS, brought to the pin by platform.schema.05 (import_sie_chunk, reconcile_sie_import, build_ledger_account_days, rollup_agent_telemetry 30s; the legacy SIE RPCs' 60s/290s entries went with 20261012100200); tests/platform/test_statement_timeout.py"
-db_objects,function:prepare_annual_report_signature_slots,todo,disposition=python_service helper of RPC create_annual_report_version_with_signatures (python_service) (no TS caller); moves with them
+db_objects,function:prepare_annual_report_signature_slots,done,ported by closing.api.03: services/api/src/api/annual_report/version_service.py prepare_signature_slots; tests/annual_report/test_pg_version_service.py
 db_objects,function:prior_opening_balance_lines,todo,disposition=python_service helper of RPCs compute_object_closing_balances and compute_prior_opening_balances (python_service) (no TS caller); moves with them
 db_objects,function:project_sie_operation,done,disposition=sql_integrity trigger projects sie_imports job state into operations (status projection); in 0003_reviewed_functions
 db_objects,function:protect_migration_reset_source_archive,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
