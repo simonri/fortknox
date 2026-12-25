@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from api.annual_report import k3_notes, repository
+from api.annual_report import company_facts_repository, k3_notes, repository
 from api.annual_report.build_data import K3_CASH_FLOW_FAILED_WARNING, K3_CASH_FLOW_TAX_ALLOCATION_WARNING
 from api.annual_report.report_notes import resolve_medelantal_note
 from api.reports.cash_flow_tax import CashFlowTaxAllocationError
@@ -252,12 +252,12 @@ class TestTheAktiekapitalNote:
   async def test_treats_a_partial_pair_as_missing(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, framework: str, warning: str) -> None:
     # company_settings_share_capital_pair refuses such a row, so it is planted on what the repository read.
     company = await make_report_company(session, monkeypatch, framework, aktiekapital=25_000, antal_aktier=500)
-    facts = replace(await repository.company_facts(session, company.company_id), antal_aktier=None)
+    facts = replace(await company_facts_repository.company_facts(session, company.company_id), antal_aktier=None)
 
-    async def company_facts(*_args: Any) -> repository.CompanyFacts:
+    async def company_facts(*_args: Any) -> company_facts_repository.CompanyFacts:
       return facts
 
-    monkeypatch.setattr(repository, "company_facts", company_facts)
+    monkeypatch.setattr(company_facts_repository, "company_facts", company_facts)
     data = await company.build()
     assert note(data, "Aktiekapital") is None
     assert any(text.startswith(warning) for text in data["warnings"])

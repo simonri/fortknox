@@ -3,7 +3,6 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -16,14 +15,12 @@ from api.annual_report.asset_note_figures import PostedScheduleRow, TransitionSp
 from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.closing.rows import column_values
 from api.common.js_json import to_js_value
-from api.common.zod import js_trim
 from api.models.assets import AssetTransitionSplit, DepreciationSchedule
 from api.models.bookkeeping import FiscalPeriod
 from api.models.closing import AnnualReportProfile, AnnualReportVersion, ArsredovisningNarrative, ArsredovisningSignatureRequest, ArsredovisningSubmission
 from api.models.corporate import SigningRequest, SigningRequestSigner
 from api.models.import_export import SieImport
 from api.models.salary import Employee
-from api.models.tenancy import Company, CompanySettings
 
 
 async def transition_split_openings(session: AsyncSession, company_id: UUID) -> list[TransitionSplitOpening]:
@@ -86,35 +83,6 @@ async def fiscal_years(session: AsyncSession, company_id: UUID) -> list[FiscalYe
     )
     for row in rows
   ]
-
-
-@dataclass(frozen=True)
-class CompanyFacts:
-  """What the report states about the company."""
-
-  name: str
-  org_number: str
-  # 'unknown' when no form is set, never a guess: the notes must not claim a framework the company is not on.
-  entity_type: str
-  registered_office: str | None
-  aktiekapital: Decimal | None
-  antal_aktier: int | None
-
-
-async def company_facts(session: AsyncSession, company_id: UUID) -> CompanyFacts:
-  settings = await session.scalar(select(CompanySettings).where(CompanySettings.company_id == company_id))
-  # companies holds the entity type; the one on company_settings is a legacy mirror.
-  entity_type = await session.scalar(select(Company.entity_type).where(Company.id == company_id)) or (settings.entity_type if settings else None)
-  name = settings.company_name if settings else None
-  return CompanyFacts(
-    name="Bolaget" if name is None else name,
-    org_number=(settings.org_number if settings else None) or "",
-    entity_type=entity_type.value if entity_type else "unknown",
-    # Säte is its own column, never the postal town (city): the two differ whenever the post goes to another town.
-    registered_office=js_trim((settings.registered_office if settings else None) or "") or None,
-    aktiekapital=settings.aktiekapital if settings else None,
-    antal_aktier=settings.antal_aktier if settings else None,
-  )
 
 
 async def employment_windows(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:

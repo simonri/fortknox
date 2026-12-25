@@ -14,7 +14,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.annual_report import repository
+from api.annual_report import company_facts_repository, repository
 from api.annual_report.asset_note_figures import PeriodLike
 from api.annual_report.balance_file_year import BalanceFileYearNotUsed, BalanceFileYearRead, BooksYear, holds_only_opening_balances, load_balance_file_years
 from api.annual_report.disclosures.evaluation import normalize_disclosure_answers
@@ -366,7 +366,7 @@ async def build_arsredovisning_report(
   if index is None:
     raise LookupError("Fiscal period not found")
   period = years[index]
-  company = await repository.company_facts(session, company_id)
+  company = await company_facts_repository.company_facts(session, company_id)
   stored: NarrativeRow | None = await get_narrative(session, company_id, UUID(period.id))
   narrative: Mapping[str, Any] = stored or {}
   # The framework of THIS räkenskapsår (BFNAR 2012:4), never the company's current choice: a later switch must not rebuild an

@@ -5708,7 +5708,7 @@ src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,ap
 src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,test,api,335,closing,closing.api.01,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
 src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,api,242,closing,closing.api.09,todo,
 src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,test,api,193,closing,closing.api.09,todo,
-src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,api,107,closing,closing.api.02,done,cases 10/10 (tests/annual_report/test_capabilities.py; 12 with the parametrized ones)
+src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,api,107,closing,closing.api.02,done,cases 10/10 (tests/annual_report/test_annual_report_capabilities.py; 12 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,test,api,218,closing,closing.api.02,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,test,api,803,closing,closing.api.02,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,test,api,23,closing,closing.api.09,done,cases 4/4 (tests/annual_report/test_datering.py; ported early by closing.api.01)

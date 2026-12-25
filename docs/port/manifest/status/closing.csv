@@ -117,8 +117,8 @@ files,src/lib/bokslut/arsredovisning/k3-release.ts,done,services/api/src/api/ann
 files,src/lib/bokslut/ixbrl/k3-release.ts,done,services/api/src/api/annual_report/ixbrl/k3_release.py; ported early by closing.api.02; parity tests/parity/closing/capabilities
 files,src/lib/bokslut/arsredovisning/dividend-equity.ts,done,services/api/src/api/annual_report/dividend_equity.py; ported early by closing.api.02; parity tests/parity/closing/completeness
 files,src/lib/bokslut/arsredovisning/model.ts,done,"services/api/src/api/annual_report/model.py; parity tests/parity/closing/k3_first_year, report_metrics, k3_disclosures"
-files,src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,done,cases 10/10 (tests/annual_report/test_capabilities.py; 12 with the parametrized ones)
-tests,src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,done,cases 10/10 (tests/annual_report/test_capabilities.py; 12 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,done,cases 10/10 (tests/annual_report/test_annual_report_capabilities.py; 12 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,done,cases 10/10 (tests/annual_report/test_annual_report_capabilities.py; 12 with the parametrized ones)
 files,src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
 tests,src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
 files,src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
