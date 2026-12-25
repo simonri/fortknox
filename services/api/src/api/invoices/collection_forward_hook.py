@@ -18,7 +18,7 @@ def _current_queue() -> Any:
 
   try:
     return JobQueueManager.get()
-  except RuntimeError:
+  except (RuntimeError, LookupError):  # closed, or never opened in this context
     return None
 
 

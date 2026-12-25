@@ -3,6 +3,7 @@ writes; a new one from the next request; nothing outside a request. The TS kept 
 request's job queue does."""
 
 from collections.abc import Iterator
+from contextvars import Context
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -51,6 +52,10 @@ class TestScheduleCollectionForwardDrain:
     assert scheduled(queue) == scheduled(later) == [(FORWARD_DRAIN_ACTOR, (A,))]
 
   def test_does_nothing_outside_a_request_or_without_a_company_and_remembers_nothing_then(self) -> None:
+    # Where no queue was ever opened, and where the last one is closed.
+    Context().run(schedule_collection_forward_drain, A)
+    JobQueueManager.set()
+    JobQueueManager.close()
     schedule_collection_forward_drain(A)
     queue = JobQueueManager.set()
     try:
