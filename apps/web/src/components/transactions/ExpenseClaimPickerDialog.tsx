@@ -45,7 +45,7 @@ interface ClaimRow {
   expense_date: string;
   description: string;
   /** Registered and on no payslip: the server's answer (lib/salary/expense-claim-payout-state.ts). */
-  awaits_payout?: boolean;
+  awaits_payout: boolean;
 }
 
 interface Props {
@@ -103,11 +103,8 @@ export default function ExpenseClaimPickerDialog({
         setLoadFailed(false);
         // A claim on a salary run is repaid with that salary: it is no
         // transfer to match, and the booking would refuse it.
-        // Fortknox: GET /expense-claims does not send awaits_payout until
-        // purchasing.delta.08 and salary.api.11 land; a claim without it is
-        // offered as before, and only an explicit false leaves it out.
         const rows = ((json?.data ?? []) as ClaimRow[]).filter(
-          (r) => r.awaits_payout !== false && r.liability_account !== "2018",
+          (r) => r.awaits_payout && r.liability_account !== "2018",
         );
         setClaims(rows);
         const people = groupExpenseClaimsByPerson(rows);

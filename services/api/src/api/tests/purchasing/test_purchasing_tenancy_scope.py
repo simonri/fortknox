@@ -1,6 +1,6 @@
 """What Accounted's RLS policies on the purchasing tables guaranteed, asserted over every purchasing route (PLAN 4.2
 Tests; the policy rows of db_objects.csv for supplier_invoices, supplier_invoice_items, supplier_invoice_payments,
-expense_payout_batches, mileage_trips, invoice_inbox_items and company_inboxes name these cases).
+supplier_invoice_attestations, expense_payout_batches, mileage_trips, invoice_inbox_items and company_inboxes name these cases).
 
 - The write half (`current_user_can_write()`, or the owner/admin/member role list, in the INSERT/UPDATE/DELETE
   policies): every mutating route of the supplier-invoice and expenses routers answers 403 to a viewer and writes
@@ -64,6 +64,7 @@ LIST_ROUTES = [path for method, path in _routes(write=False) if "{" not in path]
 _TABLES = (
   "supplier_invoices",
   "supplier_invoice_payments",
+  "supplier_invoice_attestations",
   "supplier_payment_batches",
   "expense_claims",
   "expense_payout_batches",
@@ -137,6 +138,13 @@ async def _seed_rows(session: AsyncSession, company_id: UUID, user_id: UUID, mar
       VALUES (:u, :c, :si, '2026-02-01', 1, 'SEK', :m)
     """),
     {"u": user_id, "c": company_id, "si": invoice_id, "m": marker},
+  )
+  await session.execute(
+    text("""
+      INSERT INTO supplier_invoice_attestations (company_id, supplier_invoice_id, user_id, decision, comment)
+      VALUES (:c, :si, :u, 'approved', :m)
+    """),
+    {"c": company_id, "si": invoice_id, "u": user_id, "m": marker},
   )
   claim_id = uuid4()
   await session.execute(

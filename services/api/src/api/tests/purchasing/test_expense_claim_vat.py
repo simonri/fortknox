@@ -77,7 +77,6 @@ class TestVatCaseFromReceipt:
     assert _answer("EUR", 25, "12-3456789") == "abroad"
 
 
-@pytest.mark.needs_stub("api.vat.service.swedish_vat_number_abroad")
 def test_does_not_call_sek_moms_swedish_when_the_swedish_vat_number_sits_beside_an_address_abroad() -> None:
   """A business established abroad can hold a Swedish VAT number; whether it is established here for the sale decides whose
   VAT it is, and the receipt does not tell (ML 2023:200 16 kap. 4 §)."""

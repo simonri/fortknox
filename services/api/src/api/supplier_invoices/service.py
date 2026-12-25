@@ -8,7 +8,6 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.supplier_invoices.payment_batch_rpc import create_supplier_payment_batch as create_supplier_payment_batch
 from api.supplier_invoices.rpc_common import RpcRaise, guard_jwt_member, session_user_id
 
@@ -285,9 +284,11 @@ async def repair_fortnox_supplier_invoice_numbers(
 ) -> dict[str, Any]:
   """The `repair_fortnox_supplier_invoice_numbers(p_company_id, p_rows, p_actor, p_dry_run, p_correlation_id)` RPC
   (db_objects: purchasing, python_service): puts the supplier's own number on invoices the Fortnox import stored under
-  their löpnummer, reporting {company_id, dry_run, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`.
-  Stub (PLAN 4.10), needed by parties.tests.02."""
-  raise PortStub("function:repair_fortnox_supplier_invoice_numbers")
+  their löpnummer, reporting {company_id, dry_run, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`
+  (api.supplier_invoices.fortnox_number_rpc)."""
+  from api.supplier_invoices.fortnox_number_rpc import repair_fortnox_supplier_invoice_numbers as repair
+
+  return await repair(session, company_id, rows, actor, dry_run, correlation_id)
 
 
 async def revert_fortnox_supplier_invoice_numbers(
@@ -295,9 +296,19 @@ async def revert_fortnox_supplier_invoice_numbers(
 ) -> dict[str, Any]:
   """The `revert_fortnox_supplier_invoice_numbers(p_company_id, p_correlation_id, p_actor, p_dry_run)` RPC (db_objects:
   purchasing, python_service): undoes one repair run in reverse write order, reporting {company_id, dry_run,
-  reverted_correlation_id, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`. Stub (PLAN 4.10), needed
-  by parties.tests.02."""
-  raise PortStub("function:revert_fortnox_supplier_invoice_numbers")
+  reverted_correlation_id, correlation_id, counts, rows}. Refusals carry the RPC's `sqlstate`
+  (api.supplier_invoices.fortnox_number_rpc)."""
+  from api.supplier_invoices.fortnox_number_rpc import revert_fortnox_supplier_invoice_numbers as revert
+
+  return await revert(session, company_id, correlation_id, actor, dry_run)
+
+
+async def get_kpi_supplier_invoices(session: AsyncSession, company_id: UUID | str, from_date: str, to_date: str) -> list[dict[str, Any]]:
+  """The `get_kpi_supplier_invoices(p_company_id, p_from, p_to)` RPC (api.supplier_invoices.kpi_reads), for
+  reports' fetch_top_supplier_invoices."""
+  from api.supplier_invoices.kpi_reads import get_kpi_supplier_invoices as read
+
+  return await read(session, company_id, from_date, to_date)
 
 
 async def load_attest_queues(session: AsyncSession, company_ids: list[str], today: str) -> dict[str, dict[str, Any]]:
