@@ -10,8 +10,10 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
+from api.common import fetch as fetch_module
 from api.mcp import connect_collections_contract as contract
 from api.mcp import service as connect
+from api.mcp.connect_catalogue_contract import CATALOGUE_OPERATIONS, safe_parse_catalogue_response
 from api.money import to_double
 from api.tests.banking.eb_fakes import safe_parse_connector_error
 from api.tests.ledger.owner_fakes import fake_if_stubbed
@@ -45,6 +47,8 @@ async def call_connector_operation(
     raise fail("the service URL must be https", "CONNECTOR_INSECURE_URL")
   if definition["company"] and not company_id:
     raise fail("a company is required", "CONNECTOR_COMPANY_MISSING")
+  if operation == "catalogue.list":
+    return await _read_catalogue(upstream, definition, body, fetch, fail)
   name: Any = operation.removeprefix("collections.")
   assert definition is contract.COLLECTIONS_OPERATIONS[name]
   request = contract.safe_parse_collections(name, "request", body)
@@ -76,6 +80,65 @@ async def call_connector_operation(
   if not result.success:
     raise fail("unexpected response shape", "CONNECTOR_PROTOCOL_ERROR", detail=_issues(result.error), status=response.status_code)
   return result.data
+
+
+async def _read_catalogue(upstream: dict[str, str], definition: Any, body: Any, fetch: Any, fail: Any) -> Any:
+  """The catalogue's key-wide read: no company, no body."""
+  assert (definition, body) == (CATALOGUE_OPERATIONS["list"], None)
+  try:
+    response = await (fetch or fetch_module.fetch)(
+      f"{upstream['baseUrl']}{definition['path']}",
+      {"method": definition["method"], "headers": connect.connector_headers(key=upstream["key"]), "redirect": "error"},
+    )
+    answer = json.loads(await response.aread() or b"null")
+  except Exception as error:
+    raise fail("could not reach the service", connect.CONNECTOR_UNREACHABLE_CODE, retryable=True) from error
+  result = safe_parse_catalogue_response(answer)
+  if not response.is_success or not result.success:
+    raise fail("unexpected response shape", "CONNECTOR_PROTOCOL_ERROR", status=response.status_code)
+  return result.data
+
+
+# packages/connect-contract/src/__tests__/fixtures.ts providerProfile, collectionsFeatures, deliveryFeatures, catalogueResponse
+PROVIDER_PROFILE: dict[str, Any] = {
+  "ref": "acme-inkasso",
+  "displayName": "Acme Inkasso",
+  "legalName": "Acme Inkasso AB",
+  "orgNumber": "5569999999",
+  "country": "SE",
+  "termsUrl": "https://acme-inkasso.example.com/villkor",
+  "termsVersion": "2026-10-01",
+  "privacyUrl": "https://acme-inkasso.example.com/integritet",
+  "dpaUrl": None,
+  "dpaVersion": None,
+  "portalUrl": "https://portal.acme-inkasso.example.com",
+  "supportUrl": None,
+  "termsSummarySv": "Ingen bindningstid, en månads uppsägning.",
+  "feeSummarySv": "Inkassobolaget behåller lagstadgade avgifter och dröjsmålsränta.",
+}
+COLLECTIONS_FEATURES: dict[str, Any] = {
+  "startSteps": ["reminder", "collection"],
+  "withdrawFreeDays": None,
+  "currencies": ["SEK"],
+  "debtorCountries": ["SE"],
+  "privateDebtors": True,
+  "minimumAmount": 100,
+  "settlementIsVatInvoice": False,
+  "stepApprovalAction": False,
+}
+DELIVERY_FEATURES: dict[str, Any] = {
+  "methods": ["post", "kivra", "einvoice_bank"],
+  "payeeModes": ["creditor"],
+  "followUp": "optional",
+  "maxDocumentChars": 3_500_000,
+}
+CATALOGUE_RESPONSE: dict[str, Any] = {
+  "entries": [
+    {"capability": "collections", "provider": PROVIDER_PROFILE, "features": COLLECTIONS_FEATURES},
+    {"capability": "delivery", "provider": PROVIDER_PROFILE, "features": DELIVERY_FEATURES},
+  ],
+  "serverTime": "2026-10-04T08:00:00.000Z",
+}
 
 
 def fake_connector(monkeypatch: pytest.MonkeyPatch) -> None:

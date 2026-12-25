@@ -8,7 +8,6 @@ from uuid import UUID
 
 import httpx
 import pytest
-from api.common.port_stub import PortStub
 from api.invoices import (
   collected_payments,
   collections,
@@ -371,6 +370,10 @@ class TestTheCrons:
     assert await jobs.run_collections_sync_cron() == {"polled": 1, "changed": 1, "failed": 0}
     assert before - 1 <= given["started_at_ms"] <= int(jobs.now_utc().timestamp() * 1000) + 1
 
-  async def test_a_run_that_fails_is_recorded_as_failed(self) -> None:
-    with pytest.raises(PortStub):
+  async def test_a_run_that_fails_is_recorded_as_failed(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def ladder(**_: Any) -> dict[str, Any]:
+      raise RuntimeError("boom")
+
+    monkeypatch.setattr(jobs, "run_ladder_cron", ladder)
+    with pytest.raises(RuntimeError, match="boom"):
       await jobs.run_collections_ladder()

@@ -14,6 +14,21 @@ from api.mcp.service import ConnectorCallError
 COLLECTIONS_NOT_FOUND = "COLLECTIONS_NOT_FOUND"
 """The fake adapter has no such case, delivery or settlement."""
 
+COLLECTIONS_DISABLED = "COLLECTIONS_DISABLED"
+"""Start work is switched off for this company (kill switch, pilot list, ladder or delivery flag)."""
+
+COLLECTIONS_NOT_ACTIVE = "COLLECTIONS_NOT_ACTIVE"
+"""Start work needs an active connection (and, for delivery and the batch, the company's opt-in)."""
+
+COLLECTIONS_UNAVAILABLE = "COLLECTIONS_UNAVAILABLE"
+"""The connection's route has no adapter on this installation (route 'connect' without a connector key)."""
+
+COLLECTIONS_CONNECTION_NOT_FOUND = "COLLECTIONS_CONNECTION_NOT_FOUND"
+"""The company has no live connection (none yet, or the last one has ended)."""
+
+COLLECTIONS_APPLICATION_NOT_RECEIVED = "COLLECTIONS_APPLICATION_NOT_RECEIVED"
+"""An application failed on the way and the provider still holds nothing of it: the form is handed back."""
+
 
 class CollectionsError(ConnectorCallError):
   @classmethod

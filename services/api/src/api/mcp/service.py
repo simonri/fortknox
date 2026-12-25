@@ -172,6 +172,13 @@ def collections_connector_mode() -> dict[str, str] | None:
   raise PortStub("src/lib/connect/instance/upstreams.ts:collectionsConnectorMode")
 
 
+def get_connector_config() -> dict[str, str] | None:
+  """src/lib/connect/instance/config.ts getConnectorConfig: `{key, baseUrl}` of this installation's connector (the service's
+  base URL as origin and path), or None without a key or with a URL that is not https (http only for loopback). Stub for
+  invoicing.api.16's provider catalogue."""
+  raise PortStub("src/lib/connect/instance/config.ts:getConnectorConfig")
+
+
 async def call_connector_operation(
   *,
   upstream: dict[str, str],

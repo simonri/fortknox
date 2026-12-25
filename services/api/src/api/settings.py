@@ -387,6 +387,14 @@ class Settings(BaseSettings):
   # Autogiro's rollout (api.invoices.autogiro_flag): comma-separated company ids as written, `*` for every company; empty is
   # nobody.
   AUTOGIRO_COMPANY_IDS: str = ""
+  # Collections (api.invoices.collections_flags): the kill switch for new work, the companies it is open to (comma-separated
+  # ids as written, `*` for every company), the daily batch and delivery through the provider. On for 1 or true; unset, off.
+  COLLECTIONS_ENABLED: str = ""
+  COLLECTIONS_PILOT_COMPANIES: str = ""
+  COLLECTIONS_LADDER_ENABLED: str = ""
+  COLLECTIONS_DELIVERY_ENABLED: str = ""
+  # 1: new collections connections use the fake provider (never in production).
+  COLLECTIONS_FAKE_ADAPTER: str = ""
   # Bank payments through the bank (api.transactions.payments.order_pilot), Accounted's OPENPAYMENTS_COMPANY_IDS: unset,
   # every company on a paid plan; comma-separated company ids, only those whatever their plan; `*`, every company.
   OPENPAYMENTS_COMPANY_IDS: str = ""

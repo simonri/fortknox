@@ -1,7 +1,7 @@
-"""Collections (inkasso) services. Stubs for the parts other modules need before invoicing ports src/lib/collections
-(invoicing.api.15 to .20, PLAN 4.10): the /settings/collections routes (tenancy.api.05) call them.
+"""Collections (inkasso) services, as the /settings/collections routes (tenancy.api.05) and the collections routes call them.
+Stubs for the parts invoicing has not ported yet (invoicing.api.17 and .18, PLAN 4.10).
 
-Each keeps the TS signature and raises PortStub("<ts file>:<export>"). The zod body schemas (collections_activation_form) are
+Each stub keeps the TS signature and raises PortStub("<ts file>:<export>"). The zod body schemas (collections_activation_form) are
 reached through accessor functions.
 """
 
@@ -9,30 +9,15 @@ from typing import Any
 
 from api.common.port_stub import PortStub
 from api.invoices import collections_activation_form as activation_form
+from api.invoices.collections_availability import get_collections_availability as get_collections_availability
+from api.invoices.collections_catalogue import get_collections_provider as get_collections_provider
+from api.invoices.collections_connection import connection_view as connection_view
+from api.invoices.collections_connection import load_live_connection as load_live_connection
+from api.invoices.collections_flags import read_collections_env as read_collections_env
 from api.invoices.collections_registry import choose_collections_route as choose_collections_route
 
-_FLAGS = "src/lib/collections/flags.ts"
-_CONNECTION = "src/lib/collections/connection.ts"
 _SERVICE = "src/lib/collections/connection-service.ts"
 _ROUTES = "src/lib/collections/settings-routes.ts"
-
-
-# ── flags.ts, availability.ts, catalogue.ts ───────────────────────────────────────────────────
-
-
-def read_collections_env() -> Any:
-  """flags.ts readCollectionsEnv: the installation's collections flags (kill switch, pilot list, fake adapter)."""
-  raise PortStub(f"{_FLAGS}:readCollectionsEnv")
-
-
-async def get_collections_availability(session: Any, company_id: Any, *, env: Any) -> Any:
-  """availability.ts getCollectionsAvailability: {start, sandbox, ...} for the settings page."""
-  raise PortStub("src/lib/collections/availability.ts:getCollectionsAvailability")
-
-
-async def get_collections_provider(route: Any) -> Any:
-  """catalogue.ts getCollectionsProvider: the provider's profile and features from the Connect catalogue."""
-  raise PortStub("src/lib/collections/catalogue.ts:getCollectionsProvider")
 
 
 # ── activation-form.ts: the body schemas ─────────────────────────────────────────────────────────────────────
@@ -56,19 +41,6 @@ def signature_body_schema() -> type[activation_form.SignatureBodySchema]:
 
 def terms_body_schema() -> type[activation_form.TermsBodySchema]:
   return activation_form.TermsBodySchema
-
-
-# ── connection.ts ────────────────────────────────────────────────────────────────────────────────────────────
-
-
-async def load_live_connection(session: Any, company_id: Any) -> Any:
-  """connection.ts loadLiveConnection: the company's live collection_connections row, or None."""
-  raise PortStub(f"{_CONNECTION}:loadLiveConnection")
-
-
-def connection_view(row: Any) -> Any:
-  """connection.ts connectionView: the row as the browser sees it, never the provider's handle."""
-  raise PortStub(f"{_CONNECTION}:connectionView")
 
 
 # ── connection-service.ts ────────────────────────────────────────────────────────────────────────────────────

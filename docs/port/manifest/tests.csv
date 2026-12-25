@@ -240,9 +240,9 @@ src/app/api/clients/[companyId]/client-number/__tests__/route.test.ts,test,tenan
 src/app/api/clients/bank-switch/remind/__tests__/route.test.ts,test,tenancy,9,142,done,services/api/src/api/tests/tenancy/test_client_routes.py (ported early by tenancy.delta.01); cases 9/9 (BANK_SWITCH_* statuses behind_pin)
 src/app/api/clients/landing/__tests__/route.test.ts,test,tenancy,2,61,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 2/2
 src/app/api/clients/signup-access/__tests__/route.test.ts,test,tenancy,11,171,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
-src/app/api/collections/availability/__tests__/route.test.ts,test,invoicing,6,137,done,"cases 1/6: the 401 (TestTheDoor); TestAvailability has only the route's half of the dark case (200, no-store, the library's answer passed on, over a patched stub). 5 owed by invoicing.api.16, FOLLOWUPS.md ""route scenarios owed"""
+src/app/api/collections/availability/__tests__/route.test.ts,test,invoicing,6,137,done,"cases 6/6: the 401 in services/api/src/api/tests/invoicing/test_collections_routes.py TestTheDoor, the others over the real library in services/api/src/api/tests/invoicing/test_collections_availability.py TestTheRoute"
 src/app/api/collections/candidates/__tests__/route.test.ts,test,invoicing,4,90,done,"cases 2/4: 401 and the bad query (TestTheDoor, TestCandidates); the gate and the list are asserted over patched stubs only. 2 owed by invoicing.api.16, FOLLOWUPS.md ""route scenarios owed"""
-src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122,done,"cases 0/3: the cron secret has no counterpart (PLAN 4.5); TestTheCrons asserts the job's budget and that it answers the summary, over a patched stub. 2 owed by invoicing.api.16, FOLLOWUPS.md ""route scenarios owed"""
+src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the others through the job over the real library in services/api/src/api/tests/invoicing/test_collections_autopilot.py TestTheJob
 src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,done,"cases 11/16 (TestTheDoor, TestSettlements, TestBookSettlement, TestResolveDuplicate, TestCollectedPayments; the booking services were mocked in the TS too); the 5 over the real settlements-view.ts are owed by invoicing.api.19, FOLLOWUPS.md ""route scenarios owed"""
 src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,done,"cases 0/3: the cron secret has no counterpart (PLAN 4.5); TestTheCrons asserts the job's start time and that it answers the summary, over a patched stub. 2 owed by invoicing.api.20, FOLLOWUPS.md ""route scenarios owed"""
 src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,todo,
@@ -429,7 +429,7 @@ src/app/api/invoices/[id]/book/__tests__/route.test.ts,test,invoicing,12,251,don
 src/app/api/invoices/[id]/cancel/__tests__/route.test.ts,test,invoicing,6,129,done,cases 6/6 (test_cancel_route.py)
 src/app/api/invoices/[id]/collection/__tests__/route.test.ts,test,invoicing,16,259,done,"cases 5/16: 401, 400, 404, the viewer and the first step without an agreed reminder fee; the rest asserts the route's half over patched stubs. 11 owed: 5 by invoicing.api.16, 3 by .17, 3 by .18, FOLLOWUPS.md ""route scenarios owed"""
 src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,test,invoicing,5,134,done,"cases 3/5: 401, 400 and the viewer (TestTheDoor); TestForwards asserts the route's half over patched stubs. 2 owed by invoicing.api.18, FOLLOWUPS.md ""route scenarios owed"""
-src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,test,invoicing,5,139,done,"cases 3/5: 401, 400 and the viewer (TestTheDoor); TestPossiblePayments asserts the route's half over patched stubs. 2 owed by invoicing.api.16, FOLLOWUPS.md ""route scenarios owed"""
+src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts,test,invoicing,5,139,done,"cases 5/5: 401, 400 and the viewer in services/api/src/api/tests/invoicing/test_invoice_collection_routes.py; the 404 and the dismissal over the real library in services/api/src/api/tests/invoicing/test_collections_bank_sweep.py TestTheRoute, the dismissal waiting on needs_stub load_invoice_case (invoicing.api.18)"
 src/app/api/invoices/[id]/convert/__tests__/route.test.ts,test,invoicing,30,810,done,delta b0b481b9d..f55bc8614: +345/-10; cases 33/33 (test_convert_route.py)
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,invoicing,21,491,done,delta b0b481b9d..f55bc8614: +7/-2; cases 21/21 (test_convert_to_order_route.py; the races are competing writes between the pre-checks and the insert/mark)
 src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,test,invoicing,9,148,done,cases 9/9 (the TS mocked the services too)
@@ -2702,11 +2702,11 @@ src/lib/collections/__tests__/activation-copy.test.ts,test,invoicing,2,34,done,a
 src/lib/collections/__tests__/activation-defaults.test.ts,test,invoicing,10,82,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 10/10
 src/lib/collections/__tests__/activation-form.test.ts,test,invoicing,14,171,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14
 src/lib/collections/__tests__/amount-text.test.ts,test,invoicing,5,44,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py TestAmountText; cases 5/5
-src/lib/collections/__tests__/autopilot-decision-backlog.test.ts,test,invoicing,1,87,todo,
-src/lib/collections/__tests__/autopilot.test.ts,test,invoicing,28,462,todo,
-src/lib/collections/__tests__/availability.test.ts,test,invoicing,9,115,todo,
-src/lib/collections/__tests__/bank-check.test.ts,test,invoicing,15,210,todo,
-src/lib/collections/__tests__/bank-sweep.test.ts,test,invoicing,12,248,todo,
+src/lib/collections/__tests__/autopilot-decision-backlog.test.ts,test,invoicing,1,87,done,services/api/src/api/tests/invoicing/test_collections_autopilot.py TestGatherDailyBatch.test_lists_every_case_of_a_backlog_awaiting_a_decision_with_its_invoice; cases 1/1 over 250 real cases; the 100 ids per request is PostgREST's URL limit and has no counterpart
+src/lib/collections/__tests__/autopilot.test.ts,test,invoicing,28,462,done,services/api/src/api/tests/invoicing/test_collections_autopilot.py; cases 28/28
+src/lib/collections/__tests__/availability.test.ts,test,invoicing,9,115,done,services/api/src/api/tests/invoicing/test_collections_availability.py; cases 9/9
+src/lib/collections/__tests__/bank-check.test.ts,test,invoicing,15,210,done,services/api/src/api/tests/invoicing/test_collections_bank_check.py; cases 15/15
+src/lib/collections/__tests__/bank-sweep.test.ts,test,invoicing,12,248,done,services/api/src/api/tests/invoicing/test_collections_bank_sweep.py; cases 12/12; the resume case waits on needs_stub api.invoices.collections_case_actions.run_case_action (invoicing.api.16 part 2)
 src/lib/collections/__tests__/batch-commit.test.ts,test,invoicing,16,270,todo,
 src/lib/collections/__tests__/batch-dialog.test.ts,test,invoicing,17,254,todo,
 src/lib/collections/__tests__/batch-fixtures.ts,test,invoicing,0,68,todo,

@@ -385,7 +385,7 @@ api.tax.service.AGI_RECEIPT_STATUSES,tax,banking.api.15,"src/lib/deadlines/agi-f
 web:apps/web/src/components/payments/PaymentOrdersPage.tsx,banking,banking.web.08,src/components/payments/PaymentOrdersPage.tsx:PaymentOrdersPage (throws; the /payments route; banking.web.10),done,banking.web.10 part 2: ported whole
 web:apps/web/src/components/payments/PaymentSigningLinkPage.tsx,banking,banking.web.08,src/components/payments/PaymentSigningLinkPage.tsx:PaymentSigningLinkPage with SigningLinkPageData of signing-links-client.ts (throws; the /betala/$token route; banking.web.10),done,banking.web.10 part 2: ported whole
 web:apps/web/src/lib/onboarding-books/ledger.ts,import_export,banking.web.08,"src/lib/onboarding-books/ledger.ts (web copy, whole, for the ledger account names and choices of the bank account rows and the account step)",todo,
-api.invoices.collections_bank_check.load_unexplained_inbound_rows,invoicing,banking.tests.04,src/lib/collections/bank-check.ts:loadUnexplainedInboundRows (invoicing.api.16; the bank row shapes of tests/banking/test_pg_bank_row_open_read.py wait for it),todo,
+api.invoices.collections_bank_check.load_unexplained_inbound_rows,invoicing,banking.tests.04,src/lib/collections/bank-check.ts:loadUnexplainedInboundRows (invoicing.api.16; the bank row shapes of tests/banking/test_pg_bank_row_open_read.py wait for it),done,ported by invoicing.api.16
 api.agent.service.JOURNAL_ENTRIES_REDATE,agent,banking.tests.06,src/lib/operations/journal-entries.ts:journalEntriesRedate (agent.api.08; an OperationStub; tests/pg/correction-meets-open-bank-row),todo,
 mcp:src/extensions/general/mcp-server/feed-tools.ts tools,mcp,banking (mcp_tools rows),the feed tools (mcp.api.07) gnubok_list_feed_connections and gnubok_backfill_feed over api.transactions' shared feed services,todo,
 agent:src/lib/operations/bank-feed.ts operations,agent,banking (mcp_tools rows),"the operation registry (agent.api.17) that defines gnubok_bank_feed_overview, gnubok_bank_feed_switch_progress, gnubok_get_bank_feed_bank and gnubok_list_bank_feed_banks over banking's bank feed services",todo,
@@ -1301,7 +1301,7 @@ api.invoices.collections_settlements_view.load_settlement_detail,invoicing,invoi
 api.invoices.collections_settlements_view.choose_settlement_line_accounts,invoicing,invoicing.api.15,src/lib/collections/settlements-view.ts:chooseSettlementLineAccounts (invoicing.api.19),todo,
 api.invoices.collected_payments.book_collected_payment,invoicing,invoicing.api.15,src/lib/collections/collected-payments.ts:bookCollectedPayment (invoicing.api.17),todo,
 api.invoices.collections_rebook.rebook_collected_payment,invoicing,invoicing.api.15,src/lib/collections/rebook.ts:rebookCollectedPayment (invoicing.api.19),todo,
-api.invoices.collections_candidates.list_collection_candidates,invoicing,invoicing.api.15,src/lib/collections/candidates.ts:listCollectionCandidates (invoicing.api.16),todo,
+api.invoices.collections_candidates.list_collection_candidates,invoicing,invoicing.api.15,src/lib/collections/candidates.ts:listCollectionCandidates (invoicing.api.16),done,ported by invoicing.api.16
 api.invoices.collections_case_actions.hand_over_invoice,invoicing,invoicing.api.15,src/lib/collections/case-actions.ts:handOverInvoice (invoicing.api.16),todo,
 api.invoices.collections_case_actions.run_case_action,invoicing,invoicing.api.15,src/lib/collections/case-actions.ts:runCaseAction (invoicing.api.16),todo,
 api.invoices.collections_case.load_case_events,invoicing,invoicing.api.15,src/lib/collections/case.ts:loadCaseEvents (invoicing.api.17),todo,
@@ -1312,8 +1312,8 @@ api.invoices.invoice_collection.load_invoice_case,invoicing,invoicing.api.15,src
 api.invoices.invoice_collection.load_invoice_readiness,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadInvoiceReadiness (invoicing.api.18),todo,
 api.invoices.invoice_collection.load_case_escalation_check,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadCaseEscalationCheck (invoicing.api.18),todo,
 api.invoices.collection_forwarding.act_on_forward_issue,invoicing,invoicing.api.15,src/lib/collections/forwarding.ts:actOnForwardIssue (invoicing.api.18),todo,
-api.invoices.collections_bank_sweep.dismiss_possible_payment,invoicing,invoicing.api.15,src/lib/collections/bank-sweep.ts:dismissPossiblePayment (invoicing.api.16),todo,
-api.invoices.collections_autopilot.run_ladder_cron,invoicing,invoicing.api.15,src/lib/collections/autopilot.ts:runLadderCron (invoicing.api.16),todo,
+api.invoices.collections_bank_sweep.dismiss_possible_payment,invoicing,invoicing.api.15,src/lib/collections/bank-sweep.ts:dismissPossiblePayment (invoicing.api.16),done,ported by invoicing.api.16
+api.invoices.collections_autopilot.run_ladder_cron,invoicing,invoicing.api.15,src/lib/collections/autopilot.ts:runLadderCron (invoicing.api.16),done,ported by invoicing.api.16
 api.invoices.collections_sync.run_collections_sync,invoicing,invoicing.api.15,src/lib/collections/sync.ts:runCollectionsSync (invoicing.api.20),todo,
 api.invoices.customer_loss_doubtful.record_doubtful_loss,invoicing,invoicing.api.15,src/lib/customer-loss/doubtful.ts:recordDoubtfulLoss (invoicing.api.20),todo,
 api.invoices.customer_loss.record_confirmed_loss,invoicing,invoicing.api.15,src/lib/customer-loss/confirmed.ts:recordConfirmedLoss (invoicing.api.20),todo,
@@ -1335,6 +1335,10 @@ api.invoices.reminders_preview.render_reminder_preview,invoicing,invoicing.api.1
 api.mcp.service.collections_connector_mode,mcp,invoicing.api.15,src/lib/connect/instance/upstreams.ts:collectionsConnectorMode (collections_adapters.ensure_collections_adapters; PortStub caught: no Connect adapter until mcp lands),todo,
 api.mcp.service.CONNECTOR_REQUEST_INVALID_CODE,mcp,invoicing.api.15,"src/lib/connect/instance/connector-error.ts:CONNECTOR_REQUEST_INVALID_CODE (value stub, RULINGS 1; pinned by the literal in tests/invoicing/test_collections_fake_adapter.py)",todo,
 api.mcp.connect_collections_contract,mcp,invoicing.api.15,"packages/connect-contract/src/index.ts: the collections family (COLLECTIONS_OPERATIONS and its schemas) (value stub, RULINGS 1; pinned by tests/parity/invoicing/test_parity_collections_adapters.py)",todo,
+api.mcp.service.get_connector_config,mcp,invoicing.api.16,src/lib/connect/instance/config.ts:getConnectorConfig (collections_catalogue.connector_config; PortStub caught: no catalogue read and no mark until mcp lands),todo,
+api.mcp.connect_catalogue_contract,mcp,invoicing.api.16,"packages/connect-contract/src/index.ts: the catalogue family (CATALOGUE_OPERATIONS and its schemas) (value stub, RULINGS 1; pinned by tests/invoicing/test_collections_availability.py)",todo,
+api.agent.daily_batch_staging.expire_stale_daily_batches,agent,invoicing.api.16,src/lib/pending-operations/daily-batch-staging.ts:expireStaleDailyBatches (agent.api.24),todo,
+api.agent.daily_batch_staging.resolve_daily_batch_owner,agent,invoicing.api.16,src/lib/pending-operations/daily-batch-staging.ts:resolveDailyBatchOwner (agent.api.24),todo,
 api.agent.service.session_failure_response,agent,ledger.api.01,src/lib/operations/session.ts:sessionFailureResponse (every ledger operation route's failure envelope),todo,
 api.vat.service.is_vat_treatment_allowed_for_account_class,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:isVatTreatmentAllowedForAccountClass,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
 api.vat.service.default_rate_for_vat_treatment,vat,ledger.api.01,src/lib/vat/account-vat-treatment.ts:defaultRateForVatTreatment,done,ported: services/api/src/api/vat/account_vat_treatment.py (re-exported by api.vat.service)
