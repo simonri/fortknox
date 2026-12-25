@@ -1,10 +1,10 @@
-"""src/lib/bokslut/assets/__tests__/component-depreciation.test.ts, without its two allocateOpeningToComponents cases
-(k3-components.ts, not ported yet)."""
+"""src/lib/bokslut/assets/__tests__/component-depreciation.test.ts."""
 
 from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
+from api.closing.asset_k3_components import allocate_opening_to_components
 from api.closing.component_depreciation import (
   ComponentHistoryBefore,
   DepreciationUnit,
@@ -145,3 +145,26 @@ class TestHistoryCompleteFrom:
 
   def test_is_whole_when_the_anchor_falls_in_the_period_itself(self) -> None:
     assert history_complete_from("2025-04-01", "2025-01-01", self.PERIODS, set())
+
+
+class TestAllocateOpeningToComponents:
+  def test_splits_by_how_much_of_each_life_had_passed_sums_exactly_and_gives_mark_nothing(self) -> None:
+    components = [
+      {"name": "Tak", "cost": 120_000, "useful_life_months": 120},
+      {"name": "Stomme", "cost": 600_000, "useful_life_months": 600},
+      {"name": "Mark", "cost": 280_000, "useful_life_months": None},
+    ]
+    split = allocate_opening_to_components(components, Decimal("49999.99"), "2024-12-31", "2020-01-01")
+    # Five years in: Tak 60 000 and Stomme 60 000 by their own plans, so half each, the öre of rounding on one of them.
+    roof, frame, land = (component["opening_accumulated_depreciation"] for component in split)
+    assert abs(roof - 25_000) <= Decimal("0.01")
+    assert abs(frame - 25_000) <= Decimal("0.01")
+    assert land == 0
+    assert roof + frame == Decimal("49999.99")
+    assert split[0]["opening_depreciation_date"] == "2024-12-31"
+    assert split[2]["opening_depreciation_date"] is None
+
+  def test_caps_a_component_at_its_depreciable_base_and_moves_the_rest_on(self) -> None:
+    components = [{"name": "Kort", "cost": 10_000, "useful_life_months": 12}, {"name": "Lång", "cost": 90_000, "useful_life_months": 1200}]
+    split = allocate_opening_to_components(components, 20_000, "2024-12-31", "2020-01-01")
+    assert [component["opening_accumulated_depreciation"] for component in split] == [10_000, 10_000]

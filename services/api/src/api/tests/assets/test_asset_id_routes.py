@@ -209,7 +209,7 @@ class TestUpdateAsset:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await set_framework(session, company, "k2")
-    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_cost": 100000})
+    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_date": "2024-01-01", "acquisition_cost": 100000})
     update = replace(monkeypatch, closing, "update_asset")
     response = await client.patch(URL, json={"k3_components": [{"name": "Stomme", "cost": 100000, "useful_life_months": 600}]})
     assert response.status_code == 422
@@ -258,7 +258,7 @@ class TestUpdateAsset:
   ) -> None:
     # Regression: stored cost is 100 000 but the PATCH raises it to 120 000; components summing to 120 000 pass.
     await set_framework(session, company, "k3")
-    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_cost": 100000})
+    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_date": "2024-01-01", "acquisition_cost": 100000})
     update = replace(monkeypatch, closing, "update_asset", returns={"id": ASSET_1, "acquisition_cost": 120000})
     response = await client.patch(
       URL,
@@ -274,7 +274,7 @@ class TestUpdateAsset:
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     await set_framework(session, company, "k3")
-    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_cost": 100000})
+    replace(monkeypatch, closing, "get_asset", returns={"id": ASSET_1, "acquisition_date": "2024-01-01", "acquisition_cost": 100000})
     update = replace(monkeypatch, closing, "update_asset")
     response = await client.patch(URL, json={"acquisition_cost": 120000, "k3_components": [{"name": "Stomme", "cost": 100000, "useful_life_months": 600}]})
     assert response.status_code == 400

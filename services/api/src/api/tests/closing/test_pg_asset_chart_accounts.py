@@ -52,8 +52,8 @@ async def insert_computer(session: AsyncSession, seed: Seeded, accounts: dict[st
     session, seed, category="computer", asset_account=accounts["asset"], accumulated_account=accounts["accumulated"], expense_account=accounts["expense"]
   )
   await session.execute(
-    text("UPDATE assets SET created_at = :at, disposed_at = :gone WHERE id = :id"),
-    {"id": asset, "at": date.fromisoformat(created), "gone": date(2026, 6, 30) if disposed else None},
+    text("UPDATE assets SET created_at = :at, disposed_at = :gone, disposed_proceeds = :proceeds WHERE id = :id"),
+    {"id": asset, "at": date.fromisoformat(created), "gone": date(2026, 6, 30) if disposed else None, "proceeds": 0 if disposed else None},
   )
 
 
@@ -162,6 +162,7 @@ class TestCheckUpdateAssetGates:
     refused = ("K2_EXCLUDED_ACCOUNT", 422, {"account": "1010"})
     # The row is judged as it ends up: one lawful account beside the excluded one is not enough.
     assert await self.gate(session, seed, {"bas_accumulated_account": "1099"}) == refused
+    assert await self.gate(session, seed, {"bas_asset_account": "1090"}) == ("K2_EXCLUDED_ACCOUNT", 422, {"account": "1019"})
     # The category it already has realigns nothing.
     assert await self.gate(session, seed, {"category": "immaterial"}) == refused
     assert await self.gate(session, seed, {"category": "machinery"}) is None

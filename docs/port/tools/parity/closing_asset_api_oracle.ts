@@ -4,8 +4,8 @@
  */
 import {
   AssetViewSchema,
-  assetView as view,
   disposalPreviewView,
+  assetView as view,
 } from "@/lib/bokslut/assets/asset-api";
 import { planComponentPatch } from "@/lib/bokslut/assets/asset-service";
 import { allocateOpeningToComponents } from "@/lib/bokslut/assets/k3-components";

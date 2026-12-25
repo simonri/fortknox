@@ -369,7 +369,7 @@ src/app/api/assets/[id]/value-adjustments/route.ts,route,api,51,assets,assets.ap
 src/app/api/assets/__tests__/components.test.ts,test,api,248,assets,assets.api.02,done,services/api/src/api/tests/assets/test_asset_component_routes.py; cases 16/16
 src/app/api/assets/__tests__/delete.test.ts,test,api,184,assets,assets.api.01,done,assets.delta.01 b0b481b9d..f55bc8614: +16/-13; services/api/src/api/tests/assets/test_asset_delete_route.py; cases 8/8 (the list's depreciation_schedules read on real rows)
 src/app/api/assets/__tests__/dispose.test.ts,test,api,132,assets,assets.api.01,done,assets.delta.01 b0b481b9d..f55bc8614: +20/-0; services/api/src/api/tests/assets/test_asset_dispose_route.py; cases 5/5
-src/app/api/assets/__tests__/id.test.ts,test,api,718,assets,assets.api.01,done,assets.delta.01 b0b481b9d..f55bc8614: +118/-33; services/api/src/api/tests/assets/test_asset_id_routes.py; cases 26/26 (the it.each parametrized over its 6 accounts; the pure closing rules as TS bodies in closing_fakes.py while stubbed)
+src/app/api/assets/__tests__/id.test.ts,test,api,718,assets,assets.api.01,done,assets.delta.01 b0b481b9d..f55bc8614: +118/-33; services/api/src/api/tests/assets/test_asset_id_routes.py; cases 26/26 (the it.each parametrized over its 6 accounts)
 src/app/api/assets/__tests__/opening-depreciation.test.ts,test,api,254,assets,assets.api.01,done,assets.delta.01 b0b481b9d..f55bc8614: +42/-8; services/api/src/api/tests/assets/test_asset_opening_depreciation_routes.py; cases 10/10 (the it.each parametrized over its 5 bodies)
 src/app/api/assets/__tests__/tax-plan.test.ts,test,api,79,assets,assets.api.02,done,services/api/src/api/tests/assets/test_asset_tax_plan_route.py; cases 5/5
 src/app/api/assets/__tests__/transition-split.test.ts,test,api,83,assets,assets.api.02,done,services/api/src/api/tests/assets/test_asset_transition_split_route.py; cases 4/4
@@ -5796,23 +5796,23 @@ src/lib/bokslut/arsredovisning/workflow-schemas.ts,lib,api,445,closing,closing.a
 src/lib/bokslut/arsredovisning/workflow-service.ts,lib,api,712,closing,closing.api.03,done,services/api/src/api/annual_report/workflow_service.py; tests/annual_report/test_pg_workflow_service.py and tests/bookkeeping/test_arsredovisning_routes.py
 src/lib/bokslut/arsredovisning/workflow-steps.ts,lib,api,274,closing,closing.api.10,todo,
 src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,test,api,19,closing,closing.api.10,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)
-src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,test,api,300,closing,closing.api.10,todo,
+src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,test,api,300,closing,closing.api.10,todo,"cases 8/20 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py); left: ensureAssetAccountsInChart, ensureCompanyImpairmentAccount, createAsset and updateAsset"
 src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,api,217,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,api,259,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,api,163,assets,closing.api.03,done,ported early by the assets gate (RULINGS 4): services/api/src/api/tests/assets/test_pg_asset_disposal.py over bookkeeping's commit_asset_disposal RPC (api.bookkeeping.journal_rpc); cases 2/2
 src/lib/bokslut/assets/__tests__/asset-own-development.test.ts,test,api,101,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/asset-service.engine-input.json,test,api,375,closing,closing.api.03,todo,
+src/lib/bokslut/assets/__tests__/asset-service.engine-input.json,test,api,375,closing,closing.api.03,done,services/api/src/api/tests/closing/fixtures/asset_service.engine-input.json (verbatim); read by the engine-input test port (closing.api.04)
 src/lib/bokslut/assets/__tests__/asset-service.engine-input.test.ts,test,api,266,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,test,api,99,closing,closing.api.10,todo,
 src/lib/bokslut/assets/__tests__/building-tax.test.ts,test,api,141,closing,closing.api.10,todo,
 src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,test,api,115,closing,closing.api.10,todo,
-src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,test,api,213,closing,closing.api.11,todo,cases 15/17 (tests/closing/test_component_depreciation.py) by closing.api.01; the 2 allocateOpeningToComponents cases come with k3-components.ts
+src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,test,api,213,closing,closing.api.11,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
 src/lib/bokslut/assets/__tests__/component-disposal.test.ts,test,api,113,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/component-service.test.ts,test,api,219,closing,closing.api.11,todo,
-src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.json,test,api,182,closing,closing.api.03,todo,
+src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.json,test,api,182,closing,closing.api.03,done,services/api/src/api/tests/closing/fixtures/depreciation_engine.engine-input.json (verbatim); read by the engine-input test port (closing.api.04)
 src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,test,api,270,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,api,363,closing,closing.api.04,todo,
-src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,api,69,closing,closing.api.04,todo,
+src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,api,69,closing,closing.api.04,todo,cases 1/2 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py; no row cap to pass on Postgres); left: proposeAnnualPostings
 src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,api,236,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,test,api,462,closing,closing.api.04,todo,
 src/lib/bokslut/assets/__tests__/identification.test.ts,test,api,101,closing,closing.api.11,todo,
@@ -5825,9 +5825,9 @@ src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,test,api,88,clo
 src/lib/bokslut/assets/__tests__/transition-split.test.ts,test,api,110,closing,closing.api.11,todo,
 src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,test,api,508,closing,closing.api.11,todo,
 src/lib/bokslut/assets/acquisition-type.ts,lib,api,37,closing,closing.api.10,done,services/api/src/api/closing/asset_acquisition_type.py; ported early by closing.api.01; also web: apps/web/src/lib/bokslut/assets/acquisition-type.ts
-src/lib/bokslut/assets/asset-api.ts,lib,api,826,closing,closing.api.03,todo,
-src/lib/bokslut/assets/asset-chart-accounts.ts,lib,api,203,closing,closing.api.10,todo,
-src/lib/bokslut/assets/asset-service.ts,lib,api,2121,closing,closing.api.04,todo,partly ported by closing.api.02: closing/service.py list_assets (tests/closing/test_pg_list_assets.py); left: every other function
+src/lib/bokslut/assets/asset-api.ts,lib,api,826,closing,closing.api.03,done,"services/api/src/api/closing/asset_api.py; the posted-depreciation read is api.assets.repository.posted_depreciation_asset_ids; parity tests/parity/assets and tests/parity/closing/asset_view, disposal_view"
+src/lib/bokslut/assets/asset-chart-accounts.ts,lib,api,203,closing,closing.api.10,todo,"partly ported by closing.api.03: closing/asset_chart_accounts.py holds chartAwareDefaultAccounts and unusableAssetAccounts; left: ensureAssetAccountsInChart, ensureCompanyImpairmentAccount"
+src/lib/bokslut/assets/asset-service.ts,lib,api,2121,closing,closing.api.04,todo,"partly ported: closing/service.py list_assets (closing.api.02); closing/asset_register.py the account tables, landRowValid, assetDeleteBlockReason, resolveComponentOpenings, componentInsertRow (component_columns) and planComponentPatch (closing.api.03; parity tests/parity/closing/component_patch); left: the other reads, the writes and the disposal"
 src/lib/bokslut/assets/asset-units.ts,lib,api,88,closing,closing.api.10,todo,
 src/lib/bokslut/assets/building-tax-service.ts,lib,api,241,closing,closing.api.10,todo,
 src/lib/bokslut/assets/building-tax.ts,lib,api,198,closing,closing.api.10,todo,
@@ -5841,9 +5841,9 @@ src/lib/bokslut/assets/development-model.ts,lib,api,114,closing,closing.api.11,t
 src/lib/bokslut/assets/identification.ts,lib,api,144,closing,closing.api.11,todo,
 src/lib/bokslut/assets/impairment-accounts.ts,lib,api,77,closing,closing.api.11,todo,
 src/lib/bokslut/assets/jamkning.ts,lib,api,196,closing,closing.api.04,todo,
-src/lib/bokslut/assets/k2-account-guard.ts,lib,api,158,closing,closing.api.04,todo,
-src/lib/bokslut/assets/k3-components.ts,lib,api,203,closing,closing.api.04,todo,
-src/lib/bokslut/assets/opening-depreciation.ts,lib,api,126,closing,closing.api.04,todo,
+src/lib/bokslut/assets/k2-account-guard.ts,lib,api,158,closing,closing.api.04,done,services/api/src/api/closing/asset_k2_account_guard.py; ported early by closing.api.03; parity tests/parity/assets/rules
+src/lib/bokslut/assets/k3-components.ts,lib,api,203,closing,closing.api.04,done,services/api/src/api/closing/asset_k3_components.py; ported early by closing.api.03; parity tests/parity/assets/rules and tests/parity/closing/allocate_opening
+src/lib/bokslut/assets/opening-depreciation.ts,lib,api,126,closing,closing.api.04,done,services/api/src/api/closing/asset_opening_depreciation.py; ported early by closing.api.03; parity tests/parity/assets/rules
 src/lib/bokslut/assets/plan-calendar.ts,lib,api,60,closing,closing.api.11,done,services/api/src/api/closing/plan_calendar.py; ported early by closing.api.01; covered by parity tests/parity/closing/annual_depreciation and component_depreciation
 src/lib/bokslut/assets/register-carrying-amounts.ts,lib,api,65,closing,closing.api.11,todo,
 src/lib/bokslut/assets/register-ledger-tie-out.ts,lib,api,89,closing,closing.api.11,todo,

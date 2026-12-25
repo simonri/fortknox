@@ -2295,7 +2295,7 @@ src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,test,closing,27,
 src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,test,closing,22,322,todo,
 src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,test,closing,4,84,todo,
 src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,test,closing,3,19,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)
-src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,test,closing,20,300,todo,
+src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,test,closing,20,300,todo,"cases 8/20 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py); left: ensureAssetAccountsInChart, ensureCompanyImpairmentAccount, createAsset and updateAsset"
 src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,closing,15,217,todo,
 src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,closing,9,259,todo,
 src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,assets,2,163,done,services/api/src/api/tests/assets/test_pg_asset_disposal.py; cases 2/2
@@ -2304,12 +2304,12 @@ src/lib/bokslut/assets/__tests__/asset-service.engine-input.test.ts,test,closing
 src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,test,closing,5,99,todo,
 src/lib/bokslut/assets/__tests__/building-tax.test.ts,test,closing,8,141,todo,
 src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,test,closing,3,115,todo,
-src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,test,closing,17,213,todo,
+src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,test,closing,17,213,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
 src/lib/bokslut/assets/__tests__/component-disposal.test.ts,test,closing,2,113,todo,
 src/lib/bokslut/assets/__tests__/component-service.test.ts,test,closing,7,219,todo,
 src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,test,closing,4,270,todo,
 src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,closing,17,363,todo,
-src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,closing,2,69,todo,
+src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,closing,2,69,todo,cases 1/2 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py; no row cap to pass on Postgres); left: proposeAnnualPostings
 src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,closing,7,236,todo,
 src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,test,closing,27,462,todo,
 src/lib/bokslut/assets/__tests__/identification.test.ts,test,closing,9,101,todo,
