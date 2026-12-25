@@ -1660,7 +1660,7 @@ files,src/lib/collections/service-deps.ts,done,"services/api/src/api/invoices/co
 files,src/lib/collections/candidates.ts,done,services/api/src/api/invoices/collections_candidates.py
 files,src/lib/collections/batch.ts,done,"services/api/src/api/invoices/collections_batch.py; web copy apps/web/src/lib/collections/batch.ts (types, the confirmation word)"
 files,src/lib/collections/case-actions.ts,done,services/api/src/api/invoices/collections_case_actions.py
-files,src/lib/collections/errors.ts,done,"services/api/src/api/invoices/collections_errors.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
+files,src/lib/collections/errors.ts,done,"services/api/src/api/invoices/collections_errors.py; ported early by invoicing.api.16, its test rows stay with its own chunk; also web: apps/web/src/lib/collections/errors.ts"
 env,COLLECTIONS_ENABLED,done,"FORTKNOX_COLLECTIONS_ENABLED (api.settings, api.invoices.collections_flags)"
 env,COLLECTIONS_PILOT_COMPANIES,done,"FORTKNOX_COLLECTIONS_PILOT_COMPANIES (api.settings, api.invoices.collections_flags)"
 env,COLLECTIONS_LADDER_ENABLED,done,"FORTKNOX_COLLECTIONS_LADDER_ENABLED (api.settings, api.invoices.collections_flags)"
@@ -1777,4 +1777,5 @@ tests,src/lib/collections/__tests__/readiness-fixtures.ts,done,apps/web/src/lib/
 stubs,api.invoices.invoice_collection.load_invoice_case,done,ported by invoicing.api.18
 stubs,api.invoices.invoice_collection.load_invoice_readiness,done,ported by invoicing.api.18
 stubs,api.invoices.invoice_collection.load_case_escalation_check,done,ported by invoicing.api.18
+stubs,web:apps/web/src/lib/collections/errors.ts,done,kept as the web copy by invoicing.api.18
 chunks,invoicing.api.18,done,
