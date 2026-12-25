@@ -938,18 +938,18 @@ src/app/api/export/suppliers/__tests__/route.test.ts,test,api,96,parties,parties
 src/app/api/export/suppliers/route.ts,route,api,102,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +6/-9; services/api/src/api/suppliers/endpoints.py (GET /export/suppliers; build via import_export stub); at the pin: ordered by name then id, answered through file_response"
 src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,api,122,integrations_core,integrations_core.api.01,done,"services/api/src/api/tests/integrations_core/test_data_routes.py TestDataRoute; cases 7/7 (+4: first of a repeated query key, array/object key reaches the upsert, JS-falsy key, NaN/Infinity body is not JSON; the POST happy path writes and then updates the row since the conflict-target fix of integrations_core.delta.01)"
 src/app/api/extensions/[sector]/[slug]/data/route.ts,route,api,105,integrations_core,integrations_core.api.01,done,"delta b0b481b9d..f55bc8614 ported: services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data; the upsert's conflict target is (company_id, extension_id, key), so POST writes (closes the 42P10 FOLLOWUPS line)"
-src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,api,93,import_export,import_export.api.01,todo,
-src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,route,api,29,import_export,import_export.api.01,todo,
-src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,api,71,import_export,import_export.api.01,todo,
-src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,route,api,28,import_export,import_export.api.01,todo,
+src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,api,93,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py
+src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,route,api,29,import_export,import_export.api.01,done,services/api/src/api/migration_providers/jobs.py run_oauth_cleanup (actor migration_providers.arcim_cleanup)
+src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,api,71,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py
+src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,route,api,28,import_export,import_export.api.01,done,services/api/src/api/migration_providers/jobs.py run_complete_invoice_lines (actor migration_providers.arcim_complete_invoice_lines)
 src/app/api/extensions/arcim-migration/document-import/cron/__tests__/route.test.ts,test,api,58,import_export,import_export.api.17,todo,
 src/app/api/extensions/arcim-migration/document-import/cron/route.ts,route,api,23,import_export,import_export.api.17,todo,
 src/app/api/extensions/arcim-migration/fortnox-topup/cron/__tests__/route.test.ts,test,api,52,import_export,import_export.api.17,todo,
 src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,route,api,25,import_export,import_export.api.17,todo,
 src/app/api/extensions/arcim-migration/register-repair/cron/__tests__/route.test.ts,test,api,60,import_export,import_export.api.17,todo,
 src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,route,api,29,import_export,import_export.api.17,todo,
-src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,api,30,import_export,import_export.api.01,todo,
-src/app/api/extensions/arcim-migration/worker/cron/route.ts,route,api,11,import_export,import_export.api.01,todo,
+src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,api,30,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py
+src/app/api/extensions/arcim-migration/worker/cron/route.ts,route,api,11,import_export,import_export.api.01,done,services/api/src/api/migration_providers/jobs.py run_migration_worker (actor migration_providers.arcim_worker)
 src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,test,api,1124,import_export,import_export.api.01,todo,
 src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,route,api,632,import_export,import_export.api.01,todo,
 src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,test,api,18,banking,banking.api.01,done,services/api/src/api/tests/banking/test_enable_banking_finalize_page.py
@@ -9461,7 +9461,7 @@ src/lib/providers/briox/config.ts,lib,api,79,import_export,import_export.api.13,
 src/lib/providers/briox/mapper.ts,lib,api,389,import_export,import_export.api.14,todo,
 src/lib/providers/briox/oauth.ts,lib,api,84,import_export,import_export.api.14,todo,
 src/lib/providers/catalog.ts,lib,api,73,import_export,import_export.api.20,todo,also web: apps/web/src/lib/providers/catalog.ts (integrations_core.delta.02)
-src/lib/providers/consent-tokens.ts,lib,api,201,import_export,import_export.api.20,todo,
+src/lib/providers/consent-tokens.ts,lib,api,201,import_export,import_export.api.20,done,services/api/src/api/migration_providers/consent_tokens.py; ported early by import_export.api.01 (its test row stays with import_export.api.20)
 src/lib/providers/document-state.ts,lib,api,90,import_export,import_export.api.20,todo,
 src/lib/providers/dto.ts,lib,api,538,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/attachments.test.ts,test,api,383,import_export,import_export.api.14,todo,

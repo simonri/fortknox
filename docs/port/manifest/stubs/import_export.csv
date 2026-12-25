@@ -1,0 +1,4 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.migration_providers.service.run_provider_migration_worker,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker
+api.migration_providers.service.run_invoice_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion
+api.migration_providers.service.run_bokio_supplier_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion

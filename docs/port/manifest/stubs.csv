@@ -1002,9 +1002,9 @@ api.worker.cron_placeholders.whatsapp_inbox_sweep,channels,events.api.01,src/app
 api.worker.cron_placeholders.whatsapp_inbox_retention,channels,events.api.01,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts:GET,todo,
 api.worker.cron_placeholders.supplier_invoices_inbox_sweep,purchasing,events.api.01,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts:GET,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_inbox_sweep
 api.worker.cron_placeholders.supplier_invoices_underlag_reconcile,purchasing,events.api.01,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts:GET,done,ported: services/api/src/api/supplier_invoices/jobs.py supplier_invoices_underlag_reconcile
-api.worker.cron_placeholders.migration_providers_arcim_worker,import_export,events.api.01,src/app/api/extensions/arcim-migration/worker/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.migration_providers_arcim_complete_invoice_lines,import_export,events.api.01,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts:GET,todo,
-api.worker.cron_placeholders.migration_providers_arcim_cleanup,import_export,events.api.01,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.migration_providers_arcim_worker,import_export,events.api.01,src/app/api/extensions/arcim-migration/worker/cron/route.ts:GET,done,ported: services/api/src/api/migration_providers/jobs.py arcim_worker (placeholder row removed)
+api.worker.cron_placeholders.migration_providers_arcim_complete_invoice_lines,import_export,events.api.01,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts:GET,done,ported: services/api/src/api/migration_providers/jobs.py arcim_complete_invoice_lines (placeholder row removed)
+api.worker.cron_placeholders.migration_providers_arcim_cleanup,import_export,events.api.01,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts:GET,done,ported: services/api/src/api/migration_providers/jobs.py arcim_cleanup (placeholder row removed)
 api.worker.cron_placeholders.bookkeeping_accruals_post_due,bookkeeping,events.api.01,src/app/api/bookkeeping/accruals/post-due/cron/route.ts:GET,done,replaced by actor bookkeeping.accruals_post_due (services/api/src/api/bookkeeping/jobs.py)
 api.worker.cron_placeholders.expenses_receipt_hunt,purchasing,events.api.01,src/app/api/receipt-hunt/cron/route.ts:GET,done,ported: services/api/src/api/expenses/jobs.py expenses_receipt_hunt
 api.worker.cron_placeholders.peppol_inbound,peppol,events.api.01,src/app/api/peppol/inbound/cron/route.ts:GET,todo,
@@ -1061,6 +1061,9 @@ api.notifications.digital_mailboxes.resolve_inbox_owner,channels,events.api.03,s
 api.notifications.digital_mailboxes.deliver_mailbox_document,channels,events.api.03,src/lib/digital-mailboxes/receive.ts:deliverMailboxDocument,todo,
 api.notifications.digital_mailboxes.on_kivra_integration_created,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationCreated,todo,
 api.notifications.digital_mailboxes.on_kivra_integration_deleted,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationDeleted,todo,
+api.migration_providers.service.run_provider_migration_worker,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker,todo,
+api.migration_providers.service.run_invoice_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion,todo,
+api.migration_providers.service.run_bokio_supplier_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion,todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)

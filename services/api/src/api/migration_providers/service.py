@@ -4,6 +4,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.common.port_stub import PortStub
 
 
@@ -151,3 +153,18 @@ async def import_skattekonto_file(ctx: Any, file: Any, *, dry_run: bool = False)
   """src/lib/import/skattekonto-file/import-file.ts importSkattekontoFile: import a skattekonto CSV, refused with
   SKATTEKONTO_FILE_ORG_NUMBER_MISMATCH when its header names another company. Stub (tests only: platform.delta.07's org-number-doors test)."""
   raise PortStub("src/lib/import/skattekonto-file/import-file.ts:importSkattekontoFile")
+
+
+async def run_provider_migration_worker() -> dict[str, Any]:
+  """One slice of the durable migration jobs: `{jobs, batches, ...}`."""
+  raise PortStub("src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker")
+
+
+async def run_invoice_completion(session: AsyncSession, deadline: int) -> dict[str, Any]:
+  """Complete the migrated customer invoices missing their lines, until `deadline` (epoch ms)."""
+  raise PortStub("src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion")
+
+
+async def run_bokio_supplier_completion(session: AsyncSession, deadline: int) -> list[dict[str, Any]]:
+  """Complete Bokio's migrated supplier invoices, until `deadline` (epoch ms)."""
+  raise PortStub("src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion")

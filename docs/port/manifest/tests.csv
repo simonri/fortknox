@@ -333,12 +333,12 @@ src/app/api/export/articles/__tests__/route.test.ts,test,parties,4,124,done,serv
 src/app/api/export/customers/__tests__/route.test.ts,test,parties,9,214,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (7 needs_stub on build_register_export; masking also pinned on the row mapper); cases 9/9
 src/app/api/export/suppliers/__tests__/route.test.ts,test,parties,3,96,done,services/api/src/api/tests/parties/test_supplier_and_export_routes.py (1 needs_stub on build_register_export); cases 3/3
 src/app/api/extensions/[sector]/[slug]/data/__tests__/route.test.ts,test,integrations_core,7,122,done,"services/api/src/api/tests/integrations_core/test_data_routes.py TestDataRoute; cases 7/7 (+4: first of a repeated query key, array/object key reaches the upsert, JS-falsy key, NaN/Infinity body is not JSON; the POST happy path writes and then updates the row since the conflict-target fix of integrations_core.delta.01)"
-src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,import_export,7,93,todo,
-src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,import_export,6,71,todo,
+src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test,import_export,7,93,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 5/7; dropped 2: CRON_SECRET (PLAN 4.5)
+src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,import_export,6,71,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 5/6; dropped 1: CRON_SECRET (PLAN 4.5)
 src/app/api/extensions/arcim-migration/document-import/cron/__tests__/route.test.ts,test,import_export,4,58,todo,
 src/app/api/extensions/arcim-migration/fortnox-topup/cron/__tests__/route.test.ts,test,import_export,4,52,todo,
 src/app/api/extensions/arcim-migration/register-repair/cron/__tests__/route.test.ts,test,import_export,6,60,todo,
-src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,import_export,3,30,todo,
+src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,import_export,3,30,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 2/3; dropped 1: CRON_SECRET (PLAN 4.5)
 src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,test,import_export,47,1124,todo,
 src/app/api/extensions/enable-banking/callback/__tests__/finalize-page.test.ts,test,banking,1,18,done,cases 1/1 (test_enable_banking_finalize_page.py; the script runs in node:vm as in the TS when Node is installed)
 src/app/api/extensions/enable-banking/callback/__tests__/route.test.ts,test,banking,38,415,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: cases 38/38 (test_enable_banking_callback.py; it.each parametrized; test_enable_banking_callback_e2e.py runs the ported RPCs with only the provider faked)

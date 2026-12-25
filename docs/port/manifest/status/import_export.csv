@@ -87,3 +87,22 @@ files,src/lib/providers/preview-counts.ts,todo,also web: apps/web/src/lib/provid
 files,src/lib/providers/year-selection.ts,todo,also web: apps/web/src/lib/providers/year-selection.ts (integrations_core.delta.02)
 files,src/lib/providers/underlag-import.ts,todo,also web: apps/web/src/lib/providers/underlag-import.ts (at the pin by integrations_core.delta.02)
 chunks,import_export.delta.01,done,
+files,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,done,services/api/src/api/migration_providers/jobs.py run_oauth_cleanup (actor migration_providers.arcim_cleanup)
+files,src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py
+tests,src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 5/7; dropped 2: CRON_SECRET (PLAN 4.5)
+crons,/api/extensions/arcim-migration/cleanup/cron,replaced,"actor migration_providers.arcim_cleanup, */5 * * * * UTC (services/api/src/api/migration_providers/jobs.py)"
+stubs,api.worker.cron_placeholders.migration_providers_arcim_cleanup,done,ported: services/api/src/api/migration_providers/jobs.py arcim_cleanup (placeholder row removed)
+files,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,done,services/api/src/api/migration_providers/jobs.py run_complete_invoice_lines (actor migration_providers.arcim_complete_invoice_lines)
+files,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py
+tests,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 5/6; dropped 1: CRON_SECRET (PLAN 4.5)
+crons,/api/extensions/arcim-migration/complete-invoice-lines/cron,replaced,"actor migration_providers.arcim_complete_invoice_lines, 20 * * * * UTC (services/api/src/api/migration_providers/jobs.py)"
+stubs,api.worker.cron_placeholders.migration_providers_arcim_complete_invoice_lines,done,ported: services/api/src/api/migration_providers/jobs.py arcim_complete_invoice_lines (placeholder row removed)
+files,src/app/api/extensions/arcim-migration/worker/cron/route.ts,done,services/api/src/api/migration_providers/jobs.py run_migration_worker (actor migration_providers.arcim_worker)
+files,src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py
+tests,src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py; cases 2/3; dropped 1: CRON_SECRET (PLAN 4.5)
+crons,/api/extensions/arcim-migration/worker/cron,replaced,"actor migration_providers.arcim_worker, * * * * * UTC (services/api/src/api/migration_providers/jobs.py)"
+stubs,api.worker.cron_placeholders.migration_providers_arcim_worker,done,ported: services/api/src/api/migration_providers/jobs.py arcim_worker (placeholder row removed)
+files,src/lib/providers/consent-tokens.ts,done,services/api/src/api/migration_providers/consent_tokens.py; ported early by import_export.api.01 (its test row stays with import_export.api.20)
+routes,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,replaced,"actor migration_providers.arcim_cleanup (PLAN 4.5: crons are actors, no HTTP route)"
+routes,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,replaced,"actor migration_providers.arcim_complete_invoice_lines (PLAN 4.5: crons are actors, no HTTP route)"
+routes,src/app/api/extensions/arcim-migration/worker/cron/route.ts,replaced,"actor migration_providers.arcim_worker (PLAN 4.5: crons are actors, no HTTP route)"
