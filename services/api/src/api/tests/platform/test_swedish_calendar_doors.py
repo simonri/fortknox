@@ -89,6 +89,9 @@ class _Result:
   def scalar(self) -> None:
     return None
 
+  def scalar_one(self) -> bool:
+    return False
+
   def scalars(self) -> "_Result":
     return self
 
