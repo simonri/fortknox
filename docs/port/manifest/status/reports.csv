@@ -121,10 +121,10 @@ files,src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,done,servi
 tests,src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 12/12
 files,src/app/api/reports/full-archive/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
 tests,src/app/api/reports/full-archive/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
-files,src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,todo,partly by reports.api.01 part 1: the three ar-ledger doors in services/api/src/api/tests/reports/test_ar_ledger_routes.py; the three supplier-ledger doors are part 2
-files,src/app/api/reports/__tests__/operational-report-period-doors.test.ts,todo,partly by reports.api.01 part 1: the balansrapport json and xlsx doors in services/api/src/api/tests/reports/test_balance_routes.py TestPeriodDoors; the two resultatrapport doors are part 2
-tests,src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,todo,partly by reports.api.01 part 1: the three ar-ledger doors in services/api/src/api/tests/reports/test_ar_ledger_routes.py; the three supplier-ledger doors are part 2
-tests,src/app/api/reports/__tests__/operational-report-period-doors.test.ts,todo,partly by reports.api.01 part 1: the balansrapport json and xlsx doors in services/api/src/api/tests/reports/test_balance_routes.py TestPeriodDoors; the two resultatrapport doors are part 2
+files,src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py + services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 4/4
+files,src/app/api/reports/__tests__/operational-report-period-doors.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py + services/api/src/api/tests/reports/test_result_routes.py; cases 6/6
+tests,src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py + services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 4/4
+tests,src/app/api/reports/__tests__/operational-report-period-doors.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py + services/api/src/api/tests/reports/test_result_routes.py; cases 6/6
 files,src/lib/reports/balance-sheet.ts,done,ported early by reports.api.01: services/api/src/api/reports/balance_sheet.py
 files,src/lib/reports/balansrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/balansrapport.py
 files,src/lib/reports/data-status.ts,done,ported early by reports.api.01: services/api/src/api/reports/data_status.py
@@ -139,13 +139,119 @@ files,src/lib/reports/bokslutsbilagor-pdf-template.tsx,done,ported early by repo
 files,src/lib/budgets/months.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_months.py
 files,src/lib/budgets/report-budget.ts,done,ported early by reports.api.01: services/api/src/api/reports/report_budget.py
 files,src/lib/budgets/sums.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_sums.py
-files,src/lib/reports/financial-statement-pdf.ts,todo,partly ported early by reports.api.01: the balance sheet model in financial_statement_pdf.py; the income statement model remains
-files,src/lib/reports/financial-statement-pdf-template.tsx,todo,partly ported early by reports.api.01: the balance sheet in templates/reports/financial_statement.html; the income statement remains
-files,src/lib/reports/operational-report-pdf-template.tsx,todo,partly ported early by reports.api.01: BalansrapportPDF in operational_report_pdf.py; ResultatrapportPDF and DimensionCrossPDF remain
-files,src/lib/reports/resultatrapport.ts,todo,partly ported early by reports.api.01: resultatrapportRows and signedAmount in result_rows.py; the rest remains
-files,src/lib/reports/general-ledger.ts,todo,"partly ported early by reports.api.01: generateGeneralLedgerOverview in general_ledger.py; generateGeneralLedger, the account page and the arranged page remain"
+files,src/lib/reports/financial-statement-pdf.ts,done,ported early by reports.api.01: services/api/src/api/reports/financial_statement_pdf.py
+files,src/lib/reports/financial-statement-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
+files,src/lib/reports/operational-report-pdf-template.tsx,todo,partly ported early by reports.api.01: BalansrapportPDF and ResultatrapportPDF in operational_report_pdf.py; DimensionCrossPDF remains
+files,src/lib/reports/resultatrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/resultatrapport.py
+files,src/lib/reports/general-ledger.ts,todo,partly ported early by reports.api.01: generateGeneralLedgerOverview and generateGeneralLedger in general_ledger.py; the account page and the arranged page remain
 files,src/lib/reports/behandlingshistorik.ts,todo,partly ported early by reports.api.01: resolveUserLabelsFromProfiles and formatStockholmTimestamp in behandlingshistorik.py; the generator and the exports remain
 db_objects,function:get_ledger_line_counts,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
 db_objects,function:get_general_ledger_lines,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
 stubs,api.reports.budget_sums.get_budget_line_sums,done,ported by reports.api.01: services/api/src/api/reports/budget_sums.py
 stubs,api.reports.service.resolve_user_labels_from_profiles,done,"ported by reports.api.01: services/api/src/api/reports/behandlingshistorik.py, re-exported from the service"
+files,src/app/api/reports/income-statement/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/income-statement/route.ts,done,GET /reports/income-statement: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/income-statement/pdf/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/income-statement/pdf/route.ts,done,GET /reports/income-statement/pdf: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/income-statement/xlsx/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/income-statement/xlsx/route.ts,done,GET /reports/income-statement/xlsx: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/resultatrapport/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/resultatrapport/route.ts,done,GET /reports/resultatrapport: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/resultatrapport/pdf/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/resultatrapport/pdf/route.ts,done,GET /reports/resultatrapport/pdf: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/resultatrapport/xlsx/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/resultatrapport/xlsx/route.ts,done,GET /reports/resultatrapport/xlsx: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/general-ledger/xlsx/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/general-ledger/xlsx/route.ts,done,GET /reports/general-ledger/xlsx: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/journal-register/xlsx/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/journal-register/xlsx/route.ts,done,GET /reports/journal-register/xlsx: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/salary-journal/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/salary-journal/route.ts,done,GET /reports/salary-journal: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/salary-journal/xlsx/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/salary-journal/xlsx/route.ts,done,GET /reports/salary-journal/xlsx: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/monthly-breakdown/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/monthly-breakdown/route.ts,done,GET /reports/monthly-breakdown: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/kpi/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/kpi/route.ts,done,GET /reports/kpi: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/statement-reconciliation/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/statement-reconciliation/route.ts,done,GET /reports/statement-reconciliation: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/ink2/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/ink2/route.ts,done,GET /reports/ink2: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/ne-bilaga/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/ne-bilaga/route.ts,done,GET /reports/ne-bilaga: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/kassaflodesanalys/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/kassaflodesanalys/route.ts,done,GET /reports/kassaflodesanalys: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/kassaflodesanalys/pdf/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/kassaflodesanalys/pdf/route.ts,done,GET /reports/kassaflodesanalys/pdf: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/periodisk-sammanstallning/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/periodisk-sammanstallning/route.ts,done,GET /reports/periodisk-sammanstallning: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/periodisk-sammanstallning/csv/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/periodisk-sammanstallning/csv/route.ts,done,GET /reports/periodisk-sammanstallning/csv: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/sie-export/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/sie-export/route.ts,done,GET /reports/sie-export: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/supplier-ledger/route.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
+routes,src/app/api/reports/supplier-ledger/route.ts,done,ported early by reports.api.01: GET /reports/supplier-ledger: services/api/src/api/reports/supplier_ledger_endpoints.py
+files,src/app/api/reports/supplier-ledger/pdf/route.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
+routes,src/app/api/reports/supplier-ledger/pdf/route.ts,done,ported early by reports.api.01: GET /reports/supplier-ledger/pdf: services/api/src/api/reports/supplier_ledger_endpoints.py
+files,src/app/api/reports/supplier-ledger/xlsx/route.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
+routes,src/app/api/reports/supplier-ledger/xlsx/route.ts,done,ported early by reports.api.01: GET /reports/supplier-ledger/xlsx: services/api/src/api/reports/supplier_ledger_endpoints.py
+files,src/app/api/reports/income-statement/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 8/8
+tests,src/app/api/reports/income-statement/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 8/8
+files,src/app/api/reports/income-statement/__tests__/xlsx.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+tests,src/app/api/reports/income-statement/__tests__/xlsx.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+files,src/app/api/reports/resultatrapport/__tests__/budget.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 5/5
+tests,src/app/api/reports/resultatrapport/__tests__/budget.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 5/5
+files,src/app/api/reports/resultatrapport/__tests__/xlsx.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+tests,src/app/api/reports/resultatrapport/__tests__/xlsx.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+files,src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+tests,src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+files,src/app/api/reports/salary-journal/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+tests,src/app/api/reports/salary-journal/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+files,src/app/api/reports/salary-journal/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+tests,src/app/api/reports/salary-journal/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+files,src/app/api/reports/statement-reconciliation/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+tests,src/app/api/reports/statement-reconciliation/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+files,src/app/api/reports/ink2/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 6/6
+tests,src/app/api/reports/ink2/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 6/6
+files,src/app/api/reports/ne-bilaga/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 3/3
+tests,src/app/api/reports/ne-bilaga/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 3/3
+files,src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 7/7
+tests,src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 7/7
+files,src/app/api/reports/kpi/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_route.py; cases 15/15
+tests,src/app/api/reports/kpi/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_route.py; cases 15/15
+files,src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
+tests,src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
+files,src/lib/reports/class-8-groups.ts,done,ported early by reports.api.01: services/api/src/api/reports/class_8_groups.py
+files,src/lib/reports/dimension-labels.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_labels.py
+files,src/lib/reports/income-definitions.ts,done,ported early by reports.api.01: services/api/src/api/reports/income_definitions.py
+files,src/lib/reports/income-statement.ts,done,ported early by reports.api.01: services/api/src/api/reports/income_statement.py
+files,src/lib/reports/kpi-aggregates.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_aggregates.py
+files,src/lib/reports/kpi-report.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_report.py
+files,src/lib/reports/kpi.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi.py
+files,src/lib/reports/monthly-breakdown.ts,done,ported early by reports.api.01: services/api/src/api/reports/monthly_breakdown.py
+files,src/lib/reports/salary-journal.ts,done,ported early by reports.api.01: services/api/src/api/reports/salary_journal.py
+files,src/lib/reports/statement-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/statement_reconciliation.py
+files,src/lib/reports/supplier-ledger-invoices.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_invoices.py
+files,src/lib/reports/supplier-ledger.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger.py
+files,src/lib/reports/supplier-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py
+files,src/lib/budgets/budget-vs-actual.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_vs_actual.py
+files,src/lib/reports/journal-register.ts,todo,partly ported early by reports.api.01: generateJournalRegister in journal_register.py; generateJournalRegisterPage remains
+files,src/lib/reports/filing-report-service.ts,todo,partly ported early by reports.api.01: buildSruZip in filing_report_service.py; the rest remains (getPeriodiskSammanstallningCsv is a stub)
+db_objects,function:get_kpi_report_aggregates,done,"services/api/src/api/reports/kpi_aggregates.py; tests/reports/test_kpi_route.py, tests/reports/test_register_routes.py"
+db_objects,function:get_kpi_supplier_invoices,done,services/api/src/api/reports/kpi.py; tests/integrity/test_pg_reskontra_population_rpc.py
+db_objects,function:get_paid_invoice_days,done,services/api/src/api/reports/kpi.py; tests/integrity/test_pg_reskontra_population_rpc.py
+stubs,api.reports.service.generate_income_statement,done,"ported by reports.api.01: services/api/src/api/reports/income_statement.py, re-exported from the service"
+stubs,api.reports.service.generate_supplier_reconciliation,done,"ported by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py, re-exported from the service"
+stubs,api.reports.service.fetch_kpi_aggregates,done,"ported by reports.api.01: services/api/src/api/reports/kpi_aggregates.py, re-exported from the service"
+stubs,api.reports.service.build_opening_balances,done,"ported by reports.api.01: services/api/src/api/reports/kpi_aggregates.py, re-exported from the service"
+stubs,api.reports.service.calculate_cash_position,done,"ported by reports.api.01: services/api/src/api/reports/kpi.py, re-exported from the service"
+stubs,api.reports.service.calculate_vat_liability,done,"ported by reports.api.01: services/api/src/api/reports/kpi.py, re-exported from the service"
+stubs,api.reports.service.to_salary_journal_row,done,"ported by reports.api.01: services/api/src/api/reports/salary_journal.py, re-exported from the service"
+stubs,api.reports.service.salary_journal_totals,done,"ported by reports.api.01: services/api/src/api/reports/salary_journal.py, re-exported from the service"
+stubs,api.reports.kpi.aggregate_top_suppliers,done,ported by reports.api.01: services/api/src/api/reports/kpi.py
+stubs,api.reports.kpi.fetch_payment_days_in_range,done,ported by reports.api.01: services/api/src/api/reports/kpi.py
+stubs,api.reports.kpi.fetch_top_supplier_invoices,done,ported by reports.api.01: services/api/src/api/reports/kpi.py
+stubs,api.reports.general_ledger.generate_general_ledger,done,ported by reports.api.01: services/api/src/api/reports/general_ledger.py
+stubs,api.reports.class_8_groups.Class8GroupKey,done,ported by reports.api.01: services/api/src/api/reports/class_8_groups.py
+stubs,api.reports.ledgers.generate_supplier_ledger,done,"ported by reports.api.01: services/api/src/api/reports/supplier_ledger.py, re-exported from ledgers"
+chunks,reports.api.01,done,"67 of 67 file rows closed (61 ported, 6 dropped upstream), over two parts; the libs behind the routes ported early, the generators of the declarations, the kassaflodesanalys, the periodisk sammanstallning and the SIE export are stubs of their own chunks"

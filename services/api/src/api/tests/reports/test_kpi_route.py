@@ -1,6 +1,7 @@
 """Port of src/app/api/reports/kpi/__tests__/route.test.ts, over a real ledger, paid invoices and supplier invoices where the TS
 queued a mocked Supabase client."""
 
+from decimal import Decimal
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -269,3 +270,13 @@ class TestKpiFigures:
   async def test_receivables_of_a_past_range_are_those_of_its_last_day(self) -> None:
     assert kpi.kpi_receivables_as_of("2026-03-31", "2026-04-01") == "2026-03-31"
     assert kpi.kpi_receivables_as_of("2026-03-31", "2026-03-31") is None
+
+  async def test_an_expense_account_in_credit_is_left_out_of_the_donut(self) -> None:
+    def row(number: str, debit: str) -> dict[str, Any]:
+      return {"account_number": number, "account_name": number, "account_class": int(number[0]), "closing_debit": Decimal(debit), "closing_credit": Decimal(0)}
+
+    rows = [row("4010", "-50"), row("4011", "20"), row("7010", "0.004"), row("8410", "900"), row("3001", "7")]
+    assert kpi_report._expenses(rows) == {
+      "expenseComposition": {"class4": 20, "class5": 0, "class6": 0, "class7": 0},
+      "topExpenseAccounts": [{"account_number": "4011", "account_name": "4011", "total": 20}],
+    }

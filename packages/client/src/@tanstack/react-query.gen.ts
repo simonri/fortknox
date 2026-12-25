@@ -293,7 +293,12 @@ import {
   getForenklatArsbokslut,
   getFullArchive,
   getGeneralLedgerAccounts,
+  getGeneralLedgerXlsx,
   getHeartbeat,
+  getIncomeStatement,
+  getIncomeStatementPdf,
+  getIncomeStatementXlsx,
+  getInk2,
   getInkorgPage,
   getInviteInfo,
   getInvoice,
@@ -302,7 +307,11 @@ import {
   getInvoiceRelatedDocuments,
   getInvoiceRotRut,
   getJournalEntry,
+  getJournalRegisterXlsx,
   getK3Transition,
+  getKassaflodesanalys,
+  getKassaflodesanalysPdf,
+  getKpi,
   getKpiPreferences,
   getLinkBank,
   getLinkConnection,
@@ -310,6 +319,8 @@ import {
   getMcpConnector,
   getMe,
   getMfaStatus,
+  getMonthlyBreakdown,
+  getNeBilaga,
   getOpeningBalances,
   getOpenItems,
   getOrder,
@@ -317,12 +328,17 @@ import {
   getPaymentAccount,
   getPaymentBatch,
   getPeppol,
+  getPeriodiskSammanstallning,
+  getPeriodiskSammanstallningCsv,
   getPreferences,
   getPublicPayslip,
   getPublicPayslipPdf,
   getRecurringSchedule,
   getRegister,
   getReminderAction,
+  getResultatrapport,
+  getResultatrapportPdf,
+  getResultatrapportXlsx,
   getRule,
   getRun,
   getRunEmployee,
@@ -331,12 +347,16 @@ import {
   getSalaryBankList,
   getSalaryBankListPdf,
   getSalaryBgLb,
+  getSalaryJournal,
+  getSalaryJournalXlsx,
   getSalaryPain001,
   getSessionUser,
   getSettings,
+  getSieExport,
   getSigningLinkPage,
   getSignupAccess,
   getSkattekontoAccount,
+  getStatementReconciliation,
   getStockCount,
   getSupplier,
   getSupplierInvoice,
@@ -640,6 +660,9 @@ import {
   supplierInvoiceBankEntered,
   supplierInvoiceExists,
   supplierInvoiceLifecycle,
+  supplierLedger,
+  supplierLedgerPdf,
+  supplierLedgerXlsx,
   switchActiveCompany,
   switchPackage,
   switchProgress,
@@ -1173,7 +1196,12 @@ import type {
   GetForenklatArsbokslutError,
   GetFullArchiveData,
   GetGeneralLedgerAccountsData,
+  GetGeneralLedgerXlsxData,
   GetHeartbeatData,
+  GetIncomeStatementData,
+  GetIncomeStatementPdfData,
+  GetIncomeStatementXlsxData,
+  GetInk2Data,
   GetInkorgPageData,
   GetInviteInfoData,
   GetInvoiceData,
@@ -1187,7 +1215,11 @@ import type {
   GetInvoiceRotRutError,
   GetJournalEntryData,
   GetJournalEntryError,
+  GetJournalRegisterXlsxData,
   GetK3TransitionData,
+  GetKassaflodesanalysData,
+  GetKassaflodesanalysPdfData,
+  GetKpiData,
   GetKpiPreferencesData,
   GetLinkBankData,
   GetLinkBankError,
@@ -1200,6 +1232,8 @@ import type {
   GetMeData,
   GetMeResponse,
   GetMfaStatusData,
+  GetMonthlyBreakdownData,
+  GetNeBilagaData,
   GetOpeningBalancesData,
   GetOpeningBalancesError,
   GetOpenItemsData,
@@ -1211,6 +1245,8 @@ import type {
   GetPaymentBatchData,
   GetPaymentBatchError,
   GetPeppolData,
+  GetPeriodiskSammanstallningCsvData,
+  GetPeriodiskSammanstallningData,
   GetPreferencesData,
   GetPublicPayslipData,
   GetPublicPayslipError,
@@ -1220,6 +1256,9 @@ import type {
   GetRecurringScheduleError,
   GetRegisterData,
   GetReminderActionData,
+  GetResultatrapportData,
+  GetResultatrapportPdfData,
+  GetResultatrapportXlsxData,
   GetRuleData,
   GetRuleError,
   GetRunData,
@@ -1236,14 +1275,18 @@ import type {
   GetSalaryBankListPdfError,
   GetSalaryBgLbData,
   GetSalaryBgLbError,
+  GetSalaryJournalData,
+  GetSalaryJournalXlsxData,
   GetSalaryPain001Data,
   GetSalaryPain001Error,
   GetSessionUserData,
   GetSettingsData,
+  GetSieExportData,
   GetSigningLinkPageData,
   GetSigningLinkPageError,
   GetSignupAccessData,
   GetSkattekontoAccountData,
+  GetStatementReconciliationData,
   GetStockCountData,
   GetStockCountError,
   GetSupplierData,
@@ -1680,6 +1723,9 @@ import type {
   SupplierInvoiceBankEnteredError,
   SupplierInvoiceExistsData,
   SupplierInvoiceLifecycleData,
+  SupplierLedgerData,
+  SupplierLedgerPdfData,
+  SupplierLedgerXlsxData,
   SwitchActiveCompanyData,
   SwitchPackageData,
   SwitchPackageError,
@@ -22149,6 +22195,639 @@ export const getGeneralLedgerAccountsOptions = (
       return data;
     },
     queryKey: getGeneralLedgerAccountsQueryKey(options),
+  });
+
+export const getInk2QueryKey = (options?: Options<GetInk2Data>) =>
+  createQueryKey("getInk2", options);
+
+/**
+ * The INK2 of a fiscal period, or its SRU files
+ */
+export const getInk2Options = (options?: Options<GetInk2Data>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInk2QueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInk2({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInk2QueryKey(options),
+  });
+
+export const getNeBilagaQueryKey = (options?: Options<GetNeBilagaData>) =>
+  createQueryKey("getNeBilaga", options);
+
+/**
+ * The NE-bilaga of a fiscal period, or its SRU files
+ */
+export const getNeBilagaOptions = (options?: Options<GetNeBilagaData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getNeBilagaQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getNeBilaga({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getNeBilagaQueryKey(options),
+  });
+
+export const getKassaflodesanalysQueryKey = (
+  options?: Options<GetKassaflodesanalysData>,
+) => createQueryKey("getKassaflodesanalys", options);
+
+/**
+ * The kassaflödesanalys beside last year's
+ */
+export const getKassaflodesanalysOptions = (
+  options?: Options<GetKassaflodesanalysData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getKassaflodesanalysQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKassaflodesanalys({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKassaflodesanalysQueryKey(options),
+  });
+
+export const getKassaflodesanalysPdfQueryKey = (
+  options?: Options<GetKassaflodesanalysPdfData>,
+) => createQueryKey("getKassaflodesanalysPdf", options);
+
+/**
+ * The kassaflödesanalys as PDF
+ */
+export const getKassaflodesanalysPdfOptions = (
+  options?: Options<GetKassaflodesanalysPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getKassaflodesanalysPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKassaflodesanalysPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKassaflodesanalysPdfQueryKey(options),
+  });
+
+export const getPeriodiskSammanstallningQueryKey = (
+  options?: Options<GetPeriodiskSammanstallningData>,
+) => createQueryKey("getPeriodiskSammanstallning", options);
+
+/**
+ * The periodisk sammanställning, reconciled with the momsdeklaration
+ */
+export const getPeriodiskSammanstallningOptions = (
+  options?: Options<GetPeriodiskSammanstallningData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPeriodiskSammanstallningQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPeriodiskSammanstallning({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPeriodiskSammanstallningQueryKey(options),
+  });
+
+export const getPeriodiskSammanstallningCsvQueryKey = (
+  options?: Options<GetPeriodiskSammanstallningCsvData>,
+) => createQueryKey("getPeriodiskSammanstallningCsv", options);
+
+/**
+ * The SKV574008 file for Skatteverket
+ *
+ * Refused while the report has a blocking warning.
+ */
+export const getPeriodiskSammanstallningCsvOptions = (
+  options?: Options<GetPeriodiskSammanstallningCsvData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPeriodiskSammanstallningCsvQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPeriodiskSammanstallningCsv({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPeriodiskSammanstallningCsvQueryKey(options),
+  });
+
+export const getSieExportQueryKey = (options?: Options<GetSieExportData>) =>
+  createQueryKey("getSieExport", options);
+
+/**
+ * A fiscal period as a SIE 4 file
+ */
+export const getSieExportOptions = (options?: Options<GetSieExportData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSieExportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSieExport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSieExportQueryKey(options),
+  });
+
+export const getGeneralLedgerXlsxQueryKey = (
+  options?: Options<GetGeneralLedgerXlsxData>,
+) => createQueryKey("getGeneralLedgerXlsx", options);
+
+/**
+ * The huvudbok as xlsx
+ */
+export const getGeneralLedgerXlsxOptions = (
+  options?: Options<GetGeneralLedgerXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getGeneralLedgerXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getGeneralLedgerXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getGeneralLedgerXlsxQueryKey(options),
+  });
+
+export const getJournalRegisterXlsxQueryKey = (
+  options?: Options<GetJournalRegisterXlsxData>,
+) => createQueryKey("getJournalRegisterXlsx", options);
+
+/**
+ * The grundbok as xlsx
+ *
+ * One row per line, the verifikat's own columns repeated so the file can be filtered in Excel.
+ */
+export const getJournalRegisterXlsxOptions = (
+  options?: Options<GetJournalRegisterXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getJournalRegisterXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getJournalRegisterXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getJournalRegisterXlsxQueryKey(options),
+  });
+
+export const getSalaryJournalQueryKey = (
+  options?: Options<GetSalaryJournalData>,
+) => createQueryKey("getSalaryJournal", options);
+
+/**
+ * The lönejournal: every employee of the booked runs, per month
+ */
+export const getSalaryJournalOptions = (
+  options?: Options<GetSalaryJournalData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSalaryJournalQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryJournal({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryJournalQueryKey(options),
+  });
+
+export const getSalaryJournalXlsxQueryKey = (
+  options?: Options<GetSalaryJournalXlsxData>,
+) => createQueryKey("getSalaryJournalXlsx", options);
+
+/**
+ * The lönejournal as xlsx, with totals per category
+ */
+export const getSalaryJournalXlsxOptions = (
+  options?: Options<GetSalaryJournalXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSalaryJournalXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSalaryJournalXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSalaryJournalXlsxQueryKey(options),
+  });
+
+export const getMonthlyBreakdownQueryKey = (
+  options?: Options<GetMonthlyBreakdownData>,
+) => createQueryKey("getMonthlyBreakdown", options);
+
+/**
+ * Income and expenses per month of a fiscal period
+ */
+export const getMonthlyBreakdownOptions = (
+  options?: Options<GetMonthlyBreakdownData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getMonthlyBreakdownQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMonthlyBreakdown({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMonthlyBreakdownQueryKey(options),
+  });
+
+export const getKpiQueryKey = (options?: Options<GetKpiData>) =>
+  createQueryKey("getKpi", options);
+
+/**
+ * The nyckeltal of a fiscal period, with how current they are
+ */
+export const getKpiOptions = (options?: Options<GetKpiData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getKpiQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKpi({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKpiQueryKey(options),
+  });
+
+export const getStatementReconciliationQueryKey = (
+  options?: Options<GetStatementReconciliationData>,
+) => createQueryKey("getStatementReconciliation", options);
+
+/**
+ * Årets resultat from every surface, with any disagreement named
+ */
+export const getStatementReconciliationOptions = (
+  options?: Options<GetStatementReconciliationData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getStatementReconciliationQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getStatementReconciliation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getStatementReconciliationQueryKey(options),
+  });
+
+export const getIncomeStatementQueryKey = (
+  options?: Options<GetIncomeStatementData>,
+) => createQueryKey("getIncomeStatement", options);
+
+/**
+ * The resultaträkning, with how far its figures can be trusted
+ */
+export const getIncomeStatementOptions = (
+  options?: Options<GetIncomeStatementData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getIncomeStatementQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getIncomeStatement({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getIncomeStatementQueryKey(options),
+  });
+
+export const getIncomeStatementPdfQueryKey = (
+  options?: Options<GetIncomeStatementPdfData>,
+) => createQueryKey("getIncomeStatementPdf", options);
+
+/**
+ * The resultaträkning as a draft PDF
+ */
+export const getIncomeStatementPdfOptions = (
+  options?: Options<GetIncomeStatementPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getIncomeStatementPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getIncomeStatementPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getIncomeStatementPdfQueryKey(options),
+  });
+
+export const getIncomeStatementXlsxQueryKey = (
+  options?: Options<GetIncomeStatementXlsxData>,
+) => createQueryKey("getIncomeStatementXlsx", options);
+
+/**
+ * The resultaträkning as xlsx
+ */
+export const getIncomeStatementXlsxOptions = (
+  options?: Options<GetIncomeStatementXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getIncomeStatementXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getIncomeStatementXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getIncomeStatementXlsxQueryKey(options),
+  });
+
+export const getResultatrapportQueryKey = (
+  options?: Options<GetResultatrapportData>,
+) => createQueryKey("getResultatrapport", options);
+
+/**
+ * The resultatrapport: every result account beside last year or a budget
+ */
+export const getResultatrapportOptions = (
+  options?: Options<GetResultatrapportData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getResultatrapportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getResultatrapport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getResultatrapportQueryKey(options),
+  });
+
+export const getResultatrapportPdfQueryKey = (
+  options?: Options<GetResultatrapportPdfData>,
+) => createQueryKey("getResultatrapportPdf", options);
+
+/**
+ * The resultatrapport as PDF
+ */
+export const getResultatrapportPdfOptions = (
+  options?: Options<GetResultatrapportPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getResultatrapportPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getResultatrapportPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getResultatrapportPdfQueryKey(options),
+  });
+
+export const getResultatrapportXlsxQueryKey = (
+  options?: Options<GetResultatrapportXlsxData>,
+) => createQueryKey("getResultatrapportXlsx", options);
+
+/**
+ * The resultatrapport as xlsx
+ */
+export const getResultatrapportXlsxOptions = (
+  options?: Options<GetResultatrapportXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getResultatrapportXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getResultatrapportXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getResultatrapportXlsxQueryKey(options),
+  });
+
+export const supplierLedgerQueryKey = (options?: Options<SupplierLedgerData>) =>
+  createQueryKey("supplierLedger", options);
+
+/**
+ * The leverantörsreskontra with aging, and its reconciliation with 2440
+ */
+export const supplierLedgerOptions = (options?: Options<SupplierLedgerData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof supplierLedgerQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await supplierLedger({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: supplierLedgerQueryKey(options),
+  });
+
+export const supplierLedgerPdfQueryKey = (
+  options?: Options<SupplierLedgerPdfData>,
+) => createQueryKey("supplierLedgerPdf", options);
+
+/**
+ * The leverantörsreskontra as PDF
+ */
+export const supplierLedgerPdfOptions = (
+  options?: Options<SupplierLedgerPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof supplierLedgerPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await supplierLedgerPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: supplierLedgerPdfQueryKey(options),
+  });
+
+export const supplierLedgerXlsxQueryKey = (
+  options?: Options<SupplierLedgerXlsxData>,
+) => createQueryKey("supplierLedgerXlsx", options);
+
+/**
+ * The leverantörsreskontra as xlsx
+ */
+export const supplierLedgerXlsxOptions = (
+  options?: Options<SupplierLedgerXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof supplierLedgerXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await supplierLedgerXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: supplierLedgerXlsxQueryKey(options),
   });
 
 export const getKpiPreferencesQueryKey = (

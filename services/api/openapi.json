@@ -25224,6 +25224,560 @@
         ]
       }
     },
+    "/reports/ink2": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The INK2 of a fiscal period, or its SRU files",
+        "operationId": "get_ink2",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ne-bilaga": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The NE-bilaga of a fiscal period, or its SRU files",
+        "operationId": "get_ne_bilaga",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/kassaflodesanalys": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kassafl\u00f6desanalys beside last year's",
+        "operationId": "get_kassaflodesanalys",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/kassaflodesanalys/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kassafl\u00f6desanalys as PDF",
+        "operationId": "get_kassaflodesanalys_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/periodisk-sammanstallning": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The periodisk sammanst\u00e4llning, reconciled with the momsdeklaration",
+        "operationId": "get_periodisk_sammanstallning",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/periodisk-sammanstallning/csv": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The SKV574008 file for Skatteverket",
+        "description": "Refused while the report has a blocking warning.",
+        "operationId": "get_periodisk_sammanstallning_csv",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/sie-export": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "A fiscal period as a SIE 4 file",
+        "operationId": "get_sie_export",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/general-ledger/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The huvudbok as xlsx",
+        "operationId": "get_general_ledger_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/journal-register/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The grundbok as xlsx",
+        "description": "One row per line, the verifikat's own columns repeated so the file can be filtered in Excel.",
+        "operationId": "get_journal_register_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/salary-journal": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The l\u00f6nejournal: every employee of the booked runs, per month",
+        "operationId": "get_salary_journal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/salary-journal/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The l\u00f6nejournal as xlsx, with totals per category",
+        "operationId": "get_salary_journal_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/monthly-breakdown": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Income and expenses per month of a fiscal period",
+        "operationId": "get_monthly_breakdown",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/kpi": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The nyckeltal of a fiscal period, with how current they are",
+        "operationId": "get_kpi",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/statement-reconciliation": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "\u00c5rets resultat from every surface, with any disagreement named",
+        "operationId": "get_statement_reconciliation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/income-statement": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatr\u00e4kning, with how far its figures can be trusted",
+        "operationId": "get_income_statement",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/income-statement/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatr\u00e4kning as a draft PDF",
+        "operationId": "get_income_statement_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/income-statement/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatr\u00e4kning as xlsx",
+        "operationId": "get_income_statement_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/resultatrapport": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatrapport: every result account beside last year or a budget",
+        "operationId": "get_resultatrapport",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/resultatrapport/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatrapport as PDF",
+        "operationId": "get_resultatrapport_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/resultatrapport/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatrapport as xlsx",
+        "operationId": "get_resultatrapport_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/supplier-ledger": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The leverant\u00f6rsreskontra with aging, and its reconciliation with 2440",
+        "operationId": "supplier_ledger",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/supplier-ledger/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The leverant\u00f6rsreskontra as PDF",
+        "operationId": "supplier_ledger_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/supplier-ledger/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The leverant\u00f6rsreskontra as xlsx",
+        "operationId": "supplier_ledger_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/kpi/preferences": {
       "get": {
         "tags": [

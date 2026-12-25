@@ -5,3 +5,16 @@ api.closing.k2_sections.k2_legal_form_for,closing,reports.api.01,"src/lib/bokslu
 api.closing.service.build_bokslut_checklist,closing,reports.api.01,"src/lib/bokslut/checklist.ts:buildBokslutChecklist (now also takes the caller's `accounts`)"
 api.reports.behandlingshistorik.build_behandlingshistorik_export,reports,reports.api.01,src/lib/reports/behandlingshistorik.ts:buildBehandlingshistorikExport (reports.api.03)
 api.reports.behandlingshistorik.render_behandlingshistorik_pdf,reports,reports.api.01,src/lib/reports/behandlingshistorik-pdf-template.tsx:BehandlingshistorikPDF (reports.api.03)
+api.reports.sie_export.generate_sie_export,reports,reports.api.01,src/lib/reports/sie-export.ts:generateSIEExport (reports.api.07)
+api.reports.sie_export.encode_sie_to_cp437,reports,reports.api.01,src/lib/reports/sie-export.ts:encodeSIEToCP437 (reports.api.07)
+api.reports.periodisk_sammanstallning.generate_periodisk_sammanstallning,reports,reports.api.01,src/lib/reports/periodisk-sammanstallning.ts:generatePeriodiskSammanstallning (reports.api.06)
+api.reports.periodisk_sammanstallning.reconcile_ps_against_vat_declaration,reports,reports.api.01,src/lib/reports/periodisk-sammanstallning.ts:reconcilePsAgainstVatDeclaration (reports.api.06)
+api.reports.kassaflodesanalys_pdf.render_kassaflodesanalys_pdf,reports,reports.api.01,src/lib/reports/kassaflodesanalys-pdf-template.tsx:KassaflodesanalysPDF (reports.api.05)
+api.reports.filing_report_service.get_periodisk_sammanstallning_csv,reports,reports.api.01,src/lib/reports/filing-report-service.ts:getPeriodiskSammanstallningCsv (reports.api.04)
+api.reports.service.generate_ink2_declaration,reports,reports.api.01,src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration
+api.reports.service.generate_kassaflodesanalys_with_statement,reports,reports.api.01,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement
+api.tax.service.generate_sru_submission,tax,reports.api.01,src/lib/reports/ink2/sru-generator.ts:generateSRUSubmission
+api.tax.service.ink2_zip_filename,tax,reports.api.01,src/lib/reports/ink2/sru-generator.ts:getZipFilename
+api.tax.service.generate_ne_sru_submission,tax,reports.api.01,src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission
+api.tax.service.ne_zip_filename,tax,reports.api.01,src/lib/reports/ne-bilaga/sru-generator.ts:getZipFilename
+api.tax.service.generate_ne_declaration,tax,reports.api.01,src/lib/reports/ne-bilaga/ne-engine.ts:generateNEDeclaration

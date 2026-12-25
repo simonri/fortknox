@@ -15858,6 +15858,328 @@ export type GetGeneralLedgerAccountsResponses = {
   200: unknown;
 };
 
+export type GetInk2Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/ink2";
+};
+
+export type GetInk2Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetNeBilagaData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/ne-bilaga";
+};
+
+export type GetNeBilagaResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetKassaflodesanalysData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/kassaflodesanalys";
+};
+
+export type GetKassaflodesanalysResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetKassaflodesanalysPdfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/kassaflodesanalys/pdf";
+};
+
+export type GetKassaflodesanalysPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPeriodiskSammanstallningData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/periodisk-sammanstallning";
+};
+
+export type GetPeriodiskSammanstallningResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPeriodiskSammanstallningCsvData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/periodisk-sammanstallning/csv";
+};
+
+export type GetPeriodiskSammanstallningCsvResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSieExportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/sie-export";
+};
+
+export type GetSieExportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetGeneralLedgerXlsxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/general-ledger/xlsx";
+};
+
+export type GetGeneralLedgerXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetJournalRegisterXlsxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/journal-register/xlsx";
+};
+
+export type GetJournalRegisterXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSalaryJournalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/salary-journal";
+};
+
+export type GetSalaryJournalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSalaryJournalXlsxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/salary-journal/xlsx";
+};
+
+export type GetSalaryJournalXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetMonthlyBreakdownData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/monthly-breakdown";
+};
+
+export type GetMonthlyBreakdownResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetKpiData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/kpi";
+};
+
+export type GetKpiResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetStatementReconciliationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/statement-reconciliation";
+};
+
+export type GetStatementReconciliationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetIncomeStatementData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/income-statement";
+};
+
+export type GetIncomeStatementResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetIncomeStatementPdfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/income-statement/pdf";
+};
+
+export type GetIncomeStatementPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetIncomeStatementXlsxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/income-statement/xlsx";
+};
+
+export type GetIncomeStatementXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetResultatrapportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/resultatrapport";
+};
+
+export type GetResultatrapportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetResultatrapportPdfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/resultatrapport/pdf";
+};
+
+export type GetResultatrapportPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetResultatrapportXlsxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/resultatrapport/xlsx";
+};
+
+export type GetResultatrapportXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SupplierLedgerData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/supplier-ledger";
+};
+
+export type SupplierLedgerResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SupplierLedgerPdfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/supplier-ledger/pdf";
+};
+
+export type SupplierLedgerPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SupplierLedgerXlsxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/supplier-ledger/xlsx";
+};
+
+export type SupplierLedgerXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetKpiPreferencesData = {
   body?: never;
   path?: never;

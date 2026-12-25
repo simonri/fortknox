@@ -22,7 +22,7 @@ import pytest
 from api.common import dates
 from api.common.api_schemas.salary import OpeningBalancesFieldsSchema
 from api.common.zod import safe_parse
-from api.reports import ar_ledger
+from api.reports import ar_ledger, supplier_ledger
 from api.tests.port_manifest import behind_pin
 
 NEW_YEAR_NIGHT = datetime(2026, 12, 31, 23, 30, tzinfo=UTC)
@@ -328,10 +328,8 @@ class TestTheReskontraAsOfYesterdayIsHistory:
     await ar_ledger.generate_ar_ledger(RecordingSession(), COMPANY_ID, "2026-12-31")  # type: ignore[arg-type]
     assert [call.kwargs["as_of_date"] for call in read.await_args_list] == ["2026-12-31"]
 
-  @pytest.mark.needs_stub("api.reports.ledgers.generate_supplier_ledger")
-  async def test_generate_supplier_ledger_reconstructs_31_december(self) -> None:
-    from api.reports.ledgers import generate_supplier_ledger
-
-    session = RecordingSession()
-    await generate_supplier_ledger(session, COMPANY_ID, "2026-12-31")  # type: ignore[arg-type]
-    assert any(params.get("p_as_of_date") == "2026-12-31" for _, params in session.calls)
+  async def test_generate_supplier_ledger_reconstructs_31_december(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    read = AsyncMock(return_value=[])
+    monkeypatch.setattr(supplier_ledger, "fetch_supplier_ledger_invoices", read)
+    await supplier_ledger.generate_supplier_ledger(RecordingSession(), COMPANY_ID, "2026-12-31")  # type: ignore[arg-type]
+    assert [call.kwargs["as_of_date"] for call in read.await_args_list] == ["2026-12-31"]

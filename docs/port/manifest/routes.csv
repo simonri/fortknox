@@ -660,34 +660,34 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/full-archive,GET,src/app/api/reports/full-archive/route.ts,reports,,route_context,,136,done,GET /reports/full-archive: services/api/src/api/reports/archive_endpoints.py; over the reports.api.05 stubs of the archive and its size
 /api/reports/general-ledger/accounts,GET,src/app/api/reports/general-ledger/accounts/route.ts,reports,,route_context,,64,done,GET /reports/general-ledger/accounts: services/api/src/api/reports/dimension_pnl_endpoints.py
 /api/reports/general-ledger/lines,GET,src/app/api/reports/general-ledger/lines/route.ts,reports,,route_context,,129,todo,
-/api/reports/general-ledger/xlsx,GET,src/app/api/reports/general-ledger/xlsx/route.ts,reports,,route_context,,195,todo,
-/api/reports/income-statement/pdf,GET,src/app/api/reports/income-statement/pdf/route.ts,reports,,route_context,,96,todo,
-/api/reports/income-statement,GET,src/app/api/reports/income-statement/route.ts,reports,,route_context,,74,todo,
-/api/reports/income-statement/xlsx,GET,src/app/api/reports/income-statement/xlsx/route.ts,reports,,route_context,,169,todo,
-/api/reports/ink2,GET,src/app/api/reports/ink2/route.ts,reports,,route_context,,68,todo,
+/api/reports/general-ledger/xlsx,GET,src/app/api/reports/general-ledger/xlsx/route.ts,reports,,route_context,,195,done,GET /reports/general-ledger/xlsx: services/api/src/api/reports/register_endpoints.py
+/api/reports/income-statement/pdf,GET,src/app/api/reports/income-statement/pdf/route.ts,reports,,route_context,,96,done,GET /reports/income-statement/pdf: services/api/src/api/reports/result_endpoints.py
+/api/reports/income-statement,GET,src/app/api/reports/income-statement/route.ts,reports,,route_context,,74,done,GET /reports/income-statement: services/api/src/api/reports/result_endpoints.py
+/api/reports/income-statement/xlsx,GET,src/app/api/reports/income-statement/xlsx/route.ts,reports,,route_context,,169,done,GET /reports/income-statement/xlsx: services/api/src/api/reports/result_endpoints.py
+/api/reports/ink2,GET,src/app/api/reports/ink2/route.ts,reports,,route_context,,68,done,GET /reports/ink2: services/api/src/api/reports/filing_endpoints.py
 /api/reports/ink3/inputs,GET PUT,src/app/api/reports/ink3/inputs/route.ts,reports,,route_context,,53,todo,
 /api/reports/ink3,GET,src/app/api/reports/ink3/route.ts,reports,,route_context,,51,todo,
 /api/reports/journal-register/page,GET,src/app/api/reports/journal-register/page/route.ts,reports,,route_context,,33,todo,
-/api/reports/journal-register/xlsx,GET,src/app/api/reports/journal-register/xlsx/route.ts,reports,,route_context,,105,todo,
-/api/reports/kassaflodesanalys/pdf,GET,src/app/api/reports/kassaflodesanalys/pdf/route.ts,reports,,route_context,,69,todo,
-/api/reports/kassaflodesanalys,GET,src/app/api/reports/kassaflodesanalys/route.ts,reports,,route_context,,23,todo,
-/api/reports/kpi,GET,src/app/api/reports/kpi/route.ts,reports,,route_context,,39,todo,
+/api/reports/journal-register/xlsx,GET,src/app/api/reports/journal-register/xlsx/route.ts,reports,,route_context,,105,done,GET /reports/journal-register/xlsx: services/api/src/api/reports/register_endpoints.py
+/api/reports/kassaflodesanalys/pdf,GET,src/app/api/reports/kassaflodesanalys/pdf/route.ts,reports,,route_context,,69,done,GET /reports/kassaflodesanalys/pdf: services/api/src/api/reports/filing_endpoints.py
+/api/reports/kassaflodesanalys,GET,src/app/api/reports/kassaflodesanalys/route.ts,reports,,route_context,,23,done,GET /reports/kassaflodesanalys: services/api/src/api/reports/filing_endpoints.py
+/api/reports/kpi,GET,src/app/api/reports/kpi/route.ts,reports,,route_context,,39,done,GET /reports/kpi: services/api/src/api/reports/register_endpoints.py
 /api/reports/ledger-account-days/build/cron,GET,src/app/api/reports/ledger-account-days/build/cron/route.ts,reports,,custom,,164,todo,
-/api/reports/monthly-breakdown,GET,src/app/api/reports/monthly-breakdown/route.ts,reports,,route_context,,27,todo,
-/api/reports/ne-bilaga,GET,src/app/api/reports/ne-bilaga/route.ts,reports,,route_context,,68,todo,
-/api/reports/periodisk-sammanstallning/csv,GET,src/app/api/reports/periodisk-sammanstallning/csv/route.ts,reports,,route_context,,61,todo,
-/api/reports/periodisk-sammanstallning,GET,src/app/api/reports/periodisk-sammanstallning/route.ts,reports,,route_context,,87,todo,
-/api/reports/resultatrapport/pdf,GET,src/app/api/reports/resultatrapport/pdf/route.ts,reports,,route_context,,93,todo,
-/api/reports/resultatrapport,GET,src/app/api/reports/resultatrapport/route.ts,reports,,route_context,,63,todo,
-/api/reports/resultatrapport/xlsx,GET,src/app/api/reports/resultatrapport/xlsx/route.ts,reports,,route_context,,216,todo,
-/api/reports/salary-journal,GET,src/app/api/reports/salary-journal/route.ts,reports,,route_context,,23,todo,
-/api/reports/salary-journal/xlsx,GET,src/app/api/reports/salary-journal/xlsx/route.ts,reports,,route_context,,139,todo,
-/api/reports/sie-export,GET,src/app/api/reports/sie-export/route.ts,reports,,route_context,,57,todo,
-/api/reports/statement-reconciliation,GET,src/app/api/reports/statement-reconciliation/route.ts,reports,,route_context,,35,todo,
-/api/reports/supplier-ledger/pdf,GET,src/app/api/reports/supplier-ledger/pdf/route.ts,reports,,route_context,,76,todo,
-/api/reports/supplier-ledger,GET,src/app/api/reports/supplier-ledger/route.ts,reports,,route_context,,26,todo,
+/api/reports/monthly-breakdown,GET,src/app/api/reports/monthly-breakdown/route.ts,reports,,route_context,,27,done,GET /reports/monthly-breakdown: services/api/src/api/reports/register_endpoints.py
+/api/reports/ne-bilaga,GET,src/app/api/reports/ne-bilaga/route.ts,reports,,route_context,,68,done,GET /reports/ne-bilaga: services/api/src/api/reports/filing_endpoints.py
+/api/reports/periodisk-sammanstallning/csv,GET,src/app/api/reports/periodisk-sammanstallning/csv/route.ts,reports,,route_context,,61,done,GET /reports/periodisk-sammanstallning/csv: services/api/src/api/reports/filing_endpoints.py
+/api/reports/periodisk-sammanstallning,GET,src/app/api/reports/periodisk-sammanstallning/route.ts,reports,,route_context,,87,done,GET /reports/periodisk-sammanstallning: services/api/src/api/reports/filing_endpoints.py
+/api/reports/resultatrapport/pdf,GET,src/app/api/reports/resultatrapport/pdf/route.ts,reports,,route_context,,93,done,GET /reports/resultatrapport/pdf: services/api/src/api/reports/result_endpoints.py
+/api/reports/resultatrapport,GET,src/app/api/reports/resultatrapport/route.ts,reports,,route_context,,63,done,GET /reports/resultatrapport: services/api/src/api/reports/result_endpoints.py
+/api/reports/resultatrapport/xlsx,GET,src/app/api/reports/resultatrapport/xlsx/route.ts,reports,,route_context,,216,done,GET /reports/resultatrapport/xlsx: services/api/src/api/reports/result_endpoints.py
+/api/reports/salary-journal,GET,src/app/api/reports/salary-journal/route.ts,reports,,route_context,,23,done,GET /reports/salary-journal: services/api/src/api/reports/register_endpoints.py
+/api/reports/salary-journal/xlsx,GET,src/app/api/reports/salary-journal/xlsx/route.ts,reports,,route_context,,139,done,GET /reports/salary-journal/xlsx: services/api/src/api/reports/register_endpoints.py
+/api/reports/sie-export,GET,src/app/api/reports/sie-export/route.ts,reports,,route_context,,57,done,GET /reports/sie-export: services/api/src/api/reports/filing_endpoints.py
+/api/reports/statement-reconciliation,GET,src/app/api/reports/statement-reconciliation/route.ts,reports,,route_context,,35,done,GET /reports/statement-reconciliation: services/api/src/api/reports/register_endpoints.py
+/api/reports/supplier-ledger/pdf,GET,src/app/api/reports/supplier-ledger/pdf/route.ts,reports,,route_context,,76,done,ported early by reports.api.01: GET /reports/supplier-ledger/pdf: services/api/src/api/reports/supplier_ledger_endpoints.py
+/api/reports/supplier-ledger,GET,src/app/api/reports/supplier-ledger/route.ts,reports,,route_context,,26,done,ported early by reports.api.01: GET /reports/supplier-ledger: services/api/src/api/reports/supplier_ledger_endpoints.py
 /api/reports/supplier-ledger/supplier/[supplierId]/invoices,GET,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/route.ts,reports,,route_context,,128,todo,
-/api/reports/supplier-ledger/xlsx,GET,src/app/api/reports/supplier-ledger/xlsx/route.ts,reports,,route_context,,87,todo,
+/api/reports/supplier-ledger/xlsx,GET,src/app/api/reports/supplier-ledger/xlsx/route.ts,reports,,route_context,,87,done,ported early by reports.api.01: GET /reports/supplier-ledger/xlsx: services/api/src/api/reports/supplier_ledger_endpoints.py
 /api/reports/systemdokumentation,GET,src/app/api/reports/systemdokumentation/route.ts,reports,,route_context,,67,todo,
 /api/reports/trial-balance/account/[accountNumber]/sources,GET,src/app/api/reports/trial-balance/account/[accountNumber]/sources/route.ts,reports,,route_context,,159,todo,
 /api/reports/trial-balance,GET,src/app/api/reports/trial-balance/route.ts,reports,,route_context,,56,todo,

@@ -551,8 +551,8 @@ src/app/api/reminders/ladder/__tests__/route.test.ts,test,invoicing,4,53,todo,
 src/app/api/reminders/overview/__tests__/route.test.ts,test,invoicing,4,54,todo,
 src/app/api/reminders/preview/__tests__/route.test.ts,test,invoicing,4,53,todo,
 src/app/api/reminders/send/__tests__/route.test.ts,test,invoicing,4,80,todo,
-src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,test,reports,4,115,todo,partly by reports.api.01 part 1: the three ar-ledger doors in services/api/src/api/tests/reports/test_ar_ledger_routes.py; the three supplier-ledger doors are part 2
-src/app/api/reports/__tests__/operational-report-period-doors.test.ts,test,reports,6,193,todo,partly by reports.api.01 part 1: the balansrapport json and xlsx doors in services/api/src/api/tests/reports/test_balance_routes.py TestPeriodDoors; the two resultatrapport doors are part 2
+src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,test,reports,4,115,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py + services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 4/4
+src/app/api/reports/__tests__/operational-report-period-doors.test.ts,test,reports,6,193,done,services/api/src/api/tests/reports/test_balance_routes.py + services/api/src/api/tests/reports/test_result_routes.py; cases 6/6
 src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,test,reports,13,379,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 13/13
 src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,test,reports,9,290,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 9/9
 src/app/api/reports/balance-sheet/__tests__/route.test.ts,test,reports,7,153,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 7/7
@@ -565,22 +565,22 @@ src/app/api/reports/dimension-pnl/__tests__/route.test.ts,test,reports,11,227,do
 src/app/api/reports/full-archive/__tests__/route.test.ts,test,reports,14,344,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
 src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,test,reports,5,90,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 5/5
 src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,test,reports,16,263,todo,
-src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,test,reports,4,141,todo,
-src/app/api/reports/income-statement/__tests__/route.test.ts,test,reports,8,166,todo,
-src/app/api/reports/income-statement/__tests__/xlsx.test.ts,test,reports,4,131,todo,
-src/app/api/reports/ink2/__tests__/route.test.ts,test,reports,6,139,todo,
+src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,test,reports,4,141,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+src/app/api/reports/income-statement/__tests__/route.test.ts,test,reports,8,166,done,services/api/src/api/tests/reports/test_result_routes.py; cases 8/8
+src/app/api/reports/income-statement/__tests__/xlsx.test.ts,test,reports,4,131,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+src/app/api/reports/ink2/__tests__/route.test.ts,test,reports,6,139,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 6/6
 src/app/api/reports/ink3/__tests__/route.test.ts,test,reports,15,210,todo,
 src/app/api/reports/journal-register/page/__tests__/route.test.ts,test,reports,4,84,todo,
-src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,test,reports,7,243,todo,
-src/app/api/reports/kpi/__tests__/route.test.ts,test,reports,15,510,todo,
+src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,test,reports,7,243,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 7/7
+src/app/api/reports/kpi/__tests__/route.test.ts,test,reports,15,510,done,services/api/src/api/tests/reports/test_kpi_route.py; cases 15/15
 src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,test,reports,13,225,todo,
-src/app/api/reports/ne-bilaga/__tests__/route.test.ts,test,reports,3,101,todo,
-src/app/api/reports/resultatrapport/__tests__/budget.test.ts,test,reports,5,131,todo,
-src/app/api/reports/resultatrapport/__tests__/xlsx.test.ts,test,reports,4,152,todo,
-src/app/api/reports/salary-journal/__tests__/route.test.ts,test,reports,4,67,todo,
-src/app/api/reports/salary-journal/xlsx/__tests__/route.test.ts,test,reports,5,177,todo,
-src/app/api/reports/statement-reconciliation/__tests__/route.test.ts,test,reports,5,139,todo,
-src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,test,reports,5,135,todo,
+src/app/api/reports/ne-bilaga/__tests__/route.test.ts,test,reports,3,101,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 3/3
+src/app/api/reports/resultatrapport/__tests__/budget.test.ts,test,reports,5,131,done,services/api/src/api/tests/reports/test_result_routes.py; cases 5/5
+src/app/api/reports/resultatrapport/__tests__/xlsx.test.ts,test,reports,4,152,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+src/app/api/reports/salary-journal/__tests__/route.test.ts,test,reports,4,67,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+src/app/api/reports/salary-journal/xlsx/__tests__/route.test.ts,test,reports,5,177,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+src/app/api/reports/statement-reconciliation/__tests__/route.test.ts,test,reports,5,139,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,test,reports,5,135,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
 src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/__tests__/route.test.ts,test,reports,6,330,todo,
 src/app/api/reports/systemdokumentation/__tests__/route.test.ts,test,reports,6,114,todo,
 src/app/api/reports/trial-balance/__tests__/route.test.ts,test,reports,9,166,todo,
