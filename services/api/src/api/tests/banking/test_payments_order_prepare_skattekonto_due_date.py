@@ -168,5 +168,5 @@ class TestADayWhoseAgiHoldsOneRunOfItsMonth:
       DUE,
       str(other),
     )
-    assert "så dess belopp betalas inte från Accounted" in (outcome.message_sv or "")
+    assert "så dess belopp betalas inte från Fortknox" in (outcome.message_sv or "")
     assert await world.written() == (0, 0)

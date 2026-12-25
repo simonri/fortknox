@@ -1,5 +1,6 @@
 """Closing services. Stubs for the parts other modules need before closing is ported (PLAN 4.10)."""
 
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from api.common.api_schemas.enums import K3ComponentSchema
@@ -316,8 +317,15 @@ async def build_development_fund_proposal(session: Any, company_id: Any, fiscal_
   raise PortStub("src/lib/bokslut/development-fund.ts:buildDevelopmentFundProposal")
 
 
-async def load_tax_adjustment_snapshot(session: Any, company_id: Any, fiscal_period_id: str) -> dict[str, Any]:
-  """{items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward} (amounts as Decimal)."""
+# src/lib/reports/tax-adjustments.ts MEMBERSHIP_FEE_ACCOUNT, re-exported by tax-adjustment-service.ts (value stub, RULINGS 1).
+MEMBERSHIP_FEE_ACCOUNT = "3901"
+
+
+async def load_tax_adjustment_snapshot(session: Any, company_id: Any, fiscal_period_id: str, entity_type: Any = None) -> dict[str, Any]:
+  """{items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward} (amounts as Decimal), at f55bc8614 also
+  financialWriteDowns and dividends (the parts of the two totals filed on 4.3b and 4.5b) and, where the
+  underskottsregister is on, lossRegister {row: {broughtForward, amountBlockReduction, groupBlockReduction, ...} | None,
+  overridden}. Each item: {sourceKey, source, adjustmentType, description, accountNumber, amount, included}."""
   raise PortStub("src/lib/bokslut/tax-provision/tax-adjustment-service.ts:loadTaxAdjustmentSnapshot")
 
 
@@ -356,6 +364,28 @@ async def list_existing_periodiseringsfonder(
 def propose_ateforing(existing: list[dict[str, Any]], input_: dict[str, Any]) -> dict[str, Any]:
   """{proposals: [ProposedDisposition]}; input: returns, schablonintakt_rate."""
   raise PortStub(_FOND + "proposeAteforing")
+
+
+# Statslåneräntan of 30 November the year before the closing calendar year, floored at 0,5 % (IL 30 kap 6a §), keyed by that
+# closing year. The table starts at 2020: a 2019 closing can still be a brutet räkenskapsår under the old 72 % factor.
+_SCHABLONINTAKT_RATE_BY_CLOSING_YEAR = {
+  2020: Decimal("0.005"),
+  2021: Decimal("0.005"),
+  2022: Decimal("0.005"),
+  2023: Decimal("0.0194"),
+  2024: Decimal("0.0262"),
+  2025: Decimal("0.0196"),
+  2026: Decimal("0.0255"),
+}
+
+
+def get_schablonintakt_rate(fiscal_year: int) -> Decimal:
+  """periodiseringsfond-service.ts getSchablonintaktRate (closing.api.08), its real body ported ahead by tax.api.01. Fails
+  closed for unmapped years: a statutory rate must never be guessed."""
+  rate = _SCHABLONINTAKT_RATE_BY_CLOSING_YEAR.get(fiscal_year)
+  if rate is None:
+    raise SchablonintaktRateNotConfiguredError(fiscal_year)
+  return rate
 
 
 def resolve_schablonintakt_rate(fiscal_year: int, existing: list[dict[str, Any]], override: Any = None) -> Any:

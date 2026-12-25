@@ -27458,6 +27458,529 @@
         }
       }
     },
+    "/deadlines": {
+      "get": {
+        "tags": [
+          "deadlines"
+        ],
+        "summary": "List deadlines",
+        "description": "Query params: `status` ('all', the default, 'pending' or 'completed'), `type` (a deadline type), `from` and `to`\n(ISO dates). Dismissed system deadlines are an explicit opt-out and never listed.",
+        "operationId": "list_deadlines",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "deadlines"
+        ],
+        "summary": "Create a deadline",
+        "operationId": "create_deadline",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/deadlines/page": {
+      "get": {
+        "tags": [
+          "deadlines"
+        ],
+        "summary": "The deadlines and overdue invoices of the Viktiga datum page",
+        "description": "Fortknox-only: the page's supabase-js reads. `{data: {deadlines: [deadline + {customer: {name} | null,\nsource_document: {file_name} | null}], overdue_invoices: [{due_date, total, total_sek, remaining_amount, currency}]}}`,\nthe deadlines by due date. Either read failing fails both, as the page's Promise.all did.",
+        "operationId": "read_page",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/deadlines/{deadline_id}": {
+      "get": {
+        "tags": [
+          "deadlines"
+        ],
+        "summary": "Get a deadline",
+        "operationId": "get_deadline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deadline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deadline Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "deadlines"
+        ],
+        "summary": "Update a deadline",
+        "description": "Sparse: a field the body does not carry keeps its value.",
+        "operationId": "update_deadline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deadline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deadline Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "deadlines"
+        ],
+        "summary": "Delete a deadline, or dismiss a generated one",
+        "description": "The rule (a system row is dismissed, never deleted, so the nightly repair does not recreate it) is\napi.deadlines.removal, shared with gnubok_delete_deadline.",
+        "operationId": "delete_deadline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deadline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deadline Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deadlines/{deadline_id}/complete": {
+      "post": {
+        "tags": [
+          "deadlines"
+        ],
+        "summary": "Set a deadline's completion",
+        "description": "The body is optional. When it carries a boolean `is_completed` the route sets exactly that state; no body (or `{}`)\ntoggles. A body that is present but malformed (wrong type, unknown keys, broken JSON) is a 400, never reinterpreted.\n\nHonouring an explicit state is what makes \"\u00c5ngra\" an undo rather than a second toggle: the row can already have been\nun-ticked in another tab or by an MCP agent between the toast appearing and the click landing, and a blind toggle would\nthen re-complete a Skatteverket deadline the user was trying to put back on the list. An explicit state the deadline\nalready has writes nothing, so completed_at keeps the moment it was first ticked off.",
+        "operationId": "complete_deadline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deadline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Deadline Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tax-deadlines/generate": {
+      "post": {
+        "tags": [
+          "deadlines"
+        ],
+        "summary": "Generate the company's tax deadlines",
+        "operationId": "generate_tax_deadlines",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/tax-assessment-notices": {
+      "get": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "List tax assessment notices",
+        "operationId": "list_notices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "Record a tax assessment notice",
+        "operationId": "create_notice",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/tax-assessment-notices/{notice_id}": {
+      "patch": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "Update or archive a tax assessment notice",
+        "operationId": "update_notice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "notice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Notice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/calendar/feed": {
+      "get": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "The company's calendar feed",
+        "operationId": "get_feed",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "Update the calendar feed's content",
+        "operationId": "update_feed",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "Create the company's calendar feed",
+        "operationId": "create_feed",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "Replace the calendar feed's link",
+        "description": "A new token: the old link stops working.",
+        "operationId": "rotate_feed_token",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/calendar/feed/{token}": {
+      "get": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "A calendar feed as iCalendar",
+        "description": "No sign-in: the token IS the authentication.",
+        "operationId": "get_public_feed",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/skattekonto/payment-orders": {
+      "get": {
+        "tags": [
+          "tax"
+        ],
+        "summary": "The bank payments to the skattekonto the saldo may not show yet",
+        "description": "Fortknox-only: the page's supabase-js read. `{data: [{amount, status, executed_at, signing: {status,\nsigning_started_at} | null}]}`, the orders skattekontoPaymentsCovering (apps/web/src/lib/payments/orders/\nskattekonto-underway.ts) sums.",
+        "operationId": "read_skattekonto_payment_orders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/vat/validate": {
       "post": {
         "tags": [

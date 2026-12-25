@@ -5,8 +5,7 @@
 
 plus cases for GET/PUT /settings (src/app/api/settings/route.ts has no test file of its own; its service's tests are
 tenancy.api.04's). The TS mocked the Supabase client; here the rows are real and a failing read is a renamed table
-inside the test's transaction. PUT /settings reaches the tax deadline generator on every save (a tax stub), so the
-cases that save are needs_stub until tax lands.
+inside the test's transaction.
 """
 
 import itertools
@@ -174,7 +173,6 @@ class TestPutSettings:
     response = await client.put("/settings", json={"aktiekapital": 25000})
     assert response.status_code == 400
 
-  @pytest.mark.needs_stub("api.deadlines.service.has_tax_relevant_fields")
   async def test_saves_and_returns_the_row(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     response = await client.put("/settings", json={"city": "Lund"})
     assert response.status_code == 200

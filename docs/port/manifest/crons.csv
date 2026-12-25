@@ -1,10 +1,10 @@
 path,schedule,module,source,status,notes
 /api/import/sie/invariants/cron,15 4 * * 1,import_export,vercel,todo,
 /api/import/sie/worker/cron,* * * * *,import_export,vercel,todo,
-/api/deadlines/status/cron,0 6 * * *,tax,vercel,todo,
+/api/deadlines/status/cron,0 6 * * *,tax,vercel,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
 /api/invoices/recurring/cron,0 * * * *,invoicing,vercel,replaced,"actor invoices.recurring, CronTrigger 0 * * * * UTC (services/api/src/api/invoices/jobs.py)"
 /api/settings/booking-templates/sync/cron,30 4 * * *,tenancy,vercel,replaced,"actor booking_templates.sync, CronTrigger 30 4 * * * UTC (services/api/src/api/companies/jobs.py)"
-/api/tax-deadlines/cron,0 0 * * *,tax,vercel,todo,
+/api/tax-deadlines/cron,0 0 * * *,tax,vercel,replaced,"actor deadlines.tax_deadlines, 0 0 * * * UTC (services/api/src/api/deadlines/jobs.py)"
 /api/extensions/enable-banking/sync/cron,0 * * * *,banking,vercel,todo,"blocked by open stubs api.mcp.service.get_authorization_header and api.mcp.service.bank_connector_mode (mcp: every Enable Banking call of the sync goes through them). run_bank_sync is ported at the f55bc8614 pin (services/api/src/api/open_banking/jobs.py, cases 37/37) with its whole banking chain; scheduling it now would park every connection in 'error', so run_bank_sync_cron gets @actor('open_banking.sync', 0 * * * *) and the worker/cron_placeholders.py row goes when mcp lands them (RULINGS 14)"
 /api/extensions/enable-banking/health-probe/cron,30 4 * * *,banking,vercel,replaced,"actor open_banking.health_probe, 30 4 * * * UTC (services/api/src/api/open_banking/jobs.py)"
 /api/extensions/tic/budget/cron,20 6 * * *,company_lookup,vercel,todo,"placeholder actor company_lookup.tic_budget, 20 6 * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.company_lookup_tic_budget); the company_lookup owner replaces it; added by events.delta.03 at f55bc8614"

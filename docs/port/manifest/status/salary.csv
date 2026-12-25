@@ -52,7 +52,7 @@ tests,src/app/api/salary/employees/[id]/recurring-lines/__tests__/route.test.ts,
 files,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_recurring_lines_routes.py; at f55bc8614 by salary.delta.01
 tests,src/app/api/salary/employees/[id]/recurring-lines/[lineId]/__tests__/route.test.ts,done,cases 13/13 (test_recurring_lines_routes.py); at f55bc8614 by salary.delta.01
 files,src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_worked_hours_routes.py; at f55bc8614 by salary.delta.02
-tests,src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,done,cases 15/15 (test_worked_hours_routes.py; the 2 OB pricing cases are needs_stub on api.tax.service.is_swedish_holiday_iso)
+tests,src/app/api/salary/employees/[id]/worked-hours/__tests__/route.test.ts,done,cases 15/15 (test_worked_hours_routes.py)
 files,src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_worked_hours_routes.py; at f55bc8614 by salary.delta.02
 tests,src/app/api/salary/employees/[id]/worked-hours/batch/__tests__/route.test.ts,done,"cases 18/18 (test_worked_hours_routes.py; a refused upsert rolls back, so the cases assert the rows that landed)"
 files,src/app/api/salary/runs/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/salary/test_run_routes.py; at f55bc8614 by salary.delta.02

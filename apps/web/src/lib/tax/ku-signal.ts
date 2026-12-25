@@ -1,7 +1,6 @@
 /**
- * Type-only web copy of Accounted's src/lib/tax/ku-signal.ts (tax.api.04) KuSignalTrigger, the shape GET
- * /settings/ku-signal answers with (api.companies.settings_endpoints), read by TaxSettingsForm (tenancy.delta.05).
- * Row: docs/port/manifest/stubs/tenancy.csv.
+ * KuSignalTrigger of Accounted's src/lib/tax/ku-signal.ts: the shape GET /settings/ku-signal answers with. The rule
+ * itself runs in the API (api.tax.ku_signal).
  */
 
 /** Outtagen vinstutdelning. */
