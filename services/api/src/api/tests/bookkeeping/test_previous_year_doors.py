@@ -112,7 +112,6 @@ class TestSieImportChainLink:
     assert await self.inserted_link(session, s) is None
 
 
-@pytest.mark.needs_stub("api.reports.service.generate_kassaflodesanalys_with_statement")
 class TestKassaflodesanalysComparisonColumn:
   async def status_of(self, session: AsyncSession, s: Seeded, current: UUID) -> str:
     report = await reports.generate_kassaflodesanalys_with_statement(session, s.company_id, str(current), include_previous_year=True)

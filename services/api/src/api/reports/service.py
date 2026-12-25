@@ -1,6 +1,6 @@
 """Report services. Stubs for the parts other modules need before reports is ported (PLAN 4.10)."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 from uuid import UUID
 
@@ -10,6 +10,7 @@ from api.common.port_stub import PortStub
 from api.reports.ar_reconciliation import generate_ar_reconciliation
 from api.reports.behandlingshistorik import generate_behandlingshistorik, resolve_user_labels_from_profiles
 from api.reports.income_statement import generate_income_statement
+from api.reports.kassaflodesanalys import generate_kassaflodesanalys_with_statement
 from api.reports.kpi import calculate_cash_position, calculate_vat_liability
 from api.reports.kpi_aggregates import build_opening_balances, build_trial_balance_rows, fetch_kpi_aggregates
 from api.reports.ledger_as_of import parse_ledger_as_of_date
@@ -50,6 +51,7 @@ __all__ = [
   "generate_ar_reconciliation",
   "generate_behandlingshistorik",
   "generate_income_statement",
+  "generate_kassaflodesanalys_with_statement",
   "generate_supplier_reconciliation",
   "generate_trial_balance",
   "get_opening_balances",
@@ -194,12 +196,3 @@ async def generate_ink2_declaration(session: AsyncSession, company_id: UUID | st
   """src/lib/reports/ink2/ink2-engine.ts generateINK2Declaration: the declaration, its `ink2s` keyed by SRU code. Stub
   (PLAN 4.10), needed by bookkeeping.delta.24 (the loss-carryforward proposal reads it)."""
   raise PortStub("src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration")
-
-
-async def generate_kassaflodesanalys_with_statement(
-  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, *, include_previous_year: bool = False
-) -> dict[str, Any]:
-  """src/lib/reports/kassaflodesanalys.ts generateKassaflodesanalysWithStatement: the summary sections and the K3
-  chapter 7 `statement`, whose previous_status says what the comparison column shows. Stub (PLAN 4.10), needed by
-  bookkeeping.delta.24."""
-  raise PortStub("src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement")

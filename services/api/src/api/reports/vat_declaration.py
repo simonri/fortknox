@@ -119,7 +119,7 @@ def _no_fiscal_year_ends_in(year: int, recorded: Iterable[Mapping[str, str]]) ->
   return coded_refusal(
     "VAT_REPORT_FISCAL_YEAR_NOT_FOUND",
     f"No räkenskapsår ends in {year}, so there is no helårsmoms period {year}: helårsmoms is declared per "
-    f"räkenskapsår (SFL 26 kap. 10-11 §§) and named by the year it ends. The company's räkenskapsår: {named}.",
+    + f"räkenskapsår (SFL 26 kap. 10-11 §§) and named by the year it ends. The company's räkenskapsår: {named}.",
     {
       "description": "Pass year = the year one of the company's räkenskapsår ends (period_type yearly, period 1). gnubok_list_fiscal_periods lists them.",
       "tool": "gnubok_list_fiscal_periods",
@@ -311,9 +311,7 @@ async def fetch_customer_loss_vat_adjustment(session: AsyncSession, company_id: 
 
 
 def _without_ruta(names: Mapping[str, str], amount_of: Mapping[str, Decimal]) -> list[dict[str, Any]]:
-  return [
-    {"account_number": account, "account_name": names[account], "amount": amount_of[account]} for account in sorted(amount_of) if amount_of[account] != 0
-  ]
+  return [{"account_number": account, "account_name": names[account], "amount": amount_of[account]} for account in sorted(amount_of) if amount_of[account] != 0]
 
 
 def revenue_accounts_without_ruta(
@@ -346,9 +344,7 @@ _INVOICE_SOURCES = frozenset({"invoice_created", "invoice_paid", "invoice_cash_p
 _RATE_BUCKET = {0.25: "base25", 0.12: "base12", 0.06: "base6"}
 
 
-def _revenue_by_rate(
-  totals: Mapping[str, Mapping[str, Decimal]], dynamic: Mapping[str, Any], customer_loss: Mapping[str, Decimal]
-) -> dict[str, Decimal]:
+def _revenue_by_rate(totals: Mapping[str, Mapping[str, Decimal]], dynamic: Mapping[str, Any], customer_loss: Mapping[str, Decimal]) -> dict[str, Decimal]:
   """The ruta 05 base per momssats, for the breakdown only: no check and no filed figure reads it."""
   bases = dict.fromkeys(("base25", "base12", "base6"), _ZERO)
 
