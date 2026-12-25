@@ -155,6 +155,7 @@ class TestTheFinalVersion:
     ]
 
   async def test_a_draft_of_the_same_content_becomes_the_final_version(self, versions: ReportVersions) -> None:
+    await versions.slot(await versions.add(), "VD", "Olle Olsson")
     draft = await create(versions, versions.model())
     await versions.slot(None)
     await versions.confirm_roster()
@@ -162,7 +163,8 @@ class TestTheFinalVersion:
     assert (final["id"], final["status"]) == (draft["id"], "ready_for_signature")
     # Locked again: the version keeps the slots it has.
     again = await create(versions, versions.model(), finalize=True)
-    assert (again["id"], again["finalized_at"], len(await versions.slots())) == (final["id"], final["finalized_at"], 1)
+    assert (again["id"], again["finalized_at"]) == (final["id"], final["finalized_at"])
+    assert [slot.signer_name for slot in await versions.slots() if slot.version_number == 2] == ["Anna Andersson"]
 
   async def test_a_new_lock_supersedes_the_one_before_and_asks_its_signers_again(self, versions: ReportVersions) -> None:
     oldest = await versions.add(number=1, status="superseded")
