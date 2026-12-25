@@ -231,6 +231,18 @@ class TestSieOverlap:
     assert ingested[0]["options"]["rawInsertOnly"] is True
     assert sweeps == []
 
+  async def test_never_sweeps_rows_a_viewer_got_in(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, ingest_answers: Callable[..., None], sweeps: list[dict[str, Any]]
+  ) -> None:
+    ingest_answers()
+    await _sie_import(session, company, user)
+    await as_viewer(session, company, user)
+
+    response = await client.post(URL, json=_body())
+
+    assert response.json()["data"]["imported"] == 2
+    assert sweeps == []
+
 
 @pytest.mark.asyncio
 class TestSettlementAccount:
@@ -289,8 +301,10 @@ class TestSettlementAccount:
 
   @pytest.mark.parametrize("ledger", ["2440", None])
   async def test_refuses_a_settlement_account_outside_class_19(
-    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, ingested: Ingested, ledger: str | None
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, ingested: Ingested, ledger: str | None
   ) -> None:
+    await _chart(session, company, user, "2440")
+
     response = await client.post(URL, json=_body(settlement_account=ledger))
 
     assert response.status_code == 400

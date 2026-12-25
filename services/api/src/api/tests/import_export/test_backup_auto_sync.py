@@ -191,7 +191,11 @@ class TestDue:
     assert await jobs.run_auto_sync() == {"message": "No companies due this hour", "checked": 1, "processed": 0}
     assert world.syncs == []
 
-  @pytest.mark.parametrize("schedule", [{"hour_utc": 3}, {"last_auto_sync_at": "2026-07-11T12:05:00.000Z"}], ids=["a missed slot", "last tried yesterday"])
+  @pytest.mark.parametrize(
+    "schedule",
+    [{"hour_utc": 3}, {"last_auto_sync_at": "2026-07-11T12:05:00.000Z"}, {"hour_utc": 13, "hour_local": 14}],
+    ids=["a missed slot", "last tried yesterday", "14:00 in Stockholm is 12:00 UTC, whatever hour_utc says"],
+  )
   async def test_runs_a_schedule_that_is_due(self, world: World, schedule: dict[str, Any]) -> None:
     await world.schedule(**schedule)
     assert (await jobs.run_auto_sync())["successes"] == 1
@@ -555,7 +559,7 @@ class TestLeftOver:
     assert (line["threeRunsInARow"], line["aDayOfRuns"]) == (0, 1)
 
   async def test_counts_them_the_moment_the_cutoff_passes_while_a_file_is_uploading(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
-    second = await self._two(world)
+    second = await self._two(world, left_over_runs=2)
     monkeypatch.setattr(jobs, "START_CUTOFF_MS", 50)
     counted = asyncio.Event()
     during: list[int | None] = []
@@ -575,10 +579,12 @@ class TestLeftOver:
       await world.overrun()
 
     world.during_sync = upload_past_the_cutoff
-    await jobs.run_auto_sync()
-    assert during == [1]
-    # Counted once, not again after the loop.
-    assert (await world.stored(second))["left_over_runs"] == 1
+    with capture_logs() as logs:
+      await jobs.run_auto_sync()
+    assert during == [3]
+    # Counted once, not again after the loop, and without the company whose file it is.
+    assert (await world.stored(second))["left_over_runs"] == 3
+    assert _line(logs, self.REPORT)["leftOver"] == 1
     assert len(world.syncs) == 1
 
   async def test_logs_a_count_it_could_not_write(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:

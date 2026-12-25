@@ -11,7 +11,7 @@ import re
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.datastructures import UploadFile
 from starlette.responses import Response
@@ -43,12 +43,11 @@ from api.sie.bank_file.undo import undo_bank_import
 from api.sie.bank_file.workbook import decode_bank_file
 from api.sie.bgmax.parser import detect_bg_max
 from api.sie.camt054.parser import detect_camt054
+from api.sie.endpoints import router
 from api.sie.shared.register_parse_route import size_mb
 from api.sie.shared.workbook_reader import UnreadableWorkbookError
 from api.sie.skattekonto_file.parser import detect_skattekonto_file
 from api.transactions import dedup_preview
-
-router = APIRouter(tags=["bank-file-import"])
 
 _STATUSES = ("pending", "processing", "completed", "failed", "undone")
 _MAX_FILE_SIZE = 10 * 1024 * 1024

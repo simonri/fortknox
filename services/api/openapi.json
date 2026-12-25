@@ -26064,7 +26064,7 @@
     "/import/articles/parse": {
       "post": {
         "tags": [
-          "article-import"
+          "import"
         ],
         "summary": "Parse an article register file",
         "description": "Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing article,\nby article number first and then by name. Writes nothing.",
@@ -26089,7 +26089,7 @@
     "/import/articles/execute": {
       "post": {
         "tags": [
-          "article-import"
+          "import"
         ],
         "summary": "Import confirmed article rows",
         "description": "Creates the new articles, and updates or skips the existing ones. A revenue account that is not an active class 1-3\naccount is dropped with a warning; the chart of accounts is never changed.",
@@ -26114,7 +26114,7 @@
     "/import/bank-file": {
       "get": {
         "tags": [
-          "bank-file-import"
+          "import"
         ],
         "summary": "List the company's bank file imports",
         "description": "{data, count, limit, offset}, newest first; feeds the 'Tidigare bankfilsimporter' table, where the undo lives. A\nlimit, offset or status it cannot use is a 400, and limit is capped so one request cannot page the whole table.",
@@ -26139,7 +26139,7 @@
     "/import/bank-file/parse": {
       "post": {
         "tags": [
-          "bank-file-import"
+          "import"
         ],
         "summary": "Parse a bank file",
         "description": "Reads a CSV, XML or Excel (.xls, .xlsx) statement, detecting its format, and answers its rows. A workbook is read as\nsemicolon text, which is answered as `file_content` for the manual column mapping; one the reader cannot open is\nrefused, and a 500 is left for a fault on our side. The file is archived here as the import's original. Which rows are\nduplicates is /check-duplicates' question, since a generic CSV is parsed again in the browser.",
@@ -26164,7 +26164,7 @@
     "/import/bank-file/check-duplicates": {
       "post": {
         "tags": [
-          "bank-file-import"
+          "import"
         ],
         "summary": "Preview which bank file rows are duplicates",
         "description": "The rows execute-side ingest will skip, so the wizard can warn before the user confirms. A door of its own because\nthe generic CSV path re-parses in the browser. Runs the decision function execute runs over the same external ids;\nadvisory while no settlement account is picked. Writes nothing.",
@@ -26189,7 +26189,7 @@
     "/import/bank-file/execute": {
       "post": {
         "tags": [
-          "bank-file-import"
+          "import"
         ],
         "summary": "Import confirmed bank file rows",
         "description": "Imports the rows the person confirmed: the ledger they picked is checked first, then import_bank_file does what\nevery door does. A viewer is let through, and their rows land raw. The per-row skip list stays server-side: the\nwizard's preview already marked those rows; the answer keeps the count and its split by reason.",
@@ -26214,7 +26214,7 @@
     "/import/bank-file/{import_id}/undo": {
       "delete": {
         "tags": [
-          "bank-file-import"
+          "import"
         ],
         "summary": "Undo a bank file import",
         "description": "Deletes the import's unbooked transactions, ignored ones included, and marks it 'undone' so the same file can be\nimported again. Booked rows and rows with match history stay and are reported. Owner/admin only.",

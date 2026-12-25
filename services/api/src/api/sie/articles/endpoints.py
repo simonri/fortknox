@@ -7,7 +7,7 @@ POST /import/articles/execute   import the confirmed rows
 from collections.abc import Sequence
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
@@ -22,9 +22,8 @@ from api.sie.articles.execute import execute_article_import
 from api.sie.articles.match import match_article_keys
 from api.sie.articles.parser import parse_articles_file
 from api.sie.articles.types import ParsedArticleRow
+from api.sie.endpoints import router
 from api.sie.shared.register_parse_route import RegisterParser, register_parse_response
-
-router = APIRouter(tags=["article-import"])
 
 
 def _validated_overrides(raw: Any) -> dict[str, Any] | None:
