@@ -58,7 +58,8 @@ def _display_length(value: Any, column_format: str | None) -> int:
   if column_format == "decimal":
     return len(_fixed(value, 2))
   if column_format == "integer":
-    return len(_fixed(value, 0))
+    # As the TS: a negative number's sign counts twice.
+    return len(_fixed(value, 0)) + (value < 0)
   if column_format == "percent":
     return len(f"{Decimal(str(value)) * 100:.2f}") + 1
   return len(_general(value))
