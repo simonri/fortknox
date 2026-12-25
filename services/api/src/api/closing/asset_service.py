@@ -343,11 +343,12 @@ async def _check_basis_correction(session: AsyncSession, company_id: UUID, exist
 def _with_opening(existing: Mapping[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
   """The patch with its opening pair as stored, judged on the row as it will END UP: a patch that lowers the cost (or
   raises the restvärde) below the stored opening amount is refused like a bad opening amount itself, and a cleared date
-  fails here instead of falling back to the stored one."""
+  fails here instead of falling back to the stored one. The row judged has no components (a component asset's opening is
+  judged per component), also when the patch is what removes them."""
   touched = "opening_accumulated_depreciation" in patch or "opening_depreciation_date" in patch
   final = {**existing, **patch}
   opening = opening_columns(final["opening_accumulated_depreciation"], final["opening_depreciation_date"]) if touched else {}
-  issues = validate_opening_depreciation({**final, **opening})
+  issues = validate_opening_depreciation({**final, **opening, "k3_components": None})
   if issues:
     raise AssetOpeningDepreciationInvalidError(issues)
   return {**patch, **opening}

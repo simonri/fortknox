@@ -5840,7 +5840,7 @@ src/lib/bokslut/assets/depreciation-engine.ts,lib,api,971,closing,closing.api.04
 src/lib/bokslut/assets/development-model.ts,lib,api,114,closing,closing.api.11,todo,
 src/lib/bokslut/assets/identification.ts,lib,api,144,closing,closing.api.11,todo,
 src/lib/bokslut/assets/impairment-accounts.ts,lib,api,77,closing,closing.api.11,todo,
-src/lib/bokslut/assets/jamkning.ts,lib,api,196,closing,closing.api.04,done,closing.api.04 part 1: services/api/src/api/closing/asset_jamkning.py; parity tests/parity/closing/jamkning
+src/lib/bokslut/assets/jamkning.ts,lib,api,196,closing,closing.api.04,done,closing.api.04 part 1: services/api/src/api/closing/asset_jamkning.py; also web: apps/web/src/lib/bokslut/assets/jamkning.ts; parity tests/parity/closing/jamkning
 src/lib/bokslut/assets/k2-account-guard.ts,lib,api,158,closing,closing.api.04,done,services/api/src/api/closing/asset_k2_account_guard.py; ported early by closing.api.03; parity tests/parity/assets/rules
 src/lib/bokslut/assets/k3-components.ts,lib,api,203,closing,closing.api.04,done,services/api/src/api/closing/asset_k3_components.py; ported early by closing.api.03; parity tests/parity/assets/rules and tests/parity/closing/allocate_opening
 src/lib/bokslut/assets/opening-depreciation.ts,lib,api,126,closing,closing.api.04,done,services/api/src/api/closing/asset_opening_depreciation.py; ported early by closing.api.03; parity tests/parity/assets/rules

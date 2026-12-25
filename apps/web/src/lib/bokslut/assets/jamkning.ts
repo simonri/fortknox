@@ -1,8 +1,6 @@
 /**
- * Copy of Accounted's src/lib/bokslut/assets/jamkning.ts (closing.api.04) for the dispose page (assets.web.01),
- * which assesses the input-VAT adjustment in the browser on every render once the asset has loaded, so a throwing
- * stub would break the page. Closing replaces it with its port. Row: docs/port/manifest/stubs/assets.csv; pinned by
- * jamkning.test.ts (the cases of Accounted's src/lib/bokslut/assets/__tests__/jamkning.test.ts).
+ * The web half of src/lib/bokslut/assets/jamkning.ts, for the dispose page, which assesses the input-VAT adjustment in
+ * the browser on every render. The API assesses it in api/closing/asset_jamkning.py.
  *
  * Pure helpers for adjustment of input VAT on investment goods under
  * Mervardesskattelagen (2023:200), chapter 15.

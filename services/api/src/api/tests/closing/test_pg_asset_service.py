@@ -421,6 +421,27 @@ class TestComponents:
     with pytest.raises(AssetComponentsInvalidError, match="per komponent"):
       await update(session, seed, building, {"depreciation_start_date": "2026-03-01"})
 
+  @pytest.mark.parametrize("basis", [{"acquisition_cost": Decimal(20_000)}, {"salvage_value": Decimal(90_000)}], ids=["cost", "salvage value"])
+  async def test_judges_the_opening_without_the_components_the_patch_removes(self, session: AsyncSession, seed: Seeded, basis: dict[str, Any]) -> None:
+    building = await self._building_with_opening(session, seed)
+    with pytest.raises(AssetOpeningDepreciationInvalidError) as refused:
+      await update(session, seed, building, {"k3_components": None, **basis})
+    assert [issue["kind"] for issue in refused.value.issues] == ["exceeds_cost"]
+    kept = await get_asset(session, seed.company_id, building["id"])
+    assert kept is not None
+    assert (kept["acquisition_cost"], len(kept["components"])) == (100_000, 2)
+
+  async def test_leaves_an_opening_above_the_removed_components_to_the_database(self, session: AsyncSession, seed: Seeded) -> None:
+    building = await self._building_with_opening(session, seed)
+    raised = {"acquisition_cost": Decimal(200_000), "opening_accumulated_depreciation": Decimal(120_000), "opening_depreciation_date": "2024-12-31"}
+    with pytest.raises(RuntimeError, match="^Failed to update asset: "):
+      await update(session, seed, building, {"k3_components": None, **raised})
+
+  async def _building_with_opening(self, session: AsyncSession, seed: Seeded) -> dict[str, Any]:
+    parts = [{"name": "Stomme", "cost": Decimal(60_000), "useful_life_months": 60}, {"name": "Tak", "cost": Decimal(40_000), "useful_life_months": 60}]
+    opening = {**OPENING, "opening_accumulated_depreciation": Decimal(30_000)}
+    return await create(session, seed, {**MACHINE, "category": "building", **opening, "k3_components": parts})
+
   async def test_a_component_on_the_books_is_not_removed_and_nothing_else_of_the_patch_is_written(self, session: AsyncSession, seed: Seeded) -> None:
     building = await insert_building(session, seed, cost=100_000, life=60)
     roof = await insert_component(session, seed, building, "Tak", 100_000, 60)
