@@ -1,6 +1,17 @@
 /** Oracle for the declaration files and documents of reports.api.02 (record_reports_api02.py). */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  balanceSheetToCsv,
+  generalLedgerToCsv,
+  incomeStatementToCsv,
+  trialBalanceToCsv,
+} from "@/lib/reports/archive-csv";
+import {
+  type ArchiveReadmeParams,
+  buildArchiveReadme,
+  buildDriveFolderReadme,
+} from "@/lib/reports/archive-readme";
+import {
   buildSystemdokumentation,
   type SystemdokumentationFacts,
 } from "@/lib/reports/systemdokumentation";
@@ -69,4 +80,22 @@ export function vacationSpec(
     },
   } as unknown as SupabaseClient;
   return generateBookedVacationSpec(client, "company", asOfDate);
+}
+
+/** The readmes of the archive and the backup folder. */
+export function archiveReadmes(params: ArchiveReadmeParams) {
+  return {
+    archive: buildArchiveReadme(params),
+    folder: buildDriveFolderReadme(params),
+  };
+}
+
+/** The archive's four CSV files over one set of figures. */
+export function archiveCsv(report: never) {
+  return {
+    trialBalance: trialBalanceToCsv(report),
+    incomeStatement: incomeStatementToCsv(report),
+    balanceSheet: balanceSheetToCsv(report),
+    generalLedger: generalLedgerToCsv(report),
+  };
 }

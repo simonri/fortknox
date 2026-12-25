@@ -2,7 +2,7 @@
 (reports.api.02) against Node (reports_api02_oracle.ts):
 
   docs/port/tools/parity/setup.sh                                 # once: the Accounted copy and its node_modules
-  python3 -I docs/port/tools/parity/record_reports_api02.py       # writes tests/parity/reports/{vat_filing,systemdokumentation,vacation_spec}.expected.json.gz
+  python3 -I docs/port/tools/parity/record_reports_api02.py       # writes tests/parity/reports/{vat_filing,systemdokumentation,vacation_spec,archive_readmes,archive_csv}.expected.json.gz
 
 Every case comes from a seeded generator, so a re-record against the same Accounted commit reproduces the file.
 """
@@ -237,6 +237,66 @@ def vacation_spec_case(number: int) -> list[Any]:
   ]
 
 
+def archive_readme_case(number: int) -> list[Any]:
+  params = {
+    "companyName": rng.choice(["Åkeri AB", 'Bageriet "Ö" & Co']),
+    "orgNumber": rng.choice(["556000-0175", "", None]),
+    "generatedAt": "2026-12-25 12:00",
+    "scope": ("all", "period")[number % 2],
+    "appName": rng.choice(["Fortknox", "Byråns bokföring"]),
+  }
+  return [params | ({"periodLabel": rng.choice(["2025", "2025-07-01 - 2026-06-30", ""])} if rng.random() < 0.8 else {})]
+
+
+NAMES = ["Företagskonto", 'Kassa; "extra"', "Rad\nbruten", "Vagn\rretur", "Hyra, lokal", "", "=1+1"]
+
+
+def archive_amount() -> float:
+  """Amounts of whole öre, and a few finer ones, which toFixed rounds by the double."""
+  return rng.choice([0, rng.randint(-10_000_000, 10_000_000) / 100, rng.randint(-10_000, 10_000) / 1000, 1.005, -0.001, 1234567890123.45])
+
+
+def sections() -> list[dict[str, Any]]:
+  def rows() -> list[dict[str, Any]]:
+    return [{"account_number": str(rng.randint(1000, 8999)), "account_name": rng.choice(NAMES), "amount": archive_amount()} for _ in range(rng.randint(0, 3))]
+
+  return [
+    {"title": title, "rows": rows(), "subtotal": archive_amount()} for title in rng.sample(["Övriga INTÄKTER", "Kassa och bank", "Årets"], rng.randint(0, 3))
+  ]
+
+
+def archive_csv_case(_number: int) -> list[Any]:
+  columns = [f"{when}_{side}" for when in ("opening", "period", "closing") for side in ("debit", "credit")]
+  totals = ["totalDebit", "totalCredit", "total_revenue", "total_expenses", "total_financial", "net_result", "total_assets", "total_equity_liabilities"]
+  line = {"date": "2026-03-01", "journal_entry_id": "e", "source_type": "manual"}
+  return [
+    {
+      "rows": [{"account_number": "1930", "account_name": rng.choice(NAMES), **{c: archive_amount() for c in columns}} for _ in range(rng.randint(0, 3))],
+      **{total: archive_amount() for total in totals},
+      **{f"{kind}_sections": sections() for kind in ("revenue", "expense", "financial", "asset", "equity_liability")},
+      "accounts": [
+        {
+          "account_number": "1510",
+          "account_name": rng.choice(NAMES),
+          "opening_balance": archive_amount(),
+          "lines": [
+            {
+              **line,
+              "voucher_series": rng.choice(["A", "K", ""]),
+              "voucher_number": rng.randint(1, 5000),
+              "description": rng.choice(NAMES),
+              **{column: archive_amount() for column in ("debit", "credit", "balance")},
+            }
+            for _ in range(rng.randint(0, 3))
+          ],
+          **{column: archive_amount() for column in ("closing_balance", "total_debit", "total_credit")},
+        }
+        for _ in range(rng.randint(0, 2))
+      ],
+    }
+  ]
+
+
 def record(tmp: Path, export: str, args: list[list[Any]], out: Path) -> None:
   fixture = tmp / f"{export}.json"
   fixture.write_text(json.dumps({"cases": [{"args": a} for a in args]}, ensure_ascii=False))
@@ -250,6 +310,8 @@ def main() -> None:
     record(tmp, "vatFiling", [vat_filing_case(n) for n in range(160)], OUT / "vat_filing.expected.json.gz")
     record(tmp, "systemdokumentation", [systemdokumentation_case(n) for n in range(120)], OUT / "systemdokumentation.expected.json.gz")
     record(tmp, "vacationSpec", [vacation_spec_case(n) for n in range(200)], OUT / "vacation_spec.expected.json.gz")
+    record(tmp, "archiveReadmes", [archive_readme_case(n) for n in range(40)], OUT / "archive_readmes.expected.json.gz")
+    record(tmp, "archiveCsv", [archive_csv_case(n) for n in range(80)], OUT / "archive_csv.expected.json.gz")
 
 
 if __name__ == "__main__":

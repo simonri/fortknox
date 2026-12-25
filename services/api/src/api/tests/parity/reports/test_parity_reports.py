@@ -19,6 +19,8 @@ from api.common.js_error import error_message
 from api.common.js_json import to_js_value
 from api.money import from_double
 from api.reports import (
+  archive_csv,
+  archive_readme,
   cash_flow_evidence,
   cash_flow_tax,
   class_8_groups,
@@ -296,6 +298,27 @@ class TestFiles:
 
     # An amount under a krona truncates to -0 there; JSON and the file write both as 0.
     assert_parity(filing, parity_fixture("reports/vat_filing.expected.json.gz"), signed_zero=False)
+
+  def test_the_archives_readmes(self, parity_fixture: Load, assert_parity: Assert) -> None:
+    def readmes(params: dict[str, Any]) -> dict[str, str]:
+      names = {re.sub("([A-Z])", r"_\1", key).lower(): value for key, value in params.items()}
+      return {
+        "archive": archive_readme.build_archive_readme(**names),
+        "folder": archive_readme.build_drive_folder_readme(**{key: names[key] for key in ("company_name", "org_number", "generated_at", "app_name")}),
+      }
+
+    assert_parity(readmes, parity_fixture("reports/archive_readmes.expected.json.gz"))
+
+  def test_the_archives_csv_files(self, parity_fixture: Load, assert_parity: Assert) -> None:
+    def files(report: dict[str, Any]) -> dict[str, str]:
+      return {
+        "trialBalance": archive_csv.trial_balance_to_csv(report),
+        "incomeStatement": archive_csv.income_statement_to_csv(report),
+        "balanceSheet": archive_csv.balance_sheet_to_csv(report),
+        "generalLedger": archive_csv.general_ledger_to_csv(report),
+      }
+
+    assert_parity(files, parity_fixture("reports/archive_csv.expected.json.gz"))
 
   def test_the_systemdokumentation(self, parity_fixture: Load) -> None:
     names = {"cashPartialPayments": "cash_partial_payments", "customerLoss": "customer_loss", "counterpartySetoff": "counterparty_setoff"}
