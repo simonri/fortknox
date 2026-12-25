@@ -2,6 +2,7 @@
 form labels and stay Swedish."""
 
 from collections.abc import Mapping
+from decimal import Decimal
 from typing import Any
 
 from api.common.shared_types import VAT_RUTA_LABELS
@@ -11,13 +12,13 @@ _OUTPUT_VAT_RUTOR = ("ruta10", "ruta11", "ruta12", "ruta30", "ruta31", "ruta32",
 
 
 def build_filed_amounts(rutor: Mapping[str, Any]) -> dict[str, Any]:
-  """buildFiledAmounts: {amounts, net}: every ruta truncated toward zero to whole kronor (öretal faller bort, SFF 2011:1261 22 kap.
+  """buildFiledAmounts: {amounts, net}, Decimals: every ruta truncated toward zero to whole kronor (öretal faller bort, SFF 2011:1261 22 kap.
   1 §: dropped, not rounded) and the ruta 49 net recomputed from the truncated rutor, signed (positive = att betala, negative = att
   återfå).
 
   The one definition of a momsdeklaration's whole-krona amounts: the PDF, the eSKD file, the settlement proposal and the Skatteverket
   payload all take them from here, since a second rule in any of them files one amount and books another."""
-  amounts = {ruta: int(rutor.get(ruta) or 0) for ruta in VAT_RUTA_LABELS}
+  amounts = {ruta: Decimal(int(rutor.get(ruta) or 0)) for ruta in VAT_RUTA_LABELS}
   net = sum(amounts[ruta] for ruta in _OUTPUT_VAT_RUTOR) - amounts["ruta48"]
   return {"amounts": {**amounts, "ruta49": net}, "net": net}
 

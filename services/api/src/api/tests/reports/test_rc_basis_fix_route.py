@@ -4,6 +4,7 @@ it, and left to post the correction in the first test."""
 
 import json
 from collections.abc import Callable, Sequence
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, NamedTuple
 from unittest.mock import AsyncMock
@@ -22,7 +23,10 @@ from api.bookkeeping.service import (
 from api.common.errors import entry_for
 from api.dimensions.service import MandatoryDimensionMissingError
 from api.reports.rc_basis_gaps import find_rc_basis_gaps
-from api.reports.vat_declaration import calculate_vat_declaration
+from api.reports.vat_declaration import calculate_vat_declaration, rutor_from_totals
+from api.reports.vat_declaration_checks import run_vat_declaration_checks
+from api.reports.vat_filing_gate import rc_basis_totals_by_rate, with_rc_basis_gap_findings
+from api.reports.vat_revenue_accounts import fetch_dynamic_vat_accounts
 from api.settings import settings
 from api.tests.banking.conftest import refuse
 from api.tests.fixtures.engine_input import event_links_of, record_engine_call, without_event_links
@@ -246,6 +250,44 @@ class TestRefusalsOfTheStornoService:
   async def test_an_unexpected_database_failure_stays_a_500_as_a_failed_save(self, door: Door) -> None:
     door.correct.side_effect = BookkeepingDatabaseError("create_reversal_entry", "connection reset")
     assert answer(await door.fix(HOSTING))[:2] == (500, "BOOKKEEPING_DATABASE_ERROR")
+
+
+WHOLE_PAIR = (debit("4535", 1000), credit("4598", 1000))
+PARTLY_REPORTED = (debit("4056", 600), debit("6540", 400), *fiktiv_moms("2614", 250), credit("1930", 1000))
+WITHOUT_RATE = (debit("4056", 1000), *fiktiv_moms("2614", 250), credit("1930", 1000))
+
+
+@pytest.mark.needs_stub("api.reports.vat_declaration_checks.run_vat_declaration_checks", "api.reports.vat_filing_gate.with_rc_basis_gap_findings")
+@pytest.mark.parametrize(
+  ("lines", "rate", "findings", "message"),
+  [
+    (PARTLY_REPORTED, None, [("RC_BASIS_MISSING", "ERROR")], ""),
+    ((*PARTLY_REPORTED, debit("4535", 400), credit("4598", 400)), None, [], ""),
+    # The whole basis on top, as the route booked before crm#1096, puts 600 kr of the purchase in ruta 20-24 twice.
+    ((*PARTLY_REPORTED, *WHOLE_PAIR), None, [("RC_OUTPUT_MISSING", "ERROR")], ""),
+    (WITHOUT_RATE, 0, [("RC_BASIS_MISSING", "ERROR")], "ingen Standard moms på 25, 12 eller 6 %"),
+    ((*WITHOUT_RATE, *WHOLE_PAIR), 0, [("RC_OUTPUT_MISSING", "ERROR")], "ingen Standard moms på 25, 12 eller 6 %"),
+    (WITHOUT_RATE, 0.25, [], ""),
+    ((*TWO_RATES, debit("4515", 1000), credit("4598", 1000), debit("4516", 500), credit("4598", 500)), None, [], ""),
+  ],
+)
+async def test_what_the_filing_gate_finds_in_the_lines_before_and_after_the_fix(
+  door: Door, lines: Sequence[Line], rate: float | None, findings: list[tuple[str, str]], message: str
+) -> None:
+  await door.books.momskod("4056", "reverse_charge_eu_goods", rate)
+  gaps, _ = await door.declared(lines)
+  totals: dict[str, dict[str, Decimal]] = {}
+  for account, debited, credited in lines:
+    total = totals.setdefault(account, {"debit": Decimal(0), "credit": Decimal(0)})
+    total["debit"] += Decimal(str(debited))
+    total["credit"] += Decimal(str(credited))
+  dynamic = await fetch_dynamic_vat_accounts(door.books.session, door.books.company_id)
+  rutor = rutor_from_totals(totals, dynamic)
+  evidence = {"rutor": rutor, "rcBasisByRate": rc_basis_totals_by_rate(totals, dynamic)}
+  checks = run_vat_declaration_checks(rutor, totals)
+  found = with_rc_basis_gap_findings(checks, {"status": "scanned", "gapCount": len(gaps)}, evidence)
+  assert [(finding["code"], finding["status"]) for finding in found] == findings
+  assert all(message in finding["message"] for finding in found)
 
 
 class TestOnlyTheMissingBasis:

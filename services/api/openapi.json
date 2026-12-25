@@ -26113,6 +26113,30 @@
         ]
       }
     },
+    "/reports/vat-declaration/rc-basis-gaps/fix": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Add the missing reverse-charge basis of a verifikat",
+        "operationId": "fix_rc_basis_gap",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/reports/general-ledger/xlsx": {
       "get": {
         "tags": [
@@ -26481,6 +26505,360 @@
         ],
         "summary": "The leverant\u00f6rsreskontra as xlsx",
         "operationId": "supplier_ledger_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/supplier-ledger/supplier/{supplier_id}/invoices": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The invoices behind a supplier's outstanding balance",
+        "description": "The live leverant\u00f6rsreskontra population of the supplier as ReportSourceLines, `journal_entry_id` being the registration\nverifikat. `credit` is the open balance on 2440, always SEK: an invoice in a foreign currency without its rate has\n`remaining_sek` null and `credit` 0, and is counted in unconverted_fx_count. Every open invoice is listed, so `next_cursor` is\nalways null.",
+        "operationId": "supplier_ledger_supplier_invoices",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/systemdokumentation": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The systemdokumentation of a r\u00e4kenskaps\u00e5r (BFNAR 2013:2 kap. 9)",
+        "description": "Generated from the company's configuration as it is now.",
+        "operationId": "get_systemdokumentation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/trial-balance": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The saldobalans, with how far its figures can be trusted",
+        "operationId": "get_trial_balance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/trial-balance/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The saldobalans as xlsx",
+        "operationId": "get_trial_balance_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/trial-balance/account/{account_number}/sources": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The verifikat behind an account's row",
+        "description": "The account's lines in the huvudbok's order, under the filter and the range of the report whose row was opened. `next_cursor`\nis \"<entry date>|<voucher number>|<line id>\" of the last line when more follow.",
+        "operationId": "get_trial_balance_account_sources",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Account Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/vacation-liability": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Semesterl\u00f6neskuld per employee (2920 and 2940) as of a date",
+        "description": "As of `as_of`, else the end of the r\u00e4kenskaps\u00e5r `period_id` (today while it runs), else December 31 of `year` (default the\ncurrent one). `check` is the booked 2920/2940 against the specification and the computed liability, null when no r\u00e4kenskaps\u00e5r\ncovers the date.",
+        "operationId": "get_vacation_liability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The momsdeklaration of a period",
+        "operationId": "get_vat_declaration",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/eskd": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The eSKDUpload file for skatteverket.se",
+        "operationId": "get_vat_declaration_eskd",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The momsdeklaration as a PDF for filing by hand",
+        "operationId": "get_vat_declaration_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/filings": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Which VAT periods are filed, and what changed in them since",
+        "operationId": "list_vat_filings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Record a VAT period as filed by hand",
+        "operationId": "mark_vat_filing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Undo a filing recorded by hand",
+        "operationId": "unmark_vat_filing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/rc-basis-gaps": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The verifikat whose reverse-charge basis is missing",
+        "operationId": "get_rc_basis_gaps",
         "responses": {
           "200": {
             "description": "Successful Response",

@@ -3,6 +3,7 @@ the database are compared in tests/reports/test_db_parity_company_reports.py."""
 
 import asyncio
 import io
+import re
 from collections import defaultdict
 from collections.abc import Callable, Mapping
 from contextlib import nullcontext
@@ -15,6 +16,7 @@ from uuid import UUID
 
 import pytest
 from api.common.js_error import error_message
+from api.common.js_json import to_js_value
 from api.money import from_double
 from api.reports import (
   cash_flow_evidence,
@@ -30,6 +32,8 @@ from api.reports import (
   reskontra_payments,
   salary_journal,
   sie_export,
+  systemdokumentation,
+  vacation_liability,
   vat_declaration,
   vat_eskd_file,
   vat_manual_filing,
@@ -292,6 +296,70 @@ class TestFiles:
 
     # An amount under a krona truncates to -0 there; JSON and the file write both as 0.
     assert_parity(filing, parity_fixture("reports/vat_filing.expected.json.gz"), signed_zero=False)
+
+  def test_the_systemdokumentation(self, parity_fixture: Load) -> None:
+    names = {"cashPartialPayments": "cash_partial_payments", "customerLoss": "customer_loss", "counterpartySetoff": "counterparty_setoff"}
+    names |= {"collections": "collection_settlement", "collectionSettlement": "collection_settlement"}
+
+    def report(facts: dict[str, Any]) -> dict[str, Any]:
+      return systemdokumentation.build_systemdokumentation(
+        {
+          **facts,
+          "cash_accounts": facts["cashAccounts"],
+          "api_keys": facts["apiKeys"],
+          "dimensions": [d["name"] for d in facts["dimensions"]],
+          "connections": {key for key, on in facts["connections"].items() if on},
+          "switched_rules": {side: {names[key] for key, on in flags.items() if on} for side, flags in facts["switchedRules"].items()},
+          "env": {re.sub("([A-Z])", r"_\1", key).lower(): value for key, value in facts["env"].items()},
+        }
+      )
+
+    # Two texts name what Fortknox runs on instead, and the product is Fortknox.
+    renamed = {
+      "databasfunktionen commit_journal_entry": "programmets bokföringsfunktion (commit_entry)",
+      "Supabase Storage (krypterad)": "Objektlagring (S3-kompatibel)",
+      "Accounteds egna": "Accounteds egna",
+      "Accounted": "Fortknox",
+    }
+
+    def ours(value: Any) -> Any:
+      if isinstance(value, str):
+        return re.sub("|".join(map(re.escape, renamed)), lambda m: renamed[m[0]], value)
+      if isinstance(value, dict):
+        return {key: ours(item) for key, item in value.items()}
+      return [ours(item) for item in value] if isinstance(value, list) else value
+
+    for case in parity_fixture("reports/systemdokumentation.expected.json.gz").cases:
+      assert parity_diff(report(*case.args), ours(case.result)) == []
+
+  def test_the_booked_semesterskuld(self, parity_fixture: Load, assert_parity: Assert, monkeypatch: pytest.MonkeyPatch) -> None:
+    def spec(recorded: dict[str, list[dict[str, Any]]], as_of: str) -> dict[str, Any]:
+      # The salary module computes in doubles.
+      tables = to_js_value(recorded)
+
+      async def read(_session: Any, statement: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+        """The rows the statement selects: its windows are Postgres' (tests/reports/test_vacation_liability.py)."""
+        table = next(name for name in tables if f"FROM {name}" in statement)
+        if table == "salary_run_employees":
+          slips = [{**row, "salary_run_id": row["salary_run"]["id"], "payment_date": row["salary_run"]["payment_date"]} for row in tables[table]]
+          return [row for row in slips if (params["after"] or "") < row["payment_date"] <= as_of]
+        if table == "employee_opening_balances":
+          return [row for row in tables[table] if row["cutover_date"] <= as_of]
+        if table == "vacation_liability_remeasurements":
+          return [{**row, "run_status": (row["salary_run"] or {}).get("status"), "entry_status": row["journal_entry"]["status"]} for row in tables[table]]
+        return tables[table]
+
+      async def basis(*_args: Any) -> str:
+        return tables["company_settings"][0]["salary_vacation_year_basis"]
+
+      monkeypatch.setattr(vacation_liability, "_required", read)
+      monkeypatch.setattr(vacation_liability, "_optional", read)
+      monkeypatch.setattr(vacation_liability, "get_vacation_year_basis", basis)
+      booked = asyncio.run(vacation_liability.generate_booked_vacation_spec(None, COMPANY, as_of))  # type: ignore[arg-type]
+      camelized = vacation_liability._camelized
+      return exact({**camelized(booked), "rows": [camelized(row) for row in booked["rows"]], "totals": camelized(booked["totals"])})
+
+    assert_parity(spec, parity_fixture("reports/vacation_spec.expected.json.gz"))
 
   def test_code_page_437(self, parity_fixture: Load, assert_parity: Assert) -> None:
     assert_parity(lambda content: list(sie_export.encode_sie_to_cp437(content)), parity_fixture("reports/cp437.expected.json.gz"))

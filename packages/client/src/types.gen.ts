@@ -16419,6 +16419,20 @@ export type GetSieExportResponses = {
   200: unknown;
 };
 
+export type FixRcBasisGapData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration/rc-basis-gaps/fix";
+};
+
+export type FixRcBasisGapResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetGeneralLedgerXlsxData = {
   body?: never;
   path?: never;
@@ -16637,6 +16651,218 @@ export type SupplierLedgerXlsxData = {
 };
 
 export type SupplierLedgerXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SupplierLedgerSupplierInvoicesData = {
+  body?: never;
+  path: {
+    /**
+     * Supplier Id
+     */
+    supplier_id: string;
+  };
+  query?: never;
+  url: "/reports/supplier-ledger/supplier/{supplier_id}/invoices";
+};
+
+export type SupplierLedgerSupplierInvoicesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SupplierLedgerSupplierInvoicesError =
+  SupplierLedgerSupplierInvoicesErrors[keyof SupplierLedgerSupplierInvoicesErrors];
+
+export type SupplierLedgerSupplierInvoicesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSystemdokumentationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/systemdokumentation";
+};
+
+export type GetSystemdokumentationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetTrialBalanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/trial-balance";
+};
+
+export type GetTrialBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetTrialBalanceXlsxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/trial-balance/xlsx";
+};
+
+export type GetTrialBalanceXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetTrialBalanceAccountSourcesData = {
+  body?: never;
+  path: {
+    /**
+     * Account Number
+     */
+    account_number: string;
+  };
+  query?: never;
+  url: "/reports/trial-balance/account/{account_number}/sources";
+};
+
+export type GetTrialBalanceAccountSourcesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetTrialBalanceAccountSourcesError =
+  GetTrialBalanceAccountSourcesErrors[keyof GetTrialBalanceAccountSourcesErrors];
+
+export type GetTrialBalanceAccountSourcesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetVacationLiabilityData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vacation-liability";
+};
+
+export type GetVacationLiabilityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetVatDeclarationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration";
+};
+
+export type GetVatDeclarationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetVatDeclarationEskdData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration/eskd";
+};
+
+export type GetVatDeclarationEskdResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetVatDeclarationPdfData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration/pdf";
+};
+
+export type GetVatDeclarationPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UnmarkVatFilingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration/filings";
+};
+
+export type UnmarkVatFilingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListVatFilingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration/filings";
+};
+
+export type ListVatFilingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MarkVatFilingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration/filings";
+};
+
+export type MarkVatFilingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetRcBasisGapsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration/rc-basis-gaps";
+};
+
+export type GetRcBasisGapsResponses = {
   /**
    * Successful Response
    */

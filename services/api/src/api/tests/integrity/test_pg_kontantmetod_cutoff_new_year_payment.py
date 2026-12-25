@@ -22,7 +22,7 @@ self-hosted installations that posted it; the last class pins that its posted fi
 
 - run: 'reads every owed status of the supplier_invoices CHECK, leaving out only reversed', against the owner value
   KONTANTMETOD_CARRY_SUPPLIER_STATUSES (bookkeeping, pinned by parity).
-- needs_stub, the other 17: every one reads the rutor through reports' rutor_from_totals and build_filed_amounts, over
+- the other 17: every one reads the rutor through reports' rutor_from_totals and build_filed_amounts, over
   vat's ported get_vat_declaration_totals and get_vat_ruta_source_lines. While tax's and invoicing's helpers of those are
   stubs, Accounted's own SQL answers for them (accounted_sql). The ported builders (build_invoice_cash_lines,
   build_credit_note_lines, build_supplier_invoice_cash_lines, build_supplier_invoice_payment_lines, build_cutoff_lines)

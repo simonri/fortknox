@@ -636,6 +636,8 @@ import type {
   FinalizeInvoiceData,
   FinalizeInvoiceErrors,
   FinalizeInvoiceResponses,
+  FixRcBasisGapData,
+  FixRcBasisGapResponses,
   FollowCompanionData,
   FollowCompanionErrors,
   FollowCompanionResponses,
@@ -856,6 +858,8 @@ import type {
   GetPublicPayslipPdfErrors,
   GetPublicPayslipPdfResponses,
   GetPublicPayslipResponses,
+  GetRcBasisGapsData,
+  GetRcBasisGapsResponses,
   GetRecurringScheduleData,
   GetRecurringScheduleErrors,
   GetRecurringScheduleResponses,
@@ -930,13 +934,30 @@ import type {
   GetSupplierInvoiceErrors,
   GetSupplierInvoiceResponses,
   GetSupplierResponses,
+  GetSystemdokumentationData,
+  GetSystemdokumentationResponses,
   GetTaxLossCarryforwardData,
   GetTaxLossCarryforwardErrors,
   GetTaxLossCarryforwardResponses,
+  GetTrialBalanceAccountSourcesData,
+  GetTrialBalanceAccountSourcesErrors,
+  GetTrialBalanceAccountSourcesResponses,
+  GetTrialBalanceData,
+  GetTrialBalanceResponses,
+  GetTrialBalanceXlsxData,
+  GetTrialBalanceXlsxResponses,
   GetUsageData,
   GetUsageResponses,
+  GetVacationLiabilityData,
   GetVacationLiabilityMethodData,
   GetVacationLiabilityMethodResponses,
+  GetVacationLiabilityResponses,
+  GetVatDeclarationData,
+  GetVatDeclarationEskdData,
+  GetVatDeclarationEskdResponses,
+  GetVatDeclarationPdfData,
+  GetVatDeclarationPdfResponses,
+  GetVatDeclarationResponses,
   GetVerificationData,
   GetVerificationResponses,
   HealthData,
@@ -1162,6 +1183,8 @@ import type {
   ListTripsResponses,
   ListUserCompanyBankConnectionsData,
   ListUserCompanyBankConnectionsResponses,
+  ListVatFilingsData,
+  ListVatFilingsResponses,
   ListVersionsData,
   ListVersionsErrors,
   ListVersionsResponses,
@@ -1200,6 +1223,8 @@ import type {
   MarkSupplierInvoicePaidData,
   MarkSupplierInvoicePaidErrors,
   MarkSupplierInvoicePaidResponses,
+  MarkVatFilingData,
+  MarkVatFilingResponses,
   MatchBatchRouteData,
   MatchBatchRouteErrors,
   MatchBatchRouteResponses,
@@ -1679,6 +1704,9 @@ import type {
   SupplierLedgerPdfData,
   SupplierLedgerPdfResponses,
   SupplierLedgerResponses,
+  SupplierLedgerSupplierInvoicesData,
+  SupplierLedgerSupplierInvoicesErrors,
+  SupplierLedgerSupplierInvoicesResponses,
   SupplierLedgerXlsxData,
   SupplierLedgerXlsxResponses,
   SwitchActiveCompanyData,
@@ -1759,6 +1787,8 @@ import type {
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodErrors,
   UnlockFiscalPeriodResponses,
+  UnmarkVatFilingData,
+  UnmarkVatFilingResponses,
   UnmatchedEntriesData,
   UnmatchedEntriesResponses,
   UnmatchedOutgoingData,
@@ -15901,6 +15931,22 @@ export const getSieExport = <ThrowOnError extends boolean = false>(
   );
 
 /**
+ * Add the missing reverse-charge basis of a verifikat
+ */
+export const fixRcBasisGap = <ThrowOnError extends boolean = false>(
+  options?: Options<FixRcBasisGapData, ThrowOnError>,
+): RequestResult<FixRcBasisGapResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    FixRcBasisGapResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/rc-basis-gaps/fix",
+    ...options,
+  });
+
+/**
  * The huvudbok as xlsx
  */
 export const getGeneralLedgerXlsx = <ThrowOnError extends boolean = false>(
@@ -16153,6 +16199,240 @@ export const supplierLedgerXlsx = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/reports/supplier-ledger/xlsx",
+    ...options,
+  });
+
+/**
+ * The invoices behind a supplier's outstanding balance
+ *
+ * The live leverantörsreskontra population of the supplier as ReportSourceLines, `journal_entry_id` being the registration
+ * verifikat. `credit` is the open balance on 2440, always SEK: an invoice in a foreign currency without its rate has
+ * `remaining_sek` null and `credit` 0, and is counted in unconverted_fx_count. Every open invoice is listed, so `next_cursor` is
+ * always null.
+ */
+export const supplierLedgerSupplierInvoices = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<SupplierLedgerSupplierInvoicesData, ThrowOnError>,
+): RequestResult<
+  SupplierLedgerSupplierInvoicesResponses,
+  SupplierLedgerSupplierInvoicesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    SupplierLedgerSupplierInvoicesResponses,
+    SupplierLedgerSupplierInvoicesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/supplier-ledger/supplier/{supplier_id}/invoices",
+    ...options,
+  });
+
+/**
+ * The systemdokumentation of a räkenskapsår (BFNAR 2013:2 kap. 9)
+ *
+ * Generated from the company's configuration as it is now.
+ */
+export const getSystemdokumentation = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSystemdokumentationData, ThrowOnError>,
+): RequestResult<GetSystemdokumentationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetSystemdokumentationResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/systemdokumentation",
+    ...options,
+  });
+
+/**
+ * The saldobalans, with how far its figures can be trusted
+ */
+export const getTrialBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<GetTrialBalanceData, ThrowOnError>,
+): RequestResult<GetTrialBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetTrialBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/trial-balance",
+    ...options,
+  });
+
+/**
+ * The saldobalans as xlsx
+ */
+export const getTrialBalanceXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetTrialBalanceXlsxData, ThrowOnError>,
+): RequestResult<GetTrialBalanceXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetTrialBalanceXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/trial-balance/xlsx",
+    ...options,
+  });
+
+/**
+ * The verifikat behind an account's row
+ *
+ * The account's lines in the huvudbok's order, under the filter and the range of the report whose row was opened. `next_cursor`
+ * is "<entry date>|<voucher number>|<line id>" of the last line when more follow.
+ */
+export const getTrialBalanceAccountSources = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetTrialBalanceAccountSourcesData, ThrowOnError>,
+): RequestResult<
+  GetTrialBalanceAccountSourcesResponses,
+  GetTrialBalanceAccountSourcesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetTrialBalanceAccountSourcesResponses,
+    GetTrialBalanceAccountSourcesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/trial-balance/account/{account_number}/sources",
+    ...options,
+  });
+
+/**
+ * Semesterlöneskuld per employee (2920 and 2940) as of a date
+ *
+ * As of `as_of`, else the end of the räkenskapsår `period_id` (today while it runs), else December 31 of `year` (default the
+ * current one). `check` is the booked 2920/2940 against the specification and the computed liability, null when no räkenskapsår
+ * covers the date.
+ */
+export const getVacationLiability = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVacationLiabilityData, ThrowOnError>,
+): RequestResult<GetVacationLiabilityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVacationLiabilityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vacation-liability",
+    ...options,
+  });
+
+/**
+ * The momsdeklaration of a period
+ */
+export const getVatDeclaration = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatDeclarationData, ThrowOnError>,
+): RequestResult<GetVatDeclarationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatDeclarationResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration",
+    ...options,
+  });
+
+/**
+ * The eSKDUpload file for skatteverket.se
+ */
+export const getVatDeclarationEskd = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatDeclarationEskdData, ThrowOnError>,
+): RequestResult<GetVatDeclarationEskdResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatDeclarationEskdResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/eskd",
+    ...options,
+  });
+
+/**
+ * The momsdeklaration as a PDF for filing by hand
+ */
+export const getVatDeclarationPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatDeclarationPdfData, ThrowOnError>,
+): RequestResult<GetVatDeclarationPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatDeclarationPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/pdf",
+    ...options,
+  });
+
+/**
+ * Undo a filing recorded by hand
+ */
+export const unmarkVatFiling = <ThrowOnError extends boolean = false>(
+  options?: Options<UnmarkVatFilingData, ThrowOnError>,
+): RequestResult<UnmarkVatFilingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    UnmarkVatFilingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/filings",
+    ...options,
+  });
+
+/**
+ * Which VAT periods are filed, and what changed in them since
+ */
+export const listVatFilings = <ThrowOnError extends boolean = false>(
+  options?: Options<ListVatFilingsData, ThrowOnError>,
+): RequestResult<ListVatFilingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListVatFilingsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/filings",
+    ...options,
+  });
+
+/**
+ * Record a VAT period as filed by hand
+ */
+export const markVatFiling = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkVatFilingData, ThrowOnError>,
+): RequestResult<MarkVatFilingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkVatFilingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/filings",
+    ...options,
+  });
+
+/**
+ * The verifikat whose reverse-charge basis is missing
+ */
+export const getRcBasisGaps = <ThrowOnError extends boolean = false>(
+  options?: Options<GetRcBasisGapsData, ThrowOnError>,
+): RequestResult<GetRcBasisGapsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetRcBasisGapsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/rc-basis-gaps",
     ...options,
   });
 
