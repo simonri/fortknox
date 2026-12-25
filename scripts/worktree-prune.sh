@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Lists the worktrees under .claude/worktrees and whether each can go: its work is safe elsewhere, it has no
-# uncommitted changes, and no process (a Claude session, a dev server) is working in it. Work is safe when
+# uncommitted changes, no process (a Claude session, a dev server) is working in it, and no live agent holds its lock
+# (an agent has no process there between two commands). Work is safe when
 #   - a worktree on a branch: the branch is merged into origin/master;
 #   - a detached worktree (the port's agents work detached): its HEAD is in origin/master or in a branch on origin.
 #
@@ -20,6 +21,14 @@ in_use() {
     case "$(readlink "$link" 2>/dev/null)/" in "$dir"/*) return 0 ;; esac
   done
   return 1
+}
+
+# Whether git's lock on the worktree names a process that is still running ("claude agent <id> (pid 123 start 456)").
+locked_by_agent() {
+  local reason pid
+  reason="$(cat "$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null)/locked" 2>/dev/null || true)"
+  pid="$(sed -nE 's/.*\(pid ([0-9]+).*/\1/p' <<< "$reason")"
+  [ -n "$pid" ] && [ -d "/proc/$pid" ]
 }
 
 # Whether a commit is in origin/master or in any branch on origin (other remotes don't count).
@@ -43,6 +52,7 @@ git -C "$MAIN" worktree list --porcelain | awk '/^worktree /{print substr($0, 10
   fi
   [ -n "$(git -C "$dir" status --porcelain 2>/dev/null)" ] && reasons+=("uncommitted changes")
   in_use "$dir" && reasons+=("in use")
+  locked_by_agent "$dir" && reasons+=("an agent's")
 
   label="${branch:-detached ${head:0:8}}"
   if [ "${#reasons[@]}" -gt 0 ]; then
