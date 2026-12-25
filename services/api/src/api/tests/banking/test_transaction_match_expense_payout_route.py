@@ -18,7 +18,6 @@ from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import insert_cash_account, insert_transaction, replica
 from api.tests.ledger.conftest import anonymous
-from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -117,7 +116,6 @@ class TestMatchExpensePayout:
     assert (await post(client, bulk)).json()["error"]["code"] == "EXPENSE_PAYOUT_MATCH_TX_ALREADY_LINKED"
     assert seams.batch_calls == []
 
-  @behind_pin("files", "src/lib/expenses/expense-claim-actions.ts", "matchExpensePayout refuses an ignored row with BANK_ROW_IGNORED")
   async def test_refuses_an_ignored_row_before_anything_posts(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, seams: Seams
   ) -> None:

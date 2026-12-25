@@ -12,15 +12,11 @@ The TS's PostgREST shim and its grammar assertion have no counterpart: the doors
 underlag PDFs the kassa and webbshop doors archive after the commit are not part of the verifikat; the stubbed doors'
 owners mock their storage as the TS did.
 
-What runs now: the expense and mileage doors are ported at the previous pin (purchasing.delta.08/09 bring them to this
-one), so the off-mode cases run for those nine flows as split halves: their dumps equal the fixture's first nine flows,
-and no business event is written. The exception is the reverse-charge claim: the door at the previous pin has no
-reverse_charge input and books two lines where the fixture has six (fiktiv moms 2645/2614 and 4535/4598), so its dump
-is left out of the half and compared by the whole case, which waits for purchasing.delta.08. The whole flow list also
-waits for the kassa and webbshop doors (webshops.api.05/06) and the staged flow's operation scope (agent.api.24);
-shadow and strict wait for the posting port's mode (bookkeeping.api.18) and the doors posting through the port. In the
-halves the staged mileage flow books without its operation scope: with POSTING_EVENTS off the scope reaches nothing but
-the event, so the verifikat is the same.
+What runs now: the expense and mileage doors, so the off-mode cases run for those nine flows as split halves: their
+dumps equal the fixture's first nine flows, and no business event is written. The whole flow list waits for the kassa
+and webbshop doors (webshops.api.05/06) and the staged flow's operation scope (agent.api.24); shadow and strict wait for
+those doors too. In the halves the staged mileage flow books without its operation scope: with POSTING_EVENTS off the
+scope reaches nothing but the event, so the verifikat is the same.
 
 Amounts are dumped through trim_scale: the engine stores js_round2's Decimal, whose from_double keeps an integral
 double's '.0' ('400.0' where Accounted stores '400', FOLLOWUPS); the value is the same.
@@ -62,11 +58,7 @@ WEBSHOP_DOORS = ", ".join(
 )
 COMMIT_SCOPE = "api.agent.commit_scope.run_in_operation_commit"
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-# purchasing.delta.08 and .09 bring the expense and mileage doors to the pin: the reverse_charge input, and posting through
-# the port with its business events.
-EXPENSES_AT_PIN = "files:src/lib/expenses/expense-claims-service.ts"
-MILEAGE_AT_PIN = "files:src/lib/mileage/mileage-service.ts"
-ALL_DOORS = f"{POS_DOORS}, {WEBSHOP_DOORS}, {COMMIT_SCOPE}, {EXPENSES_AT_PIN}"
+ALL_DOORS = f"{POS_DOORS}, {WEBSHOP_DOORS}, {COMMIT_SCOPE}"
 
 
 @dataclass
@@ -537,7 +529,6 @@ FLOWS: list[Flow] = [
 # The flows whose doors are ported: the expense and mileage block, ahead of kassa and webbshop in the fixture.
 PORTED_FLOWS = [flow for flow in FLOWS if flow.name.startswith(("expenses:", "mileage:"))]
 assert FLOWS[: len(PORTED_FLOWS)] == PORTED_FLOWS
-REVERSE_CHARGE_FLOW = "expenses: service bought abroad under reverse charge"
 
 # A storno's line order follows the order reverse_entry reads its original's lines back in, so a storno's lines are
 # compared as a set: in account and amount order, without sort_order.
@@ -663,8 +654,7 @@ class TestPostingParityBlocks:
   ) -> None:
     monkeypatch.delenv("POSTING_EVENTS", raising=False)
     run = await run_flows(session, PORTED_FLOWS, scoped=False)
-    expected = fixture()[: len(PORTED_FLOWS)]
-    assert [dump for dump in run.dumps if dump["flow"] != REVERSE_CHARGE_FLOW] == [dump for dump in expected if dump["flow"] != REVERSE_CHARGE_FLOW]
+    assert run.dumps == fixture()[: len(PORTED_FLOWS)]
 
   async def test_off_writes_no_business_event_for_the_ported_flows(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("POSTING_EVENTS", raising=False)
@@ -685,7 +675,7 @@ class TestPostingParityBlocks:
     assert await events_of(session, run.company_id) == []
     assert [entry for entry in await link_counts(session, run.company_id) if entry["links"] > 0] == []
 
-  @pytest.mark.needs_stub(f"{ALL_DOORS}, {MILEAGE_AT_PIN}, {POSTING_MODE}")
+  @pytest.mark.needs_stub(f"{ALL_DOORS}, {POSTING_MODE}")
   async def test_books_the_same_verifikat_with_shadow_and_links_exactly_one_event_to_every_posting(
     self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:
@@ -743,7 +733,7 @@ class TestPostingParityBlocks:
     assert staged["pending_operation_id"] is not None and len(staged["pending_operation_id"]) == 36
     assert staged["evidence"]["link_evidence"] == {"pending_operation_id": staged["pending_operation_id"]}
 
-  @pytest.mark.needs_stub(f"{POS_DOORS}, {EXPENSES_AT_PIN}, {POSTING_MODE}")
+  @pytest.mark.needs_stub(f"{POS_DOORS}, {POSTING_MODE}")
   async def test_shadow_posts_through_a_failed_event_or_link_write_and_strict_stops_before_a_voucher_number_is_drawn(
     self, session: AsyncSession, posting_events: Callable[[str], None]
   ) -> None:

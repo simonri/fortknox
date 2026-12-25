@@ -1,8 +1,7 @@
 /**
- * Web copy of byteOrder and sameIdSet from Accounted's src/lib/supplier-invoices/attest-policy.ts (purchasing) at the
- * pin, TS bodies unchanged, copied by tenancy.web.09 for AttestSettingsContent's draft comparison; the rest of the
- * file is the server's attest rules and stays with purchasing's port, which keeps or replaces this copy.
- * Row: docs/port/manifest/stubs/tenancy.csv.
+ * Web copy of byteOrder and sameIdSet from Accounted's src/lib/supplier-invoices/attest-policy.ts at the pin, TS bodies
+ * unchanged, for AttestSettingsContent's draft comparison. The rest of that file is the server's attest rules:
+ * api.supplier_invoices.attest_policy.
  */
 
 /** Byte order, as Postgres orders uuids and text under COLLATE "C". */

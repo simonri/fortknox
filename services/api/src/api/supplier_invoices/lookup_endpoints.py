@@ -1,25 +1,23 @@
 """Supplier-invoice reads on static paths: ports of src/app/api/supplier-invoices/exists/route.ts and
 lifecycle/route.ts (purchasing.api.01). Registered before /supplier-invoices/{id}.
 
-  GET /supplier-invoices/exists?supplier_id=&number=   the editor's pre-submit duplicate warning
+  GET /supplier-invoices/exists?supplier_id=&number=&reference=[&invoice_date=&total=&currency=]
+                                                       the editor's pre-submit duplicate warnings
   GET /supplier-invoices/lifecycle[?ids=a,b,c]         the derived lifecycle stage per invoice, with counts
 """
 
 from typing import Any
 
 from fastapi import Request
-from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
 from starlette.responses import JSONResponse, Response
 
-from api.bookkeeping.rows import pg_row
 from api.common.api_schemas.purchasing import SupplierInvoiceExistsQuerySchema
 from api.common.error_messages import get_error_message
-from api.common.errors import error_response
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_query
 from api.common.zod import zod_output
+from api.supplier_invoices.duplicate_lookup import lookup_supplier_invoice_duplicates
 from api.supplier_invoices.lifecycle_stages import compute_supplier_invoice_lifecycle, count_by_stage
 from api.supplier_invoices.router import router
 
@@ -27,33 +25,36 @@ from api.supplier_invoices.router import router
 @router.get("/supplier-invoices/exists", summary="Check whether a supplier invoice number exists", response_model=None)
 @with_route_context("supplier_invoice.exists")
 async def supplier_invoice_exists(request: Request, ctx: RouteContext) -> Response:
-  """Index-only duplicate lookup mirroring the partial unique index idx_supplier_invoices_company_supplier_number:
-  (company_id, supplier_id, supplier_invoice_number) WHERE the number is set and status NOT IN ('credited',
-  'reversed'). The create route's structured 409 stays the authoritative backstop."""
+  """The supplier-invoice editor's advisory warnings, among the supplier's live invoices (not credited, not reversed):
+
+  - number: the invoice that holds it, with the verifikat it is booked on. The create route's structured 409 stays the
+    authoritative backstop.
+  - reference: the payment reference on other invoices of the supplier, under another number. Never refused anywhere: the
+    editor asks for an acknowledgement while it sits on one invoice only, or when one of them is the same document again
+    (`twin`: the same invoice_date and amount to pay, in the same currency).
+
+  Every invoice named says where its payment stands (`payment`). The rules live in duplicate_lookup.py."""
   try:
     query: dict[str, Any] = zod_output(validate_query(request.query_params, SupplierInvoiceExistsQuerySchema, log=ctx.log, operation="supplier_invoice.exists"))
   except ValidationFailed as failed:
     return failed.response
-  try:
-    async with ctx.session.begin_nested():
-      row = (
-        (
-          await ctx.session.execute(
-            text("""
-              SELECT id, supplier_invoice_number, status FROM supplier_invoices
-               WHERE company_id = :c AND supplier_id = CAST(:s AS uuid) AND supplier_invoice_number = :n AND status NOT IN ('credited', 'reversed')
-               LIMIT 1
-            """),
-            {"c": ctx.company_id, "s": str(query["supplier_id"]), "n": query.get("number")},
-          )
-        )
-        .mappings()
-        .first()
-      )
-  except DBAPIError as error:
-    ctx.log.error("supplier_invoice exists lookup failed", error=str(error.orig))  # noqa: TRY400 -- the TS logged the error object, no stack
-    return error_response(error, ctx.log, request_id=ctx.request_id)
-  return JSONResponse({"data": {"exists": True, "existing": pg_row(row)} if row is not None else {"exists": False}})
+  found = await lookup_supplier_invoice_duplicates(
+    ctx.session,
+    ctx.company_id,
+    supplier_id=query["supplier_id"],
+    number=query.get("number"),
+    reference=query.get("reference"),
+    invoice_date=str(query["invoice_date"]) if query.get("invoice_date") else None,
+    total=query.get("total"),
+    currency=query.get("currency"),
+  )
+  # `exists` and `existing` answer the number, as they always did.
+  data: dict[str, Any] = {"exists": found["number"] is not None}
+  if found["number"] is not None:
+    data["existing"] = found["number"]
+  if found["reference"] is not None:
+    data["reference"] = found["reference"]
+  return JSONResponse({"data": data})
 
 
 @router.get("/supplier-invoices/lifecycle", summary="Supplier invoice lifecycle stages", response_model=None)

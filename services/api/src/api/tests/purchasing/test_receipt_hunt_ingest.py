@@ -1,4 +1,4 @@
-"""Port of src/lib/receipt-hunt/__tests__/ingest.test.ts (19): filing a hunted receipt. What must NOT happen: a duplicate
+"""Port of src/lib/receipt-hunt/__tests__/ingest.test.ts (19) and ingest-arrival.test.ts (3): filing a hunted receipt. What must NOT happen: a duplicate
 ingest, an oversized download, or one unreadable attachment costing the rest of the run.
 
 The TS mocked uploadDocument, appendProcessingHistory, matchSupplierId and the mail-search service, and answered the
@@ -10,6 +10,7 @@ partial unique index (the competing row lands after the pre-check).
 
 import json
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -304,3 +305,38 @@ class TestIngestMailCandidateOverSeveralAttachments:
     assert row["channel_context"]["mail_file_key"] == "msg-1::att-2"
     assert result is not None
     assert result["fileName"] == "second.pdf"
+
+
+class TestHuntedMailArrivals:
+  async def arrivals(self, d: Door) -> list[dict[str, Any]]:
+    result = await d.session.execute(text("SELECT * FROM arrivals WHERE company_id = :c"), {"c": d.company})
+    return [dict(r) for r in result.mappings()]
+
+  async def outputs(self, d: Door) -> set[tuple[str, str, int]]:
+    result = await d.session.execute(text("SELECT output_kind, output_id::text, position FROM arrival_outputs WHERE company_id = :c"), {"c": d.company})
+    return {(kind, output, position) for kind, output, position in result}
+
+  async def test_records_the_hunted_message_envelope_as_a_mailbox_arrival_and_links_the_filed_attachment(self, door: Door) -> None:
+    filed = await door.ingest(messageId="gmail-msg-1")
+    assert filed is not None
+
+    [arrival] = await self.arrivals(door)
+    assert (arrival["source"], arrival["source_ref"], arrival["subject"]) == ("mailbox", "gmail-msg-1", "Ditt kvitto")
+    assert arrival["received_at"] == datetime(2026, 5, 2, 10, 0, tzinfo=UTC)
+    assert arrival["sender"] == {"from": "no-reply@circlek.se"}
+    # The hunt never keeps the body.
+    assert (arrival["message_text"], arrival["original_path"]) == (None, None)
+    assert arrival["fetched_by"] == {"type": "system", "label": "receipt-hunt"}
+    meta = arrival["source_meta"]
+    assert (meta["provider"], meta["mailbox"], meta["connection_id"]) == ("gmail", "ekonomi@nordvik.se", "conn-1")
+    assert await self.outputs(door) == {("document", filed["documentId"], 0), ("inbox_item", filed["inboxItemId"], 0)}
+
+  async def test_links_a_deduplicated_receipt_to_the_item_that_already_holds_it(self, door: Door) -> None:
+    original, item = await deduplicated_original(door, with_inbox_item=True)
+    assert await door.ingest() is None
+    assert await self.outputs(door) == {("document", original, 0), ("inbox_item", str(item), 0)}
+
+  async def test_records_a_microsoft_mailbox_through_the_same_door_with_the_provider_in_source_meta(self, door: Door) -> None:
+    await door.ingest(provider="microsoft", messageId="AAMkAD-1")
+    [arrival] = await self.arrivals(door)
+    assert (arrival["source"], arrival["source_ref"], arrival["source_meta"]["provider"]) == ("mailbox", "AAMkAD-1", "microsoft")

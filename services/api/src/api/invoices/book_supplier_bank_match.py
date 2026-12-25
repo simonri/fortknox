@@ -204,7 +204,7 @@ async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any
   # Faktureringsmetoden with defer_invoice_booking: an invoice registered without its verifikat is booked first by the Bokför
   # step, then paid. Its dry run runs every check first, so a refusal books nothing, and it says what the payment will clear.
   op_ctx = OperationContext(session=session, company_id=company_id, user_id=user_id, log=log)
-  registration_plan = await registration_first.plan_registration_before_settlement(op_ctx, invoice, {"settlementDate": transaction["date"]})
+  registration_plan = await registration_first.plan_registration_before_settlement(op_ctx, invoice, settlement_date=transaction["date"])
   if not registration_plan["ok"]:
     return registration_plan
 

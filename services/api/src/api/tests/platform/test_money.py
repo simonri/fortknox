@@ -314,7 +314,7 @@ class TestParseAmountInputCallSites:
   def test_belopp_att_betala_opens_at_174_50_and_reads_a_comma_or_a_dot(self) -> None:
     src = self.read("components/supplier-invoices/SupplierPaymentDialog.tsx")
     assert "String(invoice.remaining_amount)" not in src
-    assert "useState(() => formatAmountInput(invoice.remaining_amount))" in src
+    assert re.search(r"useState\(\(\) =>\s*formatAmountInput\(invoice\.remaining_amount\),?\s*\)", src)
     assert "setPayAmount(formatAmountInput(invoice.remaining_amount))" in src
     assert not re.search(r"(Number|parseFloat)\(payAmount\)", src)
     assert re.search(r"payAmountNum = parseAmountInput\(payAmount\)", src)

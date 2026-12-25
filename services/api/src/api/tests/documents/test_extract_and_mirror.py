@@ -43,7 +43,7 @@ class TestExtractAndMirror:
     fakes.answer = {"data": {"supplier": {"name": "x"}}, "rawText": "{}", "model": "m", "skipped": None}
     result = await extract_and_mirror(session, "doc-1", **INPUT)
     assert result is fakes.answer
-    assert fakes.extract_calls == [INPUT]
+    assert fakes.extract_calls == [{**INPUT, "email_context": None}]
     assert fakes.mirror_calls == [("doc-1", {"data": {"supplier": {"name": "x"}}, "rawText": "{}", "model": "m", "skipped": None, "failure": None})]
 
   async def test_passes_a_skip_reason_through_and_defaults_absent_fields_to_null(self, session: AsyncSession, fakes: Fakes) -> None:

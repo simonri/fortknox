@@ -11,9 +11,6 @@ and once an item's answer is written, the other items whose standing proposal na
 at again, so a late claim of theirs that this item holds better is withdrawn. The answer is rewritten only when it
 changes. A read failure raises: the callers are best effort and log it, since a proposal is a hint and never the item
 itself.
-
-The TS rules carry the reading's Peppol reader for loadDocumentReading; the Python reading loader takes none (as
-bank_match.fit calls it), so the rules here are decide.py's BankMatchRules.
 """
 
 import math
@@ -37,10 +34,18 @@ from api.documents.core_receipt_matcher import CONVERTED_AMOUNT_TOLERANCE_PERCEN
 from api.documents.inbox_bank_match import ProposableBankRow, bank_match_check_key, search_proposable_bank_rows
 from api.documents.inbox_item_state import INBOX_ITEM_DOCUMENT_HOLD, is_open_inbox_item, with_document_hold
 from api.documents.reading import load as reading_load
+from api.documents.reading.load import PeppolReader
 from api.documents.underlag_bank_candidates import underlag_payment_facts
 from api.money import Number, to_double
 
 type RateFor = Callable[[str, str], Awaitable[Number | None]]
+
+
+@dataclass(frozen=True)
+class BankMatchRefreshRules(BankMatchRules):
+  """The rules, plus the reading's Peppol reader (the invoicing block's, passed in like the rest)."""
+
+  peppol_reader: PeppolReader | None = None
 
 
 @dataclass(frozen=True)
@@ -181,11 +186,13 @@ class _ItemFacts(TypedDict):
   amount_sek: Number | None
 
 
-async def _item_facts(session: AsyncSession, company_id: Any, item: dict[str, Any], deps: BankMatchRefreshDeps, today: str) -> _ItemFacts | None:
+async def _item_facts(
+  session: AsyncSession, company_id: Any, item: dict[str, Any], rules: BankMatchRefreshRules, deps: BankMatchRefreshDeps, today: str
+) -> _ItemFacts | None:
   """What an item says about its payment (facts.py), from its one reading, its supplier card and the card it was paid
   with, and its kronor value; None for a document the bank does not pay. The same for the item checked and for every
   rival it is weighed against, so both sides read one item alike."""
-  reading = await reading_load.load_document_reading(session, company_id, {"item": item})
+  reading = await reading_load.load_document_reading(session, company_id, {"item": item}, rules.peppol_reader)
   supplier = await _supplier_card(session, company_id, item.get("matched_supplier_id"))
   arrived_on = _arrived_on(item.get("created_at"), today)
   read = bank_match_facts(reading, supplier, arrived_on)  # type: ignore[arg-type]
@@ -220,6 +227,7 @@ async def _rivals_for(
   company_id: Any,
   item: dict[str, Any],
   contested: Sequence[ProposableBankRow],
+  rules: BankMatchRefreshRules,
   deps: BankMatchRefreshDeps,
   today: str,
 ) -> list[BankMatchRival] | None:
@@ -232,7 +240,7 @@ async def _rivals_for(
   rivals: list[BankMatchRival] = []
   for other in candidates:
     try:
-      read = await _item_facts(session, company_id, other, deps, today)
+      read = await _item_facts(session, company_id, other, rules, deps, today)
     except Exception:
       return None
     if read:
@@ -241,7 +249,7 @@ async def _rivals_for(
 
 
 async def _look_again_at_others(
-  session: AsyncSession, company_id: Any, item_id: str, row_ids: Sequence[str], rules: BankMatchRules, deps: BankMatchRefreshDeps
+  session: AsyncSession, company_id: Any, item_id: str, row_ids: Sequence[str], rules: BankMatchRefreshRules, deps: BankMatchRefreshDeps
 ) -> OthersChecked:
   """The other open items whose standing proposal names one of `row_ids`, looked at again once, without looking
   further. One that cannot be read keeps its answer and counts as failed; so does a failed read of who they are."""
@@ -270,7 +278,7 @@ async def _look_again_at_others(
 
 
 async def refresh_inbox_item_bank_match(
-  session: AsyncSession, company_id: Any, inbox_item_id: str, rules: BankMatchRules, deps: BankMatchRefreshDeps | None = None
+  session: AsyncSession, company_id: Any, inbox_item_id: str, rules: BankMatchRefreshRules, deps: BankMatchRefreshDeps | None = None
 ) -> BankMatchRefreshOutcome:
   """Look in the bank for this item's payment and record the answer. Reads the item, its one reading and its supplier
   card, the bank rows nothing else claims around its dates, and, for a late payment that could be proposed, the other
@@ -295,7 +303,7 @@ async def refresh_inbox_item_bank_match(
     return {"status": "closed"}
 
   today = deps.today or today_iso_stockholm()
-  own = await _item_facts(session, company_id, item, deps, today)
+  own = await _item_facts(session, company_id, item, rules, deps, today)
 
   decision: BankMatchDecision | None = None
   claimable: list[str] = []
@@ -322,7 +330,7 @@ async def refresh_inbox_item_bank_match(
     candidates: Sequence[ProposableBankRow] = rows
     rivals: list[BankMatchRival] = []
     if claims["contested"]:
-      found = await _rivals_for(session, company_id, item, claims["contested"], deps, today)  # type: ignore[arg-type]
+      found = await _rivals_for(session, company_id, item, claims["contested"], rules, deps, today)  # type: ignore[arg-type]
       if found is not None:
         rivals = found
       else:
@@ -400,7 +408,7 @@ def may_be_paid_by(extracted: object, rows: Sequence[Mapping[str, Any]]) -> bool
 
 
 async def refresh_inbox_bank_matches_for_transactions(
-  session: AsyncSession, company_id: Any, transactions: Sequence[Mapping[str, Any]], rules: BankMatchRules, deps: BankMatchRefreshDeps | None = None
+  session: AsyncSession, company_id: Any, transactions: Sequence[Mapping[str, Any]], rules: BankMatchRefreshRules, deps: BankMatchRefreshDeps | None = None
 ) -> dict[str, int]:
   """Bank rows arrived: look again at the open items one of them could pay. One item that cannot be read does not
   stop the others: it is counted in `failed` and keeps the answer it had. The open queue read here is every check's

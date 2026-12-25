@@ -53,7 +53,6 @@ import {
 } from "@/lib/inkorg/owner-paid";
 import type { PackageId } from "@/lib/modules/packages";
 import { useAppRouter as useRouter } from "@/lib/navigation/app-router";
-import { markPortStub } from "@/lib/port-stub";
 import { useCompanySettings } from "@/lib/reference-data/hooks";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { InvoiceExtractionResult } from "@/types";
@@ -798,12 +797,6 @@ export function FocusDecision({
           counterparty: decision.evidence.counterparty,
         }
       : null;
-  // Fortknox: the old pin's NewSupplierInvoiceDialog registers without settling until purchasing.delta.04.
-  if (open === "settle" && settleWith) {
-    markPortStub(
-      "src/components/supplier-invoices/NewSupplierInvoiceDialog.tsx:settleWith",
-    );
-  }
 
   const evidence = decision.evidence;
   // A reading the AI provider could not take is said as such, not as "not read".
@@ -939,15 +932,11 @@ export function FocusDecision({
           if (!next) setOpen(null);
         }}
         inboxItemId={item.id}
-        // Fortknox: the dialog is still the old pin's (purchasing.delta.04 brings documentId, settleWith and
-        // prefillAccount), so these three go through as a spread until it lands (stubs/documents.csv).
-        {...({
-          documentId: item.document_id,
-          // Settled on registration against the bank row it looks paid by (POST /api/inkorg/items/:id/register-and-settle).
-          settleWith: open === "settle" ? settleWith : null,
-          // The account of what was bought, as one click would book it, on every line the reading gives.
-          prefillAccount: plan?.costAccount ?? null,
-        } as object)}
+        documentId={item.document_id}
+        // Settled on registration against the bank row it looks paid by (POST /api/inkorg/items/:id/register-and-settle).
+        settleWith={open === "settle" ? settleWith : null}
+        // The account of what was bought, as one click would book it, on every line the reading gives.
+        prefillAccount={plan?.costAccount ?? null}
         onCreated={async (invoiceId) => {
           const mode = open;
           setOpen(null);

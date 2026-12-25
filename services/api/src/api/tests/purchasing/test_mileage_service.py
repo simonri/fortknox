@@ -1,4 +1,4 @@
-"""Port of src/lib/mileage/__tests__/mileage-service.test.ts (purchasing.api.04) over api.expenses.mileage_service.
+"""Port of src/lib/mileage/__tests__/mileage-service.test.ts (purchasing.api.04, purchasing.delta.09) over api.expenses.mileage_service.
 
 The TS mocked fetchAllRows, createJournalEntry, loadPayrollConfig and resolvePeriodStatusForDate, and answered every
 update with a queued Supabase chain. Here the service runs against trip, salary-run and chart rows: a mocked answer is
@@ -141,6 +141,20 @@ PUSH = {"from_": "2026-05-01", "to": "2026-05-31"}
 
 @pytest.mark.asyncio
 class TestPushMileageToSalaryRun:
+  async def test_reverts_the_claimed_trips_and_inserts_nothing_when_the_calculation_cannot_be_cleared(
+    self, session: AsyncSession, company: UUID, user: User, payroll_config: list[int]
+  ) -> None:
+    employee = await insert_employee(session, company, user)
+    run = await insert_run(session, company, user.id, month=5)
+    sre = await insert_sre(session, run, employee, company)
+    t1 = await insert_trip(session, company, user, employee_id=employee, distance_km=100)
+    async with refuse(session, "salary_run_employees", "UPDATE", "boom"):
+      with pytest.raises(MileageSalaryPushError, match="Failed to invalidate the salary run's calculation: boom"):
+        await push_mileage_to_salary_run(session, company, run_id=str(run), employee_id=str(employee), **PUSH)
+    assert (await session.execute(text("SELECT count(*) FROM salary_line_items WHERE salary_run_employee_id = :s"), {"s": sre})).scalar_one() == 0
+    row = (await trip_rows(session, company))[str(t1)]
+    assert (row["status"], row["salary_run_id"]) == ("draft", None)
+
   async def test_maps_missing_run_wrong_status_missing_employee_to_their_codes(
     self, session: AsyncSession, company: UUID, user: User, payroll_config: list[int]
   ) -> None:
@@ -163,6 +177,9 @@ class TestPushMileageToSalaryRun:
     run = await insert_run(session, company, user.id, month=5)
     sre = await insert_sre(session, run, employee, company)
     t1 = await insert_trip(session, company, user, employee_id=employee, distance_km=100)
+    # A run in review takes mileage too: its figures are stale until recalculated.
+    await session.execute(text("UPDATE salary_runs SET status = 'review' WHERE id = :r"), {"r": run})
+    await session.execute(text("UPDATE salary_run_employees SET calculation_breakdown = '{}' WHERE id = :s"), {"s": sre})
 
     statements: list[str] = []
     real_execute = session.execute
@@ -177,18 +194,16 @@ class TestPushMileageToSalaryRun:
 
     assert (result.ok, result.trip_count, result.total_amount) == (True, 1, 250)
     item = (await session.execute(text("SELECT * FROM salary_line_items WHERE salary_run_employee_id = :s"), {"s": sre})).mappings().one()
-    assert (item["item_type"], float(item["amount"]), item["is_taxable"], item["is_avgift_basis"], item["is_vacation_basis"], item["account_number"]) == (
-      "mileage_taxfree",
-      250.0,
-      False,
-      False,
-      False,
-      "7331",
-    )
+    assert (item["item_type"], float(item["amount"]), item["account_number"]) == ("mileage_taxfree", 250.0, "7331")
+    flags = ("is_taxable", "is_avgift_basis", "is_vacation_basis", "is_gross_deduction", "is_net_deduction")
+    assert [item[flag] for flag in flags] == [False] * 5
+    breakdown = await session.execute(text("SELECT calculation_breakdown FROM salary_run_employees WHERE id = :s"), {"s": sre})
+    assert breakdown.scalar_one() is None
     # The claim ran before the insert (a retry cannot double-pay).
     claim_at = next(i for i, s in enumerate(statements) if s.lstrip().startswith("UPDATE mileage_trips SET status = 'booked'"))
     insert_at = next(i for i, s in enumerate(statements) if "INSERT INTO salary_line_items" in s)
-    assert claim_at < insert_at
+    cleared_at = next(i for i, s in enumerate(statements) if "SET calculation_breakdown = NULL" in s)
+    assert claim_at < cleared_at < insert_at
     row = (await trip_rows(session, company))[str(t1)]
     assert (row["status"], row["salary_run_id"]) == ("booked", run)
 
@@ -235,6 +250,12 @@ async def bookable(session: AsyncSession, company: UUID, user: User) -> UUID:
   period = await insert_period(session, company, user.id)
   await insert_accounts(session, company, user.id, "7331", "2820", "2893", "1930")
   return period
+
+
+async def enskild_firma(session: AsyncSession, company: UUID, user: User) -> None:
+  await bookable(session, company, user)
+  await insert_accounts(session, company, user.id, "2018")
+  await session.execute(text("UPDATE companies SET entity_type = 'enskild_firma' WHERE id = :c"), {"c": company})
 
 
 @pytest.mark.asyncio
@@ -316,9 +337,9 @@ class TestBookMileagePeriod:
     inputs: list[dict[str, Any]] = []
     real_create = engine.create_journal_entry
 
-    async def create(session_: Any, company_id: Any, user_id: Any, input_: dict[str, Any]) -> Any:
+    async def create(session_: Any, company_id: Any, user_id: Any, input_: dict[str, Any], *rest: Any) -> Any:
       inputs.append(input_)
-      return await real_create(session_, company_id, user_id, input_)
+      return await real_create(session_, company_id, user_id, input_, *rest)
 
     monkeypatch.setattr(engine, "create_journal_entry", create)
     result = await book_mileage_period(session, company, user.id, **BOOK)
@@ -338,6 +359,56 @@ class TestBookMileagePeriod:
     rows = await trip_rows(session, company)
     for trip_id in (t1, t2):
       assert (rows[str(trip_id)]["status"], str(rows[str(trip_id)]["journal_entry_id"])) == ("booked", result.journal_entry_id)
+
+  async def booked_lines(self, session: AsyncSession, company: UUID) -> list[dict[str, Any]]:
+    rows = await session.execute(
+      text("""
+        SELECT l.account_number, l.debit_amount::float8 AS debit_amount, l.credit_amount::float8 AS credit_amount, l.line_description
+          FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id WHERE e.company_id = :c ORDER BY l.sort_order
+      """),
+      {"c": company},
+    )
+    return [dict(r) for r in rows.mappings()]
+
+  async def test_credits_2018_by_default_for_an_enskild_firma_owners_own_trips(
+    self, session: AsyncSession, company: UUID, user: User, payroll_config: list[int]
+  ) -> None:
+    await enskild_firma(session, company, user)
+    await insert_trip(session, company, user, distance_km=120)
+    result = await book_mileage_period(session, company, user.id, **{**BOOK, "counter_account": None})
+    assert (result.ok, result.total_amount) == (True, 300)
+    debit, credit = await self.booked_lines(session, company)
+    assert (credit["account_number"], credit["credit_amount"], credit["line_description"]) == ("2018", 300, "Milersättning, egen insättning")
+    assert (debit["account_number"], debit["debit_amount"]) == ("7331", 300)
+
+  async def test_refuses_skuld_till_anstallda_for_an_enskild_firma_owners_trips_before_claiming_them(
+    self, session: AsyncSession, company: UUID, user: User, payroll_config: list[int]
+  ) -> None:
+    await enskild_firma(session, company, user)
+    t1 = await insert_trip(session, company, user)
+    result = await book_mileage_period(session, company, user.id, **BOOK)
+    assert (result.ok, result.code, result.allowed) == (False, "COUNTER_ACCOUNT_NOT_ALLOWED", ["2018", "1930"])
+    assert (await trip_rows(session, company))[str(t1)]["status"] == "draft"
+    assert await count(session, "journal_entries", company) == 0
+
+  async def test_keeps_2820_for_an_employees_trips_in_an_enskild_firma(
+    self, session: AsyncSession, company: UUID, user: User, payroll_config: list[int]
+  ) -> None:
+    await enskild_firma(session, company, user)
+    await insert_trip(session, company, user, employee_id=await insert_employee(session, company, user))
+    result = await book_mileage_period(session, company, user.id, **{**BOOK, "counter_account": None})
+    assert result.ok is True
+    credit = (await self.booked_lines(session, company))[-1]
+    assert (credit["account_number"], credit["line_description"]) == ("2820", "Milersättning att utbetala")
+
+  async def test_refuses_the_enskild_firma_owner_account_in_an_aktiebolag(
+    self, session: AsyncSession, company: UUID, user: User, payroll_config: list[int]
+  ) -> None:
+    await bookable(session, company, user)
+    await insert_trip(session, company, user)
+    result = await book_mileage_period(session, company, user.id, **{**BOOK, "counter_account": "2018"})
+    assert (result.ok, result.code, result.allowed) == (False, "COUNTER_ACCOUNT_NOT_ALLOWED", ["2820", "2893", "1930"])
+    assert await count(session, "journal_entries", company) == 0
 
   async def test_surfaces_stamp_failed_with_the_entry_id_when_the_entry_link_mismatches(
     self, session: AsyncSession, company: UUID, user: User, payroll_config: list[int], monkeypatch: pytest.MonkeyPatch

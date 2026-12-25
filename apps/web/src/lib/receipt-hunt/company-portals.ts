@@ -1,9 +1,7 @@
 /**
- * Owner-module value of Accounted's src/lib/receipt-hunt/company-portals.ts (purchasing, purchasing.api.08): the link
- * rule normalizePortalUrl with its constants, copied verbatim as a typed stub value (RULINGS 1). The Inkorg's
- * PortalLinkForm (documents.web.02) runs it as the person types, before anything is sent. Pinned by
- * company-portals.test.ts beside it (the TS's normalizePortalUrl cases); its row in
- * docs/port/manifest/stubs/documents.csv is closed by purchasing, which replaces this file with the port.
+ * Port of the browser half of Accounted's src/lib/receipt-hunt/company-portals.ts: the link rule normalizePortalUrl,
+ * which the Inkorg's PortalLinkForm runs as the person types, before anything is sent. The rest of the file (the keys
+ * and resolvePortal) and the same rule on the server are api.expenses.receipt_hunt.company_portals.
  */
 
 export const MAX_PORTAL_URL_LENGTH = 2048;

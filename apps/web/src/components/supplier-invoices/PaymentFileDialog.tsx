@@ -1,7 +1,7 @@
 "use client";
 
-// Port of Accounted's src/components/supplier-invoices/PaymentFileDialog.tsx (purchasing.web.04, ported early by
-// purchasing.web.02 for the supplier-invoice list and detail pages). Fortknox: Accounted's /api fetches go through
+// Port of Accounted's src/components/supplier-invoices/PaymentFileDialog.tsx (purchasing.web.04, at f55bc8614 since
+// purchasing.delta.04). Fortknox: Accounted's /api fetches go through
 // apiFetch (the API path minus /api), the betalfil download reads the API's absolute URL (apiUrl), next-intl is use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
@@ -16,10 +16,13 @@ import {
 import { Input } from "@fortknox/ui/components/input";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { AlertTriangle, Download } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { ArrowDownTrayIcon } from "@/components/icons";
 import { AttnLine } from "@/components/ui/attn-line";
+import { HelpPopover } from "@/components/ui/help-popover";
+import { LateReveal } from "@/components/ui/late-reveal";
+import { LoadError } from "@/components/ui/load-error";
 import { apiUrl } from "@/lib/api-base-url";
 import { failureDescription } from "@/lib/browser/action-failure";
 import { downloadFile } from "@/lib/browser/download-file";
@@ -28,12 +31,18 @@ import {
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { parseAmountInput } from "@/lib/money";
+import {
+  type PayingAccountSummary,
+  payingAccountName,
+} from "@/lib/payments/paying-account-label";
 import { formatCurrency } from "@/lib/utils";
 
 interface PreviewLine {
   id: string;
   supplier_name: string;
-  invoice_number: string;
+  /** NULL when the invoice has no supplier number; the line then pays by OCR. */
+  invoice_number: string | null;
   amount: number;
   payment_date: string;
   payee: { type: string; label: string };
@@ -45,12 +54,34 @@ interface PreviewLine {
 }
 
 interface Preview {
+  /** The file form the company's bank takes: pain.001, or the LB file (Svea Bank). */
+  format: "pain001" | "bg_lb";
   eligible: PreviewLine[];
   excluded: Array<{ id: string; reason: string }>;
   total: number;
   debtor_ok: boolean;
-  debtor_missing?: "iban" | "bic" | "org_number";
+  debtor_missing?:
+    | "iban"
+    | "bic"
+    | "org_number"
+    | "swedbank_ids"
+    | "nordea_signer_id"
+    | "nordea_agreement_id"
+    | "bankgiro";
+  /** With debtor_missing iban or bic: the paying account (the primary bank account) that lacks it. */
+  debtor_account?: PayingAccountSummary;
 }
+
+/** The sentence for each company setting the file cannot be made without. */
+const DEBTOR_MISSING_MESSAGE = {
+  iban: "debtor_missing_iban",
+  bic: "debtor_missing_bic",
+  org_number: "debtor_missing_org",
+  swedbank_ids: "debtor_missing_swedbank",
+  nordea_signer_id: "debtor_missing_nordea",
+  nordea_agreement_id: "debtor_missing_nordea_agreement",
+  bankgiro: "debtor_missing_bankgiro",
+} as const;
 
 interface PaymentFileDialogProps {
   open: boolean;
@@ -71,11 +102,14 @@ export default function PaymentFileDialog({
   invoiceLabelById,
 }: PaymentFileDialogProps) {
   const t = useTranslations("supplier_payment_files");
+  const tInvoices = useTranslations("supplier_invoices");
   const locale = useLocale() as ErrorLocale;
   const { toast } = useToast();
 
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loading, setLoading] = useState(false);
+  // Why the preview could not be read: said in the dialog, with "Försök igen".
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [confirmAlreadyBatched, setConfirmAlreadyBatched] = useState(false);
   // Per-line editable overrides, keyed by invoice id. Values stay as input
@@ -86,6 +120,7 @@ export default function PaymentFileDialog({
   const loadPreview = useCallback(async () => {
     setLoading(true);
     setPreview(null);
+    setPreviewError(null);
     setAmounts({});
     setDates({});
     setConfirmAlreadyBatched(false);
@@ -93,30 +128,20 @@ export default function PaymentFileDialog({
       const res = await apiFetch("/supplier-invoices/payment-batches/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ format: "pain001", ids: invoiceIds }),
+        body: JSON.stringify({ ids: invoiceIds }),
       });
       const body = await res.json();
       if (!res.ok) {
-        toast({
-          title: t("preview_failed_title"),
-          description: getErrorMessage(body, { locale }),
-          variant: "destructive",
-        });
-        onOpenChange(false);
+        setPreviewError(getErrorMessage(body, { locale }));
         return;
       }
       setPreview(body.data as Preview);
     } catch {
-      toast({
-        title: t("preview_failed_title"),
-        description: getErrorMessage(null, { locale }),
-        variant: "destructive",
-      });
-      onOpenChange(false);
+      setPreviewError(getErrorMessage(null, { locale }));
     } finally {
       setLoading(false);
     }
-  }, [invoiceIds, locale, onOpenChange, t, toast]);
+  }, [invoiceIds, locale]);
 
   useEffect(() => {
     if (open) loadPreview();
@@ -126,8 +151,7 @@ export default function PaymentFileDialog({
     (line: PreviewLine): number => {
       const raw = amounts[line.id];
       if (raw === undefined) return line.amount;
-      const parsed = Number.parseFloat(raw.replace(",", "."));
-      return Number.isFinite(parsed) ? parsed : 0;
+      return parseAmountInput(raw) ?? 0;
     },
     [amounts],
   );
@@ -165,7 +189,6 @@ export default function PaymentFileDialog({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          format: "pain001",
           items: preview.eligible.map((line) => ({
             supplier_invoice_id: line.id,
             amount: lineAmount(line),
@@ -187,12 +210,17 @@ export default function PaymentFileDialog({
         return;
       }
 
-      const batch = body.data as { id: string; created_at: string };
+      const batch = body.data as {
+        id: string;
+        created_at: string;
+        format: "pain001" | "bg_lb";
+      };
       const datePart = batch.created_at.slice(0, 10).replace(/-/g, "");
       const shortId = batch.id.replace(/-/g, "").slice(0, 8);
       const result = await downloadFile({
         url: apiUrl(`/supplier-invoices/payment-batches/${batch.id}/file`),
-        filename: `betalfil_${datePart}_${shortId}.xml`,
+        filename: `betalfil_${datePart}_${shortId}.${batch.format === "bg_lb" ? "txt" : "xml"}`,
+        preferServerFilename: true,
         locale,
       });
       if (!result.ok) {
@@ -222,21 +250,30 @@ export default function PaymentFileDialog({
       open={open}
       onOpenChange={(next) => !creating && onOpenChange(next)}
     >
-      <DialogContent className="max-w-2xl">
+      <DialogContent size="wide">
         <DialogHeader>
           <DialogTitle>{t("dialog_title")}</DialogTitle>
         </DialogHeader>
 
-        {loading || !preview ? (
-          <div className="space-y-3 py-2">
+        {previewError !== null && !loading ? (
+          <LoadError
+            title={t("preview_failed_title")}
+            description={previewError}
+            onRetry={() => void loadPreview()}
+          />
+        ) : loading || !preview ? (
+          <LateReveal>
             {[1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-4">
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-4 w-24 flex-1" />
-                <Skeleton className="h-4 w-20" />
+              <div
+                key={i}
+                className="flex h-9 items-center gap-4 border-b-hairline"
+              >
+                <Skeleton className="h-3.5 w-40" />
+                <Skeleton className="h-3.5 w-24 flex-1" />
+                <Skeleton className="h-3.5 w-20" />
               </div>
             ))}
-          </div>
+          </LateReveal>
         ) : (
           <div className="space-y-4">
             {!preview.debtor_ok && (
@@ -253,11 +290,16 @@ export default function PaymentFileDialog({
                       }
                 }
               >
-                {preview.debtor_missing === "bic"
-                  ? t("debtor_missing_bic")
-                  : preview.debtor_missing === "org_number"
-                    ? t("debtor_missing_org")
-                    : t("debtor_missing_iban")}
+                {preview.debtor_account &&
+                (preview.debtor_missing === "iban" ||
+                  preview.debtor_missing === "bic")
+                  ? t(
+                      preview.debtor_missing === "iban"
+                        ? "debtor_account_missing_iban"
+                        : "debtor_account_missing_bic",
+                      { account: payingAccountName(preview.debtor_account) },
+                    )
+                  : t(DEBTOR_MISSING_MESSAGE[preview.debtor_missing ?? "iban"])}
               </AttnLine>
             )}
 
@@ -265,7 +307,7 @@ export default function PaymentFileDialog({
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-[13px]">
                   <thead>
-                    <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <tr className="border-b-hairline text-left text-xs text-muted-foreground">
                       <th className="py-2 pr-3 font-medium">
                         {t("th_supplier")}
                       </th>
@@ -285,15 +327,16 @@ export default function PaymentFileDialog({
                     {preview.eligible.map((line) => (
                       <tr
                         key={line.id}
-                        className="border-b border-border align-middle"
+                        className="border-b-hairline align-middle"
                       >
                         <td className="max-w-0 w-1/3 py-2 pr-3">
                           <span className="block truncate">
                             {line.supplier_name}
                           </span>
-                          <span className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                          <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                             <span className="tabular-nums">
-                              {line.invoice_number}
+                              {line.invoice_number ??
+                                tInvoices("number_missing")}
                             </span>
                             {line.warnings.map((warning) => (
                               <Badge
@@ -303,7 +346,7 @@ export default function PaymentFileDialog({
                                     ? "warning"
                                     : "outline"
                                 }
-                                className="px-1.5 py-0 text-[11px] font-normal"
+                                className="px-1.5 py-0 text-xs font-normal"
                               >
                                 {t(`warning_${warning}`)}
                               </Badge>
@@ -383,17 +426,16 @@ export default function PaymentFileDialog({
                     {t(`excluded_reason_${row.reason}`)}
                   </p>
                 ))}
+                {/* What to do instead, said once for every giro payee a
+                    Swedbank ISO 2.0 file cannot carry (crm#1156). */}
+                {preview.excluded.some(
+                  (row) => row.reason === "swedbank_iso2_giro_payee",
+                ) && <p className="pt-1">{t("swedbank_iso2_giro_note")}</p>}
+                {preview.excluded.some(
+                  (row) => row.reason === "lb_bank_account_payee",
+                ) && <p className="pt-1">{t("lb_bank_account_note")}</p>}
               </div>
             )}
-
-            {/* The file downloads fine and only fails at the bank if the
-                upload agreement is missing: say the precondition up front. */}
-            <div className="flex items-start gap-2 rounded-lg border border-border p-3 text-xs">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span className="text-muted-foreground">
-                {t("pain001_agreement_warning")}
-              </span>
-            </div>
 
             {hasAlreadyBatched && (
               <label className="flex items-start gap-2 text-xs">
@@ -423,9 +465,19 @@ export default function PaymentFileDialog({
                 disabled={!canCreate}
                 loading={creating}
               >
-                {!creating && <Download className="mr-2 h-4 w-4" />}
+                {!creating && <ArrowDownTrayIcon className="h-4 w-4" />}
                 {t("create_and_download")}
               </Button>
+              {/* The file downloads fine and only fails at the bank if the
+                  upload agreement is missing: the precondition, one click
+                  away, the same on every file. */}
+              <HelpPopover>
+                {t(
+                  preview.format === "bg_lb"
+                    ? "lb_file_note"
+                    : "pain001_agreement_warning",
+                )}
+              </HelpPopover>
             </div>
           </div>
         )}

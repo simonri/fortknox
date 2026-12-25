@@ -1,4 +1,4 @@
-"""The zero-VAT 3740 öresavrundning item of a supplier invoice: port of src/lib/supplier-invoices/rounding-item.ts
+"""The zero-VAT 3740 öresavrundning item of a supplier invoice: port of src/lib/bookkeeping/supplier-invoice-rounding-item.ts
 (purchasing.api.06)."""
 
 import math

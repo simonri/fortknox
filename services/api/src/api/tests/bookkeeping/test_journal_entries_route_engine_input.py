@@ -189,12 +189,13 @@ def arm(monkeypatch: pytest.MonkeyPatch, index: int, refuse: bool) -> dict[str, 
 
 
 async def _event_rows(session: AsyncSession, company: UUID) -> list[dict[str, Any]]:
-  """The company's business_events rows, oldest first, as the TS read the inserted payloads."""
+  """The company's business_events rows, oldest first, as the TS read the inserted payloads. One transaction's rows share
+  created_at; cmin (the inserting command's number) orders them, ctid does not: Postgres reuses rolled-back rows' space."""
   rows = await session.execute(
     text("""
       SELECT id::text AS id, kind, category, occurred_on::text AS occurred_on, subject_type, subject_id::text AS subject_id, party_type,
              party_id::text AS party_id, amount::float8 AS amount, currency, mapping_version, jurisdiction, actor_type, evidence
-        FROM business_events WHERE company_id = :c ORDER BY created_at, ctid
+        FROM business_events WHERE company_id = :c ORDER BY created_at, cmin::text::bigint
     """),
     {"c": company},
   )

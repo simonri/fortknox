@@ -1,9 +1,5 @@
-/**
- * Owner-module value of Accounted's src/lib/receipt-hunt/select.ts (purchasing), canHaveEmailReceipt with its two
- * patterns copied verbatim as a typed stub value (RULINGS 1): the web copy of lib/inkorg/missing.ts (documents.api.07)
- * reads it to say where a purchase's underlag comes from. Pinned by select.test.ts beside it; its row in
- * docs/port/manifest/stubs/documents.csv is closed by purchasing, which replaces this file with the port.
- */
+// Web copy of canHaveEmailReceipt, with its two patterns, of Accounted's src/lib/receipt-hunt/select.ts: the one part a
+// component reads (lib/inkorg/missing.ts). The whole file is ported in services/api/src/api/expenses/receipt_hunt/select.py.
 
 /**
  * Payments that cannot have an emailed receipt, however hard we look.

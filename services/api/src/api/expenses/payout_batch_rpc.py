@@ -8,6 +8,7 @@ commit_journal_entry), marks the claims paid and links the transaction. Refuses 
 verifikat and the claim updates back together.
 """
 
+from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -18,8 +19,9 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import engine
+from api.common.business_event_links import link_business_events_to_draft
 from api.common.js_regex import js_re
-from api.supplier_invoices.rpc_common import RpcRaise, session_user_id
+from api.supplier_invoices.rpc_common import RpcRaise, session_link_basis, session_user_id
 from api.transactions.bank_booking_state import capture_bank_booking_context, lock_cash_account_booking_state
 
 _IDS = bindparam("ids", type_=ARRAY(PG_UUID(as_uuid=False)))
@@ -43,9 +45,12 @@ async def create_expense_payout_batch(
   notes: str | None = None,
   user_id: UUID | str | None = None,
   transaction_id: str | None = None,
+  event_ids: Iterable[UUID | str | None] | None = None,
+  event_mode: str | None = None,
 ) -> dict[str, Any]:
+  """`event_ids`: the posting port's expense.paid_out events, one per claim, linked to the verifikat before its number."""
   async with session.begin_nested():
-    return await _create(session, str(company_id), claim_ids, payout_date, cash_account, notes, user_id, transaction_id)
+    return await _create(session, str(company_id), claim_ids, payout_date, cash_account, notes, user_id, transaction_id, event_ids, event_mode)
 
 
 async def _create(
@@ -57,6 +62,8 @@ async def _create(
   notes: str | None,
   user_id: UUID | str | None,
   transaction_id: str | None,
+  event_ids: Iterable[UUID | str | None] | None,
+  event_mode: str | None,
 ) -> dict[str, Any]:
   # A signed-in caller is pinned to itself; p_user_id is honored only on a service path (auth.role() = service_role).
   caller = session_user_id(session) or user_id
@@ -251,6 +258,7 @@ async def _create(
     # The RPC inserted its lines as they were; no dimension registry ran on them.
     replay_dimensions=True,
   )
+  await link_business_events_to_draft(session, company, str(draft["id"]), event_ids, "produced", event_mode)
   committed = await engine.commit_entry(session, company, str(caller), draft["id"], function_commit=True)
   entry_id = str(draft["id"])
 
@@ -275,11 +283,12 @@ async def _create(
     linked = (
       await session.execute(
         text("""
-          UPDATE transactions SET journal_entry_id = CAST(:je AS uuid), is_business = TRUE, reconciliation_method = 'manual', updated_at = now()
+          UPDATE transactions SET journal_entry_id = CAST(:je AS uuid), is_business = TRUE, reconciliation_method = 'manual',
+                 link_basis = :basis, link_evidence = NULL, updated_at = now()
            WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND journal_entry_id IS NULL
           RETURNING id
         """),
-        {"je": entry_id, "id": transaction_id, "c": company},
+        {"je": entry_id, "id": transaction_id, "c": company, "basis": await session_link_basis(session, "user_confirmed")},
       )
     ).all()
     if len(linked) != 1:

@@ -21,6 +21,7 @@ from starlette.responses import JSONResponse, Response
 from api.agent import service as agent_service
 from api.bookkeeping.rows import pg_row, pg_value
 from api.common.api_schemas.purchasing import CreateSupplierPaymentBatchSchema, PreviewSupplierPaymentBatchSchema, SupplierPaymentBatchListQuerySchema
+from api.common.file_response import file_response
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import zod_output
@@ -89,11 +90,16 @@ async def list_payment_batches(request: Request, ctx: RouteContext) -> Response:
   status, limit, offset = query["status"], int(query["limit"]), int(query["offset"])
 
   where = "company_id = :c" + (" AND status = :status" if status != "all" else "")
+  # The exact count lets the list offer "Ladda fler" only while older files remain; the id tiebreak keeps offset pages
+  # from repeating or skipping a file created in the same instant as another.
+  count = (
+    await ctx.session.execute(text(f"SELECT count(*) FROM supplier_payment_batches WHERE {where}"), {"c": ctx.company_id, "status": status})
+  ).scalar_one()
   rows = [
     dict(r)
     for r in (
       await ctx.session.execute(
-        text(f"SELECT * FROM supplier_payment_batches WHERE {where} ORDER BY created_at DESC LIMIT :limit OFFSET :offset"),
+        text(f"SELECT * FROM supplier_payment_batches WHERE {where} ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset"),
         {"c": ctx.company_id, "status": status, "limit": limit, "offset": offset},
       )
     ).mappings()
@@ -107,7 +113,7 @@ async def list_payment_batches(request: Request, ctx: RouteContext) -> Response:
     if batch["status"] == "created":
       out["supplier_invoice_ids"] = progress.invoice_ids_by_batch.get(batch_id, [])
     data.append(out)
-  return JSONResponse({"data": data})
+  return JSONResponse({"data": data, "count": count})
 
 
 @router.get("/supplier-invoices/payment-batches/{batch_id}", summary="Get a supplier payment batch", response_model=None)
@@ -143,7 +149,5 @@ async def download_payment_batch_file(request: Request, ctx: RouteContext, batch
   if not outcome.ok:
     return agent_service.session_failure_response(outcome, ctx.log, ctx.request_id)
   data = outcome.data
-  return Response(
-    content=batch_file_bytes(data),
-    headers={"Content-Type": data["content_type"], "Content-Disposition": f'attachment; filename="{data["filename"]}"'},
-  )
+  # pain.001 as UTF-8, an LB file as the ISO 8859-1 bytes Bankgirot reads.
+  return file_response(batch_file_bytes(data), filename=data["filename"], content_type=data["content_type"])

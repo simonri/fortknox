@@ -1,6 +1,6 @@
 "use client";
 
-// Accounted's src/components/supplier-invoices/RegistrationFirstCard.tsx (purchasing.web.05). Placed by banking.delta.04 for InvoiceMatchDialog; purchasing closes the stub row.
+// Port of Accounted's src/components/supplier-invoices/RegistrationFirstCard.tsx (purchasing.web.05), ported early by purchasing.delta.01.
 
 import { useTranslations } from "use-intl";
 import { VoucherLinesTable } from "@/components/bookkeeping/VoucherLinesTable";

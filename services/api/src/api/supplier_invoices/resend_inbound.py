@@ -17,7 +17,8 @@ from typing import Any, Literal
 import httpx
 
 from api.common.js_json import json_parse
-from api.common.zod import compile_js_regex
+from api.common.pdf.number_text import js_date_parse_ms
+from api.common.zod import compile_js_regex, js_trim
 from api.settings import settings
 
 RESEND_API_BASE_URL = "https://api.resend.com"
@@ -103,9 +104,10 @@ def verify_inbound_webhook(raw_body: str, headers: Any) -> Any:
     raise ResendSignatureError(str(err) or "Invalid signature") from err
 
 
-async def fetch_receiving_email(email_id: str) -> dict[str, Any]:
-  """The full received email (body, headers, attachment metadata) by email_id."""
-  result = await resend_request("GET", f"/emails/receiving/{email_id}")
+async def fetch_receiving_email(email_id: str, *, html_format: Literal["data_uri", "cid"] | None = None) -> dict[str, Any]:
+  """The full received email (body, headers, attachment metadata) by email_id. By default Resend rewrites the HTML's
+  cid: image references to data: URIs; html_format 'cid' keeps the references as received."""
+  result = await resend_request("GET", f"/emails/receiving/{email_id}", params={"html_format": html_format} if html_format else None)
   if result.error is not None or not result.data:
     raise RuntimeError(f"Failed to fetch received email {email_id}: {(result.error or {}).get('message') or 'no data'}")
   return result.data
@@ -236,15 +238,57 @@ def resolve_kind_hint_for_tags(tags: list[str]) -> tuple[InboxKindHint | None, b
   return (hints[0] if hints else None), False
 
 
-def parse_recipients(recipients: list[str]) -> list[tuple[str, str]]:
-  """Every parseable recipient as (local part, domain), lowercased, in order."""
-  parsed: list[tuple[str, str]] = []
-  for addr in recipients:
-    match = _ADDRESS.match(addr)
-    if match:
-      parsed.append((match.group(1).lower(), match.group(2).lower()))
-  return parsed
-
-
 def is_email_received_event(event: Any) -> bool:
   return isinstance(event, dict) and event.get("type") == "email.received"
+
+
+MINUTE_CAP_REDELIVERY_WINDOW_MS = 60 * 60 * 1000
+"""How long a mail over the inbox's per-minute cap is handed back to Resend instead of being dropped. Resend retries a
+failed delivery after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours and 10 hours: inside the first hour the next
+attempt lands after the minute window has turned, so a burst (an agent forwarding 40 receipts in 20 seconds, crm#1783)
+comes in a few minutes late instead of not at all. A mail still over the cap after that belongs to a sustained flood: it
+is dropped and recorded, so the cap keeps bounding what a flood costs."""
+
+
+def may_redeliver_over_minute_cap(received_at: str | None, now: float | None = None) -> bool:
+  """Whether a mail Resend received at `received_at` may still be handed back for redelivery. An unreadable time counts
+  as too old: the drop is the outcome that always leaves a record. `now` is milliseconds since the epoch."""
+  received = js_date_parse_ms(received_at) if received_at else None
+  if received is None:
+    return False
+  return (time.time() * 1000 if now is None else now) - received < MINUTE_CAP_REDELIVERY_WINDOW_MS
+
+
+def base_content_type(content_type: str | None) -> str:
+  """A content type without its parameters, lowercased: "Text/Calendar; method=REQUEST" is "text/calendar"."""
+  return js_trim((content_type or "").split(";")[0]).lower()
+
+
+def is_plain_text_part(content_type: str | None) -> bool:
+  """A text/plain part of a mail: its plain-text alternative, or a client's ATT00001.txt. Never underlag the inbox takes,
+  and next to any other part of the same mail it says nothing that part does not."""
+  return base_content_type(content_type) == "text/plain"
+
+
+# Parts a mail carries for the mail's own sake: a calendar invite, an S/MIME or PGP signature and its key, a contact
+# card, a delivery report. A closed list on purpose: a type the inbox merely does not take (a TIFF, a ZIP, an XML
+# e-invoice) may be the receipt in a format to send again, and keeps its rejection row.
+_MAIL_MACHINERY_TYPES = frozenset(
+  {
+    "text/calendar",
+    "application/ics",
+    "application/pkcs7-signature",
+    "application/x-pkcs7-signature",
+    "application/pgp-signature",
+    "application/pgp-keys",
+    "text/vcard",
+    "text/x-vcard",
+    "message/delivery-status",
+    "message/disposition-notification",
+    "text/rfc822-headers",
+  }
+)
+
+
+def is_mail_machinery_part(content_type: str | None) -> bool:
+  return base_content_type(content_type) in _MAIL_MACHINERY_TYPES

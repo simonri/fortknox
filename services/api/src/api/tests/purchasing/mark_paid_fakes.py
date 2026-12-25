@@ -5,9 +5,12 @@ anchorSupplierInvoiceDocument, clearSettledInvoiceSuggestions and recordSupplier
 replaces the same functions and records their calls. A mocked generator that answered `{ id: 'je-1' }` answers a real
 posted verifikat here (posted_entry), so the payment row's and the invoice's foreign keys hold.
 
-The duplicate detector (invoicing's findDuplicatePaymentCandidatesForSupplierInvoice) is a stub until invoicing
-lands. `Pay.candidates` is what it answers while it is: the TS route tests queued an empty or one-row page for it;
-the cases that pin the detector's own sweep (needle, per-currency band) run against the real one as needs_stub.
+`Pay.candidates` is what the duplicate detector answers: the TS route tests queued an empty or one-row page for it;
+the cases that pin the detector's own sweep (needle, per-currency band) run against the real one (pay_real_detector).
+
+Those cases settle through invoicing's settle-supplier-payment and are needs_stub on it; `Pay` replaces what it calls on
+api.invoices.service, so its port keeps to that surface or moves the seams. `FakeSettlement` answers in its place for the
+cases that pin what the two doors themselves do.
 """
 
 from dataclasses import dataclass, field
@@ -17,8 +20,10 @@ from uuid import UUID
 import pytest
 from api.bookkeeping import engine, supplier_invoice_underlag
 from api.bookkeeping import supplier_invoice_entries as entries
+from api.bookkeeping.fiscal_year_service import OperationOutcome
 from api.events.bus import event_bus
 from api.invoices import service as invoices
+from api.invoices import settle_supplier_payment
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -98,6 +103,47 @@ def install_pay(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company:
   return p
 
 
+class FakeSettlement:
+  """planSupplierSettlement and bookSupplierSettlement answering a plan and a result, and recording what they were asked."""
+
+  def __init__(self, monkeypatch: pytest.MonkeyPatch, **plan: Any) -> None:
+    self.plan = {
+      "payment_account": "1931",
+      "use_cash_entry": False,
+      "invoice_already_booked": True,
+      "accounting_method": "accrual",
+      "clearing_sek": 1000,
+      "exchange_rate_difference": None,
+      "registration": {"ok": True, "required": False},
+      "last_payment_account": None,
+      **plan,
+    }
+    self.result: dict[str, Any] = {
+      "new_status": "paid",
+      "new_paid_amount": 1000,
+      "new_remaining": 0,
+      "paid_at": None,
+      "journal_entry_id": "je-1",
+      "registration_journal_entry_id": None,
+    }
+    self.warnings: list[dict[str, str]] = []
+    self.refusal: OperationOutcome | None = None
+    self.booking_refusal: OperationOutcome | None = None
+    self.inputs: list[Any] = []
+    self.booked: list[tuple[Any, Any]] = []
+
+    async def plan_settlement(ctx: Any, invoice: Any, input_: Any) -> OperationOutcome:
+      self.inputs.append(input_)
+      return self.refusal or OperationOutcome(ok=True, data={**self.plan, "invoice": invoice, "input": input_})
+
+    async def book_settlement(ctx: Any, plan: Any, actor: Any) -> OperationOutcome:
+      self.booked.append((plan["invoice"]["id"], actor))
+      return self.booking_refusal or OperationOutcome(ok=True, data=self.result, warnings=self.warnings)
+
+    monkeypatch.setattr(settle_supplier_payment, "plan_supplier_settlement", plan_settlement)
+    monkeypatch.setattr(settle_supplier_payment, "book_supplier_settlement", book_settlement)
+
+
 @pytest.fixture
 def pay(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, user: User) -> Pay:
   return install_pay(monkeypatch, session, company, user)
@@ -105,7 +151,7 @@ def pay(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, u
 
 @pytest.fixture
 def pay_real_detector(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, company: UUID, user: User) -> Pay:
-  """The seams without the detector fake: the needs_stub cases run invoicing's real detector once it lands."""
+  """The seams without the detector fake."""
   return install_pay(monkeypatch, session, company, user, fake_detector=False)
 
 

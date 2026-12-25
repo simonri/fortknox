@@ -1,4 +1,4 @@
-"""Port of src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts (17): PUT /supplier-invoices/{id} (#1206,
+"""Port of src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts (19): PUT /supplier-invoices/{id} (#1206,
 #1230).
 
 The TS captured the update payload and the `.is()` pins of a chain whose `.single()` walked a queue; here the row is
@@ -15,10 +15,10 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.models.user import User
-from api.supplier_invoices import invoice_endpoints
-from api.tests.banking.categorize_fakes import posted_entry
+from api.supplier_invoices import update_header
+from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.ledger.conftest import anonymous
-from api.tests.purchasing.si_fakes import insert_si, rows
+from api.tests.purchasing.si_fakes import SELF_BILLED, insert_si, rows
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,7 +42,7 @@ class Writes:
 @pytest.fixture
 def writes(monkeypatch: pytest.MonkeyPatch) -> Writes:
   w = Writes()
-  real = invoice_endpoints.update_rows
+  real = update_header.update_rows
 
   async def update(session: Any, table: str, values: Any, where: str, params: Any = None, **kwargs: Any) -> Any:
     w.payloads.append(dict(values))
@@ -51,7 +51,7 @@ def writes(monkeypatch: pytest.MonkeyPatch) -> Writes:
       await w.interleave()
     return await real(session, table, values, where, params, **kwargs)
 
-  monkeypatch.setattr(invoice_endpoints, "update_rows", update)
+  monkeypatch.setattr(update_header, "update_rows", update)
   return w
 
 
@@ -80,7 +80,25 @@ async def test_returns_401_when_not_authenticated(app: FastAPI) -> None:
 async def test_returns_404_when_the_invoice_does_not_exist(client: httpx.AsyncClient, company: UUID) -> None:
   res = await client.put(f"/supplier-invoices/{uuid4()}", json={"notes": "x"})
   assert res.status_code == 404
-  assert res.json() == {"error": "Not found"}
+
+
+async def test_answers_the_404_in_the_canonical_envelope(client: httpx.AsyncClient, company: UUID, writes: Writes) -> None:
+  res = await client.put(f"/supplier-invoices/{uuid4()}", json={"notes": "x"})
+  assert res.status_code == 404
+  assert res.json()["error"]["code"] == "SI_NOT_FOUND"
+  assert writes.payloads == []
+
+
+async def test_refuses_a_new_number_or_date_on_an_issued_self_billing_invoice(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, writes: Writes
+) -> None:
+  await set_settings(session, company, accounting_method="accrual")
+  invoice = await existing_row(session, company, user, **SELF_BILLED)
+  res = await client.put(f"/supplier-invoices/{invoice}", json={"supplier_invoice_number": "SF-099"})
+  assert res.status_code == 409
+  assert res.json()["error"]["code"] == "SI_SELF_BILL_IMMUTABLE"
+  assert res.json()["error"]["details"]["fields"] == ["supplier_invoice_number"]
+  assert writes.payloads == []
 
 
 async def test_returns_400_for_a_settled_invoice(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, writes: Writes) -> None:
@@ -204,8 +222,11 @@ async def test_reports_a_conflict_when_a_registration_entry_lands_mid_flight(
 
   writes.interleave = concurrent_posting
   res = await client.put(f"/supplier-invoices/{invoice}", json={"invoice_date": "2026-07-15"})
-  assert res.status_code == 409
-  assert res.json()["error"]["code"] == "SI_EDIT_CONFLICT"
+  # The TS case's queue had nothing left for the re-read, so it answered SI_EDIT_CONFLICT; the re-read of the real row
+  # names the reason that applies (update-header.ts).
+  assert res.status_code == 400
+  assert res.json()["error"]["code"] == "SI_EDIT_VERIFIKAT_LOCKED"
+  assert res.json()["error"]["details"]["reason"] == "race"
 
 
 async def test_does_not_pin_the_entry_column_for_a_metadata_only_update(

@@ -26,6 +26,70 @@ CREATE FUNCTION pg_temp.coerce_dimensions_bag(p_bag jsonb) RETURNS jsonb
   END
 $_$;
 -- @@statement
+CREATE FUNCTION pg_temp.booking_review_entry_matches(p_company_id uuid, p_entry_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_source_type text;
+  v_context jsonb;
+  v_lines jsonb;
+  v_accounts text[];
+  v_vat text[];
+  v_matches jsonb;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.booking_review_rules r WHERE r.company_id = p_company_id AND r.revoked_at IS NULL
+  ) THEN
+    RETURN '[]'::jsonb;
+  END IF;
+
+  SELECT je.source_type, je.bank_booking_context
+    INTO v_source_type, v_context
+    FROM public.journal_entries je
+   WHERE je.id = p_entry_id
+     AND je.company_id = p_company_id;
+  IF NOT FOUND
+     OR v_source_type IS NULL
+     OR v_source_type NOT IN ('bank_transaction', 'manual', 'supplier_invoice_registered',
+                              'supplier_invoice_cash_payment', 'inbox_item', 'expense_claim')
+     OR (v_source_type IN ('bank_transaction', 'manual')
+         AND jsonb_array_length(coalesce(v_context, '[]'::jsonb)) = 0) THEN
+    RETURN '[]'::jsonb;
+  END IF;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+           'account_number', l.account_number,
+           'debit_amount', l.debit_amount,
+           'credit_amount', l.credit_amount)), '[]'::jsonb),
+         coalesce(array_agg(DISTINCT l.account_number), '{}')
+    INTO v_lines, v_accounts
+    FROM public.journal_entry_lines l
+   WHERE l.journal_entry_id = p_entry_id;
+  v_vat := public.booking_review_vat_classes(v_lines);
+
+  WITH parties AS (
+    SELECT p.counterparty_key, p.amount_sek
+      FROM public.booking_review_entry_parties(p_company_id, p_entry_id) AS p
+  )
+  SELECT coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'rule_id', r.rule_id, 'version', r.version)
+                            ORDER BY r.created_at, r.id), '[]'::jsonb)
+    INTO v_matches
+    FROM public.booking_review_rules r
+   WHERE r.company_id = p_company_id
+     AND r.revoked_at IS NULL
+     AND r.valid_from <= now()
+     AND (r.accounts IS NULL OR r.accounts && v_accounts)
+     AND (r.vat_treatment IS NULL OR r.vat_treatment = ANY (v_vat))
+     AND ((r.counterparty_key IS NULL AND r.amount_from_sek IS NULL)
+          OR EXISTS (
+            SELECT 1 FROM parties b
+             WHERE (r.counterparty_key IS NULL OR b.counterparty_key = r.counterparty_key)
+               AND (r.amount_from_sek IS NULL OR b.amount_sek >= r.amount_from_sek)));
+  RETURN v_matches;
+END;
+$$;
+-- @@statement
 CREATE FUNCTION pg_temp.commit_journal_entry(p_company_id uuid, p_entry_id uuid, p_commit_method text DEFAULT NULL::text, p_rubric_version text DEFAULT NULL::text, p_actor_type text DEFAULT NULL::text, p_actor_label text DEFAULT NULL::text) RETURNS TABLE(voucher_number integer)
     LANGUAGE plpgsql
     SET search_path TO 'public'
@@ -61,6 +125,27 @@ BEGIN
     RAISE EXCEPTION 'Draft journal entry not found: %', p_entry_id;
   END IF;
 
+  -- Hard blocks (accounted#130, migration 20261031150000): a draft a
+  -- booking_review_rules row matches is posted only by a person's reviewed
+  -- commit, which stamps it in this same transaction
+  -- (commit_reviewed_journal_entry). An API key, an agent, a grant, cron, a
+  -- bulk accept, a one click and the SQL posting functions are refused here,
+  -- before a voucher number is drawn. Storno, rättelse and imports are never
+  -- matched (booking_review_entry_matches).
+  IF pg_temp.booking_review_entry_matches(p_company_id, p_entry_id) <> '[]'::jsonb
+     AND NOT (
+       coalesce(p_actor_type, '') = 'user'
+       AND p_commit_method IS NOT DISTINCT FROM 'user_accept'
+       AND EXISTS (
+         SELECT 1 FROM public.booking_review_stamps s
+          WHERE s.journal_entry_id = p_entry_id
+            AND s.company_id = p_company_id
+            AND s.reviewed_at = now()))
+  THEN
+    RAISE EXCEPTION 'BOOKING_REVIEW_REQUIRED: a booking review rule matches this booking, so a person books it from its review'
+      USING ERRCODE = 'P0001', HINT = 'booking_review_required';
+  END IF;
+
   INSERT INTO public.voucher_sequences (company_id, user_id, fiscal_period_id, voucher_series, last_number)
   VALUES (p_company_id, COALESCE(app.current_user_id(), v_entry_user_id), v_fiscal_period_id, v_series, 1)
   ON CONFLICT (company_id, fiscal_period_id, voucher_series)
@@ -78,6 +163,33 @@ BEGIN
       committed_actor_label = p_actor_label
   WHERE id = p_entry_id
     AND company_id = p_company_id;
+
+  -- journal_entry.committed, in the transaction that posts the verifikat
+  -- (migration 20261016001100): the event exists exactly when the entry was
+  -- posted. Same payload the event-bus handler stores, and the same
+  -- dedupe_key, so its later write for this entry is a no-op.
+  INSERT INTO public.event_log (user_id, company_id, event_type, entity_id, data, dedupe_key)
+  SELECT COALESCE(app.current_user_id(), v_entry_user_id),
+         p_company_id,
+         'journal_entry.committed',
+         je.id,
+         jsonb_build_object(
+           'entry',
+           to_jsonb(je) || jsonb_build_object(
+             'lines',
+             COALESCE(
+               (SELECT jsonb_agg(to_jsonb(l) ORDER BY l.sort_order, l.created_at, l.id)
+                  FROM public.journal_entry_lines l
+                 WHERE l.journal_entry_id = je.id),
+               '[]'::jsonb
+             )
+           )
+         ),
+         'journal_entry.committed:' || je.id::text
+    FROM public.journal_entries je
+   WHERE je.id = p_entry_id
+     AND je.company_id = p_company_id
+  ON CONFLICT (dedupe_key) DO NOTHING;
 
   RETURN QUERY SELECT v_next;
 END;
@@ -101,7 +213,105 @@ CREATE FUNCTION pg_temp.supplier_invoice_settlement_side(p_supplier_invoice_id u
   ) s
 $$;
 -- @@statement
-CREATE FUNCTION pg_temp.link_supplier_invoice_to_voucher(p_supplier_invoice_id uuid, p_journal_entry_id uuid, p_user_id uuid, p_company_id uuid, p_notes text DEFAULT NULL::text) RETURNS jsonb
+CREATE FUNCTION pg_temp.supplier_invoice_settlement_line(p_settlement_side text, p_account_number text, p_books_purchase boolean) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO 'public'
+    AS $$
+  SELECT COALESCE(CASE
+    WHEN p_settlement_side = 'bank_credit'
+      THEN p_account_number LIKE '19%'
+           OR (COALESCE(p_books_purchase, false) AND p_account_number IN ('2018', '2893'))
+    ELSE p_account_number LIKE '244%'
+  END, false)
+$$;
+-- @@statement
+CREATE FUNCTION pg_temp.supplier_invoice_voucher_books_purchase(p_lines jsonb, p_line_accounts text[]) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO 'public'
+    AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM (
+      SELECT e ->> 'account_number' AS account_number,
+             COALESCE((e ->> 'debit_amount')::numeric, 0) AS debit_amount
+      FROM jsonb_array_elements(COALESCE(p_lines, '[]'::jsonb)) AS e
+    ) l
+    WHERE l.debit_amount > 0
+      AND (l.account_number LIKE '4%'
+           OR l.account_number LIKE '5%'
+           OR l.account_number LIKE '6%'
+           OR l.account_number LIKE '7%'
+           OR (l.account_number NOT LIKE '19%'
+               AND l.account_number = ANY (COALESCE(p_line_accounts, ARRAY[]::text[]))))
+  )
+$$;
+-- @@statement
+CREATE FUNCTION pg_temp.resolve_link_basis(p_door text, p_actor_type text DEFAULT NULL::text) RETURNS text
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  SELECT CASE
+    WHEN p_door IS NULL
+      OR p_door NOT IN (
+        'user_confirmed', 'user_created', 'rule_ocr_reference', 'rule_amount_date',
+        'rule_counterparty', 'import_carried_over', 'system_derived'
+      ) THEN NULL
+    WHEN p_door NOT IN ('user_confirmed', 'user_created') THEN p_door
+    WHEN scope.actor IN ('api_key', 'mcp_oauth', 'service_account', 'agent_chat') THEN 'client_asserted'
+    WHEN scope.actor IN ('cron', 'system') THEN 'system_derived'
+    ELSE p_door
+  END
+  FROM (
+    SELECT COALESCE(
+      NULLIF(p_actor_type, ''),
+      NULLIF(pg_catalog.current_setting('gnubok.actor_type', true), '')
+    ) AS actor
+  ) AS scope
+$$;
+-- @@statement
+CREATE FUNCTION pg_temp.link_business_events_to_draft(p_company_id uuid, p_journal_entry_id uuid, p_event_ids uuid[], p_role text, p_event_mode text) RETURNS integer
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_ids uuid[];
+  v_linked integer := 0;
+  v_message text;
+  v_state text;
+BEGIN
+  SELECT COALESCE(array_agg(DISTINCT e), ARRAY[]::uuid[])
+    INTO v_ids
+  FROM unnest(COALESCE(p_event_ids, ARRAY[]::uuid[])) AS e
+  WHERE e IS NOT NULL;
+
+  IF cardinality(v_ids) = 0 THEN
+    RETURN 0;
+  END IF;
+
+  IF p_event_mode = 'strict' THEN
+    INSERT INTO public.business_event_entries (business_event_id, journal_entry_id, company_id, role)
+    SELECT e, p_journal_entry_id, p_company_id, p_role
+    FROM unnest(v_ids) AS e;
+    GET DIAGNOSTICS v_linked = ROW_COUNT;
+    RETURN v_linked;
+  END IF;
+
+  BEGIN
+    INSERT INTO public.business_event_entries (business_event_id, journal_entry_id, company_id, role)
+    SELECT e, p_journal_entry_id, p_company_id, p_role
+    FROM unnest(v_ids) AS e;
+    GET DIAGNOSTICS v_linked = ROW_COUNT;
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT, v_state = RETURNED_SQLSTATE;
+    RAISE WARNING 'business event link not written (shadow); the posting goes ahead without it: journal entry %, company %, % (%)',
+      p_journal_entry_id, p_company_id, v_message, v_state;
+    v_linked := 0;
+  END;
+  RETURN v_linked;
+END;
+$$;
+-- @@statement
+CREATE FUNCTION pg_temp.link_supplier_invoice_to_voucher(p_supplier_invoice_id uuid, p_journal_entry_id uuid, p_user_id uuid, p_company_id uuid, p_notes text DEFAULT NULL::text, p_amount numeric DEFAULT NULL::numeric, p_actor_type text DEFAULT NULL::text, p_actor_label text DEFAULT NULL::text, p_event_ids uuid[] DEFAULT NULL::uuid[], p_event_mode text DEFAULT NULL::text, p_link_basis text DEFAULT 'user_confirmed'::text) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO 'public'
     AS $$
@@ -127,6 +337,10 @@ DECLARE
   v_account_prefix text;
   v_entry_side text;
   v_no_side_code text;
+  -- bank_credit only: the verifikat books a purchase, so a credit on the
+  -- owner's private funds (2018, 2893) settles as a 19xx credit does
+  -- (supplier_invoice_voucher_books_purchase, crm#1817).
+  v_books_purchase boolean := false;
   -- Unit resolution (20260726140000).
   v_invoice_currency text;
   v_unreadable_count integer := 0;
@@ -147,10 +361,14 @@ DECLARE
   v_period_is_closed boolean;
   v_period_locked_at timestamptz;
   v_inv_number_short text;
-  -- Capacity of the voucher's 19xx credit (bank_credit only).
+  -- Capacity of the voucher's settlement side, on both sides: what payment
+  -- rows for other invoices have already used of it.
   v_used numeric := 0;
   v_used_other_currency integer := 0;
   v_used_rows integer := 0;
+  v_side_total numeric;  -- the settlement side before v_used is taken off
+  -- The caller's stated share of the voucher (p_amount, öre-rounded), or NULL.
+  v_amount numeric;
   v_doc_dims jsonb;  -- the invoice's bag (coerce_dimensions_bag), on both residual legs
 BEGIN
   -- Tenant guard (mirrors 20260611140000): anon/authenticated may only act on
@@ -174,6 +392,16 @@ BEGIN
       'code', 'LINK_SI_VOUCHER_NOTES_TOO_LONG',
       'details', jsonb_build_object('max_length', 2000, 'length', char_length(p_notes))
     );
+  END IF;
+
+  -- A stated share is an amount of money in the invoice's currency: positive
+  -- to the öre. Refused before any lock is taken, like the note above.
+  IF p_amount IS NOT NULL THEN
+    v_amount := ROUND(p_amount * 100) / 100;
+    IF v_amount <= 0 OR v_amount = 'NaN'::numeric THEN
+      RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_AMOUNT_INVALID',
+        'details', jsonb_build_object('amount', p_amount));
+    END IF;
   END IF;
 
   PERFORM public.lock_cash_account_company(p_company_id);
@@ -236,6 +464,24 @@ BEGIN
       'details', jsonb_build_object('source_type', v_voucher.source_type));
   END IF;
 
+  -- A purchase the owner paid privately credits the owner's funds, not 19xx.
+  -- That credit counts only on a verifikat that books a purchase, so an
+  -- owner's deposit or loan (Dr 19xx / Cr 2018 or 2893) is never a payment.
+  IF v_settlement_side = 'bank_credit' THEN
+    v_books_purchase := pg_temp.supplier_invoice_voucher_books_purchase(
+      (SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                'account_number', l.account_number,
+                'debit_amount', l.debit_amount,
+                'credit_amount', l.credit_amount)), '[]'::jsonb)
+         FROM public.journal_entry_lines l
+        WHERE l.journal_entry_id = p_journal_entry_id),
+      ARRAY(SELECT DISTINCT it.account_number
+              FROM public.supplier_invoice_items it
+             WHERE it.supplier_invoice_id = p_supplier_invoice_id
+               AND it.account_number IS NOT NULL)
+    );
+  END IF;
+
   -- Sum the settlement side, EXPRESSED IN THE INVOICE'S CURRENCY.
   -- `supplier_invoices.currency` is NOT NULL DEFAULT 'SEK', but the COALESCE
   -- keeps this symmetric with the customer side.
@@ -248,7 +494,7 @@ BEGIN
       INTO v_matched_total, v_line_currency
     FROM public.journal_entry_lines
     WHERE journal_entry_id = p_journal_entry_id
-      AND account_number LIKE v_account_prefix || '%'
+      AND pg_temp.supplier_invoice_settlement_line(v_settlement_side, account_number, v_books_purchase)
       AND (CASE WHEN v_entry_side = 'credit' THEN credit_amount ELSE debit_amount END) > 0;
   ELSE
     -- Foreign supplier invoice. The three extra aggregates feed the SEK-booked
@@ -281,10 +527,24 @@ BEGIN
            v_readable_count, v_sek_side_total, v_foreign_label_count
     FROM public.journal_entry_lines l
     WHERE l.journal_entry_id = p_journal_entry_id
-      AND l.account_number LIKE v_account_prefix || '%'
+      AND pg_temp.supplier_invoice_settlement_line(v_settlement_side, l.account_number, v_books_purchase)
       AND (CASE WHEN v_entry_side = 'credit' THEN l.credit_amount ELSE l.debit_amount END) > 0;
 
     IF COALESCE(v_unreadable_count, 0) > 0 THEN
+      -- A stated share needs the voucher's side in the invoice's currency.
+      -- The fallback below reads a kronor voucher as the payment of the
+      -- invoice's WHOLE remainder and books the kursdifferens from that; the
+      -- kronor behind a part of it are not in the books, so a share would
+      -- book a kursdifferens on a guess. Answered before the fallback, so the
+      -- caller reads why and not a deviation the share itself produced.
+      IF v_amount IS NOT NULL THEN
+        RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_CURRENCY_MISMATCH',
+          'details', jsonb_build_object(
+            'invoice_currency', v_invoice.currency,
+            'line_currency', v_unreadable_currency,
+            'reason', 'amount_needs_invoice_currency'
+          ));
+      END IF;
       IF COALESCE(v_readable_count, 0) = 0
          AND COALESCE(v_foreign_label_count, 0) = 0
          AND v_sek_side_total > 0
@@ -364,48 +624,75 @@ BEGIN
           'invoice_date', v_invoice.invoice_date
         ));
     END IF;
-
-    -- Capacity: what the 19xx credit has left after the rows that already
-    -- point at this verifikat for OTHER invoices. This invoice's own row is
-    -- left to the already-linked guard below, so a repeated link keeps its
-    -- own answer.
-    SELECT
-      COALESCE(SUM(p.amount) FILTER (WHERE COALESCE(p.currency, 'SEK') = v_invoice_currency), 0),
-      COUNT(*) FILTER (WHERE COALESCE(p.currency, 'SEK') <> v_invoice_currency),
-      COUNT(*)
-      INTO v_used, v_used_other_currency, v_used_rows
-    FROM public.supplier_invoice_payments p
-    WHERE p.company_id = p_company_id
-      AND p.journal_entry_id = p_journal_entry_id
-      AND p.supplier_invoice_id <> p_supplier_invoice_id;
-
-    IF v_fx_fallback AND v_used_rows > 0 THEN
-      -- The kronor voucher was read as settling THIS invoice's full remaining;
-      -- it cannot also be the payment of another one.
-      RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_FULLY_ALLOCATED',
-        'details', jsonb_build_object('linked_rows', v_used_rows));
-    END IF;
-    IF v_used_other_currency > 0 THEN
-      RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_CURRENCY_MISMATCH',
-        'details', jsonb_build_object(
-          'invoice_currency', v_invoice.currency,
-          'reason', 'voucher_settles_other_currency'
-        ));
-    END IF;
-    v_used := ROUND(v_used * 100) / 100;
-    IF v_matched_total - v_used <= 0.005 THEN
-      RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_FULLY_ALLOCATED',
-        'details', jsonb_build_object('bank_credit', v_matched_total, 'already_linked', v_used));
-    END IF;
-    v_matched_total := ROUND((v_matched_total - v_used) * 100) / 100;
   END IF;
 
-  -- Both sides are now in the invoice's currency.
-  IF v_matched_total > v_remaining + 0.005 THEN
-    RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING',
+  -- Capacity, on both sides: what the settlement side has left after the rows
+  -- that already point at this verifikat for OTHER invoices, whichever path
+  -- wrote them. One verifikat may pay several invoices, but its rows can never
+  -- add up to more than the side they settle against. This invoice's own row
+  -- is left to the already-linked guard below, so a repeated link keeps its
+  -- own answer.
+  SELECT
+    COALESCE(SUM(p.amount) FILTER (WHERE COALESCE(p.currency, 'SEK') = v_invoice_currency), 0),
+    COUNT(*) FILTER (WHERE COALESCE(p.currency, 'SEK') <> v_invoice_currency),
+    COUNT(*)
+    INTO v_used, v_used_other_currency, v_used_rows
+  FROM public.supplier_invoice_payments p
+  WHERE p.company_id = p_company_id
+    AND p.journal_entry_id = p_journal_entry_id
+    AND p.supplier_invoice_id <> p_supplier_invoice_id;
+
+  IF v_fx_fallback AND v_used_rows > 0 THEN
+    -- The kronor voucher was read as settling THIS invoice's full remaining;
+    -- it cannot also be the payment of another one.
+    RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_FULLY_ALLOCATED',
+      'details', jsonb_build_object('linked_rows', v_used_rows));
+  END IF;
+  IF v_used_other_currency > 0 THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_CURRENCY_MISMATCH',
       'details', jsonb_build_object(
-        CASE WHEN v_settlement_side = 'bank_credit' THEN 'bank_credit' ELSE 'ap_debit' END, v_matched_total,
-        'remaining', ROUND(v_remaining * 100) / 100));
+        'invoice_currency', v_invoice.currency,
+        'reason', 'voucher_settles_other_currency'
+      ));
+  END IF;
+  v_used := ROUND(v_used * 100) / 100;
+  v_side_total := v_matched_total;
+  IF v_matched_total - v_used <= 0.005 THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_FULLY_ALLOCATED',
+      'details', jsonb_build_object(
+        CASE WHEN v_settlement_side = 'bank_credit' THEN 'bank_credit' ELSE 'ap_debit' END, v_side_total,
+        'already_linked', v_used));
+  END IF;
+  -- From here on v_matched_total is what the voucher has LEFT.
+  v_matched_total := ROUND((v_matched_total - v_used) * 100) / 100;
+
+  -- Both sides are now in the invoice's currency.
+  IF v_amount IS NULL THEN
+    -- No stated share: nothing is split on a guess. What the voucher has left
+    -- must fit inside the invoice's remainder.
+    IF v_matched_total > v_remaining + 0.005 THEN
+      RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING',
+        'details', jsonb_build_object(
+          CASE WHEN v_settlement_side = 'bank_credit' THEN 'bank_credit' ELSE 'ap_debit' END, v_matched_total,
+          'remaining', ROUND(v_remaining * 100) / 100));
+    END IF;
+  ELSE
+    -- A stated share: bounded by the invoice's remainder and by what the
+    -- voucher has left. The rest of the voucher stays available.
+    IF v_amount > v_remaining + 0.005 THEN
+      RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING',
+        'details', jsonb_build_object(
+          'amount', v_amount,
+          'remaining', ROUND(v_remaining * 100) / 100));
+    END IF;
+    IF v_amount > v_matched_total + 0.005 THEN
+      RETURN jsonb_build_object('ok', false, 'code', 'LINK_SI_VOUCHER_AMOUNT_EXCEEDS_VOUCHER',
+        'details', jsonb_build_object(
+          'amount', v_amount,
+          'available', v_matched_total,
+          CASE WHEN v_settlement_side = 'bank_credit' THEN 'bank_credit' ELSE 'ap_debit' END, v_side_total,
+          'already_linked', v_used));
+    END IF;
   END IF;
 
   IF EXISTS (
@@ -470,6 +757,11 @@ BEGIN
        v_voucher.entry_date, 'Valutakursdifferens leverantörsfaktura ' || v_inv_number_short,
        'supplier_invoice_paid', 'draft');
 
+    -- The posting port's events: purchase.paid of the invoice. Linked to the draft
+    -- before commit_journal_entry draws its number (20261018210000).
+    PERFORM pg_temp.link_business_events_to_draft(
+      p_company_id, v_fx_entry_id, p_event_ids, 'produced', p_event_mode);
+
     IF v_fx_diff > 0 THEN
       -- Paid less than the booked liability: gain. Dr 244x / Cr 3960.
       INSERT INTO public.journal_entry_lines
@@ -492,11 +784,16 @@ BEGIN
          'Leverantörsfaktura ' || v_inv_number_short || ' (' || v_invoice_currency || ')', v_doc_dims);
     END IF;
 
+    -- WHO: the actor the application door passes
+    -- (commitSupplierInvoiceVoucherLink).
     SELECT voucher_number INTO v_fx_voucher_number
-    FROM pg_temp.commit_journal_entry(p_company_id, v_fx_entry_id);
+    FROM pg_temp.commit_journal_entry(p_company_id, v_fx_entry_id, NULL, NULL, p_actor_type, p_actor_label);
   END IF;
 
-  v_payment_amount := LEAST(v_matched_total, ROUND(v_remaining * 100) / 100);
+  -- The stated share, or all the voucher has left; never more than the
+  -- invoice's remainder or the voucher's capacity (the half-öre tolerance of
+  -- the guards above is clamped away here).
+  v_payment_amount := LEAST(COALESCE(v_amount, v_matched_total), v_matched_total, ROUND(v_remaining * 100) / 100);
   v_new_remaining := GREATEST(0, ROUND((v_remaining - v_payment_amount) * 100) / 100);
   v_new_paid := ROUND((COALESCE(v_invoice.paid_amount, 0) + v_payment_amount) * 100) / 100;
   v_is_fully_paid := v_new_remaining <= 0.005;
@@ -517,10 +814,12 @@ BEGIN
   -- other path, the bank_credit side included.
   INSERT INTO public.supplier_invoice_payments (
     user_id, company_id, supplier_invoice_id, payment_date, amount, currency,
-    payment_exchange_rate, journal_entry_id, transaction_id, notes
+    payment_exchange_rate, journal_entry_id, transaction_id, notes,
+    link_basis, link_evidence
   ) VALUES (
     v_acting_user, p_company_id, p_supplier_invoice_id, v_voucher.entry_date,
-    v_payment_amount, v_invoice_currency, v_payment_rate, p_journal_entry_id, NULL, p_notes
+    v_payment_amount, v_invoice_currency, v_payment_rate, p_journal_entry_id, NULL, p_notes,
+    pg_temp.resolve_link_basis(p_link_basis, p_actor_type), NULL
   )
   RETURNING id INTO v_payment_id;
 
@@ -534,6 +833,7 @@ BEGIN
     'journal_entry_id', p_journal_entry_id,
     'currency', v_invoice_currency,
     'settlement_side', v_settlement_side,
+    'voucher_remaining', ROUND((v_matched_total - v_payment_amount) * 100) / 100,
     'fx_settled_sek', CASE WHEN v_fx_settled THEN v_sek_side_total END,
     'fx_residual_sek', CASE WHEN v_fx_settled THEN v_fx_diff END,
     'fx_journal_entry_id', v_fx_entry_id,
@@ -542,7 +842,7 @@ BEGIN
 END;
 $$;
 -- @@statement
-CREATE FUNCTION pg_temp.attach_supplier_invoice_settlement_voucher(p_supplier_invoice_id uuid, p_journal_entry_id uuid, p_user_id uuid, p_company_id uuid, p_notes text DEFAULT NULL::text, p_dry_run boolean DEFAULT false) RETURNS jsonb
+CREATE FUNCTION pg_temp.attach_supplier_invoice_settlement_voucher(p_supplier_invoice_id uuid, p_journal_entry_id uuid, p_user_id uuid, p_company_id uuid, p_notes text DEFAULT NULL::text, p_dry_run boolean DEFAULT false, p_link_basis text DEFAULT 'user_confirmed'::text) RETURNS jsonb
     LANGUAGE plpgsql
     SET search_path TO 'public'
     AS $$
@@ -778,11 +1078,12 @@ BEGIN
     -- found and undone with a single DELETE (same idea as backfill:#2019).
     INSERT INTO public.supplier_invoice_payments (
       user_id, company_id, supplier_invoice_id, payment_date, amount, currency,
-      journal_entry_id, transaction_id, notes
+      journal_entry_id, transaction_id, notes, link_basis, link_evidence
     ) VALUES (
       v_acting_user, p_company_id, p_supplier_invoice_id, v_voucher.entry_date,
       v_unexplained, 'SEK', p_journal_entry_id, NULL,
-      'settlement-evidence' || CASE WHEN p_notes IS NULL THEN '' ELSE ': ' || p_notes END
+      'settlement-evidence' || CASE WHEN p_notes IS NULL THEN '' ELSE ': ' || p_notes END,
+      pg_temp.resolve_link_basis(p_link_basis), NULL
     )
     RETURNING id INTO v_payment_id;
   END IF;
@@ -799,6 +1100,277 @@ BEGIN
     'explained_before', v_explained,
     'voucher_settlement_side', v_matched,
     'voucher_capacity_after', ROUND((v_capacity - v_unexplained) * 100) / 100
+  );
+END;
+$$;
+-- @@statement
+CREATE FUNCTION pg_temp.unlink_supplier_invoice_from_voucher(p_company_id uuid, p_user_id uuid, p_supplier_invoice_id uuid, p_payment_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_jwt_role text := coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '');
+  v_acting_user uuid := p_user_id;
+  v_invoice RECORD;
+  v_payment RECORD;
+  v_voucher RECORD;
+  v_entry_id uuid;
+  v_amount numeric;
+  v_total numeric;
+  v_remaining numeric;
+  v_new_paid numeric;
+  v_new_remaining numeric;
+  v_new_status text;
+  v_cleared_tags integer := 0;
+  v_document_on_voucher boolean := false;
+BEGIN
+  -- Tenant guard, as in link_supplier_invoice_to_voucher: anon/authenticated
+  -- may only act on their own companies and answer for themselves.
+  IF v_jwt_role IN ('anon', 'authenticated') THEN
+    IF NOT public.caller_is_company_member(p_company_id) THEN
+      RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_NOT_FOUND');
+    END IF;
+    v_acting_user := coalesce(
+      (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid,
+      p_user_id
+    );
+  END IF;
+
+  IF p_payment_id IS NULL OR p_supplier_invoice_id IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_NOT_FOUND');
+  END IF;
+
+  PERFORM public.lock_cash_account_company(p_company_id);
+
+  -- The verifikat the row points at names the advisory lock, so it is read
+  -- once before the locks and checked again under them.
+  SELECT p.journal_entry_id INTO v_entry_id
+  FROM public.supplier_invoice_payments p
+  WHERE p.id = p_payment_id
+    AND p.company_id = p_company_id
+    AND p.supplier_invoice_id = p_supplier_invoice_id;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_NOT_FOUND');
+  END IF;
+
+  -- Verifikat first, then the invoice row: the link's key and the link's order.
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended('si-settlement-voucher:' || COALESCE(v_entry_id::text, ''), 0)
+  );
+
+  SELECT * INTO v_invoice
+  FROM public.supplier_invoices
+  WHERE id = p_supplier_invoice_id AND company_id = p_company_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_NOT_FOUND');
+  END IF;
+
+  SELECT * INTO v_payment
+  FROM public.supplier_invoice_payments
+  WHERE id = p_payment_id
+    AND company_id = p_company_id
+    AND supplier_invoice_id = p_supplier_invoice_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_NOT_FOUND');
+  END IF;
+  -- The row was re-pointed between the read and the locks: the advisory lock
+  -- taken above is not the one for the verifikat it names now.
+  IF v_payment.journal_entry_id IS DISTINCT FROM v_entry_id THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_NOT_FOUND');
+  END IF;
+
+  -- ===== Refusals: nothing below this block runs unless all of them pass =====
+
+  IF v_payment.transaction_id IS NOT NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_NOT_A_LINK',
+      'details', jsonb_build_object('reason', 'bank_transaction'));
+  END IF;
+
+  IF v_payment.journal_entry_id IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_NOT_A_LINK',
+      'details', jsonb_build_object('reason', 'no_voucher'));
+  END IF;
+
+  SELECT id, source_type, source_id, voucher_series, voucher_number, entry_date
+    INTO v_voucher
+  FROM public.journal_entries
+  WHERE id = v_payment.journal_entry_id AND company_id = p_company_id;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_NOT_A_LINK',
+      'details', jsonb_build_object('reason', 'no_voucher'));
+  END IF;
+
+  -- A kvittning: the set-off row points at this payment row, and its storno
+  -- (reverse_counterparty_setoff) is what gives both invoices back.
+  IF v_voucher.source_type = 'counterparty_setoff'
+     OR EXISTS (
+       SELECT 1 FROM public.counterparty_setoffs cs
+       WHERE cs.company_id = p_company_id
+         AND cs.supplier_invoice_payment_id = p_payment_id
+     ) THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_SETOFF');
+  END IF;
+
+  -- attach_supplier_invoice_settlement_voucher marks every row it writes with
+  -- this prefix. Such a row explains a settlement that already stood: it
+  -- never moved paid_amount, so taking the amount back would be wrong.
+  IF v_payment.notes LIKE 'settlement-evidence%' THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_SETTLEMENT_EVIDENCE');
+  END IF;
+
+  -- The payment's own verifikat: undone by its storno, which reverts the
+  -- invoice (payment-sync.ts, delete_last_voucher).
+  IF v_voucher.source_type IN ('invoice_paid', 'invoice_cash_payment',
+                               'supplier_invoice_paid', 'supplier_invoice_cash_payment',
+                               'expense_claim')
+     OR v_invoice.payment_journal_entry_id = v_payment.journal_entry_id THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_PAYMENT_VOUCHER',
+      'details', jsonb_build_object(
+        'source_type', v_voucher.source_type,
+        'voucher_series', v_voucher.voucher_series,
+        'voucher_number', v_voucher.voucher_number));
+  END IF;
+
+  -- A foreign-currency link may have booked a kursdifferens verifikat
+  -- (3960 / 7960) beside the row. That verifikat is not undone here, so the
+  -- whole case is refused: the row's rate is the marker the link leaves, the
+  -- currency the wider net around it.
+  IF COALESCE(v_invoice.currency, 'SEK') <> 'SEK'
+     OR COALESCE(v_payment.currency, 'SEK') <> 'SEK'
+     OR v_payment.payment_exchange_rate IS NOT NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_FOREIGN_CURRENCY',
+      'details', jsonb_build_object(
+        'invoice_currency', v_invoice.currency,
+        'payment_currency', v_payment.currency));
+  END IF;
+
+  -- Only an invoice the link still holds settled. A credited (or disputed)
+  -- invoice has moved on, and its status is not this function's to rewrite.
+  IF v_invoice.status NOT IN ('paid', 'partially_paid') THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_INVOICE_NOT_SETTLED',
+      'details', jsonb_build_object('status', v_invoice.status));
+  END IF;
+
+  -- A posted kontantmetod cut-off for a year ending on E counted this invoice
+  -- as paid when the invoice is dated on or before E and this row is too.
+  -- Taking the row away would make a recomputation disagree with that posted
+  -- verifikat. Same predicate as the link (20261011153000) and the attach
+  -- (20260921084700); the cut-off is corrected first.
+  IF EXISTS (
+    SELECT 1
+    FROM public.kontantmetod_cutoff_entries k
+    JOIN public.journal_entries cje ON cje.id = k.journal_entry_id
+    JOIN public.fiscal_periods fp ON fp.id = k.fiscal_period_id
+    WHERE k.company_id = p_company_id
+      AND k.kind = 'payable'
+      AND cje.status = 'posted'
+      AND fp.period_end >= v_payment.payment_date
+      AND fp.period_end >= v_invoice.invoice_date
+  ) THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'UNLINK_SI_VOUCHER_CUTOFF_ALREADY_POSTED',
+      'details', jsonb_build_object(
+        'payment_date', v_payment.payment_date,
+        'invoice_date', v_invoice.invoice_date));
+  END IF;
+
+  -- ===== The undo =====
+
+  v_amount := ROUND(COALESCE(v_payment.amount, 0) * 100) / 100;
+  v_total := ROUND(COALESCE(v_invoice.total, 0) * 100) / 100;
+  v_remaining := COALESCE(v_invoice.remaining_amount, v_invoice.total - COALESCE(v_invoice.paid_amount, 0));
+
+  -- The link added the row's amount to paid_amount and took it off
+  -- remaining_amount; this takes it back the same way. Never below zero paid,
+  -- never more left than the invoice's total.
+  v_new_paid := GREATEST(0, ROUND((COALESCE(v_invoice.paid_amount, 0) - v_amount) * 100) / 100);
+  v_new_remaining := LEAST(v_total, ROUND((COALESCE(v_remaining, 0) + v_amount) * 100) / 100);
+
+  -- Back to what the row's own facts say, as delete_last_voucher and
+  -- reverse_counterparty_setoff do: 'approved' only if someone attested it.
+  v_new_status := CASE
+    WHEN v_new_paid > 0 THEN 'partially_paid'
+    WHEN v_invoice.due_date IS NOT NULL
+         AND v_invoice.due_date < public.stockholm_today()
+         AND NOT COALESCE(v_invoice.is_credit_note, false) THEN 'overdue'
+    WHEN v_invoice.approved_at IS NOT NULL THEN 'approved'
+    ELSE 'registered'
+  END;
+
+  -- Fires unsettle_payment_order_on_supplier_payment_delete for a bank payment
+  -- order this row had settled.
+  DELETE FROM public.supplier_invoice_payments
+  WHERE id = p_payment_id AND company_id = p_company_id;
+
+  UPDATE public.supplier_invoices
+  SET status = v_new_status,
+      paid_at = NULL,
+      paid_amount = v_new_paid,
+      remaining_amount = v_new_remaining,
+      updated_at = now()
+  WHERE id = p_supplier_invoice_id AND company_id = p_company_id;
+
+  -- The bank row the link's wrapper reconciled to this verifikat keeps that
+  -- reconciliation (it is the verifikat's bank row whichever invoice it
+  -- pays), but no longer says it paid this invoice. A bank row another of the
+  -- invoice's payment rows was booked from keeps its tag.
+  UPDATE public.transactions t
+  SET supplier_invoice_id = NULL
+  WHERE t.company_id = p_company_id
+    AND t.supplier_invoice_id = p_supplier_invoice_id
+    AND t.journal_entry_id = v_payment.journal_entry_id
+    AND NOT EXISTS (
+      SELECT 1 FROM public.supplier_invoice_payments o
+      WHERE o.company_id = p_company_id
+        AND o.supplier_invoice_id = p_supplier_invoice_id
+        AND o.transaction_id = t.id
+    );
+  GET DIAGNOSTICS v_cleared_tags = ROW_COUNT;
+
+  -- The link may have anchored the invoice's floating document on the
+  -- verifikat (anchorSupplierInvoiceDocument). A document on a posted
+  -- verifikat is never moved (BFL 5 kap 6 §), so it stays; the caller is told.
+  IF v_invoice.document_id IS NOT NULL THEN
+    v_document_on_voucher := EXISTS (
+      SELECT 1 FROM public.document_attachments d
+      WHERE d.id = v_invoice.document_id
+        AND d.company_id = p_company_id
+        AND d.journal_entry_id = v_payment.journal_entry_id
+    );
+  END IF;
+
+  INSERT INTO public.audit_log
+    (user_id, company_id, action, table_name, record_id, actor_id, old_state, new_state, description, actor_type, actor_label)
+  VALUES (
+    COALESCE(v_acting_user, v_payment.user_id),
+    p_company_id,
+    'DELETE',
+    'supplier_invoice_payments',
+    p_payment_id,
+    v_acting_user,
+    to_jsonb(v_payment),
+    NULL,
+    'Unlinked verifikat ' || COALESCE(v_voucher.voucher_series, '') || COALESCE(v_voucher.voucher_number::text, '')
+      || ' from supplier invoice (unlink_supplier_invoice_from_voucher)',
+    COALESCE(nullif(current_setting('gnubok.actor_type', true), ''), 'user'),
+    nullif(current_setting('gnubok.actor_label', true), '')
+  );
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'payment_id', p_payment_id,
+    'journal_entry_id', v_payment.journal_entry_id,
+    'unlinked_amount', v_amount,
+    'invoice_status', v_new_status,
+    'paid_amount', v_new_paid,
+    'remaining_amount', v_new_remaining,
+    'cleared_transaction_tags', v_cleared_tags,
+    'document_on_voucher', v_document_on_voucher
   );
 END;
 $$;

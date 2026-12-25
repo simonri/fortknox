@@ -467,8 +467,28 @@ describe("supplier page", () => {
     );
   });
 
+  const attestPolicy = (enabled: boolean) => () =>
+    json({ data: { policy: { enabled } } });
+
+  it("reads a registered invoice as registered under an attest policy", async () => {
+    answers["GET /suppliers/l1"] = () => json({ data: supplier() });
+    answers["GET /supplier-invoices/attest-policy"] = attestPolicy(true);
+    answers["GET /supplier-invoices"] = () => json({ data: [invoice()] });
+    mount(page, "/suppliers/l1");
+    const row = (await screen.findByText("F-77")).closest("a");
+    await waitFor(() =>
+      expect(row?.textContent).toContain(
+        sv.supplier_invoices.status_registered,
+      ),
+    );
+    expect(row?.textContent).not.toContain(
+      sv.supplier_invoices.status_registered_to_pay,
+    );
+  });
+
   it("reads a registered invoice as to pay without an attest policy, and marks one a payment covers", async () => {
     answers["GET /suppliers/l1"] = () => json({ data: supplier() });
+    answers["GET /supplier-invoices/attest-policy"] = attestPolicy(false);
     answers["GET /supplier-invoices"] = () =>
       json({
         data: [

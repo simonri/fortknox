@@ -294,7 +294,6 @@ class TestPerCompanyOverrides:
 
 
 class TestReminderPaymentReferenceMatchesThePdf:
-  @pytest.mark.needs_stub("api.payment_files.service.generate_ocr_reference")
   def test_prints_the_ocr_reference_with_check_digit_when_the_invoice_is_paid_to_a_bankgiro(self) -> None:
     bg_company = make_company_settings(**{**company, "bankgiro": "123-4567"})
     data = reminder(**{**BASE, **NO_SURCHARGES, "company": bg_company})

@@ -1,15 +1,15 @@
-"""Ports of inbound-webhook.test.ts (38 cases) and inbound-history-payloads.test.ts (4 cases)
+"""Ports at f55bc8614 of inbound-webhook.test.ts (57 cases) and inbound-history-payloads.test.ts (5 cases)
 (src/extensions/general/invoice-inbox/__tests__): POST /inbound, the Resend inbound webhook.
 
 The TS mocked the Resend calls (verifyInboundWebhook, fetchReceivingEmail, fetchInboundAttachment), uploadAndExtract,
-the Resend domains client, the inbox quota and the history append; the first four are monkeypatched here, the quota by
-the harness, and the history rows are read back from processing_history. Inboxes, custom domains, owners and the rows
-the TS queued for its dedupe reads are real rows. The mail-body PDF renders for real (WeasyPrint), as the TS rendered
-it with react-pdf.
+the inbox quota and the history append; the first ones are monkeypatched here, the quota by the harness, and the
+history rows are read back from processing_history. Inboxes, owners and the rows the TS queued for its dedupe reads are
+real rows. The mail-body PDF renders for real (WeasyPrint), as the TS rendered it with react-pdf.
 """
 
 import base64
 import json
+from datetime import UTC, datetime
 from email.message import EmailMessage
 from typing import Any
 from uuid import UUID
@@ -44,10 +44,46 @@ FILED_ROW = """
   INSERT INTO invoice_inbox_items (company_id, user_id, status, source, resend_email_id, resend_attachment_id)
   VALUES (:c, :u, 'received', 'email', :e, 'att_1') RETURNING id
 """
+BODY_ROW = "INSERT INTO invoice_inbox_items (company_id, user_id, status, source, resend_email_id) VALUES (:c, :u, 'received', 'email', :e) RETURNING id"
 OWN_ROW = """
   INSERT INTO invoice_inbox_items (company_id, user_id, status, source, resend_email_id, resend_attachment_id)
   VALUES (:c, :u, 'received', 'email', :e, :a)
 """
+
+
+FWD_EML = {**PDF, "id": "att_eml", "content_type": "message/rfc822", "filename": "fwd.eml"}
+
+
+def just_now() -> str:
+  return datetime.now(UTC).isoformat()
+
+
+def mixed_eml(*parts: tuple[str, str]) -> bytes:
+  """A forwarded mail with a text body and the given (content type, file name) attachments."""
+  lines = [
+    "From: Leverantor <faktura@supplier.example>",
+    "To: anna@example.se",
+    "Subject: Fakturor",
+    "Date: Thu, 18 Sep 2026 14:03:00 +0200",
+    "Message-ID: <inner-2@supplier.example>",
+    "MIME-Version: 1.0",
+    'Content-Type: multipart/mixed; boundary="B2"',
+    "",
+    "--B2",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    "Se bifogade fakturor.",
+  ]
+  for content_type, name in parts:
+    lines += [
+      "--B2",
+      f'Content-Type: {content_type}; name="{name}"',
+      "Content-Transfer-Encoding: base64",
+      f'Content-Disposition: attachment; filename="{name}"',
+      "",
+      base64.b64encode(f"%PDF-1.4 {name}".encode()).decode("ascii"),
+    ]
+  return "\r\n".join([*lines, "--B2--", ""]).encode()
 
 
 def received_event(**over: Any) -> dict[str, Any]:
@@ -76,13 +112,21 @@ class Resend:
     self.uploads: list[dict[str, Any]] = []
     self.upload_error: Exception | None = None
     self.upload_side: Any = None
+    self.upload_results: list[dict[str, Any]] = []
+    self.fetch_calls: list[str | None] = []
+    self.cid_html: str | Exception | None = None
 
     def verify(_raw: str, _headers: Any) -> Any:
       if self.verify_error is not None:
         raise self.verify_error
       return self.event
 
-    async def fetch_email(_email_id: str) -> dict[str, Any]:
+    async def fetch_email(_email_id: str, *, html_format: str | None = None) -> dict[str, Any]:
+      self.fetch_calls.append(html_format)
+      if html_format == "cid":
+        if isinstance(self.cid_html, Exception):
+          raise self.cid_html
+        return {**self.email, "html": self.cid_html}
       return self.email
 
     async def fetch_attachment(_email_id: str, attachment_id: str) -> ResendAttachmentDownload:
@@ -100,6 +144,8 @@ class Resend:
         await self.upload_side(_session, company_id, meta or {})
       if self.upload_error is not None:
         raise self.upload_error
+      if self.upload_results:
+        return self.upload_results.pop(0)
       return {"inbox_item_id": f"item-{len(self.uploads)}"}
 
     monkeypatch.setattr(resend_inbound, "verify_inbound_webhook", verify)
@@ -135,10 +181,6 @@ async def other_company(session: AsyncSession, local_part: str) -> tuple[UUID, U
   return company, owner
 
 
-async def custom_domain(session: AsyncSession, company: UUID, domain: str, status: str = "verified") -> None:
-  await session.execute(text("INSERT INTO company_inbound_domains (company_id, domain, status) VALUES (:c, :d, :s)"), {"c": company, "d": domain, "s": status})
-
-
 async def items(session: AsyncSession, company: UUID) -> list[dict[str, Any]]:
   rows = await session.execute(text("SELECT * FROM invoice_inbox_items WHERE company_id = :c ORDER BY created_at"), {"c": company})
   return [dict(r) for r in rows.mappings()]
@@ -171,65 +213,24 @@ class TestInbound:
     response = await post(session)
     assert (response.status_code, body_of(response)) == (200, {"data": {"ignored": "email.sent"}})
 
-  async def test_returns_404_when_no_recipient_matches_our_domain_or_a_verified_custom_domain(self, session: AsyncSession, resend: Resend) -> None:
+  async def test_returns_404_when_no_recipient_matches_our_domain(self, session: AsyncSession, resend: Resend) -> None:
     resend.event = received_event(to=["random@contoso.com"])
     response = await post(session)
     assert (response.status_code, body_of(response)) == (404, {"error": "No matching recipient"})
 
-  async def test_routes_mail_on_a_verified_custom_domain_to_its_company_any_local_part(self, session: AsyncSession, company: UUID, resend: Resend) -> None:
-    await custom_domain(session, company, "hansbolag.example")
-    resend.event = received_event(to=["fakturor@hansbolag.example"], attachments=[])
-    resend.email = {"html": None, "text": RECEIPT_TEXT, "attachments": []}
-    response = await post(session)
-    assert response.status_code == 200
-    # A body-only mail becomes a PDF underlag for the custom-domain company.
-    assert body_of(response)["data"]["reason"] == "email_body"
-    assert resend.uploads[0]["company_id"] == str(company)
-
-  async def test_does_not_carry_a_shared_address_tag_onto_a_custom_domain_match(self, session: AsyncSession, company: UUID, resend: Resend) -> None:
-    old_company, _ = await other_company(session, "old-inbox-abcd")
-    await session.execute(text("UPDATE company_inboxes SET status = 'deprecated' WHERE company_id = :c"), {"c": old_company})
-    await custom_domain(session, company, "hansbolag.example")
-    resend.event = received_event(to=["old-inbox-abcd+lev@arcim.io", "fakturor@hansbolag.example"], attachments=[])
-    resend.email = {"html": None, "text": RECEIPT_TEXT, "attachments": []}
-    assert (await post(session)).status_code == 200
-    assert resend.uploads[0]["company_id"] == str(company)
-    assert resend.uploads[0]["meta"]["kindHint"] is None
-
-  async def test_does_not_route_mail_for_an_unverified_custom_domain(self, session: AsyncSession, company: UUID, resend: Resend) -> None:
-    await custom_domain(session, company, "hansbolag.example", status="pending")
-    resend.event = received_event(to=["fakturor@hansbolag.example"])
-    assert (await post(session)).status_code == 404
-    assert resend.uploads == []
-
-  async def test_prefers_the_shared_domain_address_when_both_shared_and_custom_recipients_are_present(
+  async def test_files_on_the_shared_address_when_another_recipient_is_on_an_outside_domain(
     self, session: AsyncSession, company: UUID, acme: str, resend: Resend
   ) -> None:
-    custom_company, _ = await other_company(session, "custom-co-abcd")
-    await custom_domain(session, custom_company, "hansbolag.example")
-    resend.event = received_event(to=["fakturor@hansbolag.example", "acme-ab-x7f2@arcim.io"])
-    assert (await post(session)).status_code == 200
+    resend.event = received_event(to=["acme-ab-x7f2@arcim.io", "faktura@hansbolag.example"], attachments=[])
+    resend.email = {"html": None, "text": "Body", "attachments": []}
+    response = await post(session)
+    assert (response.status_code, body_of(response)["data"]["reason"]) == (200, "email_body")
     assert [u["company_id"] for u in resend.uploads] == [str(company)]
 
-  async def test_applies_domain_updated_events_to_custom_domain_rows(
-    self, session: AsyncSession, company: UUID, resend: Resend, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    await session.execute(
-      text("INSERT INTO company_inbound_domains (company_id, domain, status, resend_domain_id) VALUES (:c, 'hansbolag.example', 'pending', 'rd_1')"),
-      {"c": company},
-    )
-
-    async def resend_request(method: str, path: str, **_: Any) -> Any:
-      assert (method, path) == ("GET", "/domains/rd_1")
-      return resend_inbound.ResendResult(data={"capabilities": {"receiving": "enabled", "sending": "disabled"}})
-
-    monkeypatch.setattr(resend_inbound, "resend_request", resend_request)
-    resend.event = {"type": "domain.updated", "created_at": "", "data": {"id": "rd_1", "status": "verified", "records": [{"type": "MX"}]}}
+  async def test_ignores_domain_updated_events(self, session: AsyncSession, resend: Resend) -> None:
+    resend.event = {"type": "domain.updated", "created_at": "2026-07-01T10:00:00Z", "data": {"id": "rd_123", "status": "verified", "records": []}}
     response = await post(session)
-    assert body_of(response) == {"data": {"domain_updated": True}}
-    row = (await session.execute(text("SELECT status, dns_records, verified_at FROM company_inbound_domains WHERE company_id = :c"), {"c": company})).one()
-    assert (row[0], row[1]) == ("verified", [{"type": "MX"}])
-    assert row[2] is not None
+    assert (response.status_code, body_of(response)) == (200, {"data": {"ignored": "domain.updated"}})
 
   async def test_returns_404_when_the_address_is_not_in_company_inboxes(self, session: AsyncSession, resend: Resend) -> None:
     resend.event = received_event(to=["unknown-inbox@arcim.io"])
@@ -256,6 +257,14 @@ class TestInbound:
     await session.execute(text("UPDATE company_inboxes SET status = 'deprecated' WHERE company_id = :c"), {"c": company})
     response = await post(session)
     assert (response.status_code, body_of(response)) == (410, {"error": "Address no longer active"})
+
+  async def test_files_mail_sent_to_a_previous_address_a_rename_kept(self, session: AsyncSession, company: UUID, resend: Resend) -> None:
+    await session.execute(
+      text("INSERT INTO company_inboxes (company_id, local_part, slug_seed, status) VALUES (:c, 'acme-ab-x7f2', 'acme-ab', 'previous')"), {"c": company}
+    )
+    response = await post(session)
+    assert response.status_code == 200
+    assert [u["company_id"] for u in resend.uploads] == [str(company)]
 
   async def test_skips_already_processed_attachments(self, session: AsyncSession, company: UUID, user: User, acme: str, resend: Resend) -> None:
     existing = (
@@ -458,6 +467,223 @@ class TestInbound:
     assert row["raw_email_payload"] == {"messageId": "<msg-id@supplier.com>", "attachment_name": "data.zip", "mime": "application/zip"}
 
 
+BOOKING_LOGOS = [
+  {
+    "id": att_id,
+    "filename": None,
+    "size": size,
+    "content_type": content_type,
+    "content_id": f"<{cid}@MIME-Lite-HTML-1.25>",
+    "content_disposition": "attachment",
+  }
+  for att_id, size, content_type, cid in (
+    ("att_logo", 2_969, "image/png", "dc40"),
+    ("att_icon", 935, "image/png", "55a4"),
+    ("att_spacer", 1_097, "image/gif", "c82c"),
+  )
+]
+BOOKING_RECEIPT = (
+  "---------- Forwarded message ---------\nFrån: Booking.com <noreply@booking.example>\nSubject: Betalning genomförd\n\n"
+  + "Betalning genomförd\nBokningsnummer 5123456789\nHotell Exempel, Stockholm\n"
+  + "Incheckning 2 nov. 2026, utcheckning 4 nov. 2026\nBelopp SEK 2 450\nBetalt med Visa som slutar på 1234"
+)
+_BOOKING_BODY = "<div>" + BOOKING_RECEIPT.replace("\n", "<br>") + "</div>"
+# Resend's default HTML: the references rewritten to data: URIs. This is the form the body document embeds.
+BOOKING_DATA_URI_HTML = (
+  f'<img src="data:image/png;base64,iVBORw0KGgo=">{_BOOKING_BODY}' + '<img src="data:image/png;base64,iVBORw0KGgo="><img src="data:image/gif;base64,R0lGODlh">'
+)
+# html_format=cid: the HTML as received.
+BOOKING_CID_HTML = f'<img src="cid:dc40@MIME-Lite-HTML-1.25">{_BOOKING_BODY}<img src="cid:55a4@MIME-Lite-HTML-1.25"><img src="cid:c82c@MIME-Lite-HTML-1.25">'
+
+
+def embedded_files(pdf_bytes: bytes) -> dict[str, bytes]:
+  import pypdfium2 as pdfium
+
+  pdf = pdfium.PdfDocument(pdf_bytes)
+  return {pdf.get_attachment(i).get_name(): bytes(pdf.get_attachment(i).get_data()) for i in range(pdf.count_attachments())}
+
+
+def ignored_logo(att_id: str, mime: str) -> dict[str, str]:
+  return {"id": att_id, "outcome": "ignored", "reason": "signature_image", "mime": mime}
+
+
+class TestLogosMarkedAttachmentButEmbeddedByCid:
+  """A receipt whose logos are marked attachment but embedded by cid (Booking.com, 2026-10-28): MIME::Lite::HTML gives
+  every part its HTML shows a content id, `Content-Disposition: attachment` and no filename."""
+
+  @pytest.fixture(autouse=True)
+  def _booking(self, resend: Resend) -> None:
+    resend.event = received_event(**{"from": "anna@example.se"}, subject="Fwd: Betalning genomförd", attachments=BOOKING_LOGOS)
+    resend.email = {"html": BOOKING_DATA_URI_HTML, "text": BOOKING_RECEIPT, "attachments": BOOKING_LOGOS}
+    resend.cid_html = BOOKING_CID_HTML
+
+  async def test_files_the_body_as_one_document_and_none_of_the_logos(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
+    response = await post(session)
+    assert (response.status_code, body_of(response)["data"]) == (200, {"processed": 1, "reason": "email_body", "inbox_item_id": "item-1"})
+    assert resend.fetch_calls == [None, "cid"]
+    # No logo downloaded, no attachment-<id> row.
+    assert resend.download_calls == []
+    assert await items(session, company) == []
+    assert len(resend.uploads) == 1
+    upload = resend.uploads[0]
+    assert (upload["file"]["type"], upload["file"]["name"]) == ("application/pdf", "mail-Fwd__Betalning_genomf_rd.pdf")
+    assert upload["meta"]["bodyText"] == BOOKING_RECEIPT
+    # The archive keeps the form it always had: only the classification read the cid form.
+    assert embedded_files(upload["file"]["buffer"])["original.html"].decode() == BOOKING_DATA_URI_HTML
+    record = (await mail_records(session, company))[0]
+    assert (record["outcome"], record["inbox_item_id"], record["attachment_count"]) == ("email_body", "item-1", 3)
+    assert record["attachments"] == [ignored_logo("att_logo", "image/png"), ignored_logo("att_icon", "image/png"), ignored_logo("att_spacer", "image/gif")]
+
+  async def test_still_files_a_small_image_the_html_does_not_embed(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
+    # Gmail gives real attachments a content id too.
+    attached = {**BOOKING_LOGOS[0], "id": "att_png", "filename": "kvitto.png", "size": 30_000, "content_id": "<f_lk3j2l1>"}
+    resend.event = received_event(attachments=[attached])
+    resend.email = {"html": BOOKING_DATA_URI_HTML, "text": "Se bifogat kvitto.", "attachments": [attached]}
+    resend.cid_html = "<p>Se bifogat kvitto.</p>"
+    resend.downloads["att_png"] = ResendAttachmentDownload("att_png", "kvitto.png", "image/png", b"\x89PNG")
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_png", "inbox_item_id": "item-1"}]
+    assert resend.download_calls == ["att_png"]
+
+  async def test_classifies_by_disposition_as_before_when_the_cid_form_cannot_be_fetched(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.supplier_invoices import inbox_inbound_route
+
+    warned: list[str] = []
+    monkeypatch.setattr(inbox_inbound_route.extension_log, "warn", lambda message, *_: warned.append(message))
+    resend.email = {**resend.email, "attachments": BOOKING_LOGOS[:1]}
+    resend.cid_html = RuntimeError("Resend 503")
+    resend.downloads["att_logo"] = ResendAttachmentDownload("att_logo", "attachment-att_logo", "image/png", b"\x89PNG")
+    response = await post(session)
+    # A logo filed is visible and discardable; a mail lost is not.
+    assert response.status_code == 200
+    assert body_of(response)["data"]["results"] == [{"attachment_id": "att_logo", "inbox_item_id": "item-1"}]
+    assert warned == ["[invoice-inbox/inbound] cid-form fetch failed:"]
+
+  async def test_applies_the_same_rule_inside_a_forwarded_eml_where_mailparser_marks_the_embedded_parts_related(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
+  ) -> None:
+    eml_attachment = {**FWD_EML, "filename": "Betalning genomförd.eml", "size": 6_000, "content_id": None}
+    resend.event = received_event(subject="Fwd: Betalning genomförd", attachments=[eml_attachment])
+    resend.email = {"html": "", "text": "", "attachments": [eml_attachment]}
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n\0\0\0\0").decode("ascii")
+    images = [
+      line
+      for logo in BOOKING_LOGOS
+      for line in (
+        "--B1",
+        f"Content-Type: {logo['content_type']}",
+        "Content-Transfer-Encoding: base64",
+        f"Content-ID: {logo['content_id']}",
+        "Content-Disposition: attachment",
+        "",
+        png,
+      )
+    ]
+    eml = "\r\n".join(
+      [
+        "From: Booking.com <noreply@booking.example>",
+        "To: anna@example.se",
+        "Subject: Betalning genomförd",
+        "Date: Wed, 28 Oct 2026 21:00:00 +0100",
+        "Message-ID: <inner-booking@booking.example>",
+        "MIME-Version: 1.0",
+        'Content-Type: multipart/related; boundary="B1"',
+        "",
+        "--B1",
+        "Content-Type: text/html; charset=utf-8",
+        "",
+        BOOKING_CID_HTML,
+        *images,
+        "--B1--",
+        "",
+      ]
+    )
+    resend.downloads["att_eml"] = ResendAttachmentDownload("att_eml", "Betalning genomförd.eml", "message/rfc822", eml.encode())
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_eml", "inbox_item_id": "item-1"}]
+    assert await items(session, company) == []
+    # The outer mail has no image of its own: no cid-form fetch.
+    assert resend.fetch_calls == [None]
+    assert resend.uploads[0]["file"]["name"] == "mail-Betalning_genomf_rd.pdf"
+    assert (await mail_records(session, company))[0]["attachments"] == [
+      ignored_logo("att_eml#0", "image/png"),
+      ignored_logo("att_eml#1", "image/png"),
+      ignored_logo("att_eml#2", "image/gif"),
+      {"id": "att_eml", "outcome": "filed", "inbox_item_id": "item-1"},
+    ]
+
+
+def part(att_id: str, filename: str | None, content_type: str, size: int = 900) -> dict[str, Any]:
+  return {"id": att_id, "filename": filename, "size": size, "content_type": content_type, "content_id": None, "content_disposition": "attachment"}
+
+
+ICS = part("att_ics", "bokning.ics", "text/calendar")
+ICS_DOWNLOAD = ResendAttachmentDownload("att_ics", "bokning.ics", "text/calendar", b"\0" * 8)
+# A booking confirmation: the receipt is the body, the only attachment a calendar invite.
+BOOKING_CONFIRMATION = (
+  "Tack för din bokning! Bokningsnummer 4711. Tjänst: Klippning herr, 45 minuter. "
+  + "Datum 2026-04-24 kl 10:00. Pris 450,00 kr varav moms 90,00 kr. Betalt med kort. "
+  + "Avbokning senast 24 timmar innan. Välkommen!"
+)
+
+
+class TestOnlyAttachmentRefused:
+  """A mail whose only attachment is refused (feedback seq 957595)."""
+
+  @pytest.fixture(autouse=True)
+  def _confirmation(self, resend: Resend) -> None:
+    resend.event = received_event(attachments=[ICS])
+    resend.email = {"html": None, "text": BOOKING_CONFIRMATION, "attachments": [ICS]}
+    resend.downloads["att_ics"] = ICS_DOWNLOAD
+
+  async def test_files_the_body_as_one_document_next_to_the_refused_ics(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
+    response = await post(session)
+    assert response.status_code == 200
+    assert body_of(response)["data"] == {
+      "processed": 2,
+      "reason": "email_body",
+      "inbox_item_id": "item-1",
+      "results": [{"attachment_id": "att_ics", "error": "Unsupported type text/calendar"}],
+    }
+    # Exactly one document: the body, rendered to a PDF.
+    assert len(resend.uploads) == 1
+    upload = resend.uploads[0]
+    assert (upload["company_id"], upload["source"], upload["file"]["type"]) == (str(company), "email", "application/pdf")
+    assert "resendAttachmentId" not in upload["meta"]
+    # The refusal stays visible as its own error row.
+    [rejection] = await items(session, company)
+    assert (rejection["status"], rejection["resend_attachment_id"]) == ("error", "att_ics")
+    record = (await mail_records(session, company))[0]
+    assert (record["outcome"], record["inbox_item_id"]) == ("email_body", "item-1")
+    assert record["attachments"] == [
+      {"id": "att_ics", "outcome": "rejected", "reason": "unsupported_type", "mime": "text/calendar", "inbox_item_id": str(rejection["id"])}
+    ]
+
+  async def test_does_not_duplicate_the_body_document_when_resend_redelivers_before_the_attachment_row_exists(
+    self, session: AsyncSession, company: UUID, user: User, acme: str, resend: Resend
+  ) -> None:
+    body_item = (await session.execute(text(BODY_ROW), {"c": company, "u": user.id, "e": EMAIL_ID})).scalar_one()
+    data = body_of(await post(session))["data"]
+    assert (data["processed"], data["reason"], data["inbox_item_id"]) == (1, "email_body_duplicate", str(body_item))
+    assert resend.uploads == []
+
+  async def test_does_not_file_the_body_next_to_a_filed_pdf(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
+    resend.email = {"html": None, "text": BOOKING_CONFIRMATION, "attachments": [PDF]}
+    data = body_of(await post(session))["data"]
+    assert data == {"processed": 1, "results": [{"attachment_id": "att_1", "inbox_item_id": "item-1"}]}
+    assert [(u["file"]["type"], u["meta"]["resendAttachmentId"]) for u in resend.uploads] == [("application/pdf", "att_1")]
+
+  async def test_keeps_only_the_error_row_when_the_body_next_to_the_refused_file_is_a_short_note(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
+  ) -> None:
+    resend.email = {"html": None, "text": "Se bifogad fil.", "attachments": [ICS]}
+    assert "reason" not in body_of(await post(session))["data"]
+    assert resend.uploads == []
+    assert len(await items(session, company)) == 1
+
+
 class TestSeveralRecipients:
   async def test_files_a_mail_sent_to_lev_and_ver_of_the_same_inbox_once_with_no_kind_hint(
     self, session: AsyncSession, company: UUID, acme: str, resend: Resend
@@ -484,6 +710,17 @@ class TestSeveralRecipients:
     assert [t["company_id"] for t in data["targets"]] == [str(company), str(other)]
     assert [(u["company_id"], u["user_id"]) for u in resend.uploads][1] == (str(other), str(other_owner))
     assert len(await mail_records(session, company)) == 1 and len(await mail_records(session, other)) == 1
+
+  async def test_hands_the_whole_mail_back_when_one_of_its_inboxes_is_over_the_minute_cap(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend, quota: Quota
+  ) -> None:
+    other, _ = await other_company(session, "beta-ab-q9z1")
+    quota.results = [InboxLimitResult(ok=True), InboxLimitResult(ok=False, retry_after_sec=60, scope="minute")]
+    resend.event = received_event(to=["acme-ab-x7f2@arcim.io", "beta-ab-q9z1@arcim.io"], created_at=just_now())
+    assert (await post(session)).status_code == 429
+    assert quota.calls == [company, other]
+    assert resend.uploads == []
+    assert await mail_records(session, company) == [] and await mail_records(session, other) == []
 
   async def test_skips_a_retired_address_in_the_list_and_still_files_for_the_active_one(
     self, session: AsyncSession, company: UUID, acme: str, resend: Resend
@@ -586,13 +823,204 @@ class TestSeveralRecipients:
     assert len(rows) == 1 and rows[0]["status"] == "received"
     assert (await mail_records(session, company))[0]["attachments"][0] == {"id": "att_1", "outcome": "failed", "inbox_item_id": str(rows[0]["id"])}
 
-  async def test_records_the_rate_limited_drop_on_the_mail_record_too(
+  async def test_drops_a_mail_still_over_the_minute_cap_past_the_redelivery_window_and_records_it_on_the_mail_record_too(
     self, session: AsyncSession, company: UUID, acme: str, resend: Resend, quota: Quota
   ) -> None:
-    quota.result = InboxLimitResult(ok=False, retry_after_sec=60, scope="day")
-    data = body_of(await post(session))["data"]
-    assert data == {"processed": 0, "reason": "rate_limited"}
+    # The fixture mail was received in April: far past the redelivery window.
+    quota.result = InboxLimitResult(ok=False, retry_after_sec=60, scope="minute")
+    response = await post(session)
+    assert (response.status_code, body_of(response)["data"]) == (200, {"processed": 0, "reason": "rate_limited"})
+    assert len(await mail_records(session, company, "RateLimitedDropped")) == 1
+    [record] = await mail_records(session, company)
+    assert (record["outcome"], record["attachments"]) == ("rate_limited", [])
+
+  async def test_hands_a_young_mail_over_the_minute_cap_back_to_resend_with_a_429_and_files_or_records_nothing(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend, quota: Quota
+  ) -> None:
+    # crm#1783: 42 forwards in 20 seconds, 30 filed, the other 12 dropped with nothing in the Inkorg.
+    resend.event = received_event(created_at=just_now())
+    quota.result = InboxLimitResult(ok=False, retry_after_sec=60, scope="minute")
+    response = await post(session)
+    assert (response.status_code, response.headers["Retry-After"]) == (429, "60")
+    assert body_of(response)["data"] == {"reason": "rate_limited_redelivery", "retry_after": 60}
+    # The delivery that gets through records the mail: this attempt leaves no history event, row or download.
+    assert await mail_records(session, company) == [] and await mail_records(session, company, "RateLimitedDropped") == []
+    assert (resend.download_calls, resend.uploads, await items(session, company)) == ([], [], [])
+
+  async def test_keeps_dropping_a_young_mail_over_the_day_cap(self, session: AsyncSession, company: UUID, acme: str, resend: Resend, quota: Quota) -> None:
+    resend.event = received_event(created_at=just_now())
+    quota.result = InboxLimitResult(ok=False, retry_after_sec=3600, scope="day")
+    response = await post(session)
+    assert (response.status_code, body_of(response)["data"]["reason"]) == (200, "rate_limited")
     assert (await mail_records(session, company))[0]["outcome"] == "rate_limited"
+
+
+class TestOverlappingRedelivery:
+  """Resend retries while the first run is still extracting."""
+
+  async def test_records_an_attachment_the_other_delivery_filed_first_as_a_duplicate_and_files_the_rest(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.supplier_invoices import inbox_inbound_route
+
+    errors: list[str] = []
+    monkeypatch.setattr(inbox_inbound_route.extension_log, "error", lambda message, *_: errors.append(message))
+    resend.email = {"html": None, "text": "Body", "attachments": [PDF, {**PDF, "id": "att_2", "filename": "faktura-2.pdf"}]}
+    resend.upload_results = [
+      {"inbox_item_id": "item-other-delivery", "skip_reason": "duplicate_delivery", "duplicate": True},
+      {"inbox_item_id": "item-2", "skip_reason": None},
+    ]
+    response = await post(session)
+    assert response.status_code == 200
+    assert body_of(response)["data"]["results"] == [
+      {"attachment_id": "att_1", "inbox_item_id": "item-other-delivery", "duplicate": True},
+      {"attachment_id": "att_2", "inbox_item_id": "item-2"},
+    ]
+    assert (await mail_records(session, company))[0]["attachments"] == [
+      {"id": "att_1", "outcome": "duplicate", "inbox_item_id": "item-other-delivery"},
+      {"id": "att_2", "outcome": "filed", "inbox_item_id": "item-2"},
+    ]
+    # Already received is not a failure: no error row asking the user to send it again, nothing at error level.
+    assert await items(session, company) == []
+    assert errors == []
+
+  async def test_does_not_extract_the_parts_of_a_forwarded_eml_again_on_redelivery_and_still_files_a_part_not_yet_filed(
+    self, session: AsyncSession, company: UUID, user: User, acme: str, resend: Resend
+  ) -> None:
+    await session.execute(text(OWN_ROW), {"c": company, "u": user.id, "e": EMAIL_ID, "a": "att_eml#0"})
+    [filed] = await items(session, company)
+    resend.email = {"html": None, "text": "Fwd", "attachments": [FWD_EML]}
+    resend.downloads["att_eml"] = ResendAttachmentDownload(
+      "att_eml", "Fakturor.eml", "message/rfc822", mixed_eml(("application/pdf", "faktura-1.pdf"), ("application/pdf", "faktura-2.pdf"))
+    )
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [
+      {"attachment_id": "att_eml#0", "inbox_item_id": str(filed["id"]), "duplicate": True},
+      {"attachment_id": "att_eml#1", "inbox_item_id": "item-1"},
+    ]
+    # Only the part not yet filed is uploaded and extracted.
+    assert [u["meta"]["resendAttachmentId"] for u in resend.uploads] == ["att_eml#1"]
+    assert len(await items(session, company)) == 1
+    assert (await mail_records(session, company))[0]["attachments"] == [
+      {"id": "att_eml#0", "outcome": "duplicate", "inbox_item_id": str(filed["id"])},
+      {"id": "att_eml#1", "outcome": "filed", "inbox_item_id": "item-1"},
+    ]
+
+  async def test_files_no_further_body_copy_when_overlapping_deliveries_already_left_two(
+    self, session: AsyncSession, company: UUID, user: User, acme: str, resend: Resend
+  ) -> None:
+    bodies = [str((await session.execute(text(BODY_ROW), {"c": company, "u": user.id, "e": EMAIL_ID})).scalar_one()) for _ in range(2)]
+    resend.email = {"html": "<p>Kvitto 119,00 kr</p>", "text": None, "attachments": []}
+    data = body_of(await post(session))["data"]
+    assert data["reason"] == "email_body_duplicate"
+    assert data["inbox_item_id"] in bodies
+    assert resend.uploads == []
+
+  async def test_fails_closed_when_the_body_lookup_errors_so_resend_redelivers(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    from api.supplier_invoices import inbox_inbound_route
+
+    real = inbox_inbound_route.repository.fetch
+
+    async def failing(s: Any, sql: str, params: Any = None) -> Any:
+      if "resend_attachment_id IS NULL" in sql:
+        return inbox_inbound_route.repository.Fetched(rows=[], error={"message": "connection reset"})
+      return await real(s, sql, params)
+
+    monkeypatch.setattr(inbox_inbound_route.repository, "fetch", failing)
+    resend.email = {"html": "<p>Kvitto 119,00 kr</p>", "text": None, "attachments": []}
+    with pytest.raises(RuntimeError, match="Body dedupe lookup failed: connection reset"):
+      await post(session)
+    assert resend.uploads == []
+
+
+TEXT_PART = part("att_txt", None, "text/plain", 400)
+INVITE = part("att_ics", "invite.ics", "text/calendar; method=REQUEST")
+SMIME = part("att_p7s", "smime.p7s", "application/pkcs7-signature", 4000)
+
+
+class TestTextPlainPart:
+  """crm#1783."""
+
+  async def test_is_ignored_next_to_a_pdf_no_rejection_row_and_the_pdf_is_filed(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
+    resend.email = {"html": None, "text": "Body", "attachments": [TEXT_PART, PDF]}
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_1", "inbox_item_id": "item-1"}]
+    assert resend.download_calls == ["att_1"]
+    assert await items(session, company) == []
+    assert (await mail_records(session, company))[0]["attachments"] == [
+      {"id": "att_txt", "outcome": "ignored", "reason": "text_part", "mime": "text/plain"},
+      {"id": "att_1", "outcome": "filed", "inbox_item_id": "item-1"},
+    ]
+
+  async def test_keeps_its_rejection_row_when_it_is_the_only_part_of_the_mail(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
+    resend.email = {"html": None, "text": "Body", "attachments": [TEXT_PART]}
+    resend.downloads["att_txt"] = ResendAttachmentDownload("att_txt", "attachment-att_txt", "text/plain", b"Kvitto")
+    assert (await post(session)).status_code == 200
+    [row] = await items(session, company)
+    assert row["error_message"] == "Avvisad: filtypen text/plain stöds inte"
+    [outcome] = (await mail_records(session, company))[0]["attachments"]
+    assert (outcome["id"], outcome["outcome"], outcome["reason"], outcome["inbox_item_id"]) == ("att_txt", "rejected", "unsupported_type", str(row["id"]))
+
+
+class TestMailMachineryPart:
+  """A calendar invite or mail signature next to a document (crm#1809)."""
+
+  async def test_is_ignored_next_to_a_pdf_no_rejection_row_no_download_and_the_pdf_is_filed(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
+  ) -> None:
+    resend.email = {"html": None, "text": "Body", "attachments": [INVITE, PDF, SMIME]}
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_1", "inbox_item_id": "item-1"}]
+    assert resend.download_calls == ["att_1"]
+    assert await items(session, company) == []
+    # The mail's history still says what became of every part.
+    assert (await mail_records(session, company))[0]["attachments"] == [
+      {"id": "att_ics", "outcome": "ignored", "reason": "mail_part", "mime": "text/calendar"},
+      {"id": "att_1", "outcome": "filed", "inbox_item_id": "item-1"},
+      {"id": "att_p7s", "outcome": "ignored", "reason": "mail_part", "mime": "application/pkcs7-signature"},
+    ]
+
+  async def test_keeps_the_rejection_row_of_a_type_that_may_be_a_document_next_to_the_same_pdf(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
+  ) -> None:
+    resend.email = {"html": None, "text": "Body", "attachments": [PDF, part("att_tif", "kvitto.tif", "image/tiff", 30_000)]}
+    resend.downloads["att_tif"] = ResendAttachmentDownload("att_tif", "kvitto.tif", "image/tiff", b"II")
+    assert (await post(session)).status_code == 200
+    [row] = await items(session, company)
+    assert row["error_message"] == "Avvisad: filtypen image/tiff stöds inte"
+    assert (await mail_records(session, company))[0]["attachments"] == [
+      {"id": "att_1", "outcome": "filed", "inbox_item_id": "item-1"},
+      {"id": "att_tif", "outcome": "rejected", "reason": "unsupported_type", "mime": "image/tiff", "inbox_item_id": str(row["id"])},
+    ]
+
+  async def test_is_ignored_among_the_parts_of_a_forwarded_eml_too(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
+    resend.email = {"html": None, "text": "Fwd", "attachments": [FWD_EML]}
+    resend.downloads["att_eml"] = ResendAttachmentDownload(
+      "att_eml", "Faktura.eml", "message/rfc822", mixed_eml(("application/pdf", "faktura.pdf"), ("application/pkcs7-signature", "smime.p7s"))
+    )
+    data = body_of(await post(session))["data"]
+    assert data["results"] == [{"attachment_id": "att_eml#0", "inbox_item_id": "item-1"}]
+    assert len(resend.uploads) == 1
+    assert await items(session, company) == []
+    assert (await mail_records(session, company))[0]["attachments"] == [
+      {"id": "att_eml#0", "outcome": "filed", "inbox_item_id": "item-1"},
+      {"id": "att_eml#1", "outcome": "ignored", "reason": "mail_part", "mime": "application/pkcs7-signature"},
+    ]
+
+  async def test_keeps_its_rejection_row_when_no_part_of_the_mail_can_be_a_document(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
+  ) -> None:
+    resend.email = {"html": None, "text": "Body", "attachments": [TEXT_PART, INVITE]}
+    resend.downloads["att_ics"] = ResendAttachmentDownload("att_ics", "invite.ics", "text/calendar", b"BEGIN:VCALENDAR")
+    assert (await post(session)).status_code == 200
+    [row] = await items(session, company)
+    assert (row["status"], row["resend_attachment_id"]) == ("error", "att_ics")
+    assert (await mail_records(session, company))[0]["attachments"] == [
+      {"id": "att_txt", "outcome": "ignored", "reason": "text_part", "mime": "text/plain"},
+      {"id": "att_ics", "outcome": "rejected", "reason": "unsupported_type", "mime": "text/calendar", "inbox_item_id": str(row["id"])},
+    ]
 
 
 # ── inbound-history-payloads.test.ts ─────────────────────────────────────────────────────────────────────────────
@@ -630,10 +1058,30 @@ class TestInboundHistoryPayloads:
     await post(session)
     record = (await mail_records(session, company))[0]
     assert set(record) - {"_correlation"} == {
-      "inbox_id", "custom_domain", "tags", "unknown_tag_count", "kind_hint", "tag_conflict", "outcome", "attachment_count", "inbox_item_id", "attachments",
+      "inbox_id", "tags", "unknown_tag_count", "kind_hint", "tag_conflict", "outcome", "attachment_count", "inbox_item_id", "attachments",
     }  # fmt: skip
     assert (record["inbox_id"], record["outcome"]) == (acme, "attachments")
     _no_pii(record)
+
+  async def test_records_a_file_the_company_already_had_as_a_duplicate_not_as_filed(
+    self, session: AsyncSession, company: UUID, acme: str, resend: Resend
+  ) -> None:
+    # PH 225: the first attachment joins the item an earlier mail filed (its bytes were archived already).
+    resend.email = {"html": None, "text": "Body", "attachments": [{**PDF, "id": "att_0"}, PDF]}
+    resend.upload_results = [
+      {"inbox_item_id": "item-earlier", "skip_reason": "duplicate_content", "duplicate": True},
+      {"inbox_item_id": "item-new", "skip_reason": None},
+    ]
+    response = await post(session)
+    assert response.status_code == 200
+    assert body_of(response)["data"]["results"] == [
+      {"attachment_id": "att_0", "inbox_item_id": "item-earlier", "duplicate": True},
+      {"attachment_id": "att_1", "inbox_item_id": "item-new"},
+    ]
+    assert (await mail_records(session, company))[0]["attachments"] == [
+      {"id": "att_0", "outcome": "duplicate", "inbox_item_id": "item-earlier", "reason": "duplicate_content"},
+      {"id": "att_1", "outcome": "filed", "inbox_item_id": "item-new"},
+    ]
 
   async def test_keeps_the_mail_traceable_through_the_resend_email_id(self, session: AsyncSession, company: UUID, acme: str, resend: Resend) -> None:
     await post(session)
@@ -654,9 +1102,6 @@ def _nested_related_eml(text_body: str, image: bytes) -> bytes:
   html_part.add_related(image, maintype="image", subtype="png", cid="<logo@butik>")
   inner.make_mixed()
   return inner.as_bytes()
-
-
-FWD_EML = {**PDF, "id": "att_eml", "content_type": "message/rfc822", "filename": "fwd.eml"}
 
 
 class TestForwardedEmlParts:

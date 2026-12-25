@@ -1,8 +1,7 @@
 /**
- * Typed stub of Accounted's src/lib/supplier-invoices/attest-queues.ts (purchasing owns it, purchasing.api.09): the
- * shapes of a client's attest queues as GET /byra/overview?attest=1 answers them, for the byrå client list
- * (tenancy.delta.01). The types are copied as the TS spells them (RULINGS 1); the queues are read on the server
- * (api.supplier_invoices.service.load_attest_queues). Row: docs/port/manifest/stubs/tenancy.csv.
+ * The shapes of a client's attest queues as GET /byra/overview?attest=1 answers them, for the byrå client list: the
+ * types of Accounted's src/lib/supplier-invoices/attest-queues.ts. The queues are read on the server
+ * (api.supplier_invoices.attest_queues).
  */
 
 /** One queue: how many, the nearest due date, and how many of them have fallen due. */

@@ -1,4 +1,4 @@
-// Port of Accounted's src/lib/__tests__/status-display.test.ts with its source scan of the salary pages only (the other files are other modules').
+// Port of Accounted's src/lib/__tests__/status-display.test.ts with its source scan except the sales order page, which invoicing brings to f55bc8614.
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -134,6 +134,9 @@ describe("registered supplier invoices and attest", () => {
 describe("no local status maps", () => {
   const root = path.resolve(import.meta.dirname, "..");
   const files = [
+    "routes/_app/supplier-invoices/index.tsx",
+    "routes/_app/supplier-invoices/$id.tsx",
+    "routes/_app/suppliers/$id.tsx",
     "routes/_app/salary/index.tsx",
     "routes/_app/salary/runs/$id/employees/$employeeId.tsx",
     "components/salary/run/RunHeader.tsx",

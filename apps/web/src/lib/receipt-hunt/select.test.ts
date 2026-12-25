@@ -1,5 +1,5 @@
-// Pins the owner-value copy of canHaveEmailReceipt to Accounted's src/lib/receipt-hunt/__tests__/select.test.ts
-// (cases copied verbatim); purchasing ports the whole test with the file.
+// The canHaveEmailReceipt cases of Accounted's src/lib/receipt-hunt/__tests__/select.test.ts, verbatim; the whole suite is
+// ported in services/api/src/api/tests/purchasing/test_receipt_hunt_select.py.
 import { describe, expect, it } from "vitest";
 import { canHaveEmailReceipt } from "./select";
 

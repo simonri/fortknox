@@ -29,7 +29,6 @@ PORTAL_DIRECTORY: tuple[PortalEntry, ...] = (
   PortalEntry(
     "Google Workspace", ("google workspace", "google gsuite", "google apps"), "https://admin.google.com", "Fakturor ligger under Fakturering i adminkonsolen."
   ),
-  PortalEntry("Google Cloud", ("google cloud", "google svcs", "gcp"), "https://console.cloud.google.com/billing"),
   PortalEntry("OpenAI", ("openai", "chatgpt"), "https://platform.openai.com/settings/organization/billing", "Fakturor under Settings, Billing."),
   PortalEntry("Microsoft 365", ("microsoft", "msft", "office 365"), "https://admin.microsoft.com/#/billing/bills-payments/invoices"),
   PortalEntry("Microsoft Azure", ("azure",), "https://portal.azure.com", "Kostnadshantering och fakturering."),
@@ -42,12 +41,40 @@ PORTAL_DIRECTORY: tuple[PortalEntry, ...] = (
   PortalEntry("GitHub", ("github",), "https://github.com/settings/billing/summary"),
   PortalEntry("Cursor", ("cursor ai", "cursor com"), "https://cursor.com/settings"),
   PortalEntry("Loopia", ("loopia",), "https://customerzone.loopia.se"),
+  # The vendors most often without underlag, each checked against the vendor's own help pages for whether the invoice is
+  # mailed.
+  PortalEntry("Google Ads", ("google ads",), "https://ads.google.com/aw/billing/documents", "Månadsutdrag och fakturor ligger under Fakturering, Dokument."),
+  # "amazon web" (AWS) is longer and wins over "amazon".
+  PortalEntry(
+    "Amazon",
+    ("amazon", "amzn", "prime membership"),
+    "https://www.amazon.se/gp/css/order-history",
+    "Fakturan hämtas per beställning under Dina beställningar. Kvitton för Prime finns under Mitt Amazon Prime.",
+  ),
+  PortalEntry("Cloudflare", ("cloudflare",), "https://dash.cloudflare.com/?to=/:account/billing", "Fakturorna ligger under Billing, Invoices and documents."),
+  PortalEntry(
+    "Hallon",
+    ("hallon",),
+    "https://www.hallon.se/mina-sidor",
+    "Fakturasammanfattning och specifikation under Betalningar. Mina sidor visar sex månader bakåt.",
+  ),
+  # Telecoms: the portal holds every invoice whichever way it is delivered. Tre's company name on bank rows; "tre" alone
+  # would match half the mailbox.
+  PortalEntry("Tre", ("hi3g",), "https://www.tre.se/mitt3", "De 18 senaste fakturorna finns som PDF under Faktura i Mitt3."),
+  PortalEntry("Telenor", ("telenor",), "https://mittforetag.telenor.se/", "Fakturorna ligger under Faktura, Fakturaöversikt i Mitt Företag."),
+  PortalEntry("Telia", ("telia",), "https://mybusiness.telia.se/foretag/mybusiness", "Fakturorna ligger under Fakturor i MyBusiness."),
+  PortalEntry(
+    "Tele2",
+    ("tele2",),
+    "https://www.tele2.se/logga-in/smaforetag",
+    "Fakturorna ligger under Fakturor i Mitt Tele2 Företag. Bara administratörer ser dem.",
+  ),
 )
 
 
 def lookup_portal(descriptor: str | None) -> PortalEntry | None:
   """Which supplier a bank descriptor refers to, when we know where its invoices live. The descriptor is folded first;
-  longer aliases win ("google cloud" over a bare "google"). Salary and tax answer None: they have no invoice."""
+  longer aliases win ("amazon web" over "amazon"). Salary and tax answer None: they have no invoice."""
   if not descriptor:
     return None
   if not can_have_email_receipt(descriptor):

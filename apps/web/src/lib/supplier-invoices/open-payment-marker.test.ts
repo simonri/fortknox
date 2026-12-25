@@ -1,4 +1,4 @@
-// Port of the open payment marker cases of Accounted's src/lib/supplier-invoices/__tests__/stages.test.ts; the ladder's cases follow with purchasing's delta of stages.ts.
+// Port of the open payment marker cases of Accounted's src/lib/supplier-invoices/__tests__/stages.test.ts; the ladder's cases are in stages.test.ts.
 import { describe, expect, it } from "vitest";
 import { paymentOrderWaitsFor } from "@/lib/payments/orders/status";
 import en from "@/messages/en.json";
