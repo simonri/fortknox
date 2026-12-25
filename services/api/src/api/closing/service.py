@@ -63,7 +63,15 @@ from api.closing.asset_register import (
   plan_component_patch,
 )
 from api.closing.asset_service import create_asset, delete_never_posted_asset, dispose_asset, get_asset, has_posted_depreciation, list_assets, update_asset
+from api.closing.checklist import BokslutChecklistError, build_bokslut_checklist, set_checklist_item
 from api.closing.depreciation_postings import commit_annual_postings, propose_annual_postings
+from api.closing.tax_depreciation_election import (
+  TaxDepreciationPeriodLockedError,
+  TaxDepreciationValidationError,
+  load_tax_depreciation_view,
+  preview_tax_depreciation_election,
+  save_tax_depreciation_election,
+)
 from api.common.port_stub import PortStub
 from api.common.zod import ZodModel, zod_output
 
@@ -87,6 +95,14 @@ if TYPE_CHECKING:
   from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 
 __all__ = [
+  "BokslutChecklistError",
+  "TaxDepreciationPeriodLockedError",
+  "TaxDepreciationValidationError",
+  "build_bokslut_checklist",
+  "load_tax_depreciation_view",
+  "preview_tax_depreciation_election",
+  "save_tax_depreciation_election",
+  "set_checklist_item",
   "update_asset",
   "propose_annual_postings",
   "list_assets",
@@ -380,51 +396,8 @@ async def list_annual_report_versions(session: AsyncSession, company_id: UUID, f
   return await version_service.list_annual_report_versions(session, company_id, UUID(fiscal_period_id))
 
 
-class BokslutChecklistError(Exception):
-  """checklist.ts BokslutChecklistError: a refused checklist write with its code (UNKNOWN_ITEM | INVALID_STATE |
-  NOTE_TOO_LONG). The class body is the TS's (a value the route dispatches on, RULINGS 2026-11-15 ruling 1)."""
-
-  name = "BokslutChecklistError"
-
-  def __init__(self, message: str, code: str) -> None:
-    super().__init__(message)
-    self.code = code
-
-
-async def build_bokslut_checklist(session: Any, company_id: Any, user_id: Any, fiscal_period_id: str, *, readiness: Any = ...) -> Any:
-  """checklist.ts buildBokslutChecklist: the merged checklist, None for a period outside the company. `readiness=None`
-  skips the readiness read (the PATCH ownership check)."""
-  raise PortStub("src/lib/bokslut/checklist.ts:buildBokslutChecklist")
-
-
-async def set_checklist_item(session: Any, company_id: Any, user_id: Any, fiscal_period_id: str, input_: dict[str, Any]) -> Any:
-  raise PortStub("src/lib/bokslut/checklist.ts:setChecklistItem")
-
-
 async def build_bokslut_readiness_report(session: Any, company_id: Any, user_id: Any, fiscal_period_id: str) -> Any:
   raise PortStub("src/lib/bokslut/readiness-aggregator.ts:buildBokslutReadinessReport")
-
-
-class TaxDepreciationValidationError(Exception):
-  """tax-depreciation-service.ts TaxDepreciationValidationError (an empty Error subclass; the TS body)."""
-
-
-class TaxDepreciationPeriodLockedError(Exception):
-  """tax-depreciation-service.ts TaxDepreciationPeriodLockedError (an empty Error subclass; the TS body)."""
-
-
-async def load_tax_depreciation_view(session: Any, company_id: Any, fiscal_period_id: str) -> Any:
-  raise PortStub("src/lib/bokslut/assets/tax-depreciation-service.ts:loadTaxDepreciationView")
-
-
-async def preview_tax_depreciation_election(session: Any, company_id: Any, fiscal_period_id: str, election: dict[str, Any]) -> Any:
-  """`election`: method, selected_rule, opening_tax_value."""
-  raise PortStub("src/lib/bokslut/assets/tax-depreciation-service.ts:previewTaxDepreciationElection")
-
-
-async def save_tax_depreciation_election(session: Any, company_id: Any, user_id: Any, fiscal_period_id: str, election: dict[str, Any]) -> Any:
-  """`election`: method, selected_rule, opening_tax_value, elected_deduction, book_conformity_confirmed."""
-  raise PortStub("src/lib/bokslut/assets/tax-depreciation-service.ts:saveTaxDepreciationElection")
 
 
 async def build_dispositions_proposal(session: Any, company_id: Any, fiscal_period_id: str) -> Any:

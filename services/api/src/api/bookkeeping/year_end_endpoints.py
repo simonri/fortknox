@@ -494,7 +494,7 @@ async def tax_depreciation_save(request: Request, ctx: RouteContext, period_id: 
         "book_conformity_confirmed": body.book_conformity_confirmed,
       },
     )
-    return JSONResponse({"data": tax})
+    return JSONResponse({"data": to_js_value(tax)})
   except closing.TaxDepreciationValidationError:
     return _tax_election_invalid(ctx)
   except closing.TaxDepreciationPeriodLockedError:

@@ -1,4 +1,5 @@
-"""Closing queries: the reads of the year-end accruals (lib/bokslut/accruals) and of the asset register (lib/bokslut/assets)."""
+"""Closing queries: the reads of the year-end accruals (lib/bokslut/accruals), of the asset register
+(lib/bokslut/assets) and of the bokslut checklist (lib/bokslut/checklist.ts)."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Date, delete, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
@@ -16,6 +18,7 @@ from api.closing.rows import column_values
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.models.assets import Asset, AssetComponent, AssetValueAdjustment, DepreciationSchedule, DepreciationScheduleComponent
 from api.models.bookkeeping import AccrualSchedule, FiscalPeriod
+from api.models.closing import BokslutChecklistItem
 from api.models.invoicing import Invoice
 from api.models.ledger import Account
 from api.models.purchasing import SupplierInvoice
@@ -52,15 +55,20 @@ async def fiscal_period(session: AsyncSession, company_id: UUID, fiscal_period_i
   try:
     period_id = UUID(str(fiscal_period_id))
     async with session.begin_nested():
-      row = (
-        await session.execute(
-          select(FiscalPeriod.id, FiscalPeriod.name, FiscalPeriod.period_start, FiscalPeriod.period_end).where(
-            FiscalPeriod.id == period_id, FiscalPeriod.company_id == company_id
-          )
-        )
-      ).one_or_none()
+      return await fiscal_period_or_raise(session, company_id, period_id)
   except (ValueError, SQLAlchemyError):
     return None
+
+
+async def fiscal_period_or_raise(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> PeriodRow | None:
+  """The company's fiscal period, None when it is not there; a failed read raises."""
+  row = (
+    await session.execute(
+      select(FiscalPeriod.id, FiscalPeriod.name, FiscalPeriod.period_start, FiscalPeriod.period_end).where(
+        FiscalPeriod.id == fiscal_period_id, FiscalPeriod.company_id == company_id
+      )
+    )
+  ).one_or_none()
   return PeriodRow(str(row.id), row.name, row.period_start.isoformat(), row.period_end.isoformat()) if row else None
 
 
@@ -363,3 +371,73 @@ async def chart_account_states(session: AsyncSession, company_id: UUID, numbers:
     select(Account.account_number, Account.is_active).where(Account.company_id == company_id, Account.account_number.in_(set(numbers)))
   )
   return {row.account_number: row.is_active is not False for row in rows}
+
+
+# ── The skattemässiga avskrivning ────────────────────────────────
+
+_TAX_PERIOD_COLUMNS = (
+  "id",
+  "name",
+  "period_start",
+  "period_end",
+  "previous_period_id",
+  "tax_depreciation_method",
+  "tax_depreciation_rule",
+  "tax_depreciation_opening_value",
+  "tax_depreciation_base",
+  "tax_depreciation_deduction",
+  "tax_depreciation_closing_value",
+  "tax_depreciation_calculation",
+)
+
+
+async def tax_depreciation_periods(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """Every fiscal period with its saved tax depreciation election, oldest first."""
+  rows = await session.execute(
+    select(*(getattr(FiscalPeriod, name) for name in _TAX_PERIOD_COLUMNS))
+    .where(FiscalPeriod.company_id == company_id)
+    .order_by(FiscalPeriod.period_start, FiscalPeriod.id)
+  )
+  return [column_values(row, _TAX_PERIOD_COLUMNS) for row in rows]
+
+
+async def save_tax_depreciation(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, values: Mapping[str, Any]) -> bool:
+  """Write the election to the fiscal period: False when the period is closed, locked or has its closing entry."""
+  saved = await session.execute(
+    update(FiscalPeriod)
+    .where(
+      FiscalPeriod.id == fiscal_period_id,
+      FiscalPeriod.company_id == company_id,
+      FiscalPeriod.is_closed.is_(False),
+      FiscalPeriod.locked_at.is_(None),
+      FiscalPeriod.closing_entry_id.is_(None),
+    )
+    .values(**values)
+    .returning(FiscalPeriod.id)
+  )
+  return saved.scalar_one_or_none() is not None
+
+
+# ── The bokslut checklist ────────────────────────────────────────
+
+_CHECKLIST_COLUMNS = ("item_key", "state", "note", "done_by", "done_at", "updated_by", "updated_at")
+
+
+async def checklist_rows(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> list[dict[str, Any]]:
+  """The stored state of the checklist items somebody has touched."""
+  rows = await session.execute(
+    select(*(getattr(BokslutChecklistItem, name) for name in _CHECKLIST_COLUMNS)).where(
+      BokslutChecklistItem.company_id == company_id, BokslutChecklistItem.fiscal_period_id == fiscal_period_id
+    )
+  )
+  return [column_values(row, _CHECKLIST_COLUMNS) for row in rows]
+
+
+async def upsert_checklist_item(session: AsyncSession, values: Mapping[str, Any]) -> dict[str, Any]:
+  """Store one item's state and return the row."""
+  inserted = pg_insert(BokslutChecklistItem).values(**values)
+  upserted = inserted.on_conflict_do_update(
+    index_elements=["company_id", "fiscal_period_id", "item_key"], set_={name: inserted.excluded[name] for name in values}
+  )
+  row = (await session.execute(upserted.returning(*(getattr(BokslutChecklistItem, name) for name in _CHECKLIST_COLUMNS)))).one()
+  return column_values(row, _CHECKLIST_COLUMNS)
