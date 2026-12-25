@@ -13,7 +13,11 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
+from api.annual_report.ixbrl.document.ix import FactWriter
+from api.annual_report.ixbrl.document.layout import Ctx, YearContexts, fmt_range, money_row, num_head, section_row
+from api.annual_report.ixbrl.document.xml import el, escape_text
 from api.annual_report.ixbrl.k2_mapper import ConceptAmount, StatementTotals, TotalKey
+from api.annual_report.ixbrl.types import IxbrlArsredovisningInput, IxbrlStatementRecords
 
 
 @dataclass(frozen=True)
@@ -504,3 +508,63 @@ def printed_rows(rows: Iterable[StatementNode], amounts: Mapping[str, ConceptAmo
         if row.always_show or _has_amount(amount):
           printed.append((row, amount or _NO_AMOUNT))
   return printed
+
+
+def render_statement_rows(
+  writer: FactWriter, rows: Iterable[StatementNode], amounts: Mapping[str, ConceptAmount], totals: StatementTotals, ctx: YearContexts
+) -> list[str]:
+  """A row list as table rows."""
+  rendered: list[str] = []
+  for row, amount in printed_rows(rows, amounts, totals):
+    if isinstance(row, HeadingNode):
+      rendered.append(section_row(row.label, row.level))
+    elif amount is not None:
+      indent, row_class = (row.indent, None) if isinstance(row, PostNode) else (False, row.row_class)
+      rendered.append(money_row(writer, row.label, row.concept, amount, ctx, display_minus=row.display_minus, indent=indent, row_class=row_class))
+  return rendered
+
+
+def statement_head(title: str, current: str, previous: str) -> str:
+  """Header row: title and the two column labels."""
+  return el("tr", {}, el("th", {}, escape_text(title)) + num_head(escape_text(current)) + num_head(escape_text(previous)))
+
+
+def render_statements(
+  writer: FactWriter,
+  ixbrl: IxbrlArsredovisningInput,
+  records: IxbrlStatementRecords,
+  ctx: Ctx,
+  *,
+  resultatrakning: Iterable[StatementNode],
+  tillgangar: Iterable[StatementNode],
+  eget_kapital_skulder: Iterable[StatementNode],
+) -> list[str]:
+  """The pages of the resultaträkning and the balansräkning. Assets and equity/liabilities each get their own sheet: together they
+  overflow one A4 page and the tail would print without a page header."""
+  period, previous = ixbrl["period"], ixbrl["previous_period"]
+  year = YearContexts(ctx.period0, ctx.period1)
+  balance = YearContexts(ctx.balans0, ctx.balans1)
+
+  def statement(heading: str, head: str, rows: list[str]) -> str:
+    return el("h2", {}, heading) + el("table", {}, "".join([head, *rows]))
+
+  def balance_head(title: str) -> str:
+    return statement_head(title, period["end"], previous["end"] if previous else "")
+
+  return [
+    statement(
+      "Resultaträkning",
+      statement_head("Resultaträkning (kr)", fmt_range(period), fmt_range(previous) if previous else ""),
+      render_statement_rows(writer, resultatrakning, records.rr, records.totals, year),
+    ),
+    statement(
+      "Balansräkning",
+      balance_head("Balansräkning: Tillgångar (kr)"),
+      render_statement_rows(writer, tillgangar, records.br, records.totals, balance),
+    ),
+    statement(
+      "Balansräkning",
+      balance_head("Balansräkning: Eget kapital och skulder (kr)"),
+      render_statement_rows(writer, eget_kapital_skulder, records.br, records.totals, balance),
+    ),
+  ]

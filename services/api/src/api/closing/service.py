@@ -2,7 +2,7 @@
 closing has not ported yet (PLAN 4.10)."""
 
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -284,7 +284,22 @@ async def build_ixbrl_input(
   """ixbrl/build-input.ts buildIxbrlInput: the live draft's IxbrlArsredovisningInput, its keys in snake_case (period {start, end},
   entry_point_id, warnings, ...); rr and br are the mapping's ConceptAmounts and totals its StatementTotals. `report`,
   `signature_requests` and `profile` are what the canonical model already read, so the documents cannot diverge."""
-  raise PortStub("src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput")
+  from api.annual_report.ixbrl import build_input
+
+  return cast(
+    dict[str, Any],
+    await build_input.build_ixbrl_input(
+      session,
+      company_id,
+      UUID(fiscal_period_id),
+      undertecknare=undertecknare,
+      proposed_dividend=proposed_dividend,
+      today_iso=today_iso,
+      report=report,
+      signature_requests=signature_requests,
+      profile=profile,
+    ),
+  )
 
 
 async def get_version_ixbrl_input(session: AsyncSession, company_id: UUID, fiscal_period_id: str, version_id: str) -> dict[str, Any] | None:
@@ -294,8 +309,10 @@ async def get_version_ixbrl_input(session: AsyncSession, company_id: UUID, fisca
 
 
 def generate_ixbrl_document(ixbrl: Any) -> Any:
-  """ixbrl/document/generate.ts generateIxbrlDocument: {xhtml, warnings, ...} of a model's iXBRL input, K2 or K3 by its entry point."""
-  raise PortStub("src/lib/bokslut/ixbrl/document/generate.ts:generateIxbrlDocument")
+  """The {xhtml, warnings} of a model's iXBRL input, live or from a locked version, K2 or K3 by its entry point."""
+  from api.annual_report.ixbrl.document import generate
+
+  return generate.generate_ixbrl_document(ixbrl)
 
 
 def get_annual_report_capabilities(
