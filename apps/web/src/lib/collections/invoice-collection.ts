@@ -1,5 +1,5 @@
-// The part of Accounted's src/lib/collections/invoice-collection.ts the web reads: the handover checklist as
-// GET /invoices/{id}/collection answers it.
+// The part of Accounted's src/lib/collections/invoice-collection.ts the web reads: the handover checklist and
+// the escalation check as GET /invoices/{id}/collection answers them.
 import type { EligibilityBlock, EligibilityHintCode } from "./eligibility";
 
 export interface BankCheckCandidate {
@@ -54,4 +54,17 @@ export interface CollectionReadinessView {
   watching: boolean;
   /** Days after handover within which a withdrawal is free; null = unknown (the withdraw dialog always warns). */
   withdrawFreeDays: number | null;
+}
+
+/**
+ * The click-time check before an escalation of an open case (approve_step,
+ * confirm_not_paid, start on a watched claim): what the books say is owed,
+ * what the provider last said, the bank check, and the refusal the commit
+ * would answer now without an attestation (null = it may go ahead).
+ */
+export interface CaseEscalationCheckView {
+  remaining: number;
+  providerOutstanding: number | null;
+  refusal: { code: string; details?: Record<string, unknown> } | null;
+  bankCheck: BankCheckView;
 }

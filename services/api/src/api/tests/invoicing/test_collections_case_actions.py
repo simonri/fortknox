@@ -281,3 +281,36 @@ class TestTheRoutes:
     assert (await self.action(client, world, action="pause", message=None)).status_code == 200
     assert (await self.action(client, world, action="resume")).status_code == 200
     assert [e["label"] for e in await world.events("user_action")] == ["pause", "resume"]
+
+  async def test_an_open_case_with_every_start_gate_closed_can_be_paused(
+    self, client: httpx.AsyncClient, world: CaseWorld, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    assert (await self.open(client, world)).status_code == 200
+
+    async def unpaid(*_: Any) -> bool:
+      return False
+
+    monkeypatch.setattr(collections, "read_collections_env", lambda: ENV_OFF)
+    monkeypatch.setattr(collections_availability.capabilities, "has_capability", unpaid)
+    res = await self.action(client, world, action="pause")
+    assert (res.status_code, res.json()["data"]["case"]["stage"]) == (200, "paused")
+
+  async def test_answers_404_without_an_open_case(self, client: httpx.AsyncClient, world: CaseWorld) -> None:
+    res = await self.action(client, world, action="pause")
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "COLLECTION_CASE_NOT_FOUND")
+
+  async def test_asks_for_the_fee_to_be_confirmed_before_withdrawing_after_the_free_days(self, client: httpx.AsyncClient, world: CaseWorld) -> None:
+    await self.open(client, world)
+    case = await load_open_case_for_invoice(world.session, world.company, world.invoice)
+    assert case is not None
+    await world.set("collection_cases", case["id"], opened_at=world.now - timedelta(days=20))
+
+    refused = await self.action(client, world, action="withdraw")
+    error = refused.json()["error"]
+    assert (refused.status_code, error["code"]) == (409, "COLLECTION_WITHDRAW_FEE_UNACKNOWLEDGED")
+    assert "Acme Inkasso" in error["message"]
+    assert (await world.case(case["id"]))["is_open"] is True
+
+    res = await self.action(client, world, action="withdraw", fee_acknowledged=True)
+    withdrawn = res.json()["data"]["case"]
+    assert (res.status_code, withdrawn["isOpen"], withdrawn["closeReason"]) == (200, False, "withdrawn")

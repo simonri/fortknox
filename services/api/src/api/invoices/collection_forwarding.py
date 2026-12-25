@@ -2,11 +2,13 @@
 seed_collection_forwards RPCs (migration 20261012030400_collection_payment_forwards.sql; db_objects: platform,
 python_service; called by src/lib/collections/forwarding.ts).
 
-The seed is ported (invoicing.api.16, for the handover). The others are stubs (PLAN 4.10), needed by platform.tests.06
+The seed is ported (invoicing.api.16, for the handover), and forwarding.ts' caseForwardState and loadCaseForwardState
+(invoicing.api.17, with case-reload.test.ts). The others are stubs (PLAN 4.10), needed by platform.tests.06
 (tests/integrity/test_pg_collection_payment_forwards.py); invoicing.api.18 ports them with forwarding.ts.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal, TypedDict
@@ -17,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.invariants.uuid import is_uuid
 from api.common.port_stub import PortStub
-from api.invoices.collections_rows import read_row
+from api.invoices.collections_rows import read_row, read_rows
 from api.money import round_ore
 
 ForwardResult = Literal["reported", "reverted", "retry", "failed", "skipped"]
@@ -43,6 +45,45 @@ class ClaimedForward(TypedDict):
 class CollectionCaseNotFoundError(Exception):
   def __init__(self) -> None:
     super().__init__("COLLECTION_CASE_NOT_FOUND")
+
+
+@dataclass(frozen=True, slots=True)
+class CaseForwardState:
+  """Where a case's reports stand for the card and its refresh."""
+
+  in_flight: bool
+  """A report or revert due now has not reached the provider yet (the drain runs after the request)."""
+  reported_since: bool
+  """A report or revert reached the provider after the stored snapshot: the snapshot's amounts are out of date."""
+
+
+NO_CASE_FORWARDS = CaseForwardState(in_flight=False, reported_since=False)
+
+
+def case_forward_state(rows: Sequence[Mapping[str, Any]], snapshot_at: str | None, now: datetime) -> CaseForwardState:
+  """caseForwardState, over {status, next_attempt_at, forwarded_at, reverted_at} with ISO timestamps."""
+  since = None if snapshot_at is None else datetime.fromisoformat(snapshot_at)
+
+  def after(at: str | None) -> bool:
+    return at is not None and (since is None or datetime.fromisoformat(at) > since)
+
+  return CaseForwardState(
+    in_flight=any(
+      r["status"] in ("pending", "revert_pending") and (r["next_attempt_at"] is None or datetime.fromisoformat(r["next_attempt_at"]) <= now) for r in rows
+    ),
+    reported_since=any((r["status"] == "forwarded" and after(r["forwarded_at"])) or (r["status"] == "reverted" and after(r["reverted_at"])) for r in rows),
+  )
+
+
+async def load_case_forward_state(session: AsyncSession, company_id: Any, case_id: str, snapshot_at: str | None, now: datetime) -> CaseForwardState:
+  rows = await read_rows(
+    session,
+    """SELECT status, next_attempt_at, forwarded_at, reverted_at FROM collection_payment_forwards
+       WHERE company_id = CAST(:c AS uuid) AND case_id = CAST(:i AS uuid)""",
+    c=str(company_id),
+    i=case_id,
+  )
+  return case_forward_state(rows, snapshot_at, now)
 
 
 def _seed_sql(kind: str, ref_column: str) -> TextClause:
