@@ -244,6 +244,7 @@ import {
   euTradeSignal,
   executeArticleImportRoute,
   executeBankFileImport,
+  executeCustomerImportRoute,
   explainVoucherGap,
   exportArticles,
   exportBookingTemplates,
@@ -438,6 +439,7 @@ import {
   listPremiumRules,
   listRecurringLines,
   listRecurringSchedules,
+  listRegisterImports,
   listRules,
   listRuns,
   listSalesOrders,
@@ -495,6 +497,7 @@ import {
   paidSupplierInvoiceIds,
   parseArticleImport,
   parseBankFileUpload,
+  parseCustomerImport,
   passwordReset,
   patchByraBrand,
   patchCurrentCompany,
@@ -688,6 +691,7 @@ import {
   underlagStatusReads,
   undoBankFileImport,
   undoCustomerMerge,
+  undoRegisterImport,
   unenrollMfaFactor,
   unhideBookingTemplate,
   unignoreTransaction,
@@ -1128,6 +1132,7 @@ import type {
   EuTradeSignalData,
   ExecuteArticleImportRouteData,
   ExecuteBankFileImportData,
+  ExecuteCustomerImportRouteData,
   ExplainVoucherGapData,
   ExportArticlesData,
   ExportBookingTemplatesData,
@@ -1413,6 +1418,7 @@ import type {
   ListRecurringLinesData,
   ListRecurringLinesError,
   ListRecurringSchedulesData,
+  ListRegisterImportsData,
   ListRulesData,
   ListRunsData,
   ListSalesOrdersData,
@@ -1491,6 +1497,7 @@ import type {
   PaidSupplierInvoiceIdsData,
   ParseArticleImportData,
   ParseBankFileUploadData,
+  ParseCustomerImportData,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
@@ -1781,6 +1788,8 @@ import type {
   UndoBankFileImportData,
   UndoBankFileImportError,
   UndoCustomerMergeData,
+  UndoRegisterImportData,
+  UndoRegisterImportError,
   UnenrollMfaFactorData,
   UnhideBookingTemplateData,
   UnhideBookingTemplateError,
@@ -22814,6 +22823,66 @@ export const validateVatNumberMutation = (
   return mutationOptions;
 };
 
+export const listRegisterImportsQueryKey = (
+  options?: Options<ListRegisterImportsData>,
+) => createQueryKey("listRegisterImports", options);
+
+/**
+ * List register imports
+ *
+ * The latest 20 imports, with how many rows each created and updated, and the report of an undone one.
+ */
+export const listRegisterImportsOptions = (
+  options?: Options<ListRegisterImportsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listRegisterImportsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listRegisterImports({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listRegisterImportsQueryKey(options),
+  });
+
+/**
+ * Undo a register import
+ *
+ * Deletes the rows the import created that nothing uses yet, puts back the fields it changed, and reports the rows it
+ * kept with the reason. Any member who may write may undo, as they may import.
+ */
+export const undoRegisterImportMutation = (
+  options?: Partial<Options<UndoRegisterImportData>>,
+): UseMutationOptions<
+  unknown,
+  UndoRegisterImportError,
+  Options<UndoRegisterImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UndoRegisterImportError,
+    Options<UndoRegisterImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await undoRegisterImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 /**
  * Parse an article register file
  *
@@ -23019,6 +23088,66 @@ export const undoBankFileImportMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await undoBankFileImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Parse a customer register file
+ *
+ * Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing customer. A
+ * customer with the same name and nothing else in common is only a possible duplicate. Writes nothing.
+ */
+export const parseCustomerImportMutation = (
+  options?: Partial<Options<ParseCustomerImportData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ParseCustomerImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ParseCustomerImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await parseCustomerImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Import confirmed customer rows
+ *
+ * Creates the new customers, and updates or skips the existing ones. An update writes the fields the file has a value
+ * for, and the type and country only when the file states them. The import is recorded, so it can be undone.
+ */
+export const executeCustomerImportRouteMutation = (
+  options?: Partial<Options<ExecuteCustomerImportRouteData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ExecuteCustomerImportRouteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ExecuteCustomerImportRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await executeCustomerImportRoute({
         ...options,
         ...fnOptions,
         throwOnError: true,

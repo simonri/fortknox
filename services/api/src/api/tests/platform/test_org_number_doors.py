@@ -347,21 +347,19 @@ class TestOneTenDigitKey:
 
 
 class TestLegalPersonOrNaturalPerson:
-  @pytest.mark.needs_stub("api.migration_providers.service.classify_customer")
   def test_a_16_prefixed_company_is_a_company_in_the_customer_import(self) -> None:
-    from api.migration_providers.service import classify_customer
+    from api.sie.shared.classify import classify_customer
 
-    assert classify_customer({"org_number": f"16{LEGAL}", "vat_number": None}) == "swedish_business"
-    assert classify_customer({"org_number": f"19{PERSON}", "vat_number": None}) == "individual"
-    assert classify_customer({"org_number": PERSON, "vat_number": None}) == "individual"
-    assert classify_customer({"org_number": LEGAL, "vat_number": None}) == "swedish_business"
+    assert classify_customer(org_number=f"16{LEGAL}", vat_number=None) == "swedish_business"
+    assert classify_customer(org_number=f"19{PERSON}", vat_number=None) == "individual"
+    assert classify_customer(org_number=PERSON, vat_number=None) == "individual"
+    assert classify_customer(org_number=LEGAL, vat_number=None) == "swedish_business"
 
-  @pytest.mark.needs_stub("api.migration_providers.service.classify_customer")
   def test_a_day_no_calendar_has_is_not_a_person(self) -> None:
-    from api.migration_providers.service import classify_customer
+    from api.sie.shared.classify import classify_customer
 
-    assert classify_customer({"org_number": with_check("800100123"), "vat_number": None}) == "swedish_business"
-    assert classify_customer({"org_number": with_check("800132123"), "vat_number": None}) == "swedish_business"
+    assert classify_customer(org_number=with_check("800100123"), vat_number=None) == "swedish_business"
+    assert classify_customer(org_number=with_check("800132123"), vat_number=None) == "swedish_business"
 
   @PEPPOL_AT_PIN
   def test_a_peppol_participant_with_the_18_century_is_a_personal_number_whatever_the_digits(self) -> None:

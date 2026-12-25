@@ -165,3 +165,33 @@ crons,/api/extensions/cloud-backup/auto-sync/cron,replaced,"actor backup.auto_sy
 stubs,api.worker.cron_placeholders.backup_auto_sync,done,ported: services/api/src/api/backup/jobs.py auto_sync (placeholder row removed)
 files,src/extensions/general/cloud-backup/types.ts,done,services/api/src/api/backup/types.py; ported early by import_export.api.01
 files,src/extensions/general/cloud-backup/lib/schedule.ts,done,services/api/src/api/backup/schedule.py; ported early by import_export.api.01 (its test row stays with import_export.api.05)
+files,src/app/api/import/customers/parse/route.ts,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
+routes,src/app/api/import/customers/parse/route.ts,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
+files,src/app/api/import/customers/execute/route.ts,done,services/api/src/api/sie/customers/endpoints.py execute_customer_import_route
+routes,src/app/api/import/customers/execute/route.ts,done,services/api/src/api/sie/customers/endpoints.py execute_customer_import_route
+files,src/app/api/import/registers/route.ts,done,services/api/src/api/sie/register_endpoints.py
+routes,src/app/api/import/registers/route.ts,done,services/api/src/api/sie/register_endpoints.py
+files,src/app/api/import/registers/[id]/undo/route.ts,done,services/api/src/api/sie/register_endpoints.py
+routes,src/app/api/import/registers/[id]/undo/route.ts,done,services/api/src/api/sie/register_endpoints.py
+files,src/app/api/import/customers/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_customer_import_parse.py
+tests,src/app/api/import/customers/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_customer_import_parse.py; cases 8/8
+files,src/app/api/import/customers/__tests__/execute.test.ts,done,services/api/src/api/tests/import_export/test_customer_import_execute.py
+tests,src/app/api/import/customers/__tests__/execute.test.ts,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 21/21
+files,src/app/api/import/customers/execute/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_customer_import_execute.py
+tests,src/app/api/import/customers/execute/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 33/33
+files,src/app/api/import/registers/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py
+tests,src/app/api/import/registers/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 4/4
+files,src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py
+tests,src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 9/9
+files,src/lib/import/customers/types.ts,done,"services/api/src/api/sie/customers/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/customers/column-detector.ts,done,"services/api/src/api/sie/customers/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/customers/parser.ts,done,"services/api/src/api/sie/customers/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/register-match.ts,done,"services/api/src/api/sie/shared/register_match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/stated-fields.ts,done,"services/api/src/api/sie/shared/stated_fields.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/classify.ts,done,"services/api/src/api/sie/shared/classify.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/column-checks.ts,done,"services/api/src/api/sie/shared/column_checks.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/register-runs.ts,done,"services/api/src/api/sie/register_runs.py and register_undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,tests/pg/register-import-undo.pg.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py
+tests,tests/pg/register-import-undo.pg.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 13/17 (3 RLS cases and the anon grant case have no counterpart: no Postgres roles in Fortknox)
+db_objects,function:undo_register_import,done,services/api/src/api/sie/register_undo.py undo_register_import_rows
+stubs,api.migration_providers.service.classify_customer,done,ported: services/api/src/api/sie/shared/classify.py classify_customer (stub removed)

@@ -1037,11 +1037,11 @@ src/app/api/import/bank-file/execute/route.ts,route,api,119,import_export,import
 src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,api,386,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_bank_file_parse.py
 src/app/api/import/bank-file/parse/route.ts,route,api,191,import_export,import_export.api.01,done,services/api/src/api/sie/bank_file/endpoints.py parse_bank_file_upload
 src/app/api/import/bank-file/route.ts,route,api,85,import_export,import_export.api.01,done,services/api/src/api/sie/bank_file/endpoints.py list_bank_file_imports
-src/app/api/import/customers/__tests__/execute.test.ts,test,api,384,import_export,import_export.api.01,todo,
-src/app/api/import/customers/__tests__/parse.test.ts,test,api,188,import_export,import_export.api.01,todo,
-src/app/api/import/customers/execute/__tests__/route.test.ts,test,api,799,import_export,import_export.api.01,todo,
-src/app/api/import/customers/execute/route.ts,route,api,376,import_export,import_export.api.01,todo,
-src/app/api/import/customers/parse/route.ts,route,api,44,import_export,import_export.api.01,todo,
+src/app/api/import/customers/__tests__/execute.test.ts,test,api,384,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_customer_import_execute.py
+src/app/api/import/customers/__tests__/parse.test.ts,test,api,188,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_customer_import_parse.py
+src/app/api/import/customers/execute/__tests__/route.test.ts,test,api,799,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_customer_import_execute.py
+src/app/api/import/customers/execute/route.ts,route,api,376,import_export,import_export.api.01,done,services/api/src/api/sie/customers/endpoints.py execute_customer_import_route
+src/app/api/import/customers/parse/route.ts,route,api,44,import_export,import_export.api.01,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
 src/app/api/import/documents/attach/__tests__/route.test.ts,test,api,445,import_export,import_export.api.01,todo,
 src/app/api/import/documents/attach/route.ts,route,api,237,import_export,import_export.api.01,todo,
 src/app/api/import/documents/preview/__tests__/route.test.ts,test,api,180,import_export,import_export.api.01,todo,
@@ -1058,10 +1058,10 @@ src/app/api/import/opening-balance/parse/__tests__/route.test.ts,test,api,102,im
 src/app/api/import/opening-balance/parse/route.ts,route,api,72,import_export,import_export.api.01,todo,
 src/app/api/import/opening-balance/split-per-project/__tests__/route.test.ts,test,api,124,import_export,import_export.api.01,todo,
 src/app/api/import/opening-balance/split-per-project/route.ts,route,api,59,import_export,import_export.api.01,todo,
-src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,test,api,170,import_export,import_export.api.01,todo,
-src/app/api/import/registers/[id]/undo/route.ts,route,api,60,import_export,import_export.api.01,todo,
-src/app/api/import/registers/__tests__/route.test.ts,test,api,87,import_export,import_export.api.01,todo,
-src/app/api/import/registers/route.ts,route,api,33,import_export,import_export.api.01,todo,
+src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,test,api,170,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_register_import_history.py
+src/app/api/import/registers/[id]/undo/route.ts,route,api,60,import_export,import_export.api.01,done,services/api/src/api/sie/register_endpoints.py
+src/app/api/import/registers/__tests__/route.test.ts,test,api,87,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_register_import_history.py
+src/app/api/import/registers/route.ts,route,api,33,import_export,import_export.api.01,done,services/api/src/api/sie/register_endpoints.py
 src/app/api/import/sie/[id]/__tests__/route.test.ts,test,api,165,import_export,import_export.api.01,todo,
 src/app/api/import/sie/[id]/action/route.ts,route,api,17,import_export,import_export.api.01,todo,
 src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,test,api,85,import_export,import_export.api.01,todo,
@@ -7891,9 +7891,9 @@ src/lib/import/chart-plan.ts,lib,api,67,import_export,import_export.api.07,todo,
 src/lib/import/customers/__tests__/column-detector.test.ts,test,api,178,import_export,import_export.api.07,todo,
 src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,api,225,import_export,import_export.api.07,todo,
 src/lib/import/customers/__tests__/parser.test.ts,test,api,303,import_export,import_export.api.07,todo,
-src/lib/import/customers/column-detector.ts,lib,api,167,import_export,import_export.api.07,todo,
-src/lib/import/customers/parser.ts,lib,api,301,import_export,import_export.api.07,todo,
-src/lib/import/customers/types.ts,lib,api,106,import_export,import_export.api.07,todo,
+src/lib/import/customers/column-detector.ts,lib,api,167,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/customers/parser.ts,lib,api,301,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/customers/types.ts,lib,api,106,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/deposit-specification.ts,lib,api,95,import_export,import_export.api.19,todo,
 src/lib/import/import-business-events.ts,lib,api,86,import_export,import_export.api.19,todo,
 src/lib/import/import-failure.ts,lib,api,179,import_export,import_export.api.07,todo,
@@ -7928,7 +7928,7 @@ src/lib/import/opening-balance-defaults.ts,lib,api,81,import_export,import_expor
 src/lib/import/rc-basis-pairs.ts,lib,api,197,import_export,import_export.api.19,todo,
 src/lib/import/register-import-flow.ts,lib,api,245,import_export,import_export.api.19,todo,
 src/lib/import/register-import-link.ts,lib,api,22,import_export,import_export.api.08,todo,
-src/lib/import/register-runs.ts,lib,api,280,import_export,import_export.api.08,todo,
+src/lib/import/register-runs.ts,lib,api,280,import_export,import_export.api.08,done,"services/api/src/api/sie/register_runs.py and register_undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/__tests__/classify.test.ts,test,api,107,import_export,import_export.api.08,todo,
 src/lib/import/shared/__tests__/column-utils.test.ts,test,api,99,import_export,import_export.api.08,todo,
 src/lib/import/shared/__tests__/encoding.test.ts,test,api,167,import_export,import_export.api.09,todo,
@@ -7937,15 +7937,15 @@ src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,api,44,import_export,i
 src/lib/import/shared/__tests__/register-match.test.ts,test,api,242,import_export,import_export.api.09,todo,
 src/lib/import/shared/__tests__/stated-fields.test.ts,test,api,85,import_export,import_export.api.20,todo,
 src/lib/import/shared/__tests__/workbook-reader.test.ts,test,api,286,import_export,import_export.api.09,todo,
-src/lib/import/shared/classify.ts,lib,api,81,import_export,import_export.api.08,todo,
-src/lib/import/shared/column-checks.ts,lib,api,77,import_export,import_export.api.19,todo,
+src/lib/import/shared/classify.ts,lib,api,81,import_export,import_export.api.08,done,"services/api/src/api/sie/shared/classify.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/shared/column-checks.ts,lib,api,77,import_export,import_export.api.19,done,"services/api/src/api/sie/shared/column_checks.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/column-utils.ts,lib,api,224,import_export,import_export.api.08,done,"services/api/src/api/sie/shared/column_utils.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/encoding.ts,lib,api,130,import_export,import_export.api.09,done,"services/api/src/api/sie/shared/encoding.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/file-columns.ts,lib,api,54,import_export,import_export.api.09,todo,
 src/lib/import/shared/iso20022-xml.ts,lib,api,155,import_export,import_export.api.19,todo,
-src/lib/import/shared/register-match.ts,lib,api,193,import_export,import_export.api.09,todo,
+src/lib/import/shared/register-match.ts,lib,api,193,import_export,import_export.api.09,done,"services/api/src/api/sie/shared/register_match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/register-parse-route.ts,lib,api,145,import_export,import_export.api.20,done,"services/api/src/api/sie/shared/register_parse_route.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/shared/stated-fields.ts,lib,api,105,import_export,import_export.api.20,todo,
+src/lib/import/shared/stated-fields.ts,lib,api,105,import_export,import_export.api.20,done,"services/api/src/api/sie/shared/stated_fields.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/workbook-reader.ts,lib,api,345,import_export,import_export.api.09,done,"services/api/src/api/sie/shared/workbook_reader.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-admission.ts,lib,api,102,import_export,import_export.api.20,todo,
 src/lib/import/sie-amounts-without-target.ts,lib,api,163,import_export,import_export.api.20,todo,
@@ -12089,7 +12089,7 @@ tests/pg/recurring-record-fence.pg.test.ts,pg_test,api,269,invoicing,invoicing.t
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,api,80,invoicing,invoicing.tests.01,done,services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestRecurringScheduleItemLineType
 tests/pg/redate-fiscal-period-ink3.pg.test.ts,pg_test,api,82,bookkeeping,bookkeeping.tests.06,done,ported early by bookkeeping.delta.26: services/api/src/api/tests/bookkeeping/test_fiscal_period_redate.py; cases 2/2 (3 runs)
 tests/pg/redate-fiscal-period.pg.test.ts,pg_test,api,617,bookkeeping,bookkeeping.tests.07,done,ported early by bookkeeping.delta.26: services/api/src/api/tests/bookkeeping/test_fiscal_period_redate.py; cases 25/26 (the EXECUTE grants case dropped: a Python function has none)
-tests/pg/register-import-undo.pg.test.ts,pg_test,api,515,import_export,import_export.tests.01,todo,
+tests/pg/register-import-undo.pg.test.ts,pg_test,api,515,import_export,import_export.tests.01,done,services/api/src/api/tests/import_export/test_register_import_history.py
 tests/pg/register-repair-progress.pg.test.ts,pg_test,api,80,platform,platform.tests.11,done,"services/api/src/api/tests/integrity/test_pg_register_repair_progress.py; cases 4/5 (the upsert, the append over api.common.register_repair, the not-an-array refusal, the provider CHECK); dropped: the signed-in-user halves of 'refuses ...' and 'is out of reach for a signed-in user' (PLAN 4.1 step 4, service_role grants)"
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,api,588,banking,banking.tests.02,done,delta b0b481b9d..f55bc8614 ported by banking.delta.09: services/api/src/api/tests/banking/test_pg_release_bank_rows_on_entry_delete.py
 tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,api,242,banking,banking.tests.02,done,ported early by banking.api.02: services/api/src/api/tests/banking/test_pg_release_reversed_entry_transactions.py

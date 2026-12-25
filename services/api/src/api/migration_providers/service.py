@@ -143,12 +143,6 @@ async def provider_migration_counts(session: Any, job_id: Any) -> dict[str, Any]
   raise PortStub("function:provider_migration_counts")
 
 
-def classify_customer(row: Any) -> str:
-  """src/lib/import/shared/classify.ts classifyCustomer: the customer_type an imported register row gets from its
-  org and VAT numbers. Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/import/shared/classify.ts:classifyCustomer")
-
-
 async def import_skattekonto_file(ctx: Any, file: Any, *, dry_run: bool = False) -> Any:
   """src/lib/import/skattekonto-file/import-file.ts importSkattekontoFile: import a skattekonto CSV, refused with
   SKATTEKONTO_FILE_ORG_NUMBER_MISMATCH when its header names another company. Stub (tests only: platform.delta.07's org-number-doors test)."""

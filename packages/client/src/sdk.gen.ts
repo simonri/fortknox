@@ -618,6 +618,8 @@ import type {
   ExecuteArticleImportRouteResponses,
   ExecuteBankFileImportData,
   ExecuteBankFileImportResponses,
+  ExecuteCustomerImportRouteData,
+  ExecuteCustomerImportRouteResponses,
   ExplainVoucherGapData,
   ExplainVoucherGapResponses,
   ExportArticlesData,
@@ -1094,6 +1096,8 @@ import type {
   ListRecurringLinesResponses,
   ListRecurringSchedulesData,
   ListRecurringSchedulesResponses,
+  ListRegisterImportsData,
+  ListRegisterImportsResponses,
   ListRulesData,
   ListRulesResponses,
   ListRunsData,
@@ -1228,6 +1232,8 @@ import type {
   ParseArticleImportResponses,
   ParseBankFileUploadData,
   ParseBankFileUploadResponses,
+  ParseCustomerImportData,
+  ParseCustomerImportResponses,
   PasswordResetData,
   PasswordResetResponses,
   PatchByraBrandData,
@@ -1711,6 +1717,9 @@ import type {
   UndoBankFileImportResponses,
   UndoCustomerMergeData,
   UndoCustomerMergeResponses,
+  UndoRegisterImportData,
+  UndoRegisterImportErrors,
+  UndoRegisterImportResponses,
   UnenrollMfaFactorData,
   UnenrollMfaFactorResponses,
   UnhideBookingTemplateData,
@@ -15793,6 +15802,47 @@ export const validateVatNumber = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * List register imports
+ *
+ * The latest 20 imports, with how many rows each created and updated, and the report of an undone one.
+ */
+export const listRegisterImports = <ThrowOnError extends boolean = false>(
+  options?: Options<ListRegisterImportsData, ThrowOnError>,
+): RequestResult<ListRegisterImportsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListRegisterImportsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/registers",
+    ...options,
+  });
+
+/**
+ * Undo a register import
+ *
+ * Deletes the rows the import created that nothing uses yet, puts back the fields it changed, and reports the rows it
+ * kept with the reason. Any member who may write may undo, as they may import.
+ */
+export const undoRegisterImport = <ThrowOnError extends boolean = false>(
+  options: Options<UndoRegisterImportData, ThrowOnError>,
+): RequestResult<
+  UndoRegisterImportResponses,
+  UndoRegisterImportErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    UndoRegisterImportResponses,
+    UndoRegisterImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/registers/{run_id}/undo",
+    ...options,
+  });
+
+/**
  * Parse an article register file
  *
  * Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing article,
@@ -15930,5 +15980,45 @@ export const undoBankFileImport = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/import/bank-file/{import_id}/undo",
+    ...options,
+  });
+
+/**
+ * Parse a customer register file
+ *
+ * Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing customer. A
+ * customer with the same name and nothing else in common is only a possible duplicate. Writes nothing.
+ */
+export const parseCustomerImport = <ThrowOnError extends boolean = false>(
+  options?: Options<ParseCustomerImportData, ThrowOnError>,
+): RequestResult<ParseCustomerImportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ParseCustomerImportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/customers/parse",
+    ...options,
+  });
+
+/**
+ * Import confirmed customer rows
+ *
+ * Creates the new customers, and updates or skips the existing ones. An update writes the fields the file has a value
+ * for, and the type and country only when the file states them. The import is recorded, so it can be undone.
+ */
+export const executeCustomerImportRoute = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ExecuteCustomerImportRouteData, ThrowOnError>,
+): RequestResult<ExecuteCustomerImportRouteResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ExecuteCustomerImportRouteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/customers/execute",
     ...options,
   });

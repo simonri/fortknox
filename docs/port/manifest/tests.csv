@@ -382,9 +382,9 @@ src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,test,impor
 src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,import_export,10,167,todo,
 src/app/api/import/bank-file/execute/__tests__/route.test.ts,test,import_export,26,695,done,services/api/src/api/tests/import_export/test_bank_file_execute.py; cases 26/26
 src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,import_export,19,386,done,services/api/src/api/tests/import_export/test_bank_file_parse.py; cases 19/19
-src/app/api/import/customers/__tests__/execute.test.ts,test,import_export,21,384,todo,
-src/app/api/import/customers/__tests__/parse.test.ts,test,import_export,8,188,todo,
-src/app/api/import/customers/execute/__tests__/route.test.ts,test,import_export,33,799,todo,
+src/app/api/import/customers/__tests__/execute.test.ts,test,import_export,21,384,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 21/21
+src/app/api/import/customers/__tests__/parse.test.ts,test,import_export,8,188,done,services/api/src/api/tests/import_export/test_customer_import_parse.py; cases 8/8
+src/app/api/import/customers/execute/__tests__/route.test.ts,test,import_export,33,799,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 33/33
 src/app/api/import/documents/attach/__tests__/route.test.ts,test,import_export,21,445,todo,
 src/app/api/import/documents/preview/__tests__/route.test.ts,test,import_export,7,180,todo,
 src/app/api/import/opening-balance/__tests__/correct.test.ts,test,import_export,14,306,todo,
@@ -394,8 +394,8 @@ src/app/api/import/opening-balance/correct/__tests__/route.test.ts,test,import_e
 src/app/api/import/opening-balance/correct-inline/__tests__/route.test.ts,test,import_export,8,220,todo,
 src/app/api/import/opening-balance/parse/__tests__/route.test.ts,test,import_export,7,102,todo,
 src/app/api/import/opening-balance/split-per-project/__tests__/route.test.ts,test,import_export,8,124,todo,
-src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,test,import_export,9,170,todo,
-src/app/api/import/registers/__tests__/route.test.ts,test,import_export,4,87,todo,
+src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,test,import_export,9,170,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 9/9
+src/app/api/import/registers/__tests__/route.test.ts,test,import_export,4,87,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 4/4
 src/app/api/import/sie/[id]/__tests__/route.test.ts,test,import_export,12,165,todo,
 src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,test,import_export,7,85,todo,
 src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,test,import_export,4,26,todo,
@@ -5468,7 +5468,7 @@ tests/pg/recurring-record-fence.pg.test.ts,pg_test,invoicing,4,269,todo,
 tests/pg/recurring-schedule-text-rows.pg.test.ts,pg_test,invoicing,3,80,done,cases 3/3 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestRecurringScheduleItemLineType)
 tests/pg/redate-fiscal-period-ink3.pg.test.ts,pg_test,bookkeeping,2,82,done,ported early by bookkeeping.delta.26: services/api/src/api/tests/bookkeeping/test_fiscal_period_redate.py; cases 2/2 (3 runs)
 tests/pg/redate-fiscal-period.pg.test.ts,pg_test,bookkeeping,26,617,done,ported early by bookkeeping.delta.26: services/api/src/api/tests/bookkeeping/test_fiscal_period_redate.py; cases 25/26 (the EXECUTE grants case dropped: a Python function has none)
-tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,515,todo,
+tests/pg/register-import-undo.pg.test.ts,pg_test,import_export,17,515,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 13/17 (3 RLS cases and the anon grant case have no counterpart: no Postgres roles in Fortknox)
 tests/pg/register-repair-progress.pg.test.ts,pg_test,platform,5,80,done,services/api/src/api/tests/integrity/test_pg_register_repair_progress.py; cases 4/5; dropped: the signed-in-user grant halves (PLAN 4.1 step 4)
 tests/pg/release-bank-rows-on-entry-delete.pg.test.ts,pg_test,banking,20,588,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 20/20 (test_pg_release_bank_rows_on_entry_delete.py; early, with is_transaction_booked)"
 tests/pg/release-reversed-entry-transactions.pg.test.ts,pg_test,banking,5,242,done,"cases 5/5 (test_pg_release_reversed_entry_transactions.py; ported early by banking.api.02; the RLS cases run as the app scopes: the outsider's own company, and a viewer refused by the storno route's write gate)"

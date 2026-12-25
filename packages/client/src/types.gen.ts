@@ -16407,6 +16407,49 @@ export type ValidateVatNumberResponses = {
   200: unknown;
 };
 
+export type ListRegisterImportsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/registers";
+};
+
+export type ListRegisterImportsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UndoRegisterImportData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/import/registers/{run_id}/undo";
+};
+
+export type UndoRegisterImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UndoRegisterImportError =
+  UndoRegisterImportErrors[keyof UndoRegisterImportErrors];
+
+export type UndoRegisterImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ParseArticleImportData = {
   body?: never;
   path?: never;
@@ -16514,6 +16557,34 @@ export type UndoBankFileImportError =
   UndoBankFileImportErrors[keyof UndoBankFileImportErrors];
 
 export type UndoBankFileImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseCustomerImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/customers/parse";
+};
+
+export type ParseCustomerImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteCustomerImportRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/customers/execute";
+};
+
+export type ExecuteCustomerImportRouteResponses = {
   /**
    * Successful Response
    */

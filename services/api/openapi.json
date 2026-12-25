@@ -26061,6 +26061,77 @@
         ]
       }
     },
+    "/import/registers": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "List register imports",
+        "description": "The latest 20 imports, with how many rows each created and updated, and the report of an undone one.",
+        "operationId": "list_register_imports",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/registers/{run_id}/undo": {
+      "delete": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Undo a register import",
+        "description": "Deletes the rows the import created that nothing uses yet, puts back the fields it changed, and reports the rows it\nkept with the reason. Any member who may write may undo, as they may import.",
+        "operationId": "undo_register_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/import/articles/parse": {
       "post": {
         "tags": [
@@ -26255,6 +26326,56 @@
             }
           }
         }
+      }
+    },
+    "/import/customers/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Parse a customer register file",
+        "description": "Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing customer. A\ncustomer with the same name and nothing else in common is only a possible duplicate. Writes nothing.",
+        "operationId": "parse_customer_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/customers/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Import confirmed customer rows",
+        "description": "Creates the new customers, and updates or skips the existing ones. An update writes the fields the file has a value\nfor, and the type and country only when the file states them. The import is recorded, so it can be undone.",
+        "operationId": "execute_customer_import_route",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     }
   },
