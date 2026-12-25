@@ -27,6 +27,8 @@ const WAITING = waitingFor({
 });
 
 const page = subjectSource("app/(dashboard)/supplier-invoices/[id]/page.tsx");
+// Without line breaks and trailing commas, so biome's wrapping does not decide a pin.
+const flat = (s: string) => s.replace(/\s/g, "").replace(/,([)}\]])/g, "$1");
 
 describe.skipIf(WAITING.length > 0)(
   "supplier invoice Bokför confirms before posting",
@@ -40,7 +42,7 @@ describe.skipIf(WAITING.length > 0)(
       expect(guardAt).toBeGreaterThan(confirmAt);
       expect(bookAt).toBeGreaterThan(guardAt);
       expect(body.slice(confirmAt, guardAt)).toContain(
-        "t('book_confirm_description'",
+        't("book_confirm_description"',
       );
     });
 
@@ -49,8 +51,8 @@ describe.skipIf(WAITING.length > 0)(
       const refetchAt = body.indexOf("const current = await fetchInvoice()");
       expect(refetchAt).toBeGreaterThan(-1);
       expect(refetchAt).toBeLessThan(body.indexOf("await confirmAction("));
-      expect(body).toMatch(
-        /supplierInvoiceRegistrationDate\(current, current\.supplier\?\.supplier_type\)/,
+      expect(flat(body)).toMatch(
+        /supplierInvoiceRegistrationDate\(current,current\.supplier\?\.supplier_type\)/,
       );
     });
   },

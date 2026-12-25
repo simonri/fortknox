@@ -52,7 +52,7 @@ from api.bookkeeping import engine
 from api.bookkeeping.actor_context import CommitActor, get_actor, run_with_actor
 from api.bookkeeping.journal_rpc import detect_voucher_gaps
 from api.common.db import DBContext, set_session_context
-from api.expenses import claims_service
+from api.expenses import claims_service, payout_batch_rpc
 from api.invoices import supplier_voucher_matching, voucher_matching
 from api.money import to_double
 from api.reconciliation import match_batch_allocate as match_batch_rpc
@@ -96,7 +96,7 @@ SQL_POSTING_FUNCTIONS: list[tuple[str, Any, str]] = [
   ("match_batch_allocate", match_batch_rpc, "match_batch_allocate"),
   ("link_invoice_to_voucher", voucher_matching, "link_invoice_to_voucher_rpc"),
   ("link_supplier_invoice_to_voucher", supplier_invoices_service, "link_supplier_invoice_to_voucher"),
-  ("create_expense_payout_batch", claims_service, "create_expense_payout_batch"),
+  ("create_expense_payout_batch", payout_batch_rpc, "create_expense_payout_batch"),
   ("commit_opening_balance_replacement", sie_service, "commit_opening_balance_replacement"),
 ]
 
@@ -129,7 +129,7 @@ class Calls:
 
 # Parameters the port names otherwise than the SQL function.
 SQL_PARAMETER_NAMES = {("match_batch_allocate", "transaction_id"): "tx_id"}
-OPTIONAL_PARAMETERS = ("p_event_ids", "p_event_mode", "p_fee_lines", "p_cash_lines", "p_debt_lines")
+OPTIONAL_PARAMETERS = {"p_event_ids", "p_event_mode", "p_amount", "p_link_basis", "p_fee_lines", "p_cash_lines", "p_debt_lines"}
 
 
 @pytest.fixture
@@ -145,8 +145,8 @@ def rpc_calls(monkeypatch: pytest.MonkeyPatch) -> Calls:
       bound = _signature.bind(*args, **kwargs)
       bound.apply_defaults()
       body = {f"p_{SQL_PARAMETER_NAMES.get((_fn, name), name)}": _jsonable(value) for name, value in bound.arguments.items() if name != "session"}
-      # Accounted's doors name the event and extra row parameters only when they send them.
-      body = {k: v for k, v in body.items() if v is not None or k not in OPTIONAL_PARAMETERS}
+      # Accounted's doors name the event and extra row parameters, a stated share and a link basis only when they send them.
+      body = {k: v for k, v in body.items() if k not in OPTIONAL_PARAMETERS or v != _signature.parameters[k.removeprefix("p_")].default}
       actor = get_actor()
       body["p_actor_type"] = actor.type if actor else None
       body["p_actor_label"] = actor.label if actor else None

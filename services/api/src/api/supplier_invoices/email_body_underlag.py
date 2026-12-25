@@ -16,10 +16,12 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 from zoneinfo import ZoneInfo
 
 import anyio
 
+from api.common.dates import today_iso_stockholm
 from api.common.js_error import js_slice
 from api.common.js_regex import js_re
 from api.common.pdf.number_text import js_date_parse_ms
@@ -43,6 +45,9 @@ HEADER_VALUE_MAX = 500
 _STOCKHOLM = ZoneInfo("Europe/Stockholm")
 _WS = js_re(r"\s+")
 _TRAILING_WS = js_re(r"\s+$")
+_ANGLE_BRACKETS = js_re(r"^<|>$")
+_STRAY_PERCENT = js_re(r"%(?![0-9A-Fa-f]{2})")
+_CID_REFERENCE = js_re(r"\bcid:([^'\"\s>)]+)", "i")
 
 
 def _js_length(s: str) -> int:
@@ -50,17 +55,37 @@ def _js_length(s: str) -> int:
 
 
 def is_signature_image(att: dict[str, Any]) -> bool:
-  """A small inline image: never underlag on its own. A missing disposition with a content id is inline in practice;
-  an unknown size may be a photo and stays a document."""
+  """A small inline image: never underlag on its own. A missing disposition with a content id is inline in practice, and
+  so is a part the HTML body shows (`embedded`: its content id is referenced as `cid:`, or it sits in the body's
+  multipart/related) whatever its disposition says: Booking.com marks those as attachments. An unknown size may be a
+  photo and stays a document."""
   content_type = js_trim(str(att.get("content_type") or "").lower())
   if not content_type.startswith("image/"):
     return False
   disposition = js_trim(str(att.get("content_disposition") or "").lower())
-  inline = disposition.startswith("inline") or (disposition == "" and bool(att.get("content_id")))
+  inline = disposition.startswith("inline") or (disposition == "" and bool(att.get("content_id"))) or att.get("embedded") is True
   if not inline:
     return False
   size = att.get("size")
   return isinstance(size, int | float) and not isinstance(size, bool) and 0 <= size <= SIGNATURE_IMAGE_MAX_BYTES
+
+
+def normalise_content_id(content_id: str | None) -> str:
+  """A content id in the form a `cid:` reference uses: without the angle brackets of the Content-ID header, URL-decoded
+  (RFC 2392), lowercased."""
+  bare = js_trim(_ANGLE_BRACKETS.sub("", js_trim(content_id or "")))
+  # decodeURIComponent throws on a stray "%" or bytes that are not UTF-8: then the id is kept as it is.
+  if _STRAY_PERCENT.search(bare) is None:
+    try:
+      bare = unquote(bare, errors="strict")
+    except UnicodeDecodeError:
+      pass
+  return bare.lower()
+
+
+def content_ids_referenced_by_html(html: str | None) -> set[str]:
+  """The content ids an HTML body embeds (`<img src="cid:...">`, CSS `url(cid:...)`), normalised."""
+  return {cid for match in _CID_REFERENCE.finditer(html or "") if (cid := normalise_content_id(match.group(1)))}
 
 
 def email_body_to_text(html: str | None, text: str | None) -> str:
@@ -241,7 +266,7 @@ async def render_email_body_underlag(input_: dict[str, Any], *, require_substant
   model = build_email_body_underlag_model(input_, require_substantive=require_substantive)
   if model is None:
     return None
-  generated = generated_at if generated_at is not None else datetime.now(UTC).date().isoformat()
+  generated = generated_at if generated_at is not None else today_iso_stockholm()
   received_ms = js_date_parse_ms(input_["receivedAt"]) if input_.get("receivedAt") else None
   stamp = datetime.fromtimestamp(received_ms / 1000, UTC) if received_ms is not None else datetime.now(UTC)
   buffer = await anyio.to_thread.run_sync(lambda: _render(model, generated, stamp))

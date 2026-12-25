@@ -2,8 +2,8 @@
 underlag reconcile, now the `supplier_invoices.underlag_reconcile` actor (run_underlag_reconcile).
 
 The cron secret case has no Fortknox counterpart (PLAN 4.5: crons are actors, there is no request to authenticate);
-its counterpart asserts the actor is scheduled and takes no request. The 503 of a disabled extension is
-ExtensionDisabled. The reconcile itself (banking's reconcile_stranded_inbox_underlag) is mocked, as the TS mocked it.
+its counterpart asserts the actor is scheduled and takes no request. A disabled extension's 200 skip is
+with_cron_context's require_extension. The reconcile itself (banking's reconcile_stranded_inbox_underlag) is mocked, as the TS mocked it.
 
 Also the pg_cron job update_overdue_supplier_invoices, ported with the purchasing jobs (no TS test of its own in this
 chunk): the flip, the inverse and the rows it leaves alone."""
@@ -39,6 +39,7 @@ SUMMARY = {
   "companiesTouched": 1,
   "historyAppended": 2,
   "failures": 0,
+  "skippedResetArchives": 0,
 }
 
 
@@ -51,7 +52,6 @@ def reconcile_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     return SUMMARY
 
   monkeypatch.setattr(jobs, "reconcile_stranded_inbox_underlag", fake)
-  monkeypatch.setattr(jobs, "load_extensions", lambda: None)
   return calls
 
 
@@ -66,22 +66,33 @@ async def test_the_cron_is_an_actor_on_its_schedule_with_no_request_to_authentic
   assert jobs.supplier_invoices_underlag_reconcile.__wrapped__.__code__.co_argcount == 0
 
 
-async def test_refuses_with_extension_disabled_when_the_extension_is_not_in_the_registry(
-  session: AsyncSession, reconcile_calls: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
-) -> None:
-  monkeypatch.setattr(extension_registry, "get", lambda _ext_id: None)
-  with pytest.raises(jobs.ExtensionDisabled) as raised:
-    await jobs.run_underlag_reconcile(session, ctx())
-  assert raised.value.code == "EXTENSION_DISABLED"
+async def test_answers_skipped_when_the_extension_is_not_in_the_registry(reconcile_calls: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch) -> None:
+  # Disabled means no reconciling, and a skip (not a failure) for the schedule that fires it anyway.
+  asked: list[str] = []
+  monkeypatch.setattr(extension_registry, "get", asked.append)
+  result = await jobs._run("cron.invoice_inbox_underlag_reconcile", jobs.run_underlag_reconcile, require_extension="invoice-inbox")
+  assert result == {"skipped": True, "reason": "extension_disabled", "processed": 0}
+  assert asked == ["invoice-inbox"]
   assert reconcile_calls == []
 
 
+async def test_the_actor_runs_behind_the_invoice_inbox_gate(monkeypatch: pytest.MonkeyPatch) -> None:
+  runs: list[Any] = []
+
+  async def fake(name: str, run: Any, **options: Any) -> None:
+    runs.append((name, run, options))
+
+  monkeypatch.setattr(jobs, "_run", fake)
+  await jobs.supplier_invoices_underlag_reconcile.__wrapped__()
+  assert runs == [("cron.invoice_inbox_underlag_reconcile", jobs.run_underlag_reconcile, {"require_extension": "invoice-inbox"})]
+
+
 async def test_runs_the_reconciliation_in_execute_mode_and_returns_its_summary_when_enabled(
-  session: AsyncSession, reconcile_calls: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+  reconcile_calls: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch, cron_session: None
 ) -> None:
   asked: list[str] = []
   monkeypatch.setattr(extension_registry, "get", lambda ext_id: asked.append(ext_id) or {"id": ext_id})
-  result = await jobs.run_underlag_reconcile(session, ctx())
+  result = await jobs._run("cron.invoice_inbox_underlag_reconcile", jobs.run_underlag_reconcile, require_extension="invoice-inbox")
   assert asked == ["invoice-inbox"]
   assert len(reconcile_calls) == 1
   assert reconcile_calls[0]["execute"] is True

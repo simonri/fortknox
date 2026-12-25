@@ -223,8 +223,6 @@ class TestRefusesMalformedLinesBeforeAnyWrite:
 
 
 @pytest.mark.asyncio
-# reverse_entry runs the supplier_invoice_registered reversal hook since bookkeeping.delta.20; its check is purchasing's.
-@pytest.mark.needs_stub("api.supplier_invoices.registration_reversal.assert_supplier_invoice_registration_reversible")
 async def test_reverse_entry_a_debit_minus_0_25_original_becomes_debit_0_25_on_the_storno_never_credit_minus_0_25(
   session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

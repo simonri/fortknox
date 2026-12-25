@@ -1,4 +1,4 @@
-"""Port of src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts (10): POST
+"""Port of src/app/api/supplier-invoices/[id]/uncredit/__tests__/route.test.ts (11): POST
 /supplier-invoices/{id}/uncredit ("Ångra kreditering").
 
 The original, its payments and its credit note are rows; the TS mocked reverseEntry, so `stornos` stands in for
@@ -99,10 +99,28 @@ async def test_idempotently_returns_200_when_invoice_is_not_credited(
   assert stornos.calls == []
 
 
+async def test_refuses_a_credit_notes_own_id_in_swedish_and_writes_nothing(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, stornos: Stornos
+) -> None:
+  original = await credited(session, company, user, total=5000)
+  credit_id, _ = await credit_row(session, company, user, original)
+  res = await client.post(url(credit_id))
+  assert res.status_code == 400
+  error = res.json()["error"]
+  assert error["code"] == "SI_UNCREDIT_CREDIT_NOTE"
+  assert error["details"] == {"credit_note_id": credit_id, "credit_note_status": "credited", "credited_invoice_id": original}
+  assert error["message"] == (
+    "En kreditering ångras på originalfakturan, inte på kreditfakturan. Är kreditfakturan kopplad till en krediterad originalfaktura och inte redan "
+    + 'ångrad, gå till originalfakturan och välj "Ångra kreditering" där. Annars går krediteringen inte att ångra här.'
+  )
+  assert {r["status"] for r in await rows(session, "SELECT status FROM supplier_invoices WHERE company_id = :c", c=company)} == {"credited"}
+  assert stornos.calls == []
+
+
 async def test_reverses_credit_je_soft_deletes_credit_row_and_restores_to_approved(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, stornos: Stornos
 ) -> None:
-  original = await credited(session, company, user, total=10000)
+  original = await credited(session, company, user, total=10000, approved_at="2026-01-15T10:00:00Z")
   credit_id, credit_entry = await credit_row(session, company, user, original)
   res = await client.post(url(original))
   assert res.status_code == 200
@@ -172,7 +190,8 @@ async def test_restores_original_even_when_no_active_credit_row_is_found(
   await session.execute(text("UPDATE supplier_invoices SET status = 'reversed' WHERE id = :id"), {"id": credit_id})
   res = await client.post(url(original))
   assert res.status_code == 200
-  assert res.json()["data"]["status"] == "approved"
+  # Never attested: it goes back to wait for attest (crm#2165).
+  assert res.json()["data"]["status"] == "registered"
   assert res.json()["reversal_entry_id"] is None
   assert stornos.calls == []
 

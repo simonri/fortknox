@@ -39,6 +39,7 @@ def matcher(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
         "currency": "SEK",
         "confidence": 0.9,
         "amountSource": "total",
+        "amountAgrees": True,
         "matchReasons": ["Belopp stämmer"],
         "channelContext": None,
       }

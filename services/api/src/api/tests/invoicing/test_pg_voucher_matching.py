@@ -351,7 +351,6 @@ class TestLinkInvoiceToVoucherRpcCashMethod:
 # ── link_supplier_invoice_to_voucher RPC: payment date ──────────────────────────────────────────────────────────
 
 
-@pytest.mark.needs_stub("api.supplier_invoices.service.link_supplier_invoice_to_voucher")
 async def test_link_supplier_invoice_to_voucher_anchors_paid_at_at_utc_noon_on_the_voucher_entry_date(session: AsyncSession) -> None:
   s = await seed_company(session)
   supplier_id, supplier_invoice_id = uuid4(), uuid4()

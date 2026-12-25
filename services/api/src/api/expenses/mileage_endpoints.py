@@ -23,6 +23,7 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import JSONResponse, Response
 
 from api.bookkeeping.rows import pg_row
+from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.common.api_schemas.tail import (
   BookMileagePeriodSchema,
   CreateMileageTripSchema,
@@ -30,6 +31,7 @@ from api.common.api_schemas.tail import (
   MileageSalaryPushSchema,
   UpdateMileageTripSchema,
 )
+from api.common.file_response import file_response
 from api.common.invariants.iso_date import ISO_DATE_RE
 from api.common.js_regex import js_re
 from api.common.route_context import RouteContext, with_route_context
@@ -180,8 +182,7 @@ async def book_mileage(request: Request, ctx: RouteContext) -> Response:
     from_=str(body["from"]),
     to=str(body["to"]),
     entry_date=str(body["entry_date"]),
-    # Omitted at the f55bc8614 pin means the legal form's default; 2820 (the previous default) until purchasing ports it.
-    counter_account=body.get("counter_account", "2820"),
+    counter_account=body.get("counter_account"),
     employee_id=str(body["employee_id"]) if body.get("employee_id") else None,
   )
   if not result.ok:
@@ -189,6 +190,11 @@ async def book_mileage(request: Request, ctx: RouteContext) -> Response:
       return _error(_NO_TRIPS, 400)
     if result.code == "MIXED_EMPLOYEES":
       return _error("Resorna i perioden gäller flera anställda. Bokför per anställd.", 400)
+    if result.code == "COUNTER_ACCOUNT_NOT_ALLOWED":
+      return JSONResponse(
+        {"error": f"Motkontot passar inte resorna. Välj {' eller '.join(result.allowed)}.", "allowed": result.allowed},
+        status_code=400,
+      )
     if result.code == "PERIOD_NOT_OPEN":
       return _error("Bokföringsdatumet ligger i en stängd eller låst period", 400)
     if result.code in ("CLAIM_LOST", "TRIPS_CHANGED"):
@@ -270,11 +276,11 @@ async def export_trips(request: Request, ctx: RouteContext) -> Response:
   voucher_labels: dict[str, str] = {}
   if entry_ids:
     rows = await ctx.session.execute(
-      text("SELECT id::text, voucher_series, voucher_number FROM journal_entries WHERE company_id = :c AND id = ANY(:ids)").bindparams(_IDS),
+      text("SELECT id::text AS id, voucher_series, voucher_number FROM journal_entries WHERE company_id = :c AND id = ANY(:ids)").bindparams(_IDS),
       {"c": ctx.company_id, "ids": entry_ids},
     )
-    for entry_id, series, number in rows:
-      voucher_labels[entry_id] = f"{series}{number}"
+    for entry in rows.mappings():
+      voucher_labels[entry["id"]] = format_voucher(entry)
 
   # Driver attribution (BFL 5 kap 6-7 §): name the employee per trip.
   employee_ids = list(dict.fromkeys(t["employee_id"] for t in trips if t.get("employee_id")))
@@ -289,13 +295,7 @@ async def export_trips(request: Request, ctx: RouteContext) -> Response:
 
   csv = mileage_trips_to_csv(trips, voucher_labels, driver_labels)
   suffix = "_".join(v for v in (from_, to) if v)
-  return Response(
-    content=csv.encode("utf-8"),
-    headers={
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": f'attachment; filename="korjournal{"_" + suffix if suffix else ""}.csv"',
-    },
-  )
+  return file_response(csv, filename=f"korjournal{'_' + suffix if suffix else ''}.csv", content_type="text/csv; charset=utf-8")
 
 
 @router.get("/mileage/distance", summary="Suggest a driving distance", response_model=None)

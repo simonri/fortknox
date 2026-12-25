@@ -1,9 +1,7 @@
 "use client";
 
 // Port of Accounted's src/components/inkorg/PayInBankDialog.tsx (documents.web.02). Fortknox: next-intl is use-intl;
-// fetch('/api/...') is apiFetch on the API's path (Accounted's without /api). GET /supplier-invoices/{id}/payee is
-// purchasing's route and not served yet (row in docs/port/manifest/stubs/documents.csv): until it is, the read
-// fails and the dialog shows its failed line with the link to the invoice, as the TS does for any failed read.
+// fetch('/api/...') is apiFetch on the API's path (Accounted's without /api).
 
 import { Button } from "@fortknox/ui/components/button";
 import {

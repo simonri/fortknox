@@ -1,10 +1,11 @@
-"""Port of src/lib/receipt-hunt/__tests__/select.test.ts (37): the hunt's judgement, which pairing gets proposed and
+"""Port of src/lib/receipt-hunt/__tests__/select.test.ts (44): the hunt's judgement, which pairing gets proposed and
 every reason one does not. Pure, so no database is involved. agent's scoreUnderlagCandidates runs as its TS behavior
 (purchasing_fakes) while it is a stub, so the scoring seams these cases pin are the real ones.
 """
 
 from typing import Any
 
+import pytest
 from api.expenses.receipt_hunt.select import (
   AMBIGUITY_MARGIN,
   HUNT_MIN_CONFIDENCE,
@@ -62,6 +63,13 @@ class TestSelectProposals:
     assert len(result) == 1
     assert (result[0]["transaction_id"], result[0]["document_id"], result[0]["inbox_item_id"]) == ("tx-1", "doc-1", "item-1")
     assert result[0]["confidence"] >= HUNT_MIN_CONFIDENCE
+
+  def test_never_proposes_a_refund_receipt_for_the_purchase_it_refunds(self) -> None:
+    # The return receipt carries the purchase's amount below zero: money back, never this outflow (crm#1779).
+    refund = item({"id": "item-refund", "document_id": "doc-refund"}, {"documentKind": "receipt", "totals": {"total": -438.75, "vatAmount": -87.75}})
+    assert select_proposals([tx()], [refund], NO_SUPPRESSION) == []
+    purchase = item({}, {"documentKind": "receipt"})
+    assert [p["document_id"] for p in select_proposals([tx()], [refund, purchase], NO_SUPPRESSION)] == ["doc-1"]
 
   def test_returns_nothing_when_the_pool_is_empty(self) -> None:
     assert select_proposals([tx()], [], NO_SUPPRESSION) == []
@@ -192,6 +200,33 @@ class TestSelectProposals:
     assert AMBIGUITY_MARGIN > 0
 
 
+class TestASumNearThePurchasesAgainstItsOwn:
+  """crm#1962: the same seller's other charge, a few kronor off and dated nearer the purchase, outscored the document
+  with the purchase's own sum."""
+
+  FEE = tx(id="tx-fee", date="2026-10-19", description="EXEMPELBANKEN AVGIFT", merchant_name="Exempelbanken", amount=-182, amount_sek=-182)
+
+  @staticmethod
+  def invoice(item_id: str, date: str, total: float) -> HuntPoolItem:
+    return item(
+      {"id": item_id, "document_id": f"doc-{item_id}"},
+      {"supplier": {"name": "Exempelbanken AB"}, "invoice": {"invoiceDate": date, "currency": "SEK"}, "totals": {"total": total, "vatAmount": 0}},
+    )
+
+  @pytest.mark.parametrize(
+    ("exact_date", "near_date"),
+    [("2026-10-10", "2026-10-19"), ("2026-10-19", "2026-10-10")],
+    ids=["the near sum dated nearer the purchase", "the exact sum dated nearer the purchase"],
+  )
+  def test_proposes_the_exact_sum(self, exact_date: str, near_date: str) -> None:
+    exact, near = self.invoice("exact", exact_date, 182), self.invoice("near", near_date, 185)
+    for pool in ([exact, near], [near, exact]):
+      assert [p["document_id"] for p in select_proposals([self.FEE], pool, NO_SUPPRESSION)] == ["doc-exact"]
+
+  def test_proposes_nothing_on_a_near_sum_alone_however_well_name_and_date_agree(self) -> None:
+    assert select_proposals([self.FEE], [self.invoice("near", "2026-10-19", 185)], NO_SUPPRESSION) == []
+
+
 class TestCanHaveEmailReceipt:
   """Which purchases are worth a mailbox search: salary and tax rows, being the largest, consumed the search budget."""
 
@@ -202,8 +237,21 @@ class TestCanHaveEmailReceipt:
     assert can_have_email_receipt("Inbetalning skat BG 0000050501055 Bg-bet. via internet") is False
     assert can_have_email_receipt("Skatt lön Juni   BG 0000050501055 Bg-bet. via internet") is False
 
+  def test_skips_compounded_salary_and_tax_wording_an_imported_ledger_uses(self) -> None:
+    # feedback seq 956543
+    assert can_have_email_receipt("Löneutbetalning: 2026.M.01 - anställd: 1") is False
+    assert can_have_email_receipt("Lönespecifikation mars") is False
+    assert can_have_email_receipt("Prel Vinstskatt") is False
+    assert can_have_email_receipt("Preliminärskatt mars") is False
+    assert can_have_email_receipt("Prel BG 0000050501055") is False
+    assert can_have_email_receipt("Överföring till skattekonto") is False
+    assert can_have_email_receipt("F-skatt september") is False
+
+  def test_does_not_mistake_an_english_word_starting_with_lone_for_salary(self) -> None:
+    assert can_have_email_receipt("Lonely Planet Kortköp/uttag") is True
+
   def test_keeps_a_supplier_invoice_paid_over_bankgiro(self) -> None:
-    assert can_have_email_receipt("Kontorsplatser j BG 0000059142596 Bg-bet. via internet") is True
+    assert can_have_email_receipt("Kontorsplatser j BG 0000001234567 Bg-bet. via internet") is True
 
   def test_keeps_an_expense_reimbursement_which_has_a_receipt_behind_it(self) -> None:
     assert can_have_email_receipt("Utlägg Norwegian Överföring via internet") is True
@@ -214,6 +262,26 @@ class TestCanHaveEmailReceipt:
 
   def test_hunts_a_transaction_with_no_description_rather_than_silently_dropping_it(self) -> None:
     assert can_have_email_receipt(None) is True
+
+  def test_reads_a_note_on_the_vat_of_a_purchase_as_a_purchase_not_as_tax(self) -> None:
+    # Verifikat descriptions shaped like the trial run's (2026-10-28): the bank row had no merchant name, so the
+    # bookkeeper's note was all the classifier read.
+    for description in (
+      "ANTHROPIC* CLAUDE SUB SAN FRANCISCO · Anthropic Claude Max, prenumeration. Omvänd skattskyldighet.",
+      "Flyg SF KLM · KLM flyg Stockholm-USA, tjänsteresa. Utrikes flyg 0% moms. Kvitto saknas i Accounted.",
+      "Partners on Booking BV K3667 · Booking.com, logi. Utländsk logi, ingen avdragsgill moms.",
+      "OPENAI *CHATGPT SUBSCR K3667 · ChatGPT Pro. 0% debiterad moms: omvänd skattskyldighet.",
+      "sj.se K3667 · SJ, tågresa. Persontransport 6% moms.",
+      "Hotel at Booking.com K3667 · Hotell, svenskt boende, 12 % moms",
+      "VEVOR 2608110 - EU-varor, omvand moms, purchase",
+      "Stripe fee. Ej moms",
+      "Fortnox, 1 249 kr inkl. moms",
+    ):
+      assert can_have_email_receipt(description) is True, description
+
+  def test_still_skips_a_payment_of_vat_or_tax_that_also_carries_a_vat_note(self) -> None:
+    for description in ("Betalning moms", "Skattekonto: moms", "Moms 2026-09", "Skatteverket, omvänd skattskyldighet"):
+      assert can_have_email_receipt(description) is False, description
 
 
 def charge(**overrides: Any) -> HuntTransaction:
@@ -266,14 +334,14 @@ class TestWorthFetchingOnTheSearchThatFoundIt:
   def test_fetches_when_the_purchase_that_found_the_mail_is_close_in_time(self) -> None:
     # The bank calls the landlord "Kontorsplatser j BG"; the invoice names another company. The search that produced
     # this mail was that purchase's own.
-    landlord = tx(description="Kontorsplatser j BG 0000059142596 Bg-bet. via internet", merchant_name=None, amount=-15000, date="2026-07-04")
-    invoice = {"vendor": "Stockholm Innovation & Growth AB", "date": "2026-07-02", "amount": None, "currency": None}
+    landlord = tx(description="Kontorsplatser j BG 0000001234567 Bg-bet. via internet", merchant_name=None, amount=-15000, date="2026-07-04")
+    invoice = {"vendor": "Nordisk Kontorshub AB", "date": "2026-07-02", "amount": None, "currency": None}
     assert worth_fetching(invoice, [landlord]) is False
     assert worth_fetching(invoice, [landlord], [landlord]) is True
 
   def test_still_refuses_when_the_dates_are_nowhere_near_each_other(self) -> None:
     landlord = tx(description="Kontorsplatser j BG", merchant_name=None, amount=-15000, date="2026-07-04")
-    stale = {"vendor": "Stockholm Innovation & Growth AB", "date": "2025-11-02", "amount": None, "currency": None}
+    stale = {"vendor": "Nordisk Kontorshub AB", "date": "2025-11-02", "amount": None, "currency": None}
     assert worth_fetching(stale, [landlord], [landlord]) is False
 
 

@@ -5,10 +5,8 @@ the updated_at + audit triggers.
 - run: the constraint and trigger cases (kept SQL), and the admin insert/delete (nothing in the database refuses it).
 - run (tenancy gate): the reads were RLS (company_inbound_domains_select = company membership); they are the CompanyScoped hook
   (api.companies.scoping.company_scope). The viewer's refused insert was the company_inbound_domains_insert policy;
-  Fortknox has no RLS (PLAN 4.1 step 4) and the only writer is purchasing's custom-domain claim behind the
-  POST /inbox/domain owner/admin gate, so the case asserts that refusal on the stub
-  api.supplier_invoices.service.claim_custom_domain. Accounted's viewer case did both halves; here each half is its
-  own test.
+  Fortknox has no RLS (PLAN 4.1 step 4), and Accounted removed the only writer (the custom-domain claim) at f55bc8614,
+  so no code can write the row for a viewer and that half has nothing left to run.
 """
 
 from uuid import UUID, uuid4
@@ -16,7 +14,6 @@ from uuid import UUID, uuid4
 import pytest
 from api.companies.scoping import company_scope
 from api.models.tenancy import CompanyInboundDomain
-from api.supplier_invoices.service import claim_custom_domain
 from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, refused, seed_company
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -60,17 +57,6 @@ class TestCompanyInboundDomainsAccess:
 
     async with company_scope(session, viewer, s.company_id):
       assert await _visible(session, row_id) == 1
-
-  async def test_does_not_let_viewers_insert(self, session: AsyncSession) -> None:
-    viewer = await insert_user(session)
-    other = await seed_company(session)
-    await insert_company_member(session, other.company_id, viewer, "viewer")
-
-    async with as_user(session, viewer, other.company_id):
-      result = await claim_custom_domain(session, other.company_id, viewer, f"viewer-claim-{_short()}.example")
-    assert result == {"ok": False, "status": 403, "error": "Behörighet saknas."}
-    count = (await session.execute(text("SELECT count(*)::int FROM company_inbound_domains WHERE company_id = :c"), {"c": other.company_id})).scalar_one()
-    assert count == 0
 
   async def test_lets_admins_insert_and_delete(self, session: AsyncSession) -> None:
     s = await seed_company(session)

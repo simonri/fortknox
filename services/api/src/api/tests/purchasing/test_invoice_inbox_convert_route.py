@@ -1,33 +1,54 @@
-"""Port of convert-route.test.ts (src/extensions/general/invoice-inbox/__tests__, 31 cases): POST /items/:id/convert,
+"""Port of convert-route.test.ts (src/extensions/general/invoice-inbox/__tests__, 30 cases at f55bc8614): POST /items/:id/convert,
 the exchange rate and SEK amounts on convert, DELETE /items/:id, defer_invoice_booking, GET /items/:id/credit-target and
 the non-VAT-registered company.
 
 The TS mocked createSupplierInvoiceRegistrationEntry (the verifikat) and Riksbanken's fetchExchangeRate; the same two
 seams are monkeypatched here, and the item, supplier, settings and pool rows the TS queued are rows the case inserts.
-What the TS read off a captured insert payload is read off the stored row.
+What the TS read off a captured insert payload is read off the stored row. The 401 cases (a route called without a
+context) are Python-only: the TS removed them, its typed handlers always have one.
+
+The conversion is still src/lib/operations/inbox-convert.ts at b0b481b9d (api.documents.inbox_convert). What the head
+adds to it (the pair guard, who holds a duplicate number, the suggestion log) is _HEAD_CONVERT's: expected to fail
+(strict) until agent.api.20 ports the head conversion, then required to pass.
 """
 
+import csv
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.agent import service as agent
 from api.bookkeeping import service as bookkeeping
+from api.bookkeeping.fiscal_year_service import OperationOutcome
 from api.bookkeeping.rows import pg_row
 from api.bookkeeping.supplier_invoice_entries import build_supplier_invoice_registration_entry_input
 from api.currency import riksbanken
 from api.models.user import User
+from api.supplier_invoices import inbox_item_routes
 from api.tests.banking.conftest import insert_document, insert_inbox_item, replica
-from api.tests.fixtures.pg import insert_fiscal_period
+from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry
+from api.tests.port_manifest import CLOSED, MANIFEST
 from api.tests.purchasing.conftest import fetch_row
 from api.tests.purchasing.inbox_harness import body_of, make_ctx, make_request, route
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+
+def _chunk_open(chunk: str) -> bool:
+  with (MANIFEST / "chunks.csv").open() as f:
+    return any(r["chunk"] == chunk and r["status"] not in CLOSED for r in csv.DictReader(f))
+
+
+_HEAD_CONVERT = pytest.mark.xfail(
+  condition=_chunk_open("agent.api.20"), reason="api.documents.inbox_convert is at b0b481b9d until agent.api.20 ports the head convert", strict=True
+)
 
 VALID_CONVERT_BODY: dict[str, Any] = {
   "supplier_invoice_number": "F-2024-001",
@@ -149,6 +170,24 @@ class TestConvert:
     response, _ = await convert(session, company, user, item_id, world["body"])
     assert response.status_code == 409
 
+  @_HEAD_CONVERT
+  async def test_refuses_an_invoice_whose_receipt_is_booked_already_naming_that_verifikat_before_anything_is_written(
+    self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    message = "Kvittot från samma köp är redan bokfört på verifikat A66. Lägg till det här underlaget där i stället, så bokförs köpet inte två gånger."
+
+    async def refuse(*_: Any, **__: Any) -> OperationOutcome:
+      details = {"sibling_item_id": "item-receipt", "sibling_kind": "receipt", "journal_entry_id": "je-66", "voucher": "A66", "supplier_invoice_id": None}
+      return OperationOutcome(ok=False, code="INBOX_ITEM_PAIR_ALREADY_BOOKED", details=details, message_sv=message, message_en="x")
+
+    monkeypatch.setattr(agent, "refuse_when_pair_booked", refuse, raising=False)
+    response, _ = await convert(session, company, user, await item(session, company, user), world["body"])
+    assert response.status_code == 409
+    error = body_of(response)["error"]
+    assert error["code"] == "INBOX_ITEM_PAIR_ALREADY_BOOKED"
+    assert "A66" in error["message"]
+    assert await invoice_row(session, company) is None
+
   async def test_refuses_a_credit_note_with_409_and_the_invoice_it_credits(
     self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]
   ) -> None:
@@ -212,6 +251,67 @@ class TestConvert:
     assert "supplierId" not in error["details"]
     assert "supplierInvoiceNumber" not in error["details"]
 
+  @_HEAD_CONVERT
+  async def test_names_what_holds_the_duplicate_number_and_the_verifikat_it_is_booked_on(
+    self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]
+  ) -> None:
+    """The duplicate case's payload at the head: the holder's payment state and its verifikat."""
+    period = await insert_fiscal_period(session, user.id, company, period_start=date(2024, 1, 1), period_end=date(2024, 12, 31), name="2024")
+    entry_id = await insert_posted_journal_entry(session, Seeded(user.id, company, period), voucher_number=71, entry_date=date(2024, 6, 15))
+    async with replica(session):
+      existing = (
+        await session.execute(
+          text("""
+            INSERT INTO supplier_invoices (company_id, user_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, status,
+                                           paid_at, remaining_amount, registration_journal_entry_id)
+            VALUES (:c, :u, :s, 1, 'F-2024-001', DATE '2024-06-15', DATE '2024-07-15', 'paid', TIMESTAMPTZ '2026-10-28T09:12:00Z', 0, :je)
+            RETURNING id
+          """),
+          {"c": company, "u": user.id, "s": world["supplier_id"], "je": entry_id},
+        )
+      ).scalar_one()
+    response, _ = await convert(session, company, user, await item(session, company, user), world["body"])
+    assert response.status_code == 409
+    holder = body_of(response)["error"]["details"]["existing"]
+    assert datetime.fromisoformat(holder.pop("paid_at")) == datetime(2026, 10, 28, 9, 12, tzinfo=UTC)
+    assert holder == {
+      "id": str(existing),
+      "supplier_invoice_number": "F-2024-001",
+      "status": "paid",
+      "credit_note_id": None,
+      "remaining_amount": 0,
+      "voucher": {"journal_entry_id": str(entry_id), "label": "A71"},
+    }
+
+  @_HEAD_CONVERT
+  async def test_takes_the_models_reading_before_the_invoice_is_written_and_records_the_registration_against_it(
+    self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """The success case's suggestion-log half at the head."""
+    written_at_snapshot: list[bool] = []
+    recorded: list[tuple[Any, ...]] = []
+
+    async def snapshot(_session: Any, company_id: Any, row: Any) -> dict[str, Any]:
+      written_at_snapshot.append(await invoice_row(session, company) is not None)
+      return {"companyId": company_id, "inboxItemId": row["id"], "documentId": row["document_id"], "extraction": None, "model": None}
+
+    async def record(*args: Any) -> None:
+      recorded.append(args[1:])
+
+    monkeypatch.setattr(agent, "snapshot_inbox_extraction", snapshot)
+    monkeypatch.setattr(agent, "record_inbox_decision", record)
+    document = await insert_document(session, company, user.id)
+    item_id = await item(session, company, user, document_id=document)
+    response, _ = await convert(session, company, user, item_id, world["body"])
+    assert response.status_code == 200
+    assert written_at_snapshot == [False]
+    ((taken, booking, user_id, checks),) = recorded
+    assert (str(taken["inboxItemId"]), str(taken["documentId"])) == (item_id, str(document))
+    assert str(booking["supplier_invoice_id"]) == body_of(response)["data"]["id"]
+    assert (booking["fields"]["invoice_number"], booking["fields"]["invoice_date"]) == ("F-2024-001", world["body"]["invoice_date"])
+    assert str(user_id) == str(user.id)
+    assert [dict(c) for c in checks] == [{"id": "already_booked", "result": "pass", "detail": None}, {"id": "payee_alert", "result": "pass", "detail": None}]
+
   async def test_successfully_converts_inbox_item_to_supplier_invoice(self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]) -> None:
     item_id = await item(session, company, user, document_id=await insert_document(session, company, user.id))
     response, _ = await convert(session, company, user, item_id, world["body"])
@@ -222,6 +322,27 @@ class TestConvert:
     assert data["id"] == str(created["id"])
     assert data["inbox_item_id"] == item_id
     assert str((await fetch_row(session, "invoice_inbox_items", item_id))["created_supplier_invoice_id"]) == str(created["id"])
+
+  async def test_passes_the_conversions_warnings_on(
+    self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """Python-only: a non-blocking note of the conversion reaches the answer, as code and Swedish message."""
+    outcome = SimpleNamespace(
+      ok=True,
+      dry_run=False,
+      data={"invoice": {"id": "si-1"}, "items": []},
+      warnings=[{"code": "PAYEE_DETAILS_MISSING", "message_sv": "Bankuppgifter saknas.", "message_en": "Bank details are missing."}],
+    )
+
+    async def converted(*_a: Any, **_k: Any) -> Any:
+      return outcome
+
+    monkeypatch.setattr(inbox_item_routes, "convert_inbox_item_to_supplier_invoice", converted)
+    response, _ = await convert(session, company, user, str(uuid4()), world["body"])
+    assert body_of(response)["warnings"] == [{"code": "PAYEE_DETAILS_MISSING", "message": "Bankuppgifter saknas."}]
+    outcome.warnings = []
+    response, _ = await convert(session, company, user, str(uuid4()), world["body"])
+    assert "warnings" not in body_of(response)
 
   async def test_defaults_the_supplier_invoice_notes_to_the_rendered_whatsapp_channel_context(
     self, session: AsyncSession, company: UUID, user: User, world: dict[str, Any]

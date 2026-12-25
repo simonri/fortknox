@@ -18,10 +18,11 @@ import pytest
 from api.invoices import service as invoicing
 from api.money import from_double
 from api.supplier_invoices.display_figures import supplier_invoice_display_figures
-from api.supplier_invoices.payment_details_backfill import clean_supplier_payment_details, is_valid_bic, is_valid_iban, plan_supplier_payment_backfill
+from api.supplier_invoices.payment_details_backfill import plan_supplier_payment_backfill
 from api.supplier_invoices.rounding_item import is_supplier_invoice_rounding_item, supplier_invoice_rounding_item
 from api.tests.bookkeeping.invoice_fakes import get_display_total
 from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.transactions.payments.payment_details import clean_supplier_payment_details, is_valid_bic, is_valid_iban
 
 
 def _decimals(value: Any) -> Any:

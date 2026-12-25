@@ -1,7 +1,7 @@
 """The supplier-invoice verbs: ports of src/app/api/supplier-invoices/[id]/approve, bank-entered, book, credit,
 uncredit and items/[itemId] (purchasing.api.01).
 
-  POST  /supplier-invoices/{id}/approve              attest an unsettled invoice
+  POST  /supplier-invoices/{id}/approve              attest an unsettled invoice (attest_service.py)
   POST  /supplier-invoices/{id}/bank-entered         the "Inlagd i banken" mark (manage.py)
   POST  /supplier-invoices/{id}/book                 the deferred "Bokför" step (book_service.py)
   POST  /supplier-invoices/{id}/credit               "Kreditera" (credit.py)
@@ -9,7 +9,6 @@ uncredit and items/[itemId] (purchasing.api.01).
   PATCH /supplier-invoices/{id}/items/{item_id}      move a line to another account (item_account.py)
 """
 
-import datetime as dt
 import json
 from dataclasses import replace
 from typing import Any
@@ -17,22 +16,16 @@ from typing import Any
 from fastapi import Request
 from starlette.responses import JSONResponse, Response
 
-from api.accounts.ops import attempt
 from api.agent import service as agent
-from api.bookkeeping.engine import get_swedish_local_date
-from api.bookkeeping.rows import pg_row, pg_value
+from api.bookkeeping.rows import pg_value
 from api.common.api_schemas.purchasing import SupplierInvoiceBankEnteredSchema, SupplierInvoiceItemAccountSchema
 from api.common.errors import error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.common.zod import safe_parse, zod_output
-from api.events.bus import event_bus
-from api.events.types import SupplierInvoiceApproved, event
-from api.supplier_invoices import book_service, credit, item_account, manage
+from api.supplier_invoices import attest_service, book_service, credit, item_account, manage
 from api.supplier_invoices.invoice_endpoints import operation_context
-from api.supplier_invoices.lifecycle import can_approve_supplier_invoice, resolve_unsettled_status
 from api.supplier_invoices.router import router
-from api.supplier_invoices.rows import update_rows
 
 
 def _warnings(outcome: Any) -> dict[str, Any]:
@@ -41,44 +34,18 @@ def _warnings(outcome: Any) -> dict[str, Any]:
 
 
 @router.post("/supplier-invoices/{invoice_id}/approve", summary="Approve a supplier invoice", response_model=None)
-@with_route_context("supplier_invoice.approve", require_write=True)
+@with_route_context("supplier_invoice.approve")
 async def approve_supplier_invoice(request: Request, ctx: RouteContext, invoice_id: str) -> Response:
-  found = await attempt(
-    ctx.session, "SELECT * FROM supplier_invoices WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c", {"id": invoice_id, "c": ctx.company_id}
-  )
-  if found.first is None:
-    return error_response_from_code("SI_NOT_FOUND", ctx.log, request_id=ctx.request_id)
-  invoice = pg_row(found.first)
-
-  # 'overdue' is approvable too (#1206); approved_at, not the status, makes approval idempotent.
-  if not can_approve_supplier_invoice(invoice):
-    return error_response_from_code("SI_APPROVE_NOT_REGISTERED", ctx.log, request_id=ctx.request_id, details={"currentStatus": invoice["status"]})
-
-  # An attested invoice that is past due stays labelled 'overdue'.
-  approved_at = dt.datetime.now(dt.UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-  status = resolve_unsettled_status({**invoice, "approved_at": approved_at}, get_swedish_local_date())
-  # Optimistic concurrency on the pre-approval state: two concurrent approvals cannot both write and both emit.
-  result = await update_rows(
-    ctx.session,
-    "supplier_invoices",
-    {"status": status, "approved_at": approved_at},
-    "id = CAST(:id AS uuid) AND company_id = :c AND status IN ('registered', 'overdue') AND approved_at IS NULL",
-    {"id": invoice_id, "c": ctx.company_id},
-  )
-  if result.error is not None:
-    ctx.log.error("supplier_invoice update to approved failed", error=str(result.error.orig))
-    return error_response_from_code("SI_APPROVE_UPDATE_FAILED", ctx.log, request_id=ctx.request_id)
-  if result.first is None:
-    # Lost the race: another approval (or a status change) landed first.
-    return error_response_from_code("SI_APPROVE_NOT_REGISTERED", ctx.log, request_id=ctx.request_id, details={"reason": "race"})
-  data = pg_row(result.first)
-
-  # Non-blocking: the registration entry is created by the supplier-invoice handler bound to this event.
-  try:
-    await event_bus.emit(event(SupplierInvoiceApproved(supplier_invoice=data, company_id=str(ctx.company_id), user_id=str(ctx.user.id))), session=ctx.session)
-  except Exception as err:
-    ctx.log.warning("supplier_invoice.approved event emission failed", error=str(err))
-  return JSONResponse({"data": data})
+  """Attest the invoice in the user's name. A registered or an overdue invoice can be attested; approved_at, not the
+  status, makes it idempotent. Under an attest policy the answer's `attest` says whether this attest completed it and
+  who is still to attest. A viewer passes the route: the service lets them attest only what the policy asks of them."""
+  outcome = await attest_service.approve_supplier_invoice(operation_context(ctx), invoice_id, source="app")
+  if not outcome.ok:
+    return agent.session_failure_response(outcome, ctx.log, ctx.request_id)
+  if outcome.dry_run:
+    return JSONResponse({"data": pg_value(outcome.preview)})
+  data = outcome.data
+  return JSONResponse(pg_value({"data": {**data["invoice"], "attest": {**data["attest"], "approved": data["approved"]}}}))
 
 
 @router.post("/supplier-invoices/{invoice_id}/bank-entered", summary="Mark a supplier invoice as entered in the bank", response_model=None)

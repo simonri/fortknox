@@ -18,6 +18,7 @@ from typing import Any, NotRequired, TypedDict
 
 from api.agent import service as agent
 from api.common.js_json import js_number
+from api.common.js_regex import js_re
 from api.documents.core_receipt_matcher import calculate_merchant_similarity, normalize_for_match
 from api.money import js_math_round
 
@@ -117,6 +118,9 @@ def select_proposals(
       # Never on the prominent-amounts fallback (non-invoice documents): the hunt's thresholds were calibrated for
       # invoice-style totals, and it scans outflows only.
       and c.get("amountSource") != "prominent"
+      # Never on a sum that is only near the purchase's: a same-seller document a few kronor off scores well on name and
+      # date and is another charge's (crm#1962).
+      and c.get("amountAgrees")
       and c["document_id"] not in spent_document_ids
       and c["document_id"] not in suppression["claimedDocumentIds"]
       and pair_key(tx["id"], c["document_id"]) not in suppression["rejectedPairs"]
@@ -158,12 +162,24 @@ def select_proposals(
 
 
 # Payments that cannot have an emailed receipt (salary, tax, employer contributions, VAT, dividends, amortisation,
-# interest): money moving on a declaration or an agreement. Deliberately narrow; "skat" matches the bank's truncation.
+# interest): money moving on a declaration or an agreement. Deliberately narrow; "skat" matches the bank's truncation,
+# "skatt" anywhere in a word and the "löne-" stems as prefixes match the compounds ("Preliminärskatt", "Löneutbetalning").
 # JS `\b` without the `u` flag is ASCII (re.ASCII); its `i` still folds ö/Ö and ä/Ä, which re.ASCII does not, so the
 # classes name both cases.
 _NO_EMAIL_RECEIPT_EXISTS = re.compile(
-  r"\bl[oöÖ]n\b|\bl[oöÖ]ner\b|\bskatt?\b|skatteverket|arbetsgivaravg|\bmoms\b|utdelning|amortering|\br[aäÄ]nta\b|egen ins[aäÄ]ttning",
+  r"\bl[oöÖ]n\b|\bl[oöÖ]ner\b|\bl[oöÖ]ne(?:utb|spec|k[oöÖ]rn)|skatt|\bskat\b|\bprel\b|arbetsgivaravg|\bmoms\b|utdelning|amortering"
+  + r"|\br[aäÄ]nta\b|egen ins[aäÄ]ttning",
   re.IGNORECASE | re.ASCII,
+)
+
+# How a bookkeeper notes the VAT on a purchase, which reads like a tax word and is not one: a rate ("25% moms", "moms
+# 25%"), a qualifier ("ingen moms", "omvänd moms", "ej avdragsgill moms") or the liability itself ("omvänd
+# skattskyldighet"). A payment of VAT ("Betalning moms", "Skattekonto: moms") is no such note and still matches.
+_VAT_NOTE = js_re(
+  r"skattskyldig[a-zåäö]*|\bmoms\s+\d+(?:[.,]\d+)?\s*%"
+  + r"|(?:\d\s*(?:%|kr|sek|usd|eur)|\b(?:ingen|ej|utan|inkl|exkl|med|omv[aä]nd|svensk|utl[aä]ndsk|(?:s[aä]ljar)?debiterad|avdragsgill|ing[aä]ende))"
+  + r"\.?(?:\s+(?:svensk|utl[aä]ndsk|(?:s[aä]ljar)?debiterad|avdragsgill|ing[aä]ende))*\s+moms\b",
+  "i",
 )
 
 
@@ -171,7 +187,7 @@ def can_have_email_receipt(description: str | None) -> bool:
   """Whether a mailbox search is worth spending on this purchase (gates only the mail leg)."""
   if not description:
     return True
-  return _NO_EMAIL_RECEIPT_EXISTS.search(description) is None
+  return _NO_EMAIL_RECEIPT_EXISTS.search(_VAT_NOTE.sub(" ", description)) is None
 
 
 def _js_date_ms(value: str) -> float:

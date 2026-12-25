@@ -11,10 +11,12 @@ is posted by the flow that creates the invoice, and a deferred one by the explic
 
 Every read and write is scoped by the event's company_id: Accounted runs them on the service-role client, because the
 event fires from whatever registered or approved the invoice (the dashboard, v1, MCP, a webhook). The session is the
-emitting transaction's, whichever of those it is.
+emitting transaction's, whichever of those it is, without its user: a viewer the attest policy names may approve, and
+the triggers refuse a viewer's own session the suggestion.
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date
 from typing import Any
 
@@ -23,6 +25,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.dates import add_days_iso, days_between_iso
+from api.common.db.context import DBContext, current_db_context, set_session_context
 from api.common.js_error import error_message
 from api.events.bus import EventBus, event_bus
 from api.events.types import SupplierInvoiceApproved, SupplierInvoiceRegistered
@@ -46,12 +49,16 @@ async def handle_supplier_invoice_retro_match(payload: SupplierInvoiceRegistered
   company_id, user_id = payload.company_id, payload.user_id
   if session is None:
     return
+  own = current_db_context(session) or DBContext()
   try:
     async with session.begin_nested():
+      await set_session_context(session, replace(own, user_id=None, acting_user_id=own.user_id or own.acting_user_id))
       await _retro_match(session, payload.supplier_invoice, company_id, user_id)
   except Exception as err:
     # Never break invoice registration: this is a best-effort convenience.
     log.error("Retroactive supplier-invoice match failed:", error=error_message(err))  # noqa: TRY400 - the TS log.error, no traceback
+  finally:
+    await set_session_context(session, own)
 
 
 async def _retro_match(session: AsyncSession, supplier_invoice: dict[str, Any], company_id: str, user_id: str) -> None:

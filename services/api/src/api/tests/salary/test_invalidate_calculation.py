@@ -418,10 +418,6 @@ NOT_A_DOOR = {
   "salary/create_run.py",  # a new run: nothing calculated yet
   "salary/correct_run.py",  # a new correction run: its breakdowns stay behind
   "salary/base_salary_line.py",  # through set_run_employee_salary and the calculation
-  # Doors in Accounted at f55bc8614, still at the previous pin here: purchasing.delta.08 and .09 bring the step
-  # (docs/port/FOLLOWUPS.md) and take these two out.
-  "expenses/claims_service.py",
-  "expenses/mileage_service.py",
 }
 
 

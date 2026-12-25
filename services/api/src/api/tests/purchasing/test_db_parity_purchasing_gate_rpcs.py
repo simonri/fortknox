@@ -325,13 +325,15 @@ async def seed_complete(session: AsyncSession, rng: random.Random, index: int) -
   paid_at = datetime(2026, 1, 2, tzinfo=UTC) if fabricated else rng.choice([None, datetime(2026, 1, 9, 10, tzinfo=UTC)])
   invoice = uuid4()
   header_done = rng.random() < 0.15
+  # A reused source number the import stored as payment_reference, and one that matches neither.
+  number, reference = (None, "1001") if index % 5 == 0 else (None, "999") if index % 17 == 3 else ("1001", None)
   await session.execute(
     text("""
       INSERT INTO supplier_invoices (id, user_id, company_id, supplier_id, arrival_number, supplier_invoice_number, invoice_date, due_date, received_date,
         status, currency, subtotal, subtotal_sek, vat_amount, vat_amount_sek, total, total_sek, paid_amount, remaining_amount, vat_treatment, paid_at,
-        created_at, is_credit_note)
-      VALUES (:id, :u, :c, :s, 1, '1001', '2026-01-02', '2026-02-02', '2026-01-02', :st, :cur, :sub, :sub, :vat, :vat, :t, :t,
-        :paid, :rem, 'standard_25', :pa, :ca, :credit)
+        created_at, is_credit_note, payment_reference)
+      VALUES (:id, :u, :c, :s, 1, :number, '2026-01-02', '2026-02-02', '2026-01-02', :st, :cur, :sub, :sub, :vat, :vat, :t, :t,
+        :paid, :rem, 'standard_25', :pa, :ca, :credit, :reference)
     """),
     {
       "id": invoice,
@@ -348,6 +350,8 @@ async def seed_complete(session: AsyncSession, rng: random.Random, index: int) -
       "pa": paid_at if status == "paid" else None,
       "ca": created_at,
       "credit": credit,
+      "number": number,
+      "reference": reference,
     },
   )
   if rng.random() < 0.15:
@@ -534,7 +538,7 @@ async def complete_snapshot(session: AsyncSession, case: dict[str, Any], result:
   )
   payments = await rows(
     session,
-    "SELECT payment_date::text AS payment_date, amount, currency, journal_entry_id, notes, user_id FROM supplier_invoice_payments WHERE company_id = :c",
+    "SELECT payment_date::text AS payment_date, amount, currency, journal_entry_id, notes, user_id, link_basis, link_evidence FROM supplier_invoice_payments WHERE company_id = :c",
     c=s.company_id,
   )
   history = await rows(
@@ -633,10 +637,13 @@ async def test_complete_bokio_supplier_invoice_matches_accounted_sql_on_seeded_c
         key += "+rows"
       if isinstance(result.get("settlement"), dict) and result["settlement"].get("ok"):
         key += "+settled"
+      if key.startswith("completed") and index % 5 == 0:
+        seen["completed+by reference"] = seen.get("completed+by reference", 0) + 1
     seen[key] = seen.get(key, 0) + 1
 
   for path in (
     "completed+rows+settled",
+    "completed+by reference",
     "unresolved",
     "concurrent_change",
     "batch",

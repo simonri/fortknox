@@ -555,7 +555,7 @@ def parse_eml(raw: bytes) -> dict[str, Any]:
   has_text = False
   has_html = False
 
-  def visit(part: EmailMessage, alternative: bool, is_root: bool, show_meta: bool = False) -> None:
+  def visit(part: EmailMessage, alternative: bool, is_root: bool, show_meta: bool = False, related: bool = False) -> None:
     nonlocal has_text, has_html
     if show_meta:
       body_nodes.append(("meta", _meta(part), alternative, False))
@@ -563,7 +563,7 @@ def parse_eml(raw: bytes) -> dict[str, Any]:
     if part.get_content_maintype() == "multipart" and isinstance(part.get_payload(), list):
       for child in part.iter_parts():
         assert isinstance(child, EmailMessage)
-        visit(child, alternative or content_type == "multipart/alternative", False)
+        visit(child, alternative or content_type == "multipart/alternative", False, related=related or content_type == "multipart/related")
       return
     raw_disposition = part.get_content_disposition()
     if content_type == "message/rfc822" and raw_disposition == "inline":
@@ -571,7 +571,7 @@ def parse_eml(raw: bytes) -> dict[str, Any]:
       encoding = str(part.get("Content-Transfer-Encoding") or "").lower().strip()
       inner = _inner_message(part)
       if encoding in ("", "7bit", "8bit", "binary") and inner is not None:
-        visit(inner, alternative, False, show_meta=True)
+        visit(inner, alternative, False, show_meta=True, related=related)
         return
     disposition = raw_disposition
     if disposition and disposition not in ("attachment", "inline"):
@@ -592,6 +592,8 @@ def parse_eml(raw: bytes) -> dict[str, Any]:
           "contentDisposition": raw_disposition,
           "contentId": content_id,
           "cid": re.sub(r"^<|>\Z", "", content_id.strip()).strip() if content_id is not None else None,
+          # mailparser's "embedded in the body": a content id somewhere inside a multipart/related.
+          "related": content_id is not None and related,
           "size": len(content),
           "filename": filename,
           "content": content,

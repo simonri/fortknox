@@ -165,11 +165,13 @@ import {
   dashboardContext,
   deactivateAccounts,
   decide,
+  decideInvoicePayee,
   decideUndo,
   deleteAbsence,
   deleteAccount,
   deleteArticle,
   deleteAsset,
+  deleteAttestSubstitute,
   deleteBenefit,
   deleteBookingTemplate,
   deleteByraLogo,
@@ -253,8 +255,14 @@ import {
   getAnpassa,
   getArticle,
   getAsset,
+  getAttestBatch,
+  getAttestBatchDocument,
+  getAttestLink,
+  getAttestLinkDocument,
+  getAttestPolicy,
   getAvailability,
   getBank,
+  getBankHeldPayments,
   getBasket,
   getBookingScreen,
   getByraBrand,
@@ -281,6 +289,7 @@ import {
   getInkorgPage,
   getInviteInfo,
   getInvoice,
+  getInvoicePayee,
   getInvoicePdf,
   getInvoiceRegisterCoverage,
   getInvoiceRelatedDocuments,
@@ -315,6 +324,7 @@ import {
   getSalaryBankListPdf,
   getSalaryBgLb,
   getSalaryPain001,
+  getSelfBillingPdf,
   getSessionUser,
   getSettings,
   getSigningLinkPage,
@@ -323,6 +333,7 @@ import {
   getStockCount,
   getSupplier,
   getSupplierInvoice,
+  getSupplierInvoiceAttestations,
   getTaxLossCarryforward,
   getUsage,
   getVacationLiabilityMethod,
@@ -401,6 +412,7 @@ import {
   listLinkVoucherCandidates,
   listMembers,
   listOrders,
+  listPayeeAlerts,
   listPayeeDefaults,
   listPaymentBatches,
   listPayoutRequests,
@@ -481,6 +493,9 @@ import {
   pollLinkConnection,
   pollLinkSigning,
   pollSigning,
+  postAttestBatchDecisions,
+  postAttestLinkDecision,
+  postAttestSubstitute,
   postDue,
   postHeartbeat,
   postSessionGate,
@@ -507,6 +522,8 @@ import {
   proposeTaxLossCarryforward,
   pruneAccounts,
   putAnalyticsConsent,
+  putAttestMailPreference,
+  putAttestPolicy,
   putClientNumber,
   putContractRevenue,
   putEfDeclarationInputs,
@@ -527,6 +544,7 @@ import {
   registeredOfficeFromRegister,
   registerPeppol,
   registryLookup,
+  rejectSupplierInvoice,
   remindBankSwitch,
   removeAttachment,
   removeCashAccount,
@@ -652,6 +670,7 @@ import {
   unenrollMfaFactor,
   unhideBookingTemplate,
   unignoreTransaction,
+  unlinkVoucher,
   unlockFiscalPeriod,
   unmatchedEntries,
   unmatchedOutgoing,
@@ -947,6 +966,8 @@ import type {
   DashboardContextError,
   DeactivateAccountsData,
   DecideData,
+  DecideInvoicePayeeData,
+  DecideInvoicePayeeError,
   DecideUndoData,
   DeleteAbsenceData,
   DeleteAbsenceError,
@@ -955,6 +976,8 @@ import type {
   DeleteArticleError,
   DeleteAssetData,
   DeleteAssetError,
+  DeleteAttestSubstituteData,
+  DeleteAttestSubstituteError,
   DeleteBenefitData,
   DeleteBenefitError,
   DeleteBookingTemplateData,
@@ -1100,9 +1123,19 @@ import type {
   GetArticleError,
   GetAssetData,
   GetAssetError,
+  GetAttestBatchData,
+  GetAttestBatchDocumentData,
+  GetAttestBatchDocumentError,
+  GetAttestBatchError,
+  GetAttestLinkData,
+  GetAttestLinkDocumentData,
+  GetAttestLinkDocumentError,
+  GetAttestLinkError,
+  GetAttestPolicyData,
   GetAvailabilityData,
   GetBankData,
   GetBankError,
+  GetBankHeldPaymentsData,
   GetBasketData,
   GetBasketError,
   GetBookingScreenData,
@@ -1143,6 +1176,8 @@ import type {
   GetInviteInfoData,
   GetInvoiceData,
   GetInvoiceError,
+  GetInvoicePayeeData,
+  GetInvoicePayeeError,
   GetInvoicePdfData,
   GetInvoicePdfError,
   GetInvoiceRegisterCoverageData,
@@ -1202,6 +1237,8 @@ import type {
   GetSalaryBgLbError,
   GetSalaryPain001Data,
   GetSalaryPain001Error,
+  GetSelfBillingPdfData,
+  GetSelfBillingPdfError,
   GetSessionUserData,
   GetSettingsData,
   GetSigningLinkPageData,
@@ -1212,6 +1249,8 @@ import type {
   GetStockCountError,
   GetSupplierData,
   GetSupplierError,
+  GetSupplierInvoiceAttestationsData,
+  GetSupplierInvoiceAttestationsError,
   GetSupplierInvoiceData,
   GetSupplierInvoiceError,
   GetTaxLossCarryforwardData,
@@ -1318,6 +1357,7 @@ import type {
   ListLinkVoucherCandidatesError,
   ListMembersData,
   ListOrdersData,
+  ListPayeeAlertsData,
   ListPayeeDefaultsData,
   ListPaymentBatchesData,
   ListPayoutRequestsData,
@@ -1430,6 +1470,11 @@ import type {
   PollLinkSigningError,
   PollSigningData,
   PollSigningError,
+  PostAttestBatchDecisionsData,
+  PostAttestBatchDecisionsError,
+  PostAttestLinkDecisionData,
+  PostAttestLinkDecisionError,
+  PostAttestSubstituteData,
   PostDueData,
   PostHeartbeatData,
   PostSessionGateData,
@@ -1460,6 +1505,8 @@ import type {
   ProposeTaxLossCarryforwardData,
   PruneAccountsData,
   PutAnalyticsConsentData,
+  PutAttestMailPreferenceData,
+  PutAttestPolicyData,
   PutClientNumberData,
   PutClientNumberError,
   PutContractRevenueData,
@@ -1489,6 +1536,8 @@ import type {
   RegisteredOfficeFromRegisterData,
   RegisterPeppolData,
   RegistryLookupData,
+  RejectSupplierInvoiceData,
+  RejectSupplierInvoiceError,
   RemindBankSwitchData,
   RemoveAttachmentData,
   RemoveAttachmentError,
@@ -1687,6 +1736,8 @@ import type {
   UnhideBookingTemplateError,
   UnignoreTransactionData,
   UnignoreTransactionError,
+  UnlinkVoucherData,
+  UnlinkVoucherError,
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodError,
   UnmatchedEntriesData,
@@ -15676,6 +15727,285 @@ export const createSupplierInvoiceMutation = (
   return mutationOptions;
 };
 
+export const getAttestPolicyQueryKey = (
+  options?: Options<GetAttestPolicyData>,
+) => createQueryKey("getAttestPolicy", options);
+
+/**
+ * The attest settings
+ */
+export const getAttestPolicyOptions = (
+  options?: Options<GetAttestPolicyData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAttestPolicyQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAttestPolicy({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAttestPolicyQueryKey(options),
+  });
+
+/**
+ * Save the attest policy
+ */
+export const putAttestPolicyMutation = (
+  options?: Partial<Options<PutAttestPolicyData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PutAttestPolicyData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PutAttestPolicyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putAttestPolicy({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Switch the attest mail on or off for yourself
+ *
+ * A personal preference: any member, their own row only.
+ */
+export const putAttestMailPreferenceMutation = (
+  options?: Partial<Options<PutAttestMailPreferenceData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PutAttestMailPreferenceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PutAttestMailPreferenceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putAttestMailPreference({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Name a substitute attester
+ *
+ * Owners and admins for anyone, anyone else for themselves. Answers the settings section as it reads after.
+ */
+export const postAttestSubstituteMutation = (
+  options?: Partial<Options<PostAttestSubstituteData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PostAttestSubstituteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PostAttestSubstituteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await postAttestSubstitute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove a substitute attester
+ *
+ * Owners and admins remove any, the attester who is away their own. Answers the settings section.
+ */
+export const deleteAttestSubstituteMutation = (
+  options?: Partial<Options<DeleteAttestSubstituteData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteAttestSubstituteError,
+  Options<DeleteAttestSubstituteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteAttestSubstituteError,
+    Options<DeleteAttestSubstituteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteAttestSubstitute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAttestBatchQueryKey = (options: Options<GetAttestBatchData>) =>
+  createQueryKey("getAttestBatch", options);
+
+/**
+ * What the batched attest mail's link shows
+ */
+export const getAttestBatchOptions = (options: Options<GetAttestBatchData>) =>
+  queryOptions<
+    unknown,
+    GetAttestBatchError,
+    unknown,
+    ReturnType<typeof getAttestBatchQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAttestBatch({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAttestBatchQueryKey(options),
+  });
+
+/**
+ * Answer the batched attest mail
+ *
+ * Each decision runs the attest service as the attester the link names; one that is refused or fails leaves the others
+ * recorded, and the answer says how each went.
+ */
+export const postAttestBatchDecisionsMutation = (
+  options?: Partial<Options<PostAttestBatchDecisionsData>>,
+): UseMutationOptions<
+  unknown,
+  PostAttestBatchDecisionsError,
+  Options<PostAttestBatchDecisionsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PostAttestBatchDecisionsError,
+    Options<PostAttestBatchDecisionsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await postAttestBatchDecisions({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAttestLinkQueryKey = (options: Options<GetAttestLinkData>) =>
+  createQueryKey("getAttestLink", options);
+
+/**
+ * What the attest mail's link shows
+ *
+ * The company, the invoice, who registered it, where the attest stands and whether this attester may approve or reject
+ * it now.
+ */
+export const getAttestLinkOptions = (options: Options<GetAttestLinkData>) =>
+  queryOptions<
+    unknown,
+    GetAttestLinkError,
+    unknown,
+    ReturnType<typeof getAttestLinkQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAttestLink({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAttestLinkQueryKey(options),
+  });
+
+/**
+ * Approve or reject through the attest mail's link
+ *
+ * Runs the attest service as the attester the link names (source 'email_link') and consumes the link once the decision
+ * is recorded. A refusal (not allowed, already given, no longer waiting) leaves the link as it was.
+ */
+export const postAttestLinkDecisionMutation = (
+  options?: Partial<Options<PostAttestLinkDecisionData>>,
+): UseMutationOptions<
+  unknown,
+  PostAttestLinkDecisionError,
+  Options<PostAttestLinkDecisionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PostAttestLinkDecisionError,
+    Options<PostAttestLinkDecisionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await postAttestLinkDecision({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAttestLinkDocumentQueryKey = (
+  options: Options<GetAttestLinkDocumentData>,
+) => createQueryKey("getAttestLinkDocument", options);
+
+/**
+ * The document of the invoice the attest mail's link names
+ */
+export const getAttestLinkDocumentOptions = (
+  options: Options<GetAttestLinkDocumentData>,
+) =>
+  queryOptions<
+    unknown,
+    GetAttestLinkDocumentError,
+    unknown,
+    ReturnType<typeof getAttestLinkDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAttestLinkDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAttestLinkDocumentQueryKey(options),
+  });
+
 export const supplierInvoiceExistsQueryKey = (
   options?: Options<SupplierInvoiceExistsData>,
 ) => createQueryKey("supplierInvoiceExists", options);
@@ -15683,9 +16013,15 @@ export const supplierInvoiceExistsQueryKey = (
 /**
  * Check whether a supplier invoice number exists
  *
- * Index-only duplicate lookup mirroring the partial unique index idx_supplier_invoices_company_supplier_number:
- * (company_id, supplier_id, supplier_invoice_number) WHERE the number is set and status NOT IN ('credited',
- * 'reversed'). The create route's structured 409 stays the authoritative backstop.
+ * The supplier-invoice editor's advisory warnings, among the supplier's live invoices (not credited, not reversed):
+ *
+ * - number: the invoice that holds it, with the verifikat it is booked on. The create route's structured 409 stays the
+ * authoritative backstop.
+ * - reference: the payment reference on other invoices of the supplier, under another number. Never refused anywhere: the
+ * editor asks for an acknowledgement while it sits on one invoice only, or when one of them is the same document again
+ * (`twin`: the same invoice_date and amount to pay, in the same currency).
+ *
+ * Every invoice named says where its payment stands (`payment`). The rules live in duplicate_lookup.py.
  */
 export const supplierInvoiceExistsOptions = (
   options?: Options<SupplierInvoiceExistsData>,
@@ -15737,6 +16073,70 @@ export const supplierInvoiceLifecycleOptions = (
       return data;
     },
     queryKey: supplierInvoiceLifecycleQueryKey(options),
+  });
+
+export const listPayeeAlertsQueryKey = (
+  options?: Options<ListPayeeAlertsData>,
+) => createQueryKey("listPayeeAlerts", options);
+
+/**
+ * Supplier invoices whose bank details hold their payment
+ *
+ * The unpaid supplier invoices whose stated bank details hold their payment back (unconfirmed or rejected), for the
+ * "Nya bankuppgifter" marker on the invoice and payment lists.
+ */
+export const listPayeeAlertsOptions = (
+  options?: Options<ListPayeeAlertsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listPayeeAlertsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPayeeAlerts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPayeeAlertsQueryKey(options),
+  });
+
+export const getBankHeldPaymentsQueryKey = (
+  options?: Options<GetBankHeldPaymentsData>,
+) => createQueryKey("getBankHeldPayments", options);
+
+/**
+ * What the bank holds for supplier invoices
+ *
+ * `?ids=a,b&via=bank_row|other`: what the bank holds for these supplier invoices (Betala via banken), as a dialog says
+ * it before its confirm: one warning per payment order the bank holds, naming the order and the invoice, or one saying
+ * that the check could not run. A warning, never a refusal. At most ID_READ_CHUNK ids, which a gateway takes in a URL: a
+ * dialog with more asks in slices.
+ */
+export const getBankHeldPaymentsOptions = (
+  options?: Options<GetBankHeldPaymentsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBankHeldPaymentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBankHeldPayments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBankHeldPaymentsQueryKey(options),
   });
 
 /**
@@ -15982,9 +16382,7 @@ export const getSupplierInvoiceOptions = (
 /**
  * Update a supplier invoice
  *
- * Editing is allowed while the invoice is unsettled ('overdue' included, #1206). The body only carries metadata;
- * the two fields that reach a posted verifikat (invoice_date, supplier_invoice_number) are refused once it is posted
- * (#1230).
+ * Edit the header of an unsettled supplier invoice; the rules are update_header.py's.
  */
 export const updateSupplierInvoiceMutation = (
   options?: Partial<Options<UpdateSupplierInvoiceData>>,
@@ -16012,6 +16410,10 @@ export const updateSupplierInvoiceMutation = (
 
 /**
  * Approve a supplier invoice
+ *
+ * Attest the invoice in the user's name. A registered or an overdue invoice can be attested; approved_at, not the
+ * status, makes it idempotent. Under an attest policy the answer's `attest` says whether this attest completed it and
+ * who is still to attest. A viewer passes the route: the service lets them attest only what the policy asks of them.
  */
 export const approveSupplierInvoiceMutation = (
   options?: Partial<Options<ApproveSupplierInvoiceData>>,
@@ -16180,6 +16582,95 @@ export const moveSupplierInvoiceItemAccountMutation = (
   return mutationOptions;
 };
 
+export const getSupplierInvoiceAttestationsQueryKey = (
+  options: Options<GetSupplierInvoiceAttestationsData>,
+) => createQueryKey("getSupplierInvoiceAttestations", options);
+
+/**
+ * Where the attest of a supplier invoice stands
+ *
+ * Who attested, who is left, the latest rejection and its comment, every decision, and whether the signed-in user may
+ * attest or reject it now.
+ */
+export const getSupplierInvoiceAttestationsOptions = (
+  options: Options<GetSupplierInvoiceAttestationsData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSupplierInvoiceAttestationsError,
+    unknown,
+    ReturnType<typeof getSupplierInvoiceAttestationsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSupplierInvoiceAttestations({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSupplierInvoiceAttestationsQueryKey(options),
+  });
+
+/**
+ * Reject the attest of a supplier invoice
+ *
+ * "Neka", with an optional comment. The round starts over: approvals so far stop counting and the mail's links stop
+ * working. Whoever may approve may reject, a viewer the policy names included.
+ */
+export const rejectSupplierInvoiceMutation = (
+  options?: Partial<Options<RejectSupplierInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  RejectSupplierInvoiceError,
+  Options<RejectSupplierInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RejectSupplierInvoiceError,
+    Options<RejectSupplierInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await rejectSupplierInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAttestBatchDocumentQueryKey = (
+  options: Options<GetAttestBatchDocumentData>,
+) => createQueryKey("getAttestBatchDocument", options);
+
+/**
+ * The document of an invoice the attest mail listed
+ */
+export const getAttestBatchDocumentOptions = (
+  options: Options<GetAttestBatchDocumentData>,
+) =>
+  queryOptions<
+    unknown,
+    GetAttestBatchDocumentError,
+    unknown,
+    ReturnType<typeof getAttestBatchDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAttestBatchDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAttestBatchDocumentQueryKey(options),
+  });
+
 /**
  * Mark a supplier invoice as paid
  */
@@ -16213,6 +16704,10 @@ export const previewSupplierInvoicePaymentQueryKey = (
 
 /**
  * Preview the supplier payment verifikat
+ *
+ * A deferring company's unbooked invoice (defer_invoice_booking) is booked first by the Bokför step:
+ * `registration_entry` is that verifikat, as its dry run builds it, and `lines` the payment that clears it.
+ * `clearing_sek` / `paid_sek` say what leaves 2440 and the payment account.
  */
 export const previewSupplierInvoicePaymentOptions = (
   options: Options<PreviewSupplierInvoicePaymentData>,
@@ -16235,6 +16730,96 @@ export const previewSupplierInvoicePaymentOptions = (
     queryKey: previewSupplierInvoicePaymentQueryKey(options),
   });
 
+export const getInvoicePayeeQueryKey = (
+  options: Options<GetInvoicePayeeData>,
+) => createQueryKey("getInvoicePayee", options);
+
+/**
+ * The account a supplier invoice states
+ *
+ * The account the invoice states against the supplier card, and whether a person must decide on it.
+ */
+export const getInvoicePayeeOptions = (options: Options<GetInvoicePayeeData>) =>
+  queryOptions<
+    unknown,
+    GetInvoicePayeeError,
+    unknown,
+    ReturnType<typeof getInvoicePayeeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoicePayee({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoicePayeeQueryKey(options),
+  });
+
+/**
+ * Decide on the account a supplier invoice states
+ *
+ * A person approves the account the invoice states (covering later invoices of the supplier with it, and by default
+ * putting it on the supplier card) or rejects it (payment stays held).
+ */
+export const decideInvoicePayeeMutation = (
+  options?: Partial<Options<DecideInvoicePayeeData>>,
+): UseMutationOptions<
+  unknown,
+  DecideInvoicePayeeError,
+  Options<DecideInvoicePayeeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DecideInvoicePayeeError,
+    Options<DecideInvoicePayeeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await decideInvoicePayee({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSelfBillingPdfQueryKey = (
+  options: Options<GetSelfBillingPdfData>,
+) => createQueryKey("getSelfBillingPdf", options);
+
+/**
+ * The document of a self-billing invoice
+ *
+ * The självfaktura the company issued in the supplier's name, rendered from the stored row. `?disposition=inline` opens
+ * it in the browser; anything else downloads it. 404 when the invoice is not this company's or is an ordinary supplier
+ * invoice (its document is the supplier's, in the archive).
+ */
+export const getSelfBillingPdfOptions = (
+  options: Options<GetSelfBillingPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSelfBillingPdfError,
+    unknown,
+    ReturnType<typeof getSelfBillingPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSelfBillingPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSelfBillingPdfQueryKey(options),
+  });
+
 export const voucherCandidatesQueryKey = (
   options: Options<VoucherCandidatesData>,
 ) => createQueryKey("voucherCandidates", options);
@@ -16244,6 +16829,10 @@ export const voucherCandidatesQueryKey = (
  *
  * The candidates the mark-paid dialog's "Befintlig verifikation" tab suggests, with the side that was searched so
  * the dialog words its intro and empty state from it.
+ *
+ * A person picks here, so vouchers that have more left than the invoice needs are offered too (a payment of several
+ * debts): such a candidate carries `link_amount`, the share the dialog proposes when it links it. `?voucher=A12` returns
+ * only the verifikat named by that number, at any date.
  */
 export const voucherCandidatesOptions = (
   options: Options<VoucherCandidatesData>,
@@ -16270,9 +16859,14 @@ export const voucherCandidatesOptions = (
  * Link a supplier invoice to a verifikat
  *
  * Mark a supplier invoice paid (or partially paid) by linking a posted verifikat that already carries its
- * settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no journal entry: a
+ * settlement (a 244x debit, or a kontantmetod invoice's 19xx credit). Creates no payment verifikat: a
  * supplier_invoice_payments row and the invoice's status advance. A voucher without that side is refused
- * (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT).
+ * (LINK_SI_VOUCHER_NO_AP_DEBIT / LINK_SI_VOUCHER_NO_BANK_CREDIT). A deferring company's unbooked invoice is booked
+ * first by the Bokför step.
+ *
+ * `amount` states the share of the voucher that is this invoice's when the voucher pays several debts; the rest stays
+ * available (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused
+ * (LINK_SI_VOUCHER_AMOUNT_EXCEEDS_REMAINING).
  */
 export const linkToVoucherMutation = (
   options?: Partial<Options<LinkToVoucherData>>,
@@ -16288,6 +16882,41 @@ export const linkToVoucherMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await linkToVoucher({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Unlink a supplier invoice from a voucher
+ *
+ * The undo of link-to-voucher: removes the payment row a link to an existing verifikat wrote (`payment_id`) and gives
+ * the invoice its amount back, so an invoice linked to the wrong verifikat becomes unpaid again. No journal entry is
+ * created, changed or deleted.
+ *
+ * Only a plain link is taken back. A payment booked from a bank row, a payment verifikat (storno it instead), a
+ * kvittning, a foreign-currency invoice and the other refused cases answer with their UNLINK_SI_VOUCHER_* code and change
+ * nothing.
+ */
+export const unlinkVoucherMutation = (
+  options?: Partial<Options<UnlinkVoucherData>>,
+): UseMutationOptions<
+  unknown,
+  UnlinkVoucherError,
+  Options<UnlinkVoucherData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UnlinkVoucherError,
+    Options<UnlinkVoucherData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unlinkVoucher({
         ...options,
         ...fnOptions,
         throwOnError: true,
