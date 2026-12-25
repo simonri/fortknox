@@ -119,7 +119,9 @@ def _default_start_step(connection: Any, provider: Any, invoice_date: date | Non
     return None
   terms_since = connection["reminder_fee_terms_since"]
   agreed = bool(terms_since) and invoice_date is not None and str(invoice_date) >= str(terms_since)
-  offered = (provider["features"].get("startSteps") if provider else None) or ["reminder", "collection"]
+  offered = provider["features"].get("startSteps") if provider else None
+  if offered is None:
+    offered = ["reminder", "collection"]
   default: str | None = connection["default_start_step"]
   return resolve_start_step(default, start_steps_for(offered, agreed)) or default  # type: ignore[arg-type]
 

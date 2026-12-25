@@ -6677,10 +6677,10 @@ src/lib/collections/__tests__/activation-defaults.test.ts,test,api,82,invoicing,
 src/lib/collections/__tests__/activation-form.test.ts,test,api,171,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14
 src/lib/collections/__tests__/amount-text.test.ts,test,api,44,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py TestAmountText; cases 5/5
 src/lib/collections/__tests__/autopilot-decision-backlog.test.ts,test,api,87,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/autopilot.test.ts,test,api,462,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/availability.test.ts,test,api,115,invoicing,invoicing.api.16,todo,
+src/lib/collections/__tests__/autopilot.test.ts,test,api,462,invoicing,invoicing.api.16,todo,"with it, 2 cases of src/app/api/collections/ladder/cron/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
+src/lib/collections/__tests__/availability.test.ts,test,api,115,invoicing,invoicing.api.16,todo,"with it, 5 cases of src/app/api/collections/availability/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 src/lib/collections/__tests__/bank-check.test.ts,test,api,210,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/bank-sweep.test.ts,test,api,248,invoicing,invoicing.api.16,todo,
+src/lib/collections/__tests__/bank-sweep.test.ts,test,api,248,invoicing,invoicing.api.16,todo,"with it, 2 cases of src/app/api/invoices/[id]/collection/possible-payments/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 src/lib/collections/__tests__/batch-commit.test.ts,test,api,270,invoicing,invoicing.api.16,todo,
 src/lib/collections/__tests__/batch-dialog.test.ts,test,api,254,invoicing,invoicing.api.16,todo,
 src/lib/collections/__tests__/batch-fixtures.ts,test,api,68,invoicing,invoicing.api.16,todo,
@@ -6688,13 +6688,13 @@ src/lib/collections/__tests__/batch-removals.test.ts,test,api,47,invoicing,invoi
 src/lib/collections/__tests__/batch-run-row.test.ts,test,api,76,invoicing,invoicing.api.16,todo,
 src/lib/collections/__tests__/batch.test.ts,test,api,85,invoicing,invoicing.api.16,todo,
 src/lib/collections/__tests__/bulk-handover.test.ts,test,api,146,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/candidates.test.ts,test,api,62,invoicing,invoicing.api.16,todo,
-src/lib/collections/__tests__/case-actions.test.ts,test,api,358,invoicing,invoicing.api.16,todo,
+src/lib/collections/__tests__/candidates.test.ts,test,api,62,invoicing,invoicing.api.16,todo,"with it, 2 cases of src/app/api/collections/candidates/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
+src/lib/collections/__tests__/case-actions.test.ts,test,api,358,invoicing,invoicing.api.16,todo,"with it, 5 cases of src/app/api/invoices/[id]/collection/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 src/lib/collections/__tests__/case-card-compact.test.ts,test,api,75,invoicing,invoicing.api.17,todo,
 src/lib/collections/__tests__/case-card.test.ts,test,api,232,invoicing,invoicing.api.17,todo,
 src/lib/collections/__tests__/case-document.test.ts,test,api,103,invoicing,invoicing.api.17,todo,
 src/lib/collections/__tests__/case-fixtures.ts,test,api,210,invoicing,invoicing.api.17,todo,
-src/lib/collections/__tests__/case-readout.test.ts,test,api,114,invoicing,invoicing.api.17,todo,
+src/lib/collections/__tests__/case-readout.test.ts,test,api,114,invoicing,invoicing.api.17,todo,"with it, 3 cases of src/app/api/invoices/[id]/collection/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 src/lib/collections/__tests__/case-reload.test.ts,test,api,62,invoicing,invoicing.api.17,todo,
 src/lib/collections/__tests__/catalogue.test.ts,test,api,102,invoicing,invoicing.api.17,todo,
 src/lib/collections/__tests__/client-boundary.test.ts,test,api,190,invoicing,invoicing.api.15,dropped,"it keeps next/server and the engine out of the browser bundle; the server is Python here, so web code cannot import it"
@@ -6707,9 +6707,9 @@ src/lib/collections/__tests__/errors.test.ts,test,api,65,invoicing,invoicing.api
 src/lib/collections/__tests__/fake-adapter.test.ts,test,api,232,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_fake_adapter.py; cases 16/16
 src/lib/collections/__tests__/flags.test.ts,test,api,236,invoicing,invoicing.api.18,todo,
 src/lib/collections/__tests__/forward-hook.test.ts,test,api,76,invoicing,invoicing.api.18,todo,
-src/lib/collections/__tests__/forwarding.test.ts,test,api,491,invoicing,invoicing.api.18,todo,
+src/lib/collections/__tests__/forwarding.test.ts,test,api,491,invoicing,invoicing.api.18,todo,"with it, 2 cases of src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 src/lib/collections/__tests__/handover-dialog.test.ts,test,api,210,invoicing,invoicing.api.18,todo,
-src/lib/collections/__tests__/invoice-collection.test.ts,test,api,154,invoicing,invoicing.api.18,todo,
+src/lib/collections/__tests__/invoice-collection.test.ts,test,api,154,invoicing,invoicing.api.18,todo,"with it, 3 cases of src/app/api/invoices/[id]/collection/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 src/lib/collections/__tests__/invoice-entry.test.ts,test,api,85,invoicing,invoicing.api.18,todo,
 src/lib/collections/__tests__/memory-supabase.ts,test,api,411,invoicing,invoicing.api.15,replaced,in-memory PostgREST stand-in; the collections cases run on real Postgres
 src/lib/collections/__tests__/open-case.test.ts,test,api,423,invoicing,invoicing.api.18,todo,
@@ -6728,11 +6728,11 @@ src/lib/collections/__tests__/settlement-reversal.test.ts,test,api,73,invoicing,
 src/lib/collections/__tests__/settlement-samples.test.ts,test,api,299,invoicing,invoicing.api.19,todo,
 src/lib/collections/__tests__/settlement-samples.ts,test,api,230,invoicing,invoicing.api.15,done,"recorded from Node as services/api/src/api/tests/parity/invoicing/collections_settlement_samples.expected.json.gz (SAMPLE_SETTLEMENTS and SAMPLE_MULTI_CLAIM_SETTLEMENT, for invoicing.api.19)"
 src/lib/collections/__tests__/settlements-ui.test.ts,test,api,181,invoicing,invoicing.api.19,todo,
-src/lib/collections/__tests__/settlements-view.test.ts,test,api,270,invoicing,invoicing.api.19,todo,
+src/lib/collections/__tests__/settlements-view.test.ts,test,api,270,invoicing,invoicing.api.19,todo,"with it, 5 cases of src/app/api/collections/settlements/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 src/lib/collections/__tests__/settlements.test.ts,test,api,972,invoicing,invoicing.api.19,todo,
 src/lib/collections/__tests__/stages.test.ts,test,api,54,invoicing,invoicing.api.20,todo,
 src/lib/collections/__tests__/start-step.test.ts,test,api,23,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_start_and_stages.py
-src/lib/collections/__tests__/sync.test.ts,test,api,462,invoicing,invoicing.api.20,todo,
+src/lib/collections/__tests__/sync.test.ts,test,api,462,invoicing,invoicing.api.20,todo,"with it, 2 cases of src/app/api/collections/sync/cron/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 src/lib/collections/__tests__/underlag.test.ts,test,api,74,invoicing,invoicing.api.20,todo,
 src/lib/collections/__tests__/voucher-text.test.ts,test,api,26,invoicing,invoicing.api.20,todo,
 src/lib/collections/activation-form.ts,lib,api,439,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_activation_form.py (the schemas reached through collections.py's accessors); parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py

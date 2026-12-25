@@ -1,6 +1,7 @@
 """Ports of src/app/api/collections/{availability,candidates,settlements}/__tests__/route.test.ts and the two crons' route tests.
 The TS ran them over an in-memory database with the real collections library; that library is invoicing.api.16-20, so here
-the routes run over its stubs, patched, and the library's own answers are tested with the library."""
+the routes run over its stubs, patched. The cases whose expected values the library decides are owed by its chunks:
+docs/port/FOLLOWUPS.md "route scenarios owed" names them."""
 
 from typing import Any
 from uuid import UUID
@@ -166,8 +167,11 @@ class TestSettlements:
       ("POST", "/collections/settlements/nope/book", {}),
       ("POST", f"/collections/settlements/{ID}/book", {"lines": [{"position": -1}]}),
       ("POST", f"/collections/settlements/{ID}/book", {"lines": [{"position": 0, "account_number": "abc"}]}),
+      ("POST", f"/collections/settlements/{ID}/book", {"lines": [{"position": 1, "account_number": "26410"}]}),
       ("POST", "/collections/settlements/nope/duplicate", {"resolution": "not_duplicate"}),
       ("POST", f"/collections/settlements/{ID}/duplicate", {}),
+      ("POST", f"/collections/settlements/{ID}/duplicate", {"resolution": "maybe"}),
+      ("POST", f"/collections/settlements/{ID}/duplicate", {"resolution": "handled_elsewhere"}),
       ("POST", f"/collections/settlements/{ID}/duplicate", {"resolution": "handled_elsewhere", "reason": "   "}),
       ("POST", f"/collections/settlements/{ID}/duplicate", {"resolution": "handled_elsewhere", "reason": "x" * 501}),
       ("POST", "/collections/payments/nope/book", None),

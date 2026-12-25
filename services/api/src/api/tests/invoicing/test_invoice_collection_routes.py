@@ -1,6 +1,7 @@
 """Ports of src/app/api/invoices/[id]/collection/{,forwards,possible-payments}/__tests__/route.test.ts. The TS ran them over an
 in-memory database with the real collections library; that library is invoicing.api.16-18, so here the routes run over its
-stubs, patched, on real invoices, and the library's own answers are tested with the library."""
+stubs, patched, on real invoices. The cases whose expected values the library decides are owed by its chunks: docs/port/FOLLOWUPS.md
+"route scenarios owed" names them."""
 
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -166,6 +167,17 @@ class TestReadTheCase:
     data = await self.read(client, invoice_id)
     assert data["availability"]["connection"]["defaultStartStep"] == "collection"
     assert data["readiness"] is None
+
+  @pytest.mark.parametrize(
+    ("provider", "expected"),
+    [({**PROVIDER, "features": {**FEATURES, "startSteps": []}}, "reminder"), ({**PROVIDER, "features": {}}, "collection"), (None, "collection")],
+  )
+  async def test_keeps_the_companys_default_step_when_the_provider_offers_none_and_assumes_both_only_when_it_does_not_say(
+    self, client: httpx.AsyncClient, invoice_id: str, world: World, provider: Any, expected: str
+  ) -> None:
+    world.availability.answer = {**READY, "provider": provider}
+    world.connection.answer = {**ROW, "reminder_fee_terms_since": None}
+    assert (await self.read(client, invoice_id))["availability"]["connection"]["defaultStartStep"] == expected
 
   async def test_answers_the_dialog_checklist_once_the_company_can_hand_over(
     self, client: httpx.AsyncClient, company: UUID, user: User, invoice_id: str, world: World
