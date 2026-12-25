@@ -121,7 +121,6 @@ def on_day(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
   return set_day
 
 
-@pytest.mark.needs_stub("api.reports.period_dates.fiscal_period_for_vat_year")
 class TestFiscalPeriodForVatYear:
   def test_finds_the_rakenskapsar_that_ends_in_the_key_year(self) -> None:
     assert picked(PERIODS, 2026, "2026-09-17") == "fy-2026"

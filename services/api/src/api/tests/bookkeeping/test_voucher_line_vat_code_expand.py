@@ -130,7 +130,6 @@ class TestAVatCodePostsWhatTheManualVerifikatFormPosts:
   async def test_posts_the_forms_lines(self, lines: list[dict[str, Any]], expected: list[tuple[str, float, float]]) -> None:
     assert posted(await expand(lines)) == expected
 
-  @pytest.mark.needs_stub("api.reports.service.rutor_from_totals")
   async def test_declares_the_purchase_in_its_rutor_and_leaves_ruta_49_at_zero(self) -> None:
     totals: dict[str, dict[str, float]] = {}
     for account, debit, credit in posted(await expand([line("6540", 1000, 0, NON_EU_25), line("1930", 0, 1000)])):

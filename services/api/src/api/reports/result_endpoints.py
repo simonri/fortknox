@@ -155,7 +155,7 @@ async def get_resultatrapport(request: Request, ctx: RouteContext) -> Response:
   period_id = search_param(request, "period_id")
   if not period_id:
     return plain_error(PERIOD_ID_REQUIRED, 400)
-  period = await ReportRepository(ctx.session).fiscal_period(ctx.company_id, period_id)
+  period = await ReportRepository(ctx.session).readable_fiscal_period(ctx.company_id, period_id)
   # Another company's period_id (a page still on the previous company's year after a switch) is a stale request, not a failure.
   if period is None:
     return refused(ctx, "PERIOD_NOT_FOUND")
@@ -216,7 +216,7 @@ async def get_resultatrapport_xlsx(request: Request, ctx: RouteContext) -> Respo
     return plain_error(str(error), 400)
   repository = ReportRepository(ctx.session)
   company_name = await repository.company_name(ctx.company_id)
-  period = await repository.fiscal_period(ctx.company_id, period_id)
+  period = await repository.readable_fiscal_period(ctx.company_id, period_id)
   if period is None:
     return refused(ctx, "PERIOD_NOT_FOUND")
   try:

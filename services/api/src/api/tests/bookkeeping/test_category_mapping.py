@@ -690,7 +690,6 @@ class TestTheMomsdeklarationReadsARefundBackOutOfTheBoxesTheSaleFilled:
       ("reverse_charge", {"ruta39": 1125}),
     ],
   )
-  @pytest.mark.needs_stub(RUTOR)
   def test_a_sale_of_1250_and_a_refund_of_125_leave_only_the_difference(self, vat: str, expected: dict[str, Any]) -> None:
     rutor = rutor_from_totals(_totals_of([("income_services", 1250, vat), ("income_services", -125, vat)]))
     filled = {box: Decimal(str(value)) for box, value in rutor.items() if value != 0 and box != "ruta49"}
@@ -700,7 +699,6 @@ class TestTheMomsdeklarationReadsARefundBackOutOfTheBoxesTheSaleFilled:
     assert Decimal(str(rutor["ruta49"])) == Decimal(str(expected.get("ruta10", 0) + expected.get("ruta11", 0) + expected.get("ruta12", 0)))
 
   @pytest.mark.parametrize("vat", ["standard_25", "reduced_12", "reduced_6", "exempt", "export", "reverse_charge"])
-  @pytest.mark.needs_stub(RUTOR)
   def test_a_full_refund_empties_every_box(self, vat: str) -> None:
     rutor = rutor_from_totals(_totals_of([("income_services", 125, vat), ("income_services", -125, vat)]))
     assert all(value == 0 for value in rutor.values())

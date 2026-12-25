@@ -1,7 +1,6 @@
 """Report services. Stubs for the parts other modules need before reports is ported (PLAN 4.10)."""
 
 from collections.abc import Mapping, Sequence
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -20,10 +19,19 @@ from api.reports.salary_journal import salary_journal_totals, to_salary_journal_
 from api.reports.supplier_reconciliation import generate_supplier_reconciliation
 from api.reports.trial_balance import generate_trial_balance
 from api.reports.vat_accounts import VAT_ACCOUNTS, VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
+from api.reports.vat_declaration import (
+  ACCOUNT_RUTA,
+  compute_vat_declaration,
+  customer_loss_vat_adjustment,
+  load_vat_declaration_ledger,
+  resolve_period_dates,
+  rutor_from_totals,
+)
 from api.reports.xlsx_export import decimal_column, integer_column, report_to_workbook, text_column
 from api.settings import settings
 
 __all__ = [
+  "ACCOUNT_RUTA",
   "PaymentsAsOf",
   "VAT_ACCOUNTS",
   "VAT_INPUT_ACCOUNTS",
@@ -33,6 +41,8 @@ __all__ = [
   "build_trial_balance_rows",
   "calculate_cash_position",
   "calculate_vat_liability",
+  "compute_vat_declaration",
+  "customer_loss_vat_adjustment",
   "decimal_column",
   "fetch_credited_after",
   "fetch_kpi_aggregates",
@@ -44,11 +54,14 @@ __all__ = [
   "generate_trial_balance",
   "get_opening_balances",
   "integer_column",
+  "load_vat_declaration_ledger",
   "outstanding_as_of",
   "parse_ledger_as_of_date",
   "report_to_workbook",
   "resolve_outstanding_as_of",
+  "resolve_period_dates",
   "resolve_user_labels_from_profiles",
+  "rutor_from_totals",
   "salary_journal_totals",
   "text_column",
   "to_salary_journal_row",
@@ -137,115 +150,6 @@ async def validate_balance_continuity(session: AsyncSession, company_id: UUID | 
   raise PortStub("src/lib/reports/continuity-check.ts:validateBalanceContinuity")
 
 
-# src/lib/reports/vat-declaration.ts:ACCOUNT_RUTA (owner value stub, RULINGS 1: copied verbatim for bookkeeping.api.06's
-# goods-delivery test, pinned by tests/parity/bookkeeping/test_parity_invoice_lines.py against
-# api06_owner_values.expected.json.gz): the momsdeklaration box and natural side of each VAT/revenue account, in the TS
-# object's iteration order (integer keys ascending).
-ACCOUNT_RUTA: dict[str, dict[str, str]] = {
-  "2610": {"box": "ruta10", "side": "credit"},
-  "2611": {"box": "ruta10", "side": "credit"},
-  "2612": {"box": "ruta10", "side": "credit"},
-  "2613": {"box": "ruta10", "side": "credit"},
-  "2614": {"box": "ruta30", "side": "credit"},
-  "2615": {"box": "ruta60", "side": "credit"},
-  "2616": {"box": "ruta10", "side": "credit"},
-  "2620": {"box": "ruta11", "side": "credit"},
-  "2621": {"box": "ruta11", "side": "credit"},
-  "2622": {"box": "ruta11", "side": "credit"},
-  "2623": {"box": "ruta11", "side": "credit"},
-  "2624": {"box": "ruta31", "side": "credit"},
-  "2625": {"box": "ruta61", "side": "credit"},
-  "2626": {"box": "ruta11", "side": "credit"},
-  "2630": {"box": "ruta12", "side": "credit"},
-  "2631": {"box": "ruta12", "side": "credit"},
-  "2632": {"box": "ruta12", "side": "credit"},
-  "2633": {"box": "ruta12", "side": "credit"},
-  "2634": {"box": "ruta32", "side": "credit"},
-  "2635": {"box": "ruta62", "side": "credit"},
-  "2636": {"box": "ruta12", "side": "credit"},
-  "2640": {"box": "ruta48", "side": "debit"},
-  "2641": {"box": "ruta48", "side": "debit"},
-  "2642": {"box": "ruta48", "side": "debit"},
-  "2645": {"box": "ruta48", "side": "debit"},
-  "2646": {"box": "ruta48", "side": "debit"},
-  "2647": {"box": "ruta48", "side": "debit"},
-  "2649": {"box": "ruta48", "side": "debit"},
-  "3000": {"box": "ruta05", "side": "credit"},
-  "3001": {"box": "ruta05", "side": "credit"},
-  "3002": {"box": "ruta05", "side": "credit"},
-  "3003": {"box": "ruta05", "side": "credit"},
-  "3004": {"box": "ruta42", "side": "credit"},
-  "3100": {"box": "ruta42", "side": "credit"},
-  "3105": {"box": "ruta36", "side": "credit"},
-  "3107": {"box": "ruta38", "side": "credit"},
-  "3108": {"box": "ruta35", "side": "credit"},
-  "3231": {"box": "ruta41", "side": "credit"},
-  "3232": {"box": "ruta41", "side": "credit"},
-  "3233": {"box": "ruta41", "side": "credit"},
-  "3305": {"box": "ruta40", "side": "credit"},
-  "3308": {"box": "ruta39", "side": "credit"},
-  "3401": {"box": "ruta06", "side": "credit"},
-  "3402": {"box": "ruta06", "side": "credit"},
-  "3403": {"box": "ruta06", "side": "credit"},
-  "3404": {"box": "ruta42", "side": "credit"},
-  "3913": {"box": "ruta08", "side": "credit"},
-  "3980": {"box": "ruta42", "side": "credit"},
-  "3994": {"box": "ruta42", "side": "credit"},
-  "4415": {"box": "ruta23", "side": "debit"},
-  "4416": {"box": "ruta23", "side": "debit"},
-  "4417": {"box": "ruta23", "side": "debit"},
-  "4425": {"box": "ruta24", "side": "debit"},
-  "4426": {"box": "ruta24", "side": "debit"},
-  "4427": {"box": "ruta24", "side": "debit"},
-  "4512": {"box": "ruta37", "side": "debit"},
-  "4515": {"box": "ruta20", "side": "debit"},
-  "4516": {"box": "ruta20", "side": "debit"},
-  "4517": {"box": "ruta20", "side": "debit"},
-  "4531": {"box": "ruta22", "side": "debit"},
-  "4532": {"box": "ruta22", "side": "debit"},
-  "4533": {"box": "ruta22", "side": "debit"},
-  "4535": {"box": "ruta21", "side": "debit"},
-  "4536": {"box": "ruta21", "side": "debit"},
-  "4537": {"box": "ruta21", "side": "debit"},
-  "4545": {"box": "ruta50", "side": "debit"},
-  "4546": {"box": "ruta50", "side": "debit"},
-  "4547": {"box": "ruta50", "side": "debit"},
-}
-
-
-async def resolve_period_dates(
-  session: AsyncSession, company_id: UUID | str, period_type: str, year: int, period: int, fiscal_period_id: UUID | str | None = None
-) -> dict[str, Any]:
-  """src/lib/reports/vat-declaration.ts resolvePeriodDates: the ISO dates a VAT period covers, {start, end, source}; a
-  yearly one is the räkenskapsår ending in `year` (source "fiscal_period"), one not started only when nothing else ends
-  there. Stub (PLAN 4.10) for vat.api.01 (period-selection-filed.test.ts)."""
-  raise PortStub("src/lib/reports/vat-declaration.ts:resolvePeriodDates")
-
-
-def rutor_from_totals(totals: Mapping[str, Mapping[str, Any]], dynamic_vat_accounts: Mapping[str, Any] | None = None) -> dict[str, Any]:
-  """src/lib/reports/vat-declaration.ts rutorFromTotals: the momsdeklaration rutor (ruta05 .. ruta49, each a number)
-  from the per-account {debit, credit} totals get_vat_declaration_totals returns, each account read on its ACCOUNT_RUTA
-  box and natural side (the dynamic ruta 05 accounts of a company with its own, when given). Stub (PLAN 4.10) for
-  platform.tests.08 (tests/pg/kontantmetod-cutoff-new-year-payment)."""
-  raise PortStub("src/lib/reports/vat-declaration.ts:rutorFromTotals")
-
-
-def customer_loss_vat_adjustment(rows: Sequence[Mapping[str, Any]]) -> dict[str, Decimal]:
-  """src/lib/reports/vat-declaration.ts customerLossVatAdjustment: what the period's kundförlust decisions move ruta 05
-  to 08 by ({ruta05 .. ruta08, base25, base12, base6, recovered_net}). Stub (PLAN 4.10) for parties.tests.02
-  (tests/pg/customer-loss-recovery-ore)."""
-  raise PortStub("src/lib/reports/vat-declaration.ts:customerLossVatAdjustment")
-
-
-async def compute_vat_declaration(
-  session: AsyncSession, company_id: UUID | str, period_type: str, year: int, period: int, *, fiscal_period_id: UUID | str | None = None
-) -> dict[str, Any]:
-  """src/lib/reports/vat-declaration.ts computeVatDeclaration: the momsdeklaration of a period from the books, {declaration: {rutor,
-  period: {start, end}, ...}, ...}; a yearly period takes the bounds of the räkenskapsår `fiscal_period_id` names. Raises when it cannot
-  be computed. Stub (PLAN 4.10) for banking.api.15 (what a filed declaration asks to have on the skattekonto)."""
-  raise PortStub("src/lib/reports/vat-declaration.ts:computeVatDeclaration")
-
-
 def build_filed_amounts(rutor: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/reports/vat-manual-filing.ts buildFiledAmounts: {amounts, net}, every ruta truncated toward zero to whole
   kronor (SFF 2011:1261 22 kap. 1 §) and the recomputed ruta 49 net, signed (positive = att betala, negative = att
@@ -257,13 +161,6 @@ def build_eskd_file(report: Any, options: Any) -> str:
   """src/lib/reports/vat-eskd-file.ts buildESkdFile: the momsdeklaration eSKD file; refuses an organisationsnummer
   org_number_key cannot read. Stub (tests only: platform.delta.07's org-number-doors test)."""
   raise PortStub("src/lib/reports/vat-eskd-file.ts:buildESkdFile")
-
-
-async def load_vat_declaration_ledger(session: AsyncSession, company_id: UUID | str, start: str, end: str) -> dict[str, Any]:
-  """src/lib/reports/vat-declaration.ts loadVatDeclarationLedger: the momsdeklaration's ledger over [start, end]
-  (`rutor` among its keys), read as the declaration reads it, the company's own momskoder included. Stub (PLAN 4.10)
-  for tenancy.delta.02 (GET /settings/eu-trade-signal)."""
-  raise PortStub("src/lib/reports/vat-declaration.ts:loadVatDeclarationLedger")
 
 
 def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:

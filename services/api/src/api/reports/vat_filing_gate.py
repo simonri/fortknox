@@ -1,16 +1,13 @@
-"""The momssats of a static reverse-charge basis account (src/lib/reports/vat-filing-gate.ts).
-
-Stub (PLAN 4.10): reports.api.08 ports the file. Needed by bookkeeping.delta.16 (test_vat_entries.py), whose subject
-vat-entries.ts reads it at f55bc8614. rcBasisAccountRate and RC_BASIS_ACCOUNTS_BY_RATE copied verbatim as owner-module
-values (RULINGS 1) by bookkeeping.delta.19, which replays reverse charge through costAccountRcBasisRate
-(stubs/bookkeeping.csv). rcBasisTotalsByRate and withRcBasisGapFindings are needed by bookkeeping.api.15
-(test_rc_basis_reconcile.py).
-"""
+"""The reverse-charge basis per momssats (src/lib/reports/vat-filing-gate.ts), in part: reports.api.08 ports the rest.
+rcBasisAccountRate, RC_BASIS_ACCOUNTS_BY_RATE and rcBasisTotalsByRate are real; withRcBasisGapFindings is a stub (PLAN 4.10),
+needed by bookkeeping.api.15 (test_rc_basis_reconcile.py)."""
 
 from collections.abc import Mapping, Sequence
+from decimal import Decimal
 from typing import Any
 
 from api.common.port_stub import PortStub
+from api.money import js_round2, round_ore
 from api.vat.moms_box_mapping import reverse_charge_basis_accounts
 
 RC_BASIS_ACCOUNTS_BY_RATE: dict[str, tuple[str, ...]] = {
@@ -32,10 +29,22 @@ def rc_basis_account_rate(account: str) -> float | None:
   return None
 
 
-def rc_basis_totals_by_rate(totals: Mapping[str, Mapping[str, Any]], dynamic_vat_accounts: Mapping[str, Any]) -> dict[str, Any]:
-  """rcBasisTotalsByRate: the period's reverse-charge basis at each momssats ({r25, r12, r6}), from the per-account
-  {debit, credit} totals."""
-  raise PortStub("src/lib/reports/vat-filing-gate.ts:rcBasisTotalsByRate")
+def rc_basis_totals_by_rate(totals: Mapping[str, Mapping[str, Any]], dynamic_vat_accounts: Mapping[str, Any] | None = None) -> dict[str, Decimal]:
+  """rcBasisTotalsByRate: the period's reverse-charge basis at each momssats ({r25, r12, r6}), debit minus credit, from the
+  per-account {debit, credit} totals: a rate dominated by credit notes comes out negative."""
+  dynamic = dynamic_vat_accounts or {}
+
+  def net(account: str) -> Decimal:
+    total = totals.get(account)
+    return Decimal(str(total["debit"])) - Decimal(str(total["credit"])) if total else Decimal(0)
+
+  own = dynamic.get("explicitAccounts", ())
+  result = {key: js_round2(sum((net(a) for a in accounts if a not in own), Decimal(0))) for key, accounts in RC_BASIS_ACCOUNTS_BY_RATE.items()}
+  for account, rate in dynamic.get("rcBasisRateByAccount", {}).items():
+    if account in totals:
+      key = {0.25: "r25", 0.12: "r12"}.get(rate, "r6")
+      result[key] = round_ore(result[key] + net(account))
+  return result
 
 
 def with_rc_basis_gap_findings(checks: Sequence[Mapping[str, Any]], gap_scan: Mapping[str, Any], evidence: Mapping[str, Any]) -> list[dict[str, Any]]:

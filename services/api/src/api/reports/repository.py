@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.db_error import db_error
 from api.common.invariants.uuid import is_uuid
 from api.invoices.rows import select_one
 
@@ -30,6 +31,12 @@ class ReportRepository:
       "SELECT * FROM fiscal_periods WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)",
       {"id": period_id, "c": str(company_id)},
     )
+
+  async def readable_fiscal_period(self, company_id: UUID | str, period_id: str) -> dict[str, Any] | None:
+    """fiscal_period for the routes that threw the read's error: an id that is no uuid is a failure, not a stale year."""
+    if not is_uuid(period_id):
+      raise db_error({"message": f'invalid input syntax for type uuid: "{period_id}"', "code": "22P02"}, None)
+    return await self.fiscal_period(company_id, period_id)
 
   async def customer(self, company_id: UUID | str, customer_id: str) -> dict[str, Any] | None:
     return await select_one(

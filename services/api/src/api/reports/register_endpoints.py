@@ -194,7 +194,7 @@ async def get_salary_journal_xlsx(request: Request, ctx: RouteContext) -> Respon
       ]
     )
     # The end month's last day, near enough to order the files by.
-    filename = xlsx_filename("lonejournal", company_name, f"{report['period']['year']}-{month_to or 12:02d}-31")
+    filename = xlsx_filename("lonejournal", company_name, f"{report['period']['year']}-{12 if month_to is None else month_to:02d}-31")
     return file_response(workbook, filename=filename, content_type=XLSX_CONTENT_TYPE)
   except Exception as error:
     return user_error(error)

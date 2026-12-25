@@ -85,7 +85,6 @@ class TestVatCodeLinesForLineOnAnOrdinaryCostAccount:
       (ln["account_number"], ln["debit_amount"], ln["credit_amount"], ln["description"]) for ln in categorised["vat_lines"]
     ]
 
-  @pytest.mark.needs_stub(RUTOR)
   def test_lands_in_rutor_22_30_and_48_and_leaves_ruta_49_at_zero(self) -> None:
     booked = [line("6540", 1000), *vat_code_lines_for_line(line("6540", 1000), FREE, NON_EU_25), line("1930", 0, 1000)]
     rutor = rutor_from_totals(totals_of(booked))
@@ -101,7 +100,6 @@ class TestVatCodeLinesForLineOnAnOrdinaryCostAccount:
     assert generated["4598"]["credit_amount"] == 800
     assert vat_code_basis_box(FREE, code) == ruta
 
-  @pytest.mark.needs_stub(RUTOR)
   @pytest.mark.parametrize(("kind", "basis_account", "ruta"), KINDS)
   def test_a_kinds_basis_fills_its_ruta(self, kind: Any, basis_account: str, ruta: str) -> None:
     assert rutor_from_totals(totals_of(vat_code_lines_for_line(line("6540", 800), FREE, {"kind": kind, "rate": 0.25})))[ruta] == 800
@@ -121,7 +119,6 @@ class TestVatCodeLinesForLineOnAnOrdinaryCostAccount:
     generated = vat_code_lines_for_line(line("6540", 0, 400), FREE, NON_EU_25)
     assert triples(generated) == [("2645", 0, 100), ("2614", 100, 0), ("4531", 0, 400), ("4598", 400, 0)]
 
-  @pytest.mark.needs_stub(RUTOR)
   def test_a_credit_note_lowers_its_ruta(self) -> None:
     assert rutor_from_totals(totals_of(vat_code_lines_for_line(line("6540", 0, 400), FREE, NON_EU_25)))["ruta22"] == -400
 
@@ -207,7 +204,6 @@ class TestVatCodeRuleForAccount:
     code = chart_vat_treatments_of([{"account_number": account, **row}])[account] if row else None
     assert (rule["code"]["rate"] if rule["mode"] == "fixed" else None) == cost_account_rc_basis_rate(account, code)
 
-  @pytest.mark.needs_stub(RUTOR)
   @pytest.mark.parametrize(("account", "row"), FIXED)
   def test_agrees_with_the_box_the_declaration_fills(self, account: str, row: dict[str, Any] | None) -> None:
     rule = vat_code_rule_for_account(account, row)
@@ -254,7 +250,6 @@ class TestReverseChargeAccountConflict:
 
 
 class TestAnAccountWithItsOwnBoxKeepsThePerRateIdentity:
-  @pytest.mark.needs_stub(RUTOR)
   def test_books_4531_at_its_own_25_percent(self) -> None:
     """The declaration half of "books 4531 at its own 25 % whatever rate was chosen": the web copy's case holds the
     lines the form posts."""
@@ -264,7 +259,6 @@ class TestAnAccountWithItsOwnBoxKeepsThePerRateIdentity:
     assert [rutor[f"ruta{n}"] for n in ("22", "21", "30", "31")] == [1000, 0, 250, 0]
     assert rc_basis_totals_by_rate(totals, {}) == {"r25": 1000, "r12": 0, "r6": 0}
 
-  @pytest.mark.needs_stub(RUTOR)
   def test_keeps_the_base_of_an_account_set_to_eu_services_in_ruta_21(self) -> None:
     """The declaration half of "... when another kind was chosen": the form posts the account's own code."""
     row = treatment("reverse_charge_eu_services")
@@ -297,13 +291,11 @@ class TestAPurchaseIsDeclaredOnce:
     lines = build_transaction_entry_lines(tx, reconcile_rc_basis_with_cost_lines(mapping, chart_vat_treatments_of([])))
     return proposal_lines_to_form_lines(to_proposal_lines(tx, lines), {"settlementAccount": "1930"})
 
-  @pytest.mark.needs_stub(RUTOR)
   @pytest.mark.parametrize("counter", ["1930", "2440", "2018", "2893"])
   def test_switches_on_for_a_purchase_on_4531(self, counter: str) -> None:
     generated = vat_code_lines_for_line(line("4531", 1000), vat_code_rule_for_account("4531", None), NON_EU_25)
     assert self.declared([line("4531", 1000), *generated, line(counter, 0, 1000)]) == [1000, 250, 250]
 
-  @pytest.mark.needs_stub(RUTOR)
   def test_accepts_the_bas_shape_with_a_typed_4531_4598_pair_and_4531s_own_code(self) -> None:
     generated = vat_code_lines_for_line(line("4531", 1000), vat_code_rule_for_account("4531", None), NON_EU_25)
     booked = [line("6540", 1000), line("1930", 0, 1000), line("4531", 1000), *generated, line("4598", 0, 1000)]
@@ -320,11 +312,9 @@ class TestAPurchaseIsDeclaredOnce:
     assert numbers(self.bank_proposal(None)) == [*pair, *basis, ("5420", 1000, 0), ("1930", 0, 1000)]
     assert numbers(self.bank_proposal("4531")) == [*pair, ("4531", 1000, 0), ("1930", 0, 1000)]
 
-  @pytest.mark.needs_stub(RUTOR)
   def test_counts_a_categorised_verifikats_purchase_once(self) -> None:
     assert self.declared(self.categorised_lines()) == [1000, 250, 250]
 
-  @pytest.mark.needs_stub(RUTOR)
   @pytest.mark.parametrize("cost_account", [None, "4531"])
   def test_counts_a_bank_proposals_purchase_once(self, cost_account: str | None) -> None:
     assert self.declared(self.bank_proposal(cost_account)) == [1000, 250, 250]

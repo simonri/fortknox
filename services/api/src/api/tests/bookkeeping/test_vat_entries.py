@@ -232,7 +232,6 @@ class TestCostAccountRcBasisRate:
       assert basis_rate("5420", code(treatment, 0.12)) == 0.12
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub("api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts")
   async def test_is_the_per_rate_bucketing_of_the_momsdeklaration_account_by_account(self, session: AsyncSession) -> None:
     chart_rows: list[dict[str, Any]] = [
       {"account_number": number, "account_name": name, "account_class": class_, "default_vat_rate": rate, "default_vat_treatment": treatment}

@@ -44,7 +44,6 @@ class TestALabelThatSaysAClass3AccountIsNoDomesticTaxableSale:
     assert NOT_DOMESTIC_SALE.search(label)
     assert (suggest_vat_treatment("3041", label) or {}).get("treatment") != "standard_25"
 
-  @pytest.mark.needs_stub("api.reports.vat_revenue_accounts.infer_domestic_sales_rate")
   @pytest.mark.parametrize("label", VETOED_LABELS)
   def test_vetoes_the_rate_on_the_declaration_door(self, label: str) -> None:
     assert infer_domestic_sales_rate("3041", label) is None
@@ -52,7 +51,6 @@ class TestALabelThatSaysAClass3AccountIsNoDomesticTaxableSale:
   def test_a_plain_taxable_label_keeps_its_rate_on_the_suggestion_door(self) -> None:
     assert suggest_vat_treatment("3041", "Försäljning tjänster 25 % moms") == _suggested("standard_25", 0.25)
 
-  @pytest.mark.needs_stub("api.reports.vat_revenue_accounts.infer_domestic_sales_rate")
   def test_a_plain_taxable_label_keeps_its_rate_on_the_declaration_door(self) -> None:
     assert infer_domestic_sales_rate("3041", "Försäljning tjänster 25 % moms") == 0.25
 
