@@ -686,21 +686,21 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/statement-reconciliation,GET,src/app/api/reports/statement-reconciliation/route.ts,reports,,route_context,,35,done,GET /reports/statement-reconciliation: services/api/src/api/reports/register_endpoints.py
 /api/reports/supplier-ledger/pdf,GET,src/app/api/reports/supplier-ledger/pdf/route.ts,reports,,route_context,,76,done,ported early by reports.api.01: GET /reports/supplier-ledger/pdf: services/api/src/api/reports/supplier_ledger_endpoints.py
 /api/reports/supplier-ledger,GET,src/app/api/reports/supplier-ledger/route.ts,reports,,route_context,,26,done,ported early by reports.api.01: GET /reports/supplier-ledger: services/api/src/api/reports/supplier_ledger_endpoints.py
-/api/reports/supplier-ledger/supplier/[supplierId]/invoices,GET,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/route.ts,reports,,route_context,,128,todo,
+/api/reports/supplier-ledger/supplier/[supplierId]/invoices,GET,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/route.ts,reports,,route_context,,128,done,GET /reports/supplier-ledger/supplier/{supplier_id}/invoices: services/api/src/api/reports/supplier_ledger_endpoints.py
 /api/reports/supplier-ledger/xlsx,GET,src/app/api/reports/supplier-ledger/xlsx/route.ts,reports,,route_context,,87,done,ported early by reports.api.01: GET /reports/supplier-ledger/xlsx: services/api/src/api/reports/supplier_ledger_endpoints.py
-/api/reports/systemdokumentation,GET,src/app/api/reports/systemdokumentation/route.ts,reports,,route_context,,67,todo,
-/api/reports/trial-balance/account/[accountNumber]/sources,GET,src/app/api/reports/trial-balance/account/[accountNumber]/sources/route.ts,reports,,route_context,,159,todo,
-/api/reports/trial-balance,GET,src/app/api/reports/trial-balance/route.ts,reports,,route_context,,56,todo,
-/api/reports/trial-balance/xlsx,GET,src/app/api/reports/trial-balance/xlsx/route.ts,reports,,route_context,,90,todo,
-/api/reports/vacation-liability,GET,src/app/api/reports/vacation-liability/route.ts,reports,,route_context,,154,todo,
+/api/reports/systemdokumentation,GET,src/app/api/reports/systemdokumentation/route.ts,reports,,route_context,,67,done,GET /reports/systemdokumentation: services/api/src/api/reports/systemdokumentation_endpoints.py
+/api/reports/trial-balance/account/[accountNumber]/sources,GET,src/app/api/reports/trial-balance/account/[accountNumber]/sources/route.ts,reports,,route_context,,159,done,GET /reports/trial-balance/account/{account_number}/sources: services/api/src/api/reports/trial_balance_endpoints.py
+/api/reports/trial-balance,GET,src/app/api/reports/trial-balance/route.ts,reports,,route_context,,56,done,GET /reports/trial-balance: services/api/src/api/reports/trial_balance_endpoints.py
+/api/reports/trial-balance/xlsx,GET,src/app/api/reports/trial-balance/xlsx/route.ts,reports,,route_context,,90,done,GET /reports/trial-balance/xlsx: services/api/src/api/reports/trial_balance_endpoints.py
+/api/reports/vacation-liability,GET,src/app/api/reports/vacation-liability/route.ts,reports,,route_context,,154,done,GET /reports/vacation-liability: services/api/src/api/reports/vacation_liability_endpoints.py
 /api/reports/vat-declaration/check-reviews,DELETE GET POST,src/app/api/reports/vat-declaration/check-reviews/route.ts,reports,,route_context,,89,todo,
-/api/reports/vat-declaration/eskd,GET,src/app/api/reports/vat-declaration/eskd/route.ts,reports,,route_context,,58,todo,
-/api/reports/vat-declaration/filings,DELETE GET POST,src/app/api/reports/vat-declaration/filings/route.ts,reports,,route_context,,79,todo,
+/api/reports/vat-declaration/eskd,GET,src/app/api/reports/vat-declaration/eskd/route.ts,reports,,route_context,,58,done,GET /reports/vat-declaration/eskd: services/api/src/api/reports/vat_endpoints.py
+/api/reports/vat-declaration/filings,DELETE GET POST,src/app/api/reports/vat-declaration/filings/route.ts,reports,,route_context,,79,done,GET POST DELETE /reports/vat-declaration/filings: services/api/src/api/reports/vat_endpoints.py
 /api/reports/vat-declaration/not-momsredovisning,DELETE GET POST,src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,reports,,route_context,,74,todo,
-/api/reports/vat-declaration/pdf,GET,src/app/api/reports/vat-declaration/pdf/route.ts,reports,,route_context,,80,todo,
-/api/reports/vat-declaration/rc-basis-gaps/fix,POST,src/app/api/reports/vat-declaration/rc-basis-gaps/fix/route.ts,reports,,route_context,,382,todo,
-/api/reports/vat-declaration/rc-basis-gaps,GET,src/app/api/reports/vat-declaration/rc-basis-gaps/route.ts,reports,,route_context,,72,todo,
-/api/reports/vat-declaration,GET,src/app/api/reports/vat-declaration/route.ts,reports,,route_context,,117,todo,
+/api/reports/vat-declaration/pdf,GET,src/app/api/reports/vat-declaration/pdf/route.ts,reports,,route_context,,80,done,GET /reports/vat-declaration/pdf: services/api/src/api/reports/vat_endpoints.py
+/api/reports/vat-declaration/rc-basis-gaps/fix,POST,src/app/api/reports/vat-declaration/rc-basis-gaps/fix/route.ts,reports,,route_context,,382,done,POST /reports/vat-declaration/rc-basis-gaps/fix: services/api/src/api/reports/rc_basis_fix_endpoints.py
+/api/reports/vat-declaration/rc-basis-gaps,GET,src/app/api/reports/vat-declaration/rc-basis-gaps/route.ts,reports,,route_context,,72,done,GET /reports/vat-declaration/rc-basis-gaps: services/api/src/api/reports/vat_endpoints.py
+/api/reports/vat-declaration,GET,src/app/api/reports/vat-declaration/route.ts,reports,,route_context,,117,done,GET /reports/vat-declaration: services/api/src/api/reports/vat_endpoints.py
 /api/reports/vat-declaration/ruta/[ruta]/sources,GET,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/route.ts,reports,,route_context,,215,todo,
 /api/reports/vat-declaration/settlement-proposal,GET,src/app/api/reports/vat-declaration/settlement-proposal/route.ts,reports,,route_context,,84,todo,
 /api/reports/vat-declaration/xlsx,GET,src/app/api/reports/vat-declaration/xlsx/route.ts,reports,,route_context,,96,todo,

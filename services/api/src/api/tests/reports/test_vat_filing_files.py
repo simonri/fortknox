@@ -43,7 +43,7 @@ class TestBuildManualFilingRows:
   def test_truncates_each_ruta_to_whole_kronor_and_recomputes_ruta_49_from_the_truncated_values(self) -> None:
     rows = build_manual_filing_rows(rutor(ruta05=1010, ruta10="252.5"))
     assert {row["ruta"]: row["amount"] for row in rows} == {"05": 1010, "10": 252, "48": 0, "49": 252}
-    assert all(isinstance(row["amount"], int) for row in rows)
+    assert [str(row["amount"]) for row in rows] == ["1010", "252", "0", "252"]
 
   def test_drops_ore_on_the_input_ruta_too_so_a_9_input_vat_does_not_round_up_the_deduction(self) -> None:
     rows = build_manual_filing_rows(rutor(ruta10=300, ruta48="100.9"))

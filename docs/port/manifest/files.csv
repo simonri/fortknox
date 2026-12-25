@@ -1502,37 +1502,37 @@ src/app/api/reports/statement-reconciliation/route.ts,route,api,35,reports,repor
 src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,test,api,135,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
 src/app/api/reports/supplier-ledger/pdf/route.ts,route,api,76,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
 src/app/api/reports/supplier-ledger/route.ts,route,api,26,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
-src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/__tests__/route.test.ts,test,api,330,reports,reports.api.02,todo,
-src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/route.ts,route,api,128,reports,reports.api.02,todo,
+src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/__tests__/route.test.ts,test,api,330,reports,reports.api.02,done,services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 6/6
+src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/route.ts,route,api,128,reports,reports.api.02,done,services/api/src/api/reports/supplier_ledger_endpoints.py
 src/app/api/reports/supplier-ledger/xlsx/route.ts,route,api,87,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
-src/app/api/reports/systemdokumentation/__tests__/route.test.ts,test,api,114,reports,reports.api.02,todo,
-src/app/api/reports/systemdokumentation/route.ts,route,api,67,reports,reports.api.02,todo,
-src/app/api/reports/trial-balance/__tests__/route.test.ts,test,api,166,reports,reports.api.02,todo,
-src/app/api/reports/trial-balance/account/[accountNumber]/sources/__tests__/route.test.ts,test,api,310,reports,reports.api.02,todo,
-src/app/api/reports/trial-balance/account/[accountNumber]/sources/route.ts,route,api,159,reports,reports.api.02,todo,
-src/app/api/reports/trial-balance/route.ts,route,api,56,reports,reports.api.02,todo,
-src/app/api/reports/trial-balance/xlsx/__tests__/route.test.ts,test,api,131,reports,reports.api.02,todo,
-src/app/api/reports/trial-balance/xlsx/route.ts,route,api,90,reports,reports.api.02,todo,
-src/app/api/reports/vacation-liability/__tests__/route.test.ts,test,api,207,reports,reports.api.02,todo,
-src/app/api/reports/vacation-liability/route.ts,route,api,154,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/__tests__/route.test.ts,test,api,298,reports,reports.api.02,todo,
+src/app/api/reports/systemdokumentation/__tests__/route.test.ts,test,api,114,reports,reports.api.02,done,services/api/src/api/tests/reports/test_systemdokumentation.py; cases 6/6
+src/app/api/reports/systemdokumentation/route.ts,route,api,67,reports,reports.api.02,done,services/api/src/api/reports/systemdokumentation_endpoints.py
+src/app/api/reports/trial-balance/__tests__/route.test.ts,test,api,166,reports,reports.api.02,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 9/9
+src/app/api/reports/trial-balance/account/[accountNumber]/sources/__tests__/route.test.ts,test,api,310,reports,reports.api.02,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 14/14
+src/app/api/reports/trial-balance/account/[accountNumber]/sources/route.ts,route,api,159,reports,reports.api.02,done,services/api/src/api/reports/trial_balance_endpoints.py
+src/app/api/reports/trial-balance/route.ts,route,api,56,reports,reports.api.02,done,services/api/src/api/reports/trial_balance_endpoints.py
+src/app/api/reports/trial-balance/xlsx/__tests__/route.test.ts,test,api,131,reports,reports.api.02,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 6/6
+src/app/api/reports/trial-balance/xlsx/route.ts,route,api,90,reports,reports.api.02,done,services/api/src/api/reports/trial_balance_endpoints.py
+src/app/api/reports/vacation-liability/__tests__/route.test.ts,test,api,207,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+src/app/api/reports/vacation-liability/route.ts,route,api,154,reports,reports.api.02,done,services/api/src/api/reports/vacation_liability_endpoints.py
+src/app/api/reports/vat-declaration/__tests__/route.test.ts,test,api,298,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 12/12
 src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,test,api,238,reports,reports.api.10,todo,
 src/app/api/reports/vat-declaration/check-reviews/route.ts,route,api,89,reports,reports.api.10,todo,
-src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,test,api,141,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/eskd/route.ts,route,api,58,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,test,api,350,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/filings/route.ts,route,api,79,reports,reports.api.02,todo,
+src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,test,api,141,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 5/5
+src/app/api/reports/vat-declaration/eskd/route.ts,route,api,58,reports,reports.api.02,done,services/api/src/api/reports/vat_endpoints.py
+src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,test,api,350,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 17/17
+src/app/api/reports/vat-declaration/filings/route.ts,route,api,79,reports,reports.api.02,done,services/api/src/api/reports/vat_endpoints.py
 src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,test,api,190,reports,reports.api.10,todo,
 src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,route,api,74,reports,reports.api.10,todo,
-src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,test,api,129,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/pdf/route.ts,route,api,80,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.json,test,api,213,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,test,api,213,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,test,api,676,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,test,api,169,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/rc-basis-gaps/fix/route.ts,route,api,382,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/rc-basis-gaps/route.ts,route,api,72,reports,reports.api.02,todo,
-src/app/api/reports/vat-declaration/route.ts,route,api,117,reports,reports.api.02,todo,
+src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,test,api,129,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
+src/app/api/reports/vat-declaration/pdf/route.ts,route,api,80,reports,reports.api.02,done,services/api/src/api/reports/vat_endpoints.py
+src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.json,test,api,213,reports,reports.api.02,done,services/api/src/api/tests/reports/rc_basis_fix.engine-input.json
+src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,test,api,213,reports,reports.api.02,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
+src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,test,api,676,reports,reports.api.02,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters); the filing findings of five cases wait in one needs_stub test for run_vat_declaration_checks
+src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,test,api,169,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
+src/app/api/reports/vat-declaration/rc-basis-gaps/fix/route.ts,route,api,382,reports,reports.api.02,done,services/api/src/api/reports/rc_basis_fix_endpoints.py
+src/app/api/reports/vat-declaration/rc-basis-gaps/route.ts,route,api,72,reports,reports.api.02,done,services/api/src/api/reports/vat_endpoints.py
+src/app/api/reports/vat-declaration/route.ts,route,api,117,reports,reports.api.02,done,services/api/src/api/reports/vat_endpoints.py
 src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,test,api,439,reports,reports.api.02,todo,
 src/app/api/reports/vat-declaration/ruta/[ruta]/sources/route.ts,route,api,215,reports,reports.api.02,todo,
 src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,test,api,141,reports,reports.api.02,todo,
@@ -9773,7 +9773,7 @@ src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,test,api,146,rep
 src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,test,api,1473,reports,reports.api.06,todo,
 src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,api,182,import_export,reports.api.06,todo,
 src/lib/reports/__tests__/public-doc-templates.test.ts,test,api,50,reports,reports.api.02,todo,
-src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,api,510,reports,reports.api.07,todo,
+src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,api,510,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,api,242,reports,reports.api.07,todo,
 src/lib/reports/__tests__/report-data.test.ts,test,api,267,reports,reports.api.14,todo,
 src/lib/reports/__tests__/report-drilldown.test.ts,test,api,118,reports,reports.api.07,todo,
@@ -9787,7 +9787,7 @@ src/lib/reports/__tests__/resolve-user-labels.test.ts,test,api,59,reports,report
 src/lib/reports/__tests__/resultatrapport.test.ts,test,api,736,reports,reports.api.07,todo,
 src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,test,api,53,reports,reports.api.08,todo,
 src/lib/reports/__tests__/salary-journal.test.ts,test,api,154,reports,reports.api.07,todo,
-src/lib/reports/__tests__/semesterskuld-pdf.test.ts,test,api,81,reports,reports.api.07,todo,
+src/lib/reports/__tests__/semesterskuld-pdf.test.ts,test,api,81,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2
 src/lib/reports/__tests__/sie-export-prior-year.test.ts,test,api,101,reports,reports.api.07,todo,
 src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,test,api,262,reports,reports.api.07,todo,
 src/lib/reports/__tests__/sie-export.test.ts,test,api,1319,reports,reports.api.07,todo,
@@ -9797,25 +9797,25 @@ src/lib/reports/__tests__/source-lines.test.ts,test,api,146,reports,reports.api.
 src/lib/reports/__tests__/statement-reconciliation.test.ts,test,api,283,reports,reports.api.07,todo,
 src/lib/reports/__tests__/supplier-ledger.test.ts,test,api,372,reports,reports.api.07,todo,
 src/lib/reports/__tests__/supplier-reconciliation.test.ts,test,api,243,reports,reports.api.07,todo,
-src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,test,api,79,reports,reports.api.07,todo,
-src/lib/reports/__tests__/systemdokumentation.test.ts,test,api,432,reports,reports.api.08,todo,
+src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,test,api,79,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 2/2
+src/lib/reports/__tests__/systemdokumentation.test.ts,test,api,432,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 20/20
 src/lib/reports/__tests__/trial-balance-reuse.test.ts,test,api,58,reports,reports.api.08,todo,
 src/lib/reports/__tests__/trial-balance-rpc.test.ts,test,api,563,reports,reports.api.08,todo,
-src/lib/reports/__tests__/vacation-liability-opening.test.ts,test,api,285,reports,reports.api.08,todo,
-src/lib/reports/__tests__/vacation-liability-window.test.ts,test,api,249,reports,reports.api.08,todo,
+src/lib/reports/__tests__/vacation-liability-opening.test.ts,test,api,285,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 7/7
+src/lib/reports/__tests__/vacation-liability-window.test.ts,test,api,249,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
 src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,test,api,171,reports,reports.api.14,todo,
 src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,test,api,163,reports,reports.api.14,todo,
 src/lib/reports/__tests__/vat-close-check-sanity.test.ts,test,api,130,reports,reports.api.14,todo,
 src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,test,api,163,reports,reports.api.14,todo,
 src/lib/reports/__tests__/vat-declaration-checks.test.ts,test,api,1059,reports,reports.api.08,todo,
 src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,test,api,242,reports,reports.api.08,todo,
-src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,test,api,40,reports,reports.api.08,todo,
+src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,test,api,40,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
 src/lib/reports/__tests__/vat-declaration.test.ts,test,api,2087,reports,reports.api.08,todo,
-src/lib/reports/__tests__/vat-eskd-file.test.ts,test,api,133,reports,reports.api.08,todo,
+src/lib/reports/__tests__/vat-eskd-file.test.ts,test,api,133,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 13/13
 src/lib/reports/__tests__/vat-filing-gate.test.ts,test,api,412,reports,reports.api.08,todo,
 src/lib/reports/__tests__/vat-filing-verdict.test.ts,test,api,126,reports,reports.api.14,todo,
 src/lib/reports/__tests__/vat-invoice-deferral.test.ts,test,api,181,reports,reports.api.08,todo,
-src/lib/reports/__tests__/vat-manual-filing.test.ts,test,api,82,reports,reports.api.09,todo,
+src/lib/reports/__tests__/vat-manual-filing.test.ts,test,api,82,reports,reports.api.09,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
 src/lib/reports/__tests__/vat-period-comparison.test.ts,test,api,217,reports,reports.api.15,todo,
 src/lib/reports/__tests__/vat-period-resolution.test.ts,test,api,131,reports,reports.api.08,todo,
 src/lib/reports/__tests__/vat-revenue-accounts.test.ts,test,api,389,reports,reports.api.09,todo,
@@ -9860,12 +9860,12 @@ src/lib/reports/dimension-labels.ts,lib,api,45,reports,reports.api.04,done,porte
 src/lib/reports/dimension-pnl-measure.ts,lib,api,34,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
 src/lib/reports/dimension-pnl.ts,lib,api,323,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
 src/lib/reports/eu-trade.ts,lib,api,87,reports,reports.api.12,todo,
-src/lib/reports/filing-report-service.ts,lib,api,673,reports,reports.api.04,todo,partly ported early by reports.api.01: buildSruZip and getPeriodiskSammanstallningCsv in filing_report_service.py; the rest remains
+src/lib/reports/filing-report-service.ts,lib,api,673,reports,reports.api.04,todo,partly ported early by reports.api.01: buildSruZip and getPeriodiskSammanstallningCsv (and by reports.api.02 getVatEskdFile) in filing_report_service.py; the rest remains
 src/lib/reports/financial-statement-pdf-template.tsx,lib,api,364,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
 src/lib/reports/financial-statement-pdf.ts,lib,api,155,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/financial_statement_pdf.py
 src/lib/reports/full-archive-export.ts,lib,api,2150,reports,reports.api.05,todo,
 src/lib/reports/general-ledger-rows.ts,lib,api,156,reports,reports.api.12,todo,
-src/lib/reports/general-ledger.ts,lib,api,953,reports,reports.api.05,todo,partly ported early by reports.api.01: generateGeneralLedgerOverview and generateGeneralLedger in general_ledger.py; the account page and the arranged page remain
+src/lib/reports/general-ledger.ts,lib,api,953,reports,reports.api.05,todo,partly ported early by reports.api.01: generateGeneralLedgerOverview and generateGeneralLedger in general_ledger.py
 src/lib/reports/imbalance-diagnosis.ts,lib,api,99,reports,reports.api.05,done,ported early by reports.api.01: services/api/src/api/reports/imbalance_diagnosis.py
 src/lib/reports/income-definitions.ts,lib,api,103,reports,reports.api.05,done,ported early by reports.api.01: services/api/src/api/reports/income_definitions.py
 src/lib/reports/income-statement.ts,lib,api,274,reports,reports.api.05,done,ported early by reports.api.01: services/api/src/api/reports/income_statement.py
@@ -9935,7 +9935,7 @@ src/lib/reports/owner-identity-mask.ts,lib,api,71,reports,reports.api.06,todo,
 src/lib/reports/period-dates.ts,lib,api,100,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/period_dates.py
 src/lib/reports/periodisk-sammanstallning-csv.ts,lib,api,159,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning_csv.py
 src/lib/reports/periodisk-sammanstallning.ts,lib,api,995,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
-src/lib/reports/rc-basis-gaps.ts,lib,api,452,reports,reports.api.07,todo,
+src/lib/reports/rc-basis-gaps.ts,lib,api,452,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py
 src/lib/reports/reconciliation-signoffs.ts,lib,api,42,reports,reports.api.14,todo,
 src/lib/reports/report-data.ts,lib,api,176,reports,reports.api.14,todo,
 src/lib/reports/report-drilldown.ts,lib,api,114,reports,reports.api.07,todo,
@@ -9946,7 +9946,7 @@ src/lib/reports/reskontra-pdf-template.tsx,lib,api,446,reports,reports.api.07,do
 src/lib/reports/result-class-labels.ts,lib,api,13,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/result_rows.py
 src/lib/reports/resultatrapport.ts,lib,api,416,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/resultatrapport.py
 src/lib/reports/salary-journal.ts,lib,api,218,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/salary_journal.py
-src/lib/reports/semesterskuld-pdf-template.tsx,lib,api,175,reports,reports.api.07,todo,
+src/lib/reports/semesterskuld-pdf-template.tsx,lib,api,175,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/reports/semesterskuld_pdf.py
 src/lib/reports/sie-export.ts,lib,api,824,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/sie_export.py
 src/lib/reports/sign-reclassification.ts,lib,api,121,reports,reports.api.07,todo,
 src/lib/reports/source-lines.ts,lib,api,95,reports,reports.api.07,todo,
@@ -9958,20 +9958,20 @@ src/lib/reports/statement-reconciliation.ts,lib,api,228,reports,reports.api.07,d
 src/lib/reports/supplier-ledger-invoices.ts,lib,api,72,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_invoices.py
 src/lib/reports/supplier-ledger.ts,lib,api,201,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger.py
 src/lib/reports/supplier-reconciliation.ts,lib,api,79,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py
-src/lib/reports/system-rules.ts,lib,api,191,reports,reports.api.07,todo,
-src/lib/reports/systemdokumentation-pdf-template.tsx,lib,api,352,reports,reports.api.07,todo,
-src/lib/reports/systemdokumentation-types.ts,lib,api,123,reports,reports.api.07,todo,
-src/lib/reports/systemdokumentation.ts,lib,api,661,reports,reports.api.08,todo,
+src/lib/reports/system-rules.ts,lib,api,191,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/reports/system_rules.py
+src/lib/reports/systemdokumentation-pdf-template.tsx,lib,api,352,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/reports/systemdokumentation_pdf.py
+src/lib/reports/systemdokumentation-types.ts,lib,api,123,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/reports/systemdokumentation.py
+src/lib/reports/systemdokumentation.ts,lib,api,661,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/systemdokumentation.py
 src/lib/reports/tax-adjustments.ts,lib,api,440,reports,reports.api.14,todo,
 src/lib/reports/trial-balance.ts,lib,api,450,reports,reports.api.08,done,ported early by reports.api.01: services/api/src/api/reports/trial_balance.py
-src/lib/reports/vacation-liability.ts,lib,api,568,reports,reports.api.08,todo,
+src/lib/reports/vacation-liability.ts,lib,api,568,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vacation_liability.py
 src/lib/reports/vat-close-check.ts,lib,api,1703,reports,reports.api.14,todo,
 src/lib/reports/vat-declaration-checks.ts,lib,api,962,reports,reports.api.08,todo,
-src/lib/reports/vat-declaration-pdf-template.tsx,lib,api,206,reports,reports.api.08,todo,
+src/lib/reports/vat-declaration-pdf-template.tsx,lib,api,206,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vat_declaration_pdf.py
 src/lib/reports/vat-declaration.ts,lib,api,1187,reports,reports.api.08,todo,"partly ported early by reports.api.01: the declaration off the ledger, in services/api/src/api/reports/vat_declaration.py; vatClearingAccounts and rcInputTotalsFromDeclaration remain"
-src/lib/reports/vat-eskd-file.ts,lib,api,143,reports,reports.api.08,todo,
+src/lib/reports/vat-eskd-file.ts,lib,api,143,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
 src/lib/reports/vat-filing-gate.ts,lib,api,391,reports,reports.api.08,todo,partly ported early by reports.api.01: rcBasisTotalsByRate in services/api/src/api/reports/vat_filing_gate.py; the rest remains (withRcBasisGapFindings is a stub)
-src/lib/reports/vat-manual-filing.ts,lib,api,111,reports,reports.api.09,todo,
+src/lib/reports/vat-manual-filing.ts,lib,api,111,reports,reports.api.09,done,ported early by reports.api.02: services/api/src/api/reports/vat_manual_filing.py
 src/lib/reports/vat-period-args.ts,lib,api,62,mcp,mcp.api.05,todo,"renamed upstream from src/extensions/general/mcp-server/vat-period-args.ts (b0b481b9d..f55bc8614, similarity 94%)"
 src/lib/reports/vat-period-comparison.ts,lib,api,204,reports,reports.api.15,todo,
 src/lib/reports/vat-revenue-accounts.ts,lib,api,249,reports,reports.api.09,done,ported early by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py

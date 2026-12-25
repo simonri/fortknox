@@ -143,7 +143,7 @@ files,src/lib/reports/financial-statement-pdf.ts,done,ported early by reports.ap
 files,src/lib/reports/financial-statement-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
 files,src/lib/reports/operational-report-pdf-template.tsx,todo,partly ported early by reports.api.01: BalansrapportPDF and ResultatrapportPDF in operational_report_pdf.py; DimensionCrossPDF remains
 files,src/lib/reports/resultatrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/resultatrapport.py
-files,src/lib/reports/general-ledger.ts,todo,partly ported early by reports.api.01: generateGeneralLedgerOverview and generateGeneralLedger in general_ledger.py; the account page and the arranged page remain
+files,src/lib/reports/general-ledger.ts,todo,partly ported early by reports.api.01: generateGeneralLedgerOverview and generateGeneralLedger in general_ledger.py, by reports.api.02 the account page; the arranged page remains
 files,src/lib/reports/behandlingshistorik.ts,todo,partly ported early by reports.api.01: resolveUserLabelsFromProfiles and formatStockholmTimestamp in behandlingshistorik.py; the generator and the exports remain
 db_objects,function:get_ledger_line_counts,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
 db_objects,function:get_general_ledger_lines,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
@@ -236,7 +236,7 @@ files,src/lib/reports/supplier-ledger.ts,done,ported early by reports.api.01: se
 files,src/lib/reports/supplier-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py
 files,src/lib/budgets/budget-vs-actual.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_vs_actual.py
 files,src/lib/reports/journal-register.ts,todo,partly ported early by reports.api.01: generateJournalRegister in journal_register.py; generateJournalRegisterPage remains
-files,src/lib/reports/filing-report-service.ts,todo,partly ported early by reports.api.01: buildSruZip and getPeriodiskSammanstallningCsv in filing_report_service.py; the rest remains
+files,src/lib/reports/filing-report-service.ts,todo,partly ported early by reports.api.01: buildSruZip and getPeriodiskSammanstallningCsv (and by reports.api.02 getVatEskdFile) in filing_report_service.py; the rest remains
 db_objects,function:get_kpi_report_aggregates,done,"services/api/src/api/reports/kpi_aggregates.py; tests/reports/test_kpi_route.py, tests/reports/test_register_routes.py"
 db_objects,function:get_paid_invoice_days,done,services/api/src/api/reports/kpi.py; tests/integrity/test_pg_reskontra_population_rpc.py
 stubs,api.reports.service.generate_income_statement,done,"ported by reports.api.01: services/api/src/api/reports/income_statement.py, re-exported from the service"
@@ -287,3 +287,88 @@ stubs,api.reports.service.ACCOUNT_RUTA,done,"ported by reports.api.01: services/
 stubs,api.reports.vat_declaration.calculate_vat_declaration,done,ported by reports.api.01: services/api/src/api/reports/vat_declaration.py
 stubs,api.reports.vat_declaration.fetch_vat_account_totals,done,ported by reports.api.01: services/api/src/api/reports/vat_declaration.py
 stubs,api.reports.vat_filing_gate.rc_basis_totals_by_rate,done,ported by reports.api.01: services/api/src/api/reports/vat_filing_gate.py
+files,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/route.ts,done,services/api/src/api/reports/supplier_ledger_endpoints.py
+routes,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/route.ts,done,GET /reports/supplier-ledger/supplier/{supplier_id}/invoices: services/api/src/api/reports/supplier_ledger_endpoints.py
+files,src/app/api/reports/systemdokumentation/route.ts,done,services/api/src/api/reports/systemdokumentation_endpoints.py
+routes,src/app/api/reports/systemdokumentation/route.ts,done,GET /reports/systemdokumentation: services/api/src/api/reports/systemdokumentation_endpoints.py
+files,src/app/api/reports/trial-balance/route.ts,done,services/api/src/api/reports/trial_balance_endpoints.py
+routes,src/app/api/reports/trial-balance/route.ts,done,GET /reports/trial-balance: services/api/src/api/reports/trial_balance_endpoints.py
+files,src/app/api/reports/trial-balance/xlsx/route.ts,done,services/api/src/api/reports/trial_balance_endpoints.py
+routes,src/app/api/reports/trial-balance/xlsx/route.ts,done,GET /reports/trial-balance/xlsx: services/api/src/api/reports/trial_balance_endpoints.py
+files,src/app/api/reports/trial-balance/account/[accountNumber]/sources/route.ts,done,services/api/src/api/reports/trial_balance_endpoints.py
+routes,src/app/api/reports/trial-balance/account/[accountNumber]/sources/route.ts,done,GET /reports/trial-balance/account/{account_number}/sources: services/api/src/api/reports/trial_balance_endpoints.py
+files,src/app/api/reports/vacation-liability/route.ts,done,services/api/src/api/reports/vacation_liability_endpoints.py
+routes,src/app/api/reports/vacation-liability/route.ts,done,GET /reports/vacation-liability: services/api/src/api/reports/vacation_liability_endpoints.py
+files,src/app/api/reports/vat-declaration/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/route.ts,done,GET /reports/vat-declaration: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/eskd/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/eskd/route.ts,done,GET /reports/vat-declaration/eskd: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/filings/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/filings/route.ts,done,GET POST DELETE /reports/vat-declaration/filings: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/pdf/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/pdf/route.ts,done,GET /reports/vat-declaration/pdf: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/rc-basis-gaps/route.ts,done,GET /reports/vat-declaration/rc-basis-gaps: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/fix/route.ts,done,services/api/src/api/reports/rc_basis_fix_endpoints.py
+routes,src/app/api/reports/vat-declaration/rc-basis-gaps/fix/route.ts,done,POST /reports/vat-declaration/rc-basis-gaps/fix: services/api/src/api/reports/rc_basis_fix_endpoints.py
+files,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 6/6
+tests,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 6/6
+files,src/app/api/reports/systemdokumentation/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_systemdokumentation.py; cases 6/6
+tests,src/app/api/reports/systemdokumentation/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_systemdokumentation.py; cases 6/6
+files,src/app/api/reports/trial-balance/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 9/9
+tests,src/app/api/reports/trial-balance/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 9/9
+files,src/app/api/reports/trial-balance/account/[accountNumber]/sources/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 14/14
+tests,src/app/api/reports/trial-balance/account/[accountNumber]/sources/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 14/14
+files,src/app/api/reports/trial-balance/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 6/6
+tests,src/app/api/reports/trial-balance/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 6/6
+files,src/app/api/reports/vacation-liability/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+tests,src/app/api/reports/vacation-liability/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+files,src/app/api/reports/vat-declaration/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 12/12
+tests,src/app/api/reports/vat-declaration/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 12/12
+files,src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 5/5
+tests,src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 5/5
+files,src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 17/17
+tests,src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 17/17
+files,src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
+tests,src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
+tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters); the filing findings of five cases wait in one needs_stub test for run_vat_declaration_checks
+tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters); the filing findings of five cases wait in one needs_stub test for run_vat_declaration_checks
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
+tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.json,done,services/api/src/api/tests/reports/rc_basis_fix.engine-input.json
+files,src/lib/reports/rc-basis-gaps.ts,done,ported early by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py
+files,src/lib/reports/vat-manual-filing.ts,done,ported early by reports.api.02: services/api/src/api/reports/vat_manual_filing.py
+files,src/lib/reports/vat-eskd-file.ts,done,ported early by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
+files,src/lib/reports/vat-declaration-pdf-template.tsx,done,ported early by reports.api.02: services/api/src/api/reports/vat_declaration_pdf.py
+files,src/lib/reports/vacation-liability.ts,done,ported early by reports.api.02: services/api/src/api/reports/vacation_liability.py
+files,src/lib/reports/semesterskuld-pdf-template.tsx,done,ported early by reports.api.02: services/api/src/api/reports/semesterskuld_pdf.py
+files,src/lib/reports/systemdokumentation.ts,done,ported early by reports.api.02: services/api/src/api/reports/systemdokumentation.py
+files,src/lib/reports/systemdokumentation-types.ts,done,ported early by reports.api.02: services/api/src/api/reports/systemdokumentation.py
+files,src/lib/reports/systemdokumentation-pdf-template.tsx,done,ported early by reports.api.02: services/api/src/api/reports/systemdokumentation_pdf.py
+files,src/lib/reports/system-rules.ts,done,ported early by reports.api.02: services/api/src/api/reports/system_rules.py
+files,src/lib/reports/__tests__/rc-basis-gaps.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
+tests,src/lib/reports/__tests__/rc-basis-gaps.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
+files,src/lib/reports/__tests__/vat-manual-filing.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
+tests,src/lib/reports/__tests__/vat-manual-filing.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
+files,src/lib/reports/__tests__/vat-eskd-file.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 13/13
+tests,src/lib/reports/__tests__/vat-eskd-file.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 13/13
+files,src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
+tests,src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
+files,src/lib/reports/__tests__/vacation-liability-opening.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 7/7
+tests,src/lib/reports/__tests__/vacation-liability-opening.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 7/7
+files,src/lib/reports/__tests__/vacation-liability-window.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+tests,src/lib/reports/__tests__/vacation-liability-window.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+files,src/lib/reports/__tests__/semesterskuld-pdf.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2
+tests,src/lib/reports/__tests__/semesterskuld-pdf.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2
+files,src/lib/reports/__tests__/systemdokumentation.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 20/20
+tests,src/lib/reports/__tests__/systemdokumentation.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 20/20
+files,src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 2/2
+tests,src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 2/2
+stubs,api.reports.service.build_filed_amounts,done,ported by reports.api.02: services/api/src/api/reports/vat_manual_filing.py
+stubs,api.reports.service.build_eskd_file,done,ported by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
+stubs,api.reports.rc_basis_gaps.rc_basis_counted_twice,done,ported by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py
+stubs,api.reports.service.generate_vacation_liability,done,ported by reports.api.02: services/api/src/api/reports/vacation_liability.py
+stubs,api.reports.service.generate_booked_vacation_spec,done,ported by reports.api.02: services/api/src/api/reports/vacation_liability.py
+db_objects,function:get_general_ledger_account_page,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_trial_balance_routes.py compares it with the SQL

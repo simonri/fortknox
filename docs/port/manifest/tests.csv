@@ -581,21 +581,21 @@ src/app/api/reports/salary-journal/__tests__/route.test.ts,test,reports,4,67,don
 src/app/api/reports/salary-journal/xlsx/__tests__/route.test.ts,test,reports,5,177,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
 src/app/api/reports/statement-reconciliation/__tests__/route.test.ts,test,reports,5,139,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
 src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,test,reports,5,135,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
-src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/__tests__/route.test.ts,test,reports,6,330,todo,
-src/app/api/reports/systemdokumentation/__tests__/route.test.ts,test,reports,6,114,todo,
-src/app/api/reports/trial-balance/__tests__/route.test.ts,test,reports,9,166,todo,
-src/app/api/reports/trial-balance/account/[accountNumber]/sources/__tests__/route.test.ts,test,reports,14,310,todo,
-src/app/api/reports/trial-balance/xlsx/__tests__/route.test.ts,test,reports,6,131,todo,
-src/app/api/reports/vacation-liability/__tests__/route.test.ts,test,reports,10,207,todo,
-src/app/api/reports/vat-declaration/__tests__/route.test.ts,test,reports,12,298,todo,
+src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/__tests__/route.test.ts,test,reports,6,330,done,services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 6/6
+src/app/api/reports/systemdokumentation/__tests__/route.test.ts,test,reports,6,114,done,services/api/src/api/tests/reports/test_systemdokumentation.py; cases 6/6
+src/app/api/reports/trial-balance/__tests__/route.test.ts,test,reports,9,166,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 9/9
+src/app/api/reports/trial-balance/account/[accountNumber]/sources/__tests__/route.test.ts,test,reports,14,310,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 14/14
+src/app/api/reports/trial-balance/xlsx/__tests__/route.test.ts,test,reports,6,131,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 6/6
+src/app/api/reports/vacation-liability/__tests__/route.test.ts,test,reports,10,207,done,services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+src/app/api/reports/vat-declaration/__tests__/route.test.ts,test,reports,12,298,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 12/12
 src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,test,reports,13,238,todo,
-src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,test,reports,5,141,todo,
-src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,test,reports,17,350,todo,
+src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,test,reports,5,141,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 5/5
+src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,test,reports,17,350,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 17/17
 src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,test,reports,13,190,todo,
-src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,test,reports,4,129,todo,
-src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,test,reports,5,213,todo,
-src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,test,reports,23,676,todo,
-src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,test,reports,8,169,todo,
+src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,test,reports,4,129,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
+src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,test,reports,5,213,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
+src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,test,reports,23,676,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters); the filing findings of five cases wait in one needs_stub test for run_vat_declaration_checks
+src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,test,reports,8,169,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
 src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,test,reports,19,439,todo,
 src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,test,reports,7,141,todo,
 src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,test,invoicing,11,263,delta,"delta b0b481b9d..f55bc8614: +74/-11; cases 7/7 (test_rot_rut_payout_request_routes.py 1, test_rot_rut_payout_file_and_settle_routes.py 6)"
@@ -4227,7 +4227,7 @@ src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,test,reports,14,
 src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,test,reports,66,1473,todo,
 src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_export,7,182,todo,
 src/lib/reports/__tests__/public-doc-templates.test.ts,test,reports,3,50,todo,
-src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,todo,
+src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,todo,
 src/lib/reports/__tests__/report-data.test.ts,test,reports,18,267,todo,
 src/lib/reports/__tests__/report-drilldown.test.ts,test,reports,11,118,todo,
@@ -4241,7 +4241,7 @@ src/lib/reports/__tests__/resolve-user-labels.test.ts,test,reports,3,59,todo,
 src/lib/reports/__tests__/resultatrapport.test.ts,test,reports,27,736,todo,
 src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,test,reports,6,53,todo,
 src/lib/reports/__tests__/salary-journal.test.ts,test,reports,8,154,todo,
-src/lib/reports/__tests__/semesterskuld-pdf.test.ts,test,reports,2,81,todo,
+src/lib/reports/__tests__/semesterskuld-pdf.test.ts,test,reports,2,81,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2
 src/lib/reports/__tests__/sie-export-prior-year.test.ts,test,reports,3,101,todo,
 src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,test,reports,6,262,todo,
 src/lib/reports/__tests__/sie-export.test.ts,test,reports,39,1319,todo,
@@ -4251,25 +4251,25 @@ src/lib/reports/__tests__/source-lines.test.ts,test,reports,8,146,todo,
 src/lib/reports/__tests__/statement-reconciliation.test.ts,test,reports,9,283,todo,
 src/lib/reports/__tests__/supplier-ledger.test.ts,test,reports,13,372,todo,
 src/lib/reports/__tests__/supplier-reconciliation.test.ts,test,reports,14,243,todo,
-src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,test,reports,2,79,todo,
-src/lib/reports/__tests__/systemdokumentation.test.ts,test,reports,20,432,todo,
+src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,test,reports,2,79,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 2/2
+src/lib/reports/__tests__/systemdokumentation.test.ts,test,reports,20,432,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 20/20
 src/lib/reports/__tests__/trial-balance-reuse.test.ts,test,reports,1,58,todo,
 src/lib/reports/__tests__/trial-balance-rpc.test.ts,test,reports,18,563,todo,
-src/lib/reports/__tests__/vacation-liability-opening.test.ts,test,reports,7,285,todo,
-src/lib/reports/__tests__/vacation-liability-window.test.ts,test,reports,10,249,todo,
+src/lib/reports/__tests__/vacation-liability-opening.test.ts,test,reports,7,285,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 7/7
+src/lib/reports/__tests__/vacation-liability-window.test.ts,test,reports,10,249,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
 src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,test,reports,5,171,todo,
 src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,test,reports,5,163,todo,
 src/lib/reports/__tests__/vat-close-check-sanity.test.ts,test,reports,2,130,todo,
 src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,test,reports,3,163,todo,
 src/lib/reports/__tests__/vat-declaration-checks.test.ts,test,reports,76,1059,todo,
 src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,test,reports,12,242,todo,
-src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,test,reports,1,40,todo,
+src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,test,reports,1,40,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
 src/lib/reports/__tests__/vat-declaration.test.ts,test,reports,112,2087,todo,
-src/lib/reports/__tests__/vat-eskd-file.test.ts,test,reports,13,133,todo,
+src/lib/reports/__tests__/vat-eskd-file.test.ts,test,reports,13,133,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 13/13
 src/lib/reports/__tests__/vat-filing-gate.test.ts,test,reports,32,412,todo,
 src/lib/reports/__tests__/vat-filing-verdict.test.ts,test,reports,7,126,todo,
 src/lib/reports/__tests__/vat-invoice-deferral.test.ts,test,reports,15,181,todo,
-src/lib/reports/__tests__/vat-manual-filing.test.ts,test,reports,8,82,todo,
+src/lib/reports/__tests__/vat-manual-filing.test.ts,test,reports,8,82,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
 src/lib/reports/__tests__/vat-period-comparison.test.ts,test,reports,19,217,todo,
 src/lib/reports/__tests__/vat-period-resolution.test.ts,test,reports,9,131,todo,
 src/lib/reports/__tests__/vat-revenue-accounts.test.ts,test,reports,21,389,todo,
