@@ -42,6 +42,39 @@ def generate_ne_sru_submission(declaration: Any) -> Any:
   raise PortStub("src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission")
 
 
+class _SruBlockedError(Exception):
+  def __init__(self, blockers: list[str]) -> None:
+    super().__init__(" ".join(blockers))
+    self.blockers = blockers
+
+
+class Ink2SruBlockedError(_SruBlockedError):
+  """src/lib/reports/ink2/sru-generator.ts Ink2SruBlockedError: the declaration does not tie to the books, for `blockers`'
+  reasons, so generate_sru_submission refuses it. Ported ahead by reports.api.01 (the ink2 route answers it by its code)."""
+
+
+class NESruBlockedError(_SruBlockedError):
+  """src/lib/reports/ne-bilaga/sru-generator.ts NESruBlockedError, the same rule for the NE-bilaga. Ported ahead by
+  reports.api.01."""
+
+
+def ink2_zip_filename(declaration: Mapping[str, Any]) -> str:
+  """src/lib/reports/ink2/sru-generator.ts getZipFilename: INK2_SRU_<org number>_<year>.zip. Stub (PLAN 4.10) for reports.api.01."""
+  raise PortStub("src/lib/reports/ink2/sru-generator.ts:getZipFilename")
+
+
+def ne_zip_filename(declaration: Mapping[str, Any]) -> str:
+  """src/lib/reports/ne-bilaga/sru-generator.ts getZipFilename: NE_SRU_<org number>_<year>.zip. Stub (PLAN 4.10) for
+  reports.api.01."""
+  raise PortStub("src/lib/reports/ne-bilaga/sru-generator.ts:getZipFilename")
+
+
+async def generate_ne_declaration(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/ne-bilaga/ne-engine.ts generateNEDeclaration: the NE-bilaga, its `rutor` keyed R1 to R11. Stub (PLAN 4.10)
+  for reports.api.01 (GET /reports/ne-bilaga and the statement reconciliation)."""
+  raise PortStub("src/lib/reports/ne-bilaga/ne-engine.ts:generateNEDeclaration")
+
+
 # src/lib/tax/ku-signal.ts OWNER_LOAN_ACCOUNTS and DIVIDEND_ACCOUNT (owner-value stubs, RULINGS 1; pinned by
 # tests/tenancy/test_owner_value_stubs.py): lån från närstående personer, and outtagen vinstutdelning.
 OWNER_LOAN_ACCOUNTS: tuple[str, ...] = ("2393", "2893")

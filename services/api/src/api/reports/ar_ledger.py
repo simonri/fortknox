@@ -68,7 +68,7 @@ def outstanding_in_sek(outstanding: Decimal, inv: dict[str, Any]) -> Decimal | N
   return decimal_of(resolve_sek_amount(outstanding, None, inv["currency"], inv["exchange_rate"]))
 
 
-def _bucket(days_overdue: float) -> str:
+def aging_bucket(days_overdue: float) -> str:
   if days_overdue <= 0:
     return "current"
   if days_overdue <= 30:
@@ -149,7 +149,7 @@ async def generate_ar_ledger(session: AsyncSession, company_id: UUID | str, as_o
     if outstanding_sek is None:
       unconverted_fx_count += 1
       continue
-    entry[_bucket(days_overdue)] += outstanding_sek
+    entry[aging_bucket(days_overdue)] += outstanding_sek
     entry["total_outstanding"] += outstanding_sek
 
   entries = []

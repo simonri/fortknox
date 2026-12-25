@@ -12,7 +12,7 @@ import pytest
 import pytest_asyncio
 from api.reports import dimension_pnl, general_ledger, report_budget
 from api.reports.dimension_filter import dimension_filter_disclosure, dimension_filter_file_suffix, dimension_filter_partial_view
-from api.tests.reports.conftest import Books
+from api.tests.reports.conftest import Books, rebuild_summaries
 from openpyxl import load_workbook
 from sqlalchemy import text
 
@@ -294,29 +294,6 @@ class TestGeneralLedgerAccounts:
     res = await client.get(ACCOUNTS, params={"period_id": str(books.period_id)})
     assert (res.status_code, res.json()["error"]["code"]) == (500, "REPORT_GENERATION_FAILED")
     assert "relation x" not in res.text
-
-
-async def rebuild_summaries(books: Books) -> None:
-  """The day summaries of the lines written past their triggers, and the company marked as built."""
-  company = {"c": books.company_id}
-  for table, keys in (
-    ("ledger_account_days", ""),
-    ("ledger_dimension_days", ", t.key AS dim_no, t.value AS code"),
-  ):
-    await books.session.execute(text(f"DELETE FROM {table} WHERE company_id = :c"), company)
-    names = ", dim_no, code" if keys else ""
-    tags = "CROSS JOIN LATERAL jsonb_each_text(l.dimensions) t" if keys else ""
-    await books.session.execute(
-      text(f"""
-        INSERT INTO {table} (company_id, fiscal_period_id, account_number, entry_date{names}, debit, credit, line_count)
-        SELECT company_id, fiscal_period_id, account_number, entry_date{names}, sum(debit_amount), sum(credit_amount), count(*)
-        FROM (SELECT e.company_id, e.fiscal_period_id, l.account_number, e.entry_date, l.debit_amount, l.credit_amount{keys}
-              FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id = e.id {tags} WHERE e.company_id = :c) x
-        GROUP BY company_id, fiscal_period_id, account_number, entry_date{names}
-      """),
-      company,
-    )
-  await books.session.execute(text("INSERT INTO ledger_account_days_companies (company_id) VALUES (:c) ON CONFLICT DO NOTHING"), company)
 
 
 async def test_a_filtered_report_says_so_in_its_name_and_in_itself() -> None:

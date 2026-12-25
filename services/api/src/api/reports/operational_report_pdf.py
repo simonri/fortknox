@@ -1,14 +1,16 @@
-"""The PDFs of the operational reports (port of src/lib/reports/operational-report-pdf-template.tsx): the balansrapport. The
-resultatrapport's come with their routes."""
+"""The PDFs of the operational reports (port of src/lib/reports/operational-report-pdf-template.tsx): the balansrapport and
+the resultatrapport. The dimension cross report's comes with its route."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from api.common.pdf.number_text import format_date_sv, pdf_amount
+from api.common.format import intl_decimal
+from api.common.pdf.number_text import format_date_sv, pdf_amount, pdf_number_text
 from api.common.pdf.render import render_pdf
 from api.reports.financial_statement_pdf import period_label
 from api.reports.latest_vouchers import LATEST_VOUCHERS_LABEL, format_latest_vouchers
+from api.reports.report_budget import budget_disclosure
 from api.reports.reskontra_pdf import TEMPLATES_DIR, company_header
 
 
@@ -57,3 +59,51 @@ def balansrapport_pdf_context(report: Mapping[str, Any], company: Mapping[str, A
 
 async def render_balansrapport_pdf(report: Mapping[str, Any], company: Mapping[str, Any]) -> bytes:
   return await render_pdf("reports/balansrapport.html", balansrapport_pdf_context(report, company), [TEMPLATES_DIR])
+
+
+def resultatrapport_pdf_context(report: Mapping[str, Any], company: Mapping[str, Any], *, filter_note: str | None = None) -> dict[str, Any]:
+  with_prior = report["prior_period"] is not None
+  # Budget, Avvikelse and Avvikelse % need a landscape page.
+  with_budget = (report.get("budget") or {}).get("applied") is True
+
+  def percent(value: Any) -> str:
+    return "" if value is None else pdf_number_text(f"{intl_decimal(value, minimum_fraction_digits=1, maximum_fraction_digits=1)} %")
+
+  def amounts(current: Any, prior: Any, budget: Mapping[str, Any] | None) -> dict[str, Any]:
+    compared = [pdf_amount(budget["budget"]), pdf_amount(budget["deviation"]), percent(budget["deviation_percent"])] if budget else ["", "", ""]
+    return {"current": pdf_amount(current), "budget": compared if with_budget else [], "prior": pdf_amount(prior) if with_prior else None}
+
+  def block(heading: str | None, rows: Sequence[Mapping[str, Any]], sum_label: str, of: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+      "result_after_financial": None,
+      "heading": heading,
+      "rows": [{**row, **amounts(row["current_period"], row["prior_period"], row.get("budget"))} for row in rows],
+      "sum": {"label": sum_label, **amounts(of["subtotal_current"], of["subtotal_prior"], of.get("subtotal_budget"))},
+    }
+
+  def blocks(group: Mapping[str, Any]) -> list[dict[str, Any]]:
+    if not group.get("subgroups"):
+      return [block(None, group["rows"], "Summa", group)]
+    placed = [(sub["above_result_after_financial"], block(sub["label"], sub["rows"], sub["total_label"], sub)) for sub in group["subgroups"]]
+    line = report.get("result_after_financial")
+    between = [{"result_after_financial": {"label": line["label"], **amounts(line["current"], line["prior"], line.get("budget"))}}] if line else []
+    return [*(b for above, b in placed if above), *between, *(b for above, b in placed if not above)]
+
+  vouchers = format_latest_vouchers(report.get("latest_vouchers"))
+  notes = (f"{LATEST_VOUCHERS_LABEL}: {vouchers}" if vouchers else None, filter_note, budget_disclosure(report.get("budget")))
+  return {
+    "title": "Resultatrapport",
+    "company": company_header(company),
+    "period": period_label(report["period"]),
+    "notes": [note for note in notes if note],
+    "with_budget": with_budget,
+    "with_prior": with_prior,
+    "groups": [{"label": group["class_label"], "blocks": blocks(group)} for group in report["groups"]],
+    "result": {"label": "Beräknat resultat", **amounts(report["net_result_current"], report["net_result_prior"], report.get("net_result_budget"))},
+    "generated": format_date_sv(datetime.now(UTC).isoformat()),
+  }
+
+
+async def render_resultatrapport_pdf(report: Mapping[str, Any], company: Mapping[str, Any], *, filter_note: str | None = None) -> bytes:
+  context = resultatrapport_pdf_context(report, company, filter_note=filter_note)
+  return await render_pdf("reports/resultatrapport.html", context, [TEMPLATES_DIR])

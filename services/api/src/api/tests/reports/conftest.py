@@ -141,6 +141,32 @@ class Books:
     )
 
 
+async def rebuild_summaries(books: Books) -> None:
+  """The day summaries of the lines written past their triggers, and the company marked as built."""
+  company = {"c": books.company_id}
+  for table, keys in (
+    ("ledger_account_days", ""),
+    ("ledger_dimension_days", ", t.key AS dim_no, t.value AS code"),
+  ):
+    await books.session.execute(text(f"DELETE FROM {table} WHERE company_id = :c"), company)
+    names = ", dim_no, code" if keys else ""
+    # Only the account days carry each line's net amount, on the side it fell on.
+    net = "" if keys else ", net_debit, net_credit"
+    nets = "" if keys else ", sum(greatest(debit_amount - credit_amount, 0)), sum(greatest(credit_amount - debit_amount, 0))"
+    tags = "CROSS JOIN LATERAL jsonb_each_text(l.dimensions) t" if keys else ""
+    await books.session.execute(
+      text(f"""
+        INSERT INTO {table} (company_id, fiscal_period_id, account_number, entry_date{names}, debit, credit, line_count{net})
+        SELECT company_id, fiscal_period_id, account_number, entry_date{names}, sum(debit_amount), sum(credit_amount), count(*){nets}
+        FROM (SELECT e.company_id, e.fiscal_period_id, l.account_number, e.entry_date, l.debit_amount, l.credit_amount{keys}
+              FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id = e.id {tags} WHERE e.company_id = :c) x
+        GROUP BY company_id, fiscal_period_id, account_number, entry_date{names}
+      """),
+      company,
+    )
+  await books.session.execute(text("INSERT INTO ledger_account_days_companies (company_id) VALUES (:c) ON CONFLICT DO NOTHING"), company)
+
+
 @pytest_asyncio.fixture
 async def books(session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> Books:
   use_accounted_opening_sql(monkeypatch)

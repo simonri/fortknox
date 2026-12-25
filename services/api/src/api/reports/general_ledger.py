@@ -1,4 +1,4 @@
-"""The huvudbok (port of src/lib/reports/general-ledger.ts): the overview the view opens with. The full ledger, one account's
+"""The huvudbok (port of src/lib/reports/general-ledger.ts): the full ledger, and the overview the view opens with. One account's
 pages and the arranged page come with reports.api.02 and reports.api.05."""
 
 import json
@@ -15,8 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.trial_balance_aggregates import get_trial_balance_aggregates
 from api.common.db_error import db_error
-from api.common.port_stub import PortStub
-from api.money import round_ore
+from api.common.invariants.uuid import is_uuid
+from api.money import js_round2, round_ore
 from api.reports.opening_balances import get_opening_balances
 
 _ZERO = Decimal(0)
@@ -36,10 +36,56 @@ async def generate_general_ledger(
   from_date: str | None = None,
   to_date: str | None = None,
 ) -> dict[str, Any]:
-  """generateGeneralLedger: {accounts: [{account_number, account_name, opening_balance, lines: [{journal_entry_id,
-  source_type, voucher_series, voucher_number, date, description, debit, credit}]}]} of a fiscal period, the opening
-  balance (debit minus credit) apart from the lines."""
-  raise PortStub("src/lib/reports/general-ledger.ts:generateGeneralLedger")
+  """generateGeneralLedger: {accounts: [{account_number, account_name, opening_balance, closing_balance, total_debit,
+  total_credit, lines: [{journal_entry_id, source_type, voucher_series, voucher_number, date, description, debit, credit,
+  balance, dimensions?}]}], period} of a fiscal period; empty for an unknown one.
+
+  The opening balance entry is apart from the lines. A dimension filter scopes the opening balances to the object's own IB lines
+  (#3313); one that resets annually opens at zero. Lines before `from_date` roll into the opening balance, so the running
+  balance at the range start is the full year's. Accounts with a balance into the range but no lines in it are included."""
+  dimensions = dict(dimensions) if dimensions else None
+  period = await _period(session, company_id, period_id)
+  if period is None:
+    return {"accounts": [], "period": {"start": "", "end": ""}}
+  opening = await get_opening_balances(session, company_id, period, dimensions=dimensions)
+  scope = {
+    "company_id": str(company_id),
+    "fiscal_period_id": str(period_id),
+    "from_date": None,
+    "to_date": date.fromisoformat(to_date) if to_date else None,
+    "exclude_entry_id": opening["obEntryId"],
+  }
+  at_start = {account: sums["debit"] - sums["credit"] for account, sums in opening["balances"].items()}
+  lines: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+  for row in await _ledger_lines(session, scope, dimensions, account_from, account_to):
+    number = row["account_number"]
+    if from_date and row["entry_date"].isoformat() < from_date:
+      movement = round_ore(row["debit_amount"] or _ZERO) - round_ore(row["credit_amount"] or _ZERO)
+      at_start[number] = round_ore(at_start.get(number, _ZERO) + movement)
+    else:
+      lines[number].append(row)
+  numbers = set(lines) | {account for account, balance in at_start.items() if abs(balance) > Decimal("0.005")}
+  names = await _account_names(session, company_id)
+  accounts = []
+  for number in sorted(n for n in numbers if (not account_from or n >= account_from) and (not account_to or n <= account_to)):
+    opening_balance = js_round2(at_start.get(number, _ZERO))
+    rows = _with_balances(opening_balance, lines[number])
+    debit, credit = (sum((row[side] for row in rows), _ZERO) for side in ("debit", "credit"))
+    accounts.append(
+      {
+        "account_number": number,
+        "account_name": names.get(number) or f"Konto {number}",
+        "opening_balance": opening_balance,
+        "lines": rows,
+        "closing_balance": js_round2(opening_balance + debit - credit),
+        "total_debit": js_round2(debit),
+        "total_credit": js_round2(credit),
+      }
+    )
+  return {
+    "accounts": accounts,
+    "period": {"start": from_date or period["period_start"].isoformat(), "end": to_date or period["period_end"].isoformat()},
+  }
 
 
 async def generate_general_ledger_overview(
@@ -57,16 +103,7 @@ async def generate_general_ledger_overview(
   balance and the line count, from the ledger's summaries, so the cost does not grow with the number of verifikat. A ledger
   of at most GENERAL_LEDGER_INLINE_LINES lines in range brings them along (lines_included)."""
   dimensions = dimensions or None
-  period = (
-    (
-      await session.execute(
-        text("SELECT period_start, period_end, opening_balance_entry_id FROM fiscal_periods WHERE id = CAST(:p AS uuid) AND company_id = CAST(:c AS uuid)"),
-        {"p": str(period_id), "c": str(company_id)},
-      )
-    )
-    .mappings()
-    .one_or_none()
-  )
+  period = await _period(session, company_id, period_id)
   if period is None:
     return {"accounts": [], "period": {"start": "", "end": ""}, "lines_included": True}
   window = {"start": from_date or period["period_start"].isoformat(), "end": to_date or period["period_end"].isoformat()}
@@ -86,8 +123,7 @@ async def generate_general_ledger_overview(
   except DBAPIError as error:
     raise db_error(error, "get_trial_balance_aggregates failed") from error
   line_counts = await _ledger_line_counts(session, scope, dimensions)
-  chart = await session.execute(text("SELECT account_number, account_name FROM chart_of_accounts WHERE company_id = CAST(:c AS uuid)"), {"c": str(company_id)})
-  names = {row.account_number: row.account_name for row in chart}
+  names = await _account_names(session, company_id)
 
   # The IB plus the period's movement before the window.
   at_start: dict[str, Decimal] = defaultdict(Decimal, {account: sums["debit"] - sums["credit"] for account, sums in opening["balances"].items()})
@@ -126,6 +162,21 @@ async def generate_general_ledger_overview(
   for account in accounts:
     account["lines"] = _with_balances(account["opening_balance"], lines.get(account["account_number"], []))
   return {"accounts": accounts, "period": window, "lines_included": True}
+
+
+async def _period(session: AsyncSession, company_id: UUID | str, period_id: UUID | str) -> Mapping[str, Any] | None:
+  if not is_uuid(str(period_id)):
+    return None
+  rows = await session.execute(
+    text("SELECT period_start, period_end, opening_balance_entry_id FROM fiscal_periods WHERE id = CAST(:p AS uuid) AND company_id = CAST(:c AS uuid)"),
+    {"p": str(period_id), "c": str(company_id)},
+  )
+  return rows.mappings().one_or_none()
+
+
+async def _account_names(session: AsyncSession, company_id: UUID | str) -> dict[str, str]:
+  chart = await session.execute(text("SELECT account_number, account_name FROM chart_of_accounts WHERE company_id = CAST(:c AS uuid)"), {"c": str(company_id)})
+  return {row.account_number: row.account_name for row in chart}
 
 
 def _with_balances(start: Decimal, rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:

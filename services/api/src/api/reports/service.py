@@ -10,21 +10,37 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.port_stub import PortStub
 from api.reports.ar_reconciliation import generate_ar_reconciliation
 from api.reports.behandlingshistorik import generate_behandlingshistorik, resolve_user_labels_from_profiles
+from api.reports.income_statement import generate_income_statement
+from api.reports.kpi import calculate_cash_position, calculate_vat_liability
+from api.reports.kpi_aggregates import build_opening_balances, build_trial_balance_rows, fetch_kpi_aggregates
 from api.reports.ledger_as_of import parse_ledger_as_of_date
 from api.reports.opening_balances import get_opening_balances
 from api.reports.reskontra_payments import PaymentsAsOf, fetch_credited_after, fetch_payments_as_of, outstanding_as_of, resolve_outstanding_as_of
-from api.reports.trial_balance import build_trial_balance_rows, generate_trial_balance
+from api.reports.salary_journal import salary_journal_totals, to_salary_journal_row
+from api.reports.supplier_reconciliation import generate_supplier_reconciliation
+from api.reports.trial_balance import generate_trial_balance
+from api.reports.vat_accounts import VAT_ACCOUNTS, VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
 from api.reports.xlsx_export import decimal_column, integer_column, report_to_workbook, text_column
 from api.settings import settings
 
 __all__ = [
   "PaymentsAsOf",
+  "VAT_ACCOUNTS",
+  "VAT_INPUT_ACCOUNTS",
+  "VAT_OUTPUT_ACCOUNTS",
+  "VAT_SETTLEMENT_NET_ACCOUNTS",
+  "build_opening_balances",
   "build_trial_balance_rows",
+  "calculate_cash_position",
+  "calculate_vat_liability",
   "decimal_column",
   "fetch_credited_after",
+  "fetch_kpi_aggregates",
   "fetch_payments_as_of",
   "generate_ar_reconciliation",
   "generate_behandlingshistorik",
+  "generate_income_statement",
+  "generate_supplier_reconciliation",
   "generate_trial_balance",
   "get_opening_balances",
   "integer_column",
@@ -33,7 +49,9 @@ __all__ = [
   "report_to_workbook",
   "resolve_outstanding_as_of",
   "resolve_user_labels_from_profiles",
+  "salary_journal_totals",
   "text_column",
+  "to_salary_journal_row",
 ]
 
 
@@ -79,27 +97,6 @@ async def inspect_historical_cash_twin_repair(session: AsyncSession, company_id:
   raise PortStub("function:inspect_historical_cash_twin_repair")
 
 
-async def fetch_kpi_aggregates(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str, opening_balance_entry_id: UUID | str | None) -> Any:
-  """One fiscal period's KPI aggregates through the get_kpi_report_aggregates RPC (KpiAggregates: `tb` account sums,
-  `monthly` buckets of {year, month (1-based), income, expenses}, ...). Raises on a failed read."""
-  raise PortStub("src/lib/reports/kpi-aggregates.ts:fetchKpiAggregates")
-
-
-def build_opening_balances(aggregates: Any, prior_rows: list[dict[str, Any]] | None) -> Any:
-  """The opening balances of a period: its OB entry's sums, else the prior-period rows (compute_prior_opening_balances)."""
-  raise PortStub("src/lib/reports/kpi-aggregates.ts:buildOpeningBalances")
-
-
-def calculate_cash_position(rows: list[Any], accounts: list[str] | None = None) -> float:
-  """Closing balance of the 19xx (or the given) accounts."""
-  raise PortStub("src/lib/reports/kpi.ts:calculateCashPosition")
-
-
-def calculate_vat_liability(rows: list[Any]) -> float:
-  """Net 26xx position, positive = att betala (mirrors ruta 49)."""
-  raise PortStub("src/lib/reports/kpi.ts:calculateVatLiability")
-
-
 async def get_dashboard_nav_flags(session: AsyncSession, company_id: UUID) -> dict[str, bool]:
   """src/lib/dashboard/nav-flags.ts getDashboardNavFlags: the nav-visibility booleans the dashboard layout hands the
   sidebar, `{"hasWebshop", "hasMileageTrips", "hasExpenseClaims"}`: the get_dashboard_nav_flags RPC (ported as
@@ -118,19 +115,6 @@ def is_account_in_mapping(account_number: str, mapping: dict[str, Any]) -> bool:
   """src/lib/reports/ink2/account-mappings.ts isAccountInMapping: the number falls in one of the mapping's ranges
   (string comparison) and is not one of that range's exclusions."""
   raise PortStub("src/lib/reports/ink2/account-mappings.ts:isAccountInMapping")
-
-
-async def generate_income_statement(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
-  """src/lib/reports/income-statement.ts generateIncomeStatement: the resultaträkning for the period, with
-  `net_result` (year_end-sourced dispositions excluded)."""
-  raise PortStub("src/lib/reports/income-statement.ts:generateIncomeStatement")
-
-
-async def generate_supplier_reconciliation(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
-  """src/lib/reports/supplier-reconciliation.ts generateReconciliation: the supplier ledger against 2440; the result
-  carries `supplier_ledger_total` and `unconverted_fx_count`. Stub (PLAN 4.10) for reconciliation.api.01's manual
-  accounts (the 2440 specification)."""
-  raise PortStub("src/lib/reports/supplier-reconciliation.ts:generateReconciliation")
 
 
 async def generate_vacation_liability(session: AsyncSession, company_id: UUID | str, as_of: str) -> dict[str, Any]:
@@ -228,26 +212,6 @@ ACCOUNT_RUTA: dict[str, dict[str, str]] = {
   "4547": {"box": "ruta50", "side": "debit"},
 }
 
-# src/lib/reports/vat-declaration.ts VAT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS, VAT_INPUT_ACCOUNTS and
-# VAT_SETTLEMENT_NET_ACCOUNTS (owner value stubs, RULINGS 1, copied verbatim at the f55bc8614 pin for platform.tests.08's
-# kontantmetod-cutoff-new-year-payment; pinned by tests/parity/platform/test_parity_owner_values_and_early_ports.py
-# against kontantmetod_vat_owner_values.expected.json.gz). The TS derives the first three from ACCOUNT_RUTA; they are
-# spelled out here because the ACCOUNT_RUTA above was copied at the previous pin (the vilande 2618/2628/2638/2648 left
-# the rutor since, 3913 joined) and the reports port replaces both.
-VAT_ACCOUNTS: list[str] = [
-  *("2610", "2611", "2612", "2613", "2614", "2615", "2616", "2620", "2621", "2622", "2623", "2624", "2625", "2626"),
-  *("2630", "2631", "2632", "2633", "2634", "2635", "2636", "2640", "2641", "2642", "2645", "2646", "2647", "2649"),
-  *("3000", "3001", "3002", "3003", "3004", "3100", "3105", "3107", "3108", "3231", "3232", "3233", "3305", "3308"),
-  *("3401", "3402", "3403", "3404", "3913", "3980", "3994", "4415", "4416", "4417", "4425", "4426", "4427", "4512"),
-  *("4515", "4516", "4517", "4531", "4532", "4533", "4535", "4536", "4537", "4545", "4546", "4547"),
-]
-VAT_OUTPUT_ACCOUNTS: list[str] = [
-  *("2610", "2611", "2612", "2613", "2614", "2615", "2616", "2620", "2621", "2622", "2623", "2624", "2625", "2626"),
-  *("2630", "2631", "2632", "2633", "2634", "2635", "2636"),
-]
-VAT_INPUT_ACCOUNTS: list[str] = ["2640", "2641", "2642", "2645", "2646", "2647", "2649"]
-VAT_SETTLEMENT_NET_ACCOUNTS: list[str] = ["2650", "1650"]
-
 
 async def resolve_period_dates(
   session: AsyncSession, company_id: UUID | str, period_type: str, year: int, period: int, fiscal_period_id: UUID | str | None = None
@@ -287,18 +251,6 @@ def build_filed_amounts(rutor: Mapping[str, Any]) -> dict[str, Any]:
   kronor (SFF 2011:1261 22 kap. 1 §) and the recomputed ruta 49 net, signed (positive = att betala, negative = att
   återfå). Stub (PLAN 4.10) for platform.tests.08 (tests/pg/kontantmetod-cutoff-new-year-payment)."""
   raise PortStub("src/lib/reports/vat-manual-filing.ts:buildFiledAmounts")
-
-
-def to_salary_journal_row(sre: dict[str, Any], run: dict[str, Any]) -> dict[str, Any]:
-  """One salary_run_employees row (with its `employee` embed: first_name, last_name, personnummer_last4,
-  employment_type) as a lönejournal row (the SalaryJournalRow keys). The per-run bokföringsunderlag reads the same
-  mapping."""
-  raise PortStub("src/lib/reports/salary-journal.ts:toSalaryJournalRow")
-
-
-def salary_journal_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
-  """The lönejournal's column totals, Math.round(x*100)/100 each."""
-  raise PortStub("src/lib/reports/salary-journal.ts:salaryJournalTotals")
 
 
 def build_eskd_file(report: Any, options: Any) -> str:

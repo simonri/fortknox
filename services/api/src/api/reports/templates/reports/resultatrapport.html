@@ -1,0 +1,38 @@
+{#- Resultatrapport (port of ResultatrapportPDF in src/lib/reports/operational-report-pdf-template.tsx). -#}
+{% extends "reports/statement_base.html" %}
+{% set page_margin = "150pt 40pt 60pt 40pt" %}
+{% set amount_width = "90pt" %}
+{% block report_style %}
+{% if with_budget %}@page { size: A4 landscape; }{% endif %}
+.muted { color: #666; }
+.num.percent { width: 60pt; }
+th { font-size: 9pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.5pt; padding: 4pt 0; border-bottom: 0.5pt solid #1a1a1a; }
+.group-heading td { font-size: 11pt; font-weight: 700; padding: 12pt 0 3pt; border-bottom: 0.5pt solid #888; }
+.subsection-heading td { font-weight: 700; color: #444; padding: 6pt 0 2pt 12pt; }
+.group-heading, .subsection-heading { page-break-after: avoid; }
+.total td { font-style: italic; color: #444; border-top: 0.5pt solid #bbb; padding: 3pt 0; }
+.total td.muted { color: #666; }
+.result td { font-size: 11pt; font-weight: 700; padding: 5pt 0; }
+.final td { border-top: 1pt solid #1a1a1a; padding-top: 10pt; }
+{% endblock %}
+{% macro cells(row) %}<td class="num">{{ row.current }}</td>{% for value in row.budget %}<td class="num{% if loop.last %} percent{% endif %}">{{ value }}</td>{% endfor %}{% if row.prior is not none %}<td class="num muted">{{ row.prior }}</td>{% endif %}{% endmacro %}
+{% macro lines(block) %}{% for row in block.rows %}<tr><td class="account">{{ row.account_number }}</td><td>{{ row.account_name }}</td>{{ cells(row) }}</tr>
+{% endfor %}<tr class="total"><td></td><td>{{ block.sum.label }}</td>{{ cells(block.sum) }}</tr>{% endmacro %}
+{% block header_notes %}{% for note in notes %}<div class="period">{{ note }}</div>{% endfor %}{% endblock %}
+{% block report %}
+{% set width = 3 + (3 if with_budget else 0) + (1 if with_prior else 0) %}
+<table>
+  <tr><th class="account">Konto</th><th>Kontonamn</th><th class="num">Innevarande</th>{% if with_budget %}<th class="num">Budget</th><th class="num">Avvikelse</th><th class="num percent">Avv. %</th>{% endif %}{% if with_prior %}<th class="num muted">Föregående</th>{% endif %}</tr>
+  {% for group in groups %}
+  <tr class="group-heading"><td colspan="{{ width }}">{{ group.label }}</td></tr>
+  {% for block in group.blocks %}
+  {% if block.result_after_financial %}<tr class="result"><td colspan="2">{{ block.result_after_financial.label }}</td>{{ cells(block.result_after_financial) }}</tr>
+  {% else %}
+  {% if block.heading %}<tr class="subsection-heading"><td colspan="{{ width }}">{{ block.heading }}</td></tr>{% endif %}
+  {{ lines(block) }}
+  {% endif %}
+  {% endfor %}
+  {% endfor %}
+  <tr class="result final"><td colspan="2">{{ result.label }}</td>{{ cells(result) }}</tr>
+</table>
+{% endblock %}

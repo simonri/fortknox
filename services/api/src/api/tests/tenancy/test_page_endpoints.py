@@ -492,7 +492,7 @@ class TestByraKpi:
     assert (await client.get("/byra/kpi", params={"period": "decade"})).json()["data"]["preset"] == "ytd"
     assert (await client.get("/byra/kpi?period=month&period=quarter")).json()["data"]["preset"] == "ytd"
 
-  @pytest.mark.needs_stub("api.reports.service.fetch_kpi_aggregates")
+  @pytest.mark.needs_stub("api.closing.service.year_end_chain_entry_ids")
   async def test_selects_the_companies_chips_of_the_roster(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     team_id = await new_team(session, user, kind="byra")
     c1 = await make_company(session, user, name="Alpha AB", active=False, team_id=team_id)
