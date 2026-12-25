@@ -276,6 +276,7 @@ RENDER_SITES = [
   "invoices/send_endpoints.py",
   "invoices/issue_and_book.py",
   "invoices/recurring_schedule_service.py",
+  "invoices/collections_case_document.py",
 ]
 
 

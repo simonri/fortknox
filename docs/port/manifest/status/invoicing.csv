@@ -1737,3 +1737,9 @@ files,src/lib/collections/underlag.ts,done,services/api/src/api/invoices/collect
 files,src/lib/collections/__tests__/underlag.test.ts,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
 tests,src/lib/collections/__tests__/underlag.test.ts,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
 stubs,api.invoices.collected_payments.book_collected_payment,done,ported by invoicing.api.17
+files,src/lib/collections/customer-exclusion.ts,done,apps/web/src/lib/collections/customer-exclusion.ts (web only; the path is without /api as apiFetch takes it)
+files,src/lib/collections/__tests__/customer-exclusion.test.ts,done,apps/web/src/lib/collections/customer-exclusion.test.ts (2) and services/api/src/api/tests/invoicing/test_collections_customer_exclusion.py (the route gate case over its 20 states); cases 3/3
+tests,src/lib/collections/__tests__/customer-exclusion.test.ts,done,apps/web/src/lib/collections/customer-exclusion.test.ts (2) and services/api/src/api/tests/invoicing/test_collections_customer_exclusion.py (the route gate case over its 20 states); cases 3/3
+stubs,api.invoices.collections_case.load_case_events,done,ported by invoicing.api.16
+stubs,api.invoices.collections_case.case_view,done,ported by invoicing.api.16
+chunks,invoicing.api.17,done,

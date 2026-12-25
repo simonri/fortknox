@@ -1304,8 +1304,8 @@ api.invoices.collections_rebook.rebook_collected_payment,invoicing,invoicing.api
 api.invoices.collections_candidates.list_collection_candidates,invoicing,invoicing.api.15,src/lib/collections/candidates.ts:listCollectionCandidates (invoicing.api.16),done,ported by invoicing.api.16
 api.invoices.collections_case_actions.hand_over_invoice,invoicing,invoicing.api.15,src/lib/collections/case-actions.ts:handOverInvoice (invoicing.api.16),done,ported by invoicing.api.16
 api.invoices.collections_case_actions.run_case_action,invoicing,invoicing.api.15,src/lib/collections/case-actions.ts:runCaseAction (invoicing.api.16),done,ported by invoicing.api.16
-api.invoices.collections_case.load_case_events,invoicing,invoicing.api.15,src/lib/collections/case.ts:loadCaseEvents (invoicing.api.17),todo,
-api.invoices.collections_case.case_view,invoicing,invoicing.api.15,src/lib/collections/case.ts:caseView (invoicing.api.17),todo,
+api.invoices.collections_case.load_case_events,invoicing,invoicing.api.15,src/lib/collections/case.ts:loadCaseEvents (invoicing.api.17),done,ported by invoicing.api.16
+api.invoices.collections_case.case_view,invoicing,invoicing.api.15,src/lib/collections/case.ts:caseView (invoicing.api.17),done,ported by invoicing.api.16
 api.invoices.collections_case_routes.web_case_service_deps,invoicing,invoicing.api.15,src/lib/collections/case-routes.ts:webCaseServiceDeps (invoicing.api.17),done,ported by invoicing.api.16
 api.invoices.collections_case_routes.case_refusal_response,invoicing,invoicing.api.15,src/lib/collections/case-routes.ts:caseRefusalResponse (invoicing.api.17),done,ported by invoicing.api.16
 api.invoices.invoice_collection.load_invoice_case,invoicing,invoicing.api.15,src/lib/collections/invoice-collection.ts:loadInvoiceCase (invoicing.api.18),todo,

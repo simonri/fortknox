@@ -2727,7 +2727,7 @@ src/lib/collections/__tests__/client-boundary.test.ts,test,invoicing,4,190,dropp
 src/lib/collections/__tests__/collected-payments.test.ts,test,invoicing,35,710,done,services/api/src/api/tests/invoicing/test_collected_payments.py; cases 35/35 (plus 3 of its own)
 src/lib/collections/__tests__/connection-service.test.ts,test,invoicing,32,638,done,services/api/src/api/tests/invoicing/test_collections_connection_service.py; cases 32/32 (plus 3 of its own)
 src/lib/collections/__tests__/connector-adapter.test.ts,test,invoicing,7,126,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 7/7
-src/lib/collections/__tests__/customer-exclusion.test.ts,test,invoicing,3,56,todo,
+src/lib/collections/__tests__/customer-exclusion.test.ts,test,invoicing,3,56,done,apps/web/src/lib/collections/customer-exclusion.test.ts (2) and services/api/src/api/tests/invoicing/test_collections_customer_exclusion.py (the route gate case over its 20 states); cases 3/3
 src/lib/collections/__tests__/eligibility.test.ts,test,invoicing,26,270,todo,
 src/lib/collections/__tests__/errors.test.ts,test,invoicing,6,65,todo,
 src/lib/collections/__tests__/fake-adapter.test.ts,test,invoicing,16,232,done,services/api/src/api/tests/invoicing/test_collections_fake_adapter.py; cases 16/16

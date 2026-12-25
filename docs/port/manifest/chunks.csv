@@ -419,7 +419,7 @@ reconciliation.web.02,reconciliation,web,2,1,31,src/components/reconciliation/ve
 assets.api.02,assets,api,3,8,271,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,src/app/api/assets/car-benefits/route.ts,done,8 routes + 5 test files (39 cases); 24 closing stubs (stubs/assets.csv)
 invoicing.api.15,invoicing,api,3,49,3385,src/app/api/collections/availability/route.ts,src/lib/collections/amount-text.ts,done,
 invoicing.api.16,invoicing,api,3,11,3212,src/lib/collections/autopilot.ts,src/lib/collections/case-actions.ts,done,
-invoicing.api.17,invoicing,api,3,11,3340,src/lib/collections/case-card.ts,src/lib/collections/customer-exclusion.ts,todo,
+invoicing.api.17,invoicing,api,3,11,3340,src/lib/collections/case-card.ts,src/lib/collections/customer-exclusion.ts,done,
 invoicing.api.18,invoicing,api,3,15,3400,src/lib/collections/eligibility.ts,src/lib/collections/readiness.ts,todo,
 invoicing.api.19,invoicing,api,3,12,3492,src/lib/collections/rebook.ts,src/lib/collections/settlements.ts,todo,
 invoicing.api.20,invoicing,api,3,25,3253,src/lib/collections/stages.ts,src/lib/invoices/autogiro/flag.ts,todo,
