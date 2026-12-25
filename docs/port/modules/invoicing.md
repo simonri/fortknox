@@ -92,3 +92,15 @@ Sales invoices (mixed VAT, PDF, send by email/Peppol, reminders and fees, credit
 - tenancy_scope_test: 56
 
 Full row lists: filter `docs/port/manifest/*.csv` on `module == invoicing`.
+
+## Before the module gate passes: open review remarks
+
+- Close invoicing's stub rows whose code is ported (`stubs,<key>,done,<target>` in `manifest/status/invoicing.csv`):
+  `api.invoices.service.` `resolve_supplier_settlement_side`, `find_matching_vouchers_for_supplier_invoice` (also its
+  `voucher` row), `link_supplier_invoice_to_voucher`, `find_duplicate_payment_candidates_for_supplier_invoice`,
+  `record_supplier_invoice_duplicate_guard_bypass`, and `files:src/lib/invoices/supplier-voucher-matching.ts`.
+- Un-skip every test whose `needs_stub` names a function that is ported, in invoicing's and purchasing's suites, among
+  them `test_link_voucher_currency.py`, `test_pg_voucher_matching.py`, `test_supplier_invoice_mark_paid_*.py` (their
+  `tx()` bank rows need `is_business=True`) and `test_pg_link_supplier_invoice_voucher_owner_paid.py`; correct the
+  docstrings that still call the RPC a stub.
+- Then delete this section.
