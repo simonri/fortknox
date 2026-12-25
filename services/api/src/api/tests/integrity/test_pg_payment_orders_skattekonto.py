@@ -206,9 +206,7 @@ class TestCreateSkattekontoPaymentOrder:
     result = await create_tax_order(session, await seed_tax_payer(session), amount="1234.567")
     assert Decimal(str(result["order"]["amount"])) == Decimal("1234.57")
 
-  async def test_returns_the_existing_order_when_an_idempotency_key_is_replayed_and_refuses_a_key_a_supplier_payment_used(
-    self, session: AsyncSession
-  ) -> None:
+  async def test_returns_the_existing_order_when_an_idempotency_key_is_replayed_and_refuses_a_key_a_supplier_payment_used(self, session: AsyncSession) -> None:
     ctx = await seed_tax_payer(session)
     first = await create_tax_order(session, ctx, idempotency_key="skv-replay-1")
     second = await create_tax_order(session, ctx, idempotency_key="skv-replay-1", amount="99")

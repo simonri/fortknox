@@ -211,9 +211,7 @@ class TestCommitDeferredTax:
     # B1: the company column holds the latest year's framework. With 2027 elected K3, the open 2026 year is still K2 and
     # takes no deferred tax; 2027 does.
     seed = await seed_company(session)
-    y2027 = await insert_fiscal_period(
-      session, seed.user_id, seed.company_id, name="2027", period_start=date(2027, 1, 1), period_end=date(2027, 12, 31)
-    )
+    y2027 = await insert_fiscal_period(session, seed.user_id, seed.company_id, name="2027", period_start=date(2027, 1, 1), period_end=date(2027, 12, 31))
     await set_k3(session, seed, y2027)
 
     k2_year = await asset_draft(session, seed, 20_600)
