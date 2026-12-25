@@ -32,3 +32,5 @@ routes,src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts,done,"ac
 files,src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_vat_kvittenser_cron.py
 tests,src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,done,cases 23/24 (test_vat_kvittenser_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 stubs,api.worker.cron_placeholders.skatteverket_vat_kvittenser,done,ported: services/api/src/api/skatteverket/jobs.py
+crons,/api/extensions/skatteverket/agi/kvittenser/cron,replaced,"actor skatteverket.agi_kvittenser, */15 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
+crons,/api/extensions/skatteverket/vat/kvittenser/cron,replaced,"actor skatteverket.vat_kvittenser, 30 */2 * * * UTC (services/api/src/api/skatteverket/jobs.py)"
