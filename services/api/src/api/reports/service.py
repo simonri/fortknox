@@ -28,6 +28,8 @@ from api.reports.vat_declaration import (
   resolve_period_dates,
   rutor_from_totals,
 )
+from api.reports.vat_eskd_file import build_eskd_file
+from api.reports.vat_manual_filing import build_filed_amounts
 from api.reports.xlsx_export import decimal_column, integer_column, report_to_workbook, text_column
 from api.settings import settings
 
@@ -38,6 +40,8 @@ __all__ = [
   "VAT_INPUT_ACCOUNTS",
   "VAT_OUTPUT_ACCOUNTS",
   "VAT_SETTLEMENT_NET_ACCOUNTS",
+  "build_eskd_file",
+  "build_filed_amounts",
   "build_opening_balances",
   "build_trial_balance_rows",
   "calculate_cash_position",
@@ -150,19 +154,6 @@ async def validate_balance_continuity(session: AsyncSession, company_id: UUID | 
   """src/lib/reports/continuity-check.ts validateBalanceContinuity: {valid, discrepancies: [{account_number,
   previous_ub_net, current_ib_net, difference}]}, the period's IB entry against the previous period's UB."""
   raise PortStub("src/lib/reports/continuity-check.ts:validateBalanceContinuity")
-
-
-def build_filed_amounts(rutor: Mapping[str, Any]) -> dict[str, Any]:
-  """src/lib/reports/vat-manual-filing.ts buildFiledAmounts: {amounts, net}, every ruta truncated toward zero to whole
-  kronor (SFF 2011:1261 22 kap. 1 §) and the recomputed ruta 49 net, signed (positive = att betala, negative = att
-  återfå). Stub (PLAN 4.10) for platform.tests.08 (tests/pg/kontantmetod-cutoff-new-year-payment)."""
-  raise PortStub("src/lib/reports/vat-manual-filing.ts:buildFiledAmounts")
-
-
-def build_eskd_file(report: Any, options: Any) -> str:
-  """src/lib/reports/vat-eskd-file.ts buildESkdFile: the momsdeklaration eSKD file; refuses an organisationsnummer
-  org_number_key cannot read. Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/reports/vat-eskd-file.ts:buildESkdFile")
 
 
 def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:

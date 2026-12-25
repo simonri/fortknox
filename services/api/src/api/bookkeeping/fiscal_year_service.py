@@ -79,6 +79,9 @@ class OperationOutcome:
   message_sv: str | None = None
   # What a failure left posted (partialPostedIds), by the name of the detail that carries it.
   partial_posted_ids: dict[str, str] | None = None
+  # With message_sv: the English sentence and the hint of a refusal that names what the registry cannot.
+  message_en: str | None = None
+  remediation: Any = None
 
 
 def _failure(code: str, details: Any = None, message_sv: str | None = None, error: BaseException | None = None) -> OperationOutcome:

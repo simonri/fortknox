@@ -31,6 +31,8 @@ from api.reports import (
   salary_journal,
   sie_export,
   vat_declaration,
+  vat_eskd_file,
+  vat_manual_filing,
   vat_revenue_accounts,
   xlsx_export,
 )
@@ -279,6 +281,17 @@ class TestFiles:
       return {"filename": built.filename, "content": built.content.decode("latin-1")}
 
     assert_parity(csv, parity_fixture("reports/ps_csv.expected.json.gz"))
+
+  def test_the_momsdeklaration_as_it_is_filed(self, parity_fixture: Load, assert_parity: Assert) -> None:
+    def filing(rutor: dict[str, Any], options: dict[str, str]) -> dict[str, Any]:
+      try:
+        xml: Any = vat_eskd_file.build_eskd_file(rutor, options)
+      except ValueError as error:
+        xml = {"refused": str(error)}
+      return {"filed": vat_manual_filing.build_filed_amounts(rutor), "rows": vat_manual_filing.build_manual_filing_rows(rutor), "xml": xml}
+
+    # An amount under a krona truncates to -0 there; JSON and the file write both as 0.
+    assert_parity(filing, parity_fixture("reports/vat_filing.expected.json.gz"), signed_zero=False)
 
   def test_code_page_437(self, parity_fixture: Load, assert_parity: Assert) -> None:
     assert_parity(lambda content: list(sie_export.encode_sie_to_cp437(content)), parity_fixture("reports/cp437.expected.json.gz"))

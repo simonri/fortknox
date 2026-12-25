@@ -313,7 +313,6 @@ class TestOneTenDigitKey:
     assert result["ok"] is False
     assert [issue["code"] for issue in result["issues"]] == ["FORA_ORG_NUMBER_MISSING"]
 
-  @pytest.mark.needs_stub("api.reports.service.build_eskd_file")
   def test_a_12_digit_value_without_a_century_is_not_cut_at_the_eskd_door(self) -> None:
     from api.reports import service as reports_service
 

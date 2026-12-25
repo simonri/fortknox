@@ -76,7 +76,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("accounted_sql")]
 
-needs_rutor = pytest.mark.needs_stub("api.reports.service.rutor_from_totals, with build_filed_amounts")
 __all__ = ["accounted_sql"]
 
 # Exactly what fetchVatAccountTotals passes for a company without its own ruta 05 accounts.
@@ -556,7 +555,6 @@ async def post_settlement(session: AsyncSession, company: CashCompany, fiscal_pe
 # ---------------------------------------------------------------------------
 
 
-@needs_rutor
 class TestDeclaredExactlyOnce:
   """kontantmetoden cut-off (årsomföring): an unpaid invoice is declared exactly once"""
 
@@ -680,7 +678,6 @@ class TestEveryOwedSupplierInvoiceIsCarried:
     carried = set(KONTANTMETOD_CARRY_SUPPLIER_STATUSES)
     assert [status for status in statuses if status not in carried] == ["reversed"]
 
-  @needs_rutor
   async def test_carries_an_invoice_the_overdue_job_flipped_and_deducts_its_moms_once(self, session: AsyncSession) -> None:
     company = await seed_cash_company(session)
     supplier_invoice_id = await insert_supplier_invoice(session, company)
@@ -705,7 +702,6 @@ class TestEveryOwedSupplierInvoiceIsCarried:
     assert await sum_over(session, company.company_id, YEAR2_QUARTERS, "ruta48") == 0
 
 
-@needs_rutor
 class TestCashBookedBeforeTheCutoffIsCorrected:
   """kontantmetoden cut-off: a payment booked as cash before the cut-off is corrected"""
 
@@ -805,7 +801,6 @@ class TestCashBookedBeforeTheCutoffIsCorrected:
 # ---------------------------------------------------------------------------
 
 
-@needs_rutor
 class TestSpecialInvoicesKeepTheirMomsInTheClosedYear:
   """kontantmetoden cut-off: special invoices keep their moms in the closed year"""
 
@@ -1031,7 +1026,6 @@ async def seed_legacy_scenario(session: AsyncSession) -> CashCompany:
   return company
 
 
-@needs_rutor
 class TestLegacyVandningShape:
   """legacy vändning shape: the posted verifikat are unchanged by the fix
 

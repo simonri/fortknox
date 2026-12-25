@@ -5,6 +5,7 @@ import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -147,6 +148,20 @@ class Books:
         account_type="asset",
         normal_balance="debit",
       )
+
+  async def momskod(self, account: str, treatment: str, rate: Any = None) -> None:
+    """A chart row with a momskod and Standard moms of its own."""
+    await self.insert(
+      "chart_of_accounts",
+      account_number=account,
+      account_name=account,
+      account_class=int(account[0]),
+      account_group=account[:2],
+      account_type="expense",
+      normal_balance="debit",
+      default_vat_treatment=treatment,
+      default_vat_rate=None if rate is None else Decimal(str(rate)),
+    )
 
   async def settings(self, **columns: Any) -> None:
     await self.session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": self.company_id})
