@@ -8,8 +8,7 @@ with acknowledge_filed_vat_periods. A move that reopens no filed period, and eve
 The refusal is the head behavior of src/app/api/settings/route.ts, a row of tenancy.delta.02: the cases that need it
 are behind_pin until that chunk lands, and required to pass once it does. The filing record
 (lib/vat/filing-record-store.ts listVatFilings, vat's) is faked as Accounted mocked it, over vat's PortStub
-api.vat.service.list_vat_filings, the name and signature the settings route's port reads it under. The saves reach tax's deadline helpers,
-so those cases wait for tax (needs_stub).
+api.vat.service.list_vat_filings, the name and signature the settings route's port reads it under.
 """
 
 from dataclasses import dataclass, field
@@ -31,7 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 # A save that gets past the refusals reaches tax's deadline helpers, PortStubs until tax lands (RULINGS 14).
-needs_tax = pytest.mark.needs_stub("api.deadlines.service.has_tax_relevant_fields")
 
 SETTINGS_ROUTE = ("files", "src/app/api/settings/route.ts", "the filed-VAT lock-date refusal is the head PUT /settings (tenancy.delta.02)")
 
@@ -146,7 +144,6 @@ class TestLockDateOverAFiledMomsperiod:
     assert status == 409
     assert await lock_date(session, company) == "2026-09-30"
 
-  @needs_tax
   async def test_saves_with_the_acknowledgment_which_never_reaches_the_table(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, filings: Filings
   ) -> None:
@@ -177,7 +174,6 @@ class TestLockDateOverAFiledMomsperiod:
 
 
 class TestLockDateMovesThatReopenNoFiledMomsperiod:
-  @needs_tax
   async def test_saves_a_move_back_that_reopens_only_dates_outside_every_filed_period(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, filings: Filings
   ) -> None:
@@ -188,13 +184,11 @@ class TestLockDateMovesThatReopenNoFiledMomsperiod:
     assert answer["data"]["bookkeeping_locked_through"] == "2026-06-30"
     assert await lock_date(session, company) == "2026-06-30"
 
-  @needs_tax
   async def test_saves_a_move_back_when_nothing_is_filed_at_all(self, client: httpx.AsyncClient, session: AsyncSession, user: User, filings: Filings) -> None:
     status, _, company = await save(client, session, user, "2026-09-30", {"bookkeeping_locked_through": None})
     assert status == 200
     assert await lock_date(session, company) is None
 
-  @needs_tax
   async def test_saves_a_forward_move_without_reading_the_filing_record(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, filings: Filings
   ) -> None:
@@ -204,7 +198,6 @@ class TestLockDateMovesThatReopenNoFiledMomsperiod:
     assert answer["data"]["bookkeeping_locked_through"] == "2026-10-31"
     assert filings.calls == 0
 
-  @needs_tax
   async def test_saves_a_first_lock_date(self, client: httpx.AsyncClient, session: AsyncSession, user: User, filings: Filings) -> None:
     # The Moms page offers it on a filed period.
     filings.records = [FILED_Q3]
@@ -213,7 +206,6 @@ class TestLockDateMovesThatReopenNoFiledMomsperiod:
     assert answer["data"]["bookkeeping_locked_through"] == "2026-09-30"
     assert filings.calls == 0
 
-  @needs_tax
   async def test_saves_the_form_when_it_resends_the_stored_lock_date(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, filings: Filings
   ) -> None:
@@ -222,7 +214,6 @@ class TestLockDateMovesThatReopenNoFiledMomsperiod:
     assert status == 200
     assert filings.calls == 0
 
-  @needs_tax
   async def test_saves_settings_that_leave_the_lock_date_alone(self, client: httpx.AsyncClient, session: AsyncSession, user: User, filings: Filings) -> None:
     filings.records = [FILED_Q3, FILED_Q2]
     status, answer, _ = await save(client, session, user, "2026-09-30", {"default_voucher_series": "B"})

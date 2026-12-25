@@ -28,6 +28,27 @@ interface RotRutPayoutLeg {
   recognition?: { amount: number; lines: CreateJournalEntryLineInput[] };
 }
 
+// Accounted's src/extensions/general/skatteverket/types.ts: Skatteverket's Skattekonto API v2.1.0 field names, amounts in SEK, negative = debt.
+/** Response from GET /skattekonton/{omfragad}/saldo */
+export interface SkatteverketSaldoResponse {
+  /** Next reconciliation date (YYYY-MM-DD) */
+  nastaAvstamningsdatum: string;
+  /** Last update timestamp (ISO 8601) */
+  senastUppdaterad: string;
+  /** Free-text info messages (max 200 chars each) */
+  informationstext: string[];
+  /** Current balance at Skatteverket (negative = debt) */
+  saldoSkatteverket: number;
+  /** Balance moved to Kronofogden (negative = enforcement debt) */
+  saldoKronofogden: number;
+  /** Preliminary interest accrued at Skatteverket */
+  rantaSkatteverket: number;
+  /** Preliminary interest accrued at Kronofogden */
+  rantaKronofogden: number;
+  /** OCR reference for paying the balance */
+  ocrNummer: string;
+}
+
 /** Row shape for the `skattekonto_transactions` table (DB → app). */
 export interface StoredSkattekontoTransaction {
   id: string;

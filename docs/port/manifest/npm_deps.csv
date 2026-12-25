@@ -29,7 +29,7 @@ clsx,^2.1.1,,platform,web: keep,todo,
 date-fns,^4.4.0,,platform,web: keep; api: python datetime + zoneinfo Europe/Stockholm,todo,
 fuse.js,^7.4.2,,platform,api: rapidfuzz; web: keep fuse.js for client-side search,todo,
 heic-convert,^2.1.0,,platform,api: pillow-heif,replaced,services/api/src/api/documents/read/image.py (pillow-heif)
-ics,^3.12.0,,platform,api: icalendar,todo,
+ics,^3.12.0,,platform,api: icalendar,replaced,"services/api/src/api/tax/ics_generator.py (an exact port of the ics 3.12.0 writer, no dependency)"
 js-yaml,4.3.2,,platform,api: pyyaml,todo,
 jszip,^3.10.1,,platform,api: zipfile (stdlib),todo,
 mailparser,3.14.1,,platform,api: email stdlib (policy=default),todo,

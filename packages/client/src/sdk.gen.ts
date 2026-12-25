@@ -269,6 +269,9 @@ import type {
   CommitK3TransitionResponses,
   CompanyProfileData,
   CompanyProfileResponses,
+  CompleteDeadlineData,
+  CompleteDeadlineErrors,
+  CompleteDeadlineResponses,
   ConfirmSuggestionsData,
   ConfirmSuggestionsResponses,
   ConvertInvoiceData,
@@ -316,6 +319,8 @@ import type {
   CreateContractResponses,
   CreateCustomerData,
   CreateCustomerResponses,
+  CreateDeadlineData,
+  CreateDeadlineResponses,
   CreateDimensionData,
   CreateDimensionResponses,
   CreateDimensionRuleData,
@@ -327,6 +332,8 @@ import type {
   CreateEmployeeResponses,
   CreateExpenseClaimData,
   CreateExpenseClaimResponses,
+  CreateFeedData,
+  CreateFeedResponses,
   CreateFinanceLeaseData,
   CreateFinanceLeaseResponses,
   CreateFiscalPeriodData,
@@ -346,6 +353,8 @@ import type {
   CreateLinksData,
   CreateLinksErrors,
   CreateLinksResponses,
+  CreateNoticeData,
+  CreateNoticeResponses,
   CreateOrderData,
   CreateOrderResponses,
   CreatePaymentBatchData,
@@ -449,6 +458,9 @@ import type {
   DeletedCompanyArchiveData,
   DeletedCompanyArchiveErrors,
   DeletedCompanyArchiveResponses,
+  DeleteDeadlineData,
+  DeleteDeadlineErrors,
+  DeleteDeadlineResponses,
   DeleteDimensionData,
   DeleteDimensionErrors,
   DeleteDimensionResponses,
@@ -633,6 +645,8 @@ import type {
   ForenklatArsbokslutPdfData,
   ForenklatArsbokslutPdfErrors,
   ForenklatArsbokslutPdfResponses,
+  GenerateTaxDeadlinesData,
+  GenerateTaxDeadlinesResponses,
   GetAccountingPoliciesData,
   GetAccountingPoliciesResponses,
   GetAgiXmlData,
@@ -695,6 +709,9 @@ import type {
   GetCustomerResponses,
   GetDataSharingData,
   GetDataSharingResponses,
+  GetDeadlineData,
+  GetDeadlineErrors,
+  GetDeadlineResponses,
   GetDecisionReceiptsData,
   GetDecisionReceiptsErrors,
   GetDecisionReceiptsResponses,
@@ -718,6 +735,8 @@ import type {
   GetExtensionDataData,
   GetExtensionDataErrors,
   GetExtensionDataResponses,
+  GetFeedData,
+  GetFeedResponses,
   GetFinanceLeaseData,
   GetFinanceLeaseErrors,
   GetFinanceLeaseResponses,
@@ -789,6 +808,9 @@ import type {
   GetPeppolResponses,
   GetPreferencesData,
   GetPreferencesResponses,
+  GetPublicFeedData,
+  GetPublicFeedErrors,
+  GetPublicFeedResponses,
   GetPublicPayslipData,
   GetPublicPayslipErrors,
   GetPublicPayslipPdfData,
@@ -975,6 +997,8 @@ import type {
   ListCurrenciesResponses,
   ListCustomersData,
   ListCustomersResponses,
+  ListDeadlinesData,
+  ListDeadlinesResponses,
   ListDeductionHistoryData,
   ListDeductionHistoryErrors,
   ListDeductionHistoryResponses,
@@ -1034,6 +1058,8 @@ import type {
   ListLinkVoucherCandidatesResponses,
   ListMembersData,
   ListMembersResponses,
+  ListNoticesData,
+  ListNoticesResponses,
   ListOrdersData,
   ListOrdersResponses,
   ListPayeeAlertsData,
@@ -1312,6 +1338,10 @@ import type {
   RattelseLogData,
   RattelseLogErrors,
   RattelseLogResponses,
+  ReadPageData,
+  ReadPageResponses,
+  ReadSkattekontoPaymentOrdersData,
+  ReadSkattekontoPaymentOrdersResponses,
   ReceiptHuntAgentHandoffData,
   ReceiptHuntAgentHandoffResponses,
   ReceiptHuntRunData,
@@ -1466,6 +1496,8 @@ import type {
   RosterCandidatesData,
   RosterCandidatesErrors,
   RosterCandidatesResponses,
+  RotateFeedTokenData,
+  RotateFeedTokenResponses,
   RotRutSignalData,
   RotRutSignalResponses,
   RunRecurringScheduleNowData,
@@ -1721,6 +1753,9 @@ import type {
   UpdateCustomerResponses,
   UpdateDataSharingData,
   UpdateDataSharingResponses,
+  UpdateDeadlineData,
+  UpdateDeadlineErrors,
+  UpdateDeadlineResponses,
   UpdateDimensionData,
   UpdateDimensionErrors,
   UpdateDimensionResponses,
@@ -1733,6 +1768,8 @@ import type {
   UpdateEmployeeData,
   UpdateEmployeeErrors,
   UpdateEmployeeResponses,
+  UpdateFeedData,
+  UpdateFeedResponses,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodErrors,
   UpdateFiscalPeriodResponses,
@@ -1765,6 +1802,9 @@ import type {
   UpdateMemberRoleErrors,
   UpdateMemberRoleResponses,
   UpdateMeResponses,
+  UpdateNoticeData,
+  UpdateNoticeErrors,
+  UpdateNoticeResponses,
   UpdateOrderData,
   UpdateOrderErrors,
   UpdateOrderResponses,
@@ -15429,6 +15469,292 @@ export const updateIdentification = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/assets/{asset_id}/identification",
+    ...options,
+  });
+
+/**
+ * List deadlines
+ *
+ * Query params: `status` ('all', the default, 'pending' or 'completed'), `type` (a deadline type), `from` and `to`
+ * (ISO dates). Dismissed system deadlines are an explicit opt-out and never listed.
+ */
+export const listDeadlines = <ThrowOnError extends boolean = false>(
+  options?: Options<ListDeadlinesData, ThrowOnError>,
+): RequestResult<ListDeadlinesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListDeadlinesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/deadlines",
+    ...options,
+  });
+
+/**
+ * Create a deadline
+ */
+export const createDeadline = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateDeadlineData, ThrowOnError>,
+): RequestResult<CreateDeadlineResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateDeadlineResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/deadlines",
+    ...options,
+  });
+
+/**
+ * The deadlines and overdue invoices of the Viktiga datum page
+ *
+ * Fortknox-only: the page's supabase-js reads. `{data: {deadlines: [deadline + {customer: {name} | null,
+ * source_document: {file_name} | null}], overdue_invoices: [{due_date, total, total_sek, remaining_amount, currency}]}}`,
+ * the deadlines by due date. Either read failing fails both, as the page's Promise.all did.
+ */
+export const readPage = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadPageData, ThrowOnError>,
+): RequestResult<ReadPageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ReadPageResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/deadlines/page",
+    ...options,
+  });
+
+/**
+ * Delete a deadline, or dismiss a generated one
+ *
+ * The rule (a system row is dismissed, never deleted, so the nightly repair does not recreate it) is
+ * api.deadlines.removal, shared with gnubok_delete_deadline.
+ */
+export const deleteDeadline = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteDeadlineData, ThrowOnError>,
+): RequestResult<DeleteDeadlineResponses, DeleteDeadlineErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteDeadlineResponses,
+    DeleteDeadlineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/deadlines/{deadline_id}",
+    ...options,
+  });
+
+/**
+ * Get a deadline
+ */
+export const getDeadline = <ThrowOnError extends boolean = false>(
+  options: Options<GetDeadlineData, ThrowOnError>,
+): RequestResult<GetDeadlineResponses, GetDeadlineErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetDeadlineResponses,
+    GetDeadlineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/deadlines/{deadline_id}",
+    ...options,
+  });
+
+/**
+ * Update a deadline
+ *
+ * Sparse: a field the body does not carry keeps its value.
+ */
+export const updateDeadline = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateDeadlineData, ThrowOnError>,
+): RequestResult<UpdateDeadlineResponses, UpdateDeadlineErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    UpdateDeadlineResponses,
+    UpdateDeadlineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/deadlines/{deadline_id}",
+    ...options,
+  });
+
+/**
+ * Set a deadline's completion
+ *
+ * The body is optional. When it carries a boolean `is_completed` the route sets exactly that state; no body (or `{}`)
+ * toggles. A body that is present but malformed (wrong type, unknown keys, broken JSON) is a 400, never reinterpreted.
+ *
+ * Honouring an explicit state is what makes "Ångra" an undo rather than a second toggle: the row can already have been
+ * un-ticked in another tab or by an MCP agent between the toast appearing and the click landing, and a blind toggle would
+ * then re-complete a Skatteverket deadline the user was trying to put back on the list. An explicit state the deadline
+ * already has writes nothing, so completed_at keeps the moment it was first ticked off.
+ */
+export const completeDeadline = <ThrowOnError extends boolean = false>(
+  options: Options<CompleteDeadlineData, ThrowOnError>,
+): RequestResult<
+  CompleteDeadlineResponses,
+  CompleteDeadlineErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CompleteDeadlineResponses,
+    CompleteDeadlineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/deadlines/{deadline_id}/complete",
+    ...options,
+  });
+
+/**
+ * Generate the company's tax deadlines
+ */
+export const generateTaxDeadlines = <ThrowOnError extends boolean = false>(
+  options?: Options<GenerateTaxDeadlinesData, ThrowOnError>,
+): RequestResult<GenerateTaxDeadlinesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    GenerateTaxDeadlinesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/tax-deadlines/generate",
+    ...options,
+  });
+
+/**
+ * List tax assessment notices
+ */
+export const listNotices = <ThrowOnError extends boolean = false>(
+  options?: Options<ListNoticesData, ThrowOnError>,
+): RequestResult<ListNoticesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListNoticesResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/tax-assessment-notices",
+    ...options,
+  });
+
+/**
+ * Record a tax assessment notice
+ */
+export const createNotice = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateNoticeData, ThrowOnError>,
+): RequestResult<CreateNoticeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateNoticeResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/tax-assessment-notices",
+    ...options,
+  });
+
+/**
+ * Update or archive a tax assessment notice
+ */
+export const updateNotice = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateNoticeData, ThrowOnError>,
+): RequestResult<UpdateNoticeResponses, UpdateNoticeErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateNoticeResponses,
+    UpdateNoticeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/tax-assessment-notices/{notice_id}",
+    ...options,
+  });
+
+/**
+ * Replace the calendar feed's link
+ *
+ * A new token: the old link stops working.
+ */
+export const rotateFeedToken = <ThrowOnError extends boolean = false>(
+  options?: Options<RotateFeedTokenData, ThrowOnError>,
+): RequestResult<RotateFeedTokenResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    RotateFeedTokenResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/calendar/feed",
+    ...options,
+  });
+
+/**
+ * The company's calendar feed
+ */
+export const getFeed = <ThrowOnError extends boolean = false>(
+  options?: Options<GetFeedData, ThrowOnError>,
+): RequestResult<GetFeedResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetFeedResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/calendar/feed",
+    ...options,
+  });
+
+/**
+ * Create the company's calendar feed
+ */
+export const createFeed = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateFeedData, ThrowOnError>,
+): RequestResult<CreateFeedResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<CreateFeedResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/calendar/feed",
+    ...options,
+  });
+
+/**
+ * Update the calendar feed's content
+ */
+export const updateFeed = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateFeedData, ThrowOnError>,
+): RequestResult<UpdateFeedResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<UpdateFeedResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/calendar/feed",
+    ...options,
+  });
+
+/**
+ * A calendar feed as iCalendar
+ *
+ * No sign-in: the token IS the authentication.
+ */
+export const getPublicFeed = <ThrowOnError extends boolean = false>(
+  options: Options<GetPublicFeedData, ThrowOnError>,
+): RequestResult<GetPublicFeedResponses, GetPublicFeedErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetPublicFeedResponses,
+    GetPublicFeedErrors,
+    ThrowOnError
+  >({ url: "/calendar/feed/{token}", ...options });
+
+/**
+ * The bank payments to the skattekonto the saldo may not show yet
+ *
+ * Fortknox-only: the page's supabase-js read. `{data: [{amount, status, executed_at, signing: {status,
+ * signing_started_at} | null}]}`, the orders skattekontoPaymentsCovering (apps/web/src/lib/payments/orders/
+ * skattekonto-underway.ts) sums.
+ */
+export const readSkattekontoPaymentOrders = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ReadSkattekontoPaymentOrdersData, ThrowOnError>,
+): RequestResult<
+  ReadSkattekontoPaymentOrdersResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ReadSkattekontoPaymentOrdersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skattekonto/payment-orders",
     ...options,
   });
 
