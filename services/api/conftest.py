@@ -14,10 +14,15 @@ browser), so a run also waits, up to MEMORY_WAIT_SECONDS, until FORTKNOX_TEST_MI
 
 A run without xdist workers is one process: it takes one of FORTKNOX_TEST_LIGHT_SLOTS (default 4) slots of its own and
 waits for a third of that memory, so a single test file doesn't queue behind other checkouts' whole suites.
+
+None of that stops a test that never stops allocating: a mutation that made a loop endless took two workers to 7 GB
+each and the machine down with them. So each test process may allocate at most FORTKNOX_TEST_MAX_MB (default 2500, 0
+for no cap): past that Python raises MemoryError and only that test fails.
 """
 
 import fcntl
 import os
+import resource
 import sys
 import time
 from pathlib import Path
@@ -33,6 +38,7 @@ LIGHT_SLOTS = max(1, min(MAX_SLOTS, int(os.environ.get("FORTKNOX_TEST_LIGHT_SLOT
 AUTO_WORKERS = max(1, int(os.environ.get("FORTKNOX_TEST_WORKERS", "4")))
 MIN_FREE_MB = int(os.environ.get("FORTKNOX_TEST_MIN_FREE_MB", "0" if os.environ.get("CI") else "6000"))
 MEMORY_WAIT_SECONDS = 600
+MAX_MB = int(os.environ.get("FORTKNOX_TEST_MAX_MB", "2500"))
 LOCK_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "fortknox" / "test-slots"
 
 _held: IO[str] | None = None
@@ -113,6 +119,18 @@ def _take_slot(light: bool) -> int:
       waiting = True
     time.sleep(1)
 
+
+def _cap_own_memory() -> None:
+  """RLIMIT_DATA counts what the process can write to, not files and libraries it maps. macOS doesn't enforce it."""
+  if MAX_MB <= 0 or sys.platform != "linux":
+    return
+  _, hard = resource.getrlimit(resource.RLIMIT_DATA)
+  cap = MAX_MB * 1024 * 1024
+  resource.setrlimit(resource.RLIMIT_DATA, (cap if hard == resource.RLIM_INFINITY else min(cap, hard), hard))
+
+
+# The controller and every xdist worker import this file, so each gets a cap of its own.
+_cap_own_memory()
 
 # xdist workers inherit the slot their controller took.
 if "PYTEST_XDIST_WORKER" not in os.environ and SLOT_ENV not in os.environ:
