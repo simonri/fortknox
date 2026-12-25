@@ -142,7 +142,7 @@ class SkattekontoWorld(PrepareWorld):
     return (
       await self.session.execute(
         text("""INSERT INTO salary_runs (company_id, user_id, period_year, period_month, payment_date, status)
-                VALUES (:c, :u, 2026, :m, :d, 'draft') RETURNING id"""),
+                VALUES (:c, :u, 2026, :m, :d, 'approved') RETURNING id"""),
         {"c": self.company, "u": self.user, "m": month, "d": date.fromisoformat(payment_date)},
       )
     ).scalar_one()

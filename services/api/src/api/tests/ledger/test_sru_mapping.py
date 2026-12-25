@@ -3,17 +3,12 @@
 sru_code is what the chart of accounts shows, what new accounts are seeded with and what the SIE export writes as #SRU.
 It must be the INK2R post the INK2 engine files the account under (support report 2026-09-10: 2614 and 2645 showed 7231
 "Andelar i intresseföretag" instead of 7369 "Övriga skulder").
-
-needs_stub: compute_sru_code reads reports' INK2R_ACCOUNT_MAPPINGS (api.reports.service.ink2r_account_mappings), a
-PortStub until reports ports lib/reports/ink2/account-mappings.ts (PLAN 4.10).
 """
 
 import pytest
 from api.accounts.bas_reference import BAS_REFERENCE
 from api.accounts.sru_mapping import compute_sru_code
-from api.reports import service as reports
-
-pytestmark = pytest.mark.needs_stub("api.reports.service.ink2r_account_mappings")
+from api.tax.ink2.account_mappings import INK2R_ACCOUNT_MAPPINGS
 
 
 class TestComputeSruCode:
@@ -69,7 +64,7 @@ class TestComputeSruCode:
     assert compute_sru_code("19300") is None
 
   def test_never_returns_a_code_outside_the_ink2r_field_list(self) -> None:
-    known = {m["sruCode"] for m in reports.ink2r_account_mappings()} | {"7450"}
+    known = {m.sru_code for m in INK2R_ACCOUNT_MAPPINGS} | {"7450"}
     for account in BAS_REFERENCE:
       code = compute_sru_code(account["account_number"])
       if code is not None:

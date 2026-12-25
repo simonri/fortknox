@@ -79,10 +79,10 @@ signing.completed,corporate,todo,
 signing.declined,corporate,todo,
 signing.requested,corporate,todo,
 signing.signer_signed,corporate,todo,
-skattekonto.balance.changed,tax,todo,
-skattekonto.connection.expired,tax,todo,
-skattekonto.synced,tax,todo,
-skattekonto.transaction.upcoming,tax,todo,
+skattekonto.balance.changed,tax,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
+skattekonto.connection.expired,tax,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
+skattekonto.synced,tax,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
+skattekonto.transaction.upcoming,tax,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
 stripe.connected,events,done,services/api/src/api/events/types.py payload model; emitted by src/app/api/extensions/stripe/callback/route.ts (webshops.api.01)
 stripe.disconnected,events,done,services/api/src/api/events/types.py payload model; emitted by src/extensions/general/stripe/index.ts (webshops.api.02)
 supplier.created,parties,done,emitted by the parties routes through api.events.bus (no parties handler)

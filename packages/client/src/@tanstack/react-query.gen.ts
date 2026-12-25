@@ -112,6 +112,7 @@ import {
   commitJournalEntry,
   commitK3Transition,
   companyProfile,
+  completeDeadline,
   confirmSuggestions,
   convertInvoice,
   convertInvoiceToOrder,
@@ -132,11 +133,13 @@ import {
   createChartAccount,
   createContract,
   createCustomer,
+  createDeadline,
   createDimension,
   createDimensionRule,
   createDimensionValue,
   createEmployee,
   createExpenseClaim,
+  createFeed,
   createFinanceLease,
   createFiscalPeriod,
   createInvite,
@@ -145,6 +148,7 @@ import {
   createJournalEntry,
   createLine,
   createLinks,
+  createNotice,
   createOrder,
   createPaymentBatch,
   createPayout,
@@ -187,6 +191,7 @@ import {
   deleteCounterpartyTemplate,
   deleteCustomer,
   deletedCompanyArchive,
+  deleteDeadline,
   deleteDimension,
   deleteDimensionRule,
   deleteDimensionValue,
@@ -254,6 +259,7 @@ import {
   fixRcBasisGap,
   followCompanion,
   forenklatArsbokslutPdf,
+  generateTaxDeadlines,
   getAccountingPolicies,
   getAgiXml,
   getAnalyticsConsent,
@@ -287,6 +293,7 @@ import {
   getCurrentCompany,
   getCustomer,
   getDataSharing,
+  getDeadline,
   getDecisionReceipts,
   getDeferredTax,
   getDimensionPnl,
@@ -297,6 +304,7 @@ import {
   getEmployee,
   getExpectations,
   getExtensionData,
+  getFeed,
   getFinanceLease,
   getForaReport,
   getForenklatArsbokslut,
@@ -341,6 +349,7 @@ import {
   getPeriodiskSammanstallning,
   getPeriodiskSammanstallningCsv,
   getPreferences,
+  getPublicFeed,
   getPublicPayslip,
   getPublicPayslipPdf,
   getRcBasisGaps,
@@ -433,6 +442,7 @@ import {
   listCounterpartyTemplates,
   listCurrencies,
   listCustomers,
+  listDeadlines,
   listDeductionHistory,
   listDeletedCompanies,
   listDimensionRules,
@@ -458,6 +468,7 @@ import {
   listLinkBanks,
   listLinkVoucherCandidates,
   listMembers,
+  listNotices,
   listOrders,
   listPayeeAlerts,
   listPayeeDefaults,
@@ -579,6 +590,8 @@ import {
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
+  readPage,
+  readSkattekontoPaymentOrders,
   receiptHuntAgentHandoff,
   receiptHuntRun,
   reclaimRefusedShare,
@@ -637,6 +650,7 @@ import {
   revokeInvite,
   revokeTeamInvite,
   rosterCandidates,
+  rotateFeedToken,
   rotRutSignal,
   runRecurringScheduleNow,
   salaryPush,
@@ -742,10 +756,12 @@ import {
   updateContract,
   updateCustomer,
   updateDataSharing,
+  updateDeadline,
   updateDimension,
   updateDimensionRule,
   updateDimensionValue,
   updateEmployee,
+  updateFeed,
   updateFiscalPeriod,
   updateForenklatArsbokslut,
   updateIdentification,
@@ -758,6 +774,7 @@ import {
   updateLine,
   updateMe,
   updateMemberRole,
+  updateNotice,
   updateOrder,
   updatePortal,
   updatePremiumRule,
@@ -951,6 +968,8 @@ import type {
   CommitJournalEntryError,
   CommitK3TransitionData,
   CompanyProfileData,
+  CompleteDeadlineData,
+  CompleteDeadlineError,
   ConfirmSuggestionsData,
   ConvertInvoiceData,
   ConvertInvoiceError,
@@ -978,12 +997,14 @@ import type {
   CreateChartAccountData,
   CreateContractData,
   CreateCustomerData,
+  CreateDeadlineData,
   CreateDimensionData,
   CreateDimensionRuleData,
   CreateDimensionValueData,
   CreateDimensionValueError,
   CreateEmployeeData,
   CreateExpenseClaimData,
+  CreateFeedData,
   CreateFinanceLeaseData,
   CreateFiscalPeriodData,
   CreateInviteData,
@@ -995,6 +1016,7 @@ import type {
   CreateLineError,
   CreateLinksData,
   CreateLinksError,
+  CreateNoticeData,
   CreateOrderData,
   CreatePaymentBatchData,
   CreatePayoutData,
@@ -1056,6 +1078,8 @@ import type {
   DeleteCustomerError,
   DeletedCompanyArchiveData,
   DeletedCompanyArchiveError,
+  DeleteDeadlineData,
+  DeleteDeadlineError,
   DeleteDimensionData,
   DeleteDimensionError,
   DeleteDimensionRuleData,
@@ -1175,6 +1199,7 @@ import type {
   FollowCompanionError,
   ForenklatArsbokslutPdfData,
   ForenklatArsbokslutPdfError,
+  GenerateTaxDeadlinesData,
   GetAccountingPoliciesData,
   GetAgiXmlData,
   GetAgiXmlError,
@@ -1220,6 +1245,8 @@ import type {
   GetCustomerData,
   GetCustomerError,
   GetDataSharingData,
+  GetDeadlineData,
+  GetDeadlineError,
   GetDecisionReceiptsData,
   GetDecisionReceiptsError,
   GetDeferredTaxData,
@@ -1237,6 +1264,7 @@ import type {
   GetExpectationsData,
   GetExtensionDataData,
   GetExtensionDataError,
+  GetFeedData,
   GetFinanceLeaseData,
   GetFinanceLeaseError,
   GetForaReportData,
@@ -1298,6 +1326,8 @@ import type {
   GetPeriodiskSammanstallningCsvData,
   GetPeriodiskSammanstallningData,
   GetPreferencesData,
+  GetPublicFeedData,
+  GetPublicFeedError,
   GetPublicPayslipData,
   GetPublicPayslipError,
   GetPublicPayslipPdfData,
@@ -1426,6 +1456,7 @@ import type {
   ListCounterpartyTemplatesData,
   ListCurrenciesData,
   ListCustomersData,
+  ListDeadlinesData,
   ListDeductionHistoryData,
   ListDeductionHistoryError,
   ListDeletedCompaniesData,
@@ -1460,6 +1491,7 @@ import type {
   ListLinkVoucherCandidatesData,
   ListLinkVoucherCandidatesError,
   ListMembersData,
+  ListNoticesData,
   ListOrdersData,
   ListPayeeAlertsData,
   ListPayeeDefaultsData,
@@ -1622,6 +1654,8 @@ import type {
   RattelseFlagsData,
   RattelseLogData,
   RattelseLogError,
+  ReadPageData,
+  ReadSkattekontoPaymentOrdersData,
   ReceiptHuntAgentHandoffData,
   ReceiptHuntRunData,
   ReclaimRefusedShareData,
@@ -1718,6 +1752,7 @@ import type {
   RevokeTeamInviteError,
   RosterCandidatesData,
   RosterCandidatesError,
+  RotateFeedTokenData,
   RotRutSignalData,
   RunRecurringScheduleNowData,
   RunRecurringScheduleNowError,
@@ -1879,6 +1914,8 @@ import type {
   UpdateCustomerData,
   UpdateCustomerError,
   UpdateDataSharingData,
+  UpdateDeadlineData,
+  UpdateDeadlineError,
   UpdateDimensionData,
   UpdateDimensionError,
   UpdateDimensionRuleData,
@@ -1887,6 +1924,7 @@ import type {
   UpdateDimensionValueError,
   UpdateEmployeeData,
   UpdateEmployeeError,
+  UpdateFeedData,
   UpdateFiscalPeriodData,
   UpdateFiscalPeriodError,
   UpdateForenklatArsbokslutData,
@@ -1910,6 +1948,8 @@ import type {
   UpdateMemberRoleData,
   UpdateMemberRoleError,
   UpdateMeResponse,
+  UpdateNoticeData,
+  UpdateNoticeError,
   UpdateOrderData,
   UpdateOrderError,
   UpdatePortalData,
@@ -22385,6 +22425,462 @@ export const updateIdentificationMutation = (
   };
   return mutationOptions;
 };
+
+export const listDeadlinesQueryKey = (options?: Options<ListDeadlinesData>) =>
+  createQueryKey("listDeadlines", options);
+
+/**
+ * List deadlines
+ *
+ * Query params: `status` ('all', the default, 'pending' or 'completed'), `type` (a deadline type), `from` and `to`
+ * (ISO dates). Dismissed system deadlines are an explicit opt-out and never listed.
+ */
+export const listDeadlinesOptions = (options?: Options<ListDeadlinesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listDeadlinesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listDeadlines({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listDeadlinesQueryKey(options),
+  });
+
+/**
+ * Create a deadline
+ */
+export const createDeadlineMutation = (
+  options?: Partial<Options<CreateDeadlineData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateDeadlineData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateDeadlineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createDeadline({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const readPageQueryKey = (options?: Options<ReadPageData>) =>
+  createQueryKey("readPage", options);
+
+/**
+ * The deadlines and overdue invoices of the Viktiga datum page
+ *
+ * Fortknox-only: the page's supabase-js reads. `{data: {deadlines: [deadline + {customer: {name} | null,
+ * source_document: {file_name} | null}], overdue_invoices: [{due_date, total, total_sek, remaining_amount, currency}]}}`,
+ * the deadlines by due date. Either read failing fails both, as the page's Promise.all did.
+ */
+export const readPageOptions = (options?: Options<ReadPageData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readPageQueryKey(options),
+  });
+
+/**
+ * Delete a deadline, or dismiss a generated one
+ *
+ * The rule (a system row is dismissed, never deleted, so the nightly repair does not recreate it) is
+ * api.deadlines.removal, shared with gnubok_delete_deadline.
+ */
+export const deleteDeadlineMutation = (
+  options?: Partial<Options<DeleteDeadlineData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteDeadlineError,
+  Options<DeleteDeadlineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteDeadlineError,
+    Options<DeleteDeadlineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteDeadline({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getDeadlineQueryKey = (options: Options<GetDeadlineData>) =>
+  createQueryKey("getDeadline", options);
+
+/**
+ * Get a deadline
+ */
+export const getDeadlineOptions = (options: Options<GetDeadlineData>) =>
+  queryOptions<
+    unknown,
+    GetDeadlineError,
+    unknown,
+    ReturnType<typeof getDeadlineQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDeadline({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDeadlineQueryKey(options),
+  });
+
+/**
+ * Update a deadline
+ *
+ * Sparse: a field the body does not carry keeps its value.
+ */
+export const updateDeadlineMutation = (
+  options?: Partial<Options<UpdateDeadlineData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateDeadlineError,
+  Options<UpdateDeadlineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateDeadlineError,
+    Options<UpdateDeadlineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateDeadline({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set a deadline's completion
+ *
+ * The body is optional. When it carries a boolean `is_completed` the route sets exactly that state; no body (or `{}`)
+ * toggles. A body that is present but malformed (wrong type, unknown keys, broken JSON) is a 400, never reinterpreted.
+ *
+ * Honouring an explicit state is what makes "Ångra" an undo rather than a second toggle: the row can already have been
+ * un-ticked in another tab or by an MCP agent between the toast appearing and the click landing, and a blind toggle would
+ * then re-complete a Skatteverket deadline the user was trying to put back on the list. An explicit state the deadline
+ * already has writes nothing, so completed_at keeps the moment it was first ticked off.
+ */
+export const completeDeadlineMutation = (
+  options?: Partial<Options<CompleteDeadlineData>>,
+): UseMutationOptions<
+  unknown,
+  CompleteDeadlineError,
+  Options<CompleteDeadlineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CompleteDeadlineError,
+    Options<CompleteDeadlineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await completeDeadline({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Generate the company's tax deadlines
+ */
+export const generateTaxDeadlinesMutation = (
+  options?: Partial<Options<GenerateTaxDeadlinesData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<GenerateTaxDeadlinesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<GenerateTaxDeadlinesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await generateTaxDeadlines({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listNoticesQueryKey = (options?: Options<ListNoticesData>) =>
+  createQueryKey("listNotices", options);
+
+/**
+ * List tax assessment notices
+ */
+export const listNoticesOptions = (options?: Options<ListNoticesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listNoticesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listNotices({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listNoticesQueryKey(options),
+  });
+
+/**
+ * Record a tax assessment notice
+ */
+export const createNoticeMutation = (
+  options?: Partial<Options<CreateNoticeData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateNoticeData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateNoticeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createNotice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update or archive a tax assessment notice
+ */
+export const updateNoticeMutation = (
+  options?: Partial<Options<UpdateNoticeData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateNoticeError,
+  Options<UpdateNoticeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateNoticeError,
+    Options<UpdateNoticeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateNotice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Replace the calendar feed's link
+ *
+ * A new token: the old link stops working.
+ */
+export const rotateFeedTokenMutation = (
+  options?: Partial<Options<RotateFeedTokenData>>,
+): UseMutationOptions<unknown, DefaultError, Options<RotateFeedTokenData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RotateFeedTokenData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await rotateFeedToken({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getFeedQueryKey = (options?: Options<GetFeedData>) =>
+  createQueryKey("getFeed", options);
+
+/**
+ * The company's calendar feed
+ */
+export const getFeedOptions = (options?: Options<GetFeedData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getFeedQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getFeed({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getFeedQueryKey(options),
+  });
+
+/**
+ * Create the company's calendar feed
+ */
+export const createFeedMutation = (
+  options?: Partial<Options<CreateFeedData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateFeedData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateFeedData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createFeed({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update the calendar feed's content
+ */
+export const updateFeedMutation = (
+  options?: Partial<Options<UpdateFeedData>>,
+): UseMutationOptions<unknown, DefaultError, Options<UpdateFeedData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateFeedData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateFeed({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPublicFeedQueryKey = (options: Options<GetPublicFeedData>) =>
+  createQueryKey("getPublicFeed", options);
+
+/**
+ * A calendar feed as iCalendar
+ *
+ * No sign-in: the token IS the authentication.
+ */
+export const getPublicFeedOptions = (options: Options<GetPublicFeedData>) =>
+  queryOptions<
+    unknown,
+    GetPublicFeedError,
+    unknown,
+    ReturnType<typeof getPublicFeedQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPublicFeed({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPublicFeedQueryKey(options),
+  });
+
+export const readSkattekontoPaymentOrdersQueryKey = (
+  options?: Options<ReadSkattekontoPaymentOrdersData>,
+) => createQueryKey("readSkattekontoPaymentOrders", options);
+
+/**
+ * The bank payments to the skattekonto the saldo may not show yet
+ *
+ * Fortknox-only: the page's supabase-js read. `{data: [{amount, status, executed_at, signing: {status,
+ * signing_started_at} | null}]}`, the orders skattekontoPaymentsCovering (apps/web/src/lib/payments/orders/
+ * skattekonto-underway.ts) sums.
+ */
+export const readSkattekontoPaymentOrdersOptions = (
+  options?: Options<ReadSkattekontoPaymentOrdersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof readSkattekontoPaymentOrdersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readSkattekontoPaymentOrders({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readSkattekontoPaymentOrdersQueryKey(options),
+  });
 
 /**
  * Check an EU VAT number against VIES

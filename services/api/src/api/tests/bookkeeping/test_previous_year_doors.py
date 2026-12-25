@@ -19,6 +19,7 @@ from api.common.logger import create_logger
 from api.reports import service as reports
 from api.settings import settings
 from api.sie import service as sie
+from api.tax.ink2 import engine as ink2_engine
 from api.tests.bookkeeping.test_period_service import journal_entry, period
 from api.tests.fixtures.accounted_opening_sql import use_accounted_opening_sql
 from api.tests.fixtures.pg import Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_user
@@ -66,7 +67,7 @@ class TestLossCarryforwardProposal:
       deficit = 90_000 if str(fiscal_period_id) == str(s.fiscal_period_id) else 0
       return {"ink2s": {"7670": 0, "7770": deficit, "7763": 0}}
 
-    monkeypatch.setattr(reports, "generate_ink2_declaration", ink2)
+    monkeypatch.setattr(ink2_engine, "generate_ink2_declaration", ink2)
     ctx = OperationContext(session=session, company_id=s.company_id, user_id=s.user_id, log=create_logger("test"))
     outcome = await closing.propose_loss_carryforward(ctx, str(period_id))
     assert outcome.ok is True

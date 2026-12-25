@@ -15,8 +15,8 @@ import pytest
 import pytest_asyncio
 from api.common.dates import stockholm_year_month
 from api.reports import dimension_labels, general_ledger, monthly_breakdown, register_endpoints, salary_journal, statement_reconciliation
-from api.reports import service as reports
-from api.tax import service as tax
+from api.tax.ink2 import engine as ink2_engine
+from api.tax.ne_bilaga import engine as ne_engine
 from api.tests.reports.conftest import Books, rebuild_summaries
 from openpyxl import load_workbook
 from sqlalchemy import text
@@ -378,7 +378,7 @@ class TestStatementReconciliation:
     return books
 
   def declares(self, monkeypatch: pytest.MonkeyPatch, result: int) -> None:
-    monkeypatch.setattr(reports, "generate_ink2_declaration", AsyncMock(return_value={"ink2r": {"7450": result, "7550": 0}}))
+    monkeypatch.setattr(ink2_engine, "generate_ink2_declaration", AsyncMock(return_value={"ink2r": {"7450": result, "7550": 0}}))
 
   async def test_answers_401_when_unauthenticated(self, anonymous: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     reconcile = spy(monkeypatch, statement_reconciliation, "reconcile_statements")
@@ -425,7 +425,7 @@ class TestStatementReconciliation:
 
   async def test_a_declaration_that_cannot_be_made_is_a_finding(self, client: httpx.AsyncClient, closed: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     await closed.settings(entity_type="enskild_firma")
-    monkeypatch.setattr(tax, "generate_ne_declaration", AsyncMock(side_effect=RuntimeError("closing_entry_id saknas")))
+    monkeypatch.setattr(ne_engine, "generate_ne_declaration", AsyncMock(side_effect=RuntimeError("closing_entry_id saknas")))
     body = (await client.get(RECONCILIATION, params={"period_id": str(closed.period_id)})).json()
     assert (body["figures"][1]["surface"], body["figures"][1]["aretsResultat"]) == ("NE-bilaga (R11)", None)
     assert "closing_entry_id saknas" in body["disagreements"][0]

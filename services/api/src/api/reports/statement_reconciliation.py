@@ -12,9 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_json import js_number
 from api.companies.entity_type import is_entity_type, uses_ink2
-from api.reports import income_statement, service, trial_balance
+from api.reports import income_statement, trial_balance
 from api.reports.repository import ReportRepository
-from api.tax import service as tax
+from api.tax.ink2 import engine as ink2_engine
+from api.tax.ne_bilaga import engine as ne_engine
 
 TOLERANCE_KR = 2
 """Öre truncation across a form can legitimately accumulate a krona or two."""
@@ -73,9 +74,9 @@ async def _statutory_figure(session: AsyncSession, company_id: UUID | str, fisca
   try:
     async with session.begin_nested():
       if files_ink2:
-        ink2r = (await service.generate_ink2_declaration(session, company_id, fiscal_period_id))["ink2r"]
+        ink2r = (await ink2_engine.generate_ink2_declaration(session, company_id, fiscal_period_id))["ink2r"]
         return _figure(surface, "statutory", ink2r["7450"] - ink2r["7550"]), []
-      ne = await tax.generate_ne_declaration(session, company_id, fiscal_period_id)
+      ne = await ne_engine.generate_ne_declaration(session, company_id, fiscal_period_id)
     note = "NE-bilagan redovisar resultatet före skatt; skatten beskattas hos ägaren."
     return _figure(surface, "statutory", ne["rutor"]["R11"], note), []
   except Exception as error:

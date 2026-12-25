@@ -79,6 +79,9 @@ def new_year_night(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 class _Result:
+  def __iter__(self) -> Iterator[Any]:
+    return iter(())
+
   def mappings(self) -> list[Any]:
     return []
 
@@ -87,6 +90,9 @@ class _Result:
 
   def scalar(self) -> None:
     return None
+
+  def scalar_one(self) -> bool:
+    return False
 
   def scalars(self) -> "_Result":
     return self
@@ -179,12 +185,12 @@ class TestThisYear:
     [(sql, params)] = [call for call in session.calls if "transactions" in call[0]]
     assert "date >=" in sql and params["ys"] == "2027-01-01"
 
-  @pytest.mark.needs_stub("api.deadlines.service.generate_tax_deadlines_for_user")
+  @pytest.mark.asyncio
   async def test_the_tax_deadline_window_opens_from_the_swedish_year(self) -> None:
-    from api.deadlines.service import generate_tax_deadlines_for_user
+    from api.deadlines.service import generate_tax_deadlines_for_user, to_deadline_settings
 
     session = RecordingSession()
-    await generate_tax_deadlines_for_user(session, COMPANY_ID, {**DEADLINE_SETTINGS, "fiscal_years": []})
+    await generate_tax_deadlines_for_user(session, COMPANY_ID, to_deadline_settings({**DEADLINE_SETTINGS, "fiscal_years": []}))
     # The window is last year, this year and next (deadlineWindowYears), and the completed-row floor is a year before
     # its first: 2026 to 2028 from the Swedish 2027 gives 2025-01-01, the UTC 2026 would give 2024-01-01.
     floors = [params for sql, params in session.calls if "deadlines" in sql and "due_date >=" in sql]
@@ -306,9 +312,8 @@ class TestToday:
     warnings = validate_sie_file(parsed)["warnings"]
     assert any("omföring" in warning.lower() for warning in warnings)
 
-  @pytest.mark.needs_stub("api.tax.service.build_info_sru")
   def test_an_sru_file_is_stamped_on_the_swedish_date_and_clock(self) -> None:
-    from api.tax.service import build_info_sru
+    from api.tax.sru.envelope import build_info_sru
 
     info = build_info_sru({"identity12": "165566778899", "name": "Test AB"}, NEW_YEAR_NIGHT)
     assert "#SKAPAD 20270101 003000" in info

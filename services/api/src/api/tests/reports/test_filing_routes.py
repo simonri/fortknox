@@ -15,7 +15,10 @@ from api.common.error_messages import get_error_message
 from api.common.invariants.org_number import FilingIdentityError
 from api.reports import filing_report_service, kassaflodesanalys_pdf, periodisk_sammanstallning, sie_export
 from api.reports import service as reports
-from api.tax import service as tax
+from api.tax.ink2 import engine as ink2_engine
+from api.tax.ink2 import sru_generator as ink2_sru
+from api.tax.ne_bilaga import engine as ne_engine
+from api.tax.ne_bilaga import sru_generator as ne_sru
 from api.tests.reports.conftest import Books
 from sqlalchemy import text
 
@@ -40,12 +43,12 @@ def answer(monkeypatch: pytest.MonkeyPatch, module: Any, name: str, value: Any, 
 
 @pytest.fixture
 def ink2(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
-  return answer(monkeypatch, reports, "generate_ink2_declaration", {"ink2s": {"7763": 100_000, "7670": 406_000}})
+  return answer(monkeypatch, ink2_engine, "generate_ink2_declaration", {"ink2s": {"7763": 100_000, "7670": 406_000}})
 
 
 @pytest.fixture
 def ne(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
-  return answer(monkeypatch, tax, "generate_ne_declaration", {"rutor": {"R11": 480_000}, "sruBlockers": [OUTSIDE]})
+  return answer(monkeypatch, ne_engine, "generate_ne_declaration", {"rutor": {"R11": 480_000}, "sruBlockers": [OUTSIDE]})
 
 
 class TestInk2:
@@ -71,7 +74,7 @@ class TestInk2:
   async def test_refuses_an_sru_download_whose_number_does_not_fit_the_form_with_the_way_out(
     self, client: httpx.AsyncClient, books: Books, ink2: AsyncMock, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    answer(monkeypatch, tax, "generate_sru_submission", FilingIdentityError(), waits=False)
+    answer(monkeypatch, ink2_sru, "generate_sru_submission", FilingIdentityError(), waits=False)
     res = await client.get(INK2, params={"period_id": PERIOD_ID, "format": "sru"})
     assert (res.status_code, res.json()["error"]["code"]) == (422, "FILING_IDENTITY_REFUSED")
     assert "kontakta supporten" in res.json()["error"]["message"]
@@ -79,7 +82,7 @@ class TestInk2:
   async def test_refuses_an_sru_download_whose_form_does_not_tie_to_the_books_with_the_reason(
     self, client: httpx.AsyncClient, books: Books, ink2: AsyncMock, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    answer(monkeypatch, tax, "generate_sru_submission", tax.Ink2SruBlockedError([UNBALANCED]), waits=False)
+    answer(monkeypatch, ink2_sru, "generate_sru_submission", ink2_sru.Ink2SruBlockedError([UNBALANCED]), waits=False)
     res = await client.get(INK2, params={"period_id": PERIOD_ID, "format": "sru"})
     assert (res.status_code, res.json()["error"]["code"]) == (422, "TAX_DECL_INK2_SRU_BLOCKED")
     assert "Balansräkningen är inte i balans" in res.json()["error"]["details"]["reason"]
@@ -93,8 +96,8 @@ class TestInk2:
   async def test_the_sru_download_is_both_files_in_latin_1(
     self, client: httpx.AsyncClient, books: Books, ink2: AsyncMock, monkeypatch: pytest.MonkeyPatch, ledger_leases: list[str]
   ) -> None:
-    answer(monkeypatch, tax, "generate_sru_submission", {"infoSru": "#NAMN Åkeri €", "blanketterSru": "#BLANKETT INK2"}, waits=False)
-    answer(monkeypatch, tax, "ink2_zip_filename", "INK2_SRU_5566778899_2025.zip", waits=False)
+    answer(monkeypatch, ink2_sru, "generate_sru_submission", {"infoSru": "#NAMN Åkeri €", "blanketterSru": "#BLANKETT INK2"}, waits=False)
+    answer(monkeypatch, ink2_sru, "get_zip_filename", "INK2_SRU_5566778899_2025.zip", waits=False)
     res = await client.get(INK2, params={"period_id": PERIOD_ID, "format": "sru"})
     assert res.status_code == 200
     assert res.headers["content-type"] == "application/zip"
@@ -109,7 +112,7 @@ class TestNeBilaga:
   async def test_answers_a_blocked_sru_download_with_422_and_the_reason(
     self, client: httpx.AsyncClient, books: Books, ne: AsyncMock, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    answer(monkeypatch, tax, "generate_ne_sru_submission", tax.NESruBlockedError([OUTSIDE]), waits=False)
+    answer(monkeypatch, ne_sru, "generate_ne_sru_submission", ne_sru.NESruBlockedError([OUTSIDE]), waits=False)
     res = await client.get(NE, params={"period_id": PERIOD_ID, "format": "sru"})
     assert (res.status_code, res.json()["error"]["code"]) == (422, "TAX_DECL_NE_SRU_BLOCKED")
     assert "Konto 8470" in res.json()["error"]["details"]["reason"]
@@ -117,7 +120,7 @@ class TestNeBilaga:
   async def test_refuses_an_sru_download_on_a_number_that_is_no_person_with_the_way_out(
     self, client: httpx.AsyncClient, books: Books, ne: AsyncMock, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    answer(monkeypatch, tax, "generate_ne_sru_submission", FilingIdentityError(), waits=False)
+    answer(monkeypatch, ne_sru, "generate_ne_sru_submission", FilingIdentityError(), waits=False)
     res = await client.get(NE, params={"period_id": PERIOD_ID, "format": "sru"})
     assert (res.status_code, res.json()["error"]["code"]) == (422, "FILING_IDENTITY_REFUSED")
     assert "kontakta supporten" in res.json()["error"]["message"]

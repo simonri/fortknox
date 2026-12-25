@@ -19,12 +19,14 @@ import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppAttBokforaRouteImport } from './routes/_app/att-bokfora'
 import { Route as AppBokforRouteImport } from './routes/_app/bokfor'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
+import { Route as AppDeadlinesRouteImport } from './routes/_app/deadlines'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
 import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
 import { Route as AppReconciliationRouteImport } from './routes/_app/reconciliation'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSkattekontoRouteImport } from './routes/_app/skattekonto'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AccountSetPasswordRouteImport } from './routes/account/set-password'
 import { Route as AttestTokenRouteImport } from './routes/attest/$token'
@@ -172,6 +174,11 @@ const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
   path: '/chart-of-accounts',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDeadlinesRoute = AppDeadlinesRouteImport.update({
+  id: '/deadlines',
+  path: '/deadlines',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInkorgRoute = AppInkorgRouteImport.update({
   id: '/inkorg',
   path: '/inkorg',
@@ -200,6 +207,11 @@ const AppReconciliationRoute = AppReconciliationRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSkattekontoRoute = AppSkattekontoRouteImport.update({
+  id: '/skattekonto',
+  path: '/skattekonto',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
@@ -712,12 +724,14 @@ export interface FileRoutesByFullPath {
   '/att-bokfora': typeof AppAttBokforaRoute
   '/bokfor': typeof AppBokforRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/deadlines': typeof AppDeadlinesRoute
   '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/skattekonto': typeof AppSkattekontoRoute
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/attest/$token': typeof AttestTokenRoute
@@ -825,11 +839,13 @@ export interface FileRoutesByTo {
   '/att-bokfora': typeof AppAttBokforaRoute
   '/bokfor': typeof AppBokforRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/deadlines': typeof AppDeadlinesRoute
   '/inkorg': typeof AppInkorgRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
   '/purchases': typeof AppPurchasesRoute
   '/reconciliation': typeof AppReconciliationRoute
+  '/skattekonto': typeof AppSkattekontoRoute
   '/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/attest/$token': typeof AttestTokenRoute
@@ -940,12 +956,14 @@ export interface FileRoutesById {
   '/_app/att-bokfora': typeof AppAttBokforaRoute
   '/_app/bokfor': typeof AppBokforRoute
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/_app/deadlines': typeof AppDeadlinesRoute
   '/_app/inkorg': typeof AppInkorgRoute
   '/_app/mileage': typeof AppMileageRoute
   '/_app/payments': typeof AppPaymentsRoute
   '/_app/purchases': typeof AppPurchasesRoute
   '/_app/reconciliation': typeof AppReconciliationRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
+  '/_app/skattekonto': typeof AppSkattekontoRoute
   '/_app/transactions': typeof AppTransactionsRoute
   '/account/set-password': typeof AccountSetPasswordRoute
   '/attest/$token': typeof AttestTokenRoute
@@ -1057,12 +1075,14 @@ export interface FileRouteTypes {
     | '/att-bokfora'
     | '/bokfor'
     | '/chart-of-accounts'
+    | '/deadlines'
     | '/inkorg'
     | '/mileage'
     | '/payments'
     | '/purchases'
     | '/reconciliation'
     | '/settings'
+    | '/skattekonto'
     | '/transactions'
     | '/account/set-password'
     | '/attest/$token'
@@ -1170,11 +1190,13 @@ export interface FileRouteTypes {
     | '/att-bokfora'
     | '/bokfor'
     | '/chart-of-accounts'
+    | '/deadlines'
     | '/inkorg'
     | '/mileage'
     | '/payments'
     | '/purchases'
     | '/reconciliation'
+    | '/skattekonto'
     | '/transactions'
     | '/account/set-password'
     | '/attest/$token'
@@ -1284,12 +1306,14 @@ export interface FileRouteTypes {
     | '/_app/att-bokfora'
     | '/_app/bokfor'
     | '/_app/chart-of-accounts'
+    | '/_app/deadlines'
     | '/_app/inkorg'
     | '/_app/mileage'
     | '/_app/payments'
     | '/_app/purchases'
     | '/_app/reconciliation'
     | '/_app/settings'
+    | '/_app/skattekonto'
     | '/_app/transactions'
     | '/account/set-password'
     | '/attest/$token'
@@ -1486,6 +1510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChartOfAccountsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/deadlines': {
+      id: '/_app/deadlines'
+      path: '/deadlines'
+      fullPath: '/deadlines'
+      preLoaderRoute: typeof AppDeadlinesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/inkorg': {
       id: '/_app/inkorg'
       path: '/inkorg'
@@ -1526,6 +1557,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/skattekonto': {
+      id: '/_app/skattekonto'
+      path: '/skattekonto'
+      fullPath: '/skattekonto'
+      preLoaderRoute: typeof AppSkattekontoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/transactions': {
@@ -2275,12 +2313,14 @@ interface AppRouteChildren {
   AppAttBokforaRoute: typeof AppAttBokforaRoute
   AppBokforRoute: typeof AppBokforRoute
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
+  AppDeadlinesRoute: typeof AppDeadlinesRoute
   AppInkorgRoute: typeof AppInkorgRoute
   AppMileageRoute: typeof AppMileageRoute
   AppPaymentsRoute: typeof AppPaymentsRoute
   AppPurchasesRoute: typeof AppPurchasesRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppSkattekontoRoute: typeof AppSkattekontoRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppArticlesIdRoute: typeof AppArticlesIdRoute
@@ -2345,12 +2385,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppAttBokforaRoute: AppAttBokforaRoute,
   AppBokforRoute: AppBokforRoute,
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
+  AppDeadlinesRoute: AppDeadlinesRoute,
   AppInkorgRoute: AppInkorgRoute,
   AppMileageRoute: AppMileageRoute,
   AppPaymentsRoute: AppPaymentsRoute,
   AppPurchasesRoute: AppPurchasesRoute,
   AppReconciliationRoute: AppReconciliationRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppSkattekontoRoute: AppSkattekontoRoute,
   AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,
   AppArticlesIdRoute: AppArticlesIdRoute,

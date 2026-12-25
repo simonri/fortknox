@@ -26,7 +26,10 @@ from api.reports import service as reports
 from api.reports.balance_endpoints import PDF_PERIOD_UNREADABLE, PERIOD_ID_REQUIRED, SETTINGS_MISSING
 from api.reports.endpoints import data_response, plain_error, refused, router, search_param, user_error
 from api.reports.repository import ReportRepository
-from api.tax import service as tax
+from api.tax.ink2 import engine as ink2_engine
+from api.tax.ink2 import sru_generator as ink2_sru
+from api.tax.ne_bilaga import engine as ne_engine
+from api.tax.ne_bilaga import sru_generator as ne_sru
 
 __all__ = ["router"]
 
@@ -44,10 +47,10 @@ def _reason(error: Exception) -> dict[str, Any]:
 @with_route_context("report.ink2", require_complete_ledger=_asks_for_sru)
 async def get_ink2(request: Request, ctx: RouteContext) -> Response:
   async def declare(period_id: str) -> Mapping[str, Any]:
-    return await reports.generate_ink2_declaration(ctx.session, ctx.company_id, period_id)
+    return await ink2_engine.generate_ink2_declaration(ctx.session, ctx.company_id, period_id)
 
-  def files(declaration: Mapping[str, Any]) -> tuple[Mapping[str, str], str]:
-    return tax.generate_sru_submission(declaration), tax.ink2_zip_filename(declaration)
+  def files(declaration: Mapping[str, Any]) -> tuple[Mapping[str, Any], str]:
+    return ink2_sru.generate_sru_submission(declaration), ink2_sru.get_zip_filename(declaration)
 
   return await _declaration(request, ctx, declare, files, "TAX_DECL_INK2_SRU_BLOCKED", "ink2")
 
@@ -56,10 +59,10 @@ async def get_ink2(request: Request, ctx: RouteContext) -> Response:
 @with_route_context("report.ne_bilaga", require_complete_ledger=_asks_for_sru)
 async def get_ne_bilaga(request: Request, ctx: RouteContext) -> Response:
   async def declare(period_id: str) -> Mapping[str, Any]:
-    return await tax.generate_ne_declaration(ctx.session, ctx.company_id, period_id)
+    return await ne_engine.generate_ne_declaration(ctx.session, ctx.company_id, period_id)
 
-  def files(declaration: Mapping[str, Any]) -> tuple[Mapping[str, str], str]:
-    return tax.generate_ne_sru_submission(declaration), tax.ne_zip_filename(declaration)
+  def files(declaration: Mapping[str, Any]) -> tuple[Mapping[str, Any], str]:
+    return ne_sru.generate_ne_sru_submission(declaration), ne_sru.get_zip_filename(declaration)
 
   return await _declaration(request, ctx, declare, files, "TAX_DECL_NE_SRU_BLOCKED", "ne-bilaga")
 
@@ -68,7 +71,7 @@ async def _declaration(
   request: Request,
   ctx: RouteContext,
   declare: Callable[[str], Awaitable[Mapping[str, Any]]],
-  files: Callable[[Mapping[str, Any]], tuple[Mapping[str, str], str]],
+  files: Callable[[Mapping[str, Any]], tuple[Mapping[str, Any], str]],
   blocked_code: str,
   name: str,
 ) -> Response:
@@ -82,7 +85,7 @@ async def _declaration(
     submission, filename = files(declaration)
     archive = filing_report_service.build_sru_zip(submission)
     return file_response(archive, filename=filename, content_type="application/zip", headers={"X-Request-Id": ctx.request_id})
-  except (tax.Ink2SruBlockedError, tax.NESruBlockedError) as error:
+  except (ink2_sru.Ink2SruBlockedError, ne_sru.NESruBlockedError) as error:
     return refused(ctx, blocked_code, details=_reason(error))
   except FilingIdentityError as error:
     return refused(ctx, error.code)
