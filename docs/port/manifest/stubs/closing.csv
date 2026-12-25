@@ -16,3 +16,4 @@ api.closing.service.build_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/ix
 api.closing.service.get_version_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/arsredovisning/version-ixbrl.ts:getVersionIxbrlInput (same module, closing.api.03)"
 api.corporate.service.load_share_capital_reconciliation,corporate,closing.api.03,src/lib/bolaget/share-register.ts:loadShareCapitalReconciliation (None without an aktiebok; open only for a company that keeps one)
 api.reports.service.generate_balance_sheet,reports,closing.api.03,src/lib/reports/balance-sheet.ts:generateBalanceSheet
+api.closing.deferred_tax.build_deferred_tax_proposal,closing,closing.api.05,"src/lib/bokslut/tax-provision/deferred-tax-service.ts:buildDeferredTaxProposal (same module, closing.api.16)"

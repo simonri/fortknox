@@ -210,7 +210,7 @@ def mocks(monkeypatch: pytest.MonkeyPatch) -> Mocks:
   _builder(monkeypatch, m)
   m.returns.update(
     {
-      "build_dispositions_proposal": {"entityType": "aktiebolag", "fiscalPeriod": {"id": "period-1", "name": "2025"}, "netResultBefore": 592_722.21},
+      "build_dispositions_proposal": {"entityType": "aktiebolag", "fiscalPeriod": {"id": "period-1", "name": "2025"}, "netResultBefore": Decimal("592722.21")},
       "load_tax_adjustment_snapshot": {"items": [], "nonDeductibleExpenses": 5_244, "nonTaxableIncome": 0, "deficitCarryforward": 0},
       "read_year_result": {"beforeDispositions": 592_722.21, "beforeTax": 592_722.21},
       "get_booked_bolagsskatt": 0,
@@ -258,6 +258,7 @@ class TestPreview:
     res = await client.get(url("period-1"))
     assert res.status_code == 200
     assert res.json()["data"]["entityType"] == "aktiebolag"
+    assert res.json()["data"]["netResultBefore"] == 592_722.21
 
   async def test_returns_404_when_the_builder_cannot_find_the_period(self, client: httpx.AsyncClient, company: UUID, mocks: Mocks) -> None:
     mocks.raises["build_dispositions_proposal"] = ValueError("Fiscal period not found")

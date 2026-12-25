@@ -442,17 +442,17 @@ api.closing.service.propose_manual_accrued,closing,bookkeeping.api.01,src/lib/bo
 api.closing.service.propose_revenue_deferral,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeRevenueDeferral,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
 api.closing.service.propose_accrued_interest,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeAccruedInterest,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
 api.closing.service.propose_accrued_utility,closing,bookkeeping.api.01,src/lib/bokslut/accruals/accrual-detector.ts:proposeAccruedUtility,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
-api.closing.service.build_dispositions_proposal,closing,bookkeeping.api.01,src/lib/bokslut/dispositions-proposal-builder.ts:buildDispositionsProposal,todo,
+api.closing.service.build_dispositions_proposal,closing,bookkeeping.api.01,src/lib/bokslut/dispositions-proposal-builder.ts:buildDispositionsProposal,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
 api.closing.service.load_tax_adjustment_snapshot,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/tax-adjustment-service.ts:loadTaxAdjustmentSnapshot,todo,
 api.closing.service.save_tax_adjustments,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/tax-adjustment-service.ts:saveTaxAdjustments,todo,
-api.closing.service.get_booked_bolagsskatt,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:getBookedBolagsskatt,todo,
-api.closing.service.sum_posted_year_end_dispositions,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:sumPostedYearEndDispositions,todo,
-api.closing.service.calculate_sarskild_loneskatt,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts:calculateSarskildLoneskatt,todo,
-api.closing.service.get_periodiseringsfond_cohort_account,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:getPeriodiseringsfondCohortAccount,todo,
-api.closing.service.list_existing_periodiseringsfonder,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:listExistingPeriodiseringsfonder,todo,
-api.closing.service.propose_ateforing,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAteforing,todo,
-api.closing.service.resolve_schablonintakt_rate,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:resolveSchablonintaktRate,todo,
-api.closing.service.SchablonintaktRateNotConfiguredError,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:SchablonintaktRateNotConfiguredError (value stub: the TS class body),todo,
+api.closing.service.get_booked_bolagsskatt,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:getBookedBolagsskatt,done,ported by closing.api.05: services/api/src/api/closing/bolagsskatt.py
+api.closing.service.sum_posted_year_end_dispositions,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:sumPostedYearEndDispositions,done,dropped by closing.api.05: gone at f55bc8614 (readYearResult reads the posted dispositions) and nothing calls it
+api.closing.service.calculate_sarskild_loneskatt,closing,bookkeeping.api.01,src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts:calculateSarskildLoneskatt,done,ported by closing.api.05: services/api/src/api/closing/sarskild_loneskatt.py
+api.closing.service.get_periodiseringsfond_cohort_account,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:getPeriodiseringsfondCohortAccount,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+api.closing.service.list_existing_periodiseringsfonder,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:listExistingPeriodiseringsfonder,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+api.closing.service.propose_ateforing,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAteforing,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+api.closing.service.resolve_schablonintakt_rate,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:resolveSchablonintaktRate,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+api.closing.service.SchablonintaktRateNotConfiguredError,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:SchablonintaktRateNotConfiguredError (value stub: the TS class body),done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
 api.closing.service.propose_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-service.ts:proposeOveravskrivningar,todo,
 api.closing.service.calculate_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-calculator.ts:calculateOveravskrivningar,todo,
 api.dimensions.service.normalize_line_dimensions,ledger,bookkeeping.api.01,src/lib/bookkeeping/dimension-resolver.ts:normalizeLineDimensions,done,ported: services/api/src/api/dimensions/resolver.py (re-exported by api.dimensions.service)
@@ -627,15 +627,15 @@ web:apps/web/src/components/rules/HandWrittenRules.tsx,bookkeeping,bookkeeping.d
 web:apps/web/src/lib/agent-context/rules-picture.ts readRulesPicture,agent,bookkeeping.delta.02,"src/app/(dashboard)/rules/page.tsx:pictureParts server reads: isAgentPictureEnabled, redirectInvoicerOffPage, src/lib/agent-context/profile-line.ts:readProfileFacts (agent.api.15) and src/lib/agent-context/ledger-context.ts:readWrittenRules (agent.api.02) behind one API door (non-throwing, markPortStub: answers null, the picture off; the 7 needs_stub cases of apps/web/src/routes/_app/rules/-page.test.tsx)",todo,
 web:apps/web/src/lib/agent-context/ledger-context.ts ExplicitRule,agent,bookkeeping.delta.02,"src/lib/agent-context/ledger-context.ts:ExplicitRule (agent.api.02; owner-value type, RULINGS 1; /rules and HandWrittenRules)",todo,
 web:apps/web/src/lib/agent-context/profile-line.ts profileLine,agent,bookkeeping.delta.02,"src/lib/agent-context/profile-line.ts:profileLine and ProfileFacts (agent.api.15; the pure TS body ported early into the owner path for /rules, pinned by apps/web/src/routes/_app/rules/-page.test.tsx; agent closes it with its profile-line.ts port)",todo,
-api.closing.service.bolagsskatt_on_ledger,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattOnLedger,todo,
+api.closing.service.bolagsskatt_on_ledger,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattOnLedger,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
 api.vat.service.filed_vat_periods_of_dates,vat,bookkeeping.delta.03,src/lib/vat/filed-period-for-date.ts:filedVatPeriodsOfDates,done,ported: services/api/src/api/vat/filed_period_for_date.py (re-exported by api.vat.service)
 api.sie.service.acknowledge_opening_balance_review,import_export,bookkeeping.delta.03,src/lib/import/opening-balance/review.ts:acknowledgeOpeningBalanceReview,todo,
-api.closing.service.load_disposition_state,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:loadDispositionState,todo,
-api.closing.service.fond_uppraekning,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:fondUppraekning,todo,
-api.closing.service.ateforing_dispositions,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:ateforingDispositions,todo,
-api.closing.service.avsattning_disposition,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:avsattningDisposition,todo,
-api.closing.service.bolagsskatt_disposition,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattDisposition,todo,
-api.closing.service.closing_deficit_of,closing,bookkeeping.delta.03,src/lib/bokslut/tax-provision/deferred-tax-service.ts:closingDeficitOf,todo,
+api.closing.service.load_disposition_state,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:loadDispositionState,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+api.closing.service.fond_uppraekning,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:fondUppraekning,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+api.closing.service.ateforing_dispositions,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:ateforingDispositions,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+api.closing.service.avsattning_disposition,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:avsattningDisposition,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+api.closing.service.bolagsskatt_disposition,closing,bookkeeping.delta.03,src/lib/bokslut/dispositions-proposal-builder.ts:bolagsskattDisposition,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+api.closing.service.closing_deficit_of,closing,bookkeeping.delta.03,src/lib/bokslut/tax-provision/deferred-tax-service.ts:closingDeficitOf,done,ported by closing.api.05: services/api/src/api/closing/deferred_tax.py
 api.closing.service.post_deferred_tax,closing,bookkeeping.delta.03,src/lib/bokslut/tax-provision/deferred-tax-service.ts:postDeferredTax,todo,
 api.closing.service.build_development_fund_proposal,closing,bookkeeping.delta.03,src/lib/bokslut/development-fund.ts:buildDevelopmentFundProposal,todo,
 api.bookkeeping.voucher_owner.resolve_voucher_owner,bookkeeping,bookkeeping.delta.03,"src/lib/core/bookkeeping/voucher-owner.ts:resolveVoucherOwner (bookkeeping.api.17; walks to the chain root with correctionChainRoot, which bookkeeping.delta.26 brings; voucher_owner_or_null answers None meanwhile, so owned_by is null)",done,ported: services/api/src/api/bookkeeping/voucher_owner.py
@@ -713,7 +713,7 @@ api.closing.k3_transition,closing,bookkeeping.api.13,"src/lib/bokslut/k3-transit
 api.closing.deferred_tax,closing,bookkeeping.api.13,"src/lib/bokslut/tax-provision/deferred-tax-service.ts (load, save, movements) with the value stubs of its schemas and DeferredTaxNotApplicableError",todo,
 api.closing.forenklat_arsbokslut,closing,bookkeeping.api.13,"src/lib/bokslut/forenklat-arsbokslut/service.ts (get, update inputs, PDF file) with the value stub ForenklatArsbokslutInputsUpdateSchema",todo,
 api.closing.ne_declaration_inputs.load_ne_declaration_inputs,closing,bookkeeping.api.13,src/lib/bokslut/enskild-firma/declaration-inputs.ts:loadNeDeclarationInputs with the value stub NeDeclarationInputsSchema,todo,
-api.closing.ne_declaration_inputs.compute_ef_declaration_preview,closing,bookkeeping.api.13,src/lib/bokslut/enskild-firma/ef-declaration-preview.ts:computeEfDeclarationPreview with the value stub EfDeclarationNotApplicableError,todo,
+api.closing.ne_declaration_inputs.compute_ef_declaration_preview,closing,bookkeeping.api.13,src/lib/bokslut/enskild-firma/ef-declaration-preview.ts:computeEfDeclarationPreview with the value stub EfDeclarationNotApplicableError,done,ported by closing.api.05: services/api/src/api/closing/enskild_firma/declaration_preview.py
 api.closing.service.request_arsredovisning_signatures,closing,bookkeeping.api.13,src/lib/bokslut/arsredovisning/bankid-signing.ts:requestArsredovisningSignatures,todo,
 api.corporate.service.load_roles,corporate,bookkeeping.api.13,src/lib/bolaget/roles.ts:loadRoles,todo,
 api.corporate.gate.bolaget_gate,corporate,bookkeeping.api.13,"src/lib/bolaget/gate.ts:bolagetGate, ported ahead (bolagetHubAccess and the file are corporate's)",todo,
@@ -809,6 +809,7 @@ api.closing.service.build_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/ix
 api.closing.service.get_version_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/arsredovisning/version-ixbrl.ts:getVersionIxbrlInput (same module, closing.api.03)",done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_ixbrl.py
 api.corporate.service.load_share_capital_reconciliation,corporate,closing.api.03,src/lib/bolaget/share-register.ts:loadShareCapitalReconciliation (None without an aktiebok; open only for a company that keeps one),todo,
 api.reports.service.generate_balance_sheet,reports,closing.api.03,src/lib/reports/balance-sheet.ts:generateBalanceSheet,todo,
+api.closing.deferred_tax.build_deferred_tax_proposal,closing,closing.api.05,"src/lib/bokslut/tax-provision/deferred-tax-service.ts:buildDeferredTaxProposal (same module, closing.api.16)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,
@@ -1530,9 +1531,9 @@ api.accounts.service.get_bas_reference,ledger,auth.api.01,src/lib/bookkeeping/ba
 api.closing.service.round_ore,closing,auth.api.01,src/lib/bokslut/rounding.ts:roundOre,todo,
 api.cash_accounts.service.resolve_account,banking,auth.api.01,src/lib/cash-accounts/resolve-account.ts:resolveAccount,done,ported: services/api/src/api/cash_accounts/service.py (tests/platform/test_resolve_account.py unmarked)
 api.reports.service.sru_amount,reports,auth.api.01,src/lib/reports/sru/format.ts:sruAmount,done,ported by tax.api.01: api.tax.sru.format.sru_amount
-api.closing.service.calculate_egenavgifter,closing,auth.api.01,src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts:calculateEgenavgifter,todo,
-api.closing.service.propose_avsattning,closing,auth.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAvsattning,todo,
-api.closing.service.calculate_bolagsskatt,closing,auth.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:calculateBolagsskatt,todo,
+api.closing.service.calculate_egenavgifter,closing,auth.api.01,src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts:calculateEgenavgifter,done,ported by closing.api.05: services/api/src/api/closing/enskild_firma/egenavgifter.py
+api.closing.service.propose_avsattning,closing,auth.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAvsattning,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+api.closing.service.calculate_bolagsskatt,closing,auth.api.01,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts:calculateBolagsskatt,done,ported by closing.api.05: services/api/src/api/closing/bolagsskatt.py
 api.companies.service.create_company_for_brand_signup,tenancy,platform.tests.01,"function:create_company_for_brand_signup (RPC, db_objects python_service; src/lib/company/actions.ts)",done,ported: services/api/src/api/companies/create_company.py
 api.reports.service.report_historical_cash_twin_repairs,reports,platform.tests.01,"function:report_historical_cash_twin_repairs (RPC, db_objects python_service; src/lib/cash-accounts/heal-twins.ts)",todo,
 api.reports.service.inspect_historical_cash_twin_repair,reports,platform.tests.01,"function:inspect_historical_cash_twin_repair (RPC helper of report_historical_cash_twin_repairs, db_objects python_service; tests only)",todo,
@@ -2105,7 +2106,7 @@ api.reports.service.has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:
 api.reports.service.helarsmoms_has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:helarsmomsHasEuTrade,todo,
 api.closing.asset_building_tax.load_building_tax_adjustment,closing,tax.api.01,src/lib/bokslut/assets/building-tax-service.ts:loadBuildingTaxAdjustment,todo,
 api.closing.service.MEMBERSHIP_FEE_ACCOUNT,closing,tax.api.01,"src/lib/reports/tax-adjustments.ts:MEMBERSHIP_FEE_ACCOUNT re-exported by tax-adjustment-service.ts (value stub, RULINGS ruling 1)",todo,
-api.closing.service.get_schablonintakt_rate,closing,tax.api.01,"src/lib/bokslut/reserves/periodiseringsfond-service.ts:getSchablonintaktRate (real body ported ahead, pinned by tests/parity/tax/test_parity_ink2.py)",todo,
+api.closing.service.get_schablonintakt_rate,closing,tax.api.01,"src/lib/bokslut/reserves/periodiseringsfond-service.ts:getSchablonintaktRate (real body ported ahead, pinned by tests/parity/tax/test_parity_ink2.py)",done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
 api.reports.sign_reclassification,reports,tax.api.01,"src/lib/reports/sign-reclassification.ts (real bodies ported ahead, pinned by tests/parity/tax/test_parity_ink2.py; reports.api.07 adds its tests)",todo,
 api.reports.service.load_booked_tax_adjustments,reports,tax.api.02,src/lib/reports/tax-adjustments.ts:loadBookedTaxAdjustments (api.tax.ne_bilaga.engine: NE-bilaga R13 and R14),todo,
 api.invoices.overdue.OVERDUE_INVOICE_SQL,invoicing,tax.web.01,"src/lib/invoices/overdue.ts:filterOverdueInvoices as SQL (value stub with the real rule, RULINGS ruling 1; pinned by tests/tax/test_deadline_routes.py TestPage; GET /deadlines/page)",todo,

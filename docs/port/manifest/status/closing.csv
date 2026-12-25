@@ -296,3 +296,51 @@ stubs,api.closing.service.save_tax_depreciation_election,done,ported by closing.
 stubs,web:apps/web/src/lib/bokslut/checklist.ts,done,closed by closing.api.04: the types the browser needs; the rest runs in the API
 stubs,web:apps/web/src/lib/bokslut/assets/tax-depreciation.ts,done,closed by closing.api.04: the types the browser needs; the rest runs in the API
 chunks,closing.api.04,done,all rows closed
+files,src/lib/bokslut/dispositions-proposal-builder.ts,done,services/api/src/api/closing/dispositions_proposal.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/ef-declaration-preview.ts,done,services/api/src/api/closing/enskild_firma/declaration_preview.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts,done,services/api/src/api/closing/enskild_firma/egenavgifter.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/expansionsfond-calculator.ts,done,services/api/src/api/closing/enskild_firma/expansionsfond.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/periodiseringsfond-ef.ts,done,services/api/src/api/closing/enskild_firma/periodiseringsfond.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/rantefordelning-calculator.ts,done,services/api/src/api/closing/enskild_firma/rantefordelning.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/types.ts,done,services/api/src/api/closing/enskild_firma/types.py
+files,src/lib/bokslut/reserves/periodiseringsfond-service.ts,done,ported early by closing.api.05: services/api/src/api/closing/periodiseringsfond.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts,done,ported early by closing.api.05: services/api/src/api/closing/sarskild_loneskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/tax-provision/result-before-tax.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/tax-provision/income-tax-accounts.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/zeroed-tax.ts,done,ported early by closing.api.05: services/api/src/api/closing/zeroed_tax.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,done,services/api/src/api/tests/closing/test_dispositions_preview_equals_booked.py; cases 1/1
+tests,src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,done,services/api/src/api/tests/closing/test_dispositions_preview_equals_booked.py; cases 1/1
+files,src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,done,services/api/src/api/tests/closing/test_pg_dispositions_proposal.py; cases 23/23
+tests,src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,done,services/api/src/api/tests/closing/test_pg_dispositions_proposal.py; cases 23/23
+files,src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,done,services/api/src/api/tests/closing/test_pg_ef_declaration_preview.py; cases 23/23; 1 waits on api.reports.service.load_booked_tax_adjustments
+tests,src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,done,services/api/src/api/tests/closing/test_pg_ef_declaration_preview.py; cases 23/23; 1 waits on api.reports.service.load_booked_tax_adjustments
+files,src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,done,services/api/src/api/tests/closing/test_ef_periodiseringsfond_and_expansionsfond.py; cases 25/25
+tests,src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,done,services/api/src/api/tests/closing/test_ef_periodiseringsfond_and_expansionsfond.py; cases 25/25
+files,src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
+tests,src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
+files,src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7; 1 waits on api.closing.deferred_tax.build_deferred_tax_proposal
+tests,src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7; 1 waits on api.closing.deferred_tax.build_deferred_tax_proposal
+files,src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
+tests,src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
+stubs,api.closing.service.build_dispositions_proposal,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.bolagsskatt_on_ledger,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.load_disposition_state,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.fond_uppraekning,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.ateforing_dispositions,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.avsattning_disposition,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.bolagsskatt_disposition,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.get_booked_bolagsskatt,done,ported by closing.api.05: services/api/src/api/closing/bolagsskatt.py
+stubs,api.closing.service.calculate_bolagsskatt,done,ported by closing.api.05: services/api/src/api/closing/bolagsskatt.py
+stubs,api.closing.service.calculate_sarskild_loneskatt,done,ported by closing.api.05: services/api/src/api/closing/sarskild_loneskatt.py
+stubs,api.closing.service.get_periodiseringsfond_cohort_account,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.list_existing_periodiseringsfonder,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.propose_ateforing,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.resolve_schablonintakt_rate,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.SchablonintaktRateNotConfiguredError,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.propose_avsattning,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.get_schablonintakt_rate,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.closing_deficit_of,done,ported by closing.api.05: services/api/src/api/closing/deferred_tax.py
+stubs,api.closing.service.calculate_egenavgifter,done,ported by closing.api.05: services/api/src/api/closing/enskild_firma/egenavgifter.py
+stubs,api.closing.service.sum_posted_year_end_dispositions,done,dropped by closing.api.05: gone at f55bc8614 (readYearResult reads the posted dispositions) and nothing calls it
+stubs,api.closing.ne_declaration_inputs.compute_ef_declaration_preview,done,ported by closing.api.05: services/api/src/api/closing/enskild_firma/declaration_preview.py
