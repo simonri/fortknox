@@ -2728,13 +2728,13 @@ src/lib/collections/__tests__/collected-payments.test.ts,test,invoicing,35,710,d
 src/lib/collections/__tests__/connection-service.test.ts,test,invoicing,32,638,done,services/api/src/api/tests/invoicing/test_collections_connection_service.py; cases 32/32 (plus 3 of its own)
 src/lib/collections/__tests__/connector-adapter.test.ts,test,invoicing,7,126,done,services/api/src/api/tests/invoicing/test_collections_connector_adapter.py; cases 7/7
 src/lib/collections/__tests__/customer-exclusion.test.ts,test,invoicing,3,56,done,apps/web/src/lib/collections/customer-exclusion.test.ts (2) and services/api/src/api/tests/invoicing/test_collections_customer_exclusion.py (the route gate case over its 20 states); cases 3/3
-src/lib/collections/__tests__/eligibility.test.ts,test,invoicing,26,270,todo,
-src/lib/collections/__tests__/errors.test.ts,test,invoicing,6,65,todo,
+src/lib/collections/__tests__/eligibility.test.ts,test,invoicing,26,270,done,services/api/src/api/tests/invoicing/test_collections_eligibility.py; cases 26/26
+src/lib/collections/__tests__/errors.test.ts,test,invoicing,6,65,done,services/api/src/api/tests/invoicing/test_collections_errors.py; cases 6/6
 src/lib/collections/__tests__/fake-adapter.test.ts,test,invoicing,16,232,done,services/api/src/api/tests/invoicing/test_collections_fake_adapter.py; cases 16/16
-src/lib/collections/__tests__/flags.test.ts,test,invoicing,19,236,todo,
-src/lib/collections/__tests__/forward-hook.test.ts,test,invoicing,4,76,todo,
-src/lib/collections/__tests__/forwarding.test.ts,test,invoicing,18,491,todo,
-src/lib/collections/__tests__/handover-dialog.test.ts,test,invoicing,21,210,todo,
+src/lib/collections/__tests__/flags.test.ts,test,invoicing,19,236,done,services/api/src/api/tests/invoicing/test_collections_flags.py; cases 19/19
+src/lib/collections/__tests__/forward-hook.test.ts,test,invoicing,4,76,done,services/api/src/api/tests/invoicing/test_collection_forward_hook.py; cases 4/4 (plus 2 of the job)
+src/lib/collections/__tests__/forwarding.test.ts,test,invoicing,18,491,done,"services/api/src/api/tests/invoicing/test_collection_forwarding.py; cases 18/18 (plus 3 of its own and 2 of the forwards route's owed cases, 1 needs_stub on load_invoice_case)"
+src/lib/collections/__tests__/handover-dialog.test.ts,test,invoicing,21,210,done,apps/web/src/lib/collections/handover-dialog.test.ts; cases 21/21
 src/lib/collections/__tests__/invoice-collection.test.ts,test,invoicing,8,154,todo,
 src/lib/collections/__tests__/invoice-entry.test.ts,test,invoicing,10,85,todo,
 src/lib/collections/__tests__/memory-supabase.ts,test,invoicing,0,411,replaced,in-memory PostgREST stand-in; the collections cases run on real Postgres
@@ -5124,7 +5124,7 @@ tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,done,services/a
 tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 1 needs_stub (agent.api.13), 1 dropped (grants)"
 tests/pg/collection-connections.pg.test.ts,pg_test,platform,10,353,done,services/api/src/api/tests/integrity/test_pg_collection_connections.py; cases 10/10
 tests/pg/collection-daily-batch.pg.test.ts,pg_test,platform,13,265,done,"services/api/src/api/tests/integrity/test_pg_collection_daily_batch.py; cases 13/13, 5 needs_stub (agent.api.15), the grants half of one case dropped"
-tests/pg/collection-payment-forwards.pg.test.ts,pg_test,platform,25,740,done,"services/api/src/api/tests/integrity/test_pg_collection_payment_forwards.py; cases 25/25, 7 needs_stub (invoicing.api.18, agent.api.13) plus the Att göra half of the members case, the grants half dropped"
+tests/pg/collection-payment-forwards.pg.test.ts,pg_test,platform,25,740,done,"services/api/src/api/tests/integrity/test_pg_collection_payment_forwards.py; cases 25/25, 1 needs_stub (agent.api.13) plus the Att göra half of the members case, the grants half dropped"
 tests/pg/collection-settlement-resolution.pg.test.ts,pg_test,platform,3,107,done,"services/api/src/api/tests/integrity/test_pg_collection_settlement_resolution.py; cases 2/3, 1 dropped (grants)"
 tests/pg/collection-settlements.pg.test.ts,pg_test,platform,16,481,done,"services/api/src/api/tests/integrity/test_pg_collection_settlements.py; cases 16/16, the grants half of one case dropped"
 tests/pg/collections-rebook.pg.test.ts,pg_test,platform,7,277,done,"services/api/src/api/tests/integrity/test_pg_collections_rebook.py; cases 6/7, 4 needs_stub (invoicing.api.19), 1 dropped (grants)"
