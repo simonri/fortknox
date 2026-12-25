@@ -19,7 +19,7 @@ pytestmark = pytest.mark.asyncio
 
 async def insert_case(session: AsyncSession, company: UUID, user: UUID, connection: str, *, is_open: bool) -> dict[str, Any]:
   invoice = await insert_invoice(session, company, user, status="sent", invoice_number="1042", total=1000, remaining_amount=1000)
-  closed = {} if is_open else {"stage": "closed", "close_reason": "paid", "closed_at": OPENED_AT}
+  closed = {} if is_open else {"stage": "closed_paid", "close_reason": "paid", "closed_at": OPENED_AT}
   await insert_row(
     session,
     CollectionCase,
@@ -49,7 +49,7 @@ async def test_excludes_every_invoice_of_a_company_with_an_active_connection_and
     for company, is_open in ((case_only, True), (free, False))
   ]
   # A case opens on an active connection only; these stopped being active since.
-  await session.execute(text("UPDATE collection_connections SET state = 'action_required' WHERE company_id = ANY(:c)"), {"c": [case_only, free]})
+  await session.execute(text("UPDATE collection_connections SET state = 'needs_setup' WHERE company_id = ANY(:c)"), {"c": [case_only, free]})
   others = [{"id": uuid4(), "company_id": company} for company in (active, case_only)]
   exclusions = await load_reminder_exclusions(session, [with_case, closed_case, *others])
   assert is_reminder_excluded(exclusions, others[0])

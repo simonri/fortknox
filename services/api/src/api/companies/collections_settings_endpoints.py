@@ -22,6 +22,7 @@ from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from api.auth import service as auth_service
+from api.common.js_json import to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body
 from api.companies.router import router
@@ -69,18 +70,14 @@ async def get_collections_settings(ctx: RouteContext) -> Response:
     if can_manage and _get(availability, "start") != "hidden" and (row is None or (not _get(row, "submitted_at") and not _get(row, "connection_handle")))
     else None
   )
-  return JSONResponse(
-    {
-      "data": {
-        "availability": availability,
-        "connection": collections.connection_view(row) if row is not None else None,
-        "provider": {"profile": _get(entry, "provider"), "features": _get(entry, "features")} if entry else None,
-        "activation": activation,
-        "canManage": can_manage,
-      }
-    },
-    headers=NO_STORE,
-  )
+  data = {
+    "availability": availability,
+    "connection": collections.connection_view(row) if row is not None else None,
+    "provider": {"profile": _get(entry, "provider"), "features": _get(entry, "features")} if entry else None,
+    "activation": activation,
+    "canManage": can_manage,
+  }
+  return JSONResponse(to_js_value({"data": data}), headers=NO_STORE)
 
 
 @router.patch("/settings/collections", summary="Change the live collections connection's rules", response_model=None)
