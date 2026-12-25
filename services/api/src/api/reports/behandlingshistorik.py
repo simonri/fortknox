@@ -1,5 +1,8 @@
 """Behandlingshistorik (BFL 5 kap. 11 §, BFNAR 2013:2 p. 9.16), from src/lib/reports/behandlingshistorik.ts: who the actors are and
-how its times read. The generator, its exports and its PDF are stubs until reports.api.03."""
+how its times read. The generator, its exports, its PDF and its source reads
+(the behandlingshistorik_sources / behandlingshistorik_decisions RPCs of migration 20261023094050, python_service) are stubs until
+reports.api.03. AUDITED_TABLES and GLOBAL_ACTIONS are read through functions until then, so no copy of the report's lists exists
+before its port: the port may replace them with the constants and update the tests."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -71,3 +74,25 @@ async def build_behandlingshistorik_export(report: Mapping[str, Any], format_: L
 
 async def render_behandlingshistorik_pdf(report: Mapping[str, Any]) -> bytes:
   raise PortStub("src/lib/reports/behandlingshistorik-pdf-template.tsx:BehandlingshistorikPDF")
+
+
+def audited_tables() -> tuple[str, ...]:
+  raise PortStub("src/lib/reports/behandlingshistorik.ts:AUDITED_TABLES")
+
+
+def global_actions() -> tuple[str, ...]:
+  raise PortStub("src/lib/reports/behandlingshistorik.ts:GLOBAL_ACTIONS")
+
+
+async def behandlingshistorik_sources(
+  session: Any, company_id: UUID, fiscal_period_id: UUID, from_at: datetime, to_at: datetime, fiscal_year: bool
+) -> dict[str, list[dict[str, Any]]]:
+  """{entries, audit, audit_outside, rattelse} for the caller's company (empty arrays for a caller outside it)."""
+  raise PortStub("supabase/migrations/20261023094050:behandlingshistorik_sources")
+
+
+async def behandlingshistorik_decisions(
+  session: Any, company_id: UUID, fiscal_period_id: UUID, from_at: datetime, to_at: datetime, fiscal_year: bool
+) -> dict[str, list[dict[str, Any]]]:
+  """{rows, entries, operations, legacy_by_entry, legacy_by_registration} for the caller's company."""
+  raise PortStub("supabase/migrations/20261023094050:behandlingshistorik_decisions")
