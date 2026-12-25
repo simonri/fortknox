@@ -97,12 +97,36 @@ async def asset_count(session: AsyncSession, seed: Seeded) -> int:
 
 
 class TestCategoryAccounts:
+  async def test_maps_every_category_to_a_bas_aligned_account_triple(self) -> None:
+    assert {category: tuple(accounts.values()) for category, accounts in DEFAULT_ACCOUNTS_BY_CATEGORY.items()} == {
+      "immaterial": ("1090", "1099", "7810"),
+      "building": ("1110", "1119", "7821"),
+      "land": ("1130", "1118", "7820"),
+      "land_improvement": ("1150", "1159", "7824"),
+      "machinery": ("1210", "1219", "7831"),
+      "equipment": ("1220", "1229", "7832"),
+      "vehicle": ("1226", "1229", "7832"),
+      "computer": ("1224", "1229", "7832"),
+      "other_tangible": ("1290", "1299", "7839"),
+    }
+
   @pytest.mark.parametrize("framework", FRAMEWORKS)
   @pytest.mark.parametrize("category", DEFAULT_ACCOUNTS_BY_CATEGORY)
-  async def test_every_default_is_in_the_bas_reference_and_in_its_categorys_range(self, category: str, framework: str) -> None:
-    for part, account in default_accounts_for_category(category, framework).items():
-      assert get_bas_reference(account) is not None
+  async def test_every_default_is_a_bas_account_with_a_meaning_in_its_categorys_range(self, category: str, framework: str) -> None:
+    """The on-demand backfill seeds from the BAS reference, and a free account (Fritt konto) is one no reader can place."""
+    defaults = default_accounts_for_category(category, framework)
+    named = {part: get_bas_reference(account) for part, account in defaults.items()}
+    for part, account in defaults.items():
+      reference = named[part]
+      assert reference is not None
+      assert "ritt konto" not in reference["account_name"]
       assert in_bas_range(account, BAS_RANGES_BY_CATEGORY[category][part])
+    assert defaults["asset"] != defaults["accumulated"]
+    assert named["accumulated"]["account_group"] == named["asset"]["account_group"]  # type: ignore[index]
+    # Mark is never depreciated: its accumulated account only ever carries a write-down (ÅRL 4:5).
+    carries = "Ackumulerade nedskrivningar" if category == "land" else "Ackumulerade avskrivningar"
+    assert named["accumulated"]["account_name"].startswith(carries)  # type: ignore[index]
+    assert defaults["expense"].startswith("78")
 
   @pytest.mark.parametrize(
     ("category", "asset", "accumulated"),
@@ -519,7 +543,7 @@ class TestDeleteNeverPostedAsset:
     ("answer", "error", "message"),
     [
       # The row vanished between the read and the lock.
-      ("not_found", AssetNotFoundError, ""),
+      ("not_found", AssetNotFoundError, "^$"),
       (RpcError("permission denied", "42501"), RuntimeError, "Failed to delete asset .*: permission denied"),
       ("something_new", RuntimeError, "unexpected outcome something_new"),
     ],

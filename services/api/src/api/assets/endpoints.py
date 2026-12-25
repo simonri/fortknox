@@ -19,8 +19,8 @@ assets.api.01, and of the [id] subroutes and car-benefits/route.ts, assets.api.0
   GET    /assets/car-benefits                             the bilförmåner a vehicle can be linked to
 
 The register's contracts, rules and service are the closing module's (api.closing.service: asset-api.ts,
-asset-service.ts, k3-components.ts, k2-account-guard.ts; the subroutes' services are api.closing.asset_*); until
-closing lands its functions are stubs. The gates are the route files' own inline code, not asset-api.ts'
+asset-service.ts, k3-components.ts, k2-account-guard.ts); the subroutes' services are api.closing.asset_*, stubs until
+closing lands them. The gates are the route files' own inline code, not asset-api.ts'
 checkCreateAssetGates/checkUpdateAssetGates: their bodies differ (no message_en on K3_REQUIRED_FOR_COMPONENTS, no
 details on K2_EXCLUDED_ACCOUNT). Accounted's ensureInitialized() has no counterpart: event handlers register at import
 (PLAN 4.5).

@@ -74,7 +74,7 @@ tests,src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,done,cases 4/4 (
 files,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
 tests,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
 files,src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
-files,src/lib/bokslut/assets/depreciation-engine.ts,todo,partly ported by closing.api.01: closing/depreciation_engine.py holds the pure engine (computeAnnualDepreciation and its helpers); proposals and postings remain
+files,src/lib/bokslut/assets/depreciation-engine.ts,todo,partly ported by closing.api.01 and closing.api.04 part 1: closing/depreciation_engine.py holds the pure engine (computeAnnualDepreciation and its helpers) and componentSplitOf; proposals and postings remain
 files,src/lib/bokslut/arsredovisning/types.ts,done,services/api/src/api/annual_report/types.py
 files,src/lib/bokslut/arsredovisning/workflow-schemas.ts,done,services/api/src/api/annual_report/schemas.py (the request bodies) and workflow_schemas.py (the vocabularies); parity tests/parity/closing/workflow_schemas
 chunks,closing.api.01,done,all file rows closed; the 7 cases over buildCanonicalAnnualReport are needs_stub until closing.api.03
@@ -105,7 +105,7 @@ files,src/lib/bokslut/arsredovisning/disclosures/types.ts,done,services/api/src/
 files,src/lib/bokslut/tax-provision/latent-tax-calculator.ts,done,services/api/src/api/closing/latent_tax.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 files,src/lib/bokslut/tax-provision/deferred-tax-service.ts,todo,"partly ported by closing.api.02: closing/deferred_tax.py holds the movement per side; left: the assessment load, save and posting"
 files,src/lib/bokslut/assets/value-adjustments.ts,done,services/api/src/api/closing/asset_write_downs.py; ported early by closing.api.02; parity tests/parity/closing/build_report
-files,src/lib/bokslut/assets/asset-service.ts,todo,"partly ported: closing/service.py list_assets (closing.api.02); closing/asset_register.py the account tables, landRowValid, assetDeleteBlockReason, resolveComponentOpenings, componentInsertRow (component_columns) and planComponentPatch (closing.api.03; parity tests/parity/closing/component_patch); left: the other reads, the writes and the disposal"
+files,src/lib/bokslut/assets/asset-service.ts,done,"closing.api.04 part 1: services/api/src/api/closing/asset_service.py (reads, writes, delete, preview and disposal), asset_disposal.py (buildAssetDisposalPlan, its refusals and event) and asset_register.py (closing.api.03); engine.cancel_failed_draft cancels the draft of a refused commit; parity tests/parity/closing/disposal_plan, component_patch"
 stubs,api.closing.service.list_assets,done,implemented by closing.api.02 (tests/closing/test_pg_list_assets.py)
 files,src/lib/bokslut/pagaende-arbeten/methods.ts,done,services/api/src/api/closing/contract_revenue_methods.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
 files,src/lib/bokslut/arsredovisning/capabilities.ts,done,services/api/src/api/annual_report/capabilities.py; parity tests/parity/closing/capabilities
@@ -221,12 +221,37 @@ files,src/lib/bokslut/assets/asset-api.ts,done,"services/api/src/api/closing/ass
 files,src/lib/bokslut/assets/k3-components.ts,done,services/api/src/api/closing/asset_k3_components.py; ported early by closing.api.03; parity tests/parity/assets/rules and tests/parity/closing/allocate_opening
 files,src/lib/bokslut/assets/opening-depreciation.ts,done,services/api/src/api/closing/asset_opening_depreciation.py; ported early by closing.api.03; parity tests/parity/assets/rules
 files,src/lib/bokslut/assets/k2-account-guard.ts,done,services/api/src/api/closing/asset_k2_account_guard.py; ported early by closing.api.03; parity tests/parity/assets/rules
-files,src/lib/bokslut/assets/asset-chart-accounts.ts,todo,"partly ported by closing.api.03: closing/asset_chart_accounts.py holds chartAwareDefaultAccounts and unusableAssetAccounts; left: ensureAssetAccountsInChart, ensureCompanyImpairmentAccount"
+files,src/lib/bokslut/assets/asset-chart-accounts.ts,todo,"partly ported by closing.api.03 and closing.api.04: closing/asset_chart_accounts.py holds chartAwareDefaultAccounts, unusableAssetAccounts and ensureAssetAccountsInChart; left: ensureCompanyImpairmentAccount"
 files,src/lib/bokslut/assets/__tests__/asset-service.engine-input.json,done,services/api/src/api/tests/closing/fixtures/asset_service.engine-input.json (verbatim); read by the engine-input test port (closing.api.04)
 files,src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.json,done,services/api/src/api/tests/closing/fixtures/depreciation_engine.engine-input.json (verbatim); read by the engine-input test port (closing.api.04)
 tests,src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
-files,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,todo,"cases 8/20 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py); left: ensureAssetAccountsInChart, ensureCompanyImpairmentAccount, createAsset and updateAsset"
-tests,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,todo,"cases 8/20 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py); left: ensureAssetAccountsInChart, ensureCompanyImpairmentAccount, createAsset and updateAsset"
+files,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,todo,"cases 17/20 by closing.api.03 and closing.api.04 (tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart); left: ensureCompanyImpairmentAccount"
+tests,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,todo,"cases 17/20 by closing.api.03 and closing.api.04 (tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart); left: ensureCompanyImpairmentAccount"
 files,src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,todo,cases 1/2 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py; no row cap to pass on Postgres); left: proposeAnnualPostings
 tests,src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,todo,cases 1/2 by closing.api.03 (tests/closing/test_pg_asset_chart_accounts.py; no row cap to pass on Postgres); left: proposeAnnualPostings
 chunks,closing.api.03,done,"all file rows closed; the live iXBRL and ledger cases of the annual report tests are needs_stub until closing.api.05, reports and corporate"
+files,src/lib/bokslut/assets/jamkning.ts,done,closing.api.04 part 1: services/api/src/api/closing/asset_jamkning.py; parity tests/parity/closing/jamkning
+files,src/lib/bokslut/assets/asset-units.ts,done,services/api/src/api/closing/asset_units.py; ported early by closing.api.04 for the disposal; parity through tests/parity/closing/disposal_plan
+files,src/lib/bokslut/assets/component-history.ts,done,services/api/src/api/closing/asset_component_history.py; ported early by closing.api.04 for the disposal
+files,src/lib/bokslut/__tests__/asset-service.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_service.py; cases 32/32
+tests,src/lib/bokslut/__tests__/asset-service.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_service.py; cases 32/32
+files,src/lib/bokslut/assets/__tests__/asset-delete.test.ts,done,"services/api/src/api/tests/closing/test_pg_asset_service.py (TestDeleteBlock, TestDeleteNeverPostedAsset); cases 15/15"
+tests,src/lib/bokslut/assets/__tests__/asset-delete.test.ts,done,"services/api/src/api/tests/closing/test_pg_asset_service.py (TestDeleteBlock, TestDeleteNeverPostedAsset); cases 15/15"
+files,src/lib/bokslut/assets/__tests__/asset-own-development.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_service.py (TestOwnDevelopmentMark); cases 4/4
+tests,src/lib/bokslut/assets/__tests__/asset-own-development.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_service.py (TestOwnDevelopmentMark); cases 4/4
+files,src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py and test_pg_asset_disposal_service.py (previewAssetDisposal); cases 9/9
+tests,src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py and test_pg_asset_disposal_service.py (previewAssetDisposal); cases 9/9
+files,src/lib/bokslut/assets/__tests__/component-disposal.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py (TestDisposalOfAComponentAsset); cases 2/2
+tests,src/lib/bokslut/assets/__tests__/component-disposal.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py (TestDisposalOfAComponentAsset); cases 2/2
+files,src/lib/bokslut/assets/__tests__/jamkning.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py; cases 8/8
+tests,src/lib/bokslut/assets/__tests__/jamkning.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py; cases 8/8
+files,src/lib/bokslut/assets/__tests__/asset-service.engine-input.test.ts,done,"services/api/src/api/tests/closing/test_pg_asset_disposal_service.py; cases 5/5 (the staged-operation case waits for run_in_operation_commit, needs_stub)"
+tests,src/lib/bokslut/assets/__tests__/asset-service.engine-input.test.ts,done,"services/api/src/api/tests/closing/test_pg_asset_disposal_service.py; cases 5/5 (the staged-operation case waits for run_in_operation_commit, needs_stub)"
+files,src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,todo,"cases 13/29 by closing.api.04 part 1 (createAsset, updateAsset and buildAssetDisposalPlan: tests/closing/test_pg_asset_service.py, test_asset_disposal_plan.py); left: openingDepreciationOf, computeAnnualDepreciation, computeAssetNoteFigures and validateOpeningDepreciation"
+tests,src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,todo,"cases 13/29 by closing.api.04 part 1 (createAsset, updateAsset and buildAssetDisposalPlan: tests/closing/test_pg_asset_service.py, test_asset_disposal_plan.py); left: openingDepreciationOf, computeAnnualDepreciation, computeAssetNoteFigures and validateOpeningDepreciation"
+stubs,api.closing.service.create_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.get_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.has_posted_depreciation,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.update_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.delete_never_posted_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.dispose_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py

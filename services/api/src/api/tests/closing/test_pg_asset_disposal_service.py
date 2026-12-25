@@ -286,10 +286,10 @@ class TestDisposal:
 
   async def lines(self, session: AsyncSession, entry_id: str) -> dict[str, Decimal]:
     rows = await session.execute(
-      text("SELECT account_number, sum(debit_amount - credit_amount) FROM journal_entry_lines WHERE journal_entry_id = CAST(:e AS uuid) GROUP BY 1"),
+      text("SELECT account_number, sum(debit_amount - credit_amount) AS amount FROM journal_entry_lines WHERE journal_entry_id = CAST(:e AS uuid) GROUP BY 1"),
       {"e": entry_id},
     )
-    return dict(rows.tuples().all())
+    return {row.account_number: row.amount for row in rows}
 
   async def statuses(self, session: AsyncSession, seed: Seeded) -> list[str]:
     return list((await session.execute(text("SELECT status FROM journal_entries WHERE company_id = :c"), {"c": seed.company_id})).scalars())
@@ -347,7 +347,7 @@ class TestDisposal:
     split = await session.execute(
       text("SELECT count(*), sum(amount) FROM depreciation_schedule_components WHERE component_id = ANY(:ids)"), {"ids": [roof, frame]}
     )
-    assert split.one()._tuple() == (4, 20_000 + booked["7821"])
+    assert tuple(split.one()) == (4, 20_000 + booked["7821"])
 
   async def test_books_nothing_for_an_asset_without_value_scrapped_for_nothing(self, session: AsyncSession) -> None:
     seed = await seed_company(session)
