@@ -66,9 +66,7 @@ class TestComputeAnswerKey:
           due_date="2024-03-01",
           lines=(SaleLine("a", 2, "tim", 1001, 25), SaleLine("b", 1, "st", 249, 6)),
         ),
-        Purchase(
-          date="2024-02-02", id="purchase-1", supplier="cloud-ie", number="C-1", due_date="2024-03-02", lines=(PurchaseLine("c", "6540", 2_000, 0),)
-        ),
+        Purchase(date="2024-02-02", id="purchase-1", supplier="cloud-ie", number="C-1", due_date="2024-03-02", lines=(PurchaseLine("c", "6540", 2_000, 0),)),
         VatSettlement(date="2024-03-31", year=2024, quarter=1),
       )
     )
@@ -97,9 +95,7 @@ class TestComputeAnswerKey:
     assert compute_answer_key(plan).payroll[month_key(2024, 1)].total_tax == 8_968
 
   def test_books_what_a_stock_count_changes_and_the_result_before_tax_carries_it(self) -> None:
-    years = compute_answer_key(
-      plan_with(StockCount(date="2024-12-31", year=2024, value=40_000), StockCount(date="2025-12-31", year=2025, value=25_000))
-    ).years
+    years = compute_answer_key(plan_with(StockCount(date="2024-12-31", year=2024, value=40_000), StockCount(date="2025-12-31", year=2025, value=25_000))).years
     assert (years[2024].stock, years[2024].stock_change, years[2024].result_before_tax) == (40_000, -40_000, 40_000)
     assert (years[2025].stock, years[2025].stock_change, years[2025].result_before_tax) == (25_000, 15_000, -15_000)
 

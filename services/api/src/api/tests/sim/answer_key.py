@@ -409,9 +409,7 @@ class _KeyBuilder:
     costs = _sum(line.net for line in purchase.lines if line.account != "1220")
     asset_cost = _sum(line.net for line in purchase.lines if line.account == "1220")
     self.asset_purchases[int(day[:4])] += asset_cost
-    self._post(
-      day, purchase.id, {"external_costs": costs, "tangible_assets": asset_cost, "vat_liability": totals.moms, "supplier_payables": -totals.gross}
-    )
+    self._post(day, purchase.id, {"external_costs": costs, "tangible_assets": asset_cost, "vat_liability": totals.moms, "supplier_payables": -totals.gross})
     self._add_box(day, "ruta48", totals.moms)
     if self.supplier_types.get(purchase.supplier) == "eu_business":
       reverse_moms = _moms(costs, _REVERSE_CHARGE_RATE)
@@ -505,9 +503,7 @@ class _KeyBuilder:
       case CorporateTaxPaid(date=day, year=year):
         # The slutskattebesked charges the särskild löneskatt with the bolagsskatt.
         tax, pension = self.corporate_tax[year], self.pension_tax.get(year, 0)
-        self._post(
-          day, event.type, {"corporate_tax_liability": Decimal(tax), "pension_tax_liability": Decimal(pension), "cash": Decimal(-(tax + pension))}
-        )
+        self._post(day, event.type, {"corporate_tax_liability": Decimal(tax), "pension_tax_liability": Decimal(pension), "cash": Decimal(-(tax + pension))})
       case OpenFiscalYear() | SalaryChange() | YearEnd() | AnnualReport():
         pass
       case _:
@@ -571,9 +567,7 @@ class _KeyBuilder:
     for year in sorted(self.years):
       purchases = self.asset_purchases[year]
       depreciation = self.year_ledgers[year]["depreciation"] if year in self.year_ledgers else _ZERO
-      note[year] = FixedAssetNoteKey(
-        cost_opening=cost_opening, purchases=purchases, accumulated_opening=accumulated_opening, depreciation=depreciation
-      )
+      note[year] = FixedAssetNoteKey(cost_opening=cost_opening, purchases=purchases, accumulated_opening=accumulated_opening, depreciation=depreciation)
       cost_opening = round_ore(cost_opening + purchases)
       accumulated_opening = round_ore(accumulated_opening + depreciation)
     return note

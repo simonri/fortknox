@@ -1,4 +1,5 @@
-"""closing's scripts (closing.script.01): scripts/repair-result-appropriation.ts and scripts/validate-ixbrl.mjs.
+"""closing's scripts (closing.script.01, closing.script.02): scripts/repair-result-appropriation.ts,
+scripts/validate-ixbrl.mjs and scripts/sim/build.ts.
 
   # Preview every company, one company or one exact period. Read-only.
   uv run python -m api.cli closing repair-result-appropriation [--company-id <uuid> [--period-id <uuid>]]
@@ -7,9 +8,12 @@
 
   uv run python -m api.cli closing validate-ixbrl path/to/arsredovisning.xhtml [--package <zip>] [--no-calc]
 
+  # The simulated company, into a throwaway database on this machine (api.cli.closing.sim_build).
+  uv run python -m api.cli closing sim-build [--reset] [--until 2024-06-30]
+
 The repair works on the database the API's settings point at (FORTKNOX_POSTGRES_*). Run a reviewed dry run against
 staging first: production writes require explicit approval for the exact company, period, amount and attribution. The
-logic lives in api.closing.result_repair_sweep and api.cli.closing.validate_ixbrl.
+logic lives in api.closing.result_repair_sweep, api.cli.closing.validate_ixbrl and api.cli.closing.sim_build.
 """
 
 import asyncio
@@ -19,7 +23,7 @@ import typer
 
 from api.cli.closing.validate_ixbrl import validate
 
-app = typer.Typer(no_args_is_help=True, help="Closing tools (historical 2099 -> 2098 repair, iXBRL validation with Arelle).")
+app = typer.Typer(no_args_is_help=True, help="Closing tools (historical 2099 -> 2098 repair, iXBRL validation with Arelle, the simulated company).")
 
 ACTOR_LABEL = "cli:repair-result-appropriation"
 
@@ -107,3 +111,19 @@ def validate_ixbrl_command(
   code = validate(file, package, no_calc=no_calc)
   if code:
     raise typer.Exit(code)
+
+
+@app.command("sim-build")
+def sim_build_command(
+  until: Annotated[str | None, typer.Option("--until", callback=_value, help="Stop after this date, partway through the company's life.")] = None,
+  state: Annotated[str | None, typer.Option("--state", callback=_value, help="Where to write the state (default: .local/sim/state.json).")] = None,
+  reset: Annotated[bool, typer.Option("--reset", help="Start from a freshly migrated database.")] = False,
+) -> None:
+  """Build the simulated company into a throwaway database and write what its tests need to .local/sim/state.json."""
+  from api.cli.closing.sim_build import build
+
+  try:
+    asyncio.run(build(until=until, state_file=state, reset=reset))
+  except Exception as e:
+    _err(str(e))
+    raise typer.Exit(1) from e
