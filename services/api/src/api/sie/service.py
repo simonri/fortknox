@@ -178,6 +178,13 @@ async def request_sie_import_undo(
   raise PortStub("function:request_sie_import_undo")
 
 
+async def resume_sie_import_job(session: AsyncSession, company_id: UUID | str, import_id: UUID | str, actor: UUID | str) -> dict[str, Any]:
+  """The `resume_sie_import_job(p_company_id, p_import_id, p_actor)` RPC (db_objects: import_export, python_service): clear
+  the wait before the next attempt and reconcile the job; returns the sie_imports row (unchanged for a finished job). A
+  refusal raises api.bookkeeping.journal_rpc.RpcError. Stub (PLAN 4.10), needed by import_export.api.01."""
+  raise PortStub("function:resume_sie_import_job")
+
+
 async def stop_sie_import_job(
   session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, reason: str
 ) -> Literal["failed", "paused"]:
@@ -421,3 +428,58 @@ async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID 
   stated and its continuation import did not book, `{import_id, filename, lines, total_debit, total_credit}`, or None.
   Stub (PLAN 4.10), needed by bookkeeping.api.13."""
   raise PortStub("src/lib/import/opening-balance/sie-file.ts:readSIEFileOpeningBalance")
+
+
+def parse_sie_file(content: str) -> Any:
+  """src/lib/import/sie-parser.ts parseSIEFile. Stub (PLAN 4.10), needed by import_export.api.01."""
+  raise PortStub("src/lib/import/sie-parser.ts:parseSIEFile")
+
+
+def decode_sie_file(data: bytes) -> str:
+  """src/lib/import/sie-parser.ts decodeBuffer(buffer, detectEncoding(buffer)): the file as text, whichever of CP437,
+  UTF-8 and Windows-1252 it is in. Stub (PLAN 4.10), needed by import_export.api.01."""
+  raise PortStub("src/lib/import/sie-parser.ts:decodeBuffer")
+
+
+def suggest_sie_mappings(parsed: Any, targets: list[dict[str, Any]], stored: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+  """src/lib/import/sie-preview-mappings.ts suggestSIEMappings: {mappings: AccountMapping[], ...}. Stub (PLAN 4.10), needed
+  by import_export.api.01."""
+  raise PortStub("src/lib/import/sie-preview-mappings.ts:suggestSIEMappings")
+
+
+async def load_mappings(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """src/lib/import/sie-import.ts loadMappings: the company's stored sie_account_mappings, by source account. Stub
+  (PLAN 4.10), needed by import_export.api.01."""
+  raise PortStub("src/lib/import/sie-import.ts:loadMappings")
+
+
+async def submit_sie_job(
+  session: AsyncSession,
+  company_id: UUID,
+  user_id: UUID,
+  content: str,
+  mappings: list[dict[str, Any]],
+  options: dict[str, Any],
+  original_file: Any = None,
+) -> dict[str, Any]:
+  """src/lib/import/sie-jobs.ts submitSIEJob: validate, archive and admit the import; the sie_imports row. `original_file`
+  is an api.sie.intake.SIERequestFile. A refusal raises api.sie.import_jobs' SIEJobValidationError or
+  SIEJobDatabaseError. Stub (PLAN 4.10), needed by import_export.api.01."""
+  raise PortStub("src/lib/import/sie-jobs.ts:submitSIEJob")
+
+
+async def run_sie_worker(import_id: str | None = None) -> dict[str, Any]:
+  """src/lib/import/sie-job-worker.ts runSIEWorker, in sessions of its own: work the named import, or whichever is due.
+  Stub (PLAN 4.10), needed by import_export.api.01."""
+  raise PortStub("src/lib/import/sie-job-worker.ts:runSIEWorker")
+
+
+RUN_WORKER_ACTOR = "sie.run_import"
+
+
+def run_sie_worker_after_commit(import_id: UUID | str) -> None:
+  """The TS's after(() => runSIEWorker({importId})): a worker job sent once the request has committed. The minute cron
+  picks up an import whose job is lost."""
+  from api.worker import enqueue_job
+
+  enqueue_job(RUN_WORKER_ACTOR, str(import_id))

@@ -34,6 +34,9 @@ import type {
   AccrualsPreviewResponses,
   ActivateAccountsData,
   ActivateAccountsResponses,
+  ActOnSieImportData,
+  ActOnSieImportErrors,
+  ActOnSieImportResponses,
   AddComponentData,
   AddComponentErrors,
   AddComponentResponses,
@@ -112,6 +115,8 @@ import type {
   AttachDocumentData,
   AttachDocumentErrors,
   AttachDocumentResponses,
+  AttachImportDocumentData,
+  AttachImportDocumentResponses,
   AttachmentFileData,
   AttachmentFileErrors,
   AttachmentFileResponses,
@@ -288,6 +293,10 @@ import type {
   CorrectMetadataData,
   CorrectMetadataErrors,
   CorrectMetadataResponses,
+  CorrectOpeningBalanceData,
+  CorrectOpeningBalanceInlineData,
+  CorrectOpeningBalanceInlineResponses,
+  CorrectOpeningBalanceResponses,
   CorrectRunData,
   CorrectRunErrors,
   CorrectRunResponses,
@@ -381,6 +390,8 @@ import type {
   CreateSalaryPain001VersionResponses,
   CreateSelfBilledInvoiceData,
   CreateSelfBilledInvoiceResponses,
+  CreateSieAccountsData,
+  CreateSieAccountsResponses,
   CreateSignoffData,
   CreateSignoffErrors,
   CreateSignoffResponses,
@@ -526,6 +537,9 @@ import type {
   DeleteRunEmployeeResponses,
   DeleteRunErrors,
   DeleteRunResponses,
+  DeleteSieImportData,
+  DeleteSieImportErrors,
+  DeleteSieImportResponses,
   DeleteStockCountData,
   DeleteStockCountErrors,
   DeleteStockCountResponses,
@@ -620,6 +634,10 @@ import type {
   ExecuteBankFileImportResponses,
   ExecuteCustomerImportRouteData,
   ExecuteCustomerImportRouteResponses,
+  ExecuteOpeningBalanceData,
+  ExecuteOpeningBalanceResponses,
+  ExecuteSieImportData,
+  ExecuteSieImportResponses,
   ExplainVoucherGapData,
   ExplainVoucherGapResponses,
   ExportArticlesData,
@@ -866,6 +884,12 @@ import type {
   GetSessionUserResponses,
   GetSettingsData,
   GetSettingsResponses,
+  GetSieImportData,
+  GetSieImportErrors,
+  GetSieImportRecoveryData,
+  GetSieImportRecoveryErrors,
+  GetSieImportRecoveryResponses,
+  GetSieImportResponses,
   GetSigningLinkPageData,
   GetSigningLinkPageErrors,
   GetSigningLinkPageResponses,
@@ -1104,6 +1128,8 @@ import type {
   ListRunsResponses,
   ListSalesOrdersData,
   ListSalesOrdersResponses,
+  ListSieImportHoldsData,
+  ListSieImportHoldsResponses,
   ListSigningLinksData,
   ListSigningLinksResponses,
   ListSignoffsData,
@@ -1234,6 +1260,8 @@ import type {
   ParseBankFileUploadResponses,
   ParseCustomerImportData,
   ParseCustomerImportResponses,
+  ParseOpeningBalanceData,
+  ParseOpeningBalanceResponses,
   PasswordResetData,
   PasswordResetResponses,
   PatchByraBrandData,
@@ -1295,6 +1323,8 @@ import type {
   PreviewContractRevenueYearResponses,
   PreviewCreditNoteVoucherData,
   PreviewCreditNoteVoucherResponses,
+  PreviewDocumentImportData,
+  PreviewDocumentImportResponses,
   PreviewEditorVoucherData,
   PreviewEditorVoucherResponses,
   PreviewEfDeclarationData,
@@ -1308,6 +1338,8 @@ import type {
   PreviewK3TransitionResponses,
   PreviewNextInvoiceNumberData,
   PreviewNextInvoiceNumberResponses,
+  PreviewOpeningBalanceSplitData,
+  PreviewOpeningBalanceSplitResponses,
   PreviewPaymentBatchData,
   PreviewPaymentBatchResponses,
   PreviewProposalData,
@@ -1431,6 +1463,9 @@ import type {
   ReplaceComponentData,
   ReplaceComponentErrors,
   ReplaceComponentResponses,
+  ReplaceSieImportData,
+  ReplaceSieImportErrors,
+  ReplaceSieImportResponses,
   ReplanData,
   ReplanErrors,
   ReplanResponses,
@@ -1606,6 +1641,8 @@ import type {
   SplitAtTransitionData,
   SplitAtTransitionErrors,
   SplitAtTransitionResponses,
+  SplitOpeningBalancePerProjectData,
+  SplitOpeningBalancePerProjectResponses,
   StagePeppolDocumentData,
   StagePeppolDocumentErrors,
   StagePeppolDocumentResponses,
@@ -1720,6 +1757,9 @@ import type {
   UndoRegisterImportData,
   UndoRegisterImportErrors,
   UndoRegisterImportResponses,
+  UndoSieImportData,
+  UndoSieImportErrors,
+  UndoSieImportResponses,
   UnenrollMfaFactorData,
   UnenrollMfaFactorResponses,
   UnhideBookingTemplateData,
@@ -15802,6 +15842,214 @@ export const validateVatNumber = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Plan which verifikat each file belongs to
+ *
+ * Takes the file names only and writes nothing. A reference such as A31 names a verifikat within one year, so the
+ * year is required.
+ */
+export const previewDocumentImport = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewDocumentImportData, ThrowOnError>,
+): RequestResult<PreviewDocumentImportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewDocumentImportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/documents/preview",
+    ...options,
+  });
+
+/**
+ * Attach a file to an imported verifikat
+ *
+ * multipart/form-data: `file`, or `upload_id` + `file_name` + `mime_type` for one sent straight to storage;
+ * `journal_entry_id` and `fiscal_period_id` from the plan; `override` 'true' when the user placed the file by hand. One
+ * file per request, so a failure leaves the files before it attached. Sending the same file for the same verifikat again
+ * answers the document it already has. The link cannot be undone, so the plan is checked again here.
+ */
+export const attachImportDocument = <ThrowOnError extends boolean = false>(
+  options?: Options<AttachImportDocumentData, ThrowOnError>,
+): RequestResult<AttachImportDocumentResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AttachImportDocumentResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/documents/attach",
+    ...options,
+  });
+
+/**
+ * List years held by an SIE import
+ */
+export const listSieImportHolds = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSieImportHoldsData, ThrowOnError>,
+): RequestResult<ListSieImportHoldsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSieImportHoldsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/holds",
+    ...options,
+  });
+
+/**
+ * Create the accounts an SIE file defines
+ *
+ * Accounts the chart already holds are left as they are, so the request can be sent again.
+ */
+export const createSieAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateSieAccountsData, ThrowOnError>,
+): RequestResult<CreateSieAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateSieAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/create-accounts",
+    ...options,
+  });
+
+/**
+ * Submit an SIE file for import
+ *
+ * multipart/form-data: `file`, or `storagePath` + `filename` for one uploaded straight to storage; `options` and
+ * `mappings` as JSON. Without `mappings` the account mapping is the one the upload would suggest. Answers 202: the ledger
+ * work is the import job's.
+ */
+export const executeSieImport = <ThrowOnError extends boolean = false>(
+  options?: Options<ExecuteSieImportData, ThrowOnError>,
+): RequestResult<ExecuteSieImportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ExecuteSieImportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/execute",
+    ...options,
+  });
+
+/**
+ * Refuse to delete an SIE import
+ *
+ * Import history is kept, also a failed legacy import's, whose outcome nobody knows.
+ */
+export const deleteSieImport = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteSieImportData, ThrowOnError>,
+): RequestResult<
+  DeleteSieImportResponses,
+  DeleteSieImportErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteSieImportResponses,
+    DeleteSieImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/{import_id}",
+    ...options,
+  });
+
+/**
+ * Get an SIE import
+ */
+export const getSieImport = <ThrowOnError extends boolean = false>(
+  options: Options<GetSieImportData, ThrowOnError>,
+): RequestResult<GetSieImportResponses, GetSieImportErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetSieImportResponses,
+    GetSieImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/{import_id}",
+    ...options,
+  });
+
+/**
+ * Review a legacy SIE import
+ */
+export const getSieImportRecovery = <ThrowOnError extends boolean = false>(
+  options: Options<GetSieImportRecoveryData, ThrowOnError>,
+): RequestResult<
+  GetSieImportRecoveryResponses,
+  GetSieImportRecoveryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSieImportRecoveryResponses,
+    GetSieImportRecoveryErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/{import_id}/recovery",
+    ...options,
+  });
+
+/**
+ * Resume or undo an SIE import
+ */
+export const actOnSieImport = <ThrowOnError extends boolean = false>(
+  options: Options<ActOnSieImportData, ThrowOnError>,
+): RequestResult<ActOnSieImportResponses, ActOnSieImportErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ActOnSieImportResponses,
+    ActOnSieImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/{import_id}/action",
+    ...options,
+  });
+
+/**
+ * Undo an SIE import
+ *
+ * Compatibility endpoint: queues the storno of the import's own verifikat; never deletes by fiscal year.
+ */
+export const undoSieImport = <ThrowOnError extends boolean = false>(
+  options: Options<UndoSieImportData, ThrowOnError>,
+): RequestResult<UndoSieImportResponses, UndoSieImportErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    UndoSieImportResponses,
+    UndoSieImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/{import_id}/undo",
+    ...options,
+  });
+
+/**
+ * Undo an SIE import before replacing it
+ *
+ * Compatibility endpoint: the same as undo.
+ */
+export const replaceSieImport = <ThrowOnError extends boolean = false>(
+  options: Options<ReplaceSieImportData, ThrowOnError>,
+): RequestResult<
+  ReplaceSieImportResponses,
+  ReplaceSieImportErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ReplaceSieImportResponses,
+    ReplaceSieImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/{import_id}/replace",
+    ...options,
+  });
+
+/**
  * List register imports
  *
  * The latest 20 imports, with how many rows each created and updated, and the report of an undone one.
@@ -16020,5 +16268,128 @@ export const executeCustomerImportRoute = <
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/import/customers/execute",
+    ...options,
+  });
+
+/**
+ * Parse an opening balance file
+ *
+ * Detects the columns (or takes `column_overrides`) and answers the rows matched against BAS. Writes nothing.
+ */
+export const parseOpeningBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<ParseOpeningBalanceData, ThrowOnError>,
+): RequestResult<ParseOpeningBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ParseOpeningBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/opening-balance/parse",
+    ...options,
+  });
+
+/**
+ * Book a year's opening balance
+ *
+ * Posts the ingående balans from the confirmed lines and adds the BAS accounts the chart lacks.
+ */
+export const executeOpeningBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<ExecuteOpeningBalanceData, ThrowOnError>,
+): RequestResult<ExecuteOpeningBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ExecuteOpeningBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/opening-balance/execute",
+    ...options,
+  });
+
+/**
+ * Correct a year's opening balance
+ *
+ * Posts a corrected ingående balans, points the year at it and stornoes the old one (BFL 5 kap 5 §). Owner or admin
+ * only, in an open year without a bokslut. With `cascade` the same change is carried into the later years, and a year that
+ * cannot be corrected is reported.
+ */
+export const correctOpeningBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<CorrectOpeningBalanceData, ThrowOnError>,
+): RequestResult<CorrectOpeningBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CorrectOpeningBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/opening-balance/correct",
+    ...options,
+  });
+
+/**
+ * Correct a year's opening balance in place
+ *
+ * Strikes lines of the ingående balans and adds others inside the same verifikat (BFL 5 kap 5 §); what was struck stays
+ * in the rättelse log. In an open year without a bokslut. With `cascade` the change is added to each later year's
+ * verifikat too, and a year that cannot be corrected is reported.
+ */
+export const correctOpeningBalanceInline = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<CorrectOpeningBalanceInlineData, ThrowOnError>,
+): RequestResult<CorrectOpeningBalanceInlineResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CorrectOpeningBalanceInlineResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/opening-balance/correct-inline",
+    ...options,
+  });
+
+/**
+ * Preview splitting an opening balance per project
+ *
+ * The current and the proposed lines per account, what blocks the split, and a fingerprint of it. Writes nothing.
+ */
+export const previewOpeningBalanceSplit = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<PreviewOpeningBalanceSplitData, ThrowOnError>,
+): RequestResult<PreviewOpeningBalanceSplitResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    PreviewOpeningBalanceSplitResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/opening-balance/split-per-project",
+    ...options,
+  });
+
+/**
+ * Split an opening balance per project
+ *
+ * Applies the split as a rättelse inside the year's ingående balans. `expected_fingerprint` pins the one the user
+ * reviewed.
+ */
+export const splitOpeningBalancePerProject = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<SplitOpeningBalancePerProjectData, ThrowOnError>,
+): RequestResult<
+  SplitOpeningBalancePerProjectResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    SplitOpeningBalancePerProjectResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/opening-balance/split-per-project",
     ...options,
   });

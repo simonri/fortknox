@@ -1062,24 +1062,24 @@ src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,test,api,170,impo
 src/app/api/import/registers/[id]/undo/route.ts,route,api,60,import_export,import_export.api.01,done,services/api/src/api/sie/register_endpoints.py
 src/app/api/import/registers/__tests__/route.test.ts,test,api,87,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_register_import_history.py
 src/app/api/import/registers/route.ts,route,api,33,import_export,import_export.api.01,done,services/api/src/api/sie/register_endpoints.py
-src/app/api/import/sie/[id]/__tests__/route.test.ts,test,api,165,import_export,import_export.api.01,todo,
-src/app/api/import/sie/[id]/action/route.ts,route,api,17,import_export,import_export.api.01,todo,
-src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,test,api,85,import_export,import_export.api.01,todo,
-src/app/api/import/sie/[id]/recovery/route.ts,route,api,16,import_export,import_export.api.01,todo,
-src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,test,api,26,import_export,import_export.api.01,todo,
-src/app/api/import/sie/[id]/replace/route.ts,route,api,15,import_export,import_export.api.01,todo,
-src/app/api/import/sie/[id]/route.ts,route,api,59,import_export,import_export.api.01,todo,
-src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,api,26,import_export,import_export.api.01,todo,
-src/app/api/import/sie/[id]/undo/route.ts,route,api,15,import_export,import_export.api.01,todo,
+src/app/api/import/sie/[id]/__tests__/route.test.ts,test,api,165,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+src/app/api/import/sie/[id]/action/route.ts,route,api,17,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py act_on_sie_import
+src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,test,api,85,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+src/app/api/import/sie/[id]/recovery/route.ts,route,api,16,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py get_sie_import_recovery
+src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,test,api,26,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+src/app/api/import/sie/[id]/replace/route.ts,route,api,15,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py replace_sie_import
+src/app/api/import/sie/[id]/route.ts,route,api,59,import_export,import_export.api.01,done,"services/api/src/api/sie/import_endpoints.py get_sie_import, delete_sie_import"
+src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,api,26,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+src/app/api/import/sie/[id]/undo/route.ts,route,api,15,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py undo_sie_import
 src/app/api/import/sie/__tests__/route.test.ts,test,api,143,import_export,import_export.api.01,todo,
 src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,api,116,import_export,import_export.api.17,todo,
 src/app/api/import/sie/append-plan/route.ts,route,api,68,import_export,import_export.api.17,todo,
-src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,api,153,import_export,import_export.api.01,todo,
-src/app/api/import/sie/create-accounts/route.ts,route,api,145,import_export,import_export.api.01,todo,
-src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,api,363,import_export,import_export.api.01,todo,
-src/app/api/import/sie/execute/route.ts,route,api,67,import_export,import_export.api.01,todo,
-src/app/api/import/sie/holds/route.ts,route,api,9,import_export,import_export.api.01,todo,
-src/app/api/import/sie/invariants/cron/route.ts,route,api,70,import_export,import_export.api.01,todo,
+src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,api,153,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+src/app/api/import/sie/create-accounts/route.ts,route,api,145,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py create_sie_accounts
+src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,api,363,import_export,import_export.api.01,todo,services/api/src/api/tests/import_export/test_sie_import_routes.py; the upload cases go with import_export.api.01's upload route (part 3)
+src/app/api/import/sie/execute/route.ts,route,api,67,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py execute_sie_import
+src/app/api/import/sie/holds/route.ts,route,api,9,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py list_sie_import_holds
+src/app/api/import/sie/invariants/cron/route.ts,route,api,70,import_export,import_export.api.01,done,services/api/src/api/sie/jobs.py run_invariants (actor sie.invariants; the 503 and 500 answers raise LedgerInvariantError)
 src/app/api/import/sie/parse/__tests__/route.test.ts,test,api,519,import_export,import_export.api.01,todo,
 src/app/api/import/sie/parse/route.ts,route,api,225,import_export,import_export.api.01,todo,
 src/app/api/import/sie/route.ts,route,api,50,import_export,import_export.api.01,todo,
@@ -7771,7 +7771,7 @@ src/lib/import/__tests__/sie-history-poll.test.ts,test,api,145,import_export,imp
 src/lib/import/__tests__/sie-holds-client.test.ts,test,api,212,import_export,import_export.api.20,todo,
 src/lib/import/__tests__/sie-import-atomic.pg.test.ts,pg_test,api,585,import_export,import_export.api.10,todo,
 src/lib/import/__tests__/sie-import-commit-actor.test.ts,test,api,97,import_export,import_export.api.10,todo,
-src/lib/import/__tests__/sie-import-invariants.test.ts,test,api,166,import_export,import_export.api.20,todo,
+src/lib/import/__tests__/sie-import-invariants.test.ts,test,api,166,import_export,import_export.api.20,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; ported early by import_export.api.01
 src/lib/import/__tests__/sie-import-learning.test.ts,test,api,180,import_export,import_export.api.20,todo,
 src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,test,api,144,import_export,import_export.api.10,todo,
 src/lib/import/__tests__/sie-import-prior-imports.test.ts,test,api,102,import_export,import_export.api.10,todo,
@@ -7954,22 +7954,22 @@ src/lib/import/sie-arrival.ts,lib,api,93,import_export,import_export.api.20,todo
 src/lib/import/sie-artifact-scan.ts,lib,api,92,import_export,import_export.api.09,todo,
 src/lib/import/sie-continuity.ts,lib,api,487,import_export,import_export.api.20,todo,
 src/lib/import/sie-dimensions.ts,lib,api,102,import_export,import_export.api.09,todo,
-src/lib/import/sie-file-extensions.ts,lib,api,47,import_export,import_export.api.09,todo,
+src/lib/import/sie-file-extensions.ts,lib,api,47,import_export,import_export.api.09,done,"services/api/src/api/sie/file_extensions.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-history-poll.ts,lib,api,80,import_export,import_export.api.20,todo,
 src/lib/import/sie-holds-client.ts,lib,api,128,import_export,import_export.api.20,todo,
-src/lib/import/sie-import-invariants.ts,lib,api,171,import_export,import_export.api.20,todo,
+src/lib/import/sie-import-invariants.ts,lib,api,171,import_export,import_export.api.20,done,"services/api/src/api/sie/import_invariants.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-import-learning.ts,lib,api,170,import_export,import_export.api.20,todo,
 src/lib/import/sie-import.ts,lib,api,1623,import_export,import_export.api.10,todo,
-src/lib/import/sie-intake.ts,lib,api,94,import_export,import_export.api.11,todo,
+src/lib/import/sie-intake.ts,lib,api,94,import_export,import_export.api.11,todo,services/api/src/api/sie/intake.py holds readSIEIntakeFile and readSIERequestFile (import_export.api.01); archiveSIEIntakeText is import_export.api.11's
 src/lib/import/sie-job-action-service.ts,lib,api,245,import_export,import_export.api.11,todo,
 src/lib/import/sie-job-client.ts,lib,api,62,import_export,import_export.api.11,todo,
-src/lib/import/sie-job-contract.ts,lib,api,204,import_export,import_export.api.11,todo,
+src/lib/import/sie-job-contract.ts,lib,api,204,import_export,import_export.api.11,todo,services/api/src/api/sie/job_contract.py holds SIE_LIMITS (import_export.api.01); the rest is import_export.api.11's
 src/lib/import/sie-job-preparation.ts,lib,api,534,import_export,import_export.api.11,todo,
-src/lib/import/sie-job-validation-response.ts,lib,api,43,import_export,import_export.api.11,todo,
+src/lib/import/sie-job-validation-response.ts,lib,api,43,import_export,import_export.api.11,done,"services/api/src/api/sie/import_endpoints.py sie_job_validation_response; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-job-worker.ts,lib,api,552,import_export,import_export.api.11,todo,
-src/lib/import/sie-jobs.ts,lib,api,658,import_export,import_export.api.11,todo,
-src/lib/import/sie-legacy-recovery.ts,lib,api,133,import_export,import_export.api.11,todo,
-src/lib/import/sie-live-corrections.ts,lib,api,120,import_export,import_export.api.20,todo,
+src/lib/import/sie-jobs.ts,lib,api,658,import_export,import_export.api.11,todo,"services/api/src/api/sie/import_jobs.py holds the error classes, jobDatabaseError, nameLiveCorrections and requestSIEJobAction (import_export.api.01); submission is import_export.api.11's"
+src/lib/import/sie-legacy-recovery.ts,lib,api,133,import_export,import_export.api.11,done,"services/api/src/api/sie/legacy_recovery.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/sie-live-corrections.ts,lib,api,120,import_export,import_export.api.20,done,"services/api/src/api/sie/live_corrections.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-merge.ts,lib,api,161,import_export,import_export.api.11,todo,
 src/lib/import/sie-object-balances.ts,lib,api,233,import_export,import_export.api.11,todo,
 src/lib/import/sie-parser.ts,lib,api,1624,import_export,import_export.api.11,todo,

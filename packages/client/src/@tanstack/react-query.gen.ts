@@ -18,6 +18,7 @@ import {
   accrualsPost,
   accrualsPreview,
   activateAccounts,
+  actOnSieImport,
   addComponent,
   addRosterCandidates,
   addRunEmployee,
@@ -45,6 +46,7 @@ import {
   arsredovisningVersionsCreate,
   arsredovisningVersionsList,
   attachDocument,
+  attachImportDocument,
   attachmentFile,
   authCallback,
   available,
@@ -115,6 +117,8 @@ import {
   convertInvoiceToOrder,
   correctJournalEntry,
   correctMetadata,
+  correctOpeningBalance,
+  correctOpeningBalanceInline,
   correctRun,
   countInvoices,
   createAccrual,
@@ -157,6 +161,7 @@ import {
   createRunRoute,
   createSalaryPain001Version,
   createSelfBilledInvoice,
+  createSieAccounts,
   createSignoff,
   createStockCount,
   createSupplier,
@@ -211,6 +216,7 @@ import {
   deleteRecurringSchedule,
   deleteRun,
   deleteRunEmployee,
+  deleteSieImport,
   deleteStockCount,
   deleteSupplier,
   deleteSupplierInvoice,
@@ -245,6 +251,8 @@ import {
   executeArticleImportRoute,
   executeBankFileImport,
   executeCustomerImportRoute,
+  executeOpeningBalance,
+  executeSieImport,
   explainVoucherGap,
   exportArticles,
   exportBookingTemplates,
@@ -340,6 +348,8 @@ import {
   getSelfBillingPdf,
   getSessionUser,
   getSettings,
+  getSieImport,
+  getSieImportRecovery,
   getSigningLinkPage,
   getSignupAccess,
   getSkattekontoAccount,
@@ -443,6 +453,7 @@ import {
   listRules,
   listRuns,
   listSalesOrders,
+  listSieImportHolds,
   listSigningLinks,
   listSignoffs,
   listStockCounts,
@@ -498,6 +509,7 @@ import {
   parseArticleImport,
   parseBankFileUpload,
   parseCustomerImport,
+  parseOpeningBalance,
   passwordReset,
   patchByraBrand,
   patchCurrentCompany,
@@ -523,12 +535,14 @@ import {
   prepareSkattekonto,
   previewContractRevenueYear,
   previewCreditNoteVoucher,
+  previewDocumentImport,
   previewEditorVoucher,
   previewEfDeclaration,
   previewInvoiceEmail,
   previewInvoicePdf,
   previewK3Transition,
   previewNextInvoiceNumber,
+  previewOpeningBalanceSplit,
   previewPaymentBatch,
   previewProposal,
   previewReopen,
@@ -580,6 +594,7 @@ import {
   reopenExternallyClosedFiscalPeriod,
   reopenSignoff,
   replaceComponent,
+  replaceSieImport,
   replan,
   requestAllowance,
   requestArsredovisningSignatures,
@@ -646,6 +661,7 @@ import {
   signup,
   skattekontoTransferDraft,
   splitAtTransition,
+  splitOpeningBalancePerProject,
   stagePeppolDocument,
   startConnection,
   startK3Transition,
@@ -692,6 +708,7 @@ import {
   undoBankFileImport,
   undoCustomerMerge,
   undoRegisterImport,
+  undoSieImport,
   unenrollMfaFactor,
   unhideBookingTemplate,
   unignoreTransaction,
@@ -774,6 +791,8 @@ import type {
   AccrualsPreviewData,
   AccrualsPreviewError,
   ActivateAccountsData,
+  ActOnSieImportData,
+  ActOnSieImportError,
   AddComponentData,
   AddComponentError,
   AddRosterCandidatesData,
@@ -825,6 +844,7 @@ import type {
   ArsredovisningVersionsListError,
   AttachDocumentData,
   AttachDocumentError,
+  AttachImportDocumentData,
   AttachmentFileData,
   AttachmentFileError,
   AuthCallbackData,
@@ -931,6 +951,8 @@ import type {
   CorrectJournalEntryError,
   CorrectMetadataData,
   CorrectMetadataError,
+  CorrectOpeningBalanceData,
+  CorrectOpeningBalanceInlineData,
   CorrectRunData,
   CorrectRunError,
   CountInvoicesData,
@@ -982,6 +1004,7 @@ import type {
   CreateSalaryPain001VersionData,
   CreateSalaryPain001VersionError,
   CreateSelfBilledInvoiceData,
+  CreateSieAccountsData,
   CreateSignoffData,
   CreateSignoffError,
   CreateStockCountData,
@@ -1073,6 +1096,8 @@ import type {
   DeleteRunEmployeeData,
   DeleteRunEmployeeError,
   DeleteRunError,
+  DeleteSieImportData,
+  DeleteSieImportError,
   DeleteStockCountData,
   DeleteStockCountError,
   DeleteSupplierData,
@@ -1133,6 +1158,8 @@ import type {
   ExecuteArticleImportRouteData,
   ExecuteBankFileImportData,
   ExecuteCustomerImportRouteData,
+  ExecuteOpeningBalanceData,
+  ExecuteSieImportData,
   ExplainVoucherGapData,
   ExportArticlesData,
   ExportBookingTemplatesData,
@@ -1286,6 +1313,10 @@ import type {
   GetSelfBillingPdfError,
   GetSessionUserData,
   GetSettingsData,
+  GetSieImportData,
+  GetSieImportError,
+  GetSieImportRecoveryData,
+  GetSieImportRecoveryError,
   GetSigningLinkPageData,
   GetSigningLinkPageError,
   GetSignupAccessData,
@@ -1422,6 +1453,7 @@ import type {
   ListRulesData,
   ListRunsData,
   ListSalesOrdersData,
+  ListSieImportHoldsData,
   ListSigningLinksData,
   ListSignoffsData,
   ListSignoffsError,
@@ -1498,6 +1530,7 @@ import type {
   ParseArticleImportData,
   ParseBankFileUploadData,
   ParseCustomerImportData,
+  ParseOpeningBalanceData,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
@@ -1534,6 +1567,7 @@ import type {
   PrepareSkattekontoData,
   PreviewContractRevenueYearData,
   PreviewCreditNoteVoucherData,
+  PreviewDocumentImportData,
   PreviewEditorVoucherData,
   PreviewEfDeclarationData,
   PreviewEfDeclarationError,
@@ -1541,6 +1575,7 @@ import type {
   PreviewInvoicePdfData,
   PreviewK3TransitionData,
   PreviewNextInvoiceNumberData,
+  PreviewOpeningBalanceSplitData,
   PreviewPaymentBatchData,
   PreviewProposalData,
   PreviewReopenData,
@@ -1613,6 +1648,8 @@ import type {
   ReopenSignoffError,
   ReplaceComponentData,
   ReplaceComponentError,
+  ReplaceSieImportData,
+  ReplaceSieImportError,
   ReplanData,
   ReplanError,
   RequestAllowanceData,
@@ -1722,6 +1759,7 @@ import type {
   SkattekontoTransferDraftData,
   SplitAtTransitionData,
   SplitAtTransitionError,
+  SplitOpeningBalancePerProjectData,
   StagePeppolDocumentData,
   StagePeppolDocumentError,
   StartConnectionData,
@@ -1790,6 +1828,8 @@ import type {
   UndoCustomerMergeData,
   UndoRegisterImportData,
   UndoRegisterImportError,
+  UndoSieImportData,
+  UndoSieImportError,
   UnenrollMfaFactorData,
   UnhideBookingTemplateData,
   UnhideBookingTemplateError,
@@ -22823,6 +22863,319 @@ export const validateVatNumberMutation = (
   return mutationOptions;
 };
 
+/**
+ * Plan which verifikat each file belongs to
+ *
+ * Takes the file names only and writes nothing. A reference such as A31 names a verifikat within one year, so the
+ * year is required.
+ */
+export const previewDocumentImportMutation = (
+  options?: Partial<Options<PreviewDocumentImportData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PreviewDocumentImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewDocumentImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewDocumentImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Attach a file to an imported verifikat
+ *
+ * multipart/form-data: `file`, or `upload_id` + `file_name` + `mime_type` for one sent straight to storage;
+ * `journal_entry_id` and `fiscal_period_id` from the plan; `override` 'true' when the user placed the file by hand. One
+ * file per request, so a failure leaves the files before it attached. Sending the same file for the same verifikat again
+ * answers the document it already has. The link cannot be undone, so the plan is checked again here.
+ */
+export const attachImportDocumentMutation = (
+  options?: Partial<Options<AttachImportDocumentData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<AttachImportDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AttachImportDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await attachImportDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listSieImportHoldsQueryKey = (
+  options?: Options<ListSieImportHoldsData>,
+) => createQueryKey("listSieImportHolds", options);
+
+/**
+ * List years held by an SIE import
+ */
+export const listSieImportHoldsOptions = (
+  options?: Options<ListSieImportHoldsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSieImportHoldsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSieImportHolds({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSieImportHoldsQueryKey(options),
+  });
+
+/**
+ * Create the accounts an SIE file defines
+ *
+ * Accounts the chart already holds are left as they are, so the request can be sent again.
+ */
+export const createSieAccountsMutation = (
+  options?: Partial<Options<CreateSieAccountsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateSieAccountsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateSieAccountsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSieAccounts({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Submit an SIE file for import
+ *
+ * multipart/form-data: `file`, or `storagePath` + `filename` for one uploaded straight to storage; `options` and
+ * `mappings` as JSON. Without `mappings` the account mapping is the one the upload would suggest. Answers 202: the ledger
+ * work is the import job's.
+ */
+export const executeSieImportMutation = (
+  options?: Partial<Options<ExecuteSieImportData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ExecuteSieImportData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ExecuteSieImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await executeSieImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Refuse to delete an SIE import
+ *
+ * Import history is kept, also a failed legacy import's, whose outcome nobody knows.
+ */
+export const deleteSieImportMutation = (
+  options?: Partial<Options<DeleteSieImportData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteSieImportError,
+  Options<DeleteSieImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteSieImportError,
+    Options<DeleteSieImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteSieImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSieImportQueryKey = (options: Options<GetSieImportData>) =>
+  createQueryKey("getSieImport", options);
+
+/**
+ * Get an SIE import
+ */
+export const getSieImportOptions = (options: Options<GetSieImportData>) =>
+  queryOptions<
+    unknown,
+    GetSieImportError,
+    unknown,
+    ReturnType<typeof getSieImportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSieImport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSieImportQueryKey(options),
+  });
+
+export const getSieImportRecoveryQueryKey = (
+  options: Options<GetSieImportRecoveryData>,
+) => createQueryKey("getSieImportRecovery", options);
+
+/**
+ * Review a legacy SIE import
+ */
+export const getSieImportRecoveryOptions = (
+  options: Options<GetSieImportRecoveryData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSieImportRecoveryError,
+    unknown,
+    ReturnType<typeof getSieImportRecoveryQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSieImportRecovery({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSieImportRecoveryQueryKey(options),
+  });
+
+/**
+ * Resume or undo an SIE import
+ */
+export const actOnSieImportMutation = (
+  options?: Partial<Options<ActOnSieImportData>>,
+): UseMutationOptions<
+  unknown,
+  ActOnSieImportError,
+  Options<ActOnSieImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ActOnSieImportError,
+    Options<ActOnSieImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await actOnSieImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo an SIE import
+ *
+ * Compatibility endpoint: queues the storno of the import's own verifikat; never deletes by fiscal year.
+ */
+export const undoSieImportMutation = (
+  options?: Partial<Options<UndoSieImportData>>,
+): UseMutationOptions<
+  unknown,
+  UndoSieImportError,
+  Options<UndoSieImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UndoSieImportError,
+    Options<UndoSieImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await undoSieImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo an SIE import before replacing it
+ *
+ * Compatibility endpoint: the same as undo.
+ */
+export const replaceSieImportMutation = (
+  options?: Partial<Options<ReplaceSieImportData>>,
+): UseMutationOptions<
+  unknown,
+  ReplaceSieImportError,
+  Options<ReplaceSieImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ReplaceSieImportError,
+    Options<ReplaceSieImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await replaceSieImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listRegisterImportsQueryKey = (
   options?: Options<ListRegisterImportsData>,
 ) => createQueryKey("listRegisterImports", options);
@@ -23148,6 +23501,186 @@ export const executeCustomerImportRouteMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await executeCustomerImportRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Parse an opening balance file
+ *
+ * Detects the columns (or takes `column_overrides`) and answers the rows matched against BAS. Writes nothing.
+ */
+export const parseOpeningBalanceMutation = (
+  options?: Partial<Options<ParseOpeningBalanceData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ParseOpeningBalanceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ParseOpeningBalanceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await parseOpeningBalance({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a year's opening balance
+ *
+ * Posts the ingående balans from the confirmed lines and adds the BAS accounts the chart lacks.
+ */
+export const executeOpeningBalanceMutation = (
+  options?: Partial<Options<ExecuteOpeningBalanceData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ExecuteOpeningBalanceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ExecuteOpeningBalanceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await executeOpeningBalance({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Correct a year's opening balance
+ *
+ * Posts a corrected ingående balans, points the year at it and stornoes the old one (BFL 5 kap 5 §). Owner or admin
+ * only, in an open year without a bokslut. With `cascade` the same change is carried into the later years, and a year that
+ * cannot be corrected is reported.
+ */
+export const correctOpeningBalanceMutation = (
+  options?: Partial<Options<CorrectOpeningBalanceData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CorrectOpeningBalanceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CorrectOpeningBalanceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await correctOpeningBalance({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Correct a year's opening balance in place
+ *
+ * Strikes lines of the ingående balans and adds others inside the same verifikat (BFL 5 kap 5 §); what was struck stays
+ * in the rättelse log. In an open year without a bokslut. With `cascade` the change is added to each later year's
+ * verifikat too, and a year that cannot be corrected is reported.
+ */
+export const correctOpeningBalanceInlineMutation = (
+  options?: Partial<Options<CorrectOpeningBalanceInlineData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CorrectOpeningBalanceInlineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CorrectOpeningBalanceInlineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await correctOpeningBalanceInline({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const previewOpeningBalanceSplitQueryKey = (
+  options?: Options<PreviewOpeningBalanceSplitData>,
+) => createQueryKey("previewOpeningBalanceSplit", options);
+
+/**
+ * Preview splitting an opening balance per project
+ *
+ * The current and the proposed lines per account, what blocks the split, and a fingerprint of it. Writes nothing.
+ */
+export const previewOpeningBalanceSplitOptions = (
+  options?: Options<PreviewOpeningBalanceSplitData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof previewOpeningBalanceSplitQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await previewOpeningBalanceSplit({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: previewOpeningBalanceSplitQueryKey(options),
+  });
+
+/**
+ * Split an opening balance per project
+ *
+ * Applies the split as a rättelse inside the year's ingående balans. `expected_fingerprint` pins the one the user
+ * reviewed.
+ */
+export const splitOpeningBalancePerProjectMutation = (
+  options?: Partial<Options<SplitOpeningBalancePerProjectData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SplitOpeningBalancePerProjectData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SplitOpeningBalancePerProjectData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await splitOpeningBalancePerProject({
         ...options,
         ...fnOptions,
         throwOnError: true,

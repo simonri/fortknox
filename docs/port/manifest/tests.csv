@@ -396,14 +396,14 @@ src/app/api/import/opening-balance/parse/__tests__/route.test.ts,test,import_exp
 src/app/api/import/opening-balance/split-per-project/__tests__/route.test.ts,test,import_export,8,124,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 8/8
 src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,test,import_export,9,170,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 9/9
 src/app/api/import/registers/__tests__/route.test.ts,test,import_export,4,87,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 4/4
-src/app/api/import/sie/[id]/__tests__/route.test.ts,test,import_export,12,165,todo,
-src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,test,import_export,7,85,todo,
-src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,test,import_export,4,26,todo,
-src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,import_export,4,26,todo,
+src/app/api/import/sie/[id]/__tests__/route.test.ts,test,import_export,12,165,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 12/12
+src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,test,import_export,7,85,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 7/7
+src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,test,import_export,4,26,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 4/4
+src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,import_export,4,26,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 4/4
 src/app/api/import/sie/__tests__/route.test.ts,test,import_export,5,143,todo,
 src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,import_export,6,116,todo,
-src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,import_export,8,153,todo,
-src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,import_export,27,363,todo,
+src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,import_export,8,153,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 8/8
+src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,import_export,27,363,todo,"services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 23/27 (3 of them needs_stub api.sie.service.submit_sie_job); left: the 4 upload cases (token, extensions, refused names, oversized) and upload's 401 and 403, with the upload route"
 src/app/api/import/sie/parse/__tests__/route.test.ts,test,import_export,22,519,todo,
 src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,import_export,13,132,todo,
 src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,import_export,7,183,todo,
@@ -3193,7 +3193,7 @@ src/lib/import/__tests__/sie-history-poll.test.ts,test,import_export,8,145,todo,
 src/lib/import/__tests__/sie-holds-client.test.ts,test,import_export,11,212,todo,
 src/lib/import/__tests__/sie-import-atomic.pg.test.ts,pg_test,import_export,12,585,todo,
 src/lib/import/__tests__/sie-import-commit-actor.test.ts,test,import_export,7,97,todo,
-src/lib/import/__tests__/sie-import-invariants.test.ts,test,import_export,9,166,todo,
+src/lib/import/__tests__/sie-import-invariants.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 9/9; ported early by import_export.api.01
 src/lib/import/__tests__/sie-import-learning.test.ts,test,import_export,12,180,todo,
 src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,test,import_export,2,144,todo,
 src/lib/import/__tests__/sie-import-prior-imports.test.ts,test,import_export,5,102,todo,

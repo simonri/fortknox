@@ -16407,6 +16407,248 @@ export type ValidateVatNumberResponses = {
   200: unknown;
 };
 
+export type PreviewDocumentImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/documents/preview";
+};
+
+export type PreviewDocumentImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AttachImportDocumentData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/documents/attach";
+};
+
+export type AttachImportDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListSieImportHoldsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/holds";
+};
+
+export type ListSieImportHoldsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateSieAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/create-accounts";
+};
+
+export type CreateSieAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteSieImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/execute";
+};
+
+export type ExecuteSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}";
+};
+
+export type DeleteSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteSieImportError =
+  DeleteSieImportErrors[keyof DeleteSieImportErrors];
+
+export type DeleteSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}";
+};
+
+export type GetSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSieImportError = GetSieImportErrors[keyof GetSieImportErrors];
+
+export type GetSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSieImportRecoveryData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}/recovery";
+};
+
+export type GetSieImportRecoveryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSieImportRecoveryError =
+  GetSieImportRecoveryErrors[keyof GetSieImportRecoveryErrors];
+
+export type GetSieImportRecoveryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ActOnSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}/action";
+};
+
+export type ActOnSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ActOnSieImportError =
+  ActOnSieImportErrors[keyof ActOnSieImportErrors];
+
+export type ActOnSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UndoSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}/undo";
+};
+
+export type UndoSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UndoSieImportError = UndoSieImportErrors[keyof UndoSieImportErrors];
+
+export type UndoSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReplaceSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}/replace";
+};
+
+export type ReplaceSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReplaceSieImportError =
+  ReplaceSieImportErrors[keyof ReplaceSieImportErrors];
+
+export type ReplaceSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListRegisterImportsData = {
   body?: never;
   path?: never;
@@ -16585,6 +16827,90 @@ export type ExecuteCustomerImportRouteData = {
 };
 
 export type ExecuteCustomerImportRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseOpeningBalanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/parse";
+};
+
+export type ParseOpeningBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteOpeningBalanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/execute";
+};
+
+export type ExecuteOpeningBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CorrectOpeningBalanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/correct";
+};
+
+export type CorrectOpeningBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CorrectOpeningBalanceInlineData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/correct-inline";
+};
+
+export type CorrectOpeningBalanceInlineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewOpeningBalanceSplitData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/split-per-project";
+};
+
+export type PreviewOpeningBalanceSplitResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SplitOpeningBalancePerProjectData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/split-per-project";
+};
+
+export type SplitOpeningBalancePerProjectResponses = {
   /**
    * Successful Response
    */

@@ -240,3 +240,46 @@ files,src/app/api/import/documents/attach/__tests__/route.test.ts,done,services/
 tests,src/app/api/import/documents/attach/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_document_import.py; cases 21/21
 files,src/app/api/import/documents/preview/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_document_import.py
 tests,src/app/api/import/documents/preview/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_document_import.py; cases 7/7
+files,src/app/api/import/sie/[id]/action/route.ts,done,services/api/src/api/sie/import_endpoints.py act_on_sie_import
+routes,src/app/api/import/sie/[id]/action/route.ts,done,services/api/src/api/sie/import_endpoints.py act_on_sie_import
+files,src/app/api/import/sie/[id]/recovery/route.ts,done,services/api/src/api/sie/import_endpoints.py get_sie_import_recovery
+routes,src/app/api/import/sie/[id]/recovery/route.ts,done,services/api/src/api/sie/import_endpoints.py get_sie_import_recovery
+files,src/app/api/import/sie/[id]/replace/route.ts,done,services/api/src/api/sie/import_endpoints.py replace_sie_import
+routes,src/app/api/import/sie/[id]/replace/route.ts,done,services/api/src/api/sie/import_endpoints.py replace_sie_import
+files,src/app/api/import/sie/[id]/route.ts,done,"services/api/src/api/sie/import_endpoints.py get_sie_import, delete_sie_import"
+routes,src/app/api/import/sie/[id]/route.ts,done,"services/api/src/api/sie/import_endpoints.py get_sie_import, delete_sie_import"
+files,src/app/api/import/sie/[id]/undo/route.ts,done,services/api/src/api/sie/import_endpoints.py undo_sie_import
+routes,src/app/api/import/sie/[id]/undo/route.ts,done,services/api/src/api/sie/import_endpoints.py undo_sie_import
+files,src/app/api/import/sie/create-accounts/route.ts,done,services/api/src/api/sie/import_endpoints.py create_sie_accounts
+routes,src/app/api/import/sie/create-accounts/route.ts,done,services/api/src/api/sie/import_endpoints.py create_sie_accounts
+files,src/app/api/import/sie/execute/route.ts,done,services/api/src/api/sie/import_endpoints.py execute_sie_import
+routes,src/app/api/import/sie/execute/route.ts,done,services/api/src/api/sie/import_endpoints.py execute_sie_import
+files,src/app/api/import/sie/holds/route.ts,done,services/api/src/api/sie/import_endpoints.py list_sie_import_holds
+routes,src/app/api/import/sie/holds/route.ts,done,services/api/src/api/sie/import_endpoints.py list_sie_import_holds
+files,src/app/api/import/sie/invariants/cron/route.ts,done,services/api/src/api/sie/jobs.py run_invariants (actor sie.invariants; the 503 and 500 answers raise LedgerInvariantError)
+routes,src/app/api/import/sie/invariants/cron/route.ts,replaced,"actor sie.invariants (PLAN 4.5: crons are actors, no HTTP route)"
+files,src/app/api/import/sie/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+tests,src/app/api/import/sie/[id]/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 12/12
+files,src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+tests,src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 7/7
+files,src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+tests,src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 4/4
+files,src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+tests,src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 4/4
+files,src/app/api/import/sie/create-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+tests,src/app/api/import/sie/create-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 8/8
+files,src/lib/import/sie-file-extensions.ts,done,"services/api/src/api/sie/file_extensions.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/sie-job-validation-response.ts,done,"services/api/src/api/sie/import_endpoints.py sie_job_validation_response; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/sie-legacy-recovery.ts,done,"services/api/src/api/sie/legacy_recovery.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/sie-import-invariants.ts,done,"services/api/src/api/sie/import_invariants.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/sie-live-corrections.ts,done,"services/api/src/api/sie/live_corrections.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/__tests__/sie-import-invariants.test.ts,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; ported early by import_export.api.01
+tests,src/lib/import/__tests__/sie-import-invariants.test.ts,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 9/9; ported early by import_export.api.01
+db_objects,function:check_sie_import_job_invariants,done,services/api/src/api/sie/import_invariants.py check_sie_import_job_invariants
+crons,/api/import/sie/invariants/cron,replaced,"actor sie.invariants, 15 4 * * 1 UTC (services/api/src/api/sie/jobs.py)"
+stubs,api.worker.cron_placeholders.sie_invariants,done,ported: services/api/src/api/sie/jobs.py invariants (placeholder row removed)
+files,src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_routes.py; the upload cases go with import_export.api.01's upload route (part 3)
+tests,src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,todo,"services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 23/27 (3 of them needs_stub api.sie.service.submit_sie_job); left: the 4 upload cases (token, extensions, refused names, oversized) and upload's 401 and 403, with the upload route"
+files,src/lib/import/sie-job-contract.ts,todo,services/api/src/api/sie/job_contract.py holds SIE_LIMITS (import_export.api.01); the rest is import_export.api.11's
+files,src/lib/import/sie-intake.ts,todo,services/api/src/api/sie/intake.py holds readSIEIntakeFile and readSIERequestFile (import_export.api.01); archiveSIEIntakeText is import_export.api.11's
+files,src/lib/import/sie-jobs.ts,todo,"services/api/src/api/sie/import_jobs.py holds the error classes, jobDatabaseError, nameLiveCorrections and requestSIEJobAction (import_export.api.01); submission is import_export.api.11's"

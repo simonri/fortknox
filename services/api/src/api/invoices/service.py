@@ -971,3 +971,12 @@ async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -
   from api.common.port_stub import PortStub
 
   raise PortStub("function:vat_invoice_deferral_shares")
+
+
+async def check_invoice_payment_row_invariant(session: AsyncSession) -> dict[str, Any]:
+  """src/lib/invoices/payment-row-invariant.ts checkInvoicePaymentRowInvariant: {missing_payment_rows, companies,
+  sample_invoice_ids (at most 20)}, the paid customer invoices of every company (sandboxes left out) with a posted payment
+  voucher and no invoice_payments row. Stub (PLAN 4.10) for import_export.api.01's sie.invariants cron."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/invoices/payment-row-invariant.ts:checkInvoicePaymentRowInvariant")

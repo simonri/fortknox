@@ -10,3 +10,11 @@ api.sie.camt054.parser.detect_camt054,import_export,import_export.api.01,src/lib
 api.sie.skattekonto_file.parser.detect_skattekonto_file,import_export,import_export.api.01,src/lib/import/skattekonto-file/parser.ts:detectSkattekontoFile
 api.backup.alert.send_backup_failure_alert,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/backup-alert.ts:sendBackupFailureAlert
 api.backup.sync.perform_sync,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/sync.ts:performSync
+api.sie.service.resume_sie_import_job,import_export,import_export.api.01,function:resume_sie_import_job
+api.sie.service.parse_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:parseSIEFile
+api.sie.service.decode_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:decodeBuffer
+api.sie.service.suggest_sie_mappings,import_export,import_export.api.01,src/lib/import/sie-preview-mappings.ts:suggestSIEMappings
+api.sie.service.load_mappings,import_export,import_export.api.01,src/lib/import/sie-import.ts:loadMappings
+api.sie.service.submit_sie_job,import_export,import_export.api.01,src/lib/import/sie-jobs.ts:submitSIEJob
+api.sie.service.run_sie_worker,import_export,import_export.api.01,src/lib/import/sie-job-worker.ts:runSIEWorker
+api.invoices.service.check_invoice_payment_row_invariant,invoicing,import_export.api.01,src/lib/invoices/payment-row-invariant.ts:checkInvoicePaymentRowInvariant

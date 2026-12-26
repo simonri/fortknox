@@ -431,16 +431,16 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/import/opening-balance/split-per-project,GET POST,src/app/api/import/opening-balance/split-per-project/route.ts,import_export,,route_context,,59,done,services/api/src/api/sie/opening_balance/endpoints.py preview_opening_balance_split and split_opening_balance_per_project
 /api/import/registers/[id]/undo,DELETE,src/app/api/import/registers/[id]/undo/route.ts,import_export,,route_context,,60,done,services/api/src/api/sie/register_endpoints.py
 /api/import/registers,GET,src/app/api/import/registers/route.ts,import_export,,route_context,,33,done,services/api/src/api/sie/register_endpoints.py
-/api/import/sie/[id]/action,POST,src/app/api/import/sie/[id]/action/route.ts,import_export,,route_context,,17,todo,
-/api/import/sie/[id]/recovery,GET,src/app/api/import/sie/[id]/recovery/route.ts,import_export,,route_context,,16,todo,
-/api/import/sie/[id]/replace,POST,src/app/api/import/sie/[id]/replace/route.ts,import_export,,route_context,,15,todo,
-/api/import/sie/[id],DELETE GET,src/app/api/import/sie/[id]/route.ts,import_export,,route_context,,59,todo,
-/api/import/sie/[id]/undo,DELETE,src/app/api/import/sie/[id]/undo/route.ts,import_export,,route_context,,15,todo,
+/api/import/sie/[id]/action,POST,src/app/api/import/sie/[id]/action/route.ts,import_export,,route_context,,17,done,services/api/src/api/sie/import_endpoints.py act_on_sie_import
+/api/import/sie/[id]/recovery,GET,src/app/api/import/sie/[id]/recovery/route.ts,import_export,,route_context,,16,done,services/api/src/api/sie/import_endpoints.py get_sie_import_recovery
+/api/import/sie/[id]/replace,POST,src/app/api/import/sie/[id]/replace/route.ts,import_export,,route_context,,15,done,services/api/src/api/sie/import_endpoints.py replace_sie_import
+/api/import/sie/[id],DELETE GET,src/app/api/import/sie/[id]/route.ts,import_export,,route_context,,59,done,"services/api/src/api/sie/import_endpoints.py get_sie_import, delete_sie_import"
+/api/import/sie/[id]/undo,DELETE,src/app/api/import/sie/[id]/undo/route.ts,import_export,,route_context,,15,done,services/api/src/api/sie/import_endpoints.py undo_sie_import
 /api/import/sie/append-plan,POST,src/app/api/import/sie/append-plan/route.ts,import_export,,route_context,,68,todo,
-/api/import/sie/create-accounts,POST,src/app/api/import/sie/create-accounts/route.ts,import_export,,route_context,,145,todo,
-/api/import/sie/execute,POST,src/app/api/import/sie/execute/route.ts,import_export,,route_context,,67,todo,
-/api/import/sie/holds,GET,src/app/api/import/sie/holds/route.ts,import_export,,route_context,,9,todo,
-/api/import/sie/invariants/cron,GET,src/app/api/import/sie/invariants/cron/route.ts,import_export,,custom,,70,todo,
+/api/import/sie/create-accounts,POST,src/app/api/import/sie/create-accounts/route.ts,import_export,,route_context,,145,done,services/api/src/api/sie/import_endpoints.py create_sie_accounts
+/api/import/sie/execute,POST,src/app/api/import/sie/execute/route.ts,import_export,,route_context,,67,done,services/api/src/api/sie/import_endpoints.py execute_sie_import
+/api/import/sie/holds,GET,src/app/api/import/sie/holds/route.ts,import_export,,route_context,,9,done,services/api/src/api/sie/import_endpoints.py list_sie_import_holds
+/api/import/sie/invariants/cron,GET,src/app/api/import/sie/invariants/cron/route.ts,import_export,,custom,,70,replaced,"actor sie.invariants (PLAN 4.5: crons are actors, no HTTP route)"
 /api/import/sie/parse,POST,src/app/api/import/sie/parse/route.ts,import_export,,route_context,,225,todo,
 /api/import/sie,GET,src/app/api/import/sie/route.ts,import_export,,route_context,,50,todo,
 /api/import/sie/upload,POST,src/app/api/import/sie/upload/route.ts,import_export,,route_context,,15,todo,

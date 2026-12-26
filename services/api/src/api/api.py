@@ -43,6 +43,7 @@ from api.reconciliation.endpoints import router as reconciliation_router
 from api.salary.endpoints import router as salary_router
 from api.sales_orders.endpoints import router as sales_orders_router
 from api.sie import document_endpoints as document_import_endpoints  # noqa: F401 - registers on the import router
+from api.sie import import_endpoints as sie_import_endpoints  # noqa: F401 - registers on the import router
 from api.sie import register_endpoints as register_import_endpoints  # noqa: F401 - registers on the import router
 from api.sie.articles import endpoints as article_import_endpoints  # noqa: F401 - registers on the import router
 from api.sie.bank_file import endpoints as bank_file_endpoints  # noqa: F401 - registers on the import router
