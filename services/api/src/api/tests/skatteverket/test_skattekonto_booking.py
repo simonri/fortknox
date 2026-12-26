@@ -236,7 +236,9 @@ class TestGuards:
     forbid(monkeypatch, "find_direct_ledger_holders")
     twin_searches = watch(monkeypatch, "find_ledger_twin_candidates_for_ids")
     direct_searches = watch(monkeypatch, "find_direct_ledger_holders_for_ids")
-    results = await book(books, twin, direct, clean)
+    async with books.reads("skattekonto_rules") as rules:
+      results = await book(books, twin, direct, clean)
+    assert len(rules) == 1
     assert [result.get("error_code") for result in results] == ["LEDGER_TWIN_EXISTS", "LEDGER_DIRECT_EXISTS", None]
     assert "verifikat B185 (2026-04-03) och verifikat B186 (2026-04-06)" in results[0]["error_message"]
     assert [holder["journal_entry_id"] for holder in results[1]["ledger_direct"]] == [held]

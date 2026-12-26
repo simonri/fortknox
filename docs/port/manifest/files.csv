@@ -4805,10 +4805,10 @@ src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,test,
 src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,test,api,426,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_resolve_auth.py
 src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,test,api,276,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_skattekonto_booking_routes.py
 src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.test.ts,test,api,201,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_skattekonto_booking_routes.py
-src/extensions/general/skatteverket/__tests__/skattekonto-booking-batch.test.ts,test,api,1966,skatteverket,skatteverket.api.04,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.json,test,api,286,skatteverket,skatteverket.api.02,done,"services/api/src/api/tests/fixtures/skattekonto-booking.engine-input.json; its input half runs in test_skattekonto_booking.py, the event halves are skatteverket.api.04's"
-src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.test.ts,test,api,316,skatteverket,skatteverket.api.04,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-booking.test.ts,test,api,723,skatteverket,skatteverket.api.04,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-booking-batch.test.ts,test,api,1966,skatteverket,skatteverket.api.04,done,"services/api/src/api/tests/skatteverket/test_skattekonto_booking.py and test_skattekonto_rules.py, test_skattekonto_ledger_guard.py, test_skattekonto_summarised_verifikat.py"
+src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.json,test,api,286,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/fixtures/skattekonto-booking.engine-input.json; read by test_skattekonto_booking_engine_input.py
+src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.test.ts,test,api,316,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_skattekonto_booking_engine_input.py
+src/extensions/general/skatteverket/__tests__/skattekonto-booking.test.ts,test,api,723,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_skattekonto_rules.py
 src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,test,api,117,skatteverket,skatteverket.api.04,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,test,api,103,skatteverket,skatteverket.api.04,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,api,180,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
@@ -4829,8 +4829,8 @@ src/extensions/general/skatteverket/__tests__/skattekonto-match-twins.test.ts,te
 src/extensions/general/skatteverket/__tests__/skattekonto-match.test.ts,test,api,480,skatteverket,skatteverket.api.05,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-proposals-failed-read.test.ts,test,api,78,skatteverket,skatteverket.api.05,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-proposals.test.ts,test,api,77,skatteverket,skatteverket.api.05,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-rot-rut-set-off.test.ts,test,api,262,skatteverket,skatteverket.api.04,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-summarised-verifikat.test.ts,test,api,616,skatteverket,skatteverket.api.04,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-rot-rut-set-off.test.ts,test,api,262,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_skattekonto_rot_rut_set_off.py
+src/extensions/general/skatteverket/__tests__/skattekonto-summarised-verifikat.test.ts,test,api,616,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_skattekonto_summarised_verifikat.py
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-expired-owner.test.ts,test,api,88,skatteverket,skatteverket.api.05,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-invalid-rows.test.ts,test,api,382,skatteverket,skatteverket.api.05,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-many-rows.test.ts,test,api,174,skatteverket,skatteverket.api.05,todo,

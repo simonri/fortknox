@@ -84,6 +84,7 @@ class TestCounterLine:
   def test_is_in_ledger_sign(self) -> None:
     assert self.line(60400, CounterAccount("1930", "Inbetalning")) == CounterLine("1930", Decimal(-60400))
     assert self.line(-17637, CounterAccount("2650", "Moms"), "2012") == CounterLine("2650", Decimal(17637))
+    assert self.line(60400, CounterAccount("1930", "Inbetalning"), "2012") == CounterLine("1930", Decimal(-60400))
 
   def test_leaves_the_rounding_out(self) -> None:
     assert self.line(1001, CounterAccount("1650", "Momsfordran", ore_rounding=Decimal(1))) == CounterLine("1650", Decimal(-1000))

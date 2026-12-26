@@ -133,7 +133,9 @@ class TestAccount:
     assert (await book(books, await payout.row()))[0]["error_code"] == "NO_COUNTER_ACCOUNT"
 
   async def test_the_list_shows_the_lines_the_booking_will_write(self, books: SkattekontoBooks, payout: Payout) -> None:
-    [row] = await attach_booking_suggestions(books.session, books.seeded.company_id, [EVENT])
+    async with books.reads("company_settings") as reads:
+      row, _ = await attach_booking_suggestions(books.session, books.seeded.company_id, [EVENT, EVENT])
+    assert sum("accounting_method" in statement for statement in reads) == 1
     assert row["booking_suggestion"]["account"] == "1513"
     assert row["booking_suggestion"]["rot_rut_payout"] == {
       "request_id": payout.request_id,

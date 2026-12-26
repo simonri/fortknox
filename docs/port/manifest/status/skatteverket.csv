@@ -164,7 +164,7 @@ files,src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1
 tests,src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,done,cases 1/1 (test_skattekonto_routes.py)
 files,src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
 tests,src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,done,cases 3/3 (test_skattekonto_routes.py)
-files,src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.json,done,"services/api/src/api/tests/fixtures/skattekonto-booking.engine-input.json; its input half runs in test_skattekonto_booking.py, the event halves are skatteverket.api.04's"
+files,src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.json,done,"services/api/src/api/tests/fixtures/skattekonto-booking.engine-input.json; read by test_skattekonto_booking_engine_input.py"
 files,src/extensions/general/skatteverket/index.ts,done,"services/api/src/api/skatteverket/extension.py with agi_routes, connect_routes, declaration_routes, oauth_callback, route_support, skattekonto_routes, system_connection_routes and commit_services"
 chunks,skatteverket.api.02,done,"all 28 file rows closed; the libs its routes run on ported early, see their rows"
 files,src/extensions/general/skatteverket/lib/skattekonto-buckets.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_buckets.py
@@ -236,3 +236,13 @@ files,src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts
 tests,src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,done,cases 11/11 (test_post_connect_refresh.py)
 files,src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,done,services/api/src/api/tests/skatteverket/test_resolve_auth.py
 tests,src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,done,cases 28/28 (test_resolve_auth.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-booking.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_rules.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-booking.test.ts,done,cases 42/42 (test_skattekonto_rules.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-booking-batch.test.ts,done,"services/api/src/api/tests/skatteverket/test_skattekonto_booking.py and test_skattekonto_rules.py, test_skattekonto_ledger_guard.py, test_skattekonto_summarised_verifikat.py"
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-booking-batch.test.ts,done,"cases 71/71 (test_skattekonto_booking.py, test_skattekonto_rules.py, test_skattekonto_ledger_guard.py, test_skattekonto_summarised_verifikat.py)"
+files,src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_booking_engine_input.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.test.ts,done,cases 5/5 (test_skattekonto_booking_engine_input.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-rot-rut-set-off.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_rot_rut_set_off.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-rot-rut-set-off.test.ts,done,cases 8/8 (test_skattekonto_rot_rut_set_off.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-summarised-verifikat.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_summarised_verifikat.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-summarised-verifikat.test.ts,done,cases 11/11 (test_skattekonto_summarised_verifikat.py)

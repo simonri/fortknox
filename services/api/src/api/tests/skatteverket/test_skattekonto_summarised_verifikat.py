@@ -295,6 +295,7 @@ class TestCoverGuard:
   async def test_a_twin_answers_before_the_bridge(self, year: SummarisedYear, holding_reads: list[Any]) -> None:
     await year.books.verifikat(("8423", -INTEREST.amount, 0), ("1630", 0, -INTEREST.amount), on=INTEREST.date)
     assert (await year.refused(INTEREST.id)).code == "LEDGER_TWIN_EXISTS"
+    assert (await draft(year.books, INTEREST.id, duplicate_reason=MISSING))["status"] == "draft"
     assert holding_reads == []
 
   async def test_a_kommande_row_is_in_no_saldo_yet(self, year: SummarisedYear, holding_reads: list[Any]) -> None:
