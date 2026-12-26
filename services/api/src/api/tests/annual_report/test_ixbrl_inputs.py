@@ -1,5 +1,5 @@
 """The complete note on anläggningstillgångar of ixbrl_inputs.py ties to the books written out by hand. What the document prints and
-tags of it is fixed-asset-note.test.ts (closing.api.12)."""
+tags of it is test_ixbrl_fixed_asset_note.py."""
 
 from api.annual_report.k2_fixed_asset_note import fixed_asset_opening_carrying
 from api.tests.annual_report.ixbrl_inputs import (

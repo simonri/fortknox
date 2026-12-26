@@ -5667,7 +5667,7 @@ src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,test,api,560,clo
 src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,test,api,480,closing,closing.api.05,done,services/api/src/api/tests/closing/test_pg_ef_declaration_preview.py; cases 23/23; 1 waits on api.reports.service.load_booked_tax_adjustments
 src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,test,api,295,closing,closing.api.05,done,services/api/src/api/tests/closing/test_ef_periodiseringsfond_and_expansionsfond.py; cases 25/25
 src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,test,api,60,closing,closing.api.05,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
-src/lib/bokslut/__tests__/framework-for-year.test.ts,test,api,50,closing,closing.api.12,todo,
+src/lib/bokslut/__tests__/framework-for-year.test.ts,test,api,50,closing,closing.api.12,done,services/api/src/api/tests/closing/test_pg_framework_for_year.py; cases 4/4
 src/lib/bokslut/__tests__/income-tax-accounts.test.ts,test,api,23,closing,closing.api.16,todo,
 src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,test,api,326,closing,closing.api.05,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7; 1 waits on api.closing.deferred_tax.build_deferred_tax_proposal
 src/lib/bokslut/__tests__/ne-declaration-inputs.test.ts,test,api,139,closing,closing.api.12,done,services/api/src/api/tests/closing/test_pg_ne_declaration_inputs_service.py; cases 7/7
@@ -5882,15 +5882,15 @@ src/lib/bokslut/forenklat-arsbokslut/schemas.ts,lib,api,22,closing,closing.api.1
 src/lib/bokslut/forenklat-arsbokslut/service.ts,lib,api,372,closing,closing.api.12,done,services/api/src/api/closing/forenklat_arsbokslut/service.py
 src/lib/bokslut/forenklat-arsbokslut/types.ts,lib,api,78,closing,closing.api.12,done,"services/api/src/api/closing/forenklat_arsbokslut/types.py (K1YearBalances is api.annual_report.trial_balance.TrialBalancePair); closed by part 1, whose files are built on it"
 src/lib/bokslut/framework-for-year.ts,lib,api,27,closing,closing.api.12,done,"ported early by closing.api.04: api.companies.accounting_framework.resolve_accounting_framework and framework_on_date, which it re-exports; its test stays with closing.api.12"
-src/lib/bokslut/group-holding-account.ts,lib,api,12,closing,closing.api.12,todo,
+src/lib/bokslut/group-holding-account.ts,lib,api,12,closing,closing.api.12,done,services/api/src/api/closing/group_holding_account.py; tests/closing/test_group_holding_account.py (no TS tests); its caller src/lib/commitments/schemas.ts is corporate.api.05
 src/lib/bokslut/ixbrl/__tests__/__snapshots__/k2-br-characterization.json,test,api,2279,closing,closing.api.05,done,services/api/src/api/tests/annual_report/snapshots/k2-br-characterization.json; read by test_ixbrl_snapshots.py
 src/lib/bokslut/ixbrl/__tests__/__snapshots__/k3-document.golden.xhtml,test,api,0,closing,closing.api.05,done,services/api/src/api/tests/annual_report/snapshots/k3-document.golden.xhtml; read by test_ixbrl_snapshots.py; the brand in the programvara name is Fortknox
 src/lib/bokslut/ixbrl/__tests__/bolagsverket-file-checks.test.ts,test,api,381,closing,closing.api.05,done,services/api/src/api/tests/annual_report/test_ixbrl_bolagsverket_file_checks.py; cases 28/28
 src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,test,api,373,closing,closing.api.05,done,services/api/src/api/tests/annual_report/test_pg_ixbrl_build_input.py; cases 12/12
-src/lib/bokslut/ixbrl/__tests__/depreciation-principles.test.ts,test,api,160,closing,closing.api.12,todo,
+src/lib/bokslut/ixbrl/__tests__/depreciation-principles.test.ts,test,api,160,closing,closing.api.12,done,services/api/src/api/tests/annual_report/test_ixbrl_depreciation_principles.py; cases 10/10
 src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,test,api,88,closing,closing.api.05,done,services/api/src/api/tests/annual_report/test_ixbrl_document_consistency.py; cases 4/4
-src/lib/bokslut/ixbrl/__tests__/equity-table.test.ts,test,api,202,closing,closing.api.12,todo,
-src/lib/bokslut/ixbrl/__tests__/fixed-asset-note.test.ts,test,api,389,closing,closing.api.12,todo,
+src/lib/bokslut/ixbrl/__tests__/equity-table.test.ts,test,api,202,closing,closing.api.12,done,services/api/src/api/tests/annual_report/test_ixbrl_equity_table.py; cases 7/7
+src/lib/bokslut/ixbrl/__tests__/fixed-asset-note.test.ts,test,api,389,closing,closing.api.12,done,services/api/src/api/tests/annual_report/test_ixbrl_fixed_asset_note.py; cases 19/19
 src/lib/bokslut/ixbrl/__tests__/fixtures.ts,test,api,509,closing,closing.api.06,done,"services/api/src/api/tests/annual_report/ixbrl_inputs.py and trial_balance_years.py; cases 0/0 (fixtures, no tests; the complete note is checked against its books by test_ixbrl_inputs.py); ported early by closing.api.05, completed by closing.api.06"
 src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,test,api,298,closing,closing.api.05,done,services/api/src/api/tests/annual_report/test_ixbrl_flerarsoversikt_tkr.py; cases 15/15
 src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,test,api,132,closing,closing.api.08,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 6/6
@@ -5902,13 +5902,13 @@ src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,test,api,15
 src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,test,api,148,closing,closing.api.06,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_financial_rows.py; cases 6/6
 src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,test,api,789,closing,closing.api.06,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper.py; cases 45/45
 src/lib/bokslut/ixbrl/__tests__/k3-adapters.test.ts,test,api,234,closing,closing.api.13,todo,
-src/lib/bokslut/ixbrl/__tests__/k3-document.test.ts,test,api,271,closing,closing.api.12,todo,
+src/lib/bokslut/ixbrl/__tests__/k3-document.test.ts,test,api,271,closing,closing.api.12,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_document.py; cases 27/27; the golden file is test_ixbrl_snapshots.py::test_the_whole_k3_document
 src/lib/bokslut/ixbrl/__tests__/k3-golden-exempel.test.ts,test,api,115,closing,closing.api.08,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 8/8
 src/lib/bokslut/ixbrl/__tests__/k3-preflight.test.ts,test,api,141,closing,closing.api.13,todo,
 src/lib/bokslut/ixbrl/__tests__/k3-release.test.ts,test,api,19,closing,closing.api.13,todo,
 src/lib/bokslut/ixbrl/__tests__/note-body-sign.test.ts,test,api,41,closing,closing.api.05,done,services/api/src/api/tests/annual_report/test_ixbrl_note_body_sign.py; cases 2/2
 src/lib/bokslut/ixbrl/__tests__/preflight-rules.test.ts,test,api,197,closing,closing.api.08,done,services/api/src/api/tests/annual_report/test_ixbrl_preflight_rules.py; cases 21/21
-src/lib/bokslut/ixbrl/__tests__/print-model.test.ts,test,api,219,closing,closing.api.12,todo,
+src/lib/bokslut/ixbrl/__tests__/print-model.test.ts,test,api,219,closing,closing.api.12,done,services/api/src/api/tests/annual_report/test_ixbrl_print_model.py; cases 18/18
 src/lib/bokslut/ixbrl/__tests__/revisorspateckning.test.ts,test,api,218,closing,closing.api.13,todo,
 src/lib/bokslut/ixbrl/__tests__/testbank-e2e.manual.test.ts,test,api,79,closing,closing.api.05,done,"services/api/src/api/tests/annual_report/test_ixbrl_testbank_e2e.py; cases 2/2; manual as in Accounted, runs only with BOLAGSVERKET_TESTBANK_E2E=1"
 src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,test,api,52,closing,closing.api.15,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
