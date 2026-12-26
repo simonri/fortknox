@@ -246,3 +246,8 @@ files,src/extensions/general/skatteverket/__tests__/skattekonto-rot-rut-set-off.
 tests,src/extensions/general/skatteverket/__tests__/skattekonto-rot-rut-set-off.test.ts,done,cases 8/8 (test_skattekonto_rot_rut_set_off.py)
 files,src/extensions/general/skatteverket/__tests__/skattekonto-summarised-verifikat.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_summarised_verifikat.py
 tests,src/extensions/general/skatteverket/__tests__/skattekonto-summarised-verifikat.test.ts,done,cases 11/11 (test_skattekonto_summarised_verifikat.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_buckets.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,done,cases 7/7 (test_skattekonto_buckets.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_client.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,done,cases 8/8 (test_skattekonto_client.py)
+chunks,skatteverket.api.04,done,all 34 file rows closed; the 13 libs were ported early by skatteverket.api.01 and .02

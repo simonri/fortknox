@@ -193,7 +193,7 @@ reports.web.05,reports,web,4,1,3898,src/components/reports/views/index.tsx,src/c
 skatteverket.api.01,skatteverket,api,4,10,2448,src/app/api/connect/skv/api/[...path]/route.ts,src/app/api/skatteverket/tax-payments/[period]/route.ts,done,"all 21 file rows closed (6 dropped: deleted upstream); the libs its routes run on ported early, see their rows"
 skatteverket.api.02,skatteverket,api,4,1,3393,src/extensions/general/skatteverket/index.ts,src/extensions/general/skatteverket/index.ts,done,"all 28 file rows closed; the libs its routes run on ported early, see their rows"
 skatteverket.api.03,skatteverket,api,4,9,3735,src/extensions/general/skatteverket/lib/agi-client.ts,src/extensions/general/skatteverket/lib/core-actions.ts,done,all 21 file rows closed; the nine libs were ported early by skatteverket.api.01 and .02
-skatteverket.api.04,skatteverket,api,4,13,4316,src/extensions/general/skatteverket/lib/declaration-prep.ts,src/extensions/general/skatteverket/lib/skattekonto-client.ts,todo,
+skatteverket.api.04,skatteverket,api,4,13,4316,src/extensions/general/skatteverket/lib/declaration-prep.ts,src/extensions/general/skatteverket/lib/skattekonto-client.ts,done,all 34 file rows closed; the 13 libs were ported early by skatteverket.api.01 and .02
 skatteverket.api.05,skatteverket,api,4,13,4280,src/extensions/general/skatteverket/lib/skattekonto-match.ts,src/lib/skatteverket/extension-actions.ts,todo,
 skatteverket.api.06,skatteverket,api,4,11,1823,src/lib/skatteverket/format.ts,src/lib/skatteverket/sync-order.ts,todo,
 skatteverket.script.01,skatteverket,script,4,2,344,scripts/skv-cert-to-env.sh,scripts/smoke-skv-ombud.ts,todo,
