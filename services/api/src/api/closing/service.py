@@ -2,7 +2,7 @@
 closing has not ported yet (PLAN 4.10)."""
 
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,6 +68,7 @@ from api.closing.checklist import BokslutChecklistError, build_bokslut_checklist
 from api.closing.deferred_tax import closing_deficit_of, post_deferred_tax
 from api.closing.depreciation_postings import commit_annual_postings, propose_annual_postings
 from api.closing.development_fund import build_development_fund_proposal
+from api.closing.development_model import DEVELOPMENT_MODELS, DevelopmentModelRefusedError, DevelopmentModelSchema, get_development_model, set_development_model
 from api.closing.dispositions_proposal import (
   ateforing_dispositions,
   avsattning_disposition,
@@ -99,7 +100,7 @@ from api.closing.tax_depreciation_election import (
   save_tax_depreciation_election,
 )
 from api.common.port_stub import PortStub
-from api.common.zod import ZodModel, zod_output
+from api.common.zod import zod_output
 
 if TYPE_CHECKING:
   from collections.abc import Mapping, Sequence
@@ -165,6 +166,8 @@ __all__ = [
   "list_assets",
   "has_posted_depreciation",
   "get_asset",
+  "get_development_model",
+  "set_development_model",
   "dispose_asset",
   "delete_never_posted_asset",
   "create_asset",
@@ -188,6 +191,9 @@ __all__ = [
   "CreateAssetSchema",
   "DEFAULT_ACCOUNTS_BY_CATEGORY",
   "DEPRECIATION_METHODS",
+  "DEVELOPMENT_MODELS",
+  "DevelopmentModelRefusedError",
+  "DevelopmentModelSchema",
   "DisposeAssetSchema",
   "ReplaceComponentSchema",
   "UpdateAssetSchema",
@@ -486,43 +492,6 @@ async def year_end_chain_entry_ids(session: Any, company_id: Any, fiscal_period_
   result account outside 8990-8999, kept only when each such account it books is at zero for the year. The dimension
   report RPCs (api.dimensions.cross_report) leave this set out."""
   raise PortStub("function:year_end_chain_entry_ids")
-
-
-# src/lib/bokslut/assets/development-model.ts (closing.api.11): the K3 punkt 18.7 model for internally generated
-# intangible assets, needed by GET/PATCH /company/accounting-policies (tenancy.api.05). The schema and the error are
-# value stubs (RULINGS 1, pinned by tests/tenancy/test_owner_value_stubs.py); the reader and the writer raise PortStub.
-DEVELOPMENT_MODELS: tuple[str, ...] = ("expense", "capitalise")
-type DevelopmentModel = Literal["expense", "capitalise"]
-
-
-class DevelopmentModelSchema(ZodModel):
-  development_expenditure_model: Literal["expense", "capitalise"]
-
-
-_DEVELOPMENT_MODEL_NOT_K3 = (
-  "Modellen för internt upparbetade immateriella tillgångar väljs bara enligt K3 (punkt 18.7); enligt K2 kostnadsförs eget utvecklingsarbete alltid."
-)
-_DEVELOPMENT_MODEL_CAPITALISED = "Aktiverat eget utvecklingsarbete finns i anläggningsregistret. Ett byte till kostnadsföringsmodellen är ett byte av redovisningsprincip (K3 kap. 10) och görs inte här."  # noqa: E501
-
-
-class DevelopmentModelRefusedError(Exception):
-  """Why the model cannot be set: not a K3 company, or own development is on the books."""
-
-  code = "DEVELOPMENT_MODEL_REFUSED"
-
-  def __init__(self, reason: Literal["not_k3", "capitalised_assets"]) -> None:
-    super().__init__(_DEVELOPMENT_MODEL_NOT_K3 if reason == "not_k3" else _DEVELOPMENT_MODEL_CAPITALISED)
-    self.reason = reason
-
-
-async def get_development_model(session: Any, company_id: Any) -> dict[str, Any]:
-  """development-model.ts getDevelopmentModel: {model, framework}."""
-  raise PortStub("src/lib/bokslut/assets/development-model.ts:getDevelopmentModel")
-
-
-async def set_development_model(session: Any, company_id: Any, model: DevelopmentModel, *, dry_run: bool = False, user_id: Any = None) -> DevelopmentModel:
-  """development-model.ts setDevelopmentModel: writes through set_development_expenditure_model (audited)."""
-  raise PortStub("src/lib/bokslut/assets/development-model.ts:setDevelopmentModel")
 
 
 async def propose_loss_carryforward(ctx: Any, fiscal_period_id: str) -> Any:

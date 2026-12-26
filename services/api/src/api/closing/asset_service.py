@@ -367,24 +367,30 @@ def _check_accounts(existing: Mapping[str, Any], patch: Mapping[str, Any]) -> No
     raise RuntimeError("bas_asset_account and bas_accumulated_account must be different accounts")
 
 
-async def _execute_component_patch(session: AsyncSession, company_id: UUID, asset: Mapping[str, Any], plan: ComponentPatchPlan, user_id: UUID) -> None:
-  asset_id = UUID(asset["id"])
+@contextmanager
+def component_writes(asset: Mapping[str, Any], message: str) -> Iterator[None]:
+  """A write to the component register: the database refuses a component that has reached the books."""
   try:
-    with _failing_as("Failed to update asset components"):
-      if plan.deletes:
-        await repository.delete_asset_components(session, company_id, asset_id, [UUID(component_id) for component_id in plan.deletes])
-      for row in plan.updates:
-        await repository.update_asset_component(session, company_id, asset_id, UUID(row.id), row.changes)
-      if plan.inserts:
-        owner = {"user_id": user_id, "company_id": company_id, "asset_id": asset_id}
-        await repository.insert_asset_components(
-          session, [{**owner, **component_columns(new.component, plan.final_date, new.sort_order)} for new in plan.inserts]
-        )
+    with _failing_as(message):
+      yield
   except RuntimeError as failure:
-    # The database refuses a component that has reached the books.
     if isinstance(failure.__cause__, DBAPIError) and pg_error_code(failure.__cause__) in ("PT409", "23514"):
       raise AssetCorrectionBlockedError("disposed" if asset["disposed_at"] else "depreciation_posted") from None
     raise
+
+
+async def _execute_component_patch(session: AsyncSession, company_id: UUID, asset: Mapping[str, Any], plan: ComponentPatchPlan, user_id: UUID) -> None:
+  asset_id = UUID(asset["id"])
+  with component_writes(asset, "Failed to update asset components"):
+    if plan.deletes:
+      await repository.delete_asset_components(session, company_id, asset_id, [UUID(component_id) for component_id in plan.deletes])
+    for row in plan.updates:
+      await repository.update_asset_component(session, company_id, asset_id, UUID(row.id), row.changes)
+    if plan.inserts:
+      owner = {"user_id": user_id, "company_id": company_id, "asset_id": asset_id}
+      await repository.insert_asset_components(
+        session, [{**owner, **component_columns(new.component, plan.final_date, new.sort_order)} for new in plan.inserts]
+      )
 
 
 async def _set_own_development_mark(session: AsyncSession, company_id: UUID, asset_id: str, own: bool, user_id: UUID | None) -> None:

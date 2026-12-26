@@ -560,3 +560,29 @@ stubs,api.closing.asset_building_tax.AssetTaxPlanLockedError,done,ported by clos
 stubs,api.closing.asset_building_tax.set_asset_tax_plan,done,ported by closing.api.10
 stubs,api.closing.asset_building_tax.load_building_tax_adjustment,done,ported by closing.api.10
 chunks,closing.api.10,done,18 files and 15 tests (242/242 cases)
+files,src/lib/bokslut/assets/component-reversal.ts,done,"services/api/src/api/closing/asset_component_reversal.py; services/api/src/api/tests/closing/test_pg_asset_components_service.py (TestReversal, TestWriteDownReversal)"
+files,src/lib/bokslut/assets/component-service.ts,done,services/api/src/api/closing/asset_components.py (the reads and writes) and asset_component_replacement.py (the plan); parity tests/parity/closing/replacement_plan
+files,src/lib/bokslut/assets/development-model.ts,done,"services/api/src/api/closing/development_model.py, with the RPC it writes through; services/api/src/api/tests/closing/test_pg_development_model.py"
+files,src/lib/bokslut/assets/identification.ts,done,services/api/src/api/closing/asset_identification.py
+files,src/lib/bokslut/assets/impairment-accounts.ts,done,services/api/src/api/closing/asset_impairment_accounts.py; parity tests/parity/closing/impairment_accounts
+files,src/lib/bokslut/assets/__tests__/component-service.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_components_service.py; cases 7/7
+files,src/lib/bokslut/assets/__tests__/identification.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_identification.py; cases 9/9
+tests,src/lib/bokslut/assets/__tests__/component-service.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_components_service.py; cases 7/7
+tests,src/lib/bokslut/assets/__tests__/identification.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_identification.py; cases 9/9
+stubs,api.closing.asset_component_reversal.assert_component_replacement_reversible,done,ported by closing.api.11
+stubs,api.closing.asset_component_reversal.assert_value_adjustment_reversible,done,ported by closing.api.11
+stubs,api.closing.asset_component_reversal.release_components_after_reversal,done,ported by closing.api.11
+stubs,api.closing.development_model.set_development_expenditure_model,done,ported by closing.api.11
+stubs,api.closing.asset_components.AssetComponentNotFoundError,done,ported by closing.api.11
+stubs,api.closing.asset_components.AssetComponentReplacementBlockedError,done,ported by closing.api.11
+stubs,api.closing.asset_components.add_asset_component,done,ported by closing.api.11
+stubs,api.closing.asset_components.update_asset_component,done,ported by closing.api.11
+stubs,api.closing.asset_components.delete_asset_component,done,ported by closing.api.11
+stubs,api.closing.asset_components.preview_component_replacement,done,ported by closing.api.11
+stubs,api.closing.asset_components.replace_asset_component,done,ported by closing.api.11
+stubs,api.closing.asset_identification.AssetIdentificationSchema,done,ported by closing.api.11
+stubs,api.closing.asset_identification.update_asset_identification,done,ported by closing.api.11
+stubs,api.closing.asset_identification.list_car_benefits,done,ported by closing.api.11
+stubs,api.closing.service.get_development_model,done,ported by closing.api.11
+stubs,api.closing.service.set_development_model,done,ported by closing.api.11
+stubs,api.closing.service.DevelopmentModelSchema,done,ported by closing.api.11

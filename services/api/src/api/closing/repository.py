@@ -18,12 +18,13 @@ from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.closing.rows import column_values
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.models.assets import Asset, AssetComponent, AssetValueAdjustment, DepreciationSchedule, DepreciationScheduleComponent
-from api.models.bookkeeping import AccrualSchedule, FiscalPeriod, FiscalPeriodTaxAdjustment, JournalEntry
+from api.models.bookkeeping import AccrualSchedule, FiscalPeriod, FiscalPeriodTaxAdjustment, JournalEntry, JournalEntryStatus
 from api.models.closing import BokslutChecklistItem
 from api.models.import_export import SieImport
 from api.models.invoicing import Invoice
 from api.models.ledger import Account
 from api.models.purchasing import SupplierInvoice
+from api.models.salary import Employee, EmployeeBenefit, EmployeeBenefitType
 from api.models.tax import TaxLossCarryforward
 from api.models.tenancy import Company
 
@@ -321,6 +322,128 @@ async def delete_asset_components(session: AsyncSession, company_id: UUID, asset
 async def development_expenditure_model(session: AsyncSession, company_id: UUID) -> str | None:
   """companies.development_expenditure_model (K3 18.7): 'expense', 'capitalise' or None while it is not chosen."""
   return (await session.execute(select(Company.development_expenditure_model).where(Company.id == company_id))).scalar_one()
+
+
+async def development_policy(session: AsyncSession, company_id: UUID) -> tuple[str | None, str | None]:
+  """(accounting_framework, development_expenditure_model) of the company, both None when it is not there."""
+  row = (await session.execute(select(Company.accounting_framework, Company.development_expenditure_model).where(Company.id == company_id))).one_or_none()
+  return (row.accounting_framework, row.development_expenditure_model) if row else (None, None)
+
+
+async def holds_own_development(session: AsyncSession, company_id: UUID) -> bool:
+  """Whether capitalised own development is on the register, not disposed of."""
+  held = select(Asset.id).where(Asset.company_id == company_id, Asset.disposed_at.is_(None), Asset.own_development)
+  return bool(await session.scalar(select(held.exists())))
+
+
+async def asset_identification(session: AsyncSession, company_id: UUID, asset_id: UUID) -> dict[str, Any] | None:
+  """The asset's category and what identifies it (BFNAR 2013:2 punkt 4.5)."""
+  row = (
+    await session.execute(
+      select(
+        Asset.id.label("asset_id"),
+        Asset.category,
+        Asset.fastighetsbeteckning,
+        Asset.taxeringsvarde,
+        Asset.registration_number,
+        Asset.employee_benefit_id,
+      ).where(Asset.company_id == company_id, Asset.id == asset_id)
+    )
+  ).one_or_none()
+  return column_values(row, ("asset_id", "category", "fastighetsbeteckning", "taxeringsvarde", "registration_number", "employee_benefit_id")) if row else None
+
+
+async def is_car_benefit(session: AsyncSession, company_id: UUID, benefit_id: UUID) -> bool:
+  benefit = select(EmployeeBenefit.id).where(
+    EmployeeBenefit.company_id == company_id, EmployeeBenefit.id == benefit_id, EmployeeBenefit.benefit_type == EmployeeBenefitType.CAR
+  )
+  return bool(await session.scalar(select(benefit.exists())))
+
+
+async def car_benefits(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """The company's bilförmåner with their employee, the latest first."""
+  rows = await session.execute(
+    select(EmployeeBenefit.id, EmployeeBenefit.description, EmployeeBenefit.valid_from, EmployeeBenefit.valid_to, Employee.first_name, Employee.last_name)
+    .join(Employee, Employee.id == EmployeeBenefit.employee_id)
+    .where(EmployeeBenefit.company_id == company_id, EmployeeBenefit.benefit_type == EmployeeBenefitType.CAR)
+    .order_by(EmployeeBenefit.valid_from.desc())
+    .limit(200)
+  )
+  return [
+    {
+      "employee_benefit_id": str(row.id),
+      "description": row.description,
+      "employee_name": " ".join(name for name in (row.first_name, row.last_name) if name).strip() or None,
+      "valid_from": row.valid_from.isoformat(),
+      "valid_to": row.valid_to.isoformat() if row.valid_to else None,
+    }
+    for row in rows
+  ]
+
+
+# ── The reversal of a component replacement or a nedskrivning ────
+
+
+async def depreciated_since_replacement(session: AsyncSession, company_id: UUID, journal_entry_id: UUID) -> bool:
+  """Whether depreciation is posted, for the year the voucher derecognised a component in or a later one, on its asset."""
+  posted = (
+    select(DepreciationSchedule.id)
+    .join(FiscalPeriod, FiscalPeriod.id == DepreciationSchedule.fiscal_period_id)
+    .join(AssetComponent, AssetComponent.asset_id == DepreciationSchedule.asset_id)
+    .where(
+      AssetComponent.company_id == company_id,
+      AssetComponent.derecognition_journal_entry_id == journal_entry_id,
+      DepreciationSchedule.company_id == company_id,
+      DepreciationSchedule.journal_entry_id.is_not(None),
+      FiscalPeriod.period_end >= AssetComponent.derecognised_at,
+    )
+  )
+  return bool(await session.scalar(select(posted.exists())))
+
+
+async def release_replaced_components(session: AsyncSession, company_id: UUID, journal_entry_id: UUID) -> None:
+  await session.execute(
+    update(AssetComponent)
+    .where(AssetComponent.company_id == company_id, AssetComponent.derecognition_journal_entry_id == journal_entry_id)
+    .values(derecognised_at=None, derecognition_journal_entry_id=None, derecognition_depreciation=0)
+    .execution_options(synchronize_session=False)
+  )
+
+
+async def value_adjustment_built_upon(session: AsyncSession, company_id: UUID, journal_entry_id: UUID) -> bool:
+  """Whether the asset the voucher wrote down (or up) was depreciated for a later year, adjusted again or disposed of.
+  A voucher adjusts one asset on one day, on a row per component."""
+  adjusted = (
+    await session.execute(
+      select(AssetValueAdjustment.asset_id, AssetValueAdjustment.adjustment_date)
+      .where(AssetValueAdjustment.company_id == company_id, AssetValueAdjustment.journal_entry_id == journal_entry_id)
+      .limit(1)
+    )
+  ).one_or_none()
+  if adjusted is None:
+    return False
+  depreciation = (
+    select(DepreciationSchedule.id)
+    .join(FiscalPeriod, FiscalPeriod.id == DepreciationSchedule.fiscal_period_id)
+    .where(
+      DepreciationSchedule.company_id == company_id,
+      DepreciationSchedule.asset_id == adjusted.asset_id,
+      DepreciationSchedule.journal_entry_id.is_not(None),
+      FiscalPeriod.period_start > adjusted.adjustment_date,
+    )
+  )
+  adjustment = (
+    select(AssetValueAdjustment.id)
+    .join(JournalEntry, JournalEntry.id == AssetValueAdjustment.journal_entry_id)
+    .where(
+      AssetValueAdjustment.company_id == company_id,
+      AssetValueAdjustment.asset_id == adjusted.asset_id,
+      AssetValueAdjustment.adjustment_date > adjusted.adjustment_date,
+      JournalEntry.status == JournalEntryStatus.POSTED,
+    )
+  )
+  disposal = select(Asset.id).where(Asset.company_id == company_id, Asset.id == adjusted.asset_id, Asset.disposed_at.is_not(None))
+  return bool(await session.scalar(select(or_(depreciation.exists(), adjustment.exists(), disposal.exists()))))
 
 
 async def fiscal_period_spans(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:

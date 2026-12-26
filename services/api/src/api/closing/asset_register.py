@@ -255,7 +255,7 @@ def _own_start_date(stored: ComponentPlan) -> str | None:
   return None if stored.depreciation_start_date == stored.acquisition_date else stored.depreciation_start_date
 
 
-def _stored_columns(stored: ComponentPlan) -> dict[str, Any]:
+def stored_component_columns(stored: ComponentPlan) -> dict[str, Any]:
   return {
     "name": stored.name,
     "cost": stored.cost,
@@ -294,7 +294,7 @@ def plan_component_patch(existing: Mapping[str, Any], body: Mapping[str, Any]) -
     stored = stored_by_id.get(component.get("component_id") or "")
     if stored is None:
       return dict(component)
-    columns = _stored_columns(stored)
+    columns = stored_component_columns(stored)
     after = dict(component)
     if after.get("salvage_value") is None:
       after["salvage_value"] = stored.salvage
@@ -354,7 +354,7 @@ def plan_component_patch(existing: Mapping[str, Any], body: Mapping[str, Any]) -
     if stored is None:
       inserts.append(ComponentInsert(component, index))
       continue
-    desired, held = component_columns(component, final_date, index), _stored_columns(stored)
+    desired, held = component_columns(component, final_date, index), stored_component_columns(stored)
     changes = {column: value for column, value in desired.items() if value != held[column]}
     if changes:
       updates.append(ComponentRowUpdate(stored.id, changes))

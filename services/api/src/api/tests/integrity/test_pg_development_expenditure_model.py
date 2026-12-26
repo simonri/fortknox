@@ -6,8 +6,8 @@ Run against the kept schema: the audit_development_expenditure_model trigger rec
 nothing for an unchanged value; assets.own_development defaults to false and the assets_own_development_account CHECK
 keeps it on 101x; audit_asset_own_development records a mark changed by a plain update with the asset's creator.
 
-set_asset_own_development is assets' (api.assets.service). set_development_expenditure_model is a python_service RPC not
-ported yet, so its cases are needs_stub on api.closing.development_model (closing.api.11 development-model.ts).
+set_asset_own_development is assets' (api.assets.service), set_development_expenditure_model closing's
+(api.closing.development_model).
 A signed-in caller (withUserContext) is the session's user context (company_scope); the TS's service-role door is a
 call with no user context that names the user.
 """
@@ -27,8 +27,6 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-SET_MODEL = "api.closing.development_model.set_development_expenditure_model"
 
 
 async def run(session: AsyncSession, sql: str, **params: Any) -> None:
@@ -130,7 +128,6 @@ async def capitalising(session: AsyncSession) -> Seeded:
 
 
 class TestSetDevelopmentExpenditureModel:
-  @pytest.mark.needs_stub(SET_MODEL)
   async def test_sets_the_model_for_the_owner_and_records_who_changed_it_from_what(self, session: AsyncSession) -> None:
     seed = await k3_company(session)
     async with company_scope(session, seed.user_id, seed.company_id):
@@ -146,7 +143,6 @@ class TestSetDevelopmentExpenditureModel:
       }
     ]
 
-  @pytest.mark.needs_stub(SET_MODEL)
   async def test_refuses_a_member_who_is_not_an_owner_or_admin_and_a_k2_company(self, session: AsyncSession) -> None:
     seed = await k3_company(session)
     member = await insert_user(session)
@@ -161,7 +157,6 @@ class TestSetDevelopmentExpenditureModel:
     assert code == "PT409"
     assert "DEVELOPMENT_MODEL_REFUSED" in message
 
-  @pytest.mark.needs_stub(SET_MODEL)
   async def test_records_the_named_user_and_the_credential_for_a_service_role_door(self, session: AsyncSession) -> None:
     seed = await k3_company(session)
     await set_development_expenditure_model(session, seed.company_id, "expense", seed.user_id, "mcp_oauth", "Claude")
@@ -247,7 +242,6 @@ class TestSetAssetOwnDevelopment:
 
 
 class TestTheFiscalYearsOwnFrameworks:
-  @pytest.mark.needs_stub(SET_MODEL)
   async def test_lets_the_model_be_chosen_for_an_elected_k3_year_and_refuses_a_company_with_no_open_k3_year(self, session: AsyncSession) -> None:
     following, _ = await k3_next_year(session)
     assert await set_development_expenditure_model(session, following.company_id, "capitalise", following.user_id) == "capitalise"

@@ -786,8 +786,8 @@ files,src/lib/branding/__tests__/popup-outcome-page.test.ts,done,services/api/sr
 tests,src/lib/branding/__tests__/popup-outcome-page.test.ts,done,services/api/src/api/tests/tenancy/test_standalone_page.py; cases 5/5
 files,src/lib/byra/tasks/__tests__/format.test.ts,done,apps/web/src/lib/byra/tasks/format.test.ts (vitest); cases 4/4
 tests,src/lib/byra/tasks/__tests__/format.test.ts,done,apps/web/src/lib/byra/tasks/format.test.ts (vitest); cases 4/4
-files,src/app/api/company/accounting-policies/route.ts,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /company/accounting-policies); closing's development-model.ts is a stub (stubs/tenancy.csv)
-routes,src/app/api/company/accounting-policies/route.ts,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /company/accounting-policies); closing's development-model.ts is a stub (stubs/tenancy.csv)
+files,src/app/api/company/accounting-policies/route.ts,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /company/accounting-policies)
+routes,src/app/api/company/accounting-policies/route.ts,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /company/accounting-policies)
 files,src/app/api/settings/data-sharing/route.ts,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /settings/data-sharing); workspace's data-choices store is a stub (stubs/tenancy.csv)
 routes,src/app/api/settings/data-sharing/route.ts,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /settings/data-sharing); workspace's data-choices store is a stub (stubs/tenancy.csv)
 files,src/app/api/settings/registered-office/from-register/route.ts,done,services/api/src/api/companies/company_policy_endpoints.py (POST /settings/registered-office/from-register) over api.companies.registered_office
