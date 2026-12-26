@@ -1818,7 +1818,7 @@ stubs,api.invoices.collections_settlements.book_settlement,done,services/api/src
 stubs,api.invoices.collections_settlements.resolve_possible_duplicate,done,services/api/src/api/invoices/collections_settlements.py
 chunks,invoicing.api.19,done,
 files,src/lib/collections/sweep-hook.ts,done,services/api/src/api/invoices/collections_sweep_hook.py; after() is the invoices.collection_sweep job (jobs.py sweep_imported_rows)
-files,src/lib/collections/sync.ts,done,"services/api/src/api/invoices/collections_sync.py; opens its own sessions, one per part, connection and case"
+files,src/lib/collections/sync.ts,done,"services/api/src/api/invoices/collections_sync.py; opens its own sessions, one per part, connection and case; the sweep, its upkeep and the reconcile commit after each case"
 files,src/lib/collections/voucher-text.ts,done,apps/web/src/lib/collections/voucher-text.ts (client-safe; its users are the payout and kundförlust dialogs)
 files,src/lib/customer-loss/amounts.ts,done,services/api/src/api/invoices/customer_loss_amounts.py
 files,src/lib/customer-loss/confirmed.ts,done,services/api/src/api/invoices/customer_loss_confirmed.py

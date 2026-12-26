@@ -25,7 +25,8 @@ Last, the money the provider collected: collected payments are booked for the co
 (collected_payments.py), payouts booked but not yet acknowledged are told to the provider, and once a night every connection's payouts are
 imported and, where the company turned it on, booked (collections_settlements.py).
 
-Opens its own sessions: one per part, and one per connection and case, so one that fails takes nothing else with it.
+Opens its own sessions: one per part, and one per connection and case, so one that fails takes nothing else with it. The parts that go
+through many cases on one session (the drain, the sweep, its upkeep, the reconcile) commit after each case.
 """
 
 import time

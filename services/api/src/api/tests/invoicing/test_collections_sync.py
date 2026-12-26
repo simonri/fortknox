@@ -26,7 +26,7 @@ from api.invoices.collections_sync import (
   run_collections_sync,
   submission_retry_delay_ms,
 )
-from api.models.platform import CollectionCase
+from api.models.platform import CollectionCase, CollectionPaymentForward
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.fixtures.pg import insert_company
@@ -519,6 +519,98 @@ class TestTheNightlySweepAndReconcile:
   async def test_says_nothing_at_error_level_when_every_part_ran(self, world: SyncWorld, sync_log: SyncLog) -> None:
     await world.run()
     assert (sync_log.errors, sync_log.warnings) == ([], [])
+
+
+class Stopped(BaseException):
+  """The job is stopped: a worker shutdown or the actor's time limit, which no `except Exception` catches."""
+
+
+@pytest.mark.asyncio
+class TestARunStoppedOnTheSecondCase:
+  """What the ledger recorded about the first case stands, as each of Accounted's writes was a request of its own."""
+
+  @pytest_asyncio.fixture
+  async def opened(self, world: SyncWorld, user: User) -> list[str]:
+    """A case in each of two companies."""
+    other = await create_case_world(world.session, await insert_company(world.session, user.id, name="b"), user.id)
+    other.adapter = world.cases.adapter
+    self.worlds = (world.cases, other)
+    cases = [(await each.open_case())["id"] for each in self.worlds]
+    await world.at(30)
+    return sorted(cases)
+
+  async def rows(self, world: SyncWorld, sql: str) -> list[Row]:
+    return await read_rows(world.session, sql)
+
+  @staticmethod
+  def stop_on_second(world: SyncWorld, monkeypatch: pytest.MonkeyPatch, operation: str) -> list[str]:
+    """The provider answers the first call; the run is stopped during the second."""
+    adapter = world.cases.adapter
+    answer = getattr(adapter, operation)
+    called: list[str] = []
+
+    async def stopping(ctx: Any, request: Any) -> Any:
+      called.append(request["caseRef"])
+      if len(called) == 2:
+        raise Stopped
+      return await answer(ctx, request)
+
+    monkeypatch.setattr(adapter, operation, stopping)
+    return called
+
+  async def assert_first_paused(self, world: SyncWorld, called: list[str], second: tuple[str, int]) -> None:
+    cases = {c["provider_case_ref"]: c for c in await self.rows(world, "SELECT * FROM collection_cases")}
+    first, stopped = (cases[ref] for ref in called)
+    assert (first["stage"], first["paused_by_sweep"], first["pause_reason"]) == ("paused", True, "possible_payment")
+    assert stopped["paused_by_sweep"] is False
+    hits = {h["case_id"]: (h["pause_state"], h["pause_attempts"]) for h in await self.rows(world, "SELECT * FROM collection_sweep_hits")}
+    assert hits[first["id"]][0] == "paused"
+    # Recorded before the call, so the next run's upkeep tries the pause again with the same key.
+    assert hits[stopped["id"]] == second
+    events = await self.rows(world, "SELECT * FROM collection_case_events WHERE kind = 'possible_payment' AND label = 'paused'")
+    assert [e["case_id"] for e in events] == [first["id"]]
+
+  async def test_keeps_the_first_cases_hit_and_pause_in_the_nightly_sweep(self, world: SyncWorld, opened: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    for each in self.worlds:
+      await each.bank_row(reference="20261042")
+    called = self.stop_on_second(world, monkeypatch, "case_action")
+    with pytest.raises(Stopped):
+      await world.run()
+    await self.assert_first_paused(world, called, ("pending", 0))
+
+  async def test_keeps_the_first_cases_pause_in_the_upkeep(self, world: SyncWorld, opened: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    for each in self.worlds:
+      await each.bank_row(reference="20261042")
+    world.cases.adapter.failures = [retryable_error(), retryable_error()]
+    assert (await world.run())["nightly"]["sweep"]["failed"] == 2
+    for hit in await self.rows(world, "SELECT id FROM collection_sweep_hits"):
+      await world.pin("collection_sweep_hits", hit["id"], updated_at=OPENED_AT)
+    called = self.stop_on_second(world, monkeypatch, "case_action")
+    with pytest.raises(Stopped):
+      await world.run()
+    await self.assert_first_paused(world, called, ("failed", 1))
+
+  async def test_keeps_the_first_cases_resend_in_the_reconcile(self, world: SyncWorld, opened: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    for each in self.worlds:
+      [case] = await read_rows(world.session, "SELECT id, company_id FROM collection_cases WHERE company_id = :c", c=each.company)
+      report = {"kind": "payment", "status": "forwarded", "amount": 250, "request_amount": 250, "sent_amount": 250, "payment_date": "2026-10-05"}
+      ids = {"company_id": case["company_id"], "case_id": case["id"], "invoice_payment_id": str(uuid4())}
+      sent = (world.cases.now - timedelta(days=2)).isoformat()
+      await insert_row(world.session, CollectionPaymentForward, {**ids, **report, "forwarded_at": sent})
+
+    async def no_forward_rows(_session: Any) -> dict[str, int]:
+      # The reports' payments are made up: this would take them back.
+      return dict.fromkeys(("created_payments", "created_credits", "reverted", "skipped"), 0)
+
+    monkeypatch.setattr(collections_sync, "reconcile_collection_forwards", no_forward_rows)
+    self.stop_on_second(world, monkeypatch, "register_payment")
+    with pytest.raises(Stopped):
+      await world.run()
+    resent = {f["case_id"]: f["resent_at"] for f in await self.rows(world, "SELECT case_id, resent_at FROM collection_payment_forwards")}
+    # The reconcile takes the cases by id.
+    first, stopped = opened
+    assert resent[first] is not None
+    assert resent[stopped] is None
 
 
 @pytest.mark.asyncio

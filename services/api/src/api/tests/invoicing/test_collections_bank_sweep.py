@@ -5,6 +5,7 @@ invoice pauses the case once and raises a possible payment; an unrelated row doe
 dismissed row answers it; a person's resume ends the automatic pause. Which rows open_bank_rows holds is
 tests/banking/test_pg_bank_row_open_read.py."""
 
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -26,6 +27,13 @@ from api.tests.invoicing.collections_world import INVOICE_NUMBER, CaseWorld, cre
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
+
+
+@pytest_asyncio.fixture
+async def session(session: AsyncSession) -> AsyncIterator[AsyncSession]:
+  """A session whose rollback undoes only what was not committed, as in a job: the sweep commits after each case."""
+  async with AsyncSession(bind=session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint") as own:
+    yield own
 
 
 @pytest_asyncio.fixture

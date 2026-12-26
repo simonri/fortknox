@@ -11,6 +11,8 @@ is pursuing, with the same rules as the handover's bank check. A row that may pa
 
 Booking the bank row or saying it pays something else answers it. The case stays paused until a person resumes it or the provider
 closes it as paid. A pause call that fails is tried again on every sync run.
+
+Everything a case records is committed before the next case's provider call, on the caller's session: the session is the sweep's own.
 """
 
 import time
@@ -32,7 +34,7 @@ from api.invoices.collections_case_actions import load_ledger_remaining
 from api.invoices.collections_errors import COLLECTIONS_CONNECTION_NOT_FOUND, CollectionsError
 from api.invoices.collections_readiness import HandoverNotFoundError
 from api.invoices.collections_rows import Row, failure_text, insert_once, read_rows, table_of, update_rows
-from api.invoices.collections_service_deps import AdapterFor, adapter_for_connection, call_context, load_connection_by_id
+from api.invoices.collections_service_deps import AdapterFor, adapter_for_connection, call_context, land, load_connection_by_id
 from api.logging import Logger
 from api.models.platform import CollectionCase, CollectionSweepHit
 from api.money import round_ore
@@ -99,7 +101,8 @@ class AutomaticPauseResult:
 async def pause_case_automatically(deps: SweepDeps, row: Mapping[str, Any], *, idempotency_key: str, reason: AutomaticPauseReason) -> AutomaticPauseResult:
   """Pause an open case at the provider because the ledger found a reason to stop the next step, and mark it as paused by the
   ledger (paused_by_sweep, pause_reason). A case already paused, or in a step the provider offers no pause for, is left as it
-  is."""
+  is. Commits what the caller recorded before the call and the pause after it: no row lock is held while the provider answers, and a
+  pause it made is never lost to a failure later."""
   if not row["is_open"] or row["submission_status"] != "registered" or not row["provider_case_ref"]:
     return AutomaticPauseResult("unavailable", row)
   if row["stage"] == "paused":
@@ -107,22 +110,25 @@ async def pause_case_automatically(deps: SweepDeps, row: Mapping[str, Any], *, i
   if "pause" not in row["actions"]:
     return AutomaticPauseResult("unavailable", row)
   session = deps.session
+  await land(session)
   try:
-    async with session.begin_nested():
-      connection = await load_connection_by_id(session, row["company_id"], row["connection_id"])
-      if connection is None:
-        return AutomaticPauseResult("failed", row, COLLECTIONS_CONNECTION_NOT_FOUND)
-      snapshot = await adapter_for_connection(deps.adapter_for, connection).case_action(
-        call_context(row["company_id"], connection),
-        {"idempotencyKey": idempotency_key, "caseRef": row["provider_case_ref"], "action": "pause", "step": None, "message": None, "until": None},
-      )
-      applied = await apply_case_snapshot(session, row, snapshot, now=deps.current())
-      if not applied.row["is_open"]:
-        return AutomaticPauseResult("unavailable", applied.row)
-      marks = {"paused_by_sweep": True, "pause_reason": reason}
-      await update_rows(session, CollectionCase, marks, table_of(CollectionCase).c.id == row["id"])
-      return AutomaticPauseResult("paused", {**applied.row, **marks})
+    connection = await load_connection_by_id(session, row["company_id"], row["connection_id"])
+    if connection is None:
+      return AutomaticPauseResult("failed", row, COLLECTIONS_CONNECTION_NOT_FOUND)
+    snapshot = await adapter_for_connection(deps.adapter_for, connection).case_action(
+      call_context(row["company_id"], connection),
+      {"idempotencyKey": idempotency_key, "caseRef": row["provider_case_ref"], "action": "pause", "step": None, "message": None, "until": None},
+    )
+    applied = await apply_case_snapshot(session, row, snapshot, now=deps.current())
+    if not applied.row["is_open"]:
+      await land(session)
+      return AutomaticPauseResult("unavailable", applied.row)
+    marks = {"paused_by_sweep": True, "pause_reason": reason}
+    await update_rows(session, CollectionCase, marks, table_of(CollectionCase).c.id == row["id"])
+    await land(session)
+    return AutomaticPauseResult("paused", {**applied.row, **marks})
   except Exception as error:
+    await session.rollback()
     code = error.code if isinstance(error, CollectionsError) else js_slice(failure_text(error), 200)
     deps.logger().warning("collection case not paused automatically", caseId=row["id"], reason=reason, code=code)
     return AutomaticPauseResult("failed", row, code)
@@ -177,9 +183,10 @@ async def sweep_collection_payments(deps: SweepDeps, *, company_id: Any | None =
       break
     summary.cases += 1
     try:
-      async with deps.session.begin_nested():
-        await _sweep_case(deps, row, given, summary)
+      await _sweep_case(deps, row, given, summary)
+      await land(deps.session)
     except Exception as error:
+      await deps.session.rollback()
       summary.failed += 1
       deps.logger().warning("collection case sweep failed", caseId=row["id"], error=failure_text(error))
   return asdict(summary)
@@ -341,6 +348,7 @@ async def sweep_upkeep(deps: SweepDeps, *, company_id: Any | None = None) -> dic
   if booked:
     resolved = {"status": "booked", "resolved_at": iso_string(now)}
     await update_rows(session, CollectionSweepHit, resolved, _HITS.c.id.in_(booked), _HITS.c.status == "open")
+    await land(session)
     summary["resolved"] += len(booked)
 
   # Pauses to try again, one call per case: a call that failed or never finished, and a case whose step offered no pause (it may
@@ -380,6 +388,7 @@ async def sweep_upkeep(deps: SweepDeps, *, company_id: Any | None = None) -> dic
           for hit in hits
         ],
       )
+    await land(session)
 
   # Hits on cases the provider closed meanwhile.
   case_ids = list({h["case_id"] for h in open_hits if h["transaction_id"] in still_open})

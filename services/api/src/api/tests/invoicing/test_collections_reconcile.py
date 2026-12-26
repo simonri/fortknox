@@ -4,6 +4,7 @@ forward still settling, the once-only resend of an unacknowledged report. reconc
 (test_pg_collection_forward_reconcile.py)."""
 
 import itertools
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -98,6 +99,13 @@ class World:
   async def trail(self) -> list[tuple[str, Any]]:
     events = await self.world.events("other")
     return [(e["label"], e["amount"]) for e in events if (e["provider_event_ref"] or "").startswith("reconcile:")]
+
+
+@pytest_asyncio.fixture
+async def session(session: AsyncSession) -> AsyncIterator[AsyncSession]:
+  """A session whose rollback undoes only what was not committed, as in a job: the reconcile commits after each case."""
+  async with AsyncSession(bind=session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint") as own:
+    yield own
 
 
 @pytest_asyncio.fixture

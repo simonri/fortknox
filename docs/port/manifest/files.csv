@@ -6793,7 +6793,7 @@ src/lib/collections/settlements.ts,lib,api,1320,invoicing,invoicing.api.19,done,
 src/lib/collections/stages.ts,lib,api,198,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_stages.py (the action rules); how a stage reads: apps/web/src/lib/collections/stages.ts
 src/lib/collections/start-step.ts,lib,api,26,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
 src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_sweep_hook.py; after() is the invoices.collection_sweep job (jobs.py sweep_imported_rows)
-src/lib/collections/sync.ts,lib,api,601,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_sync.py; opens its own sessions, one per part, connection and case"
+src/lib/collections/sync.ts,lib,api,601,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_sync.py; opens its own sessions, one per part, connection and case; the sweep, its upkeep and the reconcile commit after each case"
 src/lib/collections/underlag.ts,lib,api,91,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_underlag.py (ported early by invoicing.api.17)
 src/lib/collections/voucher-text.ts,lib,api,15,invoicing,invoicing.api.20,done,apps/web/src/lib/collections/voucher-text.ts (client-safe; its users are the payout and kundförlust dialogs)
 src/lib/commitments/__tests__/note-text.test.ts,test,api,102,corporate,corporate.api.05,todo,

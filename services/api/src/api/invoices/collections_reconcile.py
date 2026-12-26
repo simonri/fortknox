@@ -14,7 +14,8 @@ Once a day (and every run for a case already flagged), each open case is read fr
     the books (a write-off or an adjustment with no payment row, which nothing reports) also has the case paused: it would dun the
     customer for money that is not owed. One that claims less is only flagged: the customer is not harmed.
 
-Obligation work: it runs whatever the start gates say.
+Obligation work: it runs whatever the start gates say. What a case recorded is committed before the next provider call, on the caller's
+session: the session is the reconcile's own.
 """
 
 from collections.abc import Iterable, Mapping
@@ -37,7 +38,7 @@ from api.invoices.collections_errors import CollectionsError
 from api.invoices.collections_port import CollectionsAdapter, CollectionsCallContext
 from api.invoices.collections_readiness import HandoverNotFoundError
 from api.invoices.collections_rows import Row, failure_text, read_rows, table_of, update_rows
-from api.invoices.collections_service_deps import adapter_for_connection, call_context, load_connection_by_id
+from api.invoices.collections_service_deps import adapter_for_connection, call_context, land, load_connection_by_id
 from api.logging import Logger
 from api.models.platform import CollectionCase, CollectionPaymentForward
 from api.money import round_ore
@@ -115,7 +116,9 @@ async def reconcile_cases(deps: ReconcileDeps, *, only: Literal["all", "mismatch
       continue
     try:
       await _CaseReconcile(deps, row, summary, deps.current()).run()
+      await land(deps.session)
     except Exception as error:
+      await deps.session.rollback()
       summary["failed"] += 1
       deps.logger().warning("collection case reconcile failed", caseId=row["id"], error=failure_text(error))
   return summary
@@ -129,7 +132,7 @@ class _CaseReconcile:
   now: datetime
 
   async def run(self) -> None:
-    """Each step is a savepoint of its own: what an earlier one recorded (a report sent again) stands when a later one fails."""
+    """Each step lands: what an earlier one recorded (a report sent again) stands when a later one fails."""
     session, row = self.deps.session, self.row
     connection = await load_connection_by_id(session, row["company_id"], row["connection_id"])
     if connection is None:
@@ -138,13 +141,13 @@ class _CaseReconcile:
     ctx = call_context(row["company_id"], connection)
     # What the provider says now (this also acknowledges the reports it lists).
     try:
-      async with session.begin_nested():
-        snapshot = await adapter.get_case(ctx, {"caseRef": row["provider_case_ref"]})
-        current = (await apply_case_snapshot(session, row, snapshot, now=self.now)).row
+      snapshot = await adapter.get_case(ctx, {"caseRef": row["provider_case_ref"]})
     except CollectionsError as error:
       self.summary["failed"] += 1
       await record_case_sync_error(session, row, error.code)
       return
+    current = (await apply_case_snapshot(session, row, snapshot, now=self.now)).row
+    await land(session)
     self.summary["checked"] += 1
     if not current["is_open"]:
       return
@@ -156,10 +159,8 @@ class _CaseReconcile:
       c=row["company_id"],
       i=row["id"],
     )
-    async with session.begin_nested():
-      await self._resend_unlisted(adapter, ctx, forwards)
-    async with session.begin_nested():
-      await self._compare(current, snapshot, forwards)
+    await self._resend_unlisted(adapter, ctx, forwards)
+    await self._compare(current, snapshot, forwards)
 
   async def _resend_unlisted(self, adapter: CollectionsAdapter, ctx: CollectionsCallContext, forwards: list[Row]) -> None:
     """Reports the provider has not listed within a day: once more, same key, same body."""
@@ -195,6 +196,7 @@ class _CaseReconcile:
       # Once only, whatever the answer: the comparison catches a report that never arrived.
       c = _FORWARDS.c
       await update_rows(self.deps.session, CollectionPaymentForward, {"resent_at": self.now}, c.id == f["id"], c.resent_at.is_(None))
+      await land(self.deps.session)
 
   def _settling(self, forwards: list[Row]) -> bool:
     """A forward in flight, or finished a moment ago, may not show in the snapshot yet. Only a live lease counts as in flight: a drain
