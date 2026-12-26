@@ -69,6 +69,19 @@ def _code(response: httpx.Response) -> tuple[int, str]:
   return response.status_code, response.json()["error"]["code"]
 
 
+@pytest.mark.parametrize("path", ["", "/recovery"])
+async def test_keeps_the_hosted_mfa_refusal(client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch, path: str) -> None:
+  from api.auth import require_auth
+
+  async def not_assured(info: Any) -> bool:
+    return False
+
+  monkeypatch.setattr(require_auth, "mfa_step_up_applies", lambda info: True)
+  monkeypatch.setattr(require_auth, "session_is_mfa_assured", not_assured)
+  response = await client.get(f"/import/sie/{MISSING}{path}")
+  assert (response.status_code, response.json()) == (403, {"error": "MFA verification required"})
+
+
 class TestImportById:
   @pytest.mark.parametrize("method", ["GET", "DELETE"])
   async def test_answers_401_when_unauthenticated(self, app: FastAPI, company: UUID, method: str) -> None:
