@@ -1,12 +1,13 @@
 """A register row may not point at an account the company's chart lacks, and the category default follows the company's
 own chart (src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts: chartAwareDefaultAccounts,
-unusableAssetAccounts and the gate; the writes come with closing.api.04 and closing.api.10)."""
+unusableAssetAccounts, ensureCompanyImpairmentAccount and the gate; the register's writes are in test_pg_asset_service.py)."""
 
 from datetime import date
 from typing import Any
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping.service import AccountsNotInChartError
 from api.closing.asset_api import (
   AssetGateError,
   check_create_asset_gates,
@@ -14,7 +15,7 @@ from api.closing.asset_api import (
   load_posted_depreciation_asset_ids,
   resolve_create_accounts,
 )
-from api.closing.asset_chart_accounts import chart_aware_default_accounts, unusable_asset_accounts
+from api.closing.asset_chart_accounts import chart_aware_default_accounts, ensure_company_impairment_account, unusable_asset_accounts
 from api.closing.asset_register import DEFAULT_ACCOUNTS_BY_CATEGORY, AssetCorrectionBlockedError
 from api.closing.service import list_assets
 from api.tests.assets.pg_assets import commit_depreciation, insert_asset, insert_building, insert_component, insert_depreciation_draft, run
@@ -96,6 +97,57 @@ class TestChartAwareDefaultAccounts:
 async def test_unusable_accounts_are_the_inactive_and_the_missing_that_are_not_in_bas(session: AsyncSession, seed: Seeded) -> None:
   await set_chart(session, seed, ["1229"], ["7839"])
   assert await unusable_asset_accounts(session, seed.company_id, ["1224", "1229", "7839", "7833", "7839"]) == ["7839", "7833"]
+
+
+class TestEnsureCompanyImpairmentAccount:
+  async def chart(self, session: AsyncSession, seed: Seeded) -> list[dict[str, Any]]:
+    rows = await session.execute(text("SELECT * FROM chart_of_accounts WHERE company_id = :c ORDER BY account_number"), {"c": seed.company_id})
+    return [dict(row) for row in rows.mappings()]
+
+  async def test_adds_1128_beside_1129_in_the_post_forbattringsutgifter_pa_annans_fastighet(self, session: AsyncSession, seed: Seeded) -> None:
+    await set_chart(session, seed, [])
+    await ensure_company_impairment_account(session, seed.company_id, seed.user_id, "1128", "1129")
+    (account,) = await self.chart(session, seed)
+    name = "Ackumulerade nedskrivningar på förbättringsutgifter på annans fastighet"
+    expected = {
+      "user_id": seed.user_id,
+      "company_id": seed.company_id,
+      "account_number": "1128",
+      "account_name": name,
+      "account_class": 1,
+      "account_group": "11",
+      "account_type": "asset",
+      "normal_balance": "credit",
+      "sru_code": "7216",
+      "k2_excluded": False,
+      "plan_type": "full_bas",
+      "is_active": True,
+      "is_system_account": False,
+      "description": name,
+      "sort_order": 1128,
+    }
+    assert {key: account[key] for key in expected} == expected
+
+  async def test_an_account_without_a_bas_sibling_is_named_by_its_number(self, session: AsyncSession, seed: Seeded) -> None:
+    await set_chart(session, seed, [])
+    await ensure_company_impairment_account(session, seed.company_id, seed.user_id, "1238", "1237")
+    (account,) = await self.chart(session, seed)
+    assert (account["account_name"], account["k2_excluded"]) == ("Ackumulerade nedskrivningar 1238", False)
+
+  async def test_leaves_a_standard_bas_account_to_the_engine_and_an_active_account_alone(self, session: AsyncSession, seed: Seeded) -> None:
+    await set_chart(session, seed, ["1128"])
+    before = await self.chart(session, seed)
+    await ensure_company_impairment_account(session, seed.company_id, seed.user_id, "1118", "1119")
+    await ensure_company_impairment_account(session, seed.company_id, seed.user_id, "1128", "1129")
+    assert await self.chart(session, seed) == before
+
+  async def test_refuses_an_inactive_account_without_reactivating_it(self, session: AsyncSession, seed: Seeded) -> None:
+    await set_chart(session, seed, [], ["1128"])
+    before = await self.chart(session, seed)
+    with pytest.raises(AccountsNotInChartError) as refused:
+      await ensure_company_impairment_account(session, seed.company_id, seed.user_id, "1128", "1129")
+    assert refused.value.accountNumbers == ["1128"]
+    assert await self.chart(session, seed) == before
 
 
 class TestCheckCreateAssetGates:

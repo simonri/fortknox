@@ -1,20 +1,41 @@
-// Stub of Accounted's src/lib/bokslut/arsredovisning/registered-office-fill.ts (closing.api.10) for the årsredovisning
-// page (bookkeeping.delta.01). loadReportWithRegisteredOffice runs on every load, so it must not throw (markPortStub):
-// it reads the report once and asks no register, as when the register had no säte. askRegisterForRegisteredOffice
-// throws. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+/**
+ * The annual report page's way to a missing säte, client-safe: ask the
+ * server to fetch it from the register (POST
+ * /settings/registered-office/from-register) and read the report again
+ * when the register had one. The report itself never guesses a säte: without
+ * one, completeness refuses to finalise it (AR-COMPANY-REGISTERED-OFFICE).
+ *
+ * Fortknox: the POST goes through apiFetcher (Accounted's same-origin fetch).
+ */
+import { apiFetcher, type Fetcher } from "@/lib/extensions/api-fetch";
 
-import { markPortStub, PortStub } from "@/lib/port-stub";
+/** The route's answer (api.companies.registered_office.RegisteredOfficeFill). */
+type RegisteredOfficeFill =
+  | { status: "present" | "filled"; registered_office: string }
+  | { status: "not_found" | "not_saved" };
 
 /**
  * Asks the server to fetch a missing säte from the register and store it.
- * Resolves the säte that was stored, or null when none was.
+ * Resolves the säte that was stored, or null when none was: the register had
+ * none, the person may not change the company's settings, or the call
+ * failed. Never rejects: a failed question leaves the report as it was read.
  */
 export async function askRegisterForRegisteredOffice(
-  _fetchImpl: typeof fetch = fetch,
+  fetchImpl: Fetcher = apiFetcher,
 ): Promise<string | null> {
-  throw new PortStub(
-    "src/lib/bokslut/arsredovisning/registered-office-fill.ts:askRegisterForRegisteredOffice",
-  );
+  try {
+    const res = await fetchImpl("/settings/registered-office/from-register", {
+      method: "POST",
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { data?: RegisteredOfficeFill };
+    return body.data?.status === "filled" ? body.data.registered_office : null;
+  } catch {
+    // Safe to ignore: nothing was stored, so the report stands as it was
+    // read, and its own blocker asks the person for the säte. A fault on the
+    // server is logged there by the route.
+    return null;
+  }
 }
 
 /** The report response as far as this module reads it. */
@@ -25,7 +46,10 @@ interface ReportBody {
 
 /**
  * Reads the report and, when it has no säte, asks the register before
- * anything is shown.
+ * anything is shown: when the register had one, the report is read again and
+ * that reading is the answer. When it had none, the first reading stands and
+ * its own blocker asks the person for the säte. A report that failed to load
+ * is handed back as it is, with nothing asked.
  */
 export async function loadReportWithRegisteredOffice<
   Body extends ReportBody,
@@ -34,8 +58,12 @@ export async function loadReportWithRegisteredOffice<
   /** Resolves the säte the register filled in, or null. */
   askRegister: () => Promise<string | null>;
 }): Promise<Body> {
-  markPortStub(
-    "src/lib/bokslut/arsredovisning/registered-office-fill.ts:loadReportWithRegisteredOffice",
-  );
-  return options.loadReport();
+  const body = await options.loadReport();
+  if (
+    body?.error ||
+    !body?.data ||
+    body.data.company?.registered_office?.trim()
+  )
+    return body;
+  return (await options.askRegister()) ? options.loadReport() : body;
 }

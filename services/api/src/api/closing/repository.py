@@ -425,6 +425,11 @@ async def chart_account_states(session: AsyncSession, company_id: UUID, numbers:
   return {row.account_number: row.is_active is not False for row in rows}
 
 
+async def add_chart_account(session: AsyncSession, values: Mapping[str, Any]) -> None:
+  """Add an account to the company's chart. One already there (another request added it) stands as it is."""
+  await session.execute(pg_insert(Account).values(**values).on_conflict_do_nothing(index_elements=["company_id", "account_number"]))
+
+
 # ── The skattemässiga avskrivning ────────────────────────────────
 
 _TAX_PERIOD_COLUMNS = (

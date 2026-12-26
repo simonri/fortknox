@@ -221,12 +221,12 @@ files,src/lib/bokslut/assets/asset-api.ts,done,"services/api/src/api/closing/ass
 files,src/lib/bokslut/assets/k3-components.ts,done,services/api/src/api/closing/asset_k3_components.py; ported early by closing.api.03; parity tests/parity/assets/rules and tests/parity/closing/allocate_opening
 files,src/lib/bokslut/assets/opening-depreciation.ts,done,services/api/src/api/closing/asset_opening_depreciation.py; ported early by closing.api.03; parity tests/parity/assets/rules
 files,src/lib/bokslut/assets/k2-account-guard.ts,done,services/api/src/api/closing/asset_k2_account_guard.py; ported early by closing.api.03; parity tests/parity/assets/rules
-files,src/lib/bokslut/assets/asset-chart-accounts.ts,todo,"partly ported by closing.api.03 and closing.api.04: closing/asset_chart_accounts.py holds chartAwareDefaultAccounts, unusableAssetAccounts and ensureAssetAccountsInChart; left: ensureCompanyImpairmentAccount"
+files,src/lib/bokslut/assets/asset-chart-accounts.ts,done,services/api/src/api/closing/asset_chart_accounts.py; mostly ported early by closing.api.03 and closing.api.04
 files,src/lib/bokslut/assets/__tests__/asset-service.engine-input.json,done,services/api/src/api/tests/closing/fixtures/asset_service.engine-input.json (verbatim); read by the engine-input test port (closing.api.04)
 files,src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.json,done,services/api/src/api/tests/closing/fixtures/depreciation_engine.engine-input.json (verbatim); read by the engine-input test port (closing.api.04)
 tests,src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
-files,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,todo,"cases 17/20 by closing.api.03 and closing.api.04 (tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart); left: ensureCompanyImpairmentAccount"
-tests,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,todo,"cases 17/20 by closing.api.03 and closing.api.04 (tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart); left: ensureCompanyImpairmentAccount"
+files,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,done,"cases 20/20 (services/api/src/api/tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart; 17 by closing.api.03 and closing.api.04)"
+tests,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,done,"cases 20/20 (services/api/src/api/tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart; 17 by closing.api.03 and closing.api.04)"
 files,src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,done,cases 2/2: services/api/src/api/tests/closing/test_pg_depreciation_postings.py (proposeAnnualPostings sums every prior year) and test_pg_asset_chart_accounts.py (closing.api.03); no row cap to pass on Postgres
 tests,src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,done,cases 2/2: services/api/src/api/tests/closing/test_pg_depreciation_postings.py (proposeAnnualPostings sums every prior year) and test_pg_asset_chart_accounts.py (closing.api.03); no row cap to pass on Postgres
 chunks,closing.api.03,done,"all file rows closed; the live iXBRL and ledger cases of the annual report tests are needs_stub until closing.api.05, reports and corporate"
@@ -526,3 +526,21 @@ files,src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,done,
 tests,src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,done,cases 68/68 (services/api/src/api/tests/annual_report/test_k2_fixed_asset_note.py)
 files,src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,done,cases 6/6 (services/api/src/api/tests/annual_report/test_k3_presentation.py)
 tests,src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,done,cases 6/6 (services/api/src/api/tests/annual_report/test_k3_presentation.py)
+files,src/lib/bokslut/arsredovisning/registered-office-fill.ts,done,apps/web/src/lib/bokslut/arsredovisning/registered-office-fill.ts (read only by the web page and its components: no Python port)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/registered-office-fill.ts,done,ported by closing.api.10
+files,src/lib/bokslut/arsredovisning/signature-evidence.ts,done,apps/web/src/lib/bokslut/arsredovisning/signature-evidence.ts (read only by the web page and its components: no Python port)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/signature-evidence.ts,done,ported by closing.api.10
+files,src/lib/bokslut/arsredovisning/signing-track.ts,done,apps/web/src/lib/bokslut/arsredovisning/signing-track.ts (read only by the web page and its components: no Python port)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/signing-track.ts,done,ported by closing.api.10
+files,src/lib/bokslut/arsredovisning/__tests__/ledger-fixed-asset-notes.test.ts,done,cases 26/26 (services/api/src/api/tests/annual_report/test_ledger_fixed_asset_notes.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/ledger-fixed-asset-notes.test.ts,done,cases 26/26 (services/api/src/api/tests/annual_report/test_ledger_fixed_asset_notes.py)
+files,src/lib/bokslut/arsredovisning/__tests__/register-disclosures.test.ts,done,cases 5/5 (services/api/src/api/tests/annual_report/test_register_disclosures.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/register-disclosures.test.ts,done,cases 5/5 (services/api/src/api/tests/annual_report/test_register_disclosures.py)
+files,src/lib/bokslut/arsredovisning/__tests__/registered-office-fill.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/registered-office-fill.test.ts)
+tests,src/lib/bokslut/arsredovisning/__tests__/registered-office-fill.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/registered-office-fill.test.ts)
+files,src/lib/bokslut/arsredovisning/__tests__/signature-evidence.test.ts,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/signature-evidence.test.ts; that the signature route takes the reference: services/api/src/api/tests/annual_report/test_signature_pages.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/signature-evidence.test.ts,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/signature-evidence.test.ts; that the signature route takes the reference: services/api/src/api/tests/annual_report/test_signature_pages.py)
+files,src/lib/bokslut/arsredovisning/__tests__/signature-pages.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_signature_pages.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/signature-pages.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_signature_pages.py)
+files,src/lib/bokslut/arsredovisning/__tests__/signing-track.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/signing-track.test.ts)
+tests,src/lib/bokslut/arsredovisning/__tests__/signing-track.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/signing-track.test.ts)
