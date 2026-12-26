@@ -62,3 +62,8 @@ async def bookkeeping_locked_through(session: AsyncSession, company_id: UUID) ->
   """The company-wide lock date, None without one."""
   locked = (await session.execute(select(CompanySettings.bookkeeping_locked_through).where(CompanySettings.company_id == company_id))).scalar_one_or_none()
   return locked.isoformat() if locked else None
+
+
+async def finance_lease_capitalisation(session: AsyncSession, company_id: UUID) -> bool:
+  """Whether the company capitalises finansiella leasingavtal (K3 20.5); False without a settings row."""
+  return bool(await session.scalar(select(CompanySettings.finance_lease_capitalisation).where(CompanySettings.company_id == company_id)))

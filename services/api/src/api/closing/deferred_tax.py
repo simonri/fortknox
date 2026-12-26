@@ -1,22 +1,35 @@
 """Uppskjuten skatt (K3 kap. 29): what the user states for a year and the year's movements
 (src/lib/bokslut/tax-provision/deferred-tax-service.ts).
 
-Stub (PLAN 4.10) for the deferred-tax and k3-transition routes of bookkeeping.api.13: the closing module ports the file.
-The schemas and the refusal are owner-value stubs (RULINGS ruling 1), pinned to the TS by
-tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; every function raises PortStub.
+Partly a stub (PLAN 4.10) for the deferred-tax routes of bookkeeping.api.13: the assessment, the proposal, the posting and the
+movements raise PortStub until closing.api.16 ports them. The ledger's balances and the year's items (deferred_tax_balances,
+deferred_tax_items) came with the transition to K3 (closing.api.15); the arithmetic is in deferred_tax_rules.py. The schemas and
+the refusal are pinned to the TS by tests/parity/bookkeeping/test_parity_bookkeeping_api13.py.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from typing import Annotated, Any, Literal, NamedTuple
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.closing.deferred_tax_rules import (
+  DEFERRED_TAX_ASSET_ACCOUNT,
+  DEFERRED_TAX_LIABILITY_ACCOUNT,
+  DeferredTaxBalances,
+  TemporaryDifferenceInput,
+  deferred_tax_item,
+  loss_carryforward_difference,
+)
 from api.common.port_stub import PortStub
 from api.common.zod import RefineCtx, ZBool, ZMoney, ZodModel, ZString, gte, js_trim, lte, max_len, min_len, trim, zod_refine
 from api.money import round_ore
+from api.reports import service as reports
 from api.tax.ink2.balances import amount_of
+from api.tax.ink2.corporate_tax import BOLAGSSKATT_RATE
+
+_HALF_ORE = Decimal("0.005")
 
 type _BigAmount = Annotated[ZMoney, gte(-1_000_000_000_000), lte(1_000_000_000_000)]
 
@@ -81,6 +94,39 @@ def closing_deficit_of(bolagsskatt: Mapping[str, Any] | None) -> Decimal:
   (INK2S 4.14 a) rolls into the next year (IL 40 kap.). 0 when there is none."""
   taxable = amount_of(((bolagsskatt or {}).get("computation") or {}).get("taxableResult"))
   return round_ore(-taxable) if taxable < 0 else Decimal(0)
+
+
+async def deferred_tax_balances(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> tuple[DeferredTaxBalances, DeferredTaxBalances]:
+  """What the ledger holds on 2240 and 1370: (at the start of the year, at the balansdag before this year's posting)."""
+  rows = (await reports.generate_trial_balance(session, company_id, fiscal_period_id, closing_entry="include"))["rows"]
+
+  def debit_balance(account: str, side: Literal["opening", "closing"]) -> Decimal:
+    row = next((row for row in rows if row["account_number"] == account), None)
+    return round_ore(row[f"{side}_debit"] - row[f"{side}_credit"]) if row else Decimal(0)
+
+  def held(side: Literal["opening", "closing"]) -> DeferredTaxBalances:
+    return DeferredTaxBalances(-debit_balance(DEFERRED_TAX_LIABILITY_ACCOUNT, side), debit_balance(DEFERRED_TAX_ASSET_ACCOUNT, side))
+
+  return held("opening"), held("closing")
+
+
+def deferred_tax_items(
+  assessment: Mapping[str, Any],
+  closing_deficit: Decimal,
+  rate: float = BOLAGSSKATT_RATE,
+  computed: Iterable[TemporaryDifferenceInput] = (),
+) -> list[dict[str, Any]]:
+  """The temporary differences of the year. `computed`: those the register computes, the buildings on their tax plan. A loss
+  carried forward counts only when it is judged recoverable (29.29)."""
+  differences = list(computed)
+  if assessment["loss_recognised"] and closing_deficit > _HALF_ORE:
+    differences.append(loss_carryforward_difference(closing_deficit, assessment["loss_reason"]))
+  differences += [
+    TemporaryDifferenceInput("manual", manual["label"], manual["nature"], manual["carrying_amount"], manual["tax_value"])
+    for manual in assessment["manual_items"]
+  ]
+  items = [deferred_tax_item(difference, rate) for difference in differences]
+  return [item for item in items if abs(item["deferred_tax"]) >= _HALF_ORE]
 
 
 async def build_deferred_tax_proposal(session: AsyncSession, company_id: UUID, fiscal_period_id: str, options: dict[str, Any]) -> dict[str, Any] | None:

@@ -1,21 +1,48 @@
-"""Finansiella leasingavtal hos leasetagaren (K3 kapitel 20): the register and the year's booking
-(src/lib/bokslut/leasing/register.ts, finance-lease.ts and schemas.ts).
-
-Stub (PLAN 4.10) for the finance-leases routes of bookkeeping.api.13: the closing module ports the files. The body
-schemas, the default accounts and the refusal type are owner-value stubs (RULINGS ruling 1), pinned to schemas.ts by
-tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; every function raises PortStub.
+"""The lessee's register of finansiella leasingavtal (finance_leases) and the year's booking: the start of each new lease (asset
+and liability, K3 20.5) and the year-end adjustment for all of them (20.9, 20.11), once per year (finance_lease_postings)
+(src/lib/bokslut/leasing/register.ts and schemas.ts). Opt-in: company_settings.finance_lease_capitalisation, the company's
+choice against the 20.29 relief. The arithmetic is in finance_lease_schedule.py.
 """
 
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import fields
+from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping import engine, posting_port
+from api.bookkeeping.link_stamp import link_basis_columns
+from api.bookkeeping.mapping_version import mapping_version
+from api.bookkeeping.posting_types import BusinessEventDraft
+from api.bookkeeping.year_end_business_events import posting_evidence
+from api.closing import finance_lease_repository as repository
+from api.closing import settings_repository
+from api.closing.finance_lease_posting import LeaseToBook, book_finance_leases_year_end
+from api.closing.finance_lease_schedule import FinanceLease, LeaseAccounts, LeaseSchedule, accrued_interest_at, initial_recognition_lines, lease_schedule
+from api.closing.repository import fiscal_period_or_raise
 from api.common.api_schemas._shared import one_of
 from api.common.invariants.zod import AccountNumberSchema, IsoDateSchema
-from api.common.port_stub import PortStub
-from api.common.zod import RefineCtx, ZBool, ZInt, ZMoney, ZNumber, ZodModel, ZString, gt, gte, lte, max_len, min_len, refine, trim, uuid, zod_refine
+from api.common.zod import (
+  RefineCtx,
+  ZBool,
+  ZInt,
+  ZMoney,
+  ZNumber,
+  ZodModel,
+  ZString,
+  gt,
+  gte,
+  lte,
+  max_len,
+  min_len,
+  refine,
+  trim,
+  uuid,
+  zod_output,
+  zod_refine,
+)
 
 # The accounts a new finansiellt leasingavtal starts from (BAS 2026): 1227 Finansiellt leasade inventarier and its 1229,
 # the liability on 2399 (BAS has no lease-liability account of its own), payments booked on 5220 Hyra av inventarier,
@@ -70,8 +97,6 @@ class CreateFinanceLeaseSchema(ZodModel):
 
 def finance_lease_input(body: CreateFinanceLeaseSchema) -> dict[str, Any]:
   """The parsed CreateFinanceLeaseSchema as the register takes it: every key, direct_cost_account's null default included."""
-  from api.common.zod import zod_output
-
   return {"direct_cost_account": None, **zod_output(body)}
 
 
@@ -88,41 +113,110 @@ class FinanceLeaseError(Exception):
     self.details = details
 
 
-@dataclass(frozen=True, slots=True)
-class LeaseSchedule:
-  """finance-lease.ts leaseSchedule's result: `rows` are {index, date, payment, interest, amortisation, liability}."""
+def lease_from_row(row: Mapping[str, Any]) -> FinanceLease:
+  return FinanceLease(**{term.name: row[term.name] for term in fields(FinanceLease)})
 
-  initial_asset: Any
-  initial_liability: Any
-  depreciation_months: int
-  rows: list[dict[str, Any]] = field(default_factory=list)
+
+def accounts_from_row(row: Mapping[str, Any]) -> LeaseAccounts:
+  return LeaseAccounts(**{account.name: row[f"{account.name}_account"] for account in fields(LeaseAccounts)})
 
 
 async def list_finance_leases(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
-  raise PortStub("src/lib/bokslut/leasing/register.ts:listFinanceLeases")
+  """The register's rows by their start, amounts as Decimal."""
+  return await repository.finance_leases(session, company_id)
 
 
 async def get_finance_lease(session: AsyncSession, company_id: UUID, lease_id: str) -> tuple[dict[str, Any], LeaseSchedule]:
-  """getFinanceLease: the row and its schedule; FinanceLeaseError FINANCE_LEASE_NOT_FOUND for an unknown or malformed id."""
-  raise PortStub("src/lib/bokslut/leasing/register.ts:getFinanceLease")
+  """The row and its schedule; FinanceLeaseError FINANCE_LEASE_NOT_FOUND for an unknown or malformed id."""
+  id_ = _uuid_or_none(lease_id)
+  row = await repository.finance_lease(session, company_id, id_) if id_ else None
+  if row is None:
+    raise FinanceLeaseError("FINANCE_LEASE_NOT_FOUND")
+  return row, lease_schedule(lease_from_row(row))
 
 
-async def create_finance_lease(session: AsyncSession, company_id: UUID, user_id: UUID, input_: dict[str, Any]) -> dict[str, Any]:
-  raise PortStub("src/lib/bokslut/leasing/register.ts:createFinanceLease")
+def _uuid_or_none(value: str) -> UUID | None:
+  try:
+    return UUID(value)
+  except ValueError:
+    return None
+
+
+async def create_finance_lease(session: AsyncSession, company_id: UUID, user_id: UUID, input_: Mapping[str, Any]) -> dict[str, Any]:
+  """Registers the lease (finance_lease_input); answers its row."""
+  return await repository.insert_finance_lease(session, company_id, user_id, input_)
 
 
 async def finance_lease_capitalisation_chosen(session: AsyncSession, company_id: UUID) -> bool:
-  raise PortStub("src/lib/bokslut/leasing/register.ts:financeLeaseCapitalisationChosen")
+  """Whether the company capitalises finansiella leasingavtal (20.5) instead of the 20.29 relief."""
+  return await settings_repository.finance_lease_capitalisation(session, company_id)
 
 
 async def book_finance_lease_year(session: AsyncSession, company_id: UUID, user_id: UUID, fiscal_period_id: str) -> dict[str, Any]:
-  """bookFinanceLeaseYear: `{initial_entries, year_end_entry}`, verifikat rows (the year-end one None when nothing moved)."""
-  raise PortStub("src/lib/bokslut/leasing/register.ts:bookFinanceLeaseYear")
+  """Books one financial year: the start of every lease that begins in it, then the year-end adjustment for every lease running
+  in it. Answers {initial_entries, year_end_entry}, the year-end one None when nothing moved. Refused while the company has not
+  chosen capitalisation, for a year already booked, and for a lease that began before the year without its start booked (its
+  earlier year comes first)."""
+  if not await finance_lease_capitalisation_chosen(session, company_id):
+    raise FinanceLeaseError("FINANCE_LEASE_NOT_ENABLED")
+  period_id = UUID(fiscal_period_id)
+  period = await fiscal_period_or_raise(session, company_id, period_id)
+  if period is None:
+    raise FinanceLeaseError("FINANCE_LEASE_NO_PERIOD")
+  if await repository.year_is_posted(session, company_id, period_id):
+    raise FinanceLeaseError("FINANCE_LEASE_YEAR_ALREADY_POSTED")
+
+  rows = [row for row in await list_finance_leases(session, company_id) if row["start_date"] <= period.period_end]
+  starts = [row for row in rows if not row["initial_entry_id"]]
+  unbooked = [row["name"] for row in starts if row["start_date"] < period.period_start]
+  if unbooked:
+    raise FinanceLeaseError("FINANCE_LEASE_START_NOT_BOOKED", {"leases": unbooked})
+
+  initial_entries = [await _book_start(session, company_id, user_id, period.id, row) for row in starts]
+  leases = []
+  for row in rows:
+    lease = lease_from_row(row)
+    leases.append(LeaseToBook(lease, accounts_from_row(row), accrued_interest_at(lease, lease_schedule(lease), period.period_start)))
+  year_end_entry = await book_finance_leases_year_end(
+    session, company_id, user_id, fiscal_period_id=period.id, period_start=period.period_start, period_end=period.period_end, leases=leases
+  )
+  await repository.record_posted_year(session, company_id, period_id, year_end_entry["id"] if year_end_entry else None)
+  return {"initial_entries": initial_entries, "year_end_entry": year_end_entry}
 
 
-def lease_from_row(row: dict[str, Any]) -> Any:
-  raise PortStub("src/lib/bokslut/leasing/register.ts:leaseFromRow")
+async def _book_start(session: AsyncSession, company_id: UUID, user_id: UUID, fiscal_period_id: str, row: Mapping[str, Any]) -> engine.Entry:
+  """The asset and liability of a lease that begins in the year (20.5), linked to the lease."""
+  lease, accounts = lease_from_row(row), accounts_from_row(row)
+  schedule = lease_schedule(lease)
+  entry = await posting_port.post_journal_entry(
+    session,
+    company_id,
+    user_id,
+    event=lambda: _initial_recognition_event(lease.start_date, schedule.initial_asset),
+    input_={
+      "fiscal_period_id": fiscal_period_id,
+      "entry_date": lease.start_date,
+      "description": f"Finansiellt leasingavtal {lease.name}: tillgång och skuld",
+      "source_type": "system",
+      "voucher_series": "A",
+      "lines": initial_recognition_lines(lease, schedule, accounts, row["direct_cost_account"] or accounts.lease_cost),
+    },
+  )
+  await repository.link_initial_entry(session, company_id, lease.id, entry["id"])
+  return entry
 
 
-def lease_schedule(lease: Any) -> LeaseSchedule:
-  raise PortStub("src/lib/bokslut/leasing/finance-lease.ts:leaseSchedule")
+def _initial_recognition_event(start_date: str, amount: Decimal) -> BusinessEventDraft:
+  evidence = posting_evidence(link_basis_columns("user_created"))
+  return {
+    "kind": "ledger.system",
+    "category": None,
+    "occurredOn": start_date,
+    "currency": "SEK",
+    "amount": amount,
+    "amountSek": amount,
+    "evidence": evidence["evidence"],
+    "pendingOperationId": evidence["pendingOperationId"],
+    "mappingVersion": mapping_version("financeLease"),
+    "jurisdiction": "SE",
+  }
