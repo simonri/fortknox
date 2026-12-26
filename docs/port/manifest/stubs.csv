@@ -2370,9 +2370,9 @@ api.closing.service.DevelopmentModelSchema,closing,tenancy.api.05,"src/lib/boksl
 api.workspace.service.read_company_data_choices,workspace,tenancy.api.05,src/lib/legal/data-choices-store.ts:readCompanyDataChoices,todo,
 api.workspace.service.set_company_data_choice,workspace,tenancy.api.05,"src/lib/legal/data-choices-store.ts:setCompanyDataChoice (calls tenancy's set_company_data_choice RPC, db_objects python_service, ported as api.companies.data_choices.set_company_data_choice)",todo,
 api.workspace.service.DATA_CHOICES,workspace,tenancy.api.05,"src/lib/legal/data-choices.ts:DATA_CHOICES,DATA_CHOICE_CONFIG_KEYS (value stubs, RULINGS 1)",todo,
-api.skatteverket.service.get_skattekonto_account_state,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:getSkattekontoAccountState,todo,
-api.skatteverket.service.set_skattekonto_account,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:setSkattekontoAccount,todo,
-api.skatteverket.service.create_skattekonto_transfer_draft,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:createSkattekontoTransferDraft,todo,
+api.skatteverket.service.get_skattekonto_account_state,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:getSkattekontoAccountState,done,ported: services/api/src/api/skatteverket/skattekonto_account_service.py
+api.skatteverket.service.set_skattekonto_account,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:setSkattekontoAccount,done,ported: services/api/src/api/skatteverket/skattekonto_account_service.py
+api.skatteverket.service.create_skattekonto_transfer_draft,skatteverket,tenancy.api.05,src/lib/skatteverket/skattekonto-account-service.ts:createSkattekontoTransferDraft,done,ported: services/api/src/api/skatteverket/skattekonto_account_service.py
 api.agent.service.SWITCHABLE_PACKAGE_IDS,agent,tenancy.api.05,"src/lib/suggestions/package-switch.ts:SWITCHABLE_PACKAGE_IDS (value stub, RULINGS 1)",todo,
 api.agent.service.PACKAGES_ENABLE,agent,tenancy.api.05,"src/lib/operations/packages.ts:packagesEnable,packagesDisable (OperationStub)",todo,
 api.agent.service.stage_operation,agent,tenancy.api.05,src/lib/operations/stage.ts:stageOperation,todo,

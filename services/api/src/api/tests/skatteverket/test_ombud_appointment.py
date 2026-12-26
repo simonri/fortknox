@@ -7,10 +7,10 @@ from typing import Any
 import pytest
 from api.skatteverket.ombud_appointment import ombud_appointment, ombud_check_outcome
 
+INGEN_FUNNEN = 'Ombudshantering svarade 404 (ombud/autentisieratOmbud): {"felkod": 3, "felmeddelande": "Ingen funnen"}'
 NOT_LISTED_YET = {
   "status": "denied",
-  "detail": "OMBUD_GRANT_MISSING (ombudsregister otillgängligt: OBR_HTTP_ERROR: Ombudshantering svarade 404 "
-  '(ombud/autentisieratOmbud): {"felkod": 3, "felmeddelande": "Ingen funnen"})',
+  "detail": f"OMBUD_GRANT_MISSING (ombudsregister otillgängligt: OBR_HTTP_ERROR: {INGEN_FUNNEN})",
 }
 """The register's 404 "Ingen funnen" right after signing, as prod recorded it."""
 

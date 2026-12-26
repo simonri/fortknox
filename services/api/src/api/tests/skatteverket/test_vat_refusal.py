@@ -21,6 +21,10 @@ def envelope(kod: int, user: str | None = None, developer: str | None = None) ->
   return refused(kod, {"kod": kod, "meddelandeTillAnvandare": user, "meddelandeTillUtvecklare": developer})
 
 
+def sentences(*said: str) -> str:
+  return " ".join(said)
+
+
 class TestSkatteverketsOwnEnvelope:
   def test_says_plainly_that_skatteverket_gave_no_reason_when_both_messages_are_null(self) -> None:
     refusal = read_vat_refusal(envelope(400), "draft")
@@ -31,8 +35,7 @@ class TestSkatteverketsOwnEnvelope:
   def test_gives_both_messages_verbatim_and_in_fields(self) -> None:
     refusal = read_vat_refusal(envelope(400, "Felaktig formatering av uppgift", "Felaktig formatering av periodintervall"), "draft")
     assert refusal.message == (
-      "Skatteverket tog inte emot utkastet: Felaktig formatering av uppgift. "
-      f"Skatteverkets detalj: Felaktig formatering av periodintervall. {RETRY}"
+      f"Skatteverket tog inte emot utkastet: Felaktig formatering av uppgift. Skatteverkets detalj: Felaktig formatering av periodintervall. {RETRY}"
     )
     assert refusal.details == {
       "skv_step": "draft",
@@ -60,10 +63,10 @@ class TestSkatteverketsOwnEnvelope:
 class TestTheNextStepFollowsTheStatus:
   def test_a_missing_period_points_at_the_organisation_number_and_the_momsperiod(self) -> None:
     refusal = read_vat_refusal(envelope(404, "Period saknas", "Ingen redovisningsperiod för [202601] kunde hittas"), "draft")
-    assert refusal.message == (
-      "Skatteverket tog inte emot utkastet: Period saknas. "
-      "Skatteverkets detalj: Ingen redovisningsperiod för [202601] kunde hittas. "
-      "Kontrollera att företagets organisationsnummer och momsperiod (månad, kvartal eller år) stämmer med det Skatteverket har registrerat."
+    assert refusal.message == sentences(
+      "Skatteverket tog inte emot utkastet: Period saknas.",
+      "Skatteverkets detalj: Ingen redovisningsperiod för [202601] kunde hittas.",
+      "Kontrollera att företagets organisationsnummer och momsperiod (månad, kvartal eller år) stämmer med det Skatteverket har registrerat.",
     )
 
   def test_a_locked_draft_says_to_sign_it_or_unlock_it(self) -> None:
@@ -75,9 +78,9 @@ class TestTheNextStepFollowsTheStatus:
   @pytest.mark.parametrize("status", [500, 502, 503, 504])
   def test_a_technical_error_at_skatteverket_says_so_and_to_try_again(self, status: int) -> None:
     refusal = read_vat_refusal(envelope(status, "Tekniskt fel", "Service unavailable"), "lock")
-    assert refusal.message == (
-      "Skatteverket låste inte utkastet för signering: Tekniskt fel. Skatteverkets detalj: Service unavailable. "
-      "Skatteverkets tjänst har ett tekniskt fel just nu. Försök igen om en stund."
+    assert refusal.message == sentences(
+      "Skatteverket låste inte utkastet för signering: Tekniskt fel. Skatteverkets detalj: Service unavailable.",
+      "Skatteverkets tjänst har ett tekniskt fel just nu. Försök igen om en stund.",
     )
 
   def test_a_step_that_files_nothing_is_not_told_where_else_to_file(self) -> None:
@@ -89,9 +92,7 @@ class TestTheGatewaysAnswerAndTheBoxesItNames:
   def test_quotes_the_gateway_message_and_names_the_box_of_the_field_it_refuses(self) -> None:
     said = "/momsuppgift/momsForsaljningUtgaendeHog expected type: Number, found: String"
     refusal = read_vat_refusal(refused(400, {"message": said}), "draft")
-    assert refusal.message == (
-      f'Skatteverket tog inte emot utkastet. Skatteverkets svar: "{said}". Det gäller ruta 10 (Utgående moms 25%). {RETRY}'
-    )
+    assert refusal.message == (f'Skatteverket tog inte emot utkastet. Skatteverkets svar: "{said}". Det gäller ruta 10 (Utgående moms 25%). {RETRY}')
     assert refusal.details == {
       "skv_step": "draft",
       "skv_status": 400,
@@ -138,8 +139,7 @@ class TestABodyTheApiDescriptionDoesNotGive:
     page = f"<!DOCTYPE html><html><head><title>502</title></head><body>{'x' * 2000}</body></html>"
     refusal = read_vat_refusal(refused(502, page), "draft")
     assert refusal.message == (
-      "Skatteverket tog inte emot utkastet och angav ingen orsak (svarskod 502). "
-      "Skatteverkets tjänst har ett tekniskt fel just nu. Försök igen om en stund."
+      "Skatteverket tog inte emot utkastet och angav ingen orsak (svarskod 502). Skatteverkets tjänst har ett tekniskt fel just nu. Försök igen om en stund."
     )
     assert len(refusal.details["skv_body"]) == 501
     assert refusal.details["skv_body"].startswith("<!DOCTYPE html>")
@@ -162,10 +162,10 @@ class TestTheFindingsOfTheStepBefore:
 
   def test_names_the_saved_drafts_errors_when_the_lock_is_refused_without_a_reason(self) -> None:
     refusal = read_vat_refusal(refused(400, {"kod": 400, "meddelandeTillAnvandare": None}), "lock", kontrollresultat=self.FINDINGS)
-    assert refusal.message == (
-      "Skatteverket låste inte utkastet för signering. "
-      "Skatteverkets kontroll visade 2 fel: ruta 49 (Moms att betala eller få tillbaka): Det måste finnas ett belopp i fält 49; "
-      f"FK004: Belopp saknas för momspliktiga inköp. {RETRY}"
+    assert refusal.message == sentences(
+      "Skatteverket låste inte utkastet för signering.",
+      "Skatteverkets kontroll visade 2 fel: ruta 49 (Moms att betala eller få tillbaka): Det måste finnas ett belopp i fält 49;",
+      f"FK004: Belopp saknas för momspliktiga inköp. {RETRY}",
     )
 
   def test_prefers_the_findings_the_refused_answer_carries_itself(self) -> None:

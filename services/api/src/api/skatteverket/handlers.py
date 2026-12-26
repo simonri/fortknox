@@ -31,7 +31,7 @@ async def move_tax_account_rows_on_correction(payload: JournalEntryCorrected, se
       await _move_rows(own, str(payload.company_id), original_id, corrected_id)
       await own.commit()
   except Exception as err:
-    log.error("tax account rows did not follow the correction", err, {"originalEntryId": original_id})
+    log.error("tax account rows did not follow the correction", err, {"originalEntryId": original_id})  # noqa: TRY400
 
 
 async def _move_rows(session: AsyncSession, company_id: str, original_id: str, corrected_id: str) -> None:
@@ -41,7 +41,7 @@ async def _move_rows(session: AsyncSession, company_id: str, original_id: str, c
         text("SELECT status FROM journal_entries WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"), {"id": original_id, "c": company_id}
       )
   except DBAPIError as err:
-    log.error("could not read the corrected verifikat", err, {"originalEntryId": original_id})
+    log.error("could not read the corrected verifikat", err, {"originalEntryId": original_id})  # noqa: TRY400
     return
   if status != "reversed":
     return
@@ -55,7 +55,7 @@ async def _move_rows(session: AsyncSession, company_id: str, original_id: str, c
         {"corrected": corrected_id, "c": company_id, "original": original_id},
       )
   except DBAPIError as err:
-    log.error("could not move tax account rows to the corrected verifikat", err, {"originalEntryId": original_id, "correctedEntryId": corrected_id})
+    log.error("could not move tax account rows to the corrected verifikat", err, {"originalEntryId": original_id, "correctedEntryId": corrected_id})  # noqa: TRY400
 
 
 async def _follow(event: ConsumerEvent, _ctx: EventConsumerContext, session: AsyncSession | None) -> None:

@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
+import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.logger import create_logger
 from api.common.structured_errors import get_error_entry
 from api.companies.org_number import company_redovisare
 from api.reports import service as reports_service
@@ -103,7 +103,7 @@ async def build_momsuppgift(session: AsyncSession, company_id: str, period: VatP
 _AGI_SUBMITTABLE_RUN_STATUSES = ("review", "approved", "paid", "booked")
 """Finalised payroll only."""
 
-_agi_refresh_log = create_logger("skatteverket/agi-refresh")
+_agi_refresh_log = structlog.get_logger("skatteverket/agi-refresh")
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,13 +178,11 @@ async def refresh_agi_underlag(session: AsyncSession, company_id: str, user_id: 
 
   _agi_refresh_log.info(
     "AGI underlag regenerated before submit: stored XML replaced",
-    {
-      "companyId": company_id,
-      "salaryRunId": salary_run_id,
-      "agiDeclarationId": result.agi_declaration_id,
-      "previousDeclarationId": str(declaration["id"]) if declaration else None,
-      "previousStatus": declaration["status"] if declaration else None,
-    },
+    companyId=company_id,
+    salaryRunId=salary_run_id,
+    agiDeclarationId=result.agi_declaration_id,
+    previousDeclarationId=str(declaration["id"]) if declaration else None,
+    previousStatus=declaration["status"] if declaration else None,
   )
   return AgiRefreshed("replaced")
 

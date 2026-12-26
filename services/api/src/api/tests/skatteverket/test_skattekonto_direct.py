@@ -8,13 +8,7 @@ from uuid import uuid4
 
 import pytest
 from api.skatteverket import skattekonto_direct
-from api.skatteverket.skattekonto_direct import (
-  CounterLine,
-  DirectProbe,
-  find_direct_ledger_holders,
-  find_direct_ledger_holders_for_ids,
-  select_direct_holders,
-)
+from api.skatteverket.skattekonto_direct import CounterLine, DirectProbe, find_direct_ledger_holders, find_direct_ledger_holders_for_ids, select_direct_holders
 from api.tests.banking.ingest_world import failing_statement
 from api.tests.skatteverket.matching import Matching
 

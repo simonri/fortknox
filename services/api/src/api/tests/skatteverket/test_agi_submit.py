@@ -65,9 +65,7 @@ class TestAFreshUnderlagNeverAStaleStoredOne:
     assert (audited["ag_registered_id"], audited["redovisningsperiod"]) == (REDOVISARE, "202606")
 
   @pytest.mark.parametrize(("outcome", "regenerated"), [("replaced", True), ("unchanged", False), ("filed", False), ("skipped", False)])
-  async def test_only_a_replaced_xml_answers_underlag_regenerated(
-    self, agi: AgiRun, monkeypatch: pytest.MonkeyPatch, outcome: Any, regenerated: bool
-  ) -> None:
+  async def test_only_a_replaced_xml_answers_underlag_regenerated(self, agi: AgiRun, monkeypatch: pytest.MonkeyPatch, outcome: Any, regenerated: bool) -> None:
     async def refreshed(*_: Any) -> AgiRefreshed:
       return AgiRefreshed(outcome)
 

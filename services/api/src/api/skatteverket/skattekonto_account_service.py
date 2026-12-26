@@ -181,6 +181,7 @@ async def create_skattekonto_transfer_draft(ctx: LedgerOperationContext, *, entr
     return failure("NO_OPEN_PERIOD_FOR_DATE", details={"entry_date": day})
   value = round_ore(abs(amount))
   description = f"Omföring av skattekontot från {from_} till {to}"
+  origin = f"Utkast skapat när skattekontots konto ändrades till {to}. Saldot på {from_} per {day}."
   # A debit balance on the old account (an överskott at Skatteverket) moves as a debit to the new one; a credit balance the other way.
   debit, credit = (to, from_) if amount > 0 else (from_, to)
   lines = [
@@ -200,8 +201,7 @@ async def create_skattekonto_transfer_draft(ctx: LedgerOperationContext, *, entr
       "entry_date": day,
       "description": description,
       "source_type": "manual",
-      "notes": f"Utkast skapat när skattekontots konto ändrades till {to}. Saldot på {from_} per {day}. "
-      "Kontrollera beloppet mot skattekontoutdraget innan du bokför.",
+      "notes": f"{origin} Kontrollera beloppet mot skattekontoutdraget innan du bokför.",
       "lines": lines,
     },
   )

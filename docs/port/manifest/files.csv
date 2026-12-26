@@ -4762,15 +4762,15 @@ src/extensions/general/shopify/lib/order-sync.ts,extension,api,777,webshops,webs
 src/extensions/general/shopify/lib/settings-actions.ts,extension,api,80,webshops,webshops.api.02,todo,
 src/extensions/general/shopify/manifest.json,extension,api,19,webshops,webshops.api.02,todo,
 src/extensions/general/shopify/types.ts,extension,api,166,webshops,webshops.api.02,todo,
-src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,api,521,skatteverket,skatteverket.api.07,todo,
-src/extensions/general/skatteverket/__tests__/agi-kontrollrapport.test.ts,test,api,121,skatteverket,skatteverket.api.07,todo,
-src/extensions/general/skatteverket/__tests__/agi-kvittens-history.test.ts,test,api,71,skatteverket,skatteverket.api.07,todo,
+src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,api,521,skatteverket,skatteverket.api.07,done,cases 5/5 (test_agi_correction_flow.py)
+src/extensions/general/skatteverket/__tests__/agi-kontrollrapport.test.ts,test,api,121,skatteverket,skatteverket.api.07,done,cases 6/6 (test_agi_kontrollrapport.py)
+src/extensions/general/skatteverket/__tests__/agi-kvittens-history.test.ts,test,api,71,skatteverket,skatteverket.api.07,done,cases 5/5 (test_agi_kvittens_history.py)
 src/extensions/general/skatteverket/__tests__/agi-kvittens-reconcile.test.ts,test,api,570,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_kvittens_reconcile.py
 src/extensions/general/skatteverket/__tests__/agi-kvittenser-not-signed.test.ts,test,api,103,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_kvittenser_not_signed.py
 src/extensions/general/skatteverket/__tests__/agi-kvittenser-route.test.ts,test,api,322,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_agi_kvittenser_route.py
 src/extensions/general/skatteverket/__tests__/agi-step-routes.test.ts,test,api,320,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_agi_step_routes.py
 src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,test,api,297,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_submission_status.py
-src/extensions/general/skatteverket/__tests__/agi-submit.test.ts,test,api,276,skatteverket,skatteverket.api.07,todo,
+src/extensions/general/skatteverket/__tests__/agi-submit.test.ts,test,api,276,skatteverket,skatteverket.api.07,done,cases 13/13 (test_agi_submit.py)
 src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,test,api,441,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_tax_settlement.py
 src/extensions/general/skatteverket/__tests__/api-client-connector.test.ts,test,api,428,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_api_client_connector.py
 src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,test,api,168,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_api_client_diagnostics.py
@@ -4782,7 +4782,7 @@ src/extensions/general/skatteverket/__tests__/commit-services.test.ts,test,api,4
 src/extensions/general/skatteverket/__tests__/connection-store.test.ts,test,api,426,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_connection_store.py
 src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,test,api,208,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_connector_mode.py
 src/extensions/general/skatteverket/__tests__/core-actions.test.ts,test,api,155,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_core_actions.py
-src/extensions/general/skatteverket/__tests__/cron-error-slot.test.ts,test,api,30,skatteverket,skatteverket.api.07,todo,
+src/extensions/general/skatteverket/__tests__/cron-error-slot.test.ts,test,api,30,skatteverket,skatteverket.api.07,done,cases 3/3 (test_cron_error_slot.py)
 src/extensions/general/skatteverket/__tests__/declaration-completeness-gate.test.ts,test,api,151,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_declaration_routes.py
 src/extensions/general/skatteverket/__tests__/declaration-lock-audit.test.ts,test,api,131,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_declaration_routes.py
 src/extensions/general/skatteverket/__tests__/declaration-prep.test.ts,test,api,345,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_declaration_prep.py
@@ -4812,7 +4812,7 @@ src/extensions/general/skatteverket/__tests__/skattekonto-booking.test.ts,test,a
 src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,test,api,117,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_skattekonto_buckets.py
 src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,test,api,103,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_skattekonto_client.py
 src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,api,180,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
-src/extensions/general/skatteverket/__tests__/skattekonto-direct.test.ts,test,api,344,skatteverket,skatteverket.api.07,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-direct.test.ts,test,api,344,skatteverket,skatteverket.api.07,done,cases 21/21 (test_skattekonto_direct.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,api,169,tax,skatteverket.api.02,done,"services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8 ('binds user_id to the authenticated user' is needs_stub on import_export's import_skattekonto_file, the door that records the caller); ported early by the tax gate"
 src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,api,292,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
 src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,test,api,126,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
@@ -4851,7 +4851,7 @@ src/extensions/general/skatteverket/__tests__/token-store.test.ts,test,api,85,sk
 src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,test,api,541,skatteverket,skatteverket.api.05,done,services/api/src/api/tests/skatteverket/test_transport_audit.py
 src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,test,api,34,skatteverket,skatteverket.api.02,done,"services/api/src/api/tests/skatteverket/doors.py COMPLETE, INCOMPLETE and rutor"
 src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,test,api,353,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_vat_filed_amounts_parity.py
-src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,api,297,skatteverket,skatteverket.api.07,todo,
+src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,api,297,skatteverket,skatteverket.api.07,done,cases 22/23 (test_vat_refusal.py); the unreadable body case has no counterpart: the transport hands over a response whose body is already read
 src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,api,284,skatteverket,skatteverket.api.05,done,services/api/src/api/tests/skatteverket/test_vat_submit.py
 src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,test,api,130,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_route_gates.py
 src/extensions/general/skatteverket/index.ts,extension,api,3393,skatteverket,skatteverket.api.02,done,"services/api/src/api/skatteverket/extension.py with agi_routes, connect_routes, declaration_routes, oauth_callback, route_support, skattekonto_routes, system_connection_routes and commit_services"
@@ -10367,18 +10367,18 @@ src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,todo,
 src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,todo,
 src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,done,apps/web/src/lib/skatteverket/bank-counterpart.test.ts
-src/lib/skatteverket/__tests__/connection-state.test.ts,test,api,58,skatteverket,skatteverket.api.07,todo,
+src/lib/skatteverket/__tests__/connection-state.test.ts,test,api,58,skatteverket,skatteverket.api.07,done,cases 4/4 (test_connection_state.py)
 src/lib/skatteverket/__tests__/format.test.ts,test,api,30,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_format.py
 src/lib/skatteverket/__tests__/interest-period.test.ts,test,api,94,skatteverket,skatteverket.api.06,done,apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01)
 src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,api,195,skatteverket,skatteverket.api.06,done,apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01)
 src/lib/skatteverket/__tests__/ombud-access.test.ts,test,api,74,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_ombud_access.py
-src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,api,154,skatteverket,skatteverket.api.07,todo,web copy 15/15 by skatteverket.web.01 (apps/web/src/lib/skatteverket/ombud-appointment.test.ts); the cases of services/api/src/api/skatteverket/ombud_appointment.py are skatteverket.api.07's
+src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,api,154,skatteverket,skatteverket.api.07,done,cases 15/15 (test_ombud_appointment.py); web copy 15/15 by skatteverket.web.01 (apps/web/src/lib/skatteverket/ombud-appointment.test.ts)
 src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,test,api,78,skatteverket,skatteverket.api.07,done,"cases 10/10, ported early by skatteverket.web.01: server half 3 (services/api/src/api/tests/skatteverket/test_ombud_verify_retry.py), page half 7 (apps/web/src/lib/skatteverket/ombud-verify-retry.test.ts)"
 src/lib/skatteverket/__tests__/popup-origin.test.ts,test,api,40,skatteverket,skatteverket.api.06,done,apps/web/src/lib/skatteverket/popup-origin.test.ts
 src/lib/skatteverket/__tests__/session-lifetime.test.ts,test,api,66,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_session_lifetime.py
-src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.json,test,api,66,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.test.ts,test,api,170,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/__tests__/skattekonto-account-service.test.ts,test,api,243,skatteverket,skatteverket.api.07,todo,
+src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.json,test,api,66,skatteverket,skatteverket.api.07,done,services/api/src/api/tests/fixtures/skattekonto-account-service.engine-input.json (verbatim)
+src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.test.ts,test,api,170,skatteverket,skatteverket.api.07,done,cases 4/4 (test_skattekonto_account_service_engine_input.py)
+src/lib/skatteverket/__tests__/skattekonto-account-service.test.ts,test,api,243,skatteverket,skatteverket.api.07,done,cases 12/12 (test_skattekonto_account_service.py)
 src/lib/skatteverket/__tests__/skattekonto-account.test.ts,test,api,123,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,api,128,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_skattekonto_cancelled_entries.py
 src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,api,154,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_skattekonto_dedup.py
@@ -10393,8 +10393,8 @@ src/lib/skatteverket/declaration-status.ts,lib,api,61,skatteverket,skatteverket.
 src/lib/skatteverket/enabled.ts,lib,api,12,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/enabled.py
 src/lib/skatteverket/extension-actions.ts,lib,api,164,skatteverket,skatteverket.api.05,done,services/api/src/api/integrations/skatteverket.py; tests in test_extension_actions.py
 src/lib/skatteverket/format.ts,lib,api,61,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01 and .02: services/api/src/api/skatteverket/format.py and service.py format_redovisare
-src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,api,89,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/handlers/tax-row-follows-correction.ts,lib,api,65,skatteverket,skatteverket.api.07,todo,
+src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,api,89,skatteverket,skatteverket.api.07,done,cases 4/4 (test_handlers.py)
+src/lib/skatteverket/handlers/tax-row-follows-correction.ts,lib,api,65,skatteverket,skatteverket.api.07,done,services/api/src/api/skatteverket/handlers.py; subscribed in api/events/registry.py
 src/lib/skatteverket/interest-period.ts,lib,api,76,skatteverket,skatteverket.api.06,done,"web only, ported by tax.web.01: apps/web/src/lib/skatteverket/interest-period.ts"
 src/lib/skatteverket/manual-verifikat-prefill.ts,lib,api,172,skatteverket,skatteverket.api.06,done,"web only, ported by tax.web.01: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts"
 src/lib/skatteverket/ombud-access.ts,lib,api,81,skatteverket,skatteverket.api.06,done,"services/api/src/api/integrations/skatteverket.py (is_skatteverket_ombud_enabled, has_skatteverket_ombud_read_access, get_skatteverket_ombud_appointment)"
@@ -10402,7 +10402,7 @@ src/lib/skatteverket/ombud-appointment.ts,lib,api,89,skatteverket,skatteverket.a
 src/lib/skatteverket/ombud-verify-retry.ts,lib,api,70,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.02 (server half: services/api/src/api/skatteverket/ombud_verify_retry.py) and skatteverket.web.01 (page half: apps/web/src/lib/skatteverket/ombud-verify-retry.ts)
 src/lib/skatteverket/popup-origin.ts,lib,api,32,skatteverket,skatteverket.api.06,done,web only: apps/web/src/lib/skatteverket/popup-origin.ts; NEXT_PUBLIC_SKV_OAUTH_BASE_URL is the build variable FORTKNOX_SKV_OAUTH_BASE_URL
 src/lib/skatteverket/session-lifetime.ts,lib,api,87,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/session_lifetime.py
-src/lib/skatteverket/skattekonto-account-service.ts,lib,api,305,skatteverket,skatteverket.api.07,todo,
+src/lib/skatteverket/skattekonto-account-service.ts,lib,api,305,skatteverket,skatteverket.api.07,done,services/api/src/api/skatteverket/skattekonto_account_service.py; the doors call it through service.py
 src/lib/skatteverket/skattekonto-account.ts,lib,api,172,skatteverket,skatteverket.api.07,todo,"also web (in part, by bookkeeping.delta.18): apps/web/src/lib/skatteverket/skattekonto-account.ts (the account choices and templateSkattekontoAccount, for booking-templates.ts); in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_account.py (choices, derive from books, ensure derived)"
 src/lib/skatteverket/skattekonto-cancelled-entries.ts,lib,api,214,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_cancelled_entries.py
 src/lib/skatteverket/skattekonto-dedup.ts,lib,api,167,skatteverket,skatteverket.api.06,done,services/api/src/api/skatteverket/skattekonto_dedup.py; parity record_skatteverket.py
