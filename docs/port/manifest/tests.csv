@@ -1784,7 +1784,7 @@ src/extensions/general/skatteverket/__tests__/declaration-prep.test.ts,test,skat
 src/extensions/general/skatteverket/__tests__/declaration-signing-route.test.ts,test,skatteverket,5,85,done,cases 5/5 (test_declaration_routes.py)
 src/extensions/general/skatteverket/__tests__/declaration-status.test.ts,test,skatteverket,22,420,todo,
 src/extensions/general/skatteverket/__tests__/declaration-view-routes.test.ts,test,skatteverket,5,113,done,cases 5/5 (test_declaration_routes.py)
-src/extensions/general/skatteverket/__tests__/deeplink-route.test.ts,test,skatteverket,27,488,done,cases 27/27 (test_system_connection_routes.py)
+src/extensions/general/skatteverket/__tests__/deeplink-route.test.ts,test,skatteverket,27,488,done,cases 28/28 (test_system_connection_routes.py)
 src/extensions/general/skatteverket/__tests__/error-map.test.ts,test,skatteverket,4,30,todo,
 src/extensions/general/skatteverket/__tests__/grant-probe.test.ts,test,skatteverket,38,600,todo,
 src/extensions/general/skatteverket/__tests__/kvittens-notification.test.ts,test,skatteverket,9,210,todo,
@@ -1795,7 +1795,7 @@ src/extensions/general/skatteverket/__tests__/oauth-direct.test.ts,test,skatteve
 src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,test,skatteverket,4,53,todo,
 src/extensions/general/skatteverket/__tests__/ombud-announcement.test.ts,test,skatteverket,2,21,done,cases 2/2 (test_system_connection_routes.py)
 src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,test,skatteverket,23,391,todo,
-src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,test,skatteverket,6,281,done,cases 6/6 (test_declaration_routes.py and test_agi_step_routes.py)
+src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,test,skatteverket,6,281,done,cases 7/7 (test_declaration_routes.py and test_agi_step_routes.py)
 src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,test,skatteverket,11,242,todo,
 src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,test,skatteverket,28,426,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,test,skatteverket,16,276,done,cases 16/16 (test_skattekonto_booking_routes.py)
@@ -1808,7 +1808,7 @@ src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,test,sk
 src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,skatteverket,9,180,done,cases 9/9 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-direct.test.ts,test,skatteverket,21,344,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,tax,8,169,done,"services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8 ('binds user_id to the authenticated user' is needs_stub on import_export's import_skattekonto_file, the door that records the caller); ported early by the tax gate"
-src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,skatteverket,12,292,done,cases 12/12 (test_skattekonto_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,skatteverket,12,292,done,cases 13/13 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,test,skatteverket,8,126,done,cases 8/8 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,test,skatteverket,1,55,done,cases 1/1 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,test,skatteverket,3,81,done,cases 3/3 (test_skattekonto_routes.py)
@@ -1847,7 +1847,7 @@ src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,test,sk
 src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,test,skatteverket,13,353,todo,
 src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,skatteverket,23,297,todo,
 src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,skatteverket,10,284,todo,
-src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,test,skatteverket,1,130,done,cases 1/1 (test_route_gates.py)
+src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,test,skatteverket,1,130,done,cases 3/3 (test_route_gates.py)
 src/extensions/general/stripe/__tests__/connect-routes.test.ts,test,webshops,17,439,todo,
 src/extensions/general/stripe/__tests__/feed-import-source.test.ts,test,webshops,2,16,todo,
 src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,test,webshops,2,115,todo,

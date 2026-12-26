@@ -120,17 +120,17 @@ tests,src/extensions/general/skatteverket/__tests__/declaration-signing-route.te
 files,src/extensions/general/skatteverket/__tests__/declaration-view-routes.test.ts,done,services/api/src/api/tests/skatteverket/test_declaration_routes.py
 tests,src/extensions/general/skatteverket/__tests__/declaration-view-routes.test.ts,done,cases 5/5 (test_declaration_routes.py)
 files,src/extensions/general/skatteverket/__tests__/deeplink-route.test.ts,done,services/api/src/api/tests/skatteverket/test_system_connection_routes.py
-tests,src/extensions/general/skatteverket/__tests__/deeplink-route.test.ts,done,cases 27/27 (test_system_connection_routes.py)
+tests,src/extensions/general/skatteverket/__tests__/deeplink-route.test.ts,done,cases 28/28 (test_system_connection_routes.py)
 files,src/extensions/general/skatteverket/__tests__/ombud-announcement.test.ts,done,services/api/src/api/tests/skatteverket/test_system_connection_routes.py
 tests,src/extensions/general/skatteverket/__tests__/ombud-announcement.test.ts,done,cases 2/2 (test_system_connection_routes.py)
 files,src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,done,services/api/src/api/tests/skatteverket/test_declaration_routes.py and test_agi_step_routes.py
-tests,src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,done,cases 6/6 (test_declaration_routes.py and test_agi_step_routes.py)
+tests,src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,done,cases 7/7 (test_declaration_routes.py and test_agi_step_routes.py)
 files,src/extensions/general/skatteverket/__tests__/status-route.test.ts,done,services/api/src/api/tests/skatteverket/test_connect_routes.py
 tests,src/extensions/general/skatteverket/__tests__/status-route.test.ts,done,cases 10/10 (test_connect_routes.py)
 files,src/extensions/general/skatteverket/__tests__/system-connection-route.test.ts,done,services/api/src/api/tests/skatteverket/test_system_connection_routes.py
 tests,src/extensions/general/skatteverket/__tests__/system-connection-route.test.ts,done,cases 8/8 (test_system_connection_routes.py)
 files,src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,done,services/api/src/api/tests/skatteverket/test_route_gates.py
-tests,src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,done,cases 1/1 (test_route_gates.py)
+tests,src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,done,cases 3/3 (test_route_gates.py)
 files,src/extensions/general/skatteverket/__tests__/skv-no-answer-fixture.ts,done,services/api/src/api/tests/skatteverket/doors.py no_answers
 files,src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,done,"services/api/src/api/tests/skatteverket/doors.py COMPLETE, INCOMPLETE and rutor"
 files,src/extensions/general/skatteverket/lib/agi-kontrollrapport.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/agi_kontrollrapport.py
@@ -157,7 +157,7 @@ tests,src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.tes
 files,src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
 tests,src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,done,cases 9/9 (test_skattekonto_routes.py)
 files,src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
-tests,src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,done,cases 12/12 (test_skattekonto_routes.py)
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,done,cases 13/13 (test_skattekonto_routes.py)
 files,src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
 tests,src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,done,cases 8/8 (test_skattekonto_routes.py)
 files,src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py

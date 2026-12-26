@@ -11,9 +11,10 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.skatteverket import core_actions, skattekonto_ledger_guard, skattekonto_link, skattekonto_match, skattekonto_routes
+from api.skatteverket.extension import skatteverket_extension
 from api.skatteverket.skattekonto_sync import SkattekontoSyncResult
 from api.tests.fixtures.pg import insert_company_member, insert_user, scalar
-from api.tests.skatteverket.doors import Doors
+from api.tests.skatteverket.doors import Doors, make_request
 from api.tests.skatteverket.skattekonto_books import SkattekontoBooks
 from sqlalchemy import text
 
@@ -310,6 +311,12 @@ def bridge(monkeypatch: pytest.MonkeyPatch) -> Bridge:
 class TestGroupMatchCandidates:
   async def ask(self, books: SkattekontoBooks, *ids: str) -> tuple[int, Any]:
     return await books.doors.call("POST", GROUP, {"transaction_ids": list(ids)})
+
+  async def test_needs_a_company_context(self) -> None:
+    """The TS answered 500 itself; the dispatcher always hands a context here."""
+    route = next(route for route in skatteverket_extension.api_routes or [] if route.path == GROUP)
+    with pytest.raises(RuntimeError, match="company context"):
+      await route.handler(make_request("POST", GROUP, {"transaction_ids": [str(uuid4()), str(uuid4())]}), None)
 
   async def test_rejects_invalid_json(self, doors: Doors) -> None:
     assert await doors.raw_call("POST", GROUP, b"not json{") == (400, {"error": "Ogiltig JSON i förfrågan."})
