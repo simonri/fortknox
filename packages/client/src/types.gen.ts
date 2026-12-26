@@ -16959,6 +16959,20 @@ export type SplitOpeningBalancePerProjectResponses = {
   200: unknown;
 };
 
+export type ParseSkattekontoFileUploadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/skattekonto-file/parse";
+};
+
+export type ParseSkattekontoFileUploadResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ExecuteSkattekontoFileImportRouteData = {
   body?: never;
   path?: never;
@@ -16967,6 +16981,34 @@ export type ExecuteSkattekontoFileImportRouteData = {
 };
 
 export type ExecuteSkattekontoFileImportRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseSupplierImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/suppliers/parse";
+};
+
+export type ParseSupplierImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteSupplierImportRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/suppliers/execute";
+};
+
+export type ExecuteSupplierImportRouteResponses = {
   /**
    * Successful Response
    */

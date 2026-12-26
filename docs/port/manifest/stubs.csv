@@ -1069,7 +1069,7 @@ api.sie.bank_file.formats.get_all_formats,import_export,import_export.api.01,src
 api.sie.bank_file.formats.detect_file_format,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:detectFileFormat,todo,
 api.sie.bgmax.parser.detect_bg_max,import_export,import_export.api.01,src/lib/import/bgmax/parser.ts:detectBgMax,todo,
 api.sie.camt054.parser.detect_camt054,import_export,import_export.api.01,src/lib/import/camt054/parser.ts:detectCamt054,todo,
-api.sie.skattekonto_file.parser.detect_skattekonto_file,import_export,import_export.api.01,src/lib/import/skattekonto-file/parser.ts:detectSkattekontoFile,todo,
+api.sie.skattekonto_file.parser.detect_skattekonto_file,import_export,import_export.api.01,src/lib/import/skattekonto-file/parser.ts:detectSkattekontoFile,done,ported: services/api/src/api/sie/skattekonto_file/parser.py detect_skattekonto_file
 api.backup.alert.send_backup_failure_alert,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/backup-alert.ts:sendBackupFailureAlert,todo,
 api.backup.sync.perform_sync,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/sync.ts:performSync,todo,
 api.sie.service.resume_sie_import_job,import_export,import_export.api.01,function:resume_sie_import_job,todo,

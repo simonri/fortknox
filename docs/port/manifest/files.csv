@@ -1088,12 +1088,12 @@ src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,api,132,import_e
 src/app/api/import/sie/worker/cron/route.ts,route,api,15,import_export,import_export.api.01,done,services/api/src/api/sie/jobs.py run_worker (actor sie.worker)
 src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,api,183,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py
 src/app/api/import/skattekonto-file/execute/route.ts,route,api,39,import_export,import_export.api.01,done,services/api/src/api/sie/skattekonto_file/endpoints.py execute_skattekonto_file_import_route
-src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,test,api,177,import_export,import_export.api.02,todo,
-src/app/api/import/skattekonto-file/parse/route.ts,route,api,135,import_export,import_export.api.02,todo,
-src/app/api/import/suppliers/__tests__/execute.test.ts,test,api,404,import_export,import_export.api.02,todo,
-src/app/api/import/suppliers/__tests__/parse.test.ts,test,api,101,import_export,import_export.api.02,todo,
-src/app/api/import/suppliers/execute/route.ts,route,api,208,import_export,import_export.api.02,todo,
-src/app/api/import/suppliers/parse/route.ts,route,api,44,import_export,import_export.api.02,todo,
+src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,test,api,177,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_skattekonto_file_parse.py
+src/app/api/import/skattekonto-file/parse/route.ts,route,api,135,import_export,import_export.api.02,done,services/api/src/api/sie/skattekonto_file/endpoints.py parse_skattekonto_file_upload
+src/app/api/import/suppliers/__tests__/execute.test.ts,test,api,404,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_supplier_import_execute.py
+src/app/api/import/suppliers/__tests__/parse.test.ts,test,api,101,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_supplier_import_parse.py
+src/app/api/import/suppliers/execute/route.ts,route,api,208,import_export,import_export.api.02,done,services/api/src/api/sie/suppliers/endpoints.py execute_supplier_import_route (writes in suppliers/execute.py)
+src/app/api/import/suppliers/parse/route.ts,route,api,44,import_export,import_export.api.02,done,services/api/src/api/sie/suppliers/endpoints.py parse_supplier_import
 src/app/api/inkorg/expectations/__tests__/route.test.ts,test,api,164,documents,documents.api.04,done,services/api/src/api/tests/documents/test_inkorg_routes.py (TestExpectations); cases 5/5 (the three reads faked as the TS mocked them; the planners run for real)
 src/app/api/inkorg/expectations/route.ts,route,api,49,documents,documents.api.04,done,"services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/expectations; loadExpectations stub, documents.api.06; vendorLogoUrls stub, parties)"
 src/app/api/inkorg/items/[id]/book/__tests__/route.test.ts,test,api,445,documents,documents.api.04,done,"services/api/src/api/tests/documents/test_inkorg_routes.py (TestBook: the 6 route-level cases) and services/api/src/api/tests/documents/test_inkorg_book_routes.py (TestBookBehaviour, TestBookingPlanBehaviour); cases 28/28 (22 needs_stub on api.agent.service.book_inkorg_item/read_inkorg_booking_plan, agent.api.21: the collaborators the TS mocked are faked where TARGETS names them)"
@@ -7850,7 +7850,7 @@ src/lib/import/bank-file/arrival.ts,lib,api,144,import_export,import_export.api.
 src/lib/import/bank-file/card-statement.ts,lib,api,104,import_export,import_export.api.18,todo,
 src/lib/import/bank-file/columns.ts,lib,api,144,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/columns.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/currency-summary.ts,lib,api,59,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/currency_summary.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/bank-file/date-utils.ts,lib,api,79,import_export,import_export.api.06,todo,
+src/lib/import/bank-file/date-utils.ts,lib,api,79,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/date_utils.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/formats/camt053.ts,lib,api,253,import_export,import_export.api.06,todo,
 src/lib/import/bank-file/formats/generic-csv.ts,lib,api,484,import_export,import_export.api.06,todo,
 src/lib/import/bank-file/formats/handelsbanken.ts,lib,api,240,import_export,import_export.api.06,todo,
@@ -7981,8 +7981,8 @@ src/lib/import/sie-voucher-only.ts,lib,api,29,import_export,import_export.api.20
 src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,api,316,import_export,import_export.api.12,todo,
 src/lib/import/skattekonto-file/import-file.ts,lib,api,297,import_export,import_export.api.12,todo,services/api/src/api/sie/skattekonto_file/import_file.py holds recordSkattekontoFileImport (import_export.api.01); importSkattekontoFile is import_export.api.12's
 src/lib/import/skattekonto-file/import-service.ts,lib,api,149,import_export,import_export.api.12,done,services/api/src/api/sie/skattekonto_file/import_file.py; ported early by import_export.api.01
-src/lib/import/skattekonto-file/parser.ts,lib,api,315,import_export,import_export.api.12,todo,
-src/lib/import/skattekonto-file/types.ts,lib,api,59,import_export,import_export.api.12,todo,
+src/lib/import/skattekonto-file/parser.ts,lib,api,315,import_export,import_export.api.12,done,"services/api/src/api/sie/skattekonto_file/parser.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+src/lib/import/skattekonto-file/types.ts,lib,api,59,import_export,import_export.api.12,done,"services/api/src/api/sie/skattekonto_file/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,api,551,import_export,import_export.api.12,todo,
 src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,api,176,import_export,import_export.api.12,todo,
 src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,api,177,import_export,import_export.api.12,todo,
@@ -7992,9 +7992,9 @@ src/lib/import/source-chart/parse-chart-csv.ts,lib,api,176,import_export,import_
 src/lib/import/source-chart/spiris-vat-codes.ts,lib,api,181,import_export,import_export.api.12,todo,
 src/lib/import/suppliers/__tests__/column-detector.test.ts,test,api,107,import_export,import_export.api.12,todo,
 src/lib/import/suppliers/__tests__/parser.test.ts,test,api,173,import_export,import_export.api.12,todo,
-src/lib/import/suppliers/column-detector.ts,lib,api,156,import_export,import_export.api.12,todo,
-src/lib/import/suppliers/parser.ts,lib,api,243,import_export,import_export.api.12,todo,
-src/lib/import/suppliers/types.ts,lib,api,119,import_export,import_export.api.12,todo,
+src/lib/import/suppliers/column-detector.ts,lib,api,156,import_export,import_export.api.12,done,"services/api/src/api/sie/suppliers/column_detector.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+src/lib/import/suppliers/parser.ts,lib,api,243,import_export,import_export.api.12,done,"services/api/src/api/sie/suppliers/parser.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+src/lib/import/suppliers/types.ts,lib,api,119,import_export,import_export.api.12,done,"services/api/src/api/sie/suppliers/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/import/theater-model.ts,lib,api,145,import_export,import_export.api.12,todo,
 src/lib/import/types.ts,lib,api,809,import_export,import_export.api.12,todo,
 src/lib/init.ts,lib,api,130,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +47/-25; services/api/src/api/common/init.py ensure_initialized at f55bc8614: ensure_observability() (ported early), the core consumers subscribed once by importing api.events.registry (PLAN 4.5), globalSingleton is module state (one copy per process); installEventOutbox and registerConnectPaymentsProvider are wired in by events.api.03 and banking.api.14 (FOLLOWUPS), their defaults (outbox off, no Connect key) are the head outcome meanwhile"

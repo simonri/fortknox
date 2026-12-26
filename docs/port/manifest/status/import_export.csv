@@ -319,3 +319,22 @@ files,src/lib/import/sie-import.ts,todo,"services/api/src/api/sie/import_lookup.
 files,src/lib/import/sie-parser.ts,todo,services/api/src/api/sie/import_lookup.py holds calculateFileHash (import_export.api.01)
 files,src/lib/import/skattekonto-file/import-file.ts,todo,services/api/src/api/sie/skattekonto_file/import_file.py holds recordSkattekontoFileImport (import_export.api.01); importSkattekontoFile is import_export.api.12's
 chunks,import_export.api.01,done,
+files,src/app/api/import/skattekonto-file/parse/route.ts,done,services/api/src/api/sie/skattekonto_file/endpoints.py parse_skattekonto_file_upload
+routes,src/app/api/import/skattekonto-file/parse/route.ts,done,services/api/src/api/sie/skattekonto_file/endpoints.py parse_skattekonto_file_upload
+files,src/app/api/import/suppliers/execute/route.ts,done,services/api/src/api/sie/suppliers/endpoints.py execute_supplier_import_route (writes in suppliers/execute.py)
+routes,src/app/api/import/suppliers/execute/route.ts,done,services/api/src/api/sie/suppliers/endpoints.py execute_supplier_import_route (writes in suppliers/execute.py)
+files,src/app/api/import/suppliers/parse/route.ts,done,services/api/src/api/sie/suppliers/endpoints.py parse_supplier_import
+routes,src/app/api/import/suppliers/parse/route.ts,done,services/api/src/api/sie/suppliers/endpoints.py parse_supplier_import
+files,src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_skattekonto_file_parse.py
+tests,src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_skattekonto_file_parse.py; cases 10/10
+files,src/app/api/import/suppliers/__tests__/execute.test.ts,done,services/api/src/api/tests/import_export/test_supplier_import_execute.py
+tests,src/app/api/import/suppliers/__tests__/execute.test.ts,done,services/api/src/api/tests/import_export/test_supplier_import_execute.py; cases 23/23
+files,src/app/api/import/suppliers/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_supplier_import_parse.py
+tests,src/app/api/import/suppliers/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_supplier_import_parse.py; cases 4/4
+files,src/lib/import/bank-file/date-utils.ts,done,"services/api/src/api/sie/bank_file/date_utils.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/skattekonto-file/parser.ts,done,"services/api/src/api/sie/skattekonto_file/parser.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/skattekonto-file/types.ts,done,"services/api/src/api/sie/skattekonto_file/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/suppliers/column-detector.ts,done,"services/api/src/api/sie/suppliers/column_detector.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/suppliers/parser.ts,done,"services/api/src/api/sie/suppliers/parser.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/suppliers/types.ts,done,"services/api/src/api/sie/suppliers/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+stubs,api.sie.skattekonto_file.parser.detect_skattekonto_file,done,ported: services/api/src/api/sie/skattekonto_file/parser.py detect_skattekonto_file

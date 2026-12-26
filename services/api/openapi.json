@@ -26996,6 +26996,31 @@
         ]
       }
     },
+    "/import/skattekonto-file/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Parse a skattekonto statement",
+        "description": "Reads a CSV or .skv statement and answers its rows, with the indexes of those already stored (duplicates) and of those\nthat book an upcoming row (promotions). A statement that does not sum, or that names another company, is still answered:\nthe preview asks the user. Writes nothing.",
+        "operationId": "parse_skattekonto_file_upload",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/import/skattekonto-file/execute": {
       "post": {
         "tags": [
@@ -27004,6 +27029,56 @@
         "summary": "Import confirmed skattekonto rows",
         "description": "The payload picks which rows to import; which of them are duplicates is decided here, against the table.",
         "operationId": "execute_skattekonto_file_import_route",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/suppliers/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Parse a supplier register file",
+        "description": "Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing supplier. A\nsupplier with the same name and nothing else in common is only a possible duplicate. Writes nothing.",
+        "operationId": "parse_supplier_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/suppliers/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Import confirmed supplier rows",
+        "description": "Creates the new suppliers, and updates or skips the existing ones. An update writes the fields the file has a value\nfor, and the type, country and currency only when the file states them. The import is recorded, so it can be undone.",
+        "operationId": "execute_supplier_import_route",
         "responses": {
           "200": {
             "description": "Successful Response",

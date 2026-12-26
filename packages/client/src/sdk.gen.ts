@@ -640,6 +640,8 @@ import type {
   ExecuteSieImportResponses,
   ExecuteSkattekontoFileImportRouteData,
   ExecuteSkattekontoFileImportRouteResponses,
+  ExecuteSupplierImportRouteData,
+  ExecuteSupplierImportRouteResponses,
   ExplainVoucherGapData,
   ExplainVoucherGapResponses,
   ExportArticlesData,
@@ -1268,6 +1270,10 @@ import type {
   ParseOpeningBalanceResponses,
   ParseSieUploadData,
   ParseSieUploadResponses,
+  ParseSkattekontoFileUploadData,
+  ParseSkattekontoFileUploadResponses,
+  ParseSupplierImportData,
+  ParseSupplierImportResponses,
   PasswordResetData,
   PasswordResetResponses,
   PatchByraBrandData,
@@ -16458,6 +16464,28 @@ export const splitOpeningBalancePerProject = <
   });
 
 /**
+ * Parse a skattekonto statement
+ *
+ * Reads a CSV or .skv statement and answers its rows, with the indexes of those already stored (duplicates) and of those
+ * that book an upcoming row (promotions). A statement that does not sum, or that names another company, is still answered:
+ * the preview asks the user. Writes nothing.
+ */
+export const parseSkattekontoFileUpload = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ParseSkattekontoFileUploadData, ThrowOnError>,
+): RequestResult<ParseSkattekontoFileUploadResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ParseSkattekontoFileUploadResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/skattekonto-file/parse",
+    ...options,
+  });
+
+/**
  * Import confirmed skattekonto rows
  *
  * The payload picks which rows to import; which of them are duplicates is decided here, against the table.
@@ -16478,5 +16506,45 @@ export const executeSkattekontoFileImportRoute = <
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/import/skattekonto-file/execute",
+    ...options,
+  });
+
+/**
+ * Parse a supplier register file
+ *
+ * Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing supplier. A
+ * supplier with the same name and nothing else in common is only a possible duplicate. Writes nothing.
+ */
+export const parseSupplierImport = <ThrowOnError extends boolean = false>(
+  options?: Options<ParseSupplierImportData, ThrowOnError>,
+): RequestResult<ParseSupplierImportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ParseSupplierImportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/suppliers/parse",
+    ...options,
+  });
+
+/**
+ * Import confirmed supplier rows
+ *
+ * Creates the new suppliers, and updates or skips the existing ones. An update writes the fields the file has a value
+ * for, and the type, country and currency only when the file states them. The import is recorded, so it can be undone.
+ */
+export const executeSupplierImportRoute = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ExecuteSupplierImportRouteData, ThrowOnError>,
+): RequestResult<ExecuteSupplierImportRouteResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ExecuteSupplierImportRouteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/suppliers/execute",
     ...options,
   });

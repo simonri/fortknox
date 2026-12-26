@@ -446,9 +446,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/import/sie/upload,POST,src/app/api/import/sie/upload/route.ts,import_export,,route_context,,15,done,services/api/src/api/sie/import_endpoints.py reserve_sie_upload; the signed PUT is sie/intake_storage.py
 /api/import/sie/worker/cron,GET,src/app/api/import/sie/worker/cron/route.ts,import_export,,custom,,15,replaced,"actor sie.worker (PLAN 4.5: crons are actors, no HTTP route)"
 /api/import/skattekonto-file/execute,POST,src/app/api/import/skattekonto-file/execute/route.ts,import_export,,route_context,,39,done,services/api/src/api/sie/skattekonto_file/endpoints.py execute_skattekonto_file_import_route
-/api/import/skattekonto-file/parse,POST,src/app/api/import/skattekonto-file/parse/route.ts,import_export,,route_context,,135,todo,
-/api/import/suppliers/execute,POST,src/app/api/import/suppliers/execute/route.ts,import_export,,route_context,yes,208,todo,
-/api/import/suppliers/parse,POST,src/app/api/import/suppliers/parse/route.ts,import_export,,custom,,44,todo,
+/api/import/skattekonto-file/parse,POST,src/app/api/import/skattekonto-file/parse/route.ts,import_export,,route_context,,135,done,services/api/src/api/sie/skattekonto_file/endpoints.py parse_skattekonto_file_upload
+/api/import/suppliers/execute,POST,src/app/api/import/suppliers/execute/route.ts,import_export,,route_context,yes,208,done,services/api/src/api/sie/suppliers/endpoints.py execute_supplier_import_route (writes in suppliers/execute.py)
+/api/import/suppliers/parse,POST,src/app/api/import/suppliers/parse/route.ts,import_export,,custom,,44,done,services/api/src/api/sie/suppliers/endpoints.py parse_supplier_import
 /api/inkorg/expectations,GET,src/app/api/inkorg/expectations/route.ts,documents,,route_context,,49,done,"services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/expectations; loadExpectations stub, documents.api.06; vendorLogoUrls stub, parties)"
 /api/inkorg/items/[id]/book,POST,src/app/api/inkorg/items/[id]/book/route.ts,documents,,route_context,,46,done,"services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/{id}/book; bookInkorgItem stub, agent.api.21)"
 /api/inkorg/items/[id]/booking-plan,GET,src/app/api/inkorg/items/[id]/booking-plan/route.ts,documents,,route_context,,35,done,"services/api/src/api/documents/inkorg_endpoints.py (GET /inkorg/items/{id}/booking-plan; readInkorgBookingPlan stub, agent.api.21)"

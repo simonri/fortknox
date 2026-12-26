@@ -254,6 +254,7 @@ import {
   executeOpeningBalance,
   executeSieImport,
   executeSkattekontoFileImportRoute,
+  executeSupplierImportRoute,
   explainVoucherGap,
   exportArticles,
   exportBookingTemplates,
@@ -513,6 +514,8 @@ import {
   parseCustomerImport,
   parseOpeningBalance,
   parseSieUpload,
+  parseSkattekontoFileUpload,
+  parseSupplierImport,
   passwordReset,
   patchByraBrand,
   patchCurrentCompany,
@@ -1165,6 +1168,7 @@ import type {
   ExecuteOpeningBalanceData,
   ExecuteSieImportData,
   ExecuteSkattekontoFileImportRouteData,
+  ExecuteSupplierImportRouteData,
   ExplainVoucherGapData,
   ExportArticlesData,
   ExportBookingTemplatesData,
@@ -1538,6 +1542,8 @@ import type {
   ParseCustomerImportData,
   ParseOpeningBalanceData,
   ParseSieUploadData,
+  ParseSkattekontoFileUploadData,
+  ParseSupplierImportData,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
@@ -23778,6 +23784,37 @@ export const splitOpeningBalancePerProjectMutation = (
 };
 
 /**
+ * Parse a skattekonto statement
+ *
+ * Reads a CSV or .skv statement and answers its rows, with the indexes of those already stored (duplicates) and of those
+ * that book an upcoming row (promotions). A statement that does not sum, or that names another company, is still answered:
+ * the preview asks the user. Writes nothing.
+ */
+export const parseSkattekontoFileUploadMutation = (
+  options?: Partial<Options<ParseSkattekontoFileUploadData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ParseSkattekontoFileUploadData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ParseSkattekontoFileUploadData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await parseSkattekontoFileUpload({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Import confirmed skattekonto rows
  *
  * The payload picks which rows to import; which of them are duplicates is decided here, against the table.
@@ -23796,6 +23833,66 @@ export const executeSkattekontoFileImportRouteMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await executeSkattekontoFileImportRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Parse a supplier register file
+ *
+ * Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing supplier. A
+ * supplier with the same name and nothing else in common is only a possible duplicate. Writes nothing.
+ */
+export const parseSupplierImportMutation = (
+  options?: Partial<Options<ParseSupplierImportData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ParseSupplierImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ParseSupplierImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await parseSupplierImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Import confirmed supplier rows
+ *
+ * Creates the new suppliers, and updates or skips the existing ones. An update writes the fields the file has a value
+ * for, and the type, country and currency only when the file states them. The import is recorded, so it can be undone.
+ */
+export const executeSupplierImportRouteMutation = (
+  options?: Partial<Options<ExecuteSupplierImportRouteData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ExecuteSupplierImportRouteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ExecuteSupplierImportRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await executeSupplierImportRoute({
         ...options,
         ...fnOptions,
         throwOnError: true,

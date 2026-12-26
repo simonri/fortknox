@@ -1,20 +1,17 @@
 """POST /import/skattekonto-file/execute (port of src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts), on
-real rows. The dedup keys and the split are skatteverket's; stand-ins translated from skattekonto-dedup.ts serve until
-they land."""
+real rows."""
 
 import hashlib
-from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from datetime import date
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
-from api.common.js_json import js_number
 from api.models.user import User
 from api.skatteverket import service as skatteverket
-from api.tests.ledger.owner_fakes import fake_if_stubbed
+from api.tests.import_export import skattekonto_fakes
 from api.tests.parties.conftest import anonymous, as_viewer
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -38,36 +35,6 @@ def _body(**values: Any) -> dict[str, Any]:
   }
 
 
-def _signature(row: Mapping[str, Any], amount: str) -> str:
-  return f"{row['transaktionsdatum']}|{js_number(float(row[amount]))}|{row['transaktionstext']}"
-
-
-def assign_file_dedup_keys(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-  seen: dict[str, int] = defaultdict(int)
-  keyed = []
-  for index, row in enumerate(rows):
-    signature = _signature(row, "belopp")
-    seen[signature] += 1
-    material = signature if seen[signature] == 1 else f"{signature}|{seen[signature]}"
-    keyed.append({"row": row, "index": index, "dedup_key": f"h:{hashlib.sha256(material.encode()).hexdigest()}"})
-  return keyed
-
-
-def partition_file_rows(keyed: Sequence[Mapping[str, Any]], existing: Sequence[Mapping[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-  stored: dict[tuple[bool, str], list[str]] = defaultdict(list)
-  for row in existing:
-    stored[row["status"] == "booked", _signature(row, "belopp_skatteverket")].append(row["id"])
-  result: dict[str, list[dict[str, Any]]] = {"to_insert": [], "promotions": [], "duplicates": []}
-  for entry in keyed:
-    signature = _signature(entry["row"], "belopp")
-    kind = next((name for name, booked in (("duplicates", True), ("promotions", False)) if stored[booked, signature]), None)
-    if kind is None:
-      result["to_insert"].append(dict(entry))
-    else:
-      result[kind].append({"row": entry["row"], "index": entry["index"], "existing_id": stored[kind == "duplicates", signature].pop(0)})
-  return result
-
-
 @pytest.fixture(autouse=True)
 def derived(monkeypatch: pytest.MonkeyPatch) -> list[UUID]:
   """The companies whose skattekonto account was derived after an import."""
@@ -76,8 +43,7 @@ def derived(monkeypatch: pytest.MonkeyPatch) -> list[UUID]:
   async def derive(session: AsyncSession, company_id: UUID, on_error: Callable[[Exception], Any]) -> None:
     companies.append(company_id)
 
-  fake_if_stubbed(monkeypatch, skatteverket, "assign_file_dedup_keys", assign_file_dedup_keys)
-  fake_if_stubbed(monkeypatch, skatteverket, "partition_file_rows", partition_file_rows)
+  skattekonto_fakes.install(monkeypatch)
   monkeypatch.setattr(skatteverket, "ensure_skattekonto_account_derived", derive)
   return companies
 

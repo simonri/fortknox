@@ -1,5 +1,5 @@
 """Stand-ins for the file parsers later import_export chunks port (docs/port/manifest/stubs/import_export.csv): four banks'
-CSV columns and the three redirect detectors, enough for the parse route's tests. Each is installed only while the real
+CSV columns and two redirect detectors, enough for the parse route's tests. Each is installed only while the real
 one is still a stub, so the tests move onto the real parsers by themselves."""
 
 from decimal import Decimal
@@ -89,4 +89,3 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, formats, "detect_file_format", detect_file_format)
   fake_if_stubbed(monkeypatch, endpoints, "detect_bg_max", lambda content: content.startswith("01BGMAX"))
   fake_if_stubbed(monkeypatch, endpoints, "detect_camt054", lambda content: "<BkToCstmrDbtCdtNtfctn>" in content)
-  fake_if_stubbed(monkeypatch, endpoints, "detect_skattekonto_file", lambda content, filename: filename.endswith(".skv") or "Ingående saldo" in content)
