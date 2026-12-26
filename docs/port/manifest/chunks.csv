@@ -197,7 +197,7 @@ skatteverket.api.04,skatteverket,api,4,13,4316,src/extensions/general/skatteverk
 skatteverket.api.05,skatteverket,api,4,13,4280,src/extensions/general/skatteverket/lib/skattekonto-match.ts,src/lib/skatteverket/extension-actions.ts,done,all file rows closed; the lib rows its routes run on were ported early by skatteverket.api.01 and .02
 skatteverket.api.06,skatteverket,api,4,11,1823,src/lib/skatteverket/format.ts,src/lib/skatteverket/sync-order.ts,done,all 22 file rows closed; most libs were ported early by skatteverket.api.01 and .02 or (web only) tax.web.01
 skatteverket.script.01,skatteverket,script,4,2,344,scripts/skv-cert-to-env.sh,scripts/smoke-skv-ombud.ts,done,both file rows closed
-skatteverket.web.01,skatteverket,web,4,1,244,src/components/skatteverket/ombud-appoint.ts,src/components/skatteverket/ombud-appoint.ts,todo,
+skatteverket.web.01,skatteverket,web,4,1,244,src/components/skatteverket/ombud-appoint.ts,src/components/skatteverket/ombud-appoint.ts,done,both file rows closed; the page half of ombud-verify-retry and the web copy of ombud-appointment came with it
 tax.api.01,tax,api,4,18,3155,src/app/api/calendar/feed/[token]/route.ts,src/lib/reports/ink2/ink2-engine.ts,done,
 tax.api.02,tax,api,4,10,3862,src/lib/reports/ink2/official-ink2r-coupling.json,src/lib/tax/deadline-config.ts,done,
 tax.api.03,tax,api,4,3,1719,src/lib/tax/deadline-generator.ts,src/lib/tax/swedish-holidays.ts,done,

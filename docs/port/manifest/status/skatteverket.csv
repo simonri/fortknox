@@ -145,8 +145,8 @@ files,src/extensions/general/skatteverket/lib/post-connect-refresh.ts,done,porte
 files,src/extensions/general/skatteverket/lib/submission-state.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/submission_state.py
 files,src/extensions/general/skatteverket/lib/vat-refusal.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/vat_refusal.py
 files,src/extensions/general/skatteverket/lib/vat-submit.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/vat_submit.py
-files,src/lib/skatteverket/ombud-appointment.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/ombud_appointment.py
-files,src/lib/skatteverket/ombud-verify-retry.ts,todo,in part by skatteverket.api.02: services/api/src/api/skatteverket/ombud_verify_retry.py has the server half (the 429 wait); the page half is web
+files,src/lib/skatteverket/ombud-appointment.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/ombud_appointment.py; also web: apps/web/src/lib/skatteverket/ombud-appointment.ts
+files,src/lib/skatteverket/ombud-verify-retry.ts,done,ported early by skatteverket.api.02 (server half: services/api/src/api/skatteverket/ombud_verify_retry.py) and skatteverket.web.01 (page half: apps/web/src/lib/skatteverket/ombud-verify-retry.ts)
 stubs,api.skatteverket.service.format_redovisare,done,ported: services/api/src/api/skatteverket/service.py
 files,src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,done,services/api/src/api/tests/skatteverket/test_route_gates.py
 tests,src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,done,cases 2/2 (test_route_gates.py)
@@ -335,3 +335,14 @@ chunks,skatteverket.api.06,done,all 22 file rows closed; most libs were ported e
 files,scripts/skv-cert-to-env.sh,done,services/api/src/api/cli/skatteverket.py cert-to-env (test_scripts.py; no TS tests)
 files,scripts/smoke-skv-ombud.ts,done,services/api/src/api/cli/skatteverket.py smoke-ombud (test_scripts.py; no TS tests)
 chunks,skatteverket.script.01,done,both file rows closed
+files,src/components/skatteverket/ombud-appoint.ts,done,apps/web/src/components/skatteverket/ombud-appoint.ts (replaces tenancy.web.01's stub); Fortknox-only cases in use-ombud-appoint.test.tsx and settings/skatteverket-connect-panel.test.tsx
+files,src/components/skatteverket/__tests__/ombud-appoint.test.ts,done,cases 5/5 (apps/web/src/components/skatteverket/ombud-appoint.test.ts)
+files,src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,done,"cases 10/10, ported early by skatteverket.web.01: server half 3 (services/api/src/api/tests/skatteverket/test_ombud_verify_retry.py), page half 7 (apps/web/src/lib/skatteverket/ombud-verify-retry.test.ts)"
+files,src/lib/skatteverket/__tests__/ombud-appointment.test.ts,todo,web copy 15/15 by skatteverket.web.01 (apps/web/src/lib/skatteverket/ombud-appointment.test.ts); the cases of services/api/src/api/skatteverket/ombud_appointment.py are skatteverket.api.07's
+tests,src/components/skatteverket/__tests__/ombud-appoint.test.ts,done,cases 5/5 (apps/web/src/components/skatteverket/ombud-appoint.test.ts)
+tests,src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,done,"cases 10/10, ported early by skatteverket.web.01: server half 3 (services/api/src/api/tests/skatteverket/test_ombud_verify_retry.py), page half 7 (apps/web/src/lib/skatteverket/ombud-verify-retry.test.ts)"
+tests,src/lib/skatteverket/__tests__/ombud-appointment.test.ts,todo,web copy 15/15 by skatteverket.web.01 (apps/web/src/lib/skatteverket/ombud-appointment.test.ts); the cases of services/api/src/api/skatteverket/ombud_appointment.py are skatteverket.api.07's
+stubs,web:apps/web/src/components/skatteverket/ombud-appoint.ts,done,ported by skatteverket.web.01 at the same path
+stubs,web:apps/web/src/lib/skatteverket/ombud-appointment.ts,done,ported whole by skatteverket.web.01 at the same path
+stubs,web:apps/web/src/lib/skatteverket/token-count.ts,dropped,the stub file is gone since the Connections row reads /status (tenancy's re-pin delta)
+chunks,skatteverket.web.01,done,both file rows closed; the page half of ombud-verify-retry and the web copy of ombud-appointment came with it

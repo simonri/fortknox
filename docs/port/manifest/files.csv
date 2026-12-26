@@ -219,7 +219,7 @@ src/app/(dashboard)/settings/pos/page.tsx,page,web,5,tenancy,tenancy.web.08,done
 src/app/(dashboard)/settings/salary/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/salary.tsx renders SalarySettingsContent (ported early by tenancy.web.01); lands on the page boundary until bookkeeping's resolveDefaultSeriesForSource and salary's vacation-year stubs land (RULINGS 14)
 src/app/(dashboard)/settings/security/page.tsx,page,web,5,auth,auth.web.01,done,apps/web/src/routes/_app/settings/security.tsx; its body is tenancy's stub (stubs/auth.csv)
 src/app/(dashboard)/settings/sending/page.tsx,page,web,5,channels,channels.web.01,todo,
-src/app/(dashboard)/settings/skatteverket/page.tsx,page,web,12,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/skatteverket.tsx renders SkatteverketSettingsContent inside a Suspense boundary (ported early by tenancy.web.01); lands on the page boundary until skatteverket's useOmbudAppointWithToasts stub lands (RULINGS 14)
+src/app/(dashboard)/settings/skatteverket/page.tsx,page,web,12,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/skatteverket.tsx renders SkatteverketSettingsContent inside a Suspense boundary (ported early by tenancy.web.01); skatteverket's useOmbudAppointWithToasts landed with skatteverket.web.01
 src/app/(dashboard)/settings/tax/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/tax.tsx renders TaxSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useFiscalPeriods (web_shell's FiscalYearSelector in the tax assessment panel) lands (RULINGS 14)
 src/app/(dashboard)/settings/team/page.tsx,page,web,7,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/team.tsx renders TeamPanel (ported early by tenancy.web.01); renders fully (RULINGS 14)
 src/app/(dashboard)/settings/templates/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/templates.tsx renders TemplatesSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useBookingTemplates stub lands (RULINGS 14)
@@ -3746,8 +3746,8 @@ src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,component,web,275,
 src/components/skattekonto/SkattekontoMatchDialog.tsx,component,web,372,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx; test skattekonto-dialogs.test.tsx
 src/components/skattekonto/use-ledger-proposal-count.ts,component,web,43,tax,tax.web.03,done,apps/web/src/components/skattekonto/use-ledger-proposal-count.ts; ported early by banking.delta.01; test skattekonto-link-proposals.test.tsx
 src/components/skattekonto/use-skattekonto-account.ts,component,web,55,tax,tax.web.03,done,apps/web/src/components/skattekonto/use-skattekonto-account.ts; ported early by banking.delta.05; test skattekonto-link-proposals.test.tsx
-src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,web,82,skatteverket,skatteverket.web.01,todo,
-src/components/skatteverket/ombud-appoint.ts,component,web,244,skatteverket,skatteverket.web.01,todo,
+src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,web,82,skatteverket,skatteverket.web.01,done,cases 5/5 (apps/web/src/components/skatteverket/ombud-appoint.test.ts)
+src/components/skatteverket/ombud-appoint.ts,component,web,244,skatteverket,skatteverket.web.01,done,apps/web/src/components/skatteverket/ombud-appoint.ts (replaces tenancy.web.01's stub); Fortknox-only cases in use-ombud-appoint.test.tsx and settings/skatteverket-connect-panel.test.tsx
 src/components/skills/AgentCard.tsx,component,web,47,agent,agent.web.04,todo,
 src/components/skills/AgentDetail.tsx,component,web,679,agent,agent.web.04,todo,
 src/components/skills/AnalysisSymbol.tsx,component,web,27,agent,agent.web.04,todo,
@@ -10372,8 +10372,8 @@ src/lib/skatteverket/__tests__/format.test.ts,test,api,30,skatteverket,skattever
 src/lib/skatteverket/__tests__/interest-period.test.ts,test,api,94,skatteverket,skatteverket.api.06,done,apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01)
 src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,api,195,skatteverket,skatteverket.api.06,done,apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01)
 src/lib/skatteverket/__tests__/ombud-access.test.ts,test,api,74,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_ombud_access.py
-src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,api,154,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,test,api,78,skatteverket,skatteverket.api.07,todo,
+src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,api,154,skatteverket,skatteverket.api.07,todo,web copy 15/15 by skatteverket.web.01 (apps/web/src/lib/skatteverket/ombud-appointment.test.ts); the cases of services/api/src/api/skatteverket/ombud_appointment.py are skatteverket.api.07's
+src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,test,api,78,skatteverket,skatteverket.api.07,done,"cases 10/10, ported early by skatteverket.web.01: server half 3 (services/api/src/api/tests/skatteverket/test_ombud_verify_retry.py), page half 7 (apps/web/src/lib/skatteverket/ombud-verify-retry.test.ts)"
 src/lib/skatteverket/__tests__/popup-origin.test.ts,test,api,40,skatteverket,skatteverket.api.06,done,apps/web/src/lib/skatteverket/popup-origin.test.ts
 src/lib/skatteverket/__tests__/session-lifetime.test.ts,test,api,66,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_session_lifetime.py
 src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.json,test,api,66,skatteverket,skatteverket.api.07,todo,
@@ -10398,8 +10398,8 @@ src/lib/skatteverket/handlers/tax-row-follows-correction.ts,lib,api,65,skattever
 src/lib/skatteverket/interest-period.ts,lib,api,76,skatteverket,skatteverket.api.06,done,"web only, ported by tax.web.01: apps/web/src/lib/skatteverket/interest-period.ts"
 src/lib/skatteverket/manual-verifikat-prefill.ts,lib,api,172,skatteverket,skatteverket.api.06,done,"web only, ported by tax.web.01: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts"
 src/lib/skatteverket/ombud-access.ts,lib,api,81,skatteverket,skatteverket.api.06,done,"services/api/src/api/integrations/skatteverket.py (is_skatteverket_ombud_enabled, has_skatteverket_ombud_read_access, get_skatteverket_ombud_appointment)"
-src/lib/skatteverket/ombud-appointment.ts,lib,api,89,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/ombud_appointment.py
-src/lib/skatteverket/ombud-verify-retry.ts,lib,api,70,skatteverket,skatteverket.api.07,todo,in part by skatteverket.api.02: services/api/src/api/skatteverket/ombud_verify_retry.py has the server half (the 429 wait); the page half is web
+src/lib/skatteverket/ombud-appointment.ts,lib,api,89,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/ombud_appointment.py; also web: apps/web/src/lib/skatteverket/ombud-appointment.ts
+src/lib/skatteverket/ombud-verify-retry.ts,lib,api,70,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.02 (server half: services/api/src/api/skatteverket/ombud_verify_retry.py) and skatteverket.web.01 (page half: apps/web/src/lib/skatteverket/ombud-verify-retry.ts)
 src/lib/skatteverket/popup-origin.ts,lib,api,32,skatteverket,skatteverket.api.06,done,web only: apps/web/src/lib/skatteverket/popup-origin.ts; NEXT_PUBLIC_SKV_OAUTH_BASE_URL is the build variable FORTKNOX_SKV_OAUTH_BASE_URL
 src/lib/skatteverket/session-lifetime.ts,lib,api,87,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/session_lifetime.py
 src/lib/skatteverket/skattekonto-account-service.ts,lib,api,305,skatteverket,skatteverket.api.07,todo,
