@@ -138,7 +138,7 @@ async def fetch_declaration_view(
   """One view of a filed declaration, for the read service and the dashboard's routes alike. A 404 is a normal answer. The
   upstream body is only logged: forwarding it would leak Skatteverket system details."""
   audit = SkvAuditTarget(
-    view, ctx.company_id, auth.user_id, ag_registrerad_id=redovisare, redovisningsperiod=redovisningsperiod, ok_statuses=(404,), expect_json=True
+    view, ctx.company_id, ctx.user_id, ag_registrerad_id=redovisare, redovisningsperiod=redovisningsperiod, ok_statuses=(404,), expect_json=True
   )
   response = await skv_request_with_auth(ctx.session, auth, "GET", f"/{view}/{redovisare}/{redovisningsperiod}", audit)
   if response.status_code == 404:
