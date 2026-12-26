@@ -3,8 +3,15 @@ skattekonto. Served by the /extensions/ext dispatcher at /extensions/ext/skattev
 SKATTEVERKET_ENABLED is off and refuses viewers on every write method unless the route says viewer_may.
 
 `services` is how core reaches it (api.integrations.registry), under the names of the TS contracts:
-src/lib/pending-operations/skatteverket-commit.ts, src/lib/skatteverket/declaration-status.ts, extension-actions.ts and ombud-access.ts."""
+api.integrations.skatteverket (declaration-status.ts and extension-actions.ts), src/lib/pending-operations/skatteverket-commit.ts and
+src/lib/skatteverket/ombud-access.ts."""
 
+from api.integrations.skatteverket import (
+  FETCH_VAT_DECLARATION_STATUS_SERVICE,
+  PREVIEW_SKATTEKONTO_SYNC_SERVICE,
+  SYNC_SKATTEKONTO_NOW_SERVICE,
+  VALIDATE_AGI_UPPGIFT_SERVICE,
+)
 from api.integrations.types import ApiRouteDefinition, Extension
 from api.skatteverket import agi_routes as agi
 from api.skatteverket import connect_routes as connect
@@ -65,10 +72,10 @@ skatteverket_extension = Extension(
     "commitSubmitVatDeclaration": commit_submit_vat_declaration,
     "commitSubmitAgi": commit_submit_agi,
     "commitBookSkattekontoRows": commit_book_skattekonto_rows,
-    "fetchVatDeclarationStatus": fetch_vat_declaration_status,
-    "validateAgiUppgift": validate_agi_uppgift,
-    "syncSkattekontoNow": sync_skattekonto_now,
-    "previewSkattekontoSync": preview_skattekonto_sync,
+    FETCH_VAT_DECLARATION_STATUS_SERVICE: fetch_vat_declaration_status,
+    VALIDATE_AGI_UPPGIFT_SERVICE: validate_agi_uppgift,
+    SYNC_SKATTEKONTO_NOW_SERVICE: sync_skattekonto_now,
+    PREVIEW_SKATTEKONTO_SYNC_SERVICE: preview_skattekonto_sync,
     "isOmbudEnabled": system_connection.is_ombud_enabled,
     "hasOmbudReadAccess": has_ombud_read_access,
     "getOmbudAppointment": system_connection.get_ombud_appointment,

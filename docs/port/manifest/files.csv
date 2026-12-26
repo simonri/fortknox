@@ -4852,7 +4852,7 @@ src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,test,api,5
 src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,test,api,34,skatteverket,skatteverket.api.02,done,"services/api/src/api/tests/skatteverket/doors.py COMPLETE, INCOMPLETE and rutor"
 src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,test,api,353,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_vat_filed_amounts_parity.py
 src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,api,297,skatteverket,skatteverket.api.07,todo,
-src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,api,284,skatteverket,skatteverket.api.05,todo,
+src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,api,284,skatteverket,skatteverket.api.05,done,services/api/src/api/tests/skatteverket/test_vat_submit.py
 src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,test,api,130,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_route_gates.py
 src/extensions/general/skatteverket/index.ts,extension,api,3393,skatteverket,skatteverket.api.02,done,"services/api/src/api/skatteverket/extension.py with agi_routes, connect_routes, declaration_routes, oauth_callback, route_support, skattekonto_routes, system_connection_routes and commit_services"
 src/extensions/general/skatteverket/lib/agi-client.ts,extension,api,367,skatteverket,skatteverket.api.03,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/agi_client.py
@@ -4892,8 +4892,8 @@ src/extensions/general/skatteverket/lib/system-auth/transport.ts,extension,api,2
 src/extensions/general/skatteverket/lib/token-store.ts,extension,api,274,skatteverket,skatteverket.api.05,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/token_store.py
 src/extensions/general/skatteverket/lib/vat-refusal.ts,extension,api,259,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/vat_refusal.py
 src/extensions/general/skatteverket/lib/vat-submit.ts,extension,api,222,skatteverket,skatteverket.api.05,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/vat_submit.py
-src/extensions/general/skatteverket/manifest.json,extension,api,47,skatteverket,skatteverket.api.05,todo,
-src/extensions/general/skatteverket/types.ts,extension,api,306,skatteverket,skatteverket.api.05,todo,
+src/extensions/general/skatteverket/manifest.json,extension,api,47,skatteverket,skatteverket.api.05,done,the catalog entry is api.integrations.catalog's skatteverket (integrations_core); the entry point is api.integrations.loader's skatteverket line (api.skatteverket.extension:skatteverket_extension); the env vars are settings
+src/extensions/general/skatteverket/types.ts,extension,api,306,skatteverket,skatteverket.api.05,done,"no module of its own: Skatteverket's JSON is read as dicts under its own field names (DECISIONS skatteverket.api.05 part 3); SkatteverketTokens is api.skatteverket.token_store's, the momsuppgift fields mappers.py's; the re-exported row types are api.common.skatteverket_types"
 src/extensions/general/stripe/__tests__/connect-routes.test.ts,test,api,439,webshops,webshops.api.02,todo,
 src/extensions/general/stripe/__tests__/feed-import-source.test.ts,test,api,16,webshops,webshops.api.03,todo,
 src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,test,api,115,webshops,webshops.api.02,todo,
@@ -10366,7 +10366,7 @@ src/lib/signing/tokens.ts,lib,api,32,corporate,corporate.api.07,todo,
 src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,todo,
 src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,todo,
 src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,todo,
-src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,todo,
+src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,done,apps/web/src/lib/skatteverket/bank-counterpart.test.ts
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,api,58,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/format.test.ts,test,api,30,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/__tests__/interest-period.test.ts,test,api,94,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01), 8/8"
@@ -10387,11 +10387,11 @@ src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,api,117,skatteverket
 src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,api,117,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,api,79,skatteverket,skatteverket.api.07,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
 src/lib/skatteverket/__tests__/sync-order.test.ts,test,api,33,skatteverket,skatteverket.api.06,todo,
-src/lib/skatteverket/bank-counterpart.ts,lib,api,76,skatteverket,skatteverket.api.05,todo,
+src/lib/skatteverket/bank-counterpart.ts,lib,api,76,skatteverket,skatteverket.api.05,done,web only: apps/web/src/lib/skatteverket/bank-counterpart.ts (copied by banking.web.02; the transactions page is its only caller)
 src/lib/skatteverket/connection-state.ts,lib,api,36,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/service.py read_skatteverket_connection
-src/lib/skatteverket/declaration-status.ts,lib,api,61,skatteverket,skatteverket.api.05,todo,
+src/lib/skatteverket/declaration-status.ts,lib,api,61,skatteverket,skatteverket.api.05,done,services/api/src/api/integrations/skatteverket.py (the input type and the service name)
 src/lib/skatteverket/enabled.ts,lib,api,12,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/enabled.py
-src/lib/skatteverket/extension-actions.ts,lib,api,164,skatteverket,skatteverket.api.05,todo,
+src/lib/skatteverket/extension-actions.ts,lib,api,164,skatteverket,skatteverket.api.05,done,services/api/src/api/integrations/skatteverket.py; tests in test_extension_actions.py
 src/lib/skatteverket/format.ts,lib,api,61,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01 and .02: services/api/src/api/skatteverket/format.py and service.py format_redovisare
 src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,api,89,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/handlers/tax-row-follows-correction.ts,lib,api,65,skatteverket,skatteverket.api.07,todo,

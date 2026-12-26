@@ -5,7 +5,7 @@ non-viewer member of the company.
 Answers {ok: True, data} or {ok: False, code, http_status, error, details?} (src/lib/skatteverket/extension-actions.ts)."""
 
 from collections.abc import Mapping
-from typing import Any, Literal
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +13,7 @@ from api.common.zod import safe_parse, zod_output
 from api.companies.capabilities import has_capability
 from api.companies.entitlement_keys import CAPABILITY
 from api.integrations.context_factory import create_extension_context
+from api.integrations.skatteverket import AgiUppgift
 from api.integrations.types import ExtensionContext
 from api.salary.agi.kontrollera_schemas import AGIKontrolleraHUSchema, AGIKontrolleraIUSchema
 from api.skatteverket.agi_client import AgiError, agi_kontrollera_hu, agi_kontrollera_iu
@@ -23,8 +24,6 @@ from api.skatteverket.error_map import skv_auth_code_to_structured
 from api.skatteverket.resolve_auth import NoReadAuth, ReadAuth, resolve_read_auth
 from api.skatteverket.skattekonto_client import SkatteverketSkattekontoError, is_skattekonto_missing
 from api.skatteverket.skattekonto_sync import SKATTEKONTO_LAST_SYNCED_AT_KEY, sync_skattekonto
-
-type AgiUppgift = Literal["huvuduppgift", "individuppgift"]
 
 NEEDS_RECONSENT_SV = (
   "Anslutningen mot Skatteverket har gått ut. Skatteverkets inloggning räcker i ungefär tio timmar, så detta är normalt. Anslut igen med BankID."

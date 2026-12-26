@@ -300,3 +300,13 @@ tests,src/extensions/general/skatteverket/__tests__/token-store-reconsent.test.t
 files,src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,done,services/api/src/api/tests/skatteverket/test_transport_audit.py
 tests,src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,done,cases 20/20 (test_transport_audit.py)
 stubs,skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters,done,ported: services/api/src/api/skatteverket/skattekonto_sync.py
+files,src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,done,services/api/src/api/tests/skatteverket/test_vat_submit.py
+tests,src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,done,cases 11/11 (test_vat_submit.py)
+files,src/extensions/general/skatteverket/manifest.json,done,the catalog entry is api.integrations.catalog's skatteverket (integrations_core); the entry point is api.integrations.loader's skatteverket line (api.skatteverket.extension:skatteverket_extension); the env vars are settings
+files,src/extensions/general/skatteverket/types.ts,done,"no module of its own: Skatteverket's JSON is read as dicts under its own field names (DECISIONS skatteverket.api.05 part 3); SkatteverketTokens is api.skatteverket.token_store's, the momsuppgift fields mappers.py's; the re-exported row types are api.common.skatteverket_types"
+files,src/lib/skatteverket/__tests__/bank-counterpart.test.ts,done,apps/web/src/lib/skatteverket/bank-counterpart.test.ts
+tests,src/lib/skatteverket/__tests__/bank-counterpart.test.ts,done,cases 14/14 (apps/web bank-counterpart.test.ts)
+files,src/lib/skatteverket/bank-counterpart.ts,done,web only: apps/web/src/lib/skatteverket/bank-counterpart.ts (copied by banking.web.02; the transactions page is its only caller)
+files,src/lib/skatteverket/declaration-status.ts,done,services/api/src/api/integrations/skatteverket.py (the input type and the service name)
+files,src/lib/skatteverket/extension-actions.ts,done,services/api/src/api/integrations/skatteverket.py; tests in test_extension_actions.py
+chunks,skatteverket.api.05,done,all file rows closed; the lib rows its routes run on were ported early by skatteverket.api.01 and .02

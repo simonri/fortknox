@@ -1846,7 +1846,7 @@ src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,test,skatt
 src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,test,skatteverket,0,34,todo,
 src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,test,skatteverket,13,353,done,"cases 13/13: 10 run, 3 needs_stub on reports (calculate_vat_declaration, build_vat_settlement_proposal, build_eskd_file, build_manual_filing_rows) (test_vat_filed_amounts_parity.py)"
 src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,skatteverket,23,297,todo,
-src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,skatteverket,10,284,todo,
+src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,skatteverket,10,284,done,cases 11/11 (test_vat_submit.py)
 src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,test,skatteverket,1,130,done,cases 3/3 (test_route_gates.py)
 src/extensions/general/stripe/__tests__/connect-routes.test.ts,test,webshops,17,439,todo,
 src/extensions/general/stripe/__tests__/feed-import-source.test.ts,test,webshops,2,16,todo,
@@ -4499,7 +4499,7 @@ src/lib/signing/__tests__/subjects.test.ts,test,corporate,4,28,todo,
 src/lib/signing/__tests__/tokens.test.ts,test,corporate,8,62,todo,
 src/lib/signing/__tests__/verify.test.ts,test,corporate,5,90,todo,
 src/lib/signing/__tests__/visible-data.test.ts,test,corporate,12,136,todo,
-src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,skatteverket,14,143,todo,
+src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,skatteverket,14,143,done,cases 14/14 (apps/web bank-counterpart.test.ts)
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,skatteverket,4,58,todo,
 src/lib/skatteverket/__tests__/format.test.ts,test,skatteverket,5,30,todo,
 src/lib/skatteverket/__tests__/interest-period.test.ts,test,skatteverket,8,94,todo,

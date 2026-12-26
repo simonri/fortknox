@@ -7,33 +7,24 @@ Any member's active token, or the ombud grant, will do: the declaration belongs 
 Known failures are answered as {ok: False, code, http_status, error}."""
 
 from dataclasses import dataclass
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.js_json import json_parse
 from api.integrations.context_factory import create_extension_context
+from api.integrations.skatteverket import SkvVatDeclarationStatusInput
 from api.integrations.types import ExtensionContext
 from api.skatteverket.api_client import SkvAuditTarget, SkvAuth, skv_request_with_auth, skv_unavailable_answer, skv_unreachable
 from api.skatteverket.auth_error import SkatteverketAuthError
 from api.skatteverket.declaration_prep import DeclarationPrepError, VatPeriodInput, resolve_redovisare, resolve_redovisningsperiod
 from api.skatteverket.enabled import is_skatteverket_enabled
 from api.skatteverket.error_map import skv_auth_code_to_structured
-from api.skatteverket.format import VatPeriodType
 from api.skatteverket.resolve_auth import NoReadAuth, resolve_read_auth
 from api.skatteverket.token_store import written
 from api.vat.filing_record_store import record_vat_filing_confirmed
 
 type DeclarationView = Literal["inlamnat", "beslutat"]
-
-
-class VatDeclarationStatusInput(TypedDict, total=False):
-  """periodType, year and period (1-12 monthly, 1-4 quarterly, 1 yearly); `state` defaults to 'both'."""
-
-  periodType: VatPeriodType
-  year: int
-  period: int
-  state: Literal["submitted", "decided", "both"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +44,7 @@ class ViewBody:
   body: Any
 
 
-async def fetch_vat_declaration_status(session: AsyncSession, user_id: str, company_id: str, input_: VatDeclarationStatusInput) -> dict[str, Any]:
+async def fetch_vat_declaration_status(session: AsyncSession, user_id: str, company_id: str, input_: SkvVatDeclarationStatusInput) -> dict[str, Any]:
   """{ok: True, redovisare, redovisningsperiod, submitted, decided}, or the failure."""
   # A direct service call bypasses the dispatcher's SKATTEVERKET_ENABLED gate.
   if not is_skatteverket_enabled():
