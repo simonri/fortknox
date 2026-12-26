@@ -30,9 +30,10 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import account_validation
-from api.bookkeeping import engine, invoice_entries
+from api.bookkeeping import engine, invoice_entries, posting_port
 from api.bookkeeping.booking_mode import cash_partial_block_reason
 from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
+from api.bookkeeping.invoice_business_events import InvoicePaymentLineFacts, InvoicePaymentPostingContext, invoice_payment_business_event
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash_bank_sek
 from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines, invoice_match_clearing_invoice_of, invoice_match_payment_description
@@ -405,6 +406,13 @@ async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[st
   # the rule that matched it unattended.
   link_basis = unattended["linkBasis"] if unattended else {"basis": "user_confirmed"}
 
+  def posting() -> InvoicePaymentPostingContext:
+    """The posting port: what the door saw, read only while POSTING_EVENTS is on."""
+    return {
+      "link_basis": link_basis_columns_for(link_basis),
+      "settled_amount": round_ore(to_double(new_paid_amount) - _num(invoice["paid_amount"])),
+    }
+
   try:
     if use_cash_entry and not custom_lines:
       journal_entry = await invoice_entries.create_invoice_cash_entry(
@@ -418,25 +426,28 @@ async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[st
         payment_account,
         transaction,
         overpayment_account,
-        options=cash_options,
+        posting,
+        cash_options,
       )
     else:
       # Edited rows keep their routing's source_type so the payment sync (which keys off invoice_paid /
-      # invoice_cash_payment) keeps working. The posting port hands the engine its input unchanged while POSTING_EVENTS is
-      # off, the only mode until bookkeeping.api.18.
-      journal_entry = await engine.create_journal_entry(
+      # invoice_cash_payment) keeps working.
+      entry_input = {
+        "fiscal_period_id": fiscal_period_id,
+        "entry_date": transaction["date"],
+        "description": invoice_match_payment_description(invoice),
+        "source_type": "invoice_cash_payment" if custom_lines and use_cash_entry else "invoice_paid",
+        "source_id": invoice["id"],
+        "bank_booking_context": [bank_booking_context(transaction, payment_account)],
+        "lines": payment_lines,
+      }
+      facts = InvoicePaymentLineFacts(payment_account=None if custom_lines else payment_account, generated=not custom_lines, bank_line=True)
+      journal_entry = await posting_port.post_journal_entry(
         session,
         company_id,
         user_id,
-        {
-          "fiscal_period_id": fiscal_period_id,
-          "entry_date": transaction["date"],
-          "description": invoice_match_payment_description(invoice),
-          "source_type": "invoice_cash_payment" if custom_lines and use_cash_entry else "invoice_paid",
-          "source_id": invoice["id"],
-          "bank_booking_context": [bank_booking_context(transaction, payment_account)],
-          "lines": payment_lines,
-        },
+        event=lambda: invoice_payment_business_event(invoice, entry_input, facts, posting()),
+        input_=entry_input,
       )
   except PortStub:
     raise
