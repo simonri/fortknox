@@ -9,10 +9,11 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping import posting_port
 from api.bookkeeping.rows import pg_value
 from api.closing import finance_lease
 from api.closing.finance_lease import CreateFinanceLeaseSchema, FinanceLeaseError, finance_lease_input
-from api.closing.finance_lease_posting import book_finance_leases_year_end, finance_lease_business_event
+from api.closing.finance_lease_posting import LeaseToBook, book_finance_leases_year_end, finance_lease_business_event
 from api.common.zod import safe_parse
 from api.tests.bookkeeping.engine_api05 import insert_accounts
 from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
@@ -51,6 +52,15 @@ class Company:
 
   async def book(self, fiscal_period_id: str | None = None) -> dict[str, Any]:
     return await finance_lease.book_finance_lease_year(self.session, self.seed.company_id, self.seed.user_id, fiscal_period_id or self.year)
+
+  async def lease_to_book(self) -> LeaseToBook:
+    row = await self.register()
+    return LeaseToBook(finance_lease.lease_from_row(row), finance_lease.accounts_from_row(row), Decimal(0))
+
+  async def book_year_end(self, leases: list[LeaseToBook], period_start: str, period_end: str) -> Mapping[str, Any] | None:
+    return await book_finance_leases_year_end(
+      self.session, self.seed.company_id, self.seed.user_id, fiscal_period_id=self.year, period_start=period_start, period_end=period_end, leases=leases
+    )
 
   async def refusal(self, fiscal_period_id: str | None = None) -> FinanceLeaseError:
     vouchers = await self.count("journal_entries")
@@ -165,21 +175,35 @@ class TestBookFinanceLeasesYearEnd:
     assert (event["kind"], event["occurredOn"], event["amountSek"]) == ("year_end.closing", "2026-12-31", 100)
     assert event["subject"] == {"type": "fiscal_period", "id": "period-1"}
 
+  async def test_posts_one_balanced_year_end_verifikat_on_balansdagen_through_the_posting_port(self, company: Company, monkeypatch: pytest.MonkeyPatch) -> None:
+    posted: list[Mapping[str, Any]] = []
+    post_journal_entry = posting_port.post_journal_entry
+
+    async def spy(*args: Any, **kwargs: Any) -> Any:
+      posted.append(kwargs)
+      return await post_journal_entry(*args, **kwargs)
+
+    monkeypatch.setattr(posting_port, "post_journal_entry", spy)
+    entry = await company.book_year_end([await company.lease_to_book()], "2026-01-01", "2026-12-31")
+    assert entry is not None
+    assert (pg_value(entry["entry_date"]), entry["source_type"], entry["status"]) == ("2026-12-31", "year_end", "posted")
+    assert str(entry["fiscal_period_id"]) == company.year
+    lines = booked(entry)
+    assert sum(debit for _, debit, _ in lines) == sum(credit for _, _, credit in lines) > 0
+    assert await company.count("journal_entries") == 1
+    [call] = posted
+    # The engine takes the company's year_end series.
+    assert "voucher_series" not in call["input_"]
+    event = call["event"]()
+    assert (event["kind"], event["occurredOn"]) == ("year_end.closing", "2026-12-31")
+
   async def test_books_nothing_for_a_year_the_leases_do_not_touch(self, company: Company) -> None:
-    result = await company.book()
-    assert result == {"initial_entries": [], "year_end_entry": None}
-    # Recorded all the same: the year is booked.
+    assert await company.book_year_end([await company.lease_to_book()], "2031-01-01", "2031-12-31") is None
+    assert await company.count("journal_entries") == 0
+
+  async def test_books_nothing_but_records_the_year_of_an_empty_register(self, company: Company) -> None:
+    assert await company.book() == {"initial_entries": [], "year_end_entry": None}
     assert await company.count("finance_lease_postings") == 1
-    entry = await book_finance_leases_year_end(
-      company.session,
-      company.seed.company_id,
-      company.seed.user_id,
-      fiscal_period_id=company.year,
-      period_start="2031-01-01",
-      period_end="2031-12-31",
-      leases=[],
-    )
-    assert entry is None
     assert await company.count("journal_entries") == 0
 
 
