@@ -5,7 +5,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any, NamedTuple
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Date, delete, func, insert, or_, select, text, update
@@ -24,7 +24,7 @@ from api.models.import_export import SieImport
 from api.models.invoicing import Invoice
 from api.models.ledger import Account
 from api.models.purchasing import SupplierInvoice
-from api.models.tenancy import Company, CompanySettings
+from api.models.tenancy import Company
 
 
 @dataclass(frozen=True)
@@ -92,28 +92,6 @@ async def disposition_period(session: AsyncSession, company_id: UUID, fiscal_per
     "opening_balance_entry_id": str(row.opening_balance_entry_id) if row.opening_balance_entry_id else None,
     "previous_period_id": str(row.previous_period_id) if row.previous_period_id else None,
   }
-
-
-async def settings_entity_type(session: AsyncSession, company_id: UUID) -> str | None:
-  """company_settings.entity_type, None when it cannot be read."""
-  try:
-    async with session.begin_nested():
-      return (await session.execute(select(CompanySettings.entity_type).where(CompanySettings.company_id == company_id))).scalar_one_or_none()
-  except SQLAlchemyError:
-    return None
-
-
-class ReadinessSettings(NamedTuple):
-  entity_type: str | None
-  accounting_method: str | None
-
-
-async def readiness_settings(session: AsyncSession, company_id: UUID) -> ReadinessSettings | None:
-  """The settings that pick the readiness report's checks, None without a settings row."""
-  row = (
-    await session.execute(select(CompanySettings.entity_type, CompanySettings.accounting_method).where(CompanySettings.company_id == company_id))
-  ).one_or_none()
-  return ReadinessSettings(row.entity_type, row.accounting_method) if row else None
 
 
 async def fiscal_year_chain(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:

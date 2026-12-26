@@ -11,7 +11,17 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.closing import asset_building_tax, bolagsskatt, deferred_tax, development_fund, overavskrivningar, repository, sarskild_loneskatt, tax_adjustments
+from api.closing import (
+  asset_building_tax,
+  bolagsskatt,
+  deferred_tax,
+  development_fund,
+  overavskrivningar,
+  repository,
+  sarskild_loneskatt,
+  settings_repository,
+  tax_adjustments,
+)
 from api.closing.periodiseringsfond import (
   get_periodiseringsfond_cohort_account,
   list_existing_periodiseringsfonder,
@@ -205,7 +215,7 @@ async def build_dispositions_proposal(session: AsyncSession, company_id: UUID, f
   if period is None:
     raise RuntimeError("Fiscal period not found")
   period_id: str = period["id"]
-  form = await resolve_company_entity_type(session, company_id, await repository.settings_entity_type(session, company_id))
+  form = await resolve_company_entity_type(session, company_id, await settings_repository.settings_entity_type(session, company_id))
 
   if not supports_corporate_tax_dispositions(form):
     # A form without corporate tax dispositions (enskild firma, ideell förening) produces no bookable bokslutsdispositioner:

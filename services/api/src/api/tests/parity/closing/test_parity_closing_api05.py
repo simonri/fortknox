@@ -17,6 +17,7 @@ from api.closing import (
   periodiseringsfond,
   repository,
   sarskild_loneskatt,
+  settings_repository,
   tax_adjustments,
 )
 from api.closing.enskild_firma.declaration_preview import build_ef_declaration_figures
@@ -118,7 +119,7 @@ def test_the_whole_proposal(assert_parity: Callable[..., None], parity_fixture: 
     ]
 
   plant(repository, "disposition_period", lambda *_: books["fiscal_periods"][-1])
-  plant(repository, "settings_entity_type", lambda *_: books["entity_type"])
+  plant(settings_repository, "settings_entity_type", lambda *_: books["entity_type"])
   plant(repository, "fiscal_period_spans", lambda *_: books["fiscal_periods"])
   plant(dispositions_proposal, "resolve_company_entity_type", lambda *_: books["entity_type"])
   plant(dispositions_proposal, "prior_year_deficit", lambda *_: books["prior_year_deficit"])

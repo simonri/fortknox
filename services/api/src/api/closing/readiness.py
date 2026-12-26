@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.fiscal_year_gaps import describe_fiscal_year_gap, find_fiscal_year_gaps
 from api.bookkeeping.rows import pg_error_message
 from api.bookkeeping.voucher_series_resolver import format_voucher
-from api.closing import repository
+from api.closing import repository, settings_repository
 from api.closing.asset_register_tie_out import asset_register_differences
 from api.closing.enskild_firma.declaration_preview import compute_ef_declaration_preview
 from api.common.format import format_currency
@@ -254,7 +254,7 @@ async def build_bokslut_readiness_report(session: AsyncSession, company_id: UUID
 
   period = await _period(session, company_id, fiscal_period_id)
   validation = await validate_year_end_readiness(session, company_id, user_id, fiscal_period_id)
-  settings = await advisory("company settings read", repository.readiness_settings(session, company_id))
+  settings = await advisory("company settings read", settings_repository.readiness_settings(session, company_id))
   entity_type = await resolve_company_entity_type(session, company_id, settings.entity_type if settings else None)
 
   reconciliation = await advisory("bank reconciliation", _bank_snapshot(session, company_id, period))
