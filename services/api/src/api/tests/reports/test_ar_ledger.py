@@ -83,6 +83,11 @@ class TestArLedger:
     assert len(second["invoices"]) == 2
     assert [report[key] for key in ("unpaid_count", "total_outstanding", "total_current", "total_overdue")] == [3, 17000, 5000, 12000]
 
+  async def test_lists_the_customers_by_what_they_owe(self, books: Books) -> None:
+    owed = {"a": 200, "b": 400, "c": 100, "d": 300}
+    report = await ledger(books, [invoice(f"F-{name}", total, customer_id=name, customer_name=name) for name, total in owed.items()], "2024-06-15")
+    assert [entry["customer_name"] for entry in report["entries"]] == ["b", "d", "a", "c"]
+
   async def test_outstanding_is_total_minus_paid_amount(self, books: Books) -> None:
     report = await ledger(books, [invoice("F001", 10000, paid_amount=7500)], "2024-06-15")
     assert open_amounts(report) == {"F001": 2500}

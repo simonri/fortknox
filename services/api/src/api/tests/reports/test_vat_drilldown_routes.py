@@ -8,11 +8,11 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from api.common.db_error import db_error
 from api.reports import vat_declaration, vat_endpoints, vat_settlement
 from api.tests.reports.conftest import Books
 from openpyxl import load_workbook
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("accounted_sql")]
 
@@ -110,7 +110,7 @@ class TestRutaSources:
     assert (len(exactly["lines"]), exactly["next_cursor"]) == (500, None)
 
   async def test_a_failed_read_is_an_error_not_an_empty_list(self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
-    failed = db_error({"code": "57014", "message": "canceling statement due to statement timeout"}, "get_vat_ruta_source_lines failed")
+    failed = OperationalError("SELECT", {}, Exception("canceling statement due to statement timeout"))
     monkeypatch.setattr(vat_endpoints, "get_vat_ruta_source_lines", AsyncMock(side_effect=failed))
     assert (await client.get(sources("10"), params=MAY)).status_code >= 500
 

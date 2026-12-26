@@ -66,6 +66,10 @@ class TestBalanceSheet:
     assert equity["rows"] == [{"account_number": "", "account_name": "Beräknat resultat", "amount": 32500}]
     assert (report["total_assets"], report["total_equity_liabilities"]) == (50000, 32500)
 
+  def test_a_result_without_equity_accounts_still_comes_before_the_liabilities(self) -> None:
+    report = sheet(tb("1930", 15000), tb("2440", -10000), tb("3001", -5000))
+    assert [s["title"] for s in report["equity_liability_sections"]] == ["Eget kapital", "Kortfristiga skulder"]
+
   def test_a_loss_is_inside_eget_kapital_before_the_liabilities(self) -> None:
     report = sheet(tb("1930", 35000), tb("2081", -50000), tb("2440", -15000), tb("3001", -10000), tb("5420", 40000))
     assert outline(report["equity_liability_sections"]) == [
