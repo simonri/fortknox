@@ -40,9 +40,9 @@ from api.payment_files.service import generate_ocr_reference, validate_bankgiro_
 type Result = dict[str, Any]
 
 AUTOGIRO_STATUS_TEXT = {
-  "manual": "Registrerat i Accounted som befintligt medgivande hos Bankgirot.",
-  "cancelled_here": "Makulerat i Accounted. Ladda upp makuleringsfilen i banken.",
-  "withdrawn": "Återkallad i Accounted innan Bankgirot rapporterade den.",
+  "manual": "Registrerat i Fortknox som befintligt medgivande hos Bankgirot.",
+  "cancelled_here": "Makulerat i Fortknox. Ladda upp makuleringsfilen i banken.",
+  "withdrawn": "Återkallad i Fortknox innan Bankgirot rapporterade den.",
 }
 
 _MANDATE = "id, customer_id, payer_number, status, source, payer_name, status_text, status_changed_on, created_at"

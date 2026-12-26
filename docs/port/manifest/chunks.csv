@@ -423,7 +423,7 @@ invoicing.api.17,invoicing,api,3,11,3340,src/lib/collections/case-card.ts,src/li
 invoicing.api.18,invoicing,api,3,15,3400,src/lib/collections/eligibility.ts,src/lib/collections/readiness.ts,done,
 invoicing.api.19,invoicing,api,3,12,3492,src/lib/collections/rebook.ts,src/lib/collections/settlements.ts,done,
 invoicing.api.20,invoicing,api,3,25,3253,src/lib/collections/stages.ts,src/lib/invoices/autogiro/flag.ts,done,
-invoicing.api.21,invoicing,api,3,9,2997,src/lib/invoices/autogiro/import-report.ts,src/lib/invoices/batch-cash-single-supplier.ts,todo,
+invoicing.api.21,invoicing,api,3,9,2997,src/lib/invoices/autogiro/import-report.ts,src/lib/invoices/batch-cash-single-supplier.ts,done,
 invoicing.api.22,invoicing,api,3,13,3302,src/lib/invoices/book-customer-bank-match.ts,src/lib/invoices/counterparty-setoff/reversal.ts,todo,
 invoicing.api.23,invoicing,api,3,22,3429,src/lib/invoices/counterparty-setoff/state.ts,src/lib/invoices/invoice-attachment-limits.ts,todo,
 invoicing.api.24,invoicing,api,3,16,3381,src/lib/invoices/invoice-attachments.ts,src/lib/invoices/migrated-deduction-apply.ts,todo,

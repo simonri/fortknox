@@ -1886,3 +1886,5 @@ stubs,api.invoices.autogiro_report.mark_debits_debited,done,implemented by invoi
 files,src/lib/invoices/autogiro/__tests__/reports.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_report_parsers.py; cases 16/16
 tests,src/lib/invoices/autogiro/__tests__/reports.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_report_parsers.py; cases 16/16
 tests,src/lib/invoices/autogiro/__tests__/autogiro-fixture.ts,done,"fixture, no cases: services/api/src/api/tests/invoicing/test_autogiro_files.py (the numbers) and autogiro_report_records.py (the records)"
+files,src/lib/invoices/batch-cash-single-supplier.ts,done,"services/api/src/api/invoices/batch_cash_single_supplier.py; ported early by banking.delta.15; tests: tests/banking/test_match_batch_single_supplier.py (8/8 of match-batch-single-supplier.test.ts) plus tests/invoicing/test_batch_cash_single_supplier.py (added)"
+chunks,invoicing.api.21,done,
