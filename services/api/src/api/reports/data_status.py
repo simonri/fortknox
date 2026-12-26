@@ -3,15 +3,18 @@
 Company-wide by design: on a report filtered by dimensions or an account range every count still covers the whole company over
 the date range. Only signals that can change a figure belong here, so a missing underlag does not."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 import structlog
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.rows import pg_error_message
 from api.cash_accounts.twins import superseded_twins
 from api.common.composition.reconciliation_signoffs import RECONCILIATION_SIGNOFFS
 from api.common.composition.unbooked_bank_lines import UNBOOKED_BANK_LINES
@@ -43,20 +46,30 @@ async def build_range_data_status(
   day. None when no period holds the whole range."""
   try:
     async with session.begin_nested():
-      period = (
-        await session.execute(
-          text("""
-            SELECT id, period_start::text AS period_start FROM fiscal_periods WHERE company_id = CAST(:c AS uuid)
-            AND period_start <= CAST(CAST(:to AS text) AS date) AND period_end >= CAST(CAST(:to AS text) AS date) ORDER BY period_start DESC LIMIT 1
-          """),
-          {"c": str(company_id), "to": to_date},
-        )
-      ).first()
+      with _reading("fiscal period read"):
+        period = (
+          await session.execute(
+            text("""
+              SELECT id, period_start::text AS period_start FROM fiscal_periods WHERE company_id = CAST(:c AS uuid)
+              AND period_start <= CAST(CAST(:to AS text) AS date) AND period_end >= CAST(CAST(:to AS text) AS date) ORDER BY period_start DESC LIMIT 1
+            """),
+            {"c": str(company_id), "to": to_date},
+          )
+        ).first()
   except Exception as error:
     return _unavailable(company_id, error)
   if period is None or from_date < period.period_start:
     return None
   return await build_report_data_status(session, company_id, period_id=str(period.id), from_date=from_date, to_date=to_date, now=now)
+
+
+@contextmanager
+def _reading(what: str) -> Iterator[None]:
+  """Names the read that failed, with the database's own message: the reason goes out in the report's answer."""
+  try:
+    yield
+  except DBAPIError as error:
+    raise RuntimeError(f"{what} failed: {pg_error_message(error)}") from error
 
 
 def _unavailable(company_id: UUID | str, error: Exception) -> dict[str, Any]:
@@ -66,30 +79,34 @@ def _unavailable(company_id: UUID | str, error: Exception) -> dict[str, Any]:
 
 async def _build(session: AsyncSession, company_id: UUID | str, period_id: str, from_date: str | None, to_date: str | None, now: datetime) -> dict[str, Any]:
   repository = ReportRepository(session)
-  period = await repository.fiscal_period(company_id, period_id)
+  with _reading("fiscal period read"):
+    period = await repository.fiscal_period(company_id, period_id)
   if period is None:
     raise LookupError("fiscal period read failed: not found")
-  settings = await repository.company_settings(company_id) or {}
+  with _reading("company settings read"):
+    settings = await repository.company_settings(company_id) or {}
   start, end = from_date or period["period_start"], to_date or period["period_end"]
 
   unbooked = (await UNBOOKED_BANK_LINES.count(session, company_id, from_date=start, to_date=end))["total"]
-  drafts = (
-    await session.execute(
-      text("""
-          SELECT count(*) FROM journal_entries WHERE company_id = CAST(:c AS uuid) AND status = 'draft'
-          AND entry_date BETWEEN CAST(CAST(:from AS text) AS date) AND CAST(CAST(:to AS text) AS date)
-        """),
-      {"c": str(company_id), "from": start, "to": end},
-    )
-  ).scalar_one()
+  with _reading("draft entry count"):
+    drafts = (
+      await session.execute(
+        text("""
+            SELECT count(*) FROM journal_entries WHERE company_id = CAST(:c AS uuid) AND status = 'draft'
+            AND entry_date BETWEEN CAST(CAST(:from AS text) AS date) AND CAST(CAST(:to AS text) AS date)
+          """),
+        {"c": str(company_id), "from": start, "to": end},
+      )
+    ).scalar_one()
   # Revoked and pending_selection connections never fed the ledger.
-  connections = await session.execute(
-    text("""
-        SELECT status, to_jsonb(last_synced_at) #>> '{}' AS last_synced_at FROM bank_connections
-        WHERE company_id = CAST(:c AS uuid) AND status IN ('active', 'error', 'expired')
-      """),
-    {"c": str(company_id)},
-  )
+  with _reading("bank connection read"):
+    connections = await session.execute(
+      text("""
+          SELECT status, to_jsonb(last_synced_at) #>> '{}' AS last_synced_at FROM bank_connections
+          WHERE company_id = CAST(:c AS uuid) AND status IN ('active', 'error', 'expired')
+        """),
+      {"c": str(company_id)},
+    )
   feed_status, last_sync = _bank_feed(connections.mappings().all())
   reconciled_through, has_bank_accounts, adopted = await _bank_reconciliation(session, company_id)
 
@@ -172,12 +189,14 @@ def _is_feed_stale(feed_status: str | None, last_sync: str | None, to_date: str,
 async def _bank_reconciliation(session: AsyncSession, company_id: UUID | str) -> tuple[str | None, bool, bool]:
   """(reconciled_through, has_bank_accounts, adopted): the earliest active sign-off across the live accounts, reconnect duplicates
   counted once, None when any is unsigned; and whether the company has a sign-off on any account."""
-  found = await session.execute(
-    text(
-      "SELECT id::text AS id, iban, currency, ledger_account, is_primary, created_at FROM cash_accounts WHERE company_id = CAST(:c AS uuid) AND enabled = true"
-    ),
-    {"c": str(company_id)},
-  )
+  with _reading("cash account read"):
+    found = await session.execute(
+      text("""
+          SELECT id::text AS id, iban, currency, ledger_account, is_primary, created_at FROM cash_accounts
+          WHERE company_id = CAST(:c AS uuid) AND enabled = true
+        """),
+      {"c": str(company_id)},
+    )
   accounts = [dict(row) for row in found.mappings()]
   signoffs = await RECONCILIATION_SIGNOFFS.latest(session, company_id)
   adopted = len(signoffs) > 0

@@ -11,6 +11,7 @@ from api.reports.app_releases import record_app_release
 from api.reports.app_version import current_app_version
 from api.reports.ar_reconciliation import generate_ar_reconciliation
 from api.reports.behandlingshistorik import generate_behandlingshistorik, resolve_user_labels_from_profiles
+from api.reports.continuity_check import validate_balance_continuity
 from api.reports.income_statement import generate_income_statement
 from api.reports.kassaflodesanalys import generate_kassaflodesanalys_with_statement
 from api.reports.kpi import calculate_cash_position, calculate_vat_liability
@@ -76,6 +77,7 @@ __all__ = [
   "salary_journal_totals",
   "text_column",
   "to_salary_journal_row",
+  "validate_balance_continuity",
 ]
 
 
@@ -111,12 +113,6 @@ async def load_booked_tax_adjustments(
   {items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward, financialWriteDowns, dividends}, amounts as Decimal;
   each item: {sourceKey, source, adjustmentType, description, accountNumber, amount, included}."""
   raise PortStub("src/lib/reports/tax-adjustments.ts:loadBookedTaxAdjustments")
-
-
-async def validate_balance_continuity(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
-  """src/lib/reports/continuity-check.ts validateBalanceContinuity: {valid, discrepancies: [{account_number,
-  previous_ub_net, current_ib_net, difference}]}, the period's IB entry against the previous period's UB."""
-  raise PortStub("src/lib/reports/continuity-check.ts:validateBalanceContinuity")
 
 
 def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:

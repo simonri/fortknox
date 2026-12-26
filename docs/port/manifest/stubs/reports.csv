@@ -18,3 +18,5 @@ api.tax.service.ink2_zip_filename,tax,reports.api.01,src/lib/reports/ink2/sru-ge
 api.tax.service.generate_ne_sru_submission,tax,reports.api.01,src/lib/reports/ne-bilaga/sru-generator.ts:generateNESRUSubmission
 api.tax.service.ne_zip_filename,tax,reports.api.01,src/lib/reports/ne-bilaga/sru-generator.ts:getZipFilename
 api.tax.service.generate_ne_declaration,tax,reports.api.01,src/lib/reports/ne-bilaga/ne-engine.ts:generateNEDeclaration
+agent:src/lib/operations/registry.ts OPERATIONS,agent,reports.api.04,"the operation registry (agent.api.09): tests/reports/test_dimension_statutory_guard.py reads which read operations take a dimension input, as api.operations.registry.OPERATIONS (id, kind, input); adapt the names when it lands"
+mcp:src/extensions/general/mcp-server/server.ts report tools,mcp,reports.api.04,"the MCP tool catalog in api/mcp/tools: tests/reports/test_dimension_statutory_guard.py scans which gnubok_* functions apply a dimension filter; adapt the scan when it lands"

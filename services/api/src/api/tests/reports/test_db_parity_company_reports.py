@@ -1,5 +1,5 @@
 """The generators against Node (record_reports_api01.py, companyReports): one company over two räkenskapsår, written to the
-database here and to Accounted's fake ledger there: reskontror as they stood on a past day, balans- and resultatrapport,
+database here and to Accounted's fake ledger there: reskontror as they stood on a past day, balans- and resultatrapport, the IB/UB continuity,
 the dimension matrix, kassaflödesanalysen, the SIE file, the momsdeklaration and the periodisk sammanställning."""
 
 import re
@@ -10,6 +10,7 @@ import pytest
 from api.reports import (
   ar_ledger,
   balansrapport,
+  continuity_check,
   dimension_pnl,
   kassaflodesanalys,
   periodisk_sammanstallning,
@@ -55,6 +56,8 @@ GENERATORS: dict[str, Callable[[Books], Awaitable[Any]]] = {
   "dimension_pnl_1": lambda b: dimension_pnl.generate_dimension_pnl(b.session, b.company_id, YEARS["2026"], "1"),
   "dimension_pnl_6": lambda b: dimension_pnl.generate_dimension_pnl(b.session, b.company_id, YEARS["2026"], "6"),
   "dimension_pnl_21": lambda b: dimension_pnl.generate_dimension_pnl(b.session, b.company_id, YEARS["2026"], "21"),
+  "continuity": lambda b: continuity_check.validate_balance_continuity(b.session, b.company_id, YEARS["2026"]),
+  "continuity_first_year": lambda b: continuity_check.validate_balance_continuity(b.session, b.company_id, YEARS["2025"]),
   "kassaflodesanalys": lambda b: kassaflodesanalys.generate_kassaflodesanalys_with_statement(
     b.session, b.company_id, YEARS["2026"], include_previous_year=True
   ),

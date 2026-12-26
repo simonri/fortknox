@@ -22,6 +22,7 @@ import {
 import { generateARLedger } from "@/lib/reports/ar-ledger";
 import { generateBalansrapport } from "@/lib/reports/balansrapport";
 import { class8GroupOf, splitClass8 } from "@/lib/reports/class-8-groups";
+import { validateBalanceContinuity } from "@/lib/reports/continuity-check";
 import { parseReportDateRange } from "@/lib/reports/date-range";
 import { generateDimensionPnl } from "@/lib/reports/dimension-pnl";
 import {
@@ -813,7 +814,12 @@ export async function companyReports() {
   };
   const { supabase, lineRows } = ledger(
     { fiscalPeriods: PERIODS, chart: CHART, entries },
-    Object.fromEntries(Object.entries(tables).map(([t, r]) => [t, owned(r)])),
+    {
+      ...Object.fromEntries(
+        Object.entries(tables).map(([t, r]) => [t, owned(r)]),
+      ),
+      companies: [{ id: CO, entity_type: "aktiebolag" }],
+    },
   );
   // Before the generators run: they hang their entries on the rows they read.
   const lines = unshared(lineRows);
@@ -873,6 +879,8 @@ export async function companyReports() {
     dimension_pnl_1: await generateDimensionPnl(supabase, CO, FP26, "1"),
     dimension_pnl_6: await generateDimensionPnl(supabase, CO, FP26, "6"),
     dimension_pnl_21: await generateDimensionPnl(supabase, CO, FP26, "21"),
+    continuity: await validateBalanceContinuity(supabase, CO, FP26),
+    continuity_first_year: await validateBalanceContinuity(supabase, CO, FP25),
     kassaflodesanalys: await generateKassaflodesanalysWithStatement(
       supabase,
       CO,
