@@ -32,9 +32,8 @@ def format_redovisare(org_number: str, entity_type: EntityType) -> str:
 
 
 SKATTEKONTO_ACCOUNT = "1630"
-"""src/lib/skatteverket/manual-verifikat-prefill.ts SKATTEKONTO_ACCOUNT: the BAS account of the skattekonto. Owner-value
-stub (RULINGS 2026-11-15 ruling 1) for reconciliation.api.01's skattekonto reconciliation, pinned by
-tests/reconciliation/test_owner_stub_values.py."""
+"""src/lib/skatteverket/manual-verifikat-prefill.ts SKATTEKONTO_ACCOUNT: the BAS account of the skattekonto.
+Pinned by tests/reconciliation/test_owner_stub_values.py."""
 
 SKATTEKONTO_ACCOUNT_DEFAULT = SKATTEKONTO_ACCOUNT
 """src/lib/skatteverket/skattekonto-account.ts SKATTEKONTO_ACCOUNT_DEFAULT: the default, and the only account outside

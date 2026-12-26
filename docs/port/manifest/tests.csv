@@ -4501,20 +4501,20 @@ src/lib/signing/__tests__/verify.test.ts,test,corporate,5,90,todo,
 src/lib/signing/__tests__/visible-data.test.ts,test,corporate,12,136,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,skatteverket,14,143,done,cases 14/14 (apps/web bank-counterpart.test.ts)
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,skatteverket,4,58,todo,
-src/lib/skatteverket/__tests__/format.test.ts,test,skatteverket,5,30,todo,
-src/lib/skatteverket/__tests__/interest-period.test.ts,test,skatteverket,8,94,todo,
-src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,skatteverket,13,195,todo,
-src/lib/skatteverket/__tests__/ombud-access.test.ts,test,skatteverket,5,74,todo,
+src/lib/skatteverket/__tests__/format.test.ts,test,skatteverket,5,30,done,cases 5/5 (test_format.py)
+src/lib/skatteverket/__tests__/interest-period.test.ts,test,skatteverket,8,94,done,"cases 8/8 (apps/web interest-period.test.ts, tax.web.01)"
+src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,skatteverket,13,195,done,"cases 13/13 (apps/web manual-verifikat-prefill.test.ts, tax.web.01)"
+src/lib/skatteverket/__tests__/ombud-access.test.ts,test,skatteverket,5,74,done,cases 5/5 (test_ombud_access.py)
 src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,skatteverket,15,154,todo,
 src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,test,skatteverket,10,78,todo,
-src/lib/skatteverket/__tests__/popup-origin.test.ts,test,skatteverket,6,40,todo,
-src/lib/skatteverket/__tests__/session-lifetime.test.ts,test,skatteverket,7,66,todo,
+src/lib/skatteverket/__tests__/popup-origin.test.ts,test,skatteverket,6,40,done,cases 6/6 (apps/web popup-origin.test.ts)
+src/lib/skatteverket/__tests__/session-lifetime.test.ts,test,skatteverket,7,66,done,cases 7/7 (test_session_lifetime.py)
 src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.test.ts,test,skatteverket,4,170,todo,
 src/lib/skatteverket/__tests__/skattekonto-account-service.test.ts,test,skatteverket,12,243,todo,
 src/lib/skatteverket/__tests__/skattekonto-account.test.ts,test,skatteverket,11,123,todo,
-src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,skatteverket,7,128,todo,
-src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,skatteverket,11,154,todo,
-src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,skatteverket,46,656,todo,
+src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,skatteverket,7,128,done,cases 7/7 (test_skattekonto_cancelled_entries.py)
+src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,skatteverket,11,154,done,cases 11/11 (test_skattekonto_dedup.py)
+src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,skatteverket,46,656,done,cases 46/46 (test_skattekonto_link.py)
 src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,skatteverket,15,117,done,cases 15/15 (test_skattekonto_ocr.py)
 src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,skatteverket,10,117,todo,
 src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,skatteverket,5,79,todo,

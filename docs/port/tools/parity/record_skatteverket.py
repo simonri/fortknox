@@ -1,5 +1,5 @@
-"""Record skatteverket's parity fixtures from Accounted (PLAN §6.2): the skattekonto payment reference, dedup keys, the momsuppgift and
-the skattekonto matcher.
+"""Record skatteverket's parity fixtures from Accounted (PLAN §6.2): the skattekonto payment reference, dedup keys, the momsuppgift, the
+skattekonto links and the matcher.
 
   docs/port/tools/parity/setup.sh                             # once: the Accounted copy and its node_modules
   python3 -I docs/port/tools/parity/record_skatteverket.py    # writes skatteverket/*.expected.json.gz
@@ -8,6 +8,10 @@ the skattekonto matcher.
   over 10- and 12-digit numbers in every written form, birth dates around the frozen day, and numbers it refuses;
 - skattekonto_dedup_key, skattekonto_content_signature: skattekonto-dedup.ts' computeDedupKey and contentSignature. Their format is
   stored, so the amounts cover every way JavaScript prints a number;
+- skattekonto_file_keys, skattekonto_file_partition: assignFileDedupKeys and partitionFileRows over files with repeated rows, against
+  tables holding none, some and more of them, booked and upcoming;
+- skattekonto_link: skattekonto-link.ts' evaluateSkattekontoLink with skattekontoEntryNet and the refusal, over verifikat with one to
+  four lines on the account and rows that settle them, almost do, go the wrong way or cannot be read;
 - momsuppgift: mappers.ts' rutorToMomsuppgift over declarations with every ruta set or left at 0, in whole kronor and with öre;
 - skattekonto_agi_period: skattekonto-match.ts' parseAgiPeriod over the texts Skatteverket writes and near misses;
 - skattekonto_match: findMatchSuggestionsBulk, findLedgerTwinCandidates and findGroupMatchCandidates over a month or two of rows and
@@ -104,6 +108,65 @@ def dedup_key_cases(content: list[tuple[str, float, str]]) -> list[list[Any]]:
   return cases
 
 
+def statement_file(rng: random.Random) -> list[dict[str, Any]]:
+  """A few distinct rows, repeated and shuffled."""
+  distinct = [
+    {"transaktionsdatum": rng.choice(DATES[:3]), "transaktionstext": rng.choice(TEXTS[:3]), "belopp": rng.choice([500, -500, 0.1, -1234.5, 100000])}
+    for _ in range(rng.randint(1, 4))
+  ]
+  return [dict(rng.choice(distinct)) for _ in range(rng.randint(0, 8))]
+
+
+def file_partition_cases() -> list[list[Any]]:
+  rng = random.Random(20261231)
+  cases = []
+  for _ in range(600):
+    file = statement_file(rng)
+    table = [row for row in file if rng.random() < 0.6] + statement_file(rng)[:3]
+    existing = [
+      {
+        "id": f"row-{number}",
+        "dedup_key": f"key-{number}",
+        "status": rng.choice(["booked", "upcoming"]),
+        "transaktionsdatum": row["transaktionsdatum"],
+        "transaktionstext": row["transaktionstext"],
+        "belopp_skatteverket": row["belopp"],
+      }
+      for number, row in enumerate(rng.sample(table, len(table)))
+    ]
+    keyed = [{"row": row, "index": index, "dedupKey": f"h:{index}"} for index, row in enumerate(file)]
+    cases.append([keyed, existing])
+  return cases
+
+
+def link_cases() -> list[list[Any]]:
+  rng = random.Random(20270101)
+  nan = {"$num": "NaN"}
+  cases = []
+  for _ in range(3000):
+    account = rng.choice(["1630", "1630", "2012"])
+    pool = rng.choice([[100, 250.5, 349.5], [4521, 7704, 12225], [0.01, 0.02, 1234.56], [58000, 61234.56]])
+    rows = [rng.choice(pool) * rng.choice([1, -1]) for _ in range(rng.randint(1, 7))]
+    # The verifikat books the rows in one to four sums, some of them off by an öre or turned around.
+    cuts = sorted(rng.choices(range(len(rows) + 1), k=rng.randint(0, 3)))
+    sums = [round(sum(rows[a:b]), 2) for a, b in zip([0, *cuts], [*cuts, len(rows)], strict=True)]
+    twist = rng.choice(["none", "none", "none", "off", "turned", "more"])
+    moves = {
+      "none": sums,
+      "off": [round(sums[0] + rng.choice([0.01, -0.01]), 2), *sums[1:]],
+      "turned": [-move for move in sums],
+      "more": [*sums, rng.choice(pool), -rng.choice(pool)],
+    }[twist]
+    lines = [{"account_number": account, "debit_amount": max(move, 0), "credit_amount": max(-move, 0)} for move in moves]
+    lines += [{"account_number": rng.choice(["1930", "1630", "2510"]), "debit_amount": rng.choice([0, 100]), "credit_amount": 0}]
+    rng.shuffle(rows)
+    if rng.random() < 0.05:
+      rows[rng.randrange(len(rows))] = nan
+    split = rng.choice([0, 0, rng.randrange(len(rows) + 1)])
+    cases += [[lines, rows[:split], rows[split:], allow, account] for allow in (False, True)]
+  return cases
+
+
 def momsuppgift_cases() -> list[list[Any]]:
   rng = random.Random(20261229)
   empty: dict[str, float] = {f"ruta{n:02}": 0 for n in RUTOR}
@@ -195,6 +258,10 @@ def main() -> None:
   record("skattekonto_ocr", "parity:skatteverket_oracle.ts", "generateSkattekontoOcrAt", ocr_cases())
   record("skattekonto_dedup_key", DEDUP, "computeDedupKey", dedup_key_cases(content))
   record("skattekonto_content_signature", DEDUP, "contentSignature", [list(row) for row in content])
+  files = random.Random(20270102)
+  record("skattekonto_file_keys", DEDUP, "assignFileDedupKeys", [[statement_file(files)] for _ in range(300)])
+  record("skattekonto_file_partition", DEDUP, "partitionFileRows", file_partition_cases())
+  record("skattekonto_link", "parity:skatteverket_oracle.ts", "judgeSkattekontoLink", link_cases())
   record("momsuppgift", MAPPERS, "rutorToMomsuppgift", momsuppgift_cases())
   record("skattekonto_agi_period", MATCH, "parseAgiPeriod", agi_period_cases())
   record("skattekonto_match", "parity:skatteverket_match_oracle.ts", "matchBooks", match_cases())

@@ -167,13 +167,13 @@ files,src/app/(dashboard)/deadlines/loading.tsx,done,apps/web/src/routes/_app/de
 files,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx (reads: GET /deadlines/page, apps/web/src/lib/deadlines/page-reads.ts); test -deadlines-route.test.tsx"
 files,src/app/(dashboard)/skattekonto/loading.tsx,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
 files,src/lib/worklist/overdue-summary.ts,todo,also web: apps/web/src/lib/worklist/overdue-summary.ts (tax.web.01; OverdueInvoicesDue spelled there until agent ports lib/worklist/types.ts)
-pages,src/app/(dashboard)/deadlines/page.tsx,done,"apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx)"
+pages,src/app/(dashboard)/deadlines/page.tsx,done,apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx)
 files,src/app/(dashboard)/skattekonto/page.tsx,done,"apps/web/src/routes/_app/skattekonto.tsx (its payment_orders read: GET /skattekonto/payment-orders, services/api/src/api/tax/skattekonto_payment_endpoints.py); test -skattekonto-route.test.tsx"
 pages,src/app/(dashboard)/skattekonto/page.tsx,done,apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx)
 files,src/components/deadlines/DeadlineForm.tsx,done,apps/web/src/components/deadlines/DeadlineForm.tsx; test DeadlineForm.test.tsx
 stubs,web:apps/web/src/components/deadlines/DeadlineForm.tsx DeadlineForm,done,apps/web/src/components/deadlines/DeadlineForm.tsx
-files,src/lib/skatteverket/interest-period.ts,todo,"also web: apps/web/src/lib/skatteverket/interest-period.ts (tax.web.01; the Skattekonto page is its one reader, so skatteverket.api.06 has nothing left to port)"
-files,src/lib/skatteverket/__tests__/interest-period.test.ts,todo,"also web: apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01), 8/8"
+files,src/lib/skatteverket/interest-period.ts,done,"web only, ported by tax.web.01: apps/web/src/lib/skatteverket/interest-period.ts"
+files,src/lib/skatteverket/__tests__/interest-period.test.ts,done,apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01)
 files,src/components/deadlines/DeadlineGroupCard.tsx,done,apps/web/src/components/deadlines/DeadlineGroupCard.tsx; test DeadlineList.test.tsx
 files,src/components/deadlines/DeadlineList.tsx,done,apps/web/src/components/deadlines/DeadlineList.tsx; test DeadlineList.test.tsx
 files,src/components/deadlines/DeadlineRow.tsx,done,apps/web/src/components/deadlines/DeadlineRow.tsx (the source document opens through openApiFile); test DeadlineList.test.tsx
@@ -184,8 +184,8 @@ stubs,web:apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx,done,por
 stubs,web:apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx,done,ported by tax.web.01
 stubs,web:source-pin suites waiting on tax.web.01,done,"the skattekonto page is at the pin; its use-bulk-selection case runs, and the settings, salary and year-end layout suite runs once its other owners close too"
 stubs,web:apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts,done,"ported whole by tax.web.01, whose book dialog stages the payload"
-files,src/lib/skatteverket/manual-verifikat-prefill.ts,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts (tax.web.01; only web code reads it, so skatteverket.api.06 has nothing left to port)"
-files,src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01), 13/13"
+files,src/lib/skatteverket/manual-verifikat-prefill.ts,done,"web only, ported by tax.web.01: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts"
+files,src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,done,apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01)
 files,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.ts (tax.web.01; only the book dialog reads it, so skatteverket.api.07 has nothing left to port)"
 files,src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
 chunks,tax.web.01,done,
@@ -308,3 +308,5 @@ db_objects,policy:skattekonto_rules.skattekonto_rules_update,done,services/api/s
 db_objects,policy:skattekonto_rules.skattekonto_rules_delete,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestTenancy test_an_update_or_delete_leaves_other_companies_rules_and_the_system_seeds
 stubs,web:apps/web/src/lib/tax/deadline-config.ts,done,"the web copy of the two AGI payment functions and swedish-holidays.ts, checked against the pin by the tax gate"
 stubs,api.tax.deadline_config,done,"ported by tax.api.02: services/api/src/api/tax/deadline_config.py, annual_report_deadlines.py, fiscal_year_eu_trade.py and swedish_holidays.py"
+tests,src/lib/skatteverket/__tests__/interest-period.test.ts,done,"cases 8/8 (apps/web interest-period.test.ts, tax.web.01)"
+tests,src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,done,"cases 13/13 (apps/web manual-verifikat-prefill.test.ts, tax.web.01)"

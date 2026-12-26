@@ -135,10 +135,14 @@ def _assigns_to_lines(lines: Lines, belopps: Sequence[Decimal], account: str) ->
   return place(0)
 
 
+def _readable(amounts: Sequence[Decimal]) -> bool:
+  return all(amount.is_finite() for amount in amounts)
+
+
 def group_settles_entry(lines: Lines, belopps: Sequence[Decimal], account: str) -> Settles:
   """Do these rows together settle the entry's movement on the account, exactly to the öre? One row: entry_settles_amount. Several:
   their sum settles it the same way, or every row maps onto lines of its own (a payment and the debit it paid in one voucher)."""
-  if not belopps:
+  if not belopps or not _readable(belopps):
     return Settles()
   if len(belopps) == 1:
     return entry_settles_amount(lines, belopps[0], account)
@@ -159,9 +163,9 @@ def skattekonto_entry_net(lines: Lines, account: str) -> dict[str, Any]:
 def _missing_side(lines: Lines, new_amounts: Sequence[Decimal], account: str) -> Literal["debit", "credit"] | None:
   """The side a new row needs and the entry books nothing on. A verifikat with lines on both sides takes rows of both signs."""
   on_account = [_line_ore(line) for line in lines or [] if line["account_number"] == account]
-  if not sum(debit for debit, _ in on_account) and any(amount > 0 for amount in new_amounts):
+  if not sum(debit for debit, _ in on_account) and any(amount.is_finite() and amount > 0 for amount in new_amounts):
     return "debit"
-  if not sum(credit for _, credit in on_account) and any(amount < 0 for amount in new_amounts):
+  if not sum(credit for _, credit in on_account) and any(amount.is_finite() and amount < 0 for amount in new_amounts):
     return "credit"
   return None
 
@@ -174,7 +178,7 @@ def evaluate_skattekonto_link(
   Yes when the whole group settles it. Never when a new row goes the opposite way to everything the entry books on the account
   ('wrong_direction', crm#1846). Otherwise only with `allow_remainder`, on an entry that moves the account at all: `via` 'partial'.
   Such a link hides nothing: the same amount leaves both sides of the reconciliation. `remainder` is what the entry then holds on the
-  account beyond every linked row, in ledger sign. Pure, so the dry run judges as the live link does."""
+  account beyond every linked row, in ledger sign (NaN with an unreadable amount). Pure, so the dry run judges as the live link does."""
   linked, new = [num(amount) for amount in linked_amounts], [num(amount) for amount in new_amounts]
   entry = skattekonto_entry_net(lines, account)
   remainder = round_ore(entry["net"] - sum(linked + new, Decimal(0)))
@@ -186,7 +190,7 @@ def evaluate_skattekonto_link(
   missing_side = _missing_side(lines, new, account)
   if missing_side:
     return {"ok": False, "via": None, "remainder": remainder, "reason": "wrong_direction", "missing_side": missing_side}
-  if allow_remainder and new:
+  if allow_remainder and new and _readable(linked + new):
     return {"ok": True, "via": "partial", "remainder": remainder, "reason": None}
   return {"ok": False, "via": None, "remainder": remainder, "reason": "not_settled"}
 
@@ -207,14 +211,15 @@ def skattekonto_link_refusal(
   rows_total: Any,
   row_count: int,
   already_linked: int,
-  linked_total: Any = None,
+  linked_total: Decimal | None = None,
   linked_ids: Sequence[str] = (),
   account: str,
 ) -> dict[str, Any]:
   """{message, code} for rows that do not settle the verifikat: both sums and the way out. `linked_total` and `linked_ids`: the rows
-  already on it, when the caller read them."""
+  already on it, when the caller read them. An unreadable amount leaves the sums out."""
+  readable = evaluation["remainder"].is_finite()
   remainder = _kr(evaluation["remainder"])
-  one = row_count == 1
+  one = row_count <= 1
   if evaluation["reason"] == "no_account_line":
     return {"message": f"Verifikatet har ingen rad på {account} och kan inte kopplas till en händelse på skattekontot.", "code": "INVALID_CANDIDATE"}
   if evaluation["reason"] == "wrong_direction":
@@ -237,19 +242,22 @@ def skattekonto_link_refusal(
   )
   if already_linked:
     parts = ["Verifikatet är redan kopplat till en annan skattekonto-transaktion."]
-    if linked_total is not None:
+    if linked_total is not None and linked_total.is_finite():
       held = "händelser är kopplade" if already_linked > 1 else "händelse är kopplad"
       parts.append(f"{already_linked} {held} till det, sammanlagt {_kr(linked_total)}{f' ({_and_more(linked_ids)})' if linked_ids else ''}.")
-    parts.append(f"Verifikatet har {_kr(entry_net)} på {account} och {'den valda händelsen' if one else 'de valda händelserna'} är {_kr(rows_total)}.")
-    if linked_total is not None and round_ore(num(entry_net) - num(linked_total)) == 0:
+    if readable:
+      parts.append(f"Verifikatet har {_kr(entry_net)} på {account} och {'den valda händelsen' if one else 'de valda händelserna'} är {_kr(rows_total)}.")
+    if linked_total is not None and round_ore(num(entry_net) - linked_total) == 0:
       parts.append(
         "Inget står kvar på verifikatet att koppla mot. Är den befintliga kopplingen fel, koppla bort den händelsen först (reconcile_unmatch med "
         + "händelsens id) och koppla sedan om. Annars hör de valda händelserna till ett annat verifikat, eller är dubbletter av de redan kopplade."
       )
-    else:
+    elif readable:
       parts.append(f"Är den befintliga kopplingen fel, koppla bort den händelsen först (reconcile_unmatch med händelsens id). {summarised}")
     return {"message": " ".join(parts), "code": "ENTRY_ALREADY_LINKED"}
   lead = f"Verifikatet saknar en matchande rad på {account}." if one else f"Verifikatets rader på {account} motsvarar inte summan av de valda händelserna."
+  if not readable:
+    return {"message": lead, "code": "INVALID_CANDIDATE"}
   sums = f"Verifikatet har {_kr(entry_net)} på {account} och {'händelsen' if one else 'händelserna'} är {_kr(rows_total)}."
   return {"message": f"{lead} {sums} {summarised}", "code": "INVALID_CANDIDATE"}
 

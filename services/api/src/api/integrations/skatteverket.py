@@ -1,6 +1,7 @@
 """Core's side of the boundary to the Skatteverket integration: the contracts of its registry `services` for the filed
-VAT declarations (port of src/lib/skatteverket/declaration-status.ts) and for the AGI pre-validation and the manual skattekonto
-sync (src/lib/skatteverket/extension-actions.ts), with the mapping of the last two onto an OperationOutcome.
+VAT declarations (port of src/lib/skatteverket/declaration-status.ts), for the AGI pre-validation and the manual skattekonto
+sync (src/lib/skatteverket/extension-actions.ts), with the mapping of the last two onto an OperationOutcome, and for whether the
+company's background reads run on the platform as its ombud (src/lib/skatteverket/ombud-access.ts).
 
 Core never imports api.skatteverket's integration code: the service is looked up in the registry, and with the integration
 not registered every door answers EXTENSION_DISABLED. The integration's own routes run the same functions, so the capability gate,
@@ -9,6 +10,10 @@ details.skv_code carries Skatteverket's own auth code when the connection is the
 
 from collections.abc import Mapping
 from typing import Any, Literal, NotRequired, TypedDict
+from uuid import UUID
+
+import structlog
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.ops import LedgerOperationContext, OperationOutcome, failure
 from api.common.shared_types import VatPeriodType
@@ -18,6 +23,9 @@ FETCH_VAT_DECLARATION_STATUS_SERVICE = "fetchVatDeclarationStatus"
 VALIDATE_AGI_UPPGIFT_SERVICE = "validateAgiUppgift"
 SYNC_SKATTEKONTO_NOW_SERVICE = "syncSkattekontoNow"
 PREVIEW_SKATTEKONTO_SYNC_SERVICE = "previewSkattekontoSync"
+IS_OMBUD_ENABLED_SERVICE = "isOmbudEnabled"
+HAS_OMBUD_READ_ACCESS_SERVICE = "hasOmbudReadAccess"
+GET_OMBUD_APPOINTMENT_SERVICE = "getOmbudAppointment"
 
 type SkvVatDeclarationState = Literal["submitted", "decided", "both"]
 type AgiUppgift = Literal["huvuduppgift", "individuppgift"]
@@ -73,3 +81,40 @@ async def sync_skattekonto_from_skatteverket(ctx: LedgerOperationContext, *, dry
     return OperationOutcome(ok=True, data=result["data"])
   will = "fetch the skattekonto saldo and transactions from Skatteverket and store them; nothing is booked"
   return OperationOutcome(ok=True, dry_run=True, preview={**result["data"], "will": will})
+
+
+async def is_skatteverket_ombud_enabled() -> bool:
+  """Whether companies should be offered to appoint the platform as ombud instead of a BankID login. Any failure is a no, as in
+  the two below: core then behaves as it did with BankID only."""
+  check = _service(IS_OMBUD_ENABLED_SERVICE)
+  if check is None:
+    return False
+  try:
+    return await check()
+  except Exception:
+    return False
+
+
+async def has_skatteverket_ombud_read_access(session: AsyncSession, company_id: UUID | str) -> bool:
+  """Whether the company's background reads (skattekonto, kvittenser) run on the platform as its ombud, so nobody needs to be
+  nagged about their BankID session."""
+  return await _ask_about_company(session, company_id, HAS_OMBUD_READ_ACCESS_SERVICE, False, "ombud read access lookup failed")
+
+
+async def get_skatteverket_ombud_appointment(session: AsyncSession, company_id: UUID | str) -> dict[str, Any]:
+  """Where the company's appointment stands (api.skatteverket.ombud_appointment), so Hem and Kom igång can say it waits for
+  Skatteverket."""
+  not_appointed = {"state": "none", "predatesOptIn": False}
+  return await _ask_about_company(session, company_id, GET_OMBUD_APPOINTMENT_SERVICE, not_appointed, "ombud appointment lookup failed")
+
+
+async def _ask_about_company[T](session: AsyncSession, company_id: UUID | str, key: str, otherwise: T, failed: str) -> T:
+  check = _service(key)
+  if check is None:
+    return otherwise
+  try:
+    async with session.begin_nested():
+      return await check(session, str(company_id))
+  except Exception as err:
+    structlog.get_logger("skatteverket-ombud-access").warning(failed, companyId=str(company_id), error=str(err))
+    return otherwise

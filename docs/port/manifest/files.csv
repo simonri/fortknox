@@ -10368,21 +10368,21 @@ src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,todo,
 src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,done,apps/web/src/lib/skatteverket/bank-counterpart.test.ts
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,api,58,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/__tests__/format.test.ts,test,api,30,skatteverket,skatteverket.api.06,todo,
-src/lib/skatteverket/__tests__/interest-period.test.ts,test,api,94,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01), 8/8"
-src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,api,195,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01), 13/13"
-src/lib/skatteverket/__tests__/ombud-access.test.ts,test,api,74,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/__tests__/format.test.ts,test,api,30,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_format.py
+src/lib/skatteverket/__tests__/interest-period.test.ts,test,api,94,skatteverket,skatteverket.api.06,done,apps/web/src/lib/skatteverket/interest-period.test.ts (tax.web.01)
+src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,api,195,skatteverket,skatteverket.api.06,done,apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01)
+src/lib/skatteverket/__tests__/ombud-access.test.ts,test,api,74,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_ombud_access.py
 src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,api,154,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,test,api,78,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/__tests__/popup-origin.test.ts,test,api,40,skatteverket,skatteverket.api.06,todo,
-src/lib/skatteverket/__tests__/session-lifetime.test.ts,test,api,66,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/__tests__/popup-origin.test.ts,test,api,40,skatteverket,skatteverket.api.06,done,apps/web/src/lib/skatteverket/popup-origin.test.ts
+src/lib/skatteverket/__tests__/session-lifetime.test.ts,test,api,66,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_session_lifetime.py
 src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.json,test,api,66,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.test.ts,test,api,170,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/skattekonto-account-service.test.ts,test,api,243,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/skattekonto-account.test.ts,test,api,123,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,api,128,skatteverket,skatteverket.api.06,todo,
-src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,api,154,skatteverket,skatteverket.api.06,todo,
-src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,api,656,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,api,128,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_skattekonto_cancelled_entries.py
+src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,api,154,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_skattekonto_dedup.py
+src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,api,656,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_skattekonto_link.py
 src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,api,117,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/tests/skatteverket/test_skattekonto_ocr.py
 src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,api,117,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,api,79,skatteverket,skatteverket.api.07,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
@@ -10395,17 +10395,17 @@ src/lib/skatteverket/extension-actions.ts,lib,api,164,skatteverket,skatteverket.
 src/lib/skatteverket/format.ts,lib,api,61,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01 and .02: services/api/src/api/skatteverket/format.py and service.py format_redovisare
 src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,api,89,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/handlers/tax-row-follows-correction.ts,lib,api,65,skatteverket,skatteverket.api.07,todo,
-src/lib/skatteverket/interest-period.ts,lib,api,76,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/interest-period.ts (tax.web.01; the Skattekonto page is its one reader, so skatteverket.api.06 has nothing left to port)"
-src/lib/skatteverket/manual-verifikat-prefill.ts,lib,api,172,skatteverket,skatteverket.api.06,todo,"also web: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts (tax.web.01; only web code reads it, so skatteverket.api.06 has nothing left to port)"
-src/lib/skatteverket/ombud-access.ts,lib,api,81,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/interest-period.ts,lib,api,76,skatteverket,skatteverket.api.06,done,"web only, ported by tax.web.01: apps/web/src/lib/skatteverket/interest-period.ts"
+src/lib/skatteverket/manual-verifikat-prefill.ts,lib,api,172,skatteverket,skatteverket.api.06,done,"web only, ported by tax.web.01: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts"
+src/lib/skatteverket/ombud-access.ts,lib,api,81,skatteverket,skatteverket.api.06,done,"services/api/src/api/integrations/skatteverket.py (is_skatteverket_ombud_enabled, has_skatteverket_ombud_read_access, get_skatteverket_ombud_appointment)"
 src/lib/skatteverket/ombud-appointment.ts,lib,api,89,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/ombud_appointment.py
 src/lib/skatteverket/ombud-verify-retry.ts,lib,api,70,skatteverket,skatteverket.api.07,todo,in part by skatteverket.api.02: services/api/src/api/skatteverket/ombud_verify_retry.py has the server half (the 429 wait); the page half is web
-src/lib/skatteverket/popup-origin.ts,lib,api,32,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/popup-origin.ts,lib,api,32,skatteverket,skatteverket.api.06,done,web only: apps/web/src/lib/skatteverket/popup-origin.ts; NEXT_PUBLIC_SKV_OAUTH_BASE_URL is the build variable FORTKNOX_SKV_OAUTH_BASE_URL
 src/lib/skatteverket/session-lifetime.ts,lib,api,87,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/session_lifetime.py
 src/lib/skatteverket/skattekonto-account-service.ts,lib,api,305,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/skattekonto-account.ts,lib,api,172,skatteverket,skatteverket.api.07,todo,"also web (in part, by bookkeeping.delta.18): apps/web/src/lib/skatteverket/skattekonto-account.ts (the account choices and templateSkattekontoAccount, for booking-templates.ts); in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_account.py (choices, derive from books, ensure derived)"
 src/lib/skatteverket/skattekonto-cancelled-entries.ts,lib,api,214,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_cancelled_entries.py
-src/lib/skatteverket/skattekonto-dedup.ts,lib,api,167,skatteverket,skatteverket.api.06,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_dedup.py has computeDedupKey and contentSignature (parity record_skatteverket.py); the file helpers are open
+src/lib/skatteverket/skattekonto-dedup.ts,lib,api,167,skatteverket,skatteverket.api.06,done,services/api/src/api/skatteverket/skattekonto_dedup.py; parity record_skatteverket.py
 src/lib/skatteverket/skattekonto-link.ts,lib,api,777,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_link.py
 src/lib/skatteverket/skattekonto-ocr.ts,lib,api,135,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_ocr.py; parity record_skatteverket.py
 src/lib/skatteverket/skattekonto-open-rows.ts,lib,api,98,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_open_rows.py

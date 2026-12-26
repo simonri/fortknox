@@ -3,11 +3,14 @@ skattekonto. Served by the /extensions/ext dispatcher at /extensions/ext/skattev
 SKATTEVERKET_ENABLED is off and refuses viewers on every write method unless the route says viewer_may.
 
 `services` is how core reaches it (api.integrations.registry), under the names of the TS contracts:
-api.integrations.skatteverket (declaration-status.ts and extension-actions.ts), src/lib/pending-operations/skatteverket-commit.ts and
-src/lib/skatteverket/ombud-access.ts."""
+api.integrations.skatteverket (declaration-status.ts, extension-actions.ts and ombud-access.ts) and
+src/lib/pending-operations/skatteverket-commit.ts."""
 
 from api.integrations.skatteverket import (
   FETCH_VAT_DECLARATION_STATUS_SERVICE,
+  GET_OMBUD_APPOINTMENT_SERVICE,
+  HAS_OMBUD_READ_ACCESS_SERVICE,
+  IS_OMBUD_ENABLED_SERVICE,
   PREVIEW_SKATTEKONTO_SYNC_SERVICE,
   SYNC_SKATTEKONTO_NOW_SERVICE,
   VALIDATE_AGI_UPPGIFT_SERVICE,
@@ -76,8 +79,8 @@ skatteverket_extension = Extension(
     VALIDATE_AGI_UPPGIFT_SERVICE: validate_agi_uppgift,
     SYNC_SKATTEKONTO_NOW_SERVICE: sync_skattekonto_now,
     PREVIEW_SKATTEKONTO_SYNC_SERVICE: preview_skattekonto_sync,
-    "isOmbudEnabled": system_connection.is_ombud_enabled,
-    "hasOmbudReadAccess": has_ombud_read_access,
-    "getOmbudAppointment": system_connection.get_ombud_appointment,
+    IS_OMBUD_ENABLED_SERVICE: system_connection.is_ombud_enabled,
+    HAS_OMBUD_READ_ACCESS_SERVICE: has_ombud_read_access,
+    GET_OMBUD_APPOINTMENT_SERVICE: system_connection.get_ombud_appointment,
   },
 )
