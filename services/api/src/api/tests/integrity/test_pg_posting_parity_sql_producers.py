@@ -25,11 +25,10 @@ The TS's PostgREST shim and its grammar assertion have no counterpart: the doors
 rpc-input record wraps the Python ports where the doors call them.
 
 What runs now: the bulk-book door is at the pin, the match-batch, voucher-link and payout doors are ported at the previous
-pin (their deltas bring them to this one), so the off-mode cases run the eleven flows before the IB correction as split
+pin (their deltas bring them to this one), so the off-mode cases run the twelve flows as split
 halves: their verifikat, outcomes and calls to the six functions equal the fixture's, and no business event is written.
-Left out of the half's comparison but still run: the voucher links' outcomes (no voucherRemaining before the pin). The IB
-correction flow waits for import_export's opening balance services (import_export.api.08) and its replacement function;
-shadow and strict wait for the posting port's mode (bookkeeping.api.18) and the doors posting through the port.
+Left out of the half's comparison but still run: the voucher links' outcomes (no voucherRemaining before the pin). Shadow
+and strict wait for the posting port's mode (bookkeeping.api.18) and the doors posting through the port.
 
 Amounts are compared by value: the dump trims their scale (trim_scale) and the fixture's are trimmed alike
 (booked_by_value), as numeric keeps whatever scale each writer gave it.
@@ -70,14 +69,6 @@ OWNER = CommitActor(type="user")
 LOG = structlog.get_logger("pg-test")
 
 POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
-OPENING_BALANCES = ", ".join(
-  (
-    "api.sie.service.set_opening_balances",
-    "api.sie.service.correct_opening_balances",
-    "api.sie.service.cascade_opening_balance_correction",
-    "api.sie.service.commit_opening_balance_replacement",
-  )
-)
 # The doors at the pin: the bodies they send (match_batch's user) and, for shadow and
 # strict, the event ids they pass the functions.
 DOORS_AT_PIN = ", ".join(
@@ -88,7 +79,6 @@ DOORS_AT_PIN = ", ".join(
     "files:src/lib/expenses/expense-claims-service.ts",
   )
 )
-ALL = f"{OPENING_BALANCES}, {DOORS_AT_PIN}"
 
 # The six SQL posting functions whose calls the rpc-input record keeps: the module attribute each door calls through.
 SQL_POSTING_FUNCTIONS: list[tuple[str, Any, str]] = [
@@ -332,9 +322,14 @@ def rpc_record(seed: Seed, calls: list[dict[str, Any]]) -> list[Any]:
   return out
 
 
+def _by_value(line: dict[str, Any]) -> str:
+  """0, 0.0 and 0.00 sort alike."""
+  return json.dumps({key: float(value) if type(value) is int else value for key, value in line.items()}, sort_keys=True)
+
+
 def bulk_lines_as_set[T](value: T) -> T:
-  """A bulk booking's request lines, order-free: the door builds a line pair per bank row in the order its unordered
-  read returns the rows. Compared as a set (sorted, sort_order left out) on both sides of every comparison."""
+  """A bulk booking's and an IB replacement's request lines, order-free: the doors build them in the order an unordered
+  read returns the rows. Compared as a set (sorted by value, sort_order left out) on both sides of every comparison."""
   copy = json.loads(json.dumps(value))
 
   def visit(node: Any) -> None:
@@ -344,10 +339,13 @@ def bulk_lines_as_set[T](value: T) -> T:
       return
     if not isinstance(node, dict):
       return
-    entry = node.get("body", {}).get("p_new_entry") if node.get("fn") == "bulk_book_transactions" and isinstance(node.get("body"), dict) else None
-    if isinstance(entry, dict) and isinstance(entry.get("lines"), list):
-      entry["lines"] = sorted(({**line, "sort_order": None} for line in entry["lines"]), key=lambda line: json.dumps(line, sort_keys=True))
-      return
+    body = node.get("body")
+    if isinstance(body, dict):
+      entry = body.get("p_new_entry") if node.get("fn") == "bulk_book_transactions" else None
+      holder, key = (entry, "lines") if isinstance(entry, dict) else (body, "p_lines")
+      if isinstance(holder.get(key), list):
+        holder[key] = sorted(({**line, "sort_order": None} for line in holder[key]), key=_by_value)
+        return
     for v in node.values():
       visit(v)
 
@@ -818,8 +816,6 @@ FLOWS: list[Flow] = [
     ],
   ),
 ]
-# The flows whose doors are ported (at the previous pin): all but the IB correction, which is last.
-PORTED_FLOWS = FLOWS[:-1]
 # Flows whose verifikat equal the fixture's at the previous pin but whose outcome does not: the voucher links answer no
 # voucherRemaining before invoicing's voucher-matching deltas.
 OUTCOMES_AHEAD_OF_THE_PORT = {
@@ -1114,8 +1110,8 @@ class TestPostingParitySqlProducers:
     self, session: AsyncSession, rpc_calls: Calls, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     monkeypatch.delenv("POSTING_EVENTS", raising=False)
-    run = await run_flows(session, rpc_calls, PORTED_FLOWS)
-    expected = booked(fixture()["dumps"][: len(PORTED_FLOWS)])
+    run = await run_flows(session, rpc_calls)
+    expected = booked(fixture()["dumps"])
 
     def half(dumps: list[dict[str, Any]]) -> list[dict[str, Any]]:
       return [{**d, "outcomes": None} if d["flow"] in OUTCOMES_AHEAD_OF_THE_PORT else d for d in booked_by_value(dumps)]
@@ -1126,18 +1122,18 @@ class TestPostingParitySqlProducers:
     def bodies(dumps: list[dict[str, Any]]) -> dict[str, Any]:
       return {d["flow"]: bulk_lines_as_set(d["rpc"]) for d in dumps}
 
-    assert bodies(run.dumps) == bodies(fixture()["dumps"][: len(PORTED_FLOWS)])
+    assert bodies(run.dumps) == bodies(fixture()["dumps"])
     assert all(d["rpc"] for d in run.dumps)
 
   async def test_off_writes_no_business_event_for_the_ported_flows(self, session: AsyncSession, rpc_calls: Calls, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("POSTING_EVENTS", raising=False)
-    run = await run_flows(session, rpc_calls, PORTED_FLOWS)
+    run = await run_flows(session, rpc_calls)
     assert await event_links(session, run.seed.company_id) == []
     for posted in run.posted:
       for call in posted.rpc:
         assert "p_event_ids" not in call["body"]
 
-  @pytest.mark.needs_stub(ALL)
+  @pytest.mark.needs_stub(DOORS_AT_PIN)
   async def test_books_the_flows_exactly_as_before_the_move_with_posting_events_off(
     self, session: AsyncSession, rpc_calls: Calls, posting_events: Callable[[str], None]
   ) -> None:
@@ -1145,7 +1141,7 @@ class TestPostingParitySqlProducers:
     run = await run_flows(session, rpc_calls)
     assert bulk_lines_as_set({"dumps": booked_by_value(run.dumps)}) == bulk_lines_as_set({"dumps": booked_by_value(fixture()["dumps"])})
 
-  @pytest.mark.needs_stub(ALL)
+  @pytest.mark.needs_stub(DOORS_AT_PIN)
   async def test_off_writes_no_business_event(self, session: AsyncSession, rpc_calls: Calls, posting_events: Callable[[str], None]) -> None:
     posting_events("off")
     run = await run_flows(session, rpc_calls)
@@ -1154,7 +1150,7 @@ class TestPostingParitySqlProducers:
       for call in posted.rpc:
         assert "p_event_ids" not in call["body"]
 
-  @pytest.mark.needs_stub(f"{ALL}, {POSTING_MODE}")
+  @pytest.mark.needs_stub(f"{DOORS_AT_PIN}, {POSTING_MODE}")
   async def test_books_the_same_with_shadow_sends_only_the_event_ids_on_top_and_links_every_sql_verifikat_to_its_events(
     self, session: AsyncSession, rpc_calls: Calls, posting_events: Callable[[str], None]
   ) -> None:
@@ -1240,7 +1236,7 @@ class TestPostingParitySqlProducers:
     assert (first["journal_entry_id"], first["role"], first["kind"]) == (cascade.entry_ids[2], "produced", "ledger.opening_balance")
     assert (second["journal_entry_id"], second["role"], second["kind"]) == (cascade.entry_ids[3], "reversal", "ledger.storno")
 
-  @pytest.mark.needs_stub(f"{ALL}, {POSTING_MODE}")
+  @pytest.mark.needs_stub(f"{DOORS_AT_PIN}, {POSTING_MODE}")
   async def test_through_every_door_shadow_books_past_a_refused_event_or_link_and_strict_books_nothing_and_draws_no_number(
     self, session: AsyncSession, rpc_calls: Calls, posting_events: Callable[[str], None]
   ) -> None:

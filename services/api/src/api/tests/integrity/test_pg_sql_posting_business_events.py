@@ -14,8 +14,7 @@ What runs now:
 - the five-argument link_supplier_invoice_to_voucher call.
 
 What waits: the other functions' cases that pass event ids (shadow, a refused link under shadow, strict) need the ports'
-event parameters (the deltas of the four posting functions, and the posting mode of bookkeeping.api.18); the IB replacement
-scenario and the ten-argument call wait for import_export's commit_opening_balance_replacement port.
+event parameters (the deltas of the four posting functions, and the posting mode of bookkeeping.api.18).
 
 Not ported, under PLAN 4.1 step 4 (no database roles): the helper's grants case and the grants, SECURITY DEFINER,
 search_path and comment of the six. Their one-signature half is asserted as no SQL function left (one definition, the
@@ -41,6 +40,7 @@ from api.supplier_invoices import voucher_settlement_rpc
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_fiscal_period, insert_lines, refused, scalar, seed_company
 from api.transactions import bulk_book
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
@@ -53,7 +53,6 @@ EVENT_PARAMS = ", ".join(
     "api.bookkeeping.posting_mode.posting_events_mode",
   )
 )
-OPENING_BALANCE_REPLACEMENT = "api.sie.service.commit_opening_balance_replacement"
 
 
 @dataclass(frozen=True, slots=True)
@@ -316,7 +315,7 @@ async def ib_replacement(session: AsyncSession, c: Company) -> Call:
   old_entry_id, lines = await opening_balance(session, c)
 
   async def book(extra: dict[str, Any]) -> dict[str, Any]:
-    rows = await sie_service.commit_opening_balance_replacement(  # type: ignore[call-arg]
+    rows = await sie_service.commit_opening_balance_replacement(
       session, c.company_id, str(c.period_2027), str(old_entry_id), c.user_id, "2027-01-01", "Ingående balanser (korrigerade)", "A", lines, **extra
     )
     return rows[0]
@@ -332,17 +331,13 @@ SCENARIOS: list[Any] = [
   pytest.param(link_invoice_sek, id="link_invoice_to_voucher: a SEK invoice (nothing drafted)"),
   pytest.param(link_supplier_fx, id="link_supplier_invoice_to_voucher: a EUR invoice paid at another rate (kursdifferens)"),
   pytest.param(payout, id="create_expense_payout_batch: two claims repaid"),
-  pytest.param(
-    ib_replacement,
-    id="commit_opening_balance_replacement: a new IB and the storno of the old",
-    marks=pytest.mark.needs_stub(OPENING_BALANCE_REPLACEMENT),
-  ),
+  pytest.param(ib_replacement, id="commit_opening_balance_replacement: a new IB and the storno of the old"),
 ]
-# The calls with the event arguments: bulk_book_transactions, match_batch_allocate, link_supplier_invoice_to_voucher and
-# create_expense_payout_batch take them, the other functions wait for their deltas.
+# The calls with the event arguments: bulk_book_transactions, match_batch_allocate, link_supplier_invoice_to_voucher,
+# create_expense_payout_batch and commit_opening_balance_replacement take them, the other functions wait for their deltas.
 EVENT_SCENARIOS: list[Any] = [
   scenario
-  if scenario.values[0] in (bulk_new, bulk_existing, match_batch, link_supplier_fx, payout)
+  if scenario.values[0] in (bulk_new, bulk_existing, match_batch, link_supplier_fx, payout, ib_replacement)
   else pytest.param(*scenario.values, id=scenario.id, marks=(*scenario.marks, pytest.mark.needs_stub(EVENT_PARAMS)))
   for scenario in SCENARIOS
 ]
@@ -506,8 +501,9 @@ class TestScenarioWithEvents:
       # Nothing drafted, nothing to link: it books as before.
       booked(call, await run(session, call, {"event_ids": foreign, "event_mode": "strict"}))
     else:
-      async with refused(session, match="BUSINESS_EVENT_LINK_COMPANY_MISMATCH"):
-        await run(session, call, {"event_ids": foreign, "event_mode": "strict"})
+      with pytest.raises((DBAPIError, journal_rpc.RpcError), match="BUSINESS_EVENT_LINK_COMPANY_MISMATCH"):
+        async with session.begin_nested():
+          await run(session, call, {"event_ids": foreign, "event_mode": "strict"})
       assert (await entry_ids(session, c.company_id)) - before == set()
       assert await drawn(session, c.company_id) == numbers
     assert await links(session, c.company_id) == []
@@ -533,7 +529,6 @@ class TestPositionalSqlCallersStillResolve:
     assert answer["fx_journal_entry_id"]
     assert await links(session, c.company_id) == []
 
-  @pytest.mark.needs_stub(OPENING_BALANCE_REPLACEMENT)
   async def test_commit_opening_balance_replacement_with_its_ten_arguments(self, session: AsyncSession) -> None:
     c = await seed(session)
     old_entry_id, lines = await opening_balance(session, c)

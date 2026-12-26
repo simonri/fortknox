@@ -195,3 +195,40 @@ files,tests/pg/register-import-undo.pg.test.ts,done,services/api/src/api/tests/i
 tests,tests/pg/register-import-undo.pg.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 13/17 (3 RLS cases and the anon grant case have no counterpart: no Postgres roles in Fortknox)
 db_objects,function:undo_register_import,done,services/api/src/api/sie/register_undo.py undo_register_import_rows
 stubs,api.migration_providers.service.classify_customer,done,ported: services/api/src/api/sie/shared/classify.py classify_customer (stub removed)
+files,src/app/api/import/opening-balance/parse/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py parse_opening_balance
+files,src/app/api/import/opening-balance/execute/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py execute_opening_balance
+files,src/app/api/import/opening-balance/correct/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance
+files,src/app/api/import/opening-balance/correct-inline/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance_inline
+files,src/app/api/import/opening-balance/split-per-project/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py preview_opening_balance_split and split_opening_balance_per_project (the split service is a stub until import_export.api.08)
+routes,src/app/api/import/opening-balance/parse/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py parse_opening_balance
+routes,src/app/api/import/opening-balance/execute/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py execute_opening_balance
+routes,src/app/api/import/opening-balance/correct/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance
+routes,src/app/api/import/opening-balance/correct-inline/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance_inline
+routes,src/app/api/import/opening-balance/split-per-project/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py preview_opening_balance_split and split_opening_balance_per_project
+files,src/app/api/import/opening-balance/__tests__/correct.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
+tests,src/app/api/import/opening-balance/__tests__/correct.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 14/14
+files,src/app/api/import/opening-balance/__tests__/execute.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
+tests,src/app/api/import/opening-balance/__tests__/execute.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 8/8
+files,src/app/api/import/opening-balance/correct/__tests__/cascade-route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
+tests,src/app/api/import/opening-balance/correct/__tests__/cascade-route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 3/3
+files,src/app/api/import/opening-balance/correct/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
+tests,src/app/api/import/opening-balance/correct/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 5/6 (the retry without p_user_id covers a deploy window between two SQL signatures: no counterpart for a Python service)
+files,src/app/api/import/opening-balance/correct-inline/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
+tests,src/app/api/import/opening-balance/correct-inline/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 8/8
+files,src/app/api/import/opening-balance/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
+tests,src/app/api/import/opening-balance/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 7/7
+files,src/app/api/import/opening-balance/split-per-project/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
+tests,src/app/api/import/opening-balance/split-per-project/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 8/8
+files,src/lib/import/opening-balance/service.ts,done,"services/api/src/api/sie/opening_balance/service.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/opening-balance/cascade.ts,done,"services/api/src/api/sie/opening_balance/cascade.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/opening-balance/column-detector.ts,done,"services/api/src/api/sie/opening_balance/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/opening-balance/execute-helpers.ts,done,"services/api/src/api/sie/opening_balance/lines.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/opening-balance/parser.ts,done,"services/api/src/api/sie/opening_balance/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/opening-balance/types.ts,done,"services/api/src/api/sie/opening_balance/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/import-business-events.ts,todo,services/api/src/api/sie/opening_balance/business_events.py holds the opening balance events (import_export.api.01); the SIE import job's own event is left
+db_objects,function:commit_opening_balance_replacement,done,services/api/src/api/sie/opening_balance/replacement.py commit_opening_balance_replacement
+db_objects,function:replace_period_opening_balance_link,done,services/api/src/api/sie/opening_balance/replacement.py replace_period_opening_balance_link
+stubs,api.sie.service.commit_opening_balance_replacement,done,ported: api.sie.opening_balance.replacement (import_export.api.01)
+stubs,api.sie.service.set_opening_balances,done,ported: api.sie.opening_balance.service (import_export.api.01)
+stubs,api.sie.service.correct_opening_balances,done,ported: api.sie.opening_balance.service (import_export.api.01)
+stubs,api.sie.service.cascade_opening_balance_correction,done,ported: api.sie.opening_balance.cascade (import_export.api.01)

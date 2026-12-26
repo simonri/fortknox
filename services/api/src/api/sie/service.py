@@ -231,7 +231,21 @@ async def commit_opening_balance_replacement(
   Returns [{new_entry_id, storno_entry_id, new_voucher_number, storno_voucher_number}]. Only
   api.bookkeeping.engine.replace_opening_balance_entry calls it (PLAN 4.3). A refusal raises
   api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
-  raise PortStub("function:commit_opening_balance_replacement")
+  from api.sie.opening_balance.replacement import commit_opening_balance_replacement as port
+
+  return await port(
+    session,
+    company_id,
+    period_id,
+    expected_old_entry_id,
+    user_id,
+    entry_date,
+    description,
+    voucher_series,
+    lines,
+    event_ids=event_ids,
+    event_mode=event_mode,
+  )
 
 
 async def sync_mapped_accounts(
@@ -334,28 +348,39 @@ def validate_sie_file(parsed: Any) -> dict[str, Any]:
   raise PortStub("src/lib/import/sie-parser.ts:validateSIEFile")
 
 
+def _operation(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, log: Any) -> Any:
+  from api.bookkeeping.fiscal_year_service import OperationContext
+
+  return OperationContext(session=session, company_id=UUID(str(company_id)), user_id=UUID(str(user_id)), log=log)
+
+
 async def set_opening_balances(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, log: Any, input_: dict[str, Any]) -> Any:
-  """src/lib/import/opening-balance/service.ts setOpeningBalances(ctx, {fiscal_period_id, lines}): the year's ingående
-  balans verifikat as an operation outcome (`{ok, data: {voucher_series, voucher_number, lines_created, total_debit,
-  total_credit, ...}}` or a failure). Stub (PLAN 4.10), needed by platform.tests.11 (posting-parity-sql-producers)."""
-  raise PortStub("src/lib/import/opening-balance/service.ts:setOpeningBalances")
+  """setOpeningBalances(ctx, {fiscal_period_id, lines, description?}) (api.sie.opening_balance.service): the year's ingående
+  balans verifikat as an operation outcome, data `{journal_entry_id, voucher_series, voucher_number, lines_created,
+  total_debit, total_credit, ...}`."""
+  from api.sie.opening_balance.service import set_opening_balances as port
+
+  return await port(_operation(session, company_id, user_id, log), input_)
 
 
 async def correct_opening_balances(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, log: Any, input_: dict[str, Any]) -> Any:
-  """src/lib/import/opening-balance/service.ts correctOpeningBalances(ctx, {fiscal_period_id, lines, cascade}): replace
-  the year's IB with a corrected one and a storno of the old, and with `cascade` the later years' IB through
-  commit_opening_balance_replacement (`data.cascade: {corrected, skipped}`). Stub (PLAN 4.10), needed by
-  platform.tests.11."""
-  raise PortStub("src/lib/import/opening-balance/service.ts:correctOpeningBalances")
+  """correctOpeningBalances(ctx, {fiscal_period_id, lines, cascade}) (api.sie.opening_balance.service): replace the year's
+  IB with a corrected one and a storno of the old, and with `cascade` the later years' too (`data.cascade: {corrected,
+  skipped}`)."""
+  from api.sie.opening_balance.service import correct_opening_balances as port
+
+  return await port(_operation(session, company_id, user_id, log), input_)
 
 
 async def cascade_opening_balance_correction(
   session: AsyncSession, company_id: UUID | str, user_id: UUID | str, *, base_period_start: str, deltas: dict[str, Any], lock_date: str | None, log: Any
 ) -> dict[str, Any]:
-  """src/lib/import/opening-balance/cascade.ts cascadeOpeningBalanceCorrection: carry per-account IB deltas into every
-  later year's IB (its storno mode: commit_opening_balance_replacement per year); `{corrected: [...], skipped: [...]}`.
-  Stub (PLAN 4.10), needed by platform.tests.11."""
-  raise PortStub("src/lib/import/opening-balance/cascade.ts:cascadeOpeningBalanceCorrection")
+  """cascadeOpeningBalanceCorrection in its storno mode (api.sie.opening_balance.cascade): carry per-account IB deltas into
+  every later year's IB; `{corrected: [...], skipped: [...]}`."""
+  from api.sie.opening_balance.cascade import cascade_opening_balance_correction as port
+
+  corrected = await port(session, UUID(str(company_id)), UUID(str(user_id)), base_period_start=base_period_start, deltas=deltas, lock_date=lock_date, log=log)
+  return dict(corrected)
 
 
 async def acknowledge_opening_balance_review(ctx: Any, input_: dict[str, Any], *, dry_run: bool) -> Any:

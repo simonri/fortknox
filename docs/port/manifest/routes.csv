@@ -424,11 +424,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/import/customers/parse,POST,src/app/api/import/customers/parse/route.ts,import_export,,custom,,44,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
 /api/import/documents/attach,POST,src/app/api/import/documents/attach/route.ts,import_export,,route_context,,237,todo,
 /api/import/documents/preview,POST,src/app/api/import/documents/preview/route.ts,import_export,,route_context,,51,todo,
-/api/import/opening-balance/correct,POST,src/app/api/import/opening-balance/correct/route.ts,import_export,,route_context,,75,todo,
-/api/import/opening-balance/correct-inline,POST,src/app/api/import/opening-balance/correct-inline/route.ts,import_export,,route_context,,207,todo,
-/api/import/opening-balance/execute,POST,src/app/api/import/opening-balance/execute/route.ts,import_export,,route_context,,50,todo,
-/api/import/opening-balance/parse,POST,src/app/api/import/opening-balance/parse/route.ts,import_export,,route_context,,72,todo,
-/api/import/opening-balance/split-per-project,GET POST,src/app/api/import/opening-balance/split-per-project/route.ts,import_export,,route_context,,59,todo,
+/api/import/opening-balance/correct,POST,src/app/api/import/opening-balance/correct/route.ts,import_export,,route_context,,75,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance
+/api/import/opening-balance/correct-inline,POST,src/app/api/import/opening-balance/correct-inline/route.ts,import_export,,route_context,,207,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance_inline
+/api/import/opening-balance/execute,POST,src/app/api/import/opening-balance/execute/route.ts,import_export,,route_context,,50,done,services/api/src/api/sie/opening_balance/endpoints.py execute_opening_balance
+/api/import/opening-balance/parse,POST,src/app/api/import/opening-balance/parse/route.ts,import_export,,route_context,,72,done,services/api/src/api/sie/opening_balance/endpoints.py parse_opening_balance
+/api/import/opening-balance/split-per-project,GET POST,src/app/api/import/opening-balance/split-per-project/route.ts,import_export,,route_context,,59,done,services/api/src/api/sie/opening_balance/endpoints.py preview_opening_balance_split and split_opening_balance_per_project
 /api/import/registers/[id]/undo,DELETE,src/app/api/import/registers/[id]/undo/route.ts,import_export,,route_context,,60,done,services/api/src/api/sie/register_endpoints.py
 /api/import/registers,GET,src/app/api/import/registers/route.ts,import_export,,route_context,,33,done,services/api/src/api/sie/register_endpoints.py
 /api/import/sie/[id]/action,POST,src/app/api/import/sie/[id]/action/route.ts,import_export,,route_context,,17,todo,

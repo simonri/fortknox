@@ -47,6 +47,7 @@ from api.sie.articles import endpoints as article_import_endpoints  # noqa: F401
 from api.sie.bank_file import endpoints as bank_file_endpoints  # noqa: F401 - registers on the import router
 from api.sie.customers import endpoints as customer_import_endpoints  # noqa: F401 - registers on the import router
 from api.sie.endpoints import router as sie_router
+from api.sie.opening_balance import endpoints as opening_balance_import_endpoints  # noqa: F401 - registers on the import router
 from api.storage.endpoints import router as storage_router
 from api.supplier_invoices.endpoints import router as supplier_invoices_router
 from api.suppliers.endpoints import router as suppliers_router
