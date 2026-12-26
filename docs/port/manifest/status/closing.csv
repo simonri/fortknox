@@ -544,3 +544,19 @@ files,src/lib/bokslut/arsredovisning/__tests__/signature-pages.test.ts,done,case
 tests,src/lib/bokslut/arsredovisning/__tests__/signature-pages.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_signature_pages.py)
 files,src/lib/bokslut/arsredovisning/__tests__/signing-track.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/signing-track.test.ts)
 tests,src/lib/bokslut/arsredovisning/__tests__/signing-track.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/signing-track.test.ts)
+files,src/lib/bokslut/assets/building-tax-service.ts,done,services/api/src/api/closing/asset_building_tax.py
+files,src/lib/bokslut/assets/building-tax.ts,done,services/api/src/api/closing/asset_tax_plan.py; parity tests/parity/closing/building_tax_plan and building_tax_adjustment
+files,src/lib/bokslut/assets/carrying-amount.ts,done,services/api/src/api/closing/asset_carrying_amount.py; parity tests/parity/closing/carrying_amount
+files,src/lib/bokslut/assets/register-carrying-amounts.ts,done,services/api/src/api/closing/asset_carrying_amount.py (load_carrying_amounts_at); ported early by closing.api.10
+files,src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,done,cases 5/5 (services/api/src/api/tests/closing/test_pg_building_tax_service.py)
+tests,src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,done,cases 5/5 (services/api/src/api/tests/closing/test_pg_building_tax_service.py)
+files,src/lib/bokslut/assets/__tests__/building-tax.test.ts,done,cases 8/8 (services/api/src/api/tests/closing/test_building_tax.py)
+tests,src/lib/bokslut/assets/__tests__/building-tax.test.ts,done,cases 8/8 (services/api/src/api/tests/closing/test_building_tax.py)
+files,src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,done,cases 3/3 (services/api/src/api/tests/closing/test_asset_carrying_amount.py)
+tests,src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,done,cases 3/3 (services/api/src/api/tests/closing/test_asset_carrying_amount.py)
+stubs,api.closing.asset_building_tax.TaxPlanSchema,done,ported by closing.api.10
+stubs,api.closing.asset_building_tax.AssetTaxPlanInvalidError,done,ported by closing.api.10
+stubs,api.closing.asset_building_tax.AssetTaxPlanLockedError,done,ported by closing.api.10
+stubs,api.closing.asset_building_tax.set_asset_tax_plan,done,ported by closing.api.10
+stubs,api.closing.asset_building_tax.load_building_tax_adjustment,done,ported by closing.api.10
+chunks,closing.api.10,done,18 files and 15 tests (242/242 cases)

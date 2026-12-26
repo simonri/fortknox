@@ -2301,9 +2301,9 @@ src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,closing,9,259,
 src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,assets,2,163,done,services/api/src/api/tests/assets/test_pg_asset_disposal.py; cases 2/2
 src/lib/bokslut/assets/__tests__/asset-own-development.test.ts,test,closing,4,101,done,services/api/src/api/tests/closing/test_pg_asset_service.py (TestOwnDevelopmentMark); cases 4/4
 src/lib/bokslut/assets/__tests__/asset-service.engine-input.test.ts,test,closing,5,266,done,"services/api/src/api/tests/closing/test_pg_asset_disposal_service.py; cases 5/5 (the staged-operation case waits for run_in_operation_commit, needs_stub)"
-src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,test,closing,5,99,todo,
-src/lib/bokslut/assets/__tests__/building-tax.test.ts,test,closing,8,141,todo,
-src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,test,closing,3,115,todo,
+src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,test,closing,5,99,done,cases 5/5 (services/api/src/api/tests/closing/test_pg_building_tax_service.py)
+src/lib/bokslut/assets/__tests__/building-tax.test.ts,test,closing,8,141,done,cases 8/8 (services/api/src/api/tests/closing/test_building_tax.py)
+src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,test,closing,3,115,done,cases 3/3 (services/api/src/api/tests/closing/test_asset_carrying_amount.py)
 src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,test,closing,17,213,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
 src/lib/bokslut/assets/__tests__/component-disposal.test.ts,test,closing,2,113,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py (TestDisposalOfAComponentAsset); cases 2/2
 src/lib/bokslut/assets/__tests__/component-service.test.ts,test,closing,7,219,todo,

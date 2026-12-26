@@ -446,7 +446,7 @@ salary.api.12,salary,api,3,20,3088,src/lib/salary/payment/instruction-bank.ts,sr
 salary.api.13,salary,api,3,9,2531,src/lib/salary/vacation-days-pay.ts,src/lib/salary/variable-vacation-pay.ts,done,all rows closed (parts 1-2)
 salary.web.05,salary,web,3,11,2276,src/components/salary/HourlyTotalHours.tsx,src/components/salary/run/RunFoldSection.tsx,done,"all 11 file rows closed (6 ported early by salary.delta.01 and .03, part 1: 3, part 2: 2; ForaReportDialog and RunFoldSection compared to f55bc8614 again, no difference); no test files in the chunk"
 closing.api.09,closing,api,4,15,3430,src/lib/bokslut/accruals/manual-items.ts,src/lib/bokslut/arsredovisning/equity-specification.ts,done,15 files and 10 tests (114/114 cases)
-closing.api.10,closing,api,4,18,3460,src/lib/bokslut/arsredovisning/in-year-opening.ts,src/lib/bokslut/assets/carrying-amount.ts,todo,
+closing.api.10,closing,api,4,18,3460,src/lib/bokslut/arsredovisning/in-year-opening.ts,src/lib/bokslut/assets/carrying-amount.ts,done,18 files and 15 tests (242/242 cases)
 closing.api.11,closing,api,4,19,3431,src/lib/bokslut/assets/component-depreciation.ts,src/lib/bokslut/dispositions-business-event.ts,todo,
 closing.api.12,closing,api,4,20,3398,src/lib/bokslut/enskild-firma/declaration-inputs.ts,src/lib/bokslut/ixbrl/document/revisorspateckning-section.ts,todo,
 closing.api.13,closing,api,4,6,1865,src/lib/bokslut/ixbrl/document/sections.ts,src/lib/bokslut/ixbrl/revisorspateckning.ts,todo,

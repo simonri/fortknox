@@ -333,6 +333,13 @@ async def fiscal_period_spans(session: AsyncSession, company_id: UUID) -> list[d
   return [{"id": str(row.id), "period_start": row.period_start.isoformat(), "period_end": row.period_end.isoformat()} for row in rows]
 
 
+async def fiscal_period_states(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """{period_end, is_closed, locked_at, closing_entry_id} of every fiscal period."""
+  columns = ("period_end", "is_closed", "locked_at", "closing_entry_id")
+  rows = await session.execute(select(*(getattr(FiscalPeriod, name) for name in columns)).where(FiscalPeriod.company_id == company_id))
+  return [column_values(row, columns) for row in rows]
+
+
 async def asset_depreciation_schedules(session: AsyncSession, company_id: UUID, asset_id: UUID) -> list[dict[str, Any]]:
   """{id, fiscal_period_id, planned_depreciation, journal_entry_id} of the asset's schedule rows, posted or not."""
   rows = await session.execute(
@@ -391,6 +398,33 @@ async def posted_depreciation_schedules(session: AsyncSession, company_id: UUID,
       "period_end": row.period_end.isoformat(),
     }
     for row in rows
+  ]
+
+
+async def posted_schedules_of_assets(
+  session: AsyncSession, company_id: UUID, asset_ids: Sequence[UUID], *, fiscal_period_id: UUID | None = None
+) -> list[dict[str, Any]]:
+  """{id, asset_id, planned_depreciation, period_end} of the assets' posted schedule rows, of one fiscal period or all."""
+  query = (
+    select(DepreciationSchedule.id, DepreciationSchedule.asset_id, DepreciationSchedule.planned_depreciation, FiscalPeriod.period_end)
+    .join(FiscalPeriod, FiscalPeriod.id == DepreciationSchedule.fiscal_period_id)
+    .where(
+      DepreciationSchedule.company_id == company_id,
+      DepreciationSchedule.asset_id.in_(asset_ids),
+      DepreciationSchedule.journal_entry_id.is_not(None),
+    )
+    .order_by(DepreciationSchedule.id)
+  )
+  if fiscal_period_id is not None:
+    query = query.where(DepreciationSchedule.fiscal_period_id == fiscal_period_id)
+  return [
+    {
+      "id": str(row.id),
+      "asset_id": str(row.asset_id),
+      "planned_depreciation": row.planned_depreciation,
+      "period_end": row.period_end.isoformat(),
+    }
+    for row in await session.execute(query)
   ]
 
 

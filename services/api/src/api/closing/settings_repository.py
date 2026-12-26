@@ -40,3 +40,9 @@ async def readiness_settings(session: AsyncSession, company_id: UUID) -> Readine
     await session.execute(select(CompanySettings.entity_type, CompanySettings.accounting_method).where(CompanySettings.company_id == company_id))
   ).one_or_none()
   return ReadinessSettings(row.entity_type, row.accounting_method) if row else None
+
+
+async def bookkeeping_locked_through(session: AsyncSession, company_id: UUID) -> str | None:
+  """The company-wide lock date, None without one."""
+  locked = (await session.execute(select(CompanySettings.bookkeeping_locked_through).where(CompanySettings.company_id == company_id))).scalar_one_or_none()
+  return locked.isoformat() if locked else None
