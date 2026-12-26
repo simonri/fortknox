@@ -66,6 +66,7 @@ dev = [
   "pytest-xdist[psutil]>=3.8.0",
   "taskipy>=1.14.1",
   "sqlalchemy-utils>=0.42.1",
+  "time-machine>=3.6.0",
 ]
 
 [tool.taskipy.tasks]
