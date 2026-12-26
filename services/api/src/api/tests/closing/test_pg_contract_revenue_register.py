@@ -65,6 +65,10 @@ class Company:
   async def entries(self) -> int:
     return int(await scalar(self.session, "SELECT count(*) FROM journal_entries WHERE company_id = :c", c=self.id))
 
+  async def report_under_k2(self) -> None:
+    statement = text("UPDATE fiscal_period_frameworks SET framework = 'k2' WHERE fiscal_period_id = :p")
+    await self.session.execute(statement, {"p": self.seed.fiscal_period_id})
+
   async def post_by_hand(self, account: str, amount: int = 1000) -> None:
     lines = (Line("1930", debit_amount=amount), Line(account, credit_amount=amount))
     await insert_posted_journal_entry(self.session, self.seed, voucher_number=900, lines=lines)
@@ -214,9 +218,7 @@ class TestBookContractRevenueYear:
 
   async def test_refuses_a_year_not_reported_under_k3_and_drafts_nothing(self, configured: Company) -> None:
     await configured.contract()
-    await configured.session.execute(
-      text("UPDATE fiscal_period_frameworks SET framework = 'k2' WHERE fiscal_period_id = :p"), {"p": configured.seed.fiscal_period_id}
-    )
+    await configured.report_under_k2()
     assert await refusal(configured.book()) == ("CONTRACT_REVENUE_NOT_K3", {"framework": "k2"})
     assert await configured.entries() == 0
 
@@ -284,7 +286,9 @@ class TestPreviewContractRevenueYear:
     await insert_posted_journal_entry(configured.session, configured.seed, voucher_number=900, lines=lines)
     restated = contract_input(parse(ContractSchema, {**pg_value(contract_figures(contract)), "costs_to_date": 400_000}))
     await contract_revenue.update_contract(configured.session, configured.id, contract["id"], restated)
+    await configured.report_under_k2()
     preview = await configured.preview()
+    assert preview["framework"] == "k2"
     assert preview["unregistered"] == [{"account": "1620", "amount": 30_000}, {"account": "2290", "amount": -25_000}]
     # Only the register's own 100 000 is the base: the adjustment books 100 000 more.
     assert [(line["account_number"], line["debit_amount"], line["credit_amount"]) for line in preview["lines"]] == [

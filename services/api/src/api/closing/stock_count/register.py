@@ -84,10 +84,10 @@ async def _assert_articles(session: AsyncSession, company_id: UUID, body: SaveSt
     raise StockCountError("STOCK_COUNT_ARTICLE_NOT_FOUND", {"article_ids": missing})
 
 
-def _notes(period: PeriodRow, body: SaveStockCountSchema) -> dict[str, Any]:
+def _notes(balance_date: str, body: SaveStockCountSchema) -> dict[str, Any]:
   return {
     "count_date": date.fromisoformat(body.count_date),
-    "roll_forward_note": None if body.count_date == period.period_end else body.roll_forward_note or None,
+    "roll_forward_note": None if body.count_date == balance_date else body.roll_forward_note or None,
     "note": body.note or None,
   }
 
@@ -116,7 +116,7 @@ async def create_stock_count(session: AsyncSession, company_id: UUID, user_id: U
   _assert_dates(period, body)
   await _assert_articles(session, company_id, body)
   async with write(session):
-    values = {"fiscal_period_id": UUID(period.id), "balance_date": date.fromisoformat(period.period_end), **_notes(period, body)}
+    values = {"fiscal_period_id": UUID(period.id), "balance_date": date.fromisoformat(period.period_end), **_notes(period.period_end, body)}
     record = await repository.insert_count(session, company_id, user_id, values)
     await repository.replace_rows(session, company_id, UUID(record["id"]), _row_values(body))
   return build_stock_count_view(record, await load_stock_count_rows(session, company_id, record["id"]))
@@ -141,7 +141,7 @@ async def update_stock_count(session: AsyncSession, company_id: UUID, count_id: 
   await _assert_articles(session, company_id, body)
   id_ = UUID(current["id"])
   async with write(session):
-    record = await repository.update_count(session, company_id, id_, status="draft", values=_notes(period, body))
+    record = await repository.update_count(session, company_id, id_, status="draft", values=_notes(current["balance_date"], body))
     if record is None:
       raise StockCountError("STOCK_COUNT_LOCKED")
     await repository.replace_rows(session, company_id, id_, _row_values(body))

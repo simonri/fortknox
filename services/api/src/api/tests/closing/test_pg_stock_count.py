@@ -208,6 +208,15 @@ class TestUpdateAndDeleteStockCount:
     assert (view["id"], view["note"], view["count_date"], view["roll_forward_note"]) == (draft["id"], "Lager Malmö", "2026-12-31", None)
     assert [(row["position"], row["description"], row["value"]) for row in view["rows"]] == [(1, "Kaffe", 225)]
 
+  async def test_a_draft_keeps_its_own_balansdag_when_the_year_is_redated(self, company: Company) -> None:
+    """Added in the port: the roll-forward is dropped on the count's balance_date, not on the year's new last day."""
+    draft = await company.create()
+    await company.session.execute(text("UPDATE fiscal_periods SET period_end = '2026-08-31' WHERE id = :p"), {"p": company.seed.fiscal_period_id})
+    on_new_end = await company.update(draft["id"], KAFFE, count_date="2026-08-31", roll_forward_note="Framräknat")
+    assert (on_new_end["balance_date"], on_new_end["count_date"], on_new_end["roll_forward_note"]) == ("2026-12-31", "2026-08-31", "Framräknat")
+    on_balansdag = await company.update(draft["id"], KAFFE, count_date="2026-12-31", roll_forward_note="Framräknat")
+    assert (on_balansdag["count_date"], on_balansdag["roll_forward_note"]) == ("2026-12-31", None)
+
   async def test_keeps_the_fiscal_year_and_the_company(self, company: Company) -> None:
     """Added in the port."""
     draft, other = (await company.create())["id"], await seed_company(company.session)
