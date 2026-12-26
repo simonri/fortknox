@@ -7,11 +7,7 @@ from typing import Any
 
 from api.common.pdf.render import render_pdf
 from api.reports.behandlingshistorik import format_stockholm_timestamp
-from api.reports.behandlingshistorik_types import (
-  BEHANDLINGSHISTORIK_CATEGORIES,
-  BEHANDLINGSHISTORIK_CATEGORY_LABELS,
-  BehandlingshistorikEvent,
-)
+from api.reports.behandlingshistorik_types import BEHANDLINGSHISTORIK_CATEGORIES, BEHANDLINGSHISTORIK_CATEGORY_LABELS, BehandlingshistorikEvent
 from api.reports.reskontra_pdf import TEMPLATES_DIR, company_header
 
 _ASCII = str.maketrans({"→": "->", "−": "-"})
