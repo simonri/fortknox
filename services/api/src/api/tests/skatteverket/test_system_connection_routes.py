@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 import httpx
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.common.route_context import request_user
 from api.companies.capabilities import CAPABILITY, capability_blocked_response
 from api.integrations.registry import extension_registry
@@ -32,7 +33,7 @@ VERIFY_PATH = "/system-connection/verify"
 
 
 def today() -> str:
-  return datetime.now(UTC).date().isoformat()
+  return today_iso_stockholm()
 
 
 def grants(*keys: str, signed: str | None = None) -> httpx.Response:
