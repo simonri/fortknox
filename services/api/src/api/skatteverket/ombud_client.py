@@ -80,6 +80,7 @@ class Behorighetspost:
   roll: str
   giltig_from: str
   giltig_tom: str | None = None
+  rollbeskrivning: str | None = None
 
 
 def is_allowed_deep_link_url(raw: str) -> bool:
@@ -168,7 +169,7 @@ def _parse_post(row: Any) -> Behorighetspost:
   optional = [row.get(key) for key in ("rollbeskrivning", "ombud", "giltigTom")]
   if not all(isinstance(v, str) for v in required) or not all(v is None or isinstance(v, str) for v in optional):
     raise bad
-  return Behorighetspost(row["huvudman"], row["roll"], row["giltigFrom"], row.get("giltigTom"))
+  return Behorighetspost(row["huvudman"], row["roll"], row["giltigFrom"], row.get("giltigTom"), row.get("rollbeskrivning"))
 
 
 async def list_ombud_grants(session: AsyncSession, caller: OmbudCaller, *, huvudman: str | None = None, empty_on_404: bool = False) -> list[Behorighetspost]:

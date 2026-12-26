@@ -11527,11 +11527,11 @@ scripts/self-host/restore.sh,script,script,262,tooling,,replaced,
 scripts/self-host/smoke-boot.sh,script,script,147,tooling,,replaced,
 scripts/sim/build.ts,script,script,135,closing,closing.script.02,todo,
 scripts/skills-admin.ts,script,script,112,agent,agent.script.01,todo,
-scripts/skv-cert-to-env.sh,script,script,148,skatteverket,skatteverket.script.01,todo,
+scripts/skv-cert-to-env.sh,script,script,148,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py cert-to-env (test_scripts.py; no TS tests)
 scripts/smoke-ai-provider.ts,script,script,215,agent,agent.script.01,todo,
 scripts/smoke-ai.ts,script,script,296,agent,agent.script.01,todo,
 scripts/smoke-signing-seal.ts,script,script,89,corporate,corporate.script.01,todo,
-scripts/smoke-skv-ombud.ts,script,script,196,skatteverket,skatteverket.script.01,todo,
+scripts/smoke-skv-ombud.ts,script,script,196,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py smoke-ombud (test_scripts.py; no TS tests)
 scripts/sync-public-skills.ts,script,script,247,agent,agent.script.01,todo,
 scripts/tool-pg/reset.sh,script,script,68,tooling,,replaced,
 scripts/undo-year-end-closing.ts,script,script,560,bookkeeping,bookkeeping.script.01,done,"services/api/src/api/bookkeeping/year_end_undo.py (undo + the gate from scripts/lib/year-end-undo-gate.ts; at f55bc8614: today_iso_stockholm, stornos through reverse_through_port and the posting port since bookkeeping.api.18) and api/cli/bookkeeping (command undo-year-end-closing); tests test_year_end_undo.py (15, real Postgres)"

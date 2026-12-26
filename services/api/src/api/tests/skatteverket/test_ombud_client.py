@@ -35,7 +35,7 @@ REGISTER = "/ombud/autentisieratOmbud"
 DEEP_LINK = "/djuplank/utseombud"
 LINK = "https://sso.skatteverket.se/ombud?x=1"
 SKOL_POST = {"huvudman": ORG, "roll": "skol", "rollbeskrivning": "Skattekonto, bara läsbehörighet", "giltigFrom": "2026-01-01"}
-SKOL_GRANT = Behorighetspost(ORG, "skol", "2026-01-01")
+SKOL_GRANT = Behorighetspost(ORG, "skol", "2026-01-01", rollbeskrivning="Skattekonto, bara läsbehörighet")
 
 
 @pytest.fixture(autouse=True)

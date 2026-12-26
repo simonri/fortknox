@@ -138,7 +138,7 @@ _OPENSSL_NAMES = {
 }
 
 
-def _node_subject(name: x509.Name) -> str:
+def node_subject(name: x509.Name) -> str:
   """Node's X509Certificate.subject: one RDN per line in the certificate's order, a multi-valued one joined by ' + '."""
   return "\n".join(" + ".join(attribute.rfc4514_string(_OPENSSL_NAMES) for attribute in rdn) for rdn in name.rdns)
 
@@ -154,4 +154,4 @@ def get_system_cert_info(now: datetime | None = None) -> SystemCertInfo | None:
     return None
   not_after = cert.not_valid_after_utc
   days = math.floor((not_after - (now or datetime.now(UTC))).total_seconds() / 86400)
-  return SystemCertInfo(_node_subject(cert.subject), f"{not_after:%Y-%m-%dT%H:%M:%S}.000Z", days, days <= CERT_EXPIRY_WARNING_DAYS)
+  return SystemCertInfo(node_subject(cert.subject), f"{not_after:%Y-%m-%dT%H:%M:%S}.000Z", days, days <= CERT_EXPIRY_WARNING_DAYS)

@@ -131,7 +131,7 @@ SKATTEVERKET_SKATTEKONTO_API_BASE_URL=https://api.skatteverket.se/beskattning/sk
 - **Set all five base URLs.** Every default points at Skatteverket's test environment, which only accepts a test BankID, so a production client with a missing URL fails at login.
 - **Kill switch.** `SKATTEVERKET_DISABLED=true` makes every Skatteverket API call fail closed until removed (the BankID login itself is not blocked, only what follows it).
 - **The token encryption key cannot be rotated.** There is no dual-key rotation: changing it makes every stored token undecryptable, and every user reconnects with BankID.
-- The `SKATTEVERKET_SYSTEM_*` variables and `SKATTEVERKET_OMBUD_ORG_NUMBER` belong to the hosted ombud certificate (PLAN §9; Accounted's `scripts/skv-cert-to-env.sh`, ported by the skatteverket module).
+- The `SKATTEVERKET_SYSTEM_*` variables and `SKATTEVERKET_OMBUD_ORG_NUMBER` belong to the hosted ombud certificate (PLAN §9). `uv run python -m api.cli skatteverket cert-to-env <file.p12> infisical` turns the .p12 into its two values, and `... skatteverket smoke-ombud --env <file>` makes the first live calls on it.
 - Setting either `SKATTEVERKET_OAUTH2_CLIENT_ID` or `SKATTEVERKET_APIGW_CLIENT_ID` switches the Skatteverket upstream out of connector mode.
 
 ### Connector subscription (instance side)

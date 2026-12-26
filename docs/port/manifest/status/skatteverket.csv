@@ -332,3 +332,6 @@ stubs,api.skatteverket.service.SKATTEKONTO_ACCOUNT,done,the constant itself: ser
 files,src/lib/skatteverket/__tests__/sync-order.test.ts,done,services/api/src/api/tests/skatteverket/test_sync_order.py
 tests,src/lib/skatteverket/__tests__/sync-order.test.ts,done,cases 3/3 (test_sync_order.py)
 chunks,skatteverket.api.06,done,all 22 file rows closed; most libs were ported early by skatteverket.api.01 and .02 or (web only) tax.web.01
+files,scripts/skv-cert-to-env.sh,done,services/api/src/api/cli/skatteverket.py cert-to-env (test_scripts.py; no TS tests)
+files,scripts/smoke-skv-ombud.ts,done,services/api/src/api/cli/skatteverket.py smoke-ombud (test_scripts.py; no TS tests)
+chunks,skatteverket.script.01,done,both file rows closed
