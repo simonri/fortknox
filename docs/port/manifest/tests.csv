@@ -2333,7 +2333,7 @@ src/lib/bokslut/ixbrl/__tests__/depreciation-principles.test.ts,test,closing,10,
 src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,test,closing,4,88,done,services/api/src/api/tests/annual_report/test_ixbrl_document_consistency.py; cases 4/4
 src/lib/bokslut/ixbrl/__tests__/equity-table.test.ts,test,closing,7,202,todo,
 src/lib/bokslut/ixbrl/__tests__/fixed-asset-note.test.ts,test,closing,19,389,todo,
-src/lib/bokslut/ixbrl/__tests__/fixtures.ts,test,closing,0,509,todo,
+src/lib/bokslut/ixbrl/__tests__/fixtures.ts,test,closing,0,509,done,"services/api/src/api/tests/annual_report/ixbrl_inputs.py and trial_balance_years.py; cases 0/0 (fixtures, no tests; the complete note is checked against its books by test_ixbrl_inputs.py); ported early by closing.api.05, completed by closing.api.06"
 src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,test,closing,15,298,done,services/api/src/api/tests/annual_report/test_ixbrl_flerarsoversikt_tkr.py; cases 15/15
 src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,test,closing,6,132,todo,
 src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,test,closing,4,65,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_andra_langfristiga_fordringar.py; cases 4/4

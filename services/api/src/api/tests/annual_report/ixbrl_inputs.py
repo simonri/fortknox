@@ -1,19 +1,28 @@
 """The iXBRL inputs of Accounted's ixbrl/__tests__/fixtures.ts: the small AB of trial_balance_years.py mapped through the real k2 mapper,
-under K2 and under K3. And how a test reads the facts of a generated document."""
+under K2 and under K3, and with a complete note on anläggningstillgångar. And how a test reads the facts of a generated document."""
 
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any, Literal, cast
 from xml.etree import ElementTree
 
+from api.annual_report.anlaggningstillgangar_note import AnlaggningAsset
+from api.annual_report.asset_note_figures import AssetDepreciationFigures
 from api.annual_report.ixbrl.build_input import PROGRAMVARA_NAMN, PROGRAMVARA_VERSION
 from api.annual_report.ixbrl.document.generate import generate_ixbrl_document
 from api.annual_report.ixbrl.document.layout import GeneratedIxbrl
-from api.annual_report.ixbrl.k2_mapper import ConceptAmount, map_trial_balances_to_k2
+from api.annual_report.ixbrl.document.statements import k2_asset_post_label
+from api.annual_report.ixbrl.k2_mapper import K2_BR_MAPPINGS, ConceptAmount, k2_br_post_for_account, map_trial_balances_to_k2
 from api.annual_report.ixbrl.k3_adapters import k3_cash_flow_from_statement, k3_equity_from_specification
 from api.annual_report.ixbrl.types import IxbrlArsredovisningInput
-from api.tests.annual_report.trial_balance_years import CURRENT, PREVIOUS
+from api.annual_report.k2_fixed_asset_note import FixedAssetNoteRows, FixedAssetNoteTable, build_k2_fixed_asset_tables, fixed_asset_note_body
+from api.annual_report.ledger_fixed_asset_notes import WriteDownsOutsideRegister
+from api.annual_report.trial_balance import TrialBalancePair
+from api.closing.asset_write_downs import WriteDownMovement
+from api.common.shared_types import AssetAcquisitionType
+from api.tests.annual_report.trial_balance_years import CURRENT, PREVIOUS, tb_row
 
 type Input = dict[str, Any]
 
@@ -22,8 +31,14 @@ def amount(current: int, previous: int | None = None) -> ConceptAmount:
   return ConceptAmount(Decimal(current), None if previous is None else Decimal(previous))
 
 
-def make_input() -> Input:
-  mapping = map_trial_balances_to_k2(CURRENT, PREVIOUS)
+def _with_rows(pair: TrialBalancePair, rows: Sequence[Any]) -> TrialBalancePair:
+  """A year with more balance accounts on the books, before and after the closing entry alike."""
+  return TrialBalancePair(full=[*pair.full, *rows], pre_closing=[*pair.pre_closing, *rows])
+
+
+def make_input(*, extra_current: Sequence[Any] = (), extra_previous: Sequence[Any] = ()) -> Input:
+  """`extra_current` and `extra_previous`: balance accounts on top of the fixture's (they must balance among themselves)."""
+  mapping = map_trial_balances_to_k2(_with_rows(CURRENT, extra_current), _with_rows(PREVIOUS, extra_previous))
   revenue, result = mapping.rr["Nettoomsattning"], mapping.totals.resultat_efter_finansiella_poster
   return {
     "company": {"name": "Testbolaget AB", "org_number": "556999-9997", "registered_office": "Sundsvall"},
@@ -178,6 +193,130 @@ def make_k3_input() -> Input:
     "cash_flow": k3_cash_flow_from_statement({"current": {"amounts": _CASH_FLOW, "reconciliation": {"is_reconciled": True}}, "previous": None}),
     "balance_sheet_source": "k3_presentation",
   }
+  return ixbrl
+
+
+# The jämförelseår of the K3 company's equity specification (2024: last year's 25 000 kr result carried forward).
+K3_EQUITY_PREVIOUS_YEAR: Input = {
+  "posts": [
+    _equity_post("Aktiekapital", "Aktiekapital", 25_000, 25_000),
+    _equity_post("BalanseratResultat", "Balanserat resultat", 35_000, 60_000, resultatdisposition=25_000),
+    _equity_post("AretsResultatEgetKapital", "Årets resultat", 25_000, 40_000, resultatdisposition=-25_000, arets_resultat=40_000),
+  ]
+}
+
+# ---- a complete anläggningstillgångar note ---------------------------------
+#
+# Bolagsverket's test criterion for the note (Testunderlag för K2-årsredovisning 5.0, 2024-09-12): one post where every concept
+# of its note is tagged and holds a value other than zero. Maskiner och andra tekniska anläggningar here. The register tells a
+# machine held, one sold, and four that came in during the year, one of each acquisition type; the write-down accounts hold more
+# than the register; the rest is stated.
+
+
+def _figures(ib_ack: int, arets_avskrivning: int, avgaende_ack: int = 0) -> AssetDepreciationFigures:
+  return AssetDepreciationFigures(Decimal(ib_ack), Decimal(arets_avskrivning), Decimal(avgaende_ack))
+
+
+def _write_downs(opening: int, written_down: int, reversed_: int, disposed: int, closing: int) -> WriteDownMovement:
+  return WriteDownMovement(Decimal(opening), Decimal(written_down), Decimal(reversed_), Decimal(disposed), Decimal(closing))
+
+
+def _machine(cost: int, figures: AssetDepreciationFigures) -> AnlaggningAsset:
+  return {
+    "category": "machinery",
+    "acquisition_date": "2020-01-01",
+    "acquisition_cost": Decimal(cost),
+    "salvage_value": Decimal(0),
+    "useful_life_months": 600,
+    "disposed_at": None,
+    "bas_asset_account": "1210",
+    "figures": figures,
+  }
+
+
+def _came_in(acquisition_type: AssetAcquisitionType, acquisition_date: str, cost: int, figures: AssetDepreciationFigures) -> AnlaggningAsset:
+  return {**_machine(cost, figures), "acquisition_type": acquisition_type, "acquisition_date": acquisition_date}
+
+
+_MACHINES: list[AnlaggningAsset] = [
+  {**_machine(2_000_000, _figures(200_000, 40_000)), "write_downs": _write_downs(80_000, 30_000, 10_000, 0, 100_000)},
+  {**_machine(400_000, _figures(60_000, 6_000, 66_000)), "disposed_at": "2025-09-30", "write_downs": _write_downs(20_000, 0, 0, 20_000, 0)},
+  _came_in("purchase", "2025-05-01", 900_000, _figures(0, 12_000)),
+  _came_in("business_acquisition", "2025-03-01", 150_000, _figures(0, 5_000)),
+  # Taken over with 45 000 already depreciated.
+  _came_in("merger", "2025-06-01", 250_000, _figures(45_000, 8_000)),
+  # Moved in from another post with 5 000 already depreciated.
+  _came_in("reclassification", "2025-07-01", 70_000, _figures(5_000, 3_000)),
+]
+
+COMPLETE_NOTE_POST = "MaskinerAndraTekniskaAnlaggningar"
+
+# Every row a user can state for the post, each with an amount of its own.
+COMPLETE_NOTE_STATED_ROWS: FixedAssetNoteRows = {
+  COMPLETE_NOTE_POST: {
+    "cost.omrakningsdifferenser": Decimal(-8_000),
+    "depreciation.omrakningsdifferenser": Decimal(2_000),
+    "impairment.fusion": Decimal(11_000),
+    "impairment.forsaljningar": Decimal(4_000),
+    "impairment.omklassificeringar": Decimal(6_000),
+    "impairment.omrakningsdifferenser": Decimal(1_500),
+  }
+}
+
+# What the post's write-down accounts hold beyond the register: 20 000 from before Accounted, 11 000 taken over in the fusion, and
+# 11 500 that left with a machine sold, an omklassificering and an omräkning (the stated nedskrivning rows).
+_COMPLETE_NOTE_WRITE_DOWNS_OUTSIDE = WriteDownsOutsideRegister(opening=Decimal(20_000), written=Decimal(11_000), released=Decimal(11_500))
+
+# The post on the books at the start and at the end of the year, written out by hand and not read off the note, so the tie between
+# the two is a check of the note's arithmetic:
+#   anskaffningsvärden 2 400 000 + 900 000 + 150 000 + 250 000 - 400 000 + 70 000 - 8 000 = 3 362 000
+#   avskrivningar 260 000 + 45 000 - 66 000 + 5 000 + 74 000 - 2 000 = 316 000
+#   nedskrivningar 120 000 + 11 000 - 24 000 - 10 000 - 6 000 + 30 000 - 1 500 = 119 500
+COMPLETE_NOTE_BOOKS = {
+  "opening": {"cost": 2_400_000, "depreciation": 260_000, "impairment": 120_000},
+  "closing": {"cost": 3_362_000, "depreciation": 316_000, "impairment": 119_500},
+}
+
+
+def fixed_asset_tables(
+  assets: Sequence[AnlaggningAsset],
+  stated: FixedAssetNoteRows | None = None,
+  outside_write_downs: Mapping[str, WriteDownsOutsideRegister] | None = None,
+) -> list[FixedAssetNoteTable]:
+  """The K2 note tables of register assets and stated rows, as build_data builds them."""
+  return build_k2_fixed_asset_tables(
+    assets=assets,
+    period_start="2025-01-01",
+    period_end="2025-12-31",
+    stated=stated or {},
+    post_of_account=lambda account: k2_br_post_for_account(account, "aktiebolag"),
+    label_of_post=lambda post: k2_asset_post_label(post) or post,
+    post_order=[mapping.concept for mapping in K2_BR_MAPPINGS],
+    outside_write_downs=outside_write_downs,
+  )
+
+
+def complete_fixed_asset_tables() -> list[FixedAssetNoteTable]:
+  return fixed_asset_tables(_MACHINES, COMPLETE_NOTE_STATED_ROWS, {COMPLETE_NOTE_POST: _COMPLETE_NOTE_WRITE_DOWNS_OUTSIDE})
+
+
+def make_complete_fixed_asset_note_input() -> Input:
+  """make_input with the complete note and the machines on the books (COMPLETE_NOTE_BOOKS), financed by a long-term loan: the
+  balance sheet balances in both years and the note's redovisat värde is its post."""
+  tables = complete_fixed_asset_tables()
+
+  def books(at: Literal["opening", "closing"]) -> list[dict[str, Any]]:
+    cost, depreciation, impairment = (COMPLETE_NOTE_BOOKS[at][block] for block in ("cost", "depreciation", "impairment"))
+    return [
+      tb_row("1210", cost, 0, "Maskiner och andra tekniska anläggningar"),
+      tb_row("1218", 0, impairment, "Ackumulerade nedskrivningar på maskiner och andra tekniska anläggningar"),
+      tb_row("1219", 0, depreciation, "Ackumulerade avskrivningar på maskiner och andra tekniska anläggningar"),
+      tb_row("2350", 0, cost - depreciation - impairment, "Andra långfristiga skulder till kreditinstitut"),
+    ]
+
+  ixbrl = make_input(extra_current=books("closing"), extra_previous=books("opening"))
+  note = _note(len(ixbrl["noter"]) + 1, "Anläggningstillgångar", fixed_asset_note_body(tables))
+  ixbrl["noter"].append(note | {"fixed_assets": tables})
   return ixbrl
 
 

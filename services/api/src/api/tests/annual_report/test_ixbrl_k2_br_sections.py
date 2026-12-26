@@ -15,6 +15,7 @@ from api.annual_report.ixbrl.k2_mapper import (
   K2BrSection,
   K2LegalForm,
   K2MappingResult,
+  br_total_key,
   k2_br_mappings_for,
   k2_br_section_for_account,
   k2_legal_form_for,
@@ -56,9 +57,9 @@ class TestK2BrLayout:
     mapping = _mapped(legal_form)
 
     def total_of(node: LayoutNode) -> Decimal:
-      if node.key == "tecknat_ej_inbetalt_kapital":
+      if node.key == "tecknatEjInbetaltKapital":
         return mapping.br["TecknatEjInbetaltKapital"].current
-      return getattr(mapping.totals, node.key).current
+      return getattr(mapping.totals, br_total_key(node.key)).current
 
     def sum_of(nodes: Sequence[LayoutNode]) -> Decimal:
       return sum((total_of(node) for node in nodes), Decimal(0))
@@ -88,24 +89,24 @@ class TestK2BrSectionForAccount:
   @pytest.mark.parametrize(
     ("account", "section"),
     [
-      ("1070", "immateriella_anlaggningstillgangar"),
-      ("1220", "materiella_anlaggningstillgangar"),
-      ("1229", "materiella_anlaggningstillgangar"),
-      ("1383", "finansiella_anlaggningstillgangar"),
+      ("1070", "immateriellaAnlaggningstillgangar"),
+      ("1220", "materiellaAnlaggningstillgangar"),
+      ("1229", "materiellaAnlaggningstillgangar"),
+      ("1383", "finansiellaAnlaggningstillgangar"),
       ("1460", "varulager"),
-      ("1510", "kortfristiga_fordringar"),
-      ("1630", "kortfristiga_fordringar"),
-      ("1790", "kortfristiga_fordringar"),
-      ("1690", "tecknat_ej_inbetalt_kapital"),
-      ("1930", "kassa_bank"),
-      ("2081", "bundet_eget_kapital"),
-      ("2091", "fritt_eget_kapital"),
-      ("2099", "fritt_eget_kapital"),
-      ("2110", "obeskattade_reserver"),
-      ("2350", "langfristiga_skulder"),
-      ("2440", "kortfristiga_skulder"),
-      ("2641", "kortfristiga_skulder"),
-      ("2991", "kortfristiga_skulder"),
+      ("1510", "kortfristigaFordringar"),
+      ("1630", "kortfristigaFordringar"),
+      ("1790", "kortfristigaFordringar"),
+      ("1690", "tecknatEjInbetaltKapital"),
+      ("1930", "kassaBank"),
+      ("2081", "bundetEgetKapital"),
+      ("2091", "frittEgetKapital"),
+      ("2099", "frittEgetKapital"),
+      ("2110", "obeskattadeReserver"),
+      ("2350", "langfristigaSkulder"),
+      ("2440", "kortfristigaSkulder"),
+      ("2641", "kortfristigaSkulder"),
+      ("2991", "kortfristigaSkulder"),
     ],
   )
   def test_places_the_account_for_an_aktiebolag(self, account: str, section: str) -> None:
@@ -115,11 +116,11 @@ class TestK2BrSectionForAccount:
     assert [k2_br_section_for_account(account, "aktiebolag") for account in ("1200", "2010", "2205")] == [None, None, None]
 
   def test_follows_the_forening_equity_table(self) -> None:
-    assert k2_br_section_for_account("2083", "ekonomisk_forening") == "bundet_eget_kapital"
-    assert k2_br_section_for_account("2084", "ekonomisk_forening") == "bundet_eget_kapital"
+    assert k2_br_section_for_account("2083", "ekonomisk_forening") == "bundetEgetKapital"
+    assert k2_br_section_for_account("2084", "ekonomisk_forening") == "bundetEgetKapital"
     # Share capital does not exist in a förening: the mapper flags it as unmapped.
     assert k2_br_section_for_account("2081", "ekonomisk_forening") is None
-    assert k2_br_section_for_account("1930", "ekonomisk_forening") == "kassa_bank"
+    assert k2_br_section_for_account("1930", "ekonomisk_forening") == "kassaBank"
 
   def test_is_none_exactly_for_the_accounts_the_mapper_reports_as_unmapped(self) -> None:
     rows = [tb_row("1200", 100, 0), tb_row("2010", 0, 100), tb_row("1930", 50, 0), tb_row("2099", 0, 50)]

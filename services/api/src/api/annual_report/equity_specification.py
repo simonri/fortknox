@@ -84,7 +84,7 @@ def k2_equity_posts(legal_form: K2LegalForm) -> list[EquityPostDefinition]:
   ranges = {mapping.concept: mapping.ranges for mapping in k2_br_mappings_for(legal_form)}
   return [
     EquityPostDefinition(concept, EQUITY_POST_LABELS[concept], bound, ranges[concept])
-    for bound, section in ((True, "bundet_eget_kapital"), (False, "fritt_eget_kapital"))
+    for bound, section in ((True, "bundetEgetKapital"), (False, "frittEgetKapital"))
     for concept in BR_SECTION_CONCEPTS[section]
     if concept in ranges
   ]

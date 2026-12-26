@@ -9,6 +9,7 @@ when the underlying accounts carry a net credit; debit concepts positive on net 
 presentational minuses for cost rows and `sign="-"` for genuinely deviating values (TA 2.10.6).
 """
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
@@ -217,16 +218,17 @@ K2_BR_MAPPINGS: tuple[PostMapping, ...] = (
 # The BR posts each subtotal adds up, in uppställningsform order: the one definition of which post belongs under which
 # heading. _compute_totals sums exactly these lists for the årsredovisning, and the Balansrapport groups its accounts by
 # them (k2_br_section_for_account), so the two reports cannot place an account differently. Both equity tables share it:
-# the förening posts (Medlemsinsatser, Forlagsinsatser) sit in bundet eget kapital next to the aktiebolag ones.
+# the förening posts (Medlemsinsatser, Forlagsinsatser) sit in bundet eget kapital next to the aktiebolag ones. The keys
+# are Accounted's: the Balansrapport returns them (BalansrapportSection.key).
 BR_SECTION_CONCEPTS: dict[str, tuple[str, ...]] = {
-  "tecknat_ej_inbetalt_kapital": ("TecknatEjInbetaltKapital",),
-  "immateriella_anlaggningstillgangar": (
+  "tecknatEjInbetaltKapital": ("TecknatEjInbetaltKapital",),
+  "immateriellaAnlaggningstillgangar": (
     "KoncessionerPatentLicenserVarumarkenLiknandeRattigheter",
     "HyresratterLiknandeRattigheter",
     "Goodwill",
     "ForskottImmateriellaAnlaggningstillgangar",
   ),
-  "materiella_anlaggningstillgangar": (
+  "materiellaAnlaggningstillgangar": (
     "ByggnaderMark",
     "MaskinerAndraTekniskaAnlaggningar",
     "InventarierVerktygInstallationer",
@@ -234,7 +236,7 @@ BR_SECTION_CONCEPTS: dict[str, tuple[str, ...]] = {
     "OvrigaMateriellaAnlaggningstillgangar",
     "PagaendeNyanlaggningarForskottMateriellaAnlaggningstillgangar",
   ),
-  "finansiella_anlaggningstillgangar": (
+  "finansiellaAnlaggningstillgangar": (
     "AndelarKoncernforetag",
     "FordringarKoncernforetagLangfristiga",
     "AndelarIntresseforetagGemensamtStyrdaForetag",
@@ -253,7 +255,7 @@ BR_SECTION_CONCEPTS: dict[str, tuple[str, ...]] = {
     "ForskottTillLeverantorer",
     "OvrigaLagertillgangar",
   ),
-  "kortfristiga_fordringar": (
+  "kortfristigaFordringar": (
     "Kundfordringar",
     "FordringarKoncernforetagKortfristiga",
     "FordringarIntresseforetagGemensamtStyrdaForetagKortfristiga",
@@ -262,9 +264,9 @@ BR_SECTION_CONCEPTS: dict[str, tuple[str, ...]] = {
     "UpparbetadEjFaktureradIntakt",
     "ForutbetaldaKostnaderUpplupnaIntakter",
   ),
-  "kortfristiga_placeringar": ("AndelarKoncernforetagKortfristiga", "OvrigaKortfristigaPlaceringar"),
-  "kassa_bank": ("KassaBankExklRedovisningsmedel", "Redovisningsmedel"),
-  "bundet_eget_kapital": (
+  "kortfristigaPlaceringar": ("AndelarKoncernforetagKortfristiga", "OvrigaKortfristigaPlaceringar"),
+  "kassaBank": ("KassaBankExklRedovisningsmedel", "Redovisningsmedel"),
+  "bundetEgetKapital": (
     "Aktiekapital",
     "EjRegistreratAktiekapital",
     "Medlemsinsatser",
@@ -273,10 +275,10 @@ BR_SECTION_CONCEPTS: dict[str, tuple[str, ...]] = {
     "Uppskrivningsfond",
     "Reservfond",
   ),
-  "fritt_eget_kapital": ("Overkursfond", "BalanseratResultat", "AretsResultatEgetKapital"),
-  "obeskattade_reserver": ("Periodiseringsfonder", "AckumuleradeOveravskrivningar", "OvrigaObeskattadeReserver"),
+  "frittEgetKapital": ("Overkursfond", "BalanseratResultat", "AretsResultatEgetKapital"),
+  "obeskattadeReserver": ("Periodiseringsfonder", "AckumuleradeOveravskrivningar", "OvrigaObeskattadeReserver"),
   "avsattningar": ("AvsattningarPensionerLiknandeForpliktelserEnligtLag", "OvrigaAvsattningarPensionerLiknandeForpliktelser", "OvrigaAvsattningar"),
-  "langfristiga_skulder": (
+  "langfristigaSkulder": (
     "Obligationslan",
     "CheckrakningskreditLangfristig",
     "OvrigaLangfristigaSkulderKreditinstitut",
@@ -285,7 +287,7 @@ BR_SECTION_CONCEPTS: dict[str, tuple[str, ...]] = {
     "SkulderOvrigaForetagAgarintresseLangfristiga",
     "OvrigaLangfristigaSkulder",
   ),
-  "kortfristiga_skulder": (
+  "kortfristigaSkulder": (
     "ForskottFranKunder",
     "CheckrakningskreditKortfristig",
     "OvrigaKortfristigaSkulderKreditinstitut",
@@ -316,7 +318,7 @@ class K2BrSection:
 class K2BrHeading:
   """A heading whose total is the sum of its sections (Anläggningstillgångar, Eget kapital)."""
 
-  key: Literal["anlaggningstillgangar", "omsattningstillgangar", "eget_kapital"]
+  key: Literal["anlaggningstillgangar", "omsattningstillgangar", "egetKapital"]
   label: str
   sections: tuple[K2BrSection, ...]
 
@@ -336,14 +338,14 @@ def _section(key: str, label: str) -> K2BrSection:
 # above Anläggningstillgångar.
 K2_BR_LAYOUT = K2BrLayout(
   assets=(
-    _section("tecknat_ej_inbetalt_kapital", "Tecknat men ej inbetalt kapital"),
+    _section("tecknatEjInbetaltKapital", "Tecknat men ej inbetalt kapital"),
     K2BrHeading(
       "anlaggningstillgangar",
       "Anläggningstillgångar",
       (
-        _section("immateriella_anlaggningstillgangar", "Immateriella anläggningstillgångar"),
-        _section("materiella_anlaggningstillgangar", "Materiella anläggningstillgångar"),
-        _section("finansiella_anlaggningstillgangar", "Finansiella anläggningstillgångar"),
+        _section("immateriellaAnlaggningstillgangar", "Immateriella anläggningstillgångar"),
+        _section("materiellaAnlaggningstillgangar", "Materiella anläggningstillgångar"),
+        _section("finansiellaAnlaggningstillgangar", "Finansiella anläggningstillgångar"),
       ),
     ),
     K2BrHeading(
@@ -351,22 +353,22 @@ K2_BR_LAYOUT = K2BrLayout(
       "Omsättningstillgångar",
       (
         _section("varulager", "Varulager m.m."),
-        _section("kortfristiga_fordringar", "Kortfristiga fordringar"),
-        _section("kortfristiga_placeringar", "Kortfristiga placeringar"),
-        _section("kassa_bank", "Kassa och bank"),
+        _section("kortfristigaFordringar", "Kortfristiga fordringar"),
+        _section("kortfristigaPlaceringar", "Kortfristiga placeringar"),
+        _section("kassaBank", "Kassa och bank"),
       ),
     ),
   ),
   equity_liabilities=(
     K2BrHeading(
-      "eget_kapital",
+      "egetKapital",
       "Eget kapital",
-      (_section("bundet_eget_kapital", "Bundet eget kapital"), _section("fritt_eget_kapital", "Fritt eget kapital")),
+      (_section("bundetEgetKapital", "Bundet eget kapital"), _section("frittEgetKapital", "Fritt eget kapital")),
     ),
-    _section("obeskattade_reserver", "Obeskattade reserver"),
+    _section("obeskattadeReserver", "Obeskattade reserver"),
     _section("avsattningar", "Avsättningar"),
-    _section("langfristiga_skulder", "Långfristiga skulder"),
-    _section("kortfristiga_skulder", "Kortfristiga skulder"),
+    _section("langfristigaSkulder", "Långfristiga skulder"),
+    _section("kortfristigaSkulder", "Kortfristiga skulder"),
   ),
 )
 
@@ -500,6 +502,11 @@ class StatementTotals:
 # The name of a total, as StatementTotals spells it.
 type TotalKey = str
 TOTAL_KEYS = tuple(f.name for f in fields(StatementTotals))
+
+
+def br_total_key(section_key: str) -> TotalKey:
+  """The StatementTotals field that holds the total of a BR section or heading (kassaBank: kassa_bank)."""
+  return re.sub(r"[A-Z]", lambda capital: f"_{capital[0].lower()}", section_key)
 
 
 @dataclass(frozen=True)
@@ -947,9 +954,9 @@ def _compute_totals(rr: Mapping[str, ConceptAmount], br: Mapping[str, ConceptAmo
 
   # BR totals, over the post lists of BR_SECTION_CONCEPTS.
   s = {key: _sum_concepts(br, *concepts) for key, concepts in BR_SECTION_CONCEPTS.items()}
-  anlaggningstillgangar = _add(_add(s["immateriella_anlaggningstillgangar"], s["materiella_anlaggningstillgangar"]), s["finansiella_anlaggningstillgangar"])
-  omsattningstillgangar = _add(_add(s["varulager"], s["kortfristiga_fordringar"]), _add(s["kortfristiga_placeringar"], s["kassa_bank"]))
-  eget_kapital = _add(s["bundet_eget_kapital"], s["fritt_eget_kapital"])
+  anlaggningstillgangar = _add(_add(s["immateriellaAnlaggningstillgangar"], s["materiellaAnlaggningstillgangar"]), s["finansiellaAnlaggningstillgangar"])
+  omsattningstillgangar = _add(_add(s["varulager"], s["kortfristigaFordringar"]), _add(s["kortfristigaPlaceringar"], s["kassaBank"]))
+  eget_kapital = _add(s["bundetEgetKapital"], s["frittEgetKapital"])
   return StatementTotals(
     rorelseintakter=rorelseintakter,
     rorelsekostnader=rorelsekostnader,
@@ -961,10 +968,8 @@ def _compute_totals(rr: Mapping[str, ConceptAmount], br: Mapping[str, ConceptAmo
     arets_resultat=_add(resultat_fore_skatt, skatter, -1),
     anlaggningstillgangar=anlaggningstillgangar,
     omsattningstillgangar=omsattningstillgangar,
-    tillgangar=_add(_add(s["tecknat_ej_inbetalt_kapital"], anlaggningstillgangar), omsattningstillgangar),
+    tillgangar=_add(_add(s["tecknatEjInbetaltKapital"], anlaggningstillgangar), omsattningstillgangar),
     eget_kapital=eget_kapital,
-    eget_kapital_skulder=_add(
-      _add(_add(eget_kapital, s["obeskattade_reserver"]), _add(s["avsattningar"], s["langfristiga_skulder"])), s["kortfristiga_skulder"]
-    ),
-    **{key: amount for key, amount in s.items() if key != "tecknat_ej_inbetalt_kapital"},
+    eget_kapital_skulder=_add(_add(_add(eget_kapital, s["obeskattadeReserver"]), _add(s["avsattningar"], s["langfristigaSkulder"])), s["kortfristigaSkulder"]),
+    **{br_total_key(key): amount for key, amount in s.items() if key != "tecknatEjInbetaltKapital"},
   )

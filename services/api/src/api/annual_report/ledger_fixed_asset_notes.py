@@ -90,7 +90,7 @@ def build_financial_fixed_assets_note(rows: Sequence[TrialBalanceRow], note_numb
   financial = [row for row in rows if not "1370" <= row["account_number"] <= "1379" and _moved(row)]
   blocks: list[str] = []
   for mapping in K2_BR_MAPPINGS:
-    if mapping.concept not in BR_SECTION_CONCEPTS["finansiella_anlaggningstillgangar"]:
+    if mapping.concept not in BR_SECTION_CONCEPTS["finansiellaAnlaggningstillgangar"]:
       continue
     in_post = [row for row in financial if is_in_ranges(row["account_number"], mapping.ranges)]
     if not in_post:
