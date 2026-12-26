@@ -2368,10 +2368,10 @@ src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,test,closing,13,271
 src/lib/bokslut/pagaende-arbeten/__tests__/calculator.test.ts,test,closing,11,146,done,cases 11/11 (tests/closing/test_contract_revenue_calculator.py)
 src/lib/bokslut/pagaende-arbeten/__tests__/methods.test.ts,test,closing,3,48,done,cases 3/3 (tests/closing/test_contract_revenue_methods.py; the behandlingshistorik case is needs_stub on reports' audit_row_to_event)
 src/lib/bokslut/pagaende-arbeten/__tests__/posting.test.ts,test,closing,8,158,done,cases 8/8 (tests/closing/test_pg_contract_revenue_posting.py)
-src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,test,closing,18,267,todo,
-src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,test,closing,2,72,todo,
-src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,test,closing,14,276,todo,
-src/lib/bokslut/stock-count/__tests__/valuation.test.ts,test,closing,8,93,todo,
+src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,test,closing,18,267,done,cases 18/18 (tests/closing/test_pg_contract_revenue_register.py; the fixed map and inference rows of one case are needs_stub on reports' resolve_revenue_declaration_box)
+src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,test,closing,2,72,done,cases 2/2 (tests/closing/test_pg_stock_count.py; without the gateway's URL limit)
+src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,test,closing,14,276,done,cases 14/14 (tests/closing/test_pg_stock_count.py)
+src/lib/bokslut/stock-count/__tests__/valuation.test.ts,test,closing,8,93,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
 src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,closing,17,241,todo,
 src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,corporate,2,40,todo,
 src/lib/bolaget/__tests__/briefing.test.ts,test,corporate,4,71,todo,

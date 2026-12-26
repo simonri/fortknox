@@ -160,6 +160,8 @@ class TestCreateStockCount:
     assert await company.counts() == 0
     view = await company.create(count_date="2027-01-04", roll_forward_note="Inleveranser avräknade")
     assert (view["count_date"], view["roll_forward_note"]) == ("2027-01-04", "Inleveranser avräknade")
+    # Counted on balansdagen there is nothing to roll forward.
+    assert (await company.create(roll_forward_note="Inleveranser avräknade"))["roll_forward_note"] is None
 
   async def test_refuses_a_fiscal_year_that_is_not_the_companys_and_an_unknown_article(self, company: Company) -> None:
     other = await seed_company(company.session)
@@ -448,7 +450,8 @@ class TestBookStockCount:
     assert await company.entries() == 1
 
   async def test_refuses_an_unsigned_count_a_booked_count_and_a_year_already_booked(self, company: Company) -> None:
-    draft, signed, other = (await company.create())["id"], (await company.signed())["id"], (await company.signed())["id"]
+    draft, signed = (await company.create())["id"], (await company.signed())["id"]
+    other = (await company.sign((await company.create({**KAFFE, "quantity": 20}))["id"]))["id"]
     assert await refusal(company.book(draft)) == "STOCK_COUNT_NOT_SIGNED"
     await company.book(signed)
     entries = await company.entries()

@@ -708,3 +708,24 @@ stubs,web:apps/web/src/lib/bokslut/loss-carryforward/schemas.ts,done,"confirmed 
 stubs,web:apps/web/src/lib/bokslut/loss-carryforward/register.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
 stubs,web:apps/web/src/lib/bokslut/loss-carryforward/proposal.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
 chunks,closing.api.15,done,
+files,src/lib/bokslut/pagaende-arbeten/register.ts,done,"services/api/src/api/closing/contract_revenue.py, contract_revenue_repository.py"
+files,src/lib/bokslut/pagaende-arbeten/schemas.ts,done,services/api/src/api/closing/contract_revenue.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
+files,src/lib/bokslut/pagaende-arbeten/types.ts,done,services/api/src/api/closing/contract_revenue.py (rows and preview as dicts)
+files,src/lib/bokslut/stock-count/booking.ts,done,services/api/src/api/closing/stock_count/booking.py
+files,src/lib/bokslut/stock-count/errors.ts,done,services/api/src/api/closing/stock_count/errors.py
+files,src/lib/bokslut/stock-count/pdf.tsx,done,"services/api/src/api/closing/stock_count/pdf.py, templates/closing/stock_count.html; parity tests/parity/closing/test_parity_closing_api16_stock_count.py"
+files,src/lib/bokslut/stock-count/register.ts,done,"services/api/src/api/closing/stock_count/register.py, stock_count/repository.py"
+files,src/lib/bokslut/stock-count/route-errors.ts,done,services/api/src/api/closing/stock_count/errors.py
+files,src/lib/bokslut/stock-count/schemas.ts,done,services/api/src/api/closing/stock_count/schemas.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
+files,src/lib/bokslut/stock-count/signing.ts,done,services/api/src/api/closing/stock_count/signing.py
+files,src/lib/bokslut/stock-count/valuation.ts,done,services/api/src/api/closing/stock_count/valuation.py; parity tests/parity/closing/test_parity_closing_api16_stock_count.py; also web: apps/web/src/lib/bokslut/stock-count/valuation.ts (parseStockPaste is only there)
+files,src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,done,cases 18/18 (tests/closing/test_pg_contract_revenue_register.py; the fixed map and inference rows of one case are needs_stub on reports' resolve_revenue_declaration_box)
+tests,src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,done,cases 18/18 (tests/closing/test_pg_contract_revenue_register.py; the fixed map and inference rows of one case are needs_stub on reports' resolve_revenue_declaration_box)
+files,src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,done,cases 2/2 (tests/closing/test_pg_stock_count.py; without the gateway's URL limit)
+tests,src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,done,cases 2/2 (tests/closing/test_pg_stock_count.py; without the gateway's URL limit)
+files,src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,done,cases 14/14 (tests/closing/test_pg_stock_count.py)
+tests,src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,done,cases 14/14 (tests/closing/test_pg_stock_count.py)
+files,src/lib/bokslut/stock-count/__tests__/valuation.test.ts,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
+tests,src/lib/bokslut/stock-count/__tests__/valuation.test.ts,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
+stubs,api.closing.contract_revenue,done,ported by closing.api.16: services/api/src/api/closing/contract_revenue.py
+stubs,api.closing.stock_count,done,ported by closing.api.16: services/api/src/api/closing/stock_count/

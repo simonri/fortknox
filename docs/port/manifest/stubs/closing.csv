@@ -29,3 +29,5 @@ api.signing.requests.check_signers,corporate,closing.api.09,src/lib/signing/requ
 api.signing.requests.create_signing_request,corporate,closing.api.09,src/lib/signing/requests.ts:createSigningRequest with SignerInput and CreateSigningRequestInput
 web:apps/web/src/lib/bolaget/meetings/disposition-sentence.ts,corporate,closing.api.09,"src/lib/bolaget/meetings/disposition-sentence.ts (value stub without proposalTextWithoutAmounts, for the årsredovisning editor)"
 api.reports.behandlingshistorik.audit_row_to_event,reports,closing.api.15,src/lib/reports/behandlingshistorik.ts:auditRowToEvent (test_contract_revenue_methods.py)
+api.reports.vat_revenue_accounts.resolve_revenue_declaration_box,reports,closing.api.16,src/lib/reports/vat-revenue-accounts.ts:resolveRevenueDeclarationBox (saving the pågående arbeten settings)
+api.reports.vat_revenue_accounts.RUTA_05_EXCLUDED_ACCOUNTS,reports,closing.api.16,src/lib/reports/vat-revenue-accounts.ts:RUTA_05_EXCLUDED_ACCOUNTS (value)
