@@ -6,3 +6,4 @@ api.invoices.service.get_payout_recognition,invoicing,skatteverket.api.02,src/li
 api.invoices.service.attach_rot_rut_payout_voucher,invoicing,skatteverket.api.02,src/lib/invoices/rot-rut-settle.ts:attachRotRutPayoutVoucher (the same set-off settles its begäran)
 api.mcp.service.is_connector_state,mcp,skatteverket.api.02,src/lib/connect/hosted/state.ts:isConnectorState (the stub banking added; every Skatteverket /callback asks it first)
 api.reports.vat_close_check.to_completeness_findings,reports,skatteverket.api.02,src/lib/reports/vat-close-check.ts:toCompletenessFindings (ported ahead without `inputs`; reports.api.14 adds it with the verdict beside it)
+api.reports.service.build_manual_filing_rows,reports,skatteverket.api.04,src/lib/reports/vat-manual-filing.ts:buildManualFilingRows (tests only: test_vat_filed_amounts_parity.py)

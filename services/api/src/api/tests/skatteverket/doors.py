@@ -64,7 +64,7 @@ class Reports:
     monkeypatch.setattr(vat_declaration, "calculate_vat_declaration", self.declaration)
     monkeypatch.setattr(vat_close_check, "vat_filing_verdict", self.verdict)
     monkeypatch.setattr(reports_service, "resolve_period_dates", self.period_dates)
-    fake_if_stubbed(monkeypatch, reports_service, "build_filed_amounts", _filed_amounts)
+    fake_if_stubbed(monkeypatch, reports_service, "build_filed_amounts", filed_amounts)
     fake_if_stubbed(monkeypatch, sie_service, "with_sie_period_read", _with_read_lease)
 
   async def declaration(self, _session: Any, _company_id: Any, period_type: str, year: int, period: int, **_: Any) -> dict[str, Any]:
@@ -82,7 +82,7 @@ class Reports:
     return {"checks": checks, "blocked": blocked, "gaps": []}
 
 
-def _filed_amounts(values: Mapping[str, Decimal]) -> dict[str, Any]:
+def filed_amounts(values: Mapping[str, Decimal]) -> dict[str, Any]:
   amounts = {key: int(value) for key, value in values.items()}
   net = sum(amounts[f"ruta{n}"] for n in (10, 11, 12, 30, 31, 32, 60, 61, 62)) - amounts["ruta48"]
   return {"amounts": {**amounts, "ruta49": net}, "net": net}
