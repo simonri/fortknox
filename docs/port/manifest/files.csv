@@ -9724,9 +9724,9 @@ src/lib/reports/__tests__/archive-csv.test.ts,test,api,151,reports,reports.api.0
 src/lib/reports/__tests__/archive-folder.test.ts,test,api,248,reports,reports.api.12,todo,
 src/lib/reports/__tests__/balance-sheet.test.ts,test,api,397,reports,reports.api.02,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
 src/lib/reports/__tests__/balansrapport.test.ts,test,api,806,reports,reports.api.02,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
-src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,api,39,reports,reports.api.03,todo,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 1/3: the category and its label (part 1); companyFactEvents and arkivActivityEvents wait for behandlingshistorik.ts
+src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,api,39,reports,reports.api.03,done,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 3/3
 src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,test,api,111,reports,reports.api.03,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
-src/lib/reports/__tests__/behandlingshistorik.test.ts,test,api,3516,reports,reports.api.03,todo,
+src/lib/reports/__tests__/behandlingshistorik.test.ts,test,api,3516,reports,reports.api.03,done,"services/api/src/api/tests/reports/test_behandlingshistorik_ledger.py, _changes.py, _other.py and test_behandlingshistorik.py; cases 173/174 (the read without undone_at until its migration has run is dropped: the column exists)"
 src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,test,api,80,reports,reports.api.03,todo,
 src/lib/reports/__tests__/bokslutsbilagor.test.ts,test,api,192,reports,reports.api.03,todo,
 src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,test,api,21,reports,reports.api.04,todo,
@@ -9783,7 +9783,7 @@ src/lib/reports/__tests__/report-search.test.ts,test,api,61,reports,reports.api.
 src/lib/reports/__tests__/reskontra-payments.test.ts,test,api,102,reports,reports.api.07,todo,
 src/lib/reports/__tests__/reskontra-pdf-template.test.ts,test,api,238,reports,reports.api.07,todo,
 src/lib/reports/__tests__/reskontra-population-reads.test.ts,test,api,56,reports,reports.api.12,todo,
-src/lib/reports/__tests__/resolve-user-labels.test.ts,test,api,59,reports,reports.api.03,todo,
+src/lib/reports/__tests__/resolve-user-labels.test.ts,test,api,59,reports,reports.api.03,done,services/api/src/api/tests/reports/test_resolve_user_labels.py; cases 3/3
 src/lib/reports/__tests__/resultatrapport.test.ts,test,api,736,reports,reports.api.07,todo,
 src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,test,api,53,reports,reports.api.08,todo,
 src/lib/reports/__tests__/salary-journal.test.ts,test,api,154,reports,reports.api.07,todo,
@@ -9839,7 +9839,7 @@ src/lib/reports/balance-sheet.ts,lib,api,183,reports,reports.api.02,done,ported 
 src/lib/reports/balansrapport.ts,lib,api,290,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/balansrapport.py
 src/lib/reports/behandlingshistorik-pdf-template.tsx,lib,api,274,reports,reports.api.03,done,services/api/src/api/reports/behandlingshistorik_pdf.py and templates/reports/behandlingshistorik.html
 src/lib/reports/behandlingshistorik-types.ts,lib,api,115,reports,reports.api.03,done,services/api/src/api/reports/behandlingshistorik_types.py
-src/lib/reports/behandlingshistorik.ts,lib,api,4304,reports,reports.api.03,todo,partly ported early by reports.api.01: resolveUserLabelsFromProfiles and formatStockholmTimestamp in behandlingshistorik.py; the generator and the exports remain
+src/lib/reports/behandlingshistorik.ts,lib,api,4304,reports,reports.api.03,done,"services/api/src/api/reports/behandlingshistorik.py (generator, exports) with _labels, _values, _periods, _audit, _imports, _other and _repository; both RPCs are Python in _repository"
 src/lib/reports/bokslutsbilagor-pdf-template.tsx,lib,api,262,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html
 src/lib/reports/bokslutsbilagor-types.ts,lib,api,87,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
 src/lib/reports/bokslutsbilagor.ts,lib,api,232,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
@@ -11660,7 +11660,7 @@ tests/pg/bank-transaction-parts.pg.test.ts,pg_test,api,201,banking,banking.tests
 tests/pg/bankid-consumed-sessions.pg.test.ts,pg_test,api,99,auth,auth.tests.01,done,"services/api/src/api/tests/auth/test_pg_auth_tables.py; cases 3/4 (dropped: RLS on with no policies, PLAN 4.1 step 4)"
 tests/pg/bas2026-retired-12xx-labels.pg.test.ts,pg_test,api,171,platform,platform.tests.01,dropped,"cases 0/6; all 6 run the one-time data backfill migration 20260908120449_backfill_bas2026_retired_12xx_labels.sql over existing production charts; Fortknox starts fresh with no ETL (PLAN 1 Data) and its baseline is schema-only, so the migration has no counterpart (DECISIONS 2026-11-15)"
 tests/pg/behandlingshistorik-audit-triggers.pg.test.ts,pg_test,api,298,platform,platform.tests.01,done,"delta b0b481b9d..f55bc8614: +2/-11; services/api/src/api/tests/integrity/test_pg_behandlingshistorik_audit_triggers.py, unchanged: the pin moves setActiveCompany into the fixtures (Fortknox already uses api.tests.fixtures.pg.set_active_company) and rewords a comment; cases 8/8; the app_releases case keeps its immutability checks and drops the RLS read/insert ones (no RLS, PLAN 4.1 step 4)"
-tests/pg/behandlingshistorik-sources.pg.test.ts,pg_test,api,562,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_behandlingshistorik_sources.py; cases 12/12, all needs_stub (api.reports.behandlingshistorik: behandlingshistorik_sources/_decisions, python_service ported by reports.api.03 with the report, and AUDITED_TABLES/GLOBAL_ACTIONS as stub accessors); the beforeAll world is a per-test fixture (checked to build); the 3 history-index cases read the port's statements through auto_explain (nested_plans' method) by the two audit reads' markers"
+tests/pg/behandlingshistorik-sources.pg.test.ts,pg_test,api,562,platform,platform.tests.04,done,"services/api/src/api/tests/integrity/test_pg_behandlingshistorik_sources.py; cases 12/12, running since reports.api.03 ported the RPCs; the beforeAll world is a per-test fixture (checked to build); the 3 history-index cases read the port's statements through auto_explain (nested_plans' method) by the two audit reads' markers"
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,api,160,bookkeeping,bookkeeping.tests.01,done,services/api/src/api/tests/integrity/test_pg_bfl_retention_expiry.py; cases 5/5 (ported earlier; files row closed by bookkeeping.tests.01)
 tests/pg/bind-booked-bank-rows.pg.test.ts,pg_test,api,238,banking,banking.tests.05,dropped,cases 0/4: replays the one-time cleanup migration 20261125120000; Fortknox starts fresh and guard_cash_transaction_binding never lets such a row exist (the salary.tests.02 precedent)
 tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,api,14,parties,parties.tests.01,done,services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py

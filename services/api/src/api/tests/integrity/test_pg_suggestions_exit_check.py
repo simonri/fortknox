@@ -14,12 +14,11 @@ one walk through production code (the suggestions and the commit executors) agai
   4. A second suggestion answered "Inte nu" through the shared reject write is snoozed, and the detector does not
      stage it again.
 
-create_employee (api.salary.employee_commands), encrypt_personnummer and load_company_capabilities are ported. The
+create_employee (api.salary.employee_commands), encrypt_personnummer, load_company_capabilities and
+generate_behandlingshistorik are ported. The
 detectors (run_event_detectors, the function the bus subscription calls), list_open_suggestions,
-commit_pending_operation and reject_pending_operations are agent's (agent.api.12/24/27), generate_behandlingshistorik
-reports' (reports.api.03): the walk is written against their stubs and waits for them (needs_stub). The stub of
-generate_behandlingshistorik takes no category filter, so the walk reads the whole period and picks the line by its
-code, the line the TS's categories=['installningar'] narrowed to. The PostgREST shim the TS ran through has no
+commit_pending_operation and reject_pending_operations are agent's (agent.api.12/24/27): the walk is written against
+their stubs and waits for them (needs_stub). The PostgREST shim the TS ran through has no
 counterpart: the services take the session.
 """
 
@@ -171,7 +170,7 @@ class TestSuggestionsExitCheck:
     assert (await pending_operation(session, op["id"]))["status"] == "committed"
 
     # The dated line in behandlingshistorik, naming the key that relayed it.
-    report = await generate_behandlingshistorik(session, s.company_id, period_id=s.fiscal_period_id)
+    report = await generate_behandlingshistorik(session, s.company_id, period_id=s.fiscal_period_id, categories=["installningar"])
     assert report is not None
     line = next(e for e in report["events"] if e["code"] == "package.switched_on")
     assert {k: line[k] for k in ("category", "event", "object", "details", "source")} == {

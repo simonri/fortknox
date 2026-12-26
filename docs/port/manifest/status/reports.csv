@@ -144,7 +144,7 @@ files,src/lib/reports/financial-statement-pdf-template.tsx,done,ported early by 
 files,src/lib/reports/operational-report-pdf-template.tsx,todo,partly ported early by reports.api.01: BalansrapportPDF and ResultatrapportPDF in operational_report_pdf.py; DimensionCrossPDF remains
 files,src/lib/reports/resultatrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/resultatrapport.py
 files,src/lib/reports/general-ledger.ts,todo,partly ported early by reports.api.01: generateGeneralLedgerOverview and generateGeneralLedger in general_ledger.py, by reports.api.02 the account page; the arranged page remains
-files,src/lib/reports/behandlingshistorik.ts,todo,partly ported early by reports.api.01: resolveUserLabelsFromProfiles and formatStockholmTimestamp in behandlingshistorik.py; the generator and the exports remain
+files,src/lib/reports/behandlingshistorik.ts,done,"services/api/src/api/reports/behandlingshistorik.py (generator, exports) with _labels, _values, _periods, _audit, _imports, _other and _repository; both RPCs are Python in _repository"
 db_objects,function:get_ledger_line_counts,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
 db_objects,function:get_general_ledger_lines,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
 stubs,api.reports.budget_sums.get_budget_line_sums,done,ported by reports.api.01: services/api/src/api/reports/budget_sums.py
@@ -415,7 +415,17 @@ files,src/lib/reports/behandlingshistorik-pdf-template.tsx,done,services/api/src
 files,src/lib/reports/behandlingshistorik-types.ts,done,services/api/src/api/reports/behandlingshistorik_types.py
 files,src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
 tests,src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
-files,src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,todo,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 1/3: the category and its label (part 1); companyFactEvents and arkivActivityEvents wait for behandlingshistorik.ts
-tests,src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,todo,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 1/3: the category and its label (part 1); companyFactEvents and arkivActivityEvents wait for behandlingshistorik.ts
+files,src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 3/3
+tests,src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 3/3
 stubs,api.reports.behandlingshistorik_types.BEHANDLINGSHISTORIK_CATEGORIES,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_types.py
 stubs,api.reports.behandlingshistorik.render_behandlingshistorik_pdf,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_pdf.py
+files,src/lib/reports/__tests__/behandlingshistorik.test.ts,done,"services/api/src/api/tests/reports/test_behandlingshistorik_ledger.py, _changes.py, _other.py and test_behandlingshistorik.py; cases 173/174 (the read without undone_at until its migration has run is dropped: the column exists)"
+tests,src/lib/reports/__tests__/behandlingshistorik.test.ts,done,"services/api/src/api/tests/reports/test_behandlingshistorik_ledger.py, _changes.py, _other.py and test_behandlingshistorik.py; cases 173/174 (the read without undone_at until its migration has run is dropped: the column exists)"
+files,src/lib/reports/__tests__/resolve-user-labels.test.ts,done,services/api/src/api/tests/reports/test_resolve_user_labels.py; cases 3/3
+tests,src/lib/reports/__tests__/resolve-user-labels.test.ts,done,services/api/src/api/tests/reports/test_resolve_user_labels.py; cases 3/3
+stubs,api.reports.service.generate_behandlingshistorik,done,"ported by reports.api.03: services/api/src/api/reports/behandlingshistorik.py, re-exported from the service"
+stubs,api.reports.behandlingshistorik.build_behandlingshistorik_export,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik.py
+stubs,api.reports.behandlingshistorik.behandlingshistorik_sources,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_repository.py
+stubs,api.reports.behandlingshistorik.behandlingshistorik_decisions,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_repository.py
+stubs,api.reports.behandlingshistorik.audited_tables,done,ported by reports.api.03 as the constant AUDITED_TABLES: services/api/src/api/reports/behandlingshistorik_labels.py
+stubs,api.reports.behandlingshistorik.global_actions,done,ported by reports.api.03 as the constant GLOBAL_ACTIONS: services/api/src/api/reports/behandlingshistorik_labels.py
