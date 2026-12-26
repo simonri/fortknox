@@ -1,6 +1,6 @@
 /**
  * Oracle for closing.api.05 (part 2): the K2 and K3 iXBRL documents, the pages they print on, the text helpers, the K3 seams and the
- * layout of the kassaflödesanalys. An input comes in the port's snake_case keys. Recorded by record_closing_api05_ixbrl.py.
+ * layout of the kassaflödesanalys, and of closing.api.08: the preflight (record_closing_api08_preflight.py). An input comes in the port's snake_case keys. Recorded by record_closing_api05_ixbrl.py.
  */
 
 import { certificateRole } from "@/lib/bokslut/ixbrl/certificate-role";
@@ -26,6 +26,7 @@ import {
   k3ConceptAmounts,
   k3EquityInput,
 } from "@/lib/bokslut/ixbrl/k3-adapters";
+import { runPreflightChecks } from "@/lib/bokslut/ixbrl/validate/rules";
 import { KASSAFLODESANALYS_LAYOUT } from "@/lib/reports/kassaflodesanalys-layout";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -59,6 +60,10 @@ function snake(value: any): any {
 
 export function document(input: any): unknown {
   return generateIxbrlDocument(camel(input));
+}
+
+export function preflight(input: any, today: string): unknown {
+  return runPreflightChecks(camel(input), today);
 }
 
 export function pages(markups: string[]): unknown {

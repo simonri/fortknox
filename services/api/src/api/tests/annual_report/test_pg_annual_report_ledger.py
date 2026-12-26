@@ -32,7 +32,6 @@ TODAY = "2026-02-01"
 GENERATED_AT = "2026-02-01T10:00:00.000Z"
 
 needs_trial_balance = pytest.mark.needs_stub("api.reports.service.generate_trial_balance")
-needs_preflight = pytest.mark.needs_stub("api.closing.service.run_preflight_checks")
 needs_share_register = pytest.mark.needs_stub("api.corporate.service.load_share_capital_reconciliation")
 
 type Books = dict[str, list[LedgerRow]]
@@ -113,7 +112,7 @@ class TestAYearNotClosedYet:
     assert issue(model, "AR-YEAR-NOT-CLOSED")["severity"] == "error"
     assert model["validation"]["ok"] is False
 
-  @needs_preflight
+  @needs_trial_balance
   async def test_cannot_be_filed_the_ixbrl_preflight_still_says_the_result_is_not_booked(self, session: AsyncSession) -> None:
     open_year = await build(session, await seed_report_books(session, before_close(report_books("aktiebolag"))), include_ixbrl=True)
     closed = await build(session, await seed_report_books(session, report_books("aktiebolag")), include_ixbrl=True)

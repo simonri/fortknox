@@ -27,7 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-needs_preflight = pytest.mark.needs_stub("api.closing.service.run_preflight_checks")
 
 TODAY = "2026-03-20"
 NEVER_CLOSED = TrialBalancePair(full=PREVIOUS.pre_closing, pre_closing=PREVIOUS.pre_closing)
@@ -176,7 +175,6 @@ class TestAComparisonYearNeverClosedInTheBooks:
     assert {key: {fact.value for fact in facts_of(xhtml, *key)} for key in expected} == {key: {value} for key, value in expected.items()}
     assert "Övrig förändring" not in xhtml
 
-  @needs_preflight
   async def test_the_preflight_carries_the_notice_as_a_warning(self, books: Books) -> None:
     preflight = run_preflight_checks(await books.input(books.report(NEVER_CLOSED)), TODAY)
     assert {"code": "ACC-WARN", "severity": "warn", "message": NOTICE} in preflight["warnings"]
@@ -202,7 +200,6 @@ class TestWhichYearIsTheFirst:
     books = Books(await make_report_company(session, monkeypatch))
     assert (await books.input(books.report(None, comparison="none")))["is_first_fiscal_year"] is True
 
-  @needs_preflight
   @pytest.mark.parametrize("earlier", ["2023", None])
   async def test_the_preflight_asks_for_comparatives_behind_a_gap(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, earlier: str | None) -> None:
     years = {year: YEARS[year] for year in (earlier, "2025") if year}
@@ -248,12 +245,11 @@ class TestAK3Year:
     # The K3 document reads the specification from its K3 part only.
     assert "eget_kapital_specifikation" not in ixbrl["forvaltningsberattelse"]
 
-  @needs_preflight
   async def test_the_preflight_refuses_a_k2_mapping_only(self, books: Books, set_flags: SetFlags) -> None:
     set_flags(k3="true", k3_ixbrl="true")
-    preview, complete = (
+    preview, complete = [
       {issue["code"] for issue in run_preflight_checks(await books.input(_k3_report(books, complete=each)), TODAY)["errors"]} for each in (False, True)
-    )
+    ]
     assert "ACC-K3-POSTS-SOURCE" in preview
     assert not [code for code in complete if code.endswith("-SOURCE")]
 

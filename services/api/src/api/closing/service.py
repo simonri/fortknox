@@ -102,7 +102,7 @@ from api.common.port_stub import PortStub
 from api.common.zod import ZodModel, zod_output
 
 if TYPE_CHECKING:
-  from collections.abc import Sequence
+  from collections.abc import Mapping, Sequence
 
   from api.annual_report.build_data import ArsredovisningBuild
   from api.annual_report.capabilities import AnnualReportCapabilities
@@ -116,9 +116,11 @@ if TYPE_CHECKING:
     CertificateSigner,
   )
   from api.annual_report.file_service import ArsredovisningFileQuery
+  from api.annual_report.ixbrl.validate.rules import PreflightResult
   from api.annual_report.narrative_service import NarrativeRow
   from api.annual_report.signature_service import SignatureRequest
   from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+  from api.closing.readiness import BokslutReadinessReport
 
 __all__ = [
   "MEMBERSHIP_FEE_ACCOUNT",
@@ -220,9 +222,11 @@ __all__ = [
 ]
 
 
-def run_preflight_checks(input_: Any, today_iso: str | None = None) -> Any:
-  """The årsredovisning iXBRL preflight: `{ok, issues, errors, ...}` with each issue's `code` and `severity`."""
-  raise PortStub("src/lib/bokslut/ixbrl/validate/rules.ts:runPreflightChecks")
+def run_preflight_checks(input_: "Mapping[str, Any]", today_iso: str | None = None) -> "PreflightResult":
+  """The årsredovisning iXBRL preflight, live or on a locked version's input."""
+  from api.annual_report.ixbrl.validate import rules
+
+  return rules.run_preflight_checks(input_, today_iso)
 
 
 def round_ore(x: Any) -> Any:
@@ -449,8 +453,11 @@ async def list_annual_report_versions(session: AsyncSession, company_id: UUID, f
   return await version_service.list_annual_report_versions(session, company_id, UUID(fiscal_period_id))
 
 
-async def build_bokslut_readiness_report(session: Any, company_id: Any, user_id: Any, fiscal_period_id: str) -> Any:
-  raise PortStub("src/lib/bokslut/readiness-aggregator.ts:buildBokslutReadinessReport")
+async def build_bokslut_readiness_report(session: AsyncSession, company_id: UUID, user_id: UUID, fiscal_period_id: str) -> "BokslutReadinessReport":
+  # Its EF preview reads api.tax, which imports this module.
+  from api.closing import readiness
+
+  return await readiness.build_bokslut_readiness_report(session, company_id, user_id, fiscal_period_id)
 
 
 async def compute_object_closing_balances(session: Any, company_id: Any, fiscal_period_id: Any, dim_nos: list[str]) -> list[dict[str, Any]]:

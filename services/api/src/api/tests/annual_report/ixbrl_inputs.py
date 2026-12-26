@@ -320,9 +320,9 @@ def make_complete_fixed_asset_note_input() -> Input:
   return ixbrl
 
 
-def set_total(ixbrl: Input, total: str, current: Any) -> None:
-  """The year's figure of a subtotal or total, the jämförelseår's kept."""
-  ixbrl["totals"] = replace(ixbrl["totals"], **{total: replace(getattr(ixbrl["totals"], total), current=Decimal(current))})
+def set_total(ixbrl: Input, total: str, current: Any, **previous: Any) -> None:
+  """The year's figure of a subtotal or total, the jämförelseår's kept unless given."""
+  ixbrl["totals"] = replace(ixbrl["totals"], **{total: replace(getattr(ixbrl["totals"], total), current=Decimal(current), **previous)})
 
 
 def generate(ixbrl: Input) -> GeneratedIxbrl:

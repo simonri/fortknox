@@ -1,14 +1,16 @@
 """Port of src/lib/invariants/__tests__/org-number-cross-path.test.ts: the three Skatteverket- and Bolagsverket-bound
 export paths must agree about what a valid org number is.
 
-All three paths belong to modules not ported yet (skatteverket's formatRedovisare, salary's AGI generator, closing's
-iXBRL preflight), so every case is needs_stub; the fixtures are the TS's, in the camelCase shape the
-generators read, for the owners to adapt to their ported signatures.
+Two paths belong to modules not ported yet (skatteverket's formatRedovisare, salary's AGI generator), so every case is
+needs_stub but the preflight's own; the AGI fixture is the TS's, in the camelCase shape the generator reads, for its
+owner to adapt to the ported signature.
 """
 
 from typing import Any
 
 import pytest
+from api.closing.service import run_preflight_checks
+from api.tests.annual_report.ixbrl_inputs import make_input
 
 AB_10 = "5560125790"
 
@@ -19,7 +21,6 @@ STUBS = pytest.mark.needs_stub(
     [
       "api.skatteverket.service.format_redovisare",
       "api.salary.service.generate_agi_xml",
-      "api.closing.service.run_preflight_checks",
     ]
   )
 )
@@ -39,43 +40,29 @@ def agi_company(org_number: str) -> dict[str, Any]:
 
 
 def ixbrl_input(org_number: str) -> dict[str, Any]:
-  # Only the org-number rule (code 1035) is asserted; the rest lets the other preflight rules run.
-  return {
-    "company": {"name": "Testbolaget AB", "orgNumber": org_number},
-    "period": {"start": "2025-01-01", "end": "2025-12-31"},
-    "isFirstFiscalYear": False,
-    "forvaltningsberattelse": {
-      "allmantOmVerksamheten": "Bolaget bedriver konsultverksamhet.",
-      "resultatdisposition": {"balanseratResultat": 0, "aretsResultat": 0, "summa": 0},
-    },
-    "faststallelseintyg": {
-      "arsstammaDatum": "2026-05-15",
-      "genereratDatum": "2026-05-20",
-      "resultatdispositionDecision": "enligt_forslag",
-      "resultatdispositionOutcome": "balanseras_i_ny_rakning",
-      "signerFirstName": "Test",
-      "signerLastName": "Testsson",
-    },
-    "underskrifter": {"dateringsdatum": "2026-05-10", "signers": [{"firstName": "Test", "lastName": "Testsson", "role": "Styrelseledamot"}]},
-    "totals": {
-      "aretsResultat": {"current": 0, "previous": 0},
-      "egetKapitalSkulder": {"current": 0, "previous": 0},
-      "tillgangar": {"current": 0, "previous": 0},
-    },
-    "rr": [],
-    "br": [],
-    "warnings": [],
-  }
-
-
-def _get(obj: Any, key: str) -> Any:
-  return obj[key] if isinstance(obj, dict) else getattr(obj, key)
+  ixbrl = make_input()
+  ixbrl["company"]["org_number"] = org_number
+  return ixbrl
 
 
 def ixbrl_rejects(org_number: str) -> bool:
-  from api.closing.service import run_preflight_checks
+  return any(issue["code"] == "1035" for issue in run_preflight_checks(ixbrl_input(org_number))["issues"])
 
-  return any(_get(issue, "code") == "1035" for issue in _get(run_preflight_checks(ixbrl_input(org_number)), "issues"))
+
+class TestTheIxbrlPreflight:
+  """Its half of the cases below."""
+
+  @pytest.mark.parametrize("form", EQUIVALENT_FORMS)
+  def test_accepts_every_equivalent_form(self, form: str) -> None:
+    assert not ixbrl_rejects(form)
+
+  @pytest.mark.parametrize("bad", ["5560125790x", "55601"], ids=["stray characters", "too short"])
+  def test_rejects_what_is_no_org_number(self, bad: str) -> None:
+    assert ixbrl_rejects(bad)
+
+  def test_warns_of_a_bad_check_digit(self) -> None:
+    [issue] = [issue for issue in run_preflight_checks(ixbrl_input("5560125791"))["issues"] if issue["code"] == "1035"]
+    assert issue["severity"] == "warn"
 
 
 def redovisare_rejects(org_number: str) -> bool:
@@ -120,15 +107,13 @@ class TestTheThreeExportPathsAgree:
     assert agi_rejects(bad), "AGI generator"
 
   def test_surfaces_a_bad_check_digit_without_blocking_the_filing(self) -> None:
-    from api.closing.service import run_preflight_checks
-
     bad_check_digit = "5560125791"
     result = run_preflight_checks(ixbrl_input(bad_check_digit))
-    org_issues = [issue for issue in _get(result, "issues") if _get(issue, "code") == "1035"]
+    org_issues = [issue for issue in result["issues"] if issue["code"] == "1035"]
     assert len(org_issues) == 1
     # Warn, not error: surfaced to the user, but Skicka in is not blocked on an unverified domain assumption.
-    assert _get(org_issues[0], "severity") == "warn"
-    assert not any(_get(issue, "code") == "1035" for issue in _get(result, "errors"))
+    assert org_issues[0]["severity"] == "warn"
+    assert not any(issue["code"] == "1035" for issue in result["errors"])
     # Export-time conversion stays permissive by design.
     assert not redovisare_rejects(bad_check_digit), "SRU redovisare conversion"
 

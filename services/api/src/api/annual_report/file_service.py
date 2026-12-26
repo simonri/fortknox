@@ -17,7 +17,7 @@ Nothing here sends anything to Bolagsverket."""
 import math
 import re
 from collections.abc import Awaitable, Callable
-from typing import Any, Literal, NamedTuple, NotRequired, TypedDict, cast
+from typing import Any, NamedTuple, NotRequired, TypedDict, cast
 from uuid import UUID
 
 from api.annual_report import repository
@@ -25,6 +25,7 @@ from api.annual_report.arsredovisning_k3_pdf import render_arsredovisning_k3_pdf
 from api.annual_report.arsredovisning_pdf import render_arsredovisning_pdf
 from api.annual_report.compliance_types import AnnualReportProfile
 from api.annual_report.ixbrl.revisorspateckning import version_pateckning_facts
+from api.annual_report.ixbrl.validate.issues import PreflightIssue
 from api.annual_report.profile_service import get_annual_report_profile
 from api.annual_report.signature_pages import ArsredovisningPdfMode, pdf_mode_for_version_status
 from api.annual_report.types import ArsredovisningData, ReportSignature
@@ -62,12 +63,6 @@ class ArsredovisningFile(TypedDict):
   versionId: str | None
   # iXBRL only: how many generation warnings the document carries.
   warningCount: NotRequired[int]
-
-
-class PreflightIssue(TypedDict):
-  code: str
-  severity: Literal["error", "warn"]
-  message: str
 
 
 class IxbrlValidation(TypedDict):

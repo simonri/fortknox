@@ -5,9 +5,8 @@ räkenskapsår is at most 18 months counted one way, an enskild firma keeps the 
 is not a first year. The doors are real Postgres rows; the TS's Date faking is today moved in api.common.dates.
 
 Owners: the year-end service is bookkeeping's port at the previous pin (year-end-service.ts in bookkeeping.delta.28):
-the cases it does not yet answer as at f55bc8614 are strict xfails behind that row. The iXBRL preflight (closing.api.08, with
-closing.api.06's makeInput), the VAT filing record (vat.api.01), the imported years to klarmarkera (onboarding.api.02)
-and the SIE precheck (import_export.api.10) are not ported: their cases are needs_stub, and a TS case that walks a
+the cases it does not yet answer as at f55bc8614 are strict xfails behind that row. The VAT filing record (vat.api.01), the
+imported years to klarmarkera (onboarding.api.02) and the SIE precheck (import_export.api.10) are not ported: their cases are needs_stub, and a TS case that walks a
 ported door and an unported one is split in two. The year picker (resolveInitialFiscalScope) is web:
 apps/web/src/lib/reference-data/fiscal-scope-law-doors.test.ts.
 """
@@ -24,9 +23,11 @@ from api.bookkeeping import period_service
 from api.bookkeeping.fiscal_year_service import OperationContext, create_fiscal_period, update_fiscal_period
 from api.bookkeeping.period_service import assert_period_externally_closable
 from api.bookkeeping.year_end_service import validate_year_end_readiness
+from api.closing.service import run_preflight_checks
 from api.common import dates
 from api.companies.company_helpers import compute_fiscal_period
 from api.teams.kpi import FiscalPeriodLite, pick_current_period
+from api.tests.annual_report.ixbrl_inputs import make_input
 from api.tests.bookkeeping.test_year_end_service import insert_year
 from api.tests.bookkeeping.year_end_fakes import install_year_end_fakes
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
@@ -35,8 +36,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-
-PREFLIGHT = "api.closing.service.run_preflight_checks"
 CLOSABLE_YEARS = "api.onboarding.service.closable_imported_years"
 SIE_PRECHECK = "api.sie.service.precheck_fiscal_period"
 
@@ -131,11 +130,7 @@ class TestAYearHasEndedOnlyWhenItsLastDayHasPassedInSweden:
       refusal = getattr(error, "code", None)
     assert refusal == code
 
-  @pytest.mark.needs_stub(PREFLIGHT)
   async def test_reads_the_same_at_the_ixbrl_preflight(self) -> None:
-    from api.closing.service import run_preflight_checks
-    from api.tests.closing.ixbrl_fixtures import make_input  # type: ignore[import-not-found]
-
     input_ = make_input()
     input_["period"]["end"] = LAST_DAY
     assert "1015" in [i["code"] for i in run_preflight_checks(input_, LAST_DAY)["issues"]]
@@ -185,15 +180,11 @@ class TestAYearHasEndedOnlyWhenItsLastDayHasPassedInSweden:
 
 
 class TestARakenskapsarIsAtMost18MonthsCountedOneWay:
-  @pytest.mark.needs_stub(PREFLIGHT)
   @pytest.mark.parametrize(
     ("start", "end", "over"),
     [("2024-01-31", "2025-07-31", True), ("2024-03-31", "2025-09-30", True), ("2024-03-01", "2025-08-31", False), ("2024-03-15", "2025-08-31", False)],
   )
   async def test_on_the_ixbrl_preflight(self, start: str, end: str, over: bool) -> None:
-    from api.closing.service import run_preflight_checks
-    from api.tests.closing.ixbrl_fixtures import make_input  # type: ignore[import-not-found]
-
     input_ = make_input()
     input_["period"] = {"start": start, "end": end}
     assert any(issue["code"] == "1046" for issue in run_preflight_checks(input_, "2026-11-01")["issues"]) is over

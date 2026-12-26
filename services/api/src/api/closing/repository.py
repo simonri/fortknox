@@ -5,20 +5,22 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
-from sqlalchemy import Date, delete, insert, select, update
+from sqlalchemy import Date, delete, func, insert, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
+from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.closing.rows import column_values
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.models.assets import Asset, AssetComponent, AssetValueAdjustment, DepreciationSchedule, DepreciationScheduleComponent
-from api.models.bookkeeping import AccrualSchedule, FiscalPeriod
+from api.models.bookkeeping import AccrualSchedule, FiscalPeriod, JournalEntry
 from api.models.closing import BokslutChecklistItem
+from api.models.import_export import SieImport
 from api.models.invoicing import Invoice
 from api.models.ledger import Account
 from api.models.purchasing import SupplierInvoice
@@ -99,6 +101,48 @@ async def settings_entity_type(session: AsyncSession, company_id: UUID) -> str |
       return (await session.execute(select(CompanySettings.entity_type).where(CompanySettings.company_id == company_id))).scalar_one_or_none()
   except SQLAlchemyError:
     return None
+
+
+class ReadinessSettings(NamedTuple):
+  entity_type: str | None
+  accounting_method: str | None
+
+
+async def readiness_settings(session: AsyncSession, company_id: UUID) -> ReadinessSettings | None:
+  """The settings that pick the readiness report's checks, None without a settings row."""
+  row = (
+    await session.execute(select(CompanySettings.entity_type, CompanySettings.accounting_method).where(CompanySettings.company_id == company_id))
+  ).one_or_none()
+  return ReadinessSettings(row.entity_type, row.accounting_method) if row else None
+
+
+async def fiscal_year_chain(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """{id, name, period_start, period_end} of every fiscal period of the company."""
+  rows = await session.execute(
+    select(FiscalPeriod.id, FiscalPeriod.name, FiscalPeriod.period_start, FiscalPeriod.period_end).where(FiscalPeriod.company_id == company_id)
+  )
+  return [{"id": str(row.id), "name": row.name, "period_start": row.period_start.isoformat(), "period_end": row.period_end.isoformat()} for row in rows]
+
+
+async def holds_imported_history(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> bool:
+  """Whether the period holds history imported from a previous bookkeeping system: an imported verifikat (SIE files and provider
+  migrations alike), or an SIE import in place (a balances-only file brings no verifikat)."""
+  entry = select(JournalEntry.id).where(
+    JournalEntry.company_id == company_id, JournalEntry.fiscal_period_id == fiscal_period_id, JournalEntry.source_type == "import"
+  )
+  sie_import = select(SieImport.id).where(SieImport.company_id == company_id, SieImport.fiscal_period_id == fiscal_period_id, text(SIE_IMPORT_IN_PLACE_SQL))
+  return bool(await session.scalar(select(or_(entry.exists(), sie_import.exists()))))
+
+
+async def registered_asset_costs(session: AsyncSession, company_id: UUID, on_day: str) -> dict[str, Decimal]:
+  """Per asset account, the cost of the registered assets acquired on or before the day and not disposed of by then."""
+  day = date.fromisoformat(on_day)
+  rows = await session.execute(
+    select(Asset.bas_asset_account, func.sum(Asset.acquisition_cost).label("cost"))
+    .where(Asset.company_id == company_id, Asset.acquisition_date <= day, or_(Asset.disposed_at.is_(None), Asset.disposed_at > day))
+    .group_by(Asset.bas_asset_account)
+  )
+  return {row.bas_asset_account: row.cost for row in rows}
 
 
 async def company_accounting_framework(session: AsyncSession, company_id: UUID) -> str | None:

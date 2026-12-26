@@ -145,8 +145,8 @@ files,src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,do
 tests,src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,done,"cases 0/2; 2 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
 files,src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance, api.reports.service.generate_balance_sheet), written and not run yet; one more case holds the model without its iXBRL input against the snapshot (tests/annual_report/test_pg_annual_report_ledger.py)"
 tests,src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance, api.reports.service.generate_balance_sheet), written and not run yet; one more case holds the model without its iXBRL input against the snapshot (tests/annual_report/test_pg_annual_report_ledger.py)"
-files,src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,done,"cases 0/8; 8 needs_stub(api.closing.service.run_preflight_checks, api.reports.service.generate_trial_balance, api.corporate.service.load_share_capital_reconciliation), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
-tests,src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,done,"cases 0/8; 8 needs_stub(api.closing.service.run_preflight_checks, api.reports.service.generate_trial_balance, api.corporate.service.load_share_capital_reconciliation), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,done,"cases 0/8; 8 needs_stub(api.reports.service.generate_trial_balance, api.corporate.service.load_share_capital_reconciliation), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,done,"cases 0/8; 8 needs_stub(api.reports.service.generate_trial_balance, api.corporate.service.load_share_capital_reconciliation), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
 files,src/lib/bokslut/arsredovisning/__tests__/model-k3.test.ts,done,cases 9/9 (tests/annual_report/test_model.py)
 tests,src/lib/bokslut/arsredovisning/__tests__/model-k3.test.ts,done,cases 9/9 (tests/annual_report/test_model.py)
 files,src/lib/bokslut/arsredovisning/__tests__/model-metrics.test.ts,done,cases 4/4 (tests/annual_report/test_model.py)
@@ -366,8 +366,8 @@ files,src/lib/bokslut/ixbrl/__tests__/fixtures.ts,done,"services/api/src/api/tes
 tests,src/lib/bokslut/ixbrl/__tests__/fixtures.ts,done,"services/api/src/api/tests/annual_report/ixbrl_inputs.py and trial_balance_years.py; cases 0/0 (fixtures, no tests; the complete note is checked against its books by test_ixbrl_inputs.py); ported early by closing.api.05, completed by closing.api.06"
 files,src/lib/bokslut/ixbrl/__tests__/bolagsverket-file-checks.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_bolagsverket_file_checks.py; cases 28/28
 tests,src/lib/bokslut/ixbrl/__tests__/bolagsverket-file-checks.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_bolagsverket_file_checks.py; cases 28/28
-files,src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,done,services/api/src/api/tests/annual_report/test_pg_ixbrl_build_input.py; cases 12/12; their preflight halves (3 tests) wait on api.closing.service.run_preflight_checks
-tests,src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,done,services/api/src/api/tests/annual_report/test_pg_ixbrl_build_input.py; cases 12/12; their preflight halves (3 tests) wait on api.closing.service.run_preflight_checks
+files,src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,done,services/api/src/api/tests/annual_report/test_pg_ixbrl_build_input.py; cases 12/12
+tests,src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,done,services/api/src/api/tests/annual_report/test_pg_ixbrl_build_input.py; cases 12/12
 files,src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_document_consistency.py; cases 4/4
 tests,src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_document_consistency.py; cases 4/4
 files,src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_flerarsoversikt_tkr.py; cases 15/15
@@ -398,3 +398,21 @@ tests,src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,done,serv
 files,src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper.py; cases 45/45
 tests,src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper.py; cases 45/45
 chunks,closing.api.06,done,all file rows closed
+files,src/lib/bokslut/ixbrl/validate/arelle-client.ts,done,services/api/src/api/annual_report/ixbrl/validate/arelle_client.py
+files,src/lib/bokslut/ixbrl/validate/rules.ts,done,services/api/src/api/annual_report/ixbrl/validate/rules.py and issues.py; parity tests/parity/closing/test_parity_closing_api08_preflight.py
+files,src/lib/bokslut/ixbrl/validate/k3-rules.ts,done,ported early by closing.api.08: services/api/src/api/annual_report/ixbrl/validate/k3_rules.py; parity tests/parity/closing/test_parity_closing_api08_preflight.py; its tests stay with their chunk
+stubs,api.closing.service.run_preflight_checks,done,ported by closing.api.08: services/api/src/api/annual_report/ixbrl/validate/rules.py
+files,src/lib/bokslut/ixbrl/validate/__tests__/arelle-client.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_arelle_client.py; cases 4/4
+tests,src/lib/bokslut/ixbrl/validate/__tests__/arelle-client.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_arelle_client.py; cases 4/4
+files,src/lib/bokslut/ixbrl/__tests__/preflight-rules.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_preflight_rules.py; cases 21/21
+tests,src/lib/bokslut/ixbrl/__tests__/preflight-rules.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_preflight_rules.py; cases 21/21
+files,src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 6/6
+tests,src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 6/6
+files,src/lib/bokslut/ixbrl/__tests__/k3-golden-exempel.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 8/8
+tests,src/lib/bokslut/ixbrl/__tests__/k3-golden-exempel.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 8/8
+files,src/lib/bokslut/ixbrl/taxonomy/__tests__/k3-registry.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 12/12
+tests,src/lib/bokslut/ixbrl/taxonomy/__tests__/k3-registry.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 12/12
+files,src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 11/11
+tests,src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 11/11
+env,BOLAGSVERKET_ARELLE_VALIDATOR_URL,done,settings.BOLAGSVERKET_ARELLE_VALIDATOR_URL (FORTKNOX_BOLAGSVERKET_ARELLE_VALIDATOR_URL); read by closing's Arelle client (closing.api.08)
+env,BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN,done,settings.BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN (FORTKNOX_BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN); read by closing's Arelle client (closing.api.08)

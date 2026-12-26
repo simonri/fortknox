@@ -30,6 +30,7 @@ from api.closing import service as closing
 from api.models.closing import AnnualReportVersion, ArsredovisningSubmission
 from api.models.user import User
 from api.parties.rpc import RpcError
+from api.tests.annual_report.ixbrl_inputs import make_input, set_total
 from api.tests.annual_report.report_data import minimal_k3_data
 from api.tests.annual_report.versions import ReportVersions
 from api.tests.bookkeeping.conftest import anonymous, insert_period
@@ -660,19 +661,21 @@ class TestNarrative:
 
 # ── ixbrl and ixbrl/validate ─────────────────────────────────────────────────────────────────────────────────
 
-# The file service, its live input and the generator are ported; the rules are closing's later chunk, the SIE read lease import_export's.
-PREFLIGHT = "api.closing.service.run_preflight_checks"
+# The SIE read lease is import_export's.
 LEASE = "api.sie.service.with_sie_period_read"
+
+
+def pass_lease(monkeypatch: pytest.MonkeyPatch) -> None:
+  async def lease(session: Any, company_id: Any, purpose: str, fn: Any) -> Any:
+    return await fn()
+
+  monkeypatch.setattr("api.sie.service.with_sie_period_read", lease)
 
 
 def fake_ixbrl(monkeypatch: pytest.MonkeyPatch, *, generation_error: Exception | None = None, input_error: Exception | None = None) -> None:
   """The file service's own dependencies: an iXBRL input, its rules without a finding, a small document, and the SIE read
   lease (import_export's) as a pass-through."""
-
-  async def lease(session: Any, company_id: Any, purpose: str, fn: Any) -> Any:
-    return await fn()
-
-  monkeypatch.setattr("api.sie.service.with_sie_period_read", lease)
+  pass_lease(monkeypatch)
   input_ = {"period": {"start": "2025-01-01", "end": "2025-12-31"}, "warnings": [], "entry_point_id": "k2-ab-risbs-2024-09-12"}
   fake(monkeypatch, "build_ixbrl_input", returns=input_, raises=input_error)
   fake(monkeypatch, "get_version_ixbrl_input", returns=input_)
@@ -752,8 +755,11 @@ class TestIxbrl:
     period = await period_of(session, user)
     assert (await client.get(AR.format(period) + "/ixbrl")).status_code == 500
 
-  @pytest.mark.needs_stub(PREFLIGHT)
-  async def test_validate_returns_ok_with_no_errors_for_the_happy_path_fixture(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+  async def test_validate_returns_ok_with_no_errors_for_the_happy_path_fixture(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    pass_lease(monkeypatch)
+    fake(monkeypatch, "build_ixbrl_input", returns=make_input())
     period = await period_of(session, user)
     res = await client.get(AR.format(period) + "/ixbrl/validate")
     assert res.status_code == 200
@@ -762,11 +768,14 @@ class TestIxbrl:
     assert res.json()["data"]["generated_bytes"] > 10_000
     assert res.json()["data"]["entry_point"] == "k2-ab-risbs-2024-09-12"
 
-  @pytest.mark.needs_stub(PREFLIGHT)
   async def test_validate_reports_rule_violations_as_issues_without_failing_the_request(
-    self, client: httpx.AsyncClient, session: AsyncSession, user: User
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    # The TS's iXBRL input broke rules 1107 and 3005.
+    pass_lease(monkeypatch)
+    broken = make_input()
+    broken["underskrifter"]["signers"] = []
+    set_total(broken, "tillgangar", 1)
+    fake(monkeypatch, "build_ixbrl_input", returns=broken)
     period = await period_of(session, user)
     res = await client.get(AR.format(period) + "/ixbrl/validate")
     assert res.status_code == 200
