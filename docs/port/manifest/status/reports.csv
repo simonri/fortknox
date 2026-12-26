@@ -406,6 +406,7 @@ tests,src/lib/reports/__tests__/closing-balance-of.test.ts,done,services/api/src
 files,src/lib/reports/__tests__/public-doc-templates.test.ts,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 tests,src/lib/reports/__tests__/public-doc-templates.test.ts,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 files,src/lib/reports/__tests__/closed-year-fixture.ts,done,services/api/src/api/tests/reports/closed_year.py
+tests,src/lib/reports/__tests__/closed-year-fixture.ts,done,services/api/src/api/tests/reports/closed_year.py
 stubs,api.reports.service.get_dashboard_nav_flags,done,ported by reports.api.02: services/api/src/api/reports/nav_flags.py
 stubs,api.reports.service.record_app_release,done,ported by reports.api.02: services/api/src/api/reports/app_releases.py
 stubs,api.reports.service.current_app_version,done,ported by reports.api.02: services/api/src/api/reports/app_version.py

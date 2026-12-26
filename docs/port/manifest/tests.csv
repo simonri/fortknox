@@ -4187,7 +4187,7 @@ src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,test,reports,2,21
 src/lib/reports/__tests__/catalog-payroll.test.ts,test,reports,3,24,todo,
 src/lib/reports/__tests__/catalog.test.ts,test,reports,5,65,todo,
 src/lib/reports/__tests__/class-8-groups.test.ts,test,reports,5,57,todo,
-src/lib/reports/__tests__/closed-year-fixture.ts,test,reports,0,139,todo,
+src/lib/reports/__tests__/closed-year-fixture.ts,test,reports,0,139,done,services/api/src/api/tests/reports/closed_year.py
 src/lib/reports/__tests__/closed-year-statements.test.ts,test,reports,7,229,todo,
 src/lib/reports/__tests__/closing-balance-of.test.ts,test,reports,4,48,done,services/api/src/api/tests/reports/test_ar_reconciliation.py TestClosingBalanceOf; cases 4/4
 src/lib/reports/__tests__/continuity-check.test.ts,test,reports,13,410,todo,
