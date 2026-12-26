@@ -2090,7 +2090,7 @@ api.mcp.skatteverket_oauth,mcp,skatteverket.api.01,"src/lib/connect/upstreams/sk
 api.invoices.service.get_payout_recognition,invoicing,skatteverket.api.02,src/lib/invoices/rot-rut-payout-recognition.ts:getPayoutRecognition (invoicing.api.26; a rot/rut set-off on the skattekonto under kontantmetoden),todo,
 api.invoices.service.attach_rot_rut_payout_voucher,invoicing,skatteverket.api.02,src/lib/invoices/rot-rut-settle.ts:attachRotRutPayoutVoucher (the same set-off settles its begäran),todo,
 api.mcp.service.is_connector_state,mcp,skatteverket.api.02,src/lib/connect/hosted/state.ts:isConnectorState (the stub banking added; every Skatteverket /callback asks it first),todo,
-api.reports.vat_close_check.to_completeness_findings,vat,skatteverket.api.02,src/lib/reports/vat-close-check.ts:toCompletenessFindings (ported ahead with the TS body; the verdict beside it is still a stub),todo,
+api.reports.vat_close_check.to_completeness_findings,reports,skatteverket.api.02,src/lib/reports/vat-close-check.ts:toCompletenessFindings (ported ahead without `inputs`; reports.api.14 adds it with the verdict beside it),todo,
 api.reports.service.has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:hasEuTrade,todo,
 api.reports.service.helarsmoms_has_eu_trade,reports,tax.api.01,src/lib/reports/eu-trade.ts:helarsmomsHasEuTrade,todo,
 api.closing.asset_building_tax.load_building_tax_adjustment,closing,tax.api.01,src/lib/bokslut/assets/building-tax-service.ts:loadBuildingTaxAdjustment,todo,
