@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.ledger_balance import find_opening_balance_floor
 from api.common.dates import today_iso_stockholm
 
-
 SKATTEKONTO_ROW_OPEN = """
   status = 'booked' AND journal_entry_id IS NULL AND is_ignored = false
   AND (CAST(:opening_date AS text) IS NULL OR transaktionsdatum >= CAST(CAST(:opening_date AS text) AS date))
