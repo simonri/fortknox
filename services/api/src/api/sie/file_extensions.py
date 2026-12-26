@@ -6,7 +6,8 @@ import re
 from typing import Final
 
 SIE_FILE_EXTENSIONS: Final = (".se", ".sie", ".si")
-SIE_FILE_EXTENSION_PATTERN: Final = re.compile(rf"\.({'|'.join(extension[1:] for extension in SIE_FILE_EXTENSIONS)})\Z", re.IGNORECASE)
+SIE_FILE_EXTENSION_PATTERN_SOURCE: Final = rf"\.({'|'.join(extension[1:] for extension in SIE_FILE_EXTENSIONS)})$"
+"""The JavaScript regex source, for a request schema."""
 SIE_FILE_EXTENSIONS_SV: Final = ".se, .sie eller .si"
 SIE_FILE_EXTENSIONS_EN: Final = ".se, .sie or .si"
 

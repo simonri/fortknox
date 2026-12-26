@@ -16435,6 +16435,34 @@ export type AttachImportDocumentResponses = {
   200: unknown;
 };
 
+export type ListSieImportsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie";
+};
+
+export type ListSieImportsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReserveSieUploadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/upload";
+};
+
+export type ReserveSieUploadResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListSieImportHoldsData = {
   body?: never;
   path?: never;
@@ -16643,6 +16671,20 @@ export type ReplaceSieImportError =
   ReplaceSieImportErrors[keyof ReplaceSieImportErrors];
 
 export type ReplaceSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseSieUploadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/parse";
+};
+
+export type ParseSieUploadResponses = {
   /**
    * Successful Response
    */
@@ -16911,6 +16953,20 @@ export type SplitOpeningBalancePerProjectData = {
 };
 
 export type SplitOpeningBalancePerProjectResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteSkattekontoFileImportRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/skattekonto-file/execute";
+};
+
+export type ExecuteSkattekontoFileImportRouteResponses = {
   /**
    * Successful Response
    */

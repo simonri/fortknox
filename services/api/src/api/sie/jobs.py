@@ -1,11 +1,13 @@
 """The SIE import's background work:
 
 - `sie.invariants` (15 4 * * 1): port of GET /api/import/sie/invariants/cron, the weekly ledger invariant scan.
+- `sie.worker` (every minute): port of GET /api/import/sie/worker/cron, which owns the recovery of every import.
 - `sie.run_import`: the worker run a request queues for its own import (the TS's after()).
 
 The cron answered 503 for a violation and 500 for an incomplete scan; the actor raises LedgerInvariantError instead, so
 the run is recorded as failed. Cross-company by design."""
 
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import asdict
@@ -107,6 +109,21 @@ async def run_invariants(ctx: CronContext) -> dict[str, Any]:
 @actor(actor_name="sie.invariants", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("15 4 * * 1"), max_retries=0)
 async def invariants() -> None:
   await run_invariants()
+
+
+@with_cron_context("cron.sie_import_worker")
+async def run_worker(ctx: CronContext) -> dict[str, Any]:
+  """Two claimers, whose ownership the database decides, and beside them (never after: a long import must not starve it) the
+  recovery of post-import bank sweeps (#2835)."""
+  sweeps, *runs = await asyncio.gather(service.run_pending_sie_bank_sweeps(), service.run_sie_worker(), service.run_sie_worker())
+  data = {key: sum(run[key] for run in runs) for key in ("jobs", "chunks")} | {"bankSweeps": sweeps}
+  ctx.log.info("SIE worker completed invocation", **data)
+  return data
+
+
+@actor(actor_name="sie.worker", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("* * * * *"), max_retries=0)
+async def worker() -> None:
+  await run_worker()
 
 
 # Not retried: a lost or failed run is the minute cron's to pick up, as it was the worker cron's in the TS.

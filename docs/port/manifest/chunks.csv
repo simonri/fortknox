@@ -215,7 +215,7 @@ company_lookup.api.01,company_lookup,api,5,6,2488,src/extensions/general/bolagsv
 company_lookup.api.02,company_lookup,api,5,10,3179,src/extensions/general/tic/index.ts,src/extensions/general/tic/lib/tic-client.ts,todo,
 company_lookup.api.03,company_lookup,api,5,7,1032,src/extensions/general/tic/lib/tic-types.ts,src/lib/company-lookup/types.ts,todo,
 company_lookup.script.01,company_lookup,script,5,1,44,scripts/scb/discover.ts,scripts/scb/discover.ts,todo,
-import_export.api.01,import_export,api,5,37,3842,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,src/app/api/import/skattekonto-file/execute/route.ts,todo,
+import_export.api.01,import_export,api,5,37,3842,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,src/app/api/import/skattekonto-file/execute/route.ts,done,
 import_export.api.02,import_export,api,5,8,3722,src/app/api/import/skattekonto-file/parse/route.ts,src/extensions/general/arcim-migration/lib/customer-metadata.ts,todo,
 import_export.api.03,import_export,api,5,12,4861,src/extensions/general/arcim-migration/lib/entity-mapper.ts,src/extensions/general/arcim-migration/lib/migration-job-routes.ts,todo,
 import_export.api.04,import_export,api,5,4,2605,src/extensions/general/arcim-migration/lib/migration-job-worker.ts,src/extensions/general/arcim-migration/lib/refresh-migrated-payment-state.ts,todo,

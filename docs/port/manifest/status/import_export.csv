@@ -278,8 +278,44 @@ tests,src/lib/import/__tests__/sie-import-invariants.test.ts,done,services/api/s
 db_objects,function:check_sie_import_job_invariants,done,services/api/src/api/sie/import_invariants.py check_sie_import_job_invariants
 crons,/api/import/sie/invariants/cron,replaced,"actor sie.invariants, 15 4 * * 1 UTC (services/api/src/api/sie/jobs.py)"
 stubs,api.worker.cron_placeholders.sie_invariants,done,ported: services/api/src/api/sie/jobs.py invariants (placeholder row removed)
-files,src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_routes.py; the upload cases go with import_export.api.01's upload route (part 3)
-tests,src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,todo,"services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 23/27 (3 of them needs_stub api.sie.service.submit_sie_job); left: the 4 upload cases (token, extensions, refused names, oversized) and upload's 401 and 403, with the upload route"
+files,src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+tests,src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 27/27 (3 of them needs_stub api.sie.service.submit_sie_job)
 files,src/lib/import/sie-job-contract.ts,todo,services/api/src/api/sie/job_contract.py holds SIE_LIMITS (import_export.api.01); the rest is import_export.api.11's
 files,src/lib/import/sie-intake.ts,todo,services/api/src/api/sie/intake.py holds readSIEIntakeFile and readSIERequestFile (import_export.api.01); archiveSIEIntakeText is import_export.api.11's
-files,src/lib/import/sie-jobs.ts,todo,"services/api/src/api/sie/import_jobs.py holds the error classes, jobDatabaseError, nameLiveCorrections and requestSIEJobAction (import_export.api.01); submission is import_export.api.11's"
+files,src/lib/import/sie-jobs.ts,todo,"services/api/src/api/sie/import_jobs.py holds the error classes, jobDatabaseError, nameLiveCorrections and requestSIEJobAction (import_export.api.01); submission is import_export.api.11's; fiscal_year.py holds voucherDate, resolveSIEFiscalYear and applySIEFiscalYear (import_export.api.01); its cases in sie-job-input.test.ts are open"
+files,src/app/api/import/sie/route.ts,done,services/api/src/api/sie/import_endpoints.py list_sie_imports
+routes,src/app/api/import/sie/route.ts,done,services/api/src/api/sie/import_endpoints.py list_sie_imports
+files,src/app/api/import/sie/upload/route.ts,done,services/api/src/api/sie/import_endpoints.py reserve_sie_upload; the signed PUT is sie/intake_storage.py
+routes,src/app/api/import/sie/upload/route.ts,done,services/api/src/api/sie/import_endpoints.py reserve_sie_upload; the signed PUT is sie/intake_storage.py
+files,src/app/api/import/sie/parse/route.ts,done,services/api/src/api/sie/parse_endpoints.py parse_sie_upload
+routes,src/app/api/import/sie/parse/route.ts,done,services/api/src/api/sie/parse_endpoints.py parse_sie_upload
+files,src/app/api/import/skattekonto-file/execute/route.ts,done,services/api/src/api/sie/skattekonto_file/endpoints.py execute_skattekonto_file_import_route
+routes,src/app/api/import/skattekonto-file/execute/route.ts,done,services/api/src/api/sie/skattekonto_file/endpoints.py execute_skattekonto_file_import_route
+files,src/app/api/import/sie/worker/cron/route.ts,done,services/api/src/api/sie/jobs.py run_worker (actor sie.worker)
+routes,src/app/api/import/sie/worker/cron/route.ts,replaced,"actor sie.worker (PLAN 4.5: crons are actors, no HTTP route)"
+crons,/api/import/sie/worker/cron,replaced,"actor sie.worker, * * * * * UTC (services/api/src/api/sie/jobs.py)"
+stubs,api.worker.cron_placeholders.sie_worker,done,ported: services/api/src/api/sie/jobs.py worker (placeholder row removed)
+stubs,api.sie.service.load_mappings,done,ported: services/api/src/api/sie/import_lookup.py load_mappings
+files,src/app/api/import/sie/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
+tests,src/app/api/import/sie/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 5/5
+files,src/app/api/import/sie/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_parse_route.py
+tests,src/app/api/import/sie/parse/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22 (3 of them needs_stub: precheck_fiscal_period, diagnose_opening_balance_continuity; the parser's stand-ins are sie_fakes.py)"
+files,src/app/api/import/sie/worker/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py
+tests,src/app/api/import/sie/worker/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 12/13 (the CRON_SECRET case, run for both routes, has no counterpart: crons are actors)"
+files,src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py
+tests,src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py; cases 7/7
+files,src/lib/import/chart-plan.ts,done,services/api/src/api/sie/chart_plan.py; ported early by import_export.api.01
+files,src/lib/import/sie-voucher-only.ts,done,services/api/src/api/sie/voucher_only.py; ported early by import_export.api.01
+files,src/lib/import/sie-artifact-scan.ts,done,services/api/src/api/sie/artifact_scan.py; ported early by import_export.api.01
+files,src/lib/import/skattekonto-file/import-service.ts,done,services/api/src/api/sie/skattekonto_file/import_file.py; ported early by import_export.api.01
+files,src/lib/import/__tests__/chart-plan.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; ported early by import_export.api.01
+tests,src/lib/import/__tests__/chart-plan.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 6/6; ported early by import_export.api.01
+files,src/lib/import/__tests__/sie-artifact-scan.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; ported early by import_export.api.01
+tests,src/lib/import/__tests__/sie-artifact-scan.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 8/8; ported early by import_export.api.01
+files,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py
+tests,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
+files,src/lib/import/account-mapper.ts,todo,services/api/src/api/sie/account_mapper.py holds isLowConfidenceMapping and getMappingStats (import_export.api.01)
+files,src/lib/import/sie-import.ts,todo,"services/api/src/api/sie/import_lookup.py holds checkDuplicateImport, findOverlappingPeriodImports, checkDuplicatePeriodImport and loadMappings (import_export.api.01)"
+files,src/lib/import/sie-parser.ts,todo,services/api/src/api/sie/import_lookup.py holds calculateFileHash (import_export.api.01)
+files,src/lib/import/skattekonto-file/import-file.ts,todo,services/api/src/api/sie/skattekonto_file/import_file.py holds recordSkattekontoFileImport (import_export.api.01); importSkattekontoFile is import_export.api.12's
+chunks,import_export.api.01,done,

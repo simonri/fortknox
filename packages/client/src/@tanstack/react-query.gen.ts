@@ -253,6 +253,7 @@ import {
   executeCustomerImportRoute,
   executeOpeningBalance,
   executeSieImport,
+  executeSkattekontoFileImportRoute,
   explainVoucherGap,
   exportArticles,
   exportBookingTemplates,
@@ -454,6 +455,7 @@ import {
   listRuns,
   listSalesOrders,
   listSieImportHolds,
+  listSieImports,
   listSigningLinks,
   listSignoffs,
   listStockCounts,
@@ -510,6 +512,7 @@ import {
   parseBankFileUpload,
   parseCustomerImport,
   parseOpeningBalance,
+  parseSieUpload,
   passwordReset,
   patchByraBrand,
   patchCurrentCompany,
@@ -603,6 +606,7 @@ import {
   resendInvite,
   resendTeamInvite,
   reserveDocumentUpload,
+  reserveSieUpload,
   resetExecute,
   resetPreview,
   resolveOrder,
@@ -1160,6 +1164,7 @@ import type {
   ExecuteCustomerImportRouteData,
   ExecuteOpeningBalanceData,
   ExecuteSieImportData,
+  ExecuteSkattekontoFileImportRouteData,
   ExplainVoucherGapData,
   ExportArticlesData,
   ExportBookingTemplatesData,
@@ -1454,6 +1459,7 @@ import type {
   ListRunsData,
   ListSalesOrdersData,
   ListSieImportHoldsData,
+  ListSieImportsData,
   ListSigningLinksData,
   ListSignoffsData,
   ListSignoffsError,
@@ -1531,6 +1537,7 @@ import type {
   ParseBankFileUploadData,
   ParseCustomerImportData,
   ParseOpeningBalanceData,
+  ParseSieUploadData,
   PasswordResetData,
   PatchByraBrandData,
   PatchCurrentCompanyData,
@@ -1663,6 +1670,7 @@ import type {
   ResendTeamInviteData,
   ResendTeamInviteError,
   ReserveDocumentUploadData,
+  ReserveSieUploadData,
   ResetExecuteData,
   ResetExecuteError,
   ResetPreviewData,
@@ -22925,6 +22933,59 @@ export const attachImportDocumentMutation = (
   return mutationOptions;
 };
 
+export const listSieImportsQueryKey = (options?: Options<ListSieImportsData>) =>
+  createQueryKey("listSieImports", options);
+
+/**
+ * List the company's SIE imports
+ *
+ * {data, count, limit, offset}, newest first; the id keeps imports of one moment on the same page.
+ */
+export const listSieImportsOptions = (options?: Options<ListSieImportsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSieImportsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSieImports({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSieImportsQueryKey(options),
+  });
+
+/**
+ * Reserve a signed SIE upload
+ *
+ * 201 {data: {path, token}}: PUT the file to /storage/v1/object/upload/sign/sie-files/{path}?token={token}, once, then
+ * send the path to parse or execute as `storagePath`.
+ */
+export const reserveSieUploadMutation = (
+  options?: Partial<Options<ReserveSieUploadData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ReserveSieUploadData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ReserveSieUploadData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reserveSieUpload({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listSieImportHoldsQueryKey = (
   options?: Options<ListSieImportHoldsData>,
 ) => createQueryKey("listSieImportHolds", options);
@@ -23166,6 +23227,31 @@ export const replaceSieImportMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await replaceSieImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Preview an SIE file
+ *
+ * multipart/form-data: `file`, or `storagePath` + `filename` for one uploaded straight to storage.
+ */
+export const parseSieUploadMutation = (
+  options?: Partial<Options<ParseSieUploadData>>,
+): UseMutationOptions<unknown, DefaultError, Options<ParseSieUploadData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ParseSieUploadData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await parseSieUpload({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -23681,6 +23767,35 @@ export const splitOpeningBalancePerProjectMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await splitOpeningBalancePerProject({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Import confirmed skattekonto rows
+ *
+ * The payload picks which rows to import; which of them are duplicates is decided here, against the table.
+ */
+export const executeSkattekontoFileImportRouteMutation = (
+  options?: Partial<Options<ExecuteSkattekontoFileImportRouteData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ExecuteSkattekontoFileImportRouteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ExecuteSkattekontoFileImportRouteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await executeSkattekontoFileImportRoute({
         ...options,
         ...fnOptions,
         throwOnError: true,

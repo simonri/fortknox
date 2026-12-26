@@ -400,13 +400,13 @@ src/app/api/import/sie/[id]/__tests__/route.test.ts,test,import_export,12,165,do
 src/app/api/import/sie/[id]/recovery/__tests__/route.test.ts,test,import_export,7,85,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 7/7
 src/app/api/import/sie/[id]/replace/__tests__/route.test.ts,test,import_export,4,26,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 4/4
 src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,import_export,4,26,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 4/4
-src/app/api/import/sie/__tests__/route.test.ts,test,import_export,5,143,todo,
+src/app/api/import/sie/__tests__/route.test.ts,test,import_export,5,143,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 5/5
 src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,import_export,6,116,todo,
 src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,import_export,8,153,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 8/8
-src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,import_export,27,363,todo,"services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 23/27 (3 of them needs_stub api.sie.service.submit_sie_job); left: the 4 upload cases (token, extensions, refused names, oversized) and upload's 401 and 403, with the upload route"
-src/app/api/import/sie/parse/__tests__/route.test.ts,test,import_export,22,519,todo,
-src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,import_export,13,132,todo,
-src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,import_export,7,183,todo,
+src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,import_export,27,363,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 27/27 (3 of them needs_stub api.sie.service.submit_sie_job)
+src/app/api/import/sie/parse/__tests__/route.test.ts,test,import_export,22,519,done,"services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22 (3 of them needs_stub: precheck_fiscal_period, diagnose_opening_balance_continuity; the parser's stand-ins are sie_fakes.py)"
+src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,import_export,13,132,done,"services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 12/13 (the CRON_SECRET case, run for both routes, has no counterpart: crons are actors)"
+src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,import_export,7,183,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py; cases 7/7
 src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,test,import_export,10,177,todo,
 src/app/api/import/suppliers/__tests__/execute.test.ts,test,import_export,23,404,todo,
 src/app/api/import/suppliers/__tests__/parse.test.ts,test,import_export,4,101,todo,
@@ -3164,7 +3164,7 @@ src/lib/http/__tests__/safe-fetch.test.ts,test,platform,12,249,done,services/api
 src/lib/import/__tests__/account-mapper.test.ts,test,import_export,43,627,todo,
 src/lib/import/__tests__/account-sync.test.ts,test,import_export,26,625,todo,
 src/lib/import/__tests__/account-vat-treatment.test.ts,test,import_export,27,607,todo,
-src/lib/import/__tests__/chart-plan.test.ts,test,import_export,6,111,todo,
+src/lib/import/__tests__/chart-plan.test.ts,test,import_export,6,111,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 6/6; ported early by import_export.api.01
 src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,bookkeeping,4,95,done,"delta b0b481b9d..f55bc8614: +2/-2 (the first years start 07-15, not 06-15); services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_start_day.py at the pin; cases 4/4 (ported early by the bookkeeping gate, ahead of import_export.api.06: the fiscal_periods trigger only)"
 src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_export,0,39,todo,
 src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,todo,
@@ -3180,7 +3180,7 @@ src/lib/import/__tests__/sie-amounts-without-target.test.ts,test,import_export,1
 src/lib/import/__tests__/sie-append-years.test.ts,test,import_export,5,92,todo,
 src/lib/import/__tests__/sie-append.test.ts,test,import_export,25,332,todo,
 src/lib/import/__tests__/sie-arrival.test.ts,test,import_export,6,120,todo,
-src/lib/import/__tests__/sie-artifact-scan.test.ts,test,import_export,8,161,todo,
+src/lib/import/__tests__/sie-artifact-scan.test.ts,test,import_export,8,161,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 8/8; ported early by import_export.api.01
 src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,import_export,4,153,todo,
 src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,pg_test,import_export,1,146,todo,
 src/lib/import/__tests__/sie-continuity.test.ts,test,import_export,33,506,todo,
@@ -3234,7 +3234,7 @@ src/lib/import/__tests__/sie-result-transfer.test.ts,test,import_export,17,227,t
 src/lib/import/__tests__/sie-source-vouchers-read.test.ts,test,import_export,2,42,todo,
 src/lib/import/__tests__/sie-user-facing-errors.test.ts,test,import_export,5,131,todo,
 src/lib/import/__tests__/sie-valuta.test.ts,test,import_export,7,84,todo,
-src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,todo,
+src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
 src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,todo,
 src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120,todo,
 src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,todo,

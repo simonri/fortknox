@@ -1,6 +1,6 @@
 path,schedule,module,source,status,notes
 /api/import/sie/invariants/cron,15 4 * * 1,import_export,vercel,replaced,"actor sie.invariants, 15 4 * * 1 UTC (services/api/src/api/sie/jobs.py)"
-/api/import/sie/worker/cron,* * * * *,import_export,vercel,todo,
+/api/import/sie/worker/cron,* * * * *,import_export,vercel,replaced,"actor sie.worker, * * * * * UTC (services/api/src/api/sie/jobs.py)"
 /api/deadlines/status/cron,0 6 * * *,tax,vercel,replaced,"actor deadlines.status, 0 6 * * * UTC (services/api/src/api/deadlines/jobs.py)"
 /api/invoices/recurring/cron,0 * * * *,invoicing,vercel,replaced,"actor invoices.recurring, CronTrigger 0 * * * * UTC (services/api/src/api/invoices/jobs.py)"
 /api/settings/booking-templates/sync/cron,30 4 * * *,tenancy,vercel,replaced,"actor booking_templates.sync, CronTrigger 30 4 * * * UTC (services/api/src/api/companies/jobs.py)"

@@ -638,6 +638,8 @@ import type {
   ExecuteOpeningBalanceResponses,
   ExecuteSieImportData,
   ExecuteSieImportResponses,
+  ExecuteSkattekontoFileImportRouteData,
+  ExecuteSkattekontoFileImportRouteResponses,
   ExplainVoucherGapData,
   ExplainVoucherGapResponses,
   ExportArticlesData,
@@ -1130,6 +1132,8 @@ import type {
   ListSalesOrdersResponses,
   ListSieImportHoldsData,
   ListSieImportHoldsResponses,
+  ListSieImportsData,
+  ListSieImportsResponses,
   ListSigningLinksData,
   ListSigningLinksResponses,
   ListSignoffsData,
@@ -1262,6 +1266,8 @@ import type {
   ParseCustomerImportResponses,
   ParseOpeningBalanceData,
   ParseOpeningBalanceResponses,
+  ParseSieUploadData,
+  ParseSieUploadResponses,
   PasswordResetData,
   PasswordResetResponses,
   PatchByraBrandData,
@@ -1487,6 +1493,8 @@ import type {
   ResendTeamInviteResponses,
   ReserveDocumentUploadData,
   ReserveDocumentUploadResponses,
+  ReserveSieUploadData,
+  ReserveSieUploadResponses,
   ResetExecuteData,
   ResetExecuteErrors,
   ResetExecuteResponses,
@@ -15882,6 +15890,43 @@ export const attachImportDocument = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * List the company's SIE imports
+ *
+ * {data, count, limit, offset}, newest first; the id keeps imports of one moment on the same page.
+ */
+export const listSieImports = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSieImportsData, ThrowOnError>,
+): RequestResult<ListSieImportsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSieImportsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie",
+    ...options,
+  });
+
+/**
+ * Reserve a signed SIE upload
+ *
+ * 201 {data: {path, token}}: PUT the file to /storage/v1/object/upload/sign/sie-files/{path}?token={token}, once, then
+ * send the path to parse or execute as `storagePath`.
+ */
+export const reserveSieUpload = <ThrowOnError extends boolean = false>(
+  options?: Options<ReserveSieUploadData, ThrowOnError>,
+): RequestResult<ReserveSieUploadResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ReserveSieUploadResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/upload",
+    ...options,
+  });
+
+/**
  * List years held by an SIE import
  */
 export const listSieImportHolds = <ThrowOnError extends boolean = false>(
@@ -16046,6 +16091,24 @@ export const replaceSieImport = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/import/sie/{import_id}/replace",
+    ...options,
+  });
+
+/**
+ * Preview an SIE file
+ *
+ * multipart/form-data: `file`, or `storagePath` + `filename` for one uploaded straight to storage.
+ */
+export const parseSieUpload = <ThrowOnError extends boolean = false>(
+  options?: Options<ParseSieUploadData, ThrowOnError>,
+): RequestResult<ParseSieUploadResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ParseSieUploadResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/parse",
     ...options,
   });
 
@@ -16391,5 +16454,29 @@ export const splitOpeningBalancePerProject = <
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/import/opening-balance/split-per-project",
+    ...options,
+  });
+
+/**
+ * Import confirmed skattekonto rows
+ *
+ * The payload picks which rows to import; which of them are duplicates is decided here, against the table.
+ */
+export const executeSkattekontoFileImportRoute = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ExecuteSkattekontoFileImportRouteData, ThrowOnError>,
+): RequestResult<
+  ExecuteSkattekontoFileImportRouteResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    ExecuteSkattekontoFileImportRouteResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/skattekonto-file/execute",
     ...options,
   });

@@ -26111,6 +26111,56 @@
         ]
       }
     },
+    "/import/sie": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "List the company's SIE imports",
+        "description": "{data, count, limit, offset}, newest first; the id keeps imports of one moment on the same page.",
+        "operationId": "list_sie_imports",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/sie/upload": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Reserve a signed SIE upload",
+        "description": "201 {data: {path, token}}: PUT the file to /storage/v1/object/upload/sign/sie-files/{path}?token={token}, once, then\nsend the path to parse or execute as `storagePath`.",
+        "operationId": "reserve_sie_upload",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/import/sie/holds": {
       "get": {
         "tags": [
@@ -26454,6 +26504,31 @@
             }
           }
         }
+      }
+    },
+    "/import/sie/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Preview an SIE file",
+        "description": "multipart/form-data: `file`, or `storagePath` + `filename` for one uploaded straight to storage.",
+        "operationId": "parse_sie_upload",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/import/registers": {
@@ -26904,6 +26979,31 @@
         "summary": "Split an opening balance per project",
         "description": "Applies the split as a r\u00e4ttelse inside the year's ing\u00e5ende balans. `expected_fingerprint` pins the one the user\nreviewed.",
         "operationId": "split_opening_balance_per_project",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/skattekonto-file/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Import confirmed skattekonto rows",
+        "description": "The payload picks which rows to import; which of them are duplicates is decided here, against the table.",
+        "operationId": "execute_skattekonto_file_import_route",
         "responses": {
           "200": {
             "description": "Successful Response",

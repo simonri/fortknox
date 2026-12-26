@@ -431,7 +431,8 @@ async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID 
 
 
 def parse_sie_file(content: str) -> Any:
-  """src/lib/import/sie-parser.ts parseSIEFile. Stub (PLAN 4.10), needed by import_export.api.01."""
+  """src/lib/import/sie-parser.ts parseSIEFile: the ParsedSIEFile as a dict under its TS keys ({header, accounts, vouchers,
+  openingBalances, ..., stats, issues}), a voucher's `date` as a date or None. Stub (PLAN 4.10), needed by import_export.api.01."""
   raise PortStub("src/lib/import/sie-parser.ts:parseSIEFile")
 
 
@@ -448,9 +449,31 @@ def suggest_sie_mappings(parsed: Any, targets: list[dict[str, Any]], stored: lis
 
 
 async def load_mappings(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
-  """src/lib/import/sie-import.ts loadMappings: the company's stored sie_account_mappings, by source account. Stub
-  (PLAN 4.10), needed by import_export.api.01."""
-  raise PortStub("src/lib/import/sie-import.ts:loadMappings")
+  """loadMappings (api.sie.import_lookup): the company's stored sie_account_mappings, by source account."""
+  from api.sie.import_lookup import load_mappings as port
+
+  return await port(session, company_id)
+
+
+def detect_sie_encoding(data: bytes) -> str:
+  """src/lib/import/sie-parser.ts detectEncoding: the encoding decode_sie_file reads the file in, as the preview names it
+  ('cp437', 'utf8' or 'windows1252'). Stub (PLAN 4.10), needed by import_export.api.01."""
+  raise PortStub("src/lib/import/sie-parser.ts:detectEncoding")
+
+
+def generate_import_preview(parsed: Any, mappings: list[dict[str, Any]]) -> dict[str, Any]:
+  """src/lib/import/sie-import.ts generateImportPreview: the ImportPreview dict, under its TS keys. Stub (PLAN 4.10),
+  needed by import_export.api.01."""
+  raise PortStub("src/lib/import/sie-import.ts:generateImportPreview")
+
+
+async def diagnose_opening_balance_continuity(
+  session: AsyncSession, company_id: UUID, parsed: Any, mappings: list[dict[str, Any]], *, replaces_import_id: str | None = None
+) -> dict[str, Any] | None:
+  """src/lib/import/sie-continuity.ts diagnoseOpeningBalanceContinuity: what the file's year will open on in the books
+  against its #IB, under the TS keys; None for a file without a year or when a read fails. Stub (PLAN 4.10), needed by
+  import_export.api.01."""
+  raise PortStub("src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity")
 
 
 async def submit_sie_job(
@@ -472,6 +495,13 @@ async def run_sie_worker(import_id: str | None = None) -> dict[str, Any]:
   """src/lib/import/sie-job-worker.ts runSIEWorker, in sessions of its own: work the named import, or whichever is due.
   Stub (PLAN 4.10), needed by import_export.api.01."""
   raise PortStub("src/lib/import/sie-job-worker.ts:runSIEWorker")
+
+
+async def run_pending_sie_bank_sweeps() -> dict[str, int]:
+  """src/lib/import/sie-post-import-sweep.ts runPendingSIEBankSweeps, in sessions of its own: finish the bank sweep of
+  completed imports without a finished receipt, `{considered, swept}`. Never raises. Stub (PLAN 4.10), needed by
+  import_export.api.01."""
+  raise PortStub("src/lib/import/sie-post-import-sweep.ts:runPendingSIEBankSweeps")
 
 
 RUN_WORKER_ACTOR = "sie.run_import"

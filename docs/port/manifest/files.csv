@@ -1071,23 +1071,23 @@ src/app/api/import/sie/[id]/replace/route.ts,route,api,15,import_export,import_e
 src/app/api/import/sie/[id]/route.ts,route,api,59,import_export,import_export.api.01,done,"services/api/src/api/sie/import_endpoints.py get_sie_import, delete_sie_import"
 src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,api,26,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 src/app/api/import/sie/[id]/undo/route.ts,route,api,15,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py undo_sie_import
-src/app/api/import/sie/__tests__/route.test.ts,test,api,143,import_export,import_export.api.01,todo,
+src/app/api/import/sie/__tests__/route.test.ts,test,api,143,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,api,116,import_export,import_export.api.17,todo,
 src/app/api/import/sie/append-plan/route.ts,route,api,68,import_export,import_export.api.17,todo,
 src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,api,153,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 src/app/api/import/sie/create-accounts/route.ts,route,api,145,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py create_sie_accounts
-src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,api,363,import_export,import_export.api.01,todo,services/api/src/api/tests/import_export/test_sie_import_routes.py; the upload cases go with import_export.api.01's upload route (part 3)
+src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,api,363,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 src/app/api/import/sie/execute/route.ts,route,api,67,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py execute_sie_import
 src/app/api/import/sie/holds/route.ts,route,api,9,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py list_sie_import_holds
 src/app/api/import/sie/invariants/cron/route.ts,route,api,70,import_export,import_export.api.01,done,services/api/src/api/sie/jobs.py run_invariants (actor sie.invariants; the 503 and 500 answers raise LedgerInvariantError)
-src/app/api/import/sie/parse/__tests__/route.test.ts,test,api,519,import_export,import_export.api.01,todo,
-src/app/api/import/sie/parse/route.ts,route,api,225,import_export,import_export.api.01,todo,
-src/app/api/import/sie/route.ts,route,api,50,import_export,import_export.api.01,todo,
-src/app/api/import/sie/upload/route.ts,route,api,15,import_export,import_export.api.01,todo,
-src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,api,132,import_export,import_export.api.01,todo,
-src/app/api/import/sie/worker/cron/route.ts,route,api,15,import_export,import_export.api.01,todo,
-src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,api,183,import_export,import_export.api.01,todo,
-src/app/api/import/skattekonto-file/execute/route.ts,route,api,39,import_export,import_export.api.01,todo,
+src/app/api/import/sie/parse/__tests__/route.test.ts,test,api,519,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_parse_route.py
+src/app/api/import/sie/parse/route.ts,route,api,225,import_export,import_export.api.01,done,services/api/src/api/sie/parse_endpoints.py parse_sie_upload
+src/app/api/import/sie/route.ts,route,api,50,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py list_sie_imports
+src/app/api/import/sie/upload/route.ts,route,api,15,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py reserve_sie_upload; the signed PUT is sie/intake_storage.py
+src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,api,132,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py
+src/app/api/import/sie/worker/cron/route.ts,route,api,15,import_export,import_export.api.01,done,services/api/src/api/sie/jobs.py run_worker (actor sie.worker)
+src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,api,183,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py
+src/app/api/import/skattekonto-file/execute/route.ts,route,api,39,import_export,import_export.api.01,done,services/api/src/api/sie/skattekonto_file/endpoints.py execute_skattekonto_file_import_route
 src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,test,api,177,import_export,import_export.api.02,todo,
 src/app/api/import/skattekonto-file/parse/route.ts,route,api,135,import_export,import_export.api.02,todo,
 src/app/api/import/suppliers/__tests__/execute.test.ts,test,api,404,import_export,import_export.api.02,todo,
@@ -7740,7 +7740,7 @@ src/lib/http/safe-fetch.ts,lib,api,224,platform,platform.api.06,done,services/ap
 src/lib/import/__tests__/account-mapper.test.ts,test,api,627,import_export,import_export.api.06,todo,
 src/lib/import/__tests__/account-sync.test.ts,test,api,625,import_export,import_export.api.06,todo,
 src/lib/import/__tests__/account-vat-treatment.test.ts,test,api,607,import_export,import_export.api.06,todo,
-src/lib/import/__tests__/chart-plan.test.ts,test,api,111,import_export,import_export.api.07,todo,
+src/lib/import/__tests__/chart-plan.test.ts,test,api,111,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; ported early by import_export.api.01
 src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,api,95,bookkeeping,import_export.api.06,done,"delta b0b481b9d..f55bc8614: +2/-2 (the first years start 07-15, not 06-15); services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_start_day.py at the pin; cases 4/4 (ported early by the bookkeeping gate, ahead of import_export.api.06: the fiscal_periods trigger only)"
 src/lib/import/__tests__/fixtures/eg-eu-bas97.se,test,api,0,import_export,import_export.api.06,todo,
 src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,api,39,import_export,import_export.api.06,todo,
@@ -7758,7 +7758,7 @@ src/lib/import/__tests__/sie-amounts-without-target.test.ts,test,api,189,import_
 src/lib/import/__tests__/sie-append-years.test.ts,test,api,92,import_export,import_export.api.20,todo,
 src/lib/import/__tests__/sie-append.test.ts,test,api,332,import_export,import_export.api.20,todo,
 src/lib/import/__tests__/sie-arrival.test.ts,test,api,120,import_export,import_export.api.20,todo,
-src/lib/import/__tests__/sie-artifact-scan.test.ts,test,api,161,import_export,import_export.api.09,todo,
+src/lib/import/__tests__/sie-artifact-scan.test.ts,test,api,161,import_export,import_export.api.09,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; ported early by import_export.api.01
 src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,api,153,import_export,import_export.api.06,todo,
 src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,pg_test,api,146,import_export,import_export.api.11,todo,
 src/lib/import/__tests__/sie-continuity.test.ts,test,api,506,import_export,import_export.api.20,todo,
@@ -7812,14 +7812,14 @@ src/lib/import/__tests__/sie-result-transfer.test.ts,test,api,227,import_export,
 src/lib/import/__tests__/sie-source-vouchers-read.test.ts,test,api,42,import_export,import_export.api.11,todo,
 src/lib/import/__tests__/sie-user-facing-errors.test.ts,test,api,131,import_export,import_export.api.10,todo,
 src/lib/import/__tests__/sie-valuta.test.ts,test,api,84,import_export,import_export.api.11,todo,
-src/lib/import/__tests__/sie-voucher-only.test.ts,test,api,62,import_export,import_export.api.20,todo,
+src/lib/import/__tests__/sie-voucher-only.test.ts,test,api,62,import_export,import_export.api.20,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py
 src/lib/import/__tests__/source-vat-code-order.test.ts,test,api,74,import_export,import_export.api.06,todo,
 src/lib/import/__tests__/swedish-amount-parity.test.ts,test,api,120,import_export,import_export.api.06,todo,
 src/lib/import/__tests__/theater-model.test.ts,test,api,108,import_export,import_export.api.12,todo,
 src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,api,260,import_export,import_export.api.07,todo,
 src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,api,34,import_export,import_export.api.07,todo,
 src/lib/import/__tests__/upload-step-dropzone.test.ts,test,api,42,import_export,import_export.api.06,todo,
-src/lib/import/account-mapper.ts,lib,api,349,import_export,import_export.api.06,todo,
+src/lib/import/account-mapper.ts,lib,api,349,import_export,import_export.api.06,todo,services/api/src/api/sie/account_mapper.py holds isLowConfidenceMapping and getMappingStats (import_export.api.01)
 src/lib/import/account-sync.ts,lib,api,347,import_export,import_export.api.06,todo,
 src/lib/import/account-vat-treatment.ts,lib,api,452,import_export,import_export.api.06,todo,
 src/lib/import/articles/__tests__/browser-parse.test.ts,test,api,164,import_export,import_export.api.18,todo,
@@ -7887,7 +7887,7 @@ src/lib/import/camt054/__tests__/attach.test.ts,test,api,294,import_export,impor
 src/lib/import/camt054/__tests__/camt054-fixture.ts,test,api,187,import_export,import_export.api.19,todo,
 src/lib/import/camt054/__tests__/parser.test.ts,test,api,335,import_export,import_export.api.19,todo,
 src/lib/import/camt054/parser.ts,lib,api,398,import_export,import_export.api.19,todo,
-src/lib/import/chart-plan.ts,lib,api,67,import_export,import_export.api.07,todo,
+src/lib/import/chart-plan.ts,lib,api,67,import_export,import_export.api.07,done,services/api/src/api/sie/chart_plan.py; ported early by import_export.api.01
 src/lib/import/customers/__tests__/column-detector.test.ts,test,api,178,import_export,import_export.api.07,todo,
 src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,api,225,import_export,import_export.api.07,todo,
 src/lib/import/customers/__tests__/parser.test.ts,test,api,303,import_export,import_export.api.07,todo,
@@ -7951,7 +7951,7 @@ src/lib/import/sie-admission.ts,lib,api,102,import_export,import_export.api.20,t
 src/lib/import/sie-amounts-without-target.ts,lib,api,163,import_export,import_export.api.20,todo,
 src/lib/import/sie-append.ts,lib,api,533,import_export,import_export.api.20,todo,
 src/lib/import/sie-arrival.ts,lib,api,93,import_export,import_export.api.20,todo,
-src/lib/import/sie-artifact-scan.ts,lib,api,92,import_export,import_export.api.09,todo,
+src/lib/import/sie-artifact-scan.ts,lib,api,92,import_export,import_export.api.09,done,services/api/src/api/sie/artifact_scan.py; ported early by import_export.api.01
 src/lib/import/sie-continuity.ts,lib,api,487,import_export,import_export.api.20,todo,
 src/lib/import/sie-dimensions.ts,lib,api,102,import_export,import_export.api.09,todo,
 src/lib/import/sie-file-extensions.ts,lib,api,47,import_export,import_export.api.09,done,"services/api/src/api/sie/file_extensions.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -7959,7 +7959,7 @@ src/lib/import/sie-history-poll.ts,lib,api,80,import_export,import_export.api.20
 src/lib/import/sie-holds-client.ts,lib,api,128,import_export,import_export.api.20,todo,
 src/lib/import/sie-import-invariants.ts,lib,api,171,import_export,import_export.api.20,done,"services/api/src/api/sie/import_invariants.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-import-learning.ts,lib,api,170,import_export,import_export.api.20,todo,
-src/lib/import/sie-import.ts,lib,api,1623,import_export,import_export.api.10,todo,
+src/lib/import/sie-import.ts,lib,api,1623,import_export,import_export.api.10,todo,"services/api/src/api/sie/import_lookup.py holds checkDuplicateImport, findOverlappingPeriodImports, checkDuplicatePeriodImport and loadMappings (import_export.api.01)"
 src/lib/import/sie-intake.ts,lib,api,94,import_export,import_export.api.11,todo,services/api/src/api/sie/intake.py holds readSIEIntakeFile and readSIERequestFile (import_export.api.01); archiveSIEIntakeText is import_export.api.11's
 src/lib/import/sie-job-action-service.ts,lib,api,245,import_export,import_export.api.11,todo,
 src/lib/import/sie-job-client.ts,lib,api,62,import_export,import_export.api.11,todo,
@@ -7967,20 +7967,20 @@ src/lib/import/sie-job-contract.ts,lib,api,204,import_export,import_export.api.1
 src/lib/import/sie-job-preparation.ts,lib,api,534,import_export,import_export.api.11,todo,
 src/lib/import/sie-job-validation-response.ts,lib,api,43,import_export,import_export.api.11,done,"services/api/src/api/sie/import_endpoints.py sie_job_validation_response; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-job-worker.ts,lib,api,552,import_export,import_export.api.11,todo,
-src/lib/import/sie-jobs.ts,lib,api,658,import_export,import_export.api.11,todo,"services/api/src/api/sie/import_jobs.py holds the error classes, jobDatabaseError, nameLiveCorrections and requestSIEJobAction (import_export.api.01); submission is import_export.api.11's"
+src/lib/import/sie-jobs.ts,lib,api,658,import_export,import_export.api.11,todo,"services/api/src/api/sie/import_jobs.py holds the error classes, jobDatabaseError, nameLiveCorrections and requestSIEJobAction (import_export.api.01); submission is import_export.api.11's; fiscal_year.py holds voucherDate, resolveSIEFiscalYear and applySIEFiscalYear (import_export.api.01); its cases in sie-job-input.test.ts are open"
 src/lib/import/sie-legacy-recovery.ts,lib,api,133,import_export,import_export.api.11,done,"services/api/src/api/sie/legacy_recovery.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-live-corrections.ts,lib,api,120,import_export,import_export.api.20,done,"services/api/src/api/sie/live_corrections.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-merge.ts,lib,api,161,import_export,import_export.api.11,todo,
 src/lib/import/sie-object-balances.ts,lib,api,233,import_export,import_export.api.11,todo,
-src/lib/import/sie-parser.ts,lib,api,1624,import_export,import_export.api.11,todo,
+src/lib/import/sie-parser.ts,lib,api,1624,import_export,import_export.api.11,todo,services/api/src/api/sie/import_lookup.py holds calculateFileHash (import_export.api.01)
 src/lib/import/sie-period-read.ts,lib,api,70,import_export,import_export.api.11,todo,
 src/lib/import/sie-post-import-sweep.ts,lib,api,269,import_export,import_export.api.12,todo,
 src/lib/import/sie-preview-mappings.ts,lib,api,196,import_export,import_export.api.12,todo,
 src/lib/import/sie-result-transfer.ts,lib,api,196,import_export,import_export.api.20,todo,
-src/lib/import/sie-voucher-only.ts,lib,api,29,import_export,import_export.api.20,todo,
+src/lib/import/sie-voucher-only.ts,lib,api,29,import_export,import_export.api.20,done,services/api/src/api/sie/voucher_only.py; ported early by import_export.api.01
 src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,api,316,import_export,import_export.api.12,todo,
-src/lib/import/skattekonto-file/import-file.ts,lib,api,297,import_export,import_export.api.12,todo,
-src/lib/import/skattekonto-file/import-service.ts,lib,api,149,import_export,import_export.api.12,todo,
+src/lib/import/skattekonto-file/import-file.ts,lib,api,297,import_export,import_export.api.12,todo,services/api/src/api/sie/skattekonto_file/import_file.py holds recordSkattekontoFileImport (import_export.api.01); importSkattekontoFile is import_export.api.12's
+src/lib/import/skattekonto-file/import-service.ts,lib,api,149,import_export,import_export.api.12,done,services/api/src/api/sie/skattekonto_file/import_file.py; ported early by import_export.api.01
 src/lib/import/skattekonto-file/parser.ts,lib,api,315,import_export,import_export.api.12,todo,
 src/lib/import/skattekonto-file/types.ts,lib,api,59,import_export,import_export.api.12,todo,
 src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,api,551,import_export,import_export.api.12,todo,

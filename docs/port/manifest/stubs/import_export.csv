@@ -18,3 +18,10 @@ api.sie.service.load_mappings,import_export,import_export.api.01,src/lib/import/
 api.sie.service.submit_sie_job,import_export,import_export.api.01,src/lib/import/sie-jobs.ts:submitSIEJob
 api.sie.service.run_sie_worker,import_export,import_export.api.01,src/lib/import/sie-job-worker.ts:runSIEWorker
 api.invoices.service.check_invoice_payment_row_invariant,invoicing,import_export.api.01,src/lib/invoices/payment-row-invariant.ts:checkInvoicePaymentRowInvariant
+api.sie.service.detect_sie_encoding,import_export,import_export.api.01,src/lib/import/sie-parser.ts:detectEncoding
+api.sie.service.generate_import_preview,import_export,import_export.api.01,src/lib/import/sie-import.ts:generateImportPreview
+api.sie.service.diagnose_opening_balance_continuity,import_export,import_export.api.01,src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity
+api.sie.service.run_pending_sie_bank_sweeps,import_export,import_export.api.01,src/lib/import/sie-post-import-sweep.ts:runPendingSIEBankSweeps
+api.skatteverket.service.assign_file_dedup_keys,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:assignFileDedupKeys
+api.skatteverket.service.partition_file_rows,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:partitionFileRows
+api.skatteverket.service.ensure_skattekonto_account_derived,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-account.ts:ensureSkattekontoAccountDerived

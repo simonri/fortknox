@@ -1,5 +1,7 @@
 """The SIE import's routes (ports of src/app/api/import/sie/**, import_export.api.01):
 
+GET    /import/sie                    the company's SIE imports, newest first (?limit, ?offset, ?status)
+POST   /import/sie/upload             a signed upload straight to storage, for a file too large for a form
 GET    /import/sie/holds              years an import holds, or whose opening balance needs a review
 POST   /import/sie/create-accounts    add the file's missing accounts to the chart
 POST   /import/sie/execute            submit a file as an import job
@@ -20,6 +22,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
+from api.accounts.account_classifier import js_parse_int
 from api.accounts.bas_data import BAS_REFERENCE
 from api.accounts.ops import DbResult, attempt
 from api.common.api_schemas.sie import SIECreateAccountsSchema, SIEJobActionSchema, SIEJobMappingsSchema, SIEJobOptionsSchema
@@ -29,13 +32,14 @@ from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.user_facing import user_facing_code
 from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import UNDEFINED, SafeParseResult, ZString, parse, safe_parse, uuid, zod_output
+from api.common.zod import UNDEFINED, SafeParseResult, ZInt, ZodModel, ZString, gt, lte, max_len, parse, regex, safe_parse, uuid, zod_output
 from api.parties.rows import json_rows
 from api.sie import service
 from api.sie.endpoints import router
-from api.sie.file_extensions import has_sie_file_extension
+from api.sie.file_extensions import SIE_FILE_EXTENSION_PATTERN_SOURCE, has_sie_file_extension
 from api.sie.import_jobs import SIEJobValidationError, request_sie_job_action
 from api.sie.intake import SIERequestFile, read_sie_request_file
+from api.sie.intake_storage import create_signed_sie_upload
 from api.sie.job_contract import FILE_BYTES
 from api.sie.legacy_recovery import assess_legacy_sie_import
 
@@ -92,6 +96,51 @@ def _with_source_accounts(result: SafeParseResult[Any], source_of: Any) -> dict[
     named = isinstance(source, str) and _ACCOUNT_DIGITS.fullmatch(source) is not None
     issues.append({"field": ".".join(map(str, issue.path)), "message": issue.message, "code": issue.code, **({"sourceAccount": source} if named else {})})
   return {"issues": issues}
+
+
+# What the history renders. A whole row carries its manifest and job_result, about 20 KB, on a page the history polls.
+# removed_at: when support removed an undone import from the ledger (support_remove_undone_sie_import).
+_HISTORY_COLUMNS = (
+  "id, filename, fiscal_year_start, fiscal_year_end, transactions_count, status, job_state, job_kind, imported_at, created_at, "
+  + "job_result ->> 'repairOutcome' AS repair_outcome, job_result -> 'support_removal' ->> 'removed_at' AS removed_at"
+)
+
+
+@router.get("/import/sie", summary="List the company's SIE imports", response_model=None)
+@with_route_context("sie_import.list")
+async def list_sie_imports(request: Request, ctx: RouteContext) -> Response:
+  """{data, count, limit, offset}, newest first; the id keeps imports of one moment on the same page."""
+  query = request.query_params
+  # A number that cannot be read is no limit (or offset) at all, and is answered as null.
+  limit, offset = js_parse_int(query.get("limit") or "20"), js_parse_int(query.get("offset") or "0")
+  status = query.get("status")
+  where = "company_id = :c" + (" AND status = :status" if status else "")
+  params: dict[str, Any] = {"c": ctx.company_id, **({"status": status} if status else {})}
+  found = await attempt(
+    ctx.session,
+    f"SELECT {_HISTORY_COLUMNS} FROM sie_imports WHERE {where} ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset",
+    {**params, "limit": limit if offset is not None else None, "offset": offset},
+  )
+  total = await attempt(ctx.session, f"SELECT count(*) AS count FROM sie_imports WHERE {where}", params)
+  error = found.error or total.error
+  if error is not None:
+    return JSONResponse({"error": get_error_message(error)}, status_code=500)
+  return JSONResponse({"data": json_rows(found), "count": total.rows[0]["count"], "limit": limit, "offset": offset})
+
+
+class _UploadSchema(ZodModel):
+  filename: Annotated[ZString, max_len(255), regex(SIE_FILE_EXTENSION_PATTERN_SOURCE, ignore_case=True)]
+  size: Annotated[ZInt, gt(0), lte(FILE_BYTES)]
+
+
+@router.post("/import/sie/upload", summary="Reserve a signed SIE upload", response_model=None)
+@with_route_context("sie_import.upload", require_write=True)
+async def reserve_sie_upload(request: Request, ctx: RouteContext) -> Response:
+  """201 {data: {path, token}}: PUT the file to /storage/v1/object/upload/sign/sie-files/{path}?token={token}, once, then
+  send the path to parse or execute as `storagePath`."""
+  parse(_UploadSchema, json_parse(await request.body()))
+  path, token = create_signed_sie_upload(ctx.company_id)
+  return JSONResponse({"data": {"path": path, "token": token}}, status_code=201)
 
 
 @router.get("/import/sie/holds", summary="List years held by an SIE import", response_model=None)

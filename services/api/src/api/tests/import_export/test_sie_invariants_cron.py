@@ -1,5 +1,6 @@
 """The weekly ledger invariant scan (`sie.invariants`) and the checks it runs (port of
-src/lib/import/__tests__/sie-import-invariants.test.ts; the cron's own route had no test). The job check reads real rows;
+src/lib/import/__tests__/sie-import-invariants.test.ts), and the minute worker (src/app/api/import/sie/worker/cron/__tests__/route.test.ts,
+which also ran the scan's route). The job check reads real rows;
 the duplicate check's pages are named by the test, the SQL having its own in test_pg_register_and_sie_reads.py."""
 
 import time
@@ -286,6 +287,20 @@ class TestCron:
     error, [alert] = await self._fails()
     assert (error.status, alert["event"], alert["missing_payment_rows"]) == (503, "Invoice payment-row invariant violated", 2)
 
+  async def test_fails_on_a_copy_the_import_made_whatever_the_legacy_copies(self, pages: Pages) -> None:
+    pages.answers = [_page(done=True, duplicate_groups=1, extra_vouchers=1, duplicate_samples=[{"n": 2}], legacy_duplicate_groups=4861)]
+    error, [alert] = await self._fails()
+    assert (error.status, alert["event"]) == (503, "SIE ledger invariant violated")
+    assert (error.result["data"]["duplicate_samples"], error.result["data"]["legacy_duplicate_groups"]) == ([{"n": 2}], 4861)
+
+  async def test_a_payment_row_check_that_cannot_run_leaves_the_import_checks_standing(self, answers: dict[str, Any]) -> None:
+    answers["payment_rows"] = TIMEOUT
+    error, _ = await self._fails()
+    assert (error.status, error.result["complete"], error.result["paymentRows"]) == (500, False, None)
+    assert error.result["checks"]["invoice_payment_rows"] == {"finished": False, "code": "57014"}
+    assert error.result["checks"]["sie_import_jobs"] == {"finished": True}
+    assert error.result["data"]["stale_holds"] == 0
+
   async def test_a_check_that_cannot_run_hides_none_of_the_others(self, answers: dict[str, Any], pages: Pages) -> None:
     answers["jobs"] = TIMEOUT
     pages.answers = [_page(), TIMEOUT]
@@ -326,3 +341,26 @@ class TestActors:
     assert dramatiq.get_broker().get_actor(service.RUN_WORKER_ACTOR).options["max_retries"] == 0
     await jobs.run_import.__wrapped__("import-1")
     assert worked == ["import-1"]
+
+  async def test_the_worker_runs_two_claimers_beside_the_bank_sweeps(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    called: list[str] = []
+
+    async def worker(import_id: str | None = None) -> dict[str, int]:
+      called.append(f"worker {import_id}")
+      return {"jobs": 1, "chunks": 3}
+
+    async def sweeps() -> dict[str, int]:
+      called.append("sweeps")
+      return {"considered": 1, "swept": 1}
+
+    monkeypatch.setattr(service, "run_sie_worker", worker)
+    monkeypatch.setattr(service, "run_pending_sie_bank_sweeps", sweeps)
+    ctx = CronContext(request_id="r", log=Alerts(), started_at=0)  # type: ignore[arg-type]
+    result = await jobs.run_worker.__wrapped__(ctx)  # type: ignore[attr-defined]
+    assert result == {"jobs": 2, "chunks": 6, "bankSweeps": {"considered": 1, "swept": 1}}
+    assert sorted(called) == ["sweeps", "worker None", "worker None"]
+
+  async def test_the_worker_is_scheduled_every_minute(self) -> None:
+    [trigger] = [trigger for fn, trigger in scheduler_middleware.cron_triggers if fn.__self__.actor_name == "sie.worker"]
+    assert trigger.get_next_fire_time(None, datetime(2026, 11, 15, 10, 0, 30, tzinfo=UTC)) == datetime(2026, 11, 15, 10, 1, tzinfo=UTC)
+    assert dramatiq.get_broker().get_actor("sie.worker").options["max_retries"] == 0

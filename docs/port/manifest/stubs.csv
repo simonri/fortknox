@@ -978,7 +978,7 @@ api.invoices.service.persist_peppol_evidence,invoicing,events.api.01,src/lib/inv
 api.public_v1.service.generate_open_api_spec,public_api,events.api.01,src/lib/api/v1/registry.ts:generateOpenApiSpec,todo,
 api.public_v1.service.webhooks_md,public_api,events.api.01,src/lib/docs/content/webhooks.ts:WEBHOOKS_MD,todo,
 api.worker.cron_placeholders.sie_invariants,import_export,events.api.01,src/app/api/import/sie/invariants/cron/route.ts:GET,done,ported: services/api/src/api/sie/jobs.py invariants (placeholder row removed)
-api.worker.cron_placeholders.sie_worker,import_export,events.api.01,src/app/api/import/sie/worker/cron/route.ts:GET,todo,
+api.worker.cron_placeholders.sie_worker,import_export,events.api.01,src/app/api/import/sie/worker/cron/route.ts:GET,done,ported: services/api/src/api/sie/jobs.py worker (placeholder row removed)
 api.worker.cron_placeholders.deadlines_status,tax,events.api.01,src/app/api/deadlines/status/cron/route.ts:GET,done,services/api/src/api/deadlines/jobs.py
 api.worker.cron_placeholders.invoices_recurring,invoicing,events.api.01,src/app/api/invoices/recurring/cron/route.ts:GET,done,implemented by invoicing.api.02 (api.invoices.jobs invoices_recurring)
 api.worker.cron_placeholders.companies_booking_templates_sync,tenancy,events.api.01,src/app/api/settings/booking-templates/sync/cron/route.ts:GET,done,replaced by the Dramatiq actor booking_templates.sync (services/api/src/api/companies/jobs.py); placeholder row deleted
@@ -1076,10 +1076,17 @@ api.sie.service.resume_sie_import_job,import_export,import_export.api.01,functio
 api.sie.service.parse_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:parseSIEFile,todo,
 api.sie.service.decode_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:decodeBuffer,todo,
 api.sie.service.suggest_sie_mappings,import_export,import_export.api.01,src/lib/import/sie-preview-mappings.ts:suggestSIEMappings,todo,
-api.sie.service.load_mappings,import_export,import_export.api.01,src/lib/import/sie-import.ts:loadMappings,todo,
+api.sie.service.load_mappings,import_export,import_export.api.01,src/lib/import/sie-import.ts:loadMappings,done,ported: services/api/src/api/sie/import_lookup.py load_mappings
 api.sie.service.submit_sie_job,import_export,import_export.api.01,src/lib/import/sie-jobs.ts:submitSIEJob,todo,
 api.sie.service.run_sie_worker,import_export,import_export.api.01,src/lib/import/sie-job-worker.ts:runSIEWorker,todo,
 api.invoices.service.check_invoice_payment_row_invariant,invoicing,import_export.api.01,src/lib/invoices/payment-row-invariant.ts:checkInvoicePaymentRowInvariant,todo,
+api.sie.service.detect_sie_encoding,import_export,import_export.api.01,src/lib/import/sie-parser.ts:detectEncoding,todo,
+api.sie.service.generate_import_preview,import_export,import_export.api.01,src/lib/import/sie-import.ts:generateImportPreview,todo,
+api.sie.service.diagnose_opening_balance_continuity,import_export,import_export.api.01,src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity,todo,
+api.sie.service.run_pending_sie_bank_sweeps,import_export,import_export.api.01,src/lib/import/sie-post-import-sweep.ts:runPendingSIEBankSweeps,todo,
+api.skatteverket.service.assign_file_dedup_keys,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:assignFileDedupKeys,todo,
+api.skatteverket.service.partition_file_rows,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:partitionFileRows,todo,
+api.skatteverket.service.ensure_skattekonto_account_derived,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-account.ts:ensureSkattekontoAccountDerived,todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)

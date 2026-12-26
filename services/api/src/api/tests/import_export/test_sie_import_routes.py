@@ -1,11 +1,11 @@
 """The SIE import's routes (ports of the route tests under src/app/api/import/sie/: [id], [id]/recovery, [id]/replace,
-[id]/undo, create-accounts, and execute/jobs-routes without its upload cases).
+[id]/undo, create-accounts, execute/jobs-routes and the list's own).
 
 The imports, years and verifikat are real rows. Submission, the undo and resume RPCs and the file decoder are stubs of
 later chunks, so a test names the answer they give; the refusals go through the real job_database_error."""
 
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
+LIST, UPLOAD = "/import/sie", "/import/sie/upload"
 EXECUTE, CREATE, HOLDS = "/import/sie/execute", "/import/sie/create-accounts", "/import/sie/holds"
 HEADER = "#SIETYP 4\n#RAR 0 20260101 20261231"
 MISSING = "11111111-1111-4111-8111-111111111111"
@@ -730,3 +731,98 @@ class TestHolds:
       {"id": str(review), "name": "2025", "import_hold": None, "opening_balance_review_token": token, "opening_balance_entry_id": None},
       {"id": str(year), "name": "2026", "import_hold": held_by, "opening_balance_review_token": None, "opening_balance_entry_id": None},
     ]
+
+
+class TestList:
+  async def test_answers_401_when_unauthenticated(self, app: FastAPI, company: UUID) -> None:
+    assert (await anonymous(app, "GET", LIST)).status_code == 401
+
+  async def test_lists_the_companys_imports_newest_first(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await _import(session, await _other_company(session), user)
+    older = await _import(session, company, user, status="undone", created_at=datetime(2026, 7, 1, tzinfo=UTC))
+    # Two of one moment: the id keeps them in the same order on every page.
+    same = sorted([await _import(session, company, user, created_at=datetime(2026, 8, 1, tzinfo=UTC)) for _ in range(2)], reverse=True)
+    body = (await client.get(LIST)).json()
+    assert [row["id"] for row in body["data"]] == [*same, older]
+    assert (body["count"], body["limit"], body["offset"]) == (3, 20, 0)
+
+  async def test_sends_only_what_the_history_renders(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    result = {"repairOutcome": "stopped", "support_removal": {"removed_at": "2026-11-21T08:00:00Z"}, "large": "x" * 100}
+    import_id = await _import(session, company, user)
+    await session.execute(text("UPDATE sie_imports SET job_result = CAST(:r AS jsonb) WHERE id = :i"), {"r": json.dumps(result), "i": import_id})
+    [row] = (await client.get(LIST)).json()["data"]
+    assert (row["repair_outcome"], row["removed_at"]) == ("stopped", "2026-11-21T08:00:00Z")
+    columns = "id filename fiscal_year_start fiscal_year_end transactions_count status job_state job_kind imported_at created_at repair_outcome removed_at"
+    assert set(row) == set(columns.split())
+
+  async def test_filters_by_status_and_pages(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    ids = [await _import(session, company, user, status="completed", created_at=datetime(2026, 1, 20 - i, tzinfo=UTC)) for i in range(4)]
+    await _import(session, company, user, status="failed")
+    body = (await client.get(LIST, params={"status": "completed", "limit": "2", "offset": "1"})).json()
+    assert [row["id"] for row in body["data"]] == ids[1:3]
+    assert (body["count"], body["limit"], body["offset"]) == (4, 2, 1)
+    # An unreadable number is no limit.
+    unlimited = (await client.get(LIST, params={"limit": "x"})).json()
+    assert (len(unlimited["data"]), unlimited["limit"]) == (5, None)
+
+  async def test_answers_500_in_swedish_on_a_database_error(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await session.execute(text("ALTER TABLE sie_imports RENAME COLUMN filename TO hidden"))
+    response = await client.get(LIST)
+    assert response.status_code == 500
+    assert response.json() == {"error": "Något gick fel. Försök igen, och kontakta support om det fortsätter."}
+
+
+class TestUpload:
+  async def test_requires_a_signed_in_writer(self, app: FastAPI, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    body = {"filename": "large.se", "size": 1024}
+    assert (await anonymous(app, "POST", UPLOAD, json=body)).status_code == 401
+    await as_viewer(session, company, user)
+    assert (await client.post(UPLOAD, json=body)).status_code == 403
+
+  async def test_reserves_one_upload_under_the_company_that_execute_then_reads(
+    self, client: httpx.AsyncClient, company: UUID, submissions: Submissions
+  ) -> None:
+    response = await client.post(UPLOAD, json={"filename": "large.se", "size": 50 * 1024 * 1024})
+    assert response.status_code == 201
+    path, token = response.json()["data"]["path"], response.json()["data"]["token"]
+    prefix = f"{company}/sie-intake/"
+    assert path.startswith(prefix)
+    assert UUID(path.removeprefix(prefix).removesuffix(".se"))
+
+    async def put(key: str, credential: str, content: str = HEADER, bucket: str = "sie-files") -> int:
+      return (await client.put(f"/storage/v1/object/upload/sign/{bucket}/{key}", params={"token": credential}, content=content.encode())).status_code
+
+    # The token opens this path in this bucket, once.
+    assert await put(f"{prefix}{uuid4()}.se", token) == 400
+    assert await put(path, "") == 400
+    assert await put(path, token, bucket="documents") == 400
+    assert await put(path, token) == 200
+    assert await put(path, token, "overwritten") == 409
+    sent = await client.post(EXECUTE, data={"storagePath": path, "filename": "large.se", "mappings": "[]"})
+    assert (sent.status_code, submissions.calls[0]["content"]) == (202, HEADER)
+
+  @pytest.mark.parametrize("filename", ["bok.se", "BOK.SIE", "lon.si"])
+  async def test_accepts_every_sie_extension(self, client: httpx.AsyncClient, company: UUID, filename: str) -> None:
+    assert (await client.post(UPLOAD, json={"filename": filename, "size": 1024})).status_code == 201
+
+  @pytest.mark.parametrize(
+    "body",
+    [
+      {"filename": "bok", "size": 1024},
+      {"filename": "bok.txt", "size": 1024},
+      {"filename": "bok.se.pdf", "size": 1024},
+      {"filename": "large.se", "size": 50 * 1024 * 1024 + 1},
+      {"filename": "bok.se", "size": 0},
+      {"filename": "bok.se", "size": 1.5},
+      {"filename": "bok.se"},
+    ],
+  )
+  async def test_refuses_a_misnamed_or_oversized_file_before_a_token(self, client: httpx.AsyncClient, company: UUID, body: dict[str, Any]) -> None:
+    assert _code(await client.post(UPLOAD, json=body)) == (400, "VALIDATION_ERROR")
+
+  async def test_a_large_upload_passes_the_body_backstop(self) -> None:
+    from api.middlewares import body_limit
+
+    assert body_limit("/storage/v1/object/upload/sign/sie-files/a.se") > 50 * 1024 * 1024

@@ -441,11 +441,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/import/sie/execute,POST,src/app/api/import/sie/execute/route.ts,import_export,,route_context,,67,done,services/api/src/api/sie/import_endpoints.py execute_sie_import
 /api/import/sie/holds,GET,src/app/api/import/sie/holds/route.ts,import_export,,route_context,,9,done,services/api/src/api/sie/import_endpoints.py list_sie_import_holds
 /api/import/sie/invariants/cron,GET,src/app/api/import/sie/invariants/cron/route.ts,import_export,,custom,,70,replaced,"actor sie.invariants (PLAN 4.5: crons are actors, no HTTP route)"
-/api/import/sie/parse,POST,src/app/api/import/sie/parse/route.ts,import_export,,route_context,,225,todo,
-/api/import/sie,GET,src/app/api/import/sie/route.ts,import_export,,route_context,,50,todo,
-/api/import/sie/upload,POST,src/app/api/import/sie/upload/route.ts,import_export,,route_context,,15,todo,
-/api/import/sie/worker/cron,GET,src/app/api/import/sie/worker/cron/route.ts,import_export,,custom,,15,todo,
-/api/import/skattekonto-file/execute,POST,src/app/api/import/skattekonto-file/execute/route.ts,import_export,,route_context,,39,todo,
+/api/import/sie/parse,POST,src/app/api/import/sie/parse/route.ts,import_export,,route_context,,225,done,services/api/src/api/sie/parse_endpoints.py parse_sie_upload
+/api/import/sie,GET,src/app/api/import/sie/route.ts,import_export,,route_context,,50,done,services/api/src/api/sie/import_endpoints.py list_sie_imports
+/api/import/sie/upload,POST,src/app/api/import/sie/upload/route.ts,import_export,,route_context,,15,done,services/api/src/api/sie/import_endpoints.py reserve_sie_upload; the signed PUT is sie/intake_storage.py
+/api/import/sie/worker/cron,GET,src/app/api/import/sie/worker/cron/route.ts,import_export,,custom,,15,replaced,"actor sie.worker (PLAN 4.5: crons are actors, no HTTP route)"
+/api/import/skattekonto-file/execute,POST,src/app/api/import/skattekonto-file/execute/route.ts,import_export,,route_context,,39,done,services/api/src/api/sie/skattekonto_file/endpoints.py execute_skattekonto_file_import_route
 /api/import/skattekonto-file/parse,POST,src/app/api/import/skattekonto-file/parse/route.ts,import_export,,route_context,,135,todo,
 /api/import/suppliers/execute,POST,src/app/api/import/suppliers/execute/route.ts,import_export,,route_context,yes,208,todo,
 /api/import/suppliers/parse,POST,src/app/api/import/suppliers/parse/route.ts,import_export,,custom,,44,todo,

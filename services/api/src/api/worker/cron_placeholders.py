@@ -53,7 +53,6 @@ def _route(path: str, schedule: str, module: str, actor_name: str) -> CronPlaceh
 
 
 CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
-  _route("/api/import/sie/worker/cron", "* * * * *", "import_export", "sie.worker"),
   _route("/api/extensions/enable-banking/sync/cron", "0 * * * *", "banking", "open_banking.sync"),
   _route("/api/extensions/stripe/transactions/cron", "30 3 * * *", "webshops", "stripe_payments.transactions"),
   _route("/api/extensions/woocommerce/orders/cron", "45 3 * * *", "webshops", "woocommerce.orders"),

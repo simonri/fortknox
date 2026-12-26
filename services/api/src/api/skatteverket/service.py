@@ -1,7 +1,10 @@
 """Skatteverket services. Stubs for the parts other modules need before skatteverket is ported (PLAN 4.10)."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 from api.companies.service import EntityType
@@ -222,3 +225,23 @@ async def set_skattekonto_account(ctx: Any, account: str) -> Any:
 async def create_skattekonto_transfer_draft(ctx: Any, input_: Any) -> Any:
   """skattekonto-account-service.ts createSkattekontoTransferDraft(ctx, {entry_date?})."""
   raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:createSkattekontoTransferDraft")
+
+
+def assign_file_dedup_keys(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+  """skattekonto-dedup.ts assignFileDedupKeys: `{row, index, dedup_key}` per statement row ({transaktionsdatum,
+  transaktionstext, belopp}); a row repeated in the file gets a key of its own by its occurrence. Stub (PLAN 4.10), needed
+  by import_export.api.01."""
+  raise PortStub("src/lib/skatteverket/skattekonto-dedup.ts:assignFileDedupKeys")
+
+
+def partition_file_rows(keyed: Sequence[Mapping[str, Any]], existing: Sequence[Mapping[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+  """skattekonto-dedup.ts partitionFileRows: `{to_insert, promotions, duplicates}` by content signature against the stored
+  rows, each of which is used at most once; `to_insert` holds the keyed entries, the others `{row, index, existing_id}`.
+  Stub (PLAN 4.10), needed by import_export.api.01."""
+  raise PortStub("src/lib/skatteverket/skattekonto-dedup.ts:partitionFileRows")
+
+
+async def ensure_skattekonto_account_derived(session: AsyncSession, company_id: UUID | str, on_error: Callable[[Exception], Any]) -> str | None:
+  """skattekonto-account.ts ensureSkattekontoAccountDerived: store 2012 for a company that has not chosen its skattekonto
+  account and whose books run on it. Best effort, never raises. Stub (PLAN 4.10), needed by import_export.api.01."""
+  raise PortStub("src/lib/skatteverket/skattekonto-account.ts:ensureSkattekontoAccountDerived")
