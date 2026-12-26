@@ -660,8 +660,9 @@ class TestNarrative:
 
 # ── ixbrl and ixbrl/validate ─────────────────────────────────────────────────────────────────────────────────
 
-# file-service is ported; the live inputs, the generator and the rules it calls are closing's later chunks.
-IXBRL_INPUT = "api.closing.service.build_ixbrl_input"
+# The file service, its live input and the generator are ported; the rules are closing's later chunk, the SIE read lease import_export's.
+PREFLIGHT = "api.closing.service.run_preflight_checks"
+LEASE = "api.sie.service.with_sie_period_read"
 
 
 def fake_ixbrl(monkeypatch: pytest.MonkeyPatch, *, generation_error: Exception | None = None, input_error: Exception | None = None) -> None:
@@ -707,7 +708,7 @@ class TestIxbrl:
     assert calls.args == []
     assert leases == []
 
-  @pytest.mark.needs_stub(IXBRL_INPUT)
+  @pytest.mark.needs_stub(LEASE)
   async def test_returns_the_generated_xhtml_inline_for_iframe_preview(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     period = await period_of(session, user)
     res = await client.get(AR.format(period) + "/ixbrl")
@@ -751,7 +752,7 @@ class TestIxbrl:
     period = await period_of(session, user)
     assert (await client.get(AR.format(period) + "/ixbrl")).status_code == 500
 
-  @pytest.mark.needs_stub(IXBRL_INPUT)
+  @pytest.mark.needs_stub(PREFLIGHT)
   async def test_validate_returns_ok_with_no_errors_for_the_happy_path_fixture(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     period = await period_of(session, user)
     res = await client.get(AR.format(period) + "/ixbrl/validate")
@@ -761,7 +762,7 @@ class TestIxbrl:
     assert res.json()["data"]["generated_bytes"] > 10_000
     assert res.json()["data"]["entry_point"] == "k2-ab-risbs-2024-09-12"
 
-  @pytest.mark.needs_stub(IXBRL_INPUT)
+  @pytest.mark.needs_stub(PREFLIGHT)
   async def test_validate_reports_rule_violations_as_issues_without_failing_the_request(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User
   ) -> None:
@@ -795,8 +796,6 @@ class TestIxbrl:
 
 
 # ── export read holds (the SIE read lease around the live exports and version freezes) ───────────────────────
-
-LEASE = "api.sie.service.with_sie_period_read"
 
 
 class TestExportReadHolds:

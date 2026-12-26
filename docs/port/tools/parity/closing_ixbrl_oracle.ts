@@ -108,4 +108,3 @@ export function layout(): unknown {
     row.alwaysShow,
   ]);
 }
-

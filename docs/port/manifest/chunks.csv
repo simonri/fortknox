@@ -170,9 +170,9 @@ closing.api.01,closing,api,4,9,3221,src/lib/bokslut/accruals/accrual-detector.ts
 closing.api.02,closing,api,4,8,4291,src/lib/bokslut/arsredovisning/build-data.ts,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,done,"all file rows closed; the live iXBRL cases are needs_stub until closing.api.03, .05, .08 and .12"
 closing.api.03,closing,api,4,15,3965,src/lib/bokslut/arsredovisning/model.ts,src/lib/bokslut/assets/asset-api.ts,done,"all file rows closed; the live iXBRL and ledger cases of the annual report tests are needs_stub until closing.api.05, reports and corporate"
 closing.api.04,closing,api,4,9,4946,src/lib/bokslut/assets/asset-service.ts,src/lib/bokslut/checklist.ts,done,all rows closed
-closing.api.05,closing,api,4,11,2923,src/lib/bokslut/dispositions-proposal-builder.ts,src/lib/bokslut/ixbrl/document/xml.ts,todo,
+closing.api.05,closing,api,4,11,2923,src/lib/bokslut/dispositions-proposal-builder.ts,src/lib/bokslut/ixbrl/document/xml.ts,done,all file rows closed
 closing.api.06,closing,api,4,2,1589,src/lib/bokslut/ixbrl/k2-mapper.ts,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,todo,
-closing.api.07,closing,api,4,1,13601,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,todo,
+closing.api.07,closing,api,4,1,13601,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,done,ported early by closing.api.05
 closing.api.08,closing,api,4,14,3038,src/lib/bokslut/ixbrl/taxonomy/registry.ts,src/lib/bokslut/types.ts,todo,
 closing.script.01,closing,script,4,2,441,scripts/repair-result-appropriation.ts,scripts/validate-ixbrl.mjs,todo,
 closing.web.01,closing,web,4,2,1886,src/components/bokslut/AnnualReportStudio.tsx,src/components/bokslut/DigitalInlamning.tsx,todo,
@@ -450,7 +450,7 @@ closing.api.10,closing,api,4,18,3460,src/lib/bokslut/arsredovisning/in-year-open
 closing.api.11,closing,api,4,19,3431,src/lib/bokslut/assets/component-depreciation.ts,src/lib/bokslut/dispositions-business-event.ts,todo,
 closing.api.12,closing,api,4,20,3398,src/lib/bokslut/enskild-firma/declaration-inputs.ts,src/lib/bokslut/ixbrl/document/revisorspateckning-section.ts,todo,
 closing.api.13,closing,api,4,6,1865,src/lib/bokslut/ixbrl/document/sections.ts,src/lib/bokslut/ixbrl/revisorspateckning.ts,todo,
-closing.api.14,closing,api,4,1,25445,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,todo,
+closing.api.14,closing,api,4,1,25445,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,done,ported early by closing.api.05
 closing.api.15,closing,api,4,17,3200,src/lib/bokslut/ixbrl/thousand-kronor.ts,src/lib/bokslut/pagaende-arbeten/posting.ts,todo,
 closing.api.16,closing,api,4,16,2499,src/lib/bokslut/pagaende-arbeten/register.ts,src/lib/bokslut/zeroed-tax.ts,todo,
 closing.script.02,closing,script,4,1,135,scripts/sim/build.ts,scripts/sim/build.ts,todo,

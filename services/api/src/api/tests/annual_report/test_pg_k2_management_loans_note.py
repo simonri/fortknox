@@ -38,7 +38,7 @@ def _titles(model: Any) -> list[str]:
 
 
 class TestTheK2NoteOnLoansToManagement:
-  @pytest.mark.needs_stub("api.closing.service.generate_ixbrl_document")
+  @pytest.mark.needs_stub("api.reports.service.generate_trial_balance")
   async def test_prints_the_stated_answer_in_the_report_and_the_pdf_and_tags_it_in_the_ixbrl_document(self, session: AsyncSession) -> None:
     model = await _build(session, {"applies": True, "confirmed": True, "text": f"{LOAN}\n\n{TERMS}"}, include_ixbrl=True)
     report = model["report"]

@@ -158,7 +158,7 @@ src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.engine-inpu
 src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.test.ts,test,bookkeeping,9,297,done,services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 9/9 (the pin's employee_detail assertion on the preview)
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/__tests__/export-read-holds.test.ts,test,bookkeeping,7,201,done,services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 4/7; 3 needs_stub(api.sie.service.with_sie_period_read): the SIE read lease around the live exports; every case has a counterpart (the pin's uuid ids and generateIxbrlDocument mock are closing-internal)
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance/__tests__/route.test.ts,test,bookkeeping,8,170,done,services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 8/8; every case has a counterpart; ids are the pin's uuids
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/__tests__/route.test.ts,test,bookkeeping,10,180,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 7/10; 3 needs_stub(api.closing.service.build_ixbrl_input): the generated document and its validation; every case has a counterpart, including the pin's non-uuid 404 before any read or lease"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/__tests__/route.test.ts,test,bookkeeping,10,180,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 7/10; 3 needs_stub(api.sie.service.with_sie_period_read, api.closing.service.run_preflight_checks): the generated document and its validation; every case has a counterpart, including the pin's non-uuid 404 before any read or lease"
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative/__tests__/route.test.ts,test,bookkeeping,21,340,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 21/21, incl. the pin's flerarsoversikt_tkr cases (the PGRST204 column fallback pins the save's result only); every case has a counterpart"
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId]/__tests__/route.test.ts,test,bookkeeping,19,365,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 19/19, incl. the pin's BankID-track and revisor pateckning cases; every case has a counterpart"
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/__tests__/route.test.ts,test,bookkeeping,5,105,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 5/5; every case has a counterpart, plus a route test for the created slot; ids are the pin's uuids"
@@ -2248,9 +2248,9 @@ src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,test,closing,19,133
 src/lib/bokslut/accruals/__tests__/manual-items.test.ts,test,closing,7,108,todo,
 src/lib/bokslut/accruals/__tests__/materiality.test.ts,test,closing,6,77,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
 src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,test,closing,22,427,done,cases 22/22 (tests/annual_report/test_anlaggningstillgangar_note.py)
-src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,test,closing,4,118,done,"cases 0/4; 4 needs_stub(api.closing.service.generate_ixbrl_document), written and not run yet (tests/annual_report/test_pg_annual_report_flerarsoversikt_tkr.py)"
-src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,test,closing,2,106,done,"cases 0/2; 2 needs_stub(api.closing.service.build_ixbrl_input, api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
-src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,test,closing,3,54,done,"cases 0/3; 3 needs_stub(api.closing.service.build_ixbrl_input, api.reports.service.generate_balance_sheet), written and not run yet; one more case holds the model without its iXBRL input against the snapshot (tests/annual_report/test_pg_annual_report_ledger.py)"
+src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,test,closing,4,118,done,"cases 0/4; 4 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_flerarsoversikt_tkr.py)"
+src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,test,closing,2,106,done,"cases 0/2; 2 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,test,closing,3,54,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance, api.reports.service.generate_balance_sheet), written and not run yet; one more case holds the model without its iXBRL input against the snapshot (tests/annual_report/test_pg_annual_report_ledger.py)"
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,test,closing,9,318,done,cases 9/9 (tests/annual_report/test_arsredovisning_k3_pdf.py)
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,test,closing,99,2463,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,closing,9,274,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
@@ -2268,7 +2268,7 @@ src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,test,closi
 src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,test,closing,3,125,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
 src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,test,closing,38,468,todo,
 src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,test,closing,68,909,todo,
-src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,test,closing,3,96,done,"cases 0/3; 3 needs_stub(api.closing.service.generate_ixbrl_document, api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_k2_management_loans_note.py)"
+src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,test,closing,3,96,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_k2_management_loans_note.py)"
 src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,test,closing,33,560,done,cases 33/33 (tests/annual_report/test_k3_noter_builder.py; 35 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,test,closing,6,137,todo,
 src/lib/bokslut/arsredovisning/__tests__/ledger-fixed-asset-notes.test.ts,test,closing,26,313,todo,
@@ -2277,7 +2277,7 @@ src/lib/bokslut/arsredovisning/__tests__/model-metrics.test.ts,test,closing,4,80
 src/lib/bokslut/arsredovisning/__tests__/narrative-flerarsoversikt-tkr.test.ts,test,closing,8,153,done,cases 4/8 (tests/annual_report/test_pg_narrative_and_profile.py); 4 on a database without the column do not apply: a release migrates first
 src/lib/bokslut/arsredovisning/__tests__/narrative-service.test.ts,test,closing,19,385,done,cases 13/19 (tests/annual_report/test_pg_narrative_and_profile.py); 5 on a database without the newer columns and 1 on a write that reports neither row nor error do not apply
 src/lib/bokslut/arsredovisning/__tests__/note-overrides.test.ts,test,closing,5,57,done,cases 5/5 (tests/annual_report/test_note_overrides.py)
-src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,test,closing,8,153,done,"cases 0/8; 8 needs_stub(api.reports.service.generate_trial_balance, api.closing.service.build_ixbrl_input, api.corporate.service.load_share_capital_reconciliation), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,test,closing,8,153,done,"cases 0/8; 8 needs_stub(api.closing.service.run_preflight_checks, api.reports.service.generate_trial_balance, api.corporate.service.load_share_capital_reconciliation), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
 src/lib/bokslut/arsredovisning/__tests__/parent-company-identifier.test.ts,test,closing,4,37,done,cases 4/4 (tests/annual_report/test_parent_company_identifier.py)
 src/lib/bokslut/arsredovisning/__tests__/pdf-format.test.ts,test,closing,7,54,done,cases 7/7 (tests/annual_report/test_pdf_format.py; ported early by closing.api.01)
 src/lib/bokslut/arsredovisning/__tests__/profile-service.test.ts,test,closing,8,196,done,cases 7/8 (tests/annual_report/test_pg_narrative_and_profile.py); 1 on a write that reports neither row nor error does not apply
@@ -2327,18 +2327,18 @@ src/lib/bokslut/forenklat-arsbokslut/__tests__/account-mapping.test.ts,test,clos
 src/lib/bokslut/forenklat-arsbokslut/__tests__/engine.test.ts,test,closing,17,255,todo,
 src/lib/bokslut/forenklat-arsbokslut/__tests__/inputs-service.test.ts,test,closing,6,120,todo,
 src/lib/bokslut/forenklat-arsbokslut/__tests__/service.test.ts,test,closing,10,239,todo,
-src/lib/bokslut/ixbrl/__tests__/bolagsverket-file-checks.test.ts,test,closing,28,381,todo,
-src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,test,closing,12,373,todo,
+src/lib/bokslut/ixbrl/__tests__/bolagsverket-file-checks.test.ts,test,closing,28,381,done,services/api/src/api/tests/annual_report/test_ixbrl_bolagsverket_file_checks.py; cases 28/28
+src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,test,closing,12,373,done,services/api/src/api/tests/annual_report/test_pg_ixbrl_build_input.py; cases 12/12; their preflight halves (3 tests) wait on api.closing.service.run_preflight_checks
 src/lib/bokslut/ixbrl/__tests__/depreciation-principles.test.ts,test,closing,10,160,todo,
-src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,test,closing,4,88,todo,
+src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,test,closing,4,88,done,services/api/src/api/tests/annual_report/test_ixbrl_document_consistency.py; cases 4/4
 src/lib/bokslut/ixbrl/__tests__/equity-table.test.ts,test,closing,7,202,todo,
 src/lib/bokslut/ixbrl/__tests__/fixed-asset-note.test.ts,test,closing,19,389,todo,
 src/lib/bokslut/ixbrl/__tests__/fixtures.ts,test,closing,0,509,todo,
-src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,test,closing,15,298,todo,
+src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,test,closing,15,298,done,services/api/src/api/tests/annual_report/test_ixbrl_flerarsoversikt_tkr.py; cases 15/15
 src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,test,closing,6,132,todo,
 src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,test,closing,4,65,todo,
 src/lib/bokslut/ixbrl/__tests__/k2-br-sections.test.ts,test,closing,11,220,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-document.test.ts,test,closing,24,270,todo,
+src/lib/bokslut/ixbrl/__tests__/k2-document.test.ts,test,closing,24,270,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_document.py; cases 24/24
 src/lib/bokslut/ixbrl/__tests__/k2-equity-table.test.ts,test,closing,22,648,todo,
 src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,test,closing,8,153,todo,
 src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,test,closing,6,148,todo,
@@ -2348,11 +2348,11 @@ src/lib/bokslut/ixbrl/__tests__/k3-document.test.ts,test,closing,27,271,todo,
 src/lib/bokslut/ixbrl/__tests__/k3-golden-exempel.test.ts,test,closing,8,115,todo,
 src/lib/bokslut/ixbrl/__tests__/k3-preflight.test.ts,test,closing,15,141,todo,
 src/lib/bokslut/ixbrl/__tests__/k3-release.test.ts,test,closing,1,19,todo,
-src/lib/bokslut/ixbrl/__tests__/note-body-sign.test.ts,test,closing,2,41,todo,
+src/lib/bokslut/ixbrl/__tests__/note-body-sign.test.ts,test,closing,2,41,done,services/api/src/api/tests/annual_report/test_ixbrl_note_body_sign.py; cases 2/2
 src/lib/bokslut/ixbrl/__tests__/preflight-rules.test.ts,test,closing,21,197,todo,
 src/lib/bokslut/ixbrl/__tests__/print-model.test.ts,test,closing,18,219,todo,
 src/lib/bokslut/ixbrl/__tests__/revisorspateckning.test.ts,test,closing,15,218,todo,
-src/lib/bokslut/ixbrl/__tests__/testbank-e2e.manual.test.ts,test,closing,2,79,todo,
+src/lib/bokslut/ixbrl/__tests__/testbank-e2e.manual.test.ts,test,closing,2,79,done,"services/api/src/api/tests/annual_report/test_ixbrl_testbank_e2e.py; cases 2/2; manual as in Accounted, runs only with BOLAGSVERKET_TESTBANK_E2E=1"
 src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,test,closing,5,52,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
 src/lib/bokslut/ixbrl/taxonomy/__tests__/k3-registry.test.ts,test,closing,12,154,todo,
 src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,test,closing,11,112,todo,

@@ -11,19 +11,23 @@ from api.annual_report.ixbrl.whole_kronor import round_thousands
 from api.annual_report.pdf_format import format_pdf_kronor
 from api.closing.service import annual_report_content_hash, build_canonical_annual_report, generate_ixbrl_document
 from api.tests.annual_report.report_data import pdf_text
-from api.tests.closing.pg_books import seed_report_books
+from api.tests.closing.pg_books import BooksCompany, seed_report_books
 from api.tests.fixtures.report_books import report_books
 from api.tests.invoicing.pdf_doc import squeeze_ws
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.closing.service.generate_ixbrl_document")]
+pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.reports.service.generate_trial_balance")]
 
 
 async def _build(session: AsyncSession, tkr: bool | None) -> Any:
   books = report_books("aktiebolag")
   if tkr is not None:
     books["arsredovisning_narratives"][0]["flerarsoversikt_tkr"] = tkr
-  company = await seed_report_books(session, books)
+  return await _model(session, await seed_report_books(session, books))
+
+
+async def _model(session: AsyncSession, company: BooksCompany) -> Any:
   period_id = str(company.ids["fp-2025"])
   return await build_canonical_annual_report(session, company.company_id, period_id, generated_at="2026-02-01T10:00:00.000Z", today_iso="2026-02-01")
 
@@ -86,11 +90,14 @@ class TestAYearThatDoesNot:
       assert "<th>Flerårsöversikt (kr)</th>" in generate_ixbrl_document(model["ixbrl"])["xhtml"]
 
   async def test_keeps_its_content_hash_and_a_year_that_turns_tkr_on_gets_another(self, session: AsyncSession) -> None:
-    before = await _build(session, None)
+    company = await seed_report_books(session, report_books("aktiebolag"))
 
-    def content_hash(model: Any) -> str:
-      # Each build is a company of its own here; the TS built one company three times.
-      return annual_report_content_hash({**model, "company_id": before["company_id"], "fiscal_period_id": before["fiscal_period_id"]})
+    async def content_hash(tkr: bool) -> str:
+      choice = "UPDATE arsredovisning_narratives SET flerarsoversikt_tkr = :tkr WHERE company_id = :company AND fiscal_period_id = :period"
+      await session.execute(text(choice), {"tkr": tkr, "company": company.company_id, "period": company.ids["fp-2025"]})
+      session.expire_all()
+      return annual_report_content_hash(await _model(session, company))
 
-    assert content_hash(await _build(session, False)) == content_hash(before)
-    assert content_hash(await _build(session, True)) != content_hash(before)
+    before = annual_report_content_hash(await _model(session, company))
+    assert await content_hash(False) == before
+    assert await content_hash(True) != before
