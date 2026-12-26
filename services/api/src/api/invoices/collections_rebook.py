@@ -180,7 +180,8 @@ async def _voucher(session: AsyncSession, company_id: str, entry_id: str) -> Row
 
 
 async def _claim(session: AsyncSession, row: Row, now: datetime) -> bool:
-  """Take the row's lease: free when it was never taken or has run out."""
+  """Take the row's lease: free when it was never taken or has run out. Another rebook holds the row's lock, not a committed lease, so
+  this waits for it; the voucher it put on the payment then refuses the claim."""
   c = _COLLECTED.c
   claimed = await update_rows(
     session,
@@ -189,6 +190,7 @@ async def _claim(session: AsyncSession, row: Row, now: datetime) -> bool:
     c.company_id == row["company_id"],
     c.id == row["id"],
     c.status == "booked",
+    c.journal_entry_id == row["journal_entry_id"],
     c.settlement_id.is_(None),
     c.booking_lease_until.is_(None) | (c.booking_lease_until < now),
   )

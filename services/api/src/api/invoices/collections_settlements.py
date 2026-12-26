@@ -610,31 +610,34 @@ async def book_settlement(
   if settlement["status"] in ("failed", "ignored"):
     return {"ok": False, "outcome": "not_bookable"}
 
-  booking = _Booking(session, settlement, connection, str(user_id) if user_id else None, deps.current(), deps)
+  now = deps.current()
   async with session.begin_nested():
-    if not await _claim(booking):
+    claimed = await _claim(session, settlement, now)
+    if claimed is None:
       return {"ok": False, "outcome": "busy"}
+    booking = _Booking(session, claimed, connection, str(user_id) if user_id else None, now, deps)
     result = await _book(booking)
   if not result["ok"]:
     return result
-  booked = {**settlement, "journal_entry_id": result["journalEntryId"]}
+  booked = {**claimed, "journal_entry_id": result["journalEntryId"]}
   await link_payout_bank_row(session, booked, booking.acting_user, deps)
   return {**result, "acknowledged": await acknowledge_settlement(session, connection, booked, deps)}
 
 
-async def _claim(booking: _Booking) -> bool:
-  """Take the payout's lease: free when it was never taken or has run out."""
+async def _claim(session: AsyncSession, settlement: Row, now: datetime) -> Row | None:
+  """Take the payout's lease, free when it was never taken or has run out, and answer the payout as it now stands: another booking holds
+  the row's lock, not a committed lease, so this waits for it and what was read before (its archived document) may be stale."""
   c = _SETTLEMENTS.c
   claimed = await update_rows(
-    booking.session,
+    session,
     CollectionSettlement,
-    {"booking_lease_until": booking.now + timedelta(milliseconds=SETTLEMENT_BOOKING_LEASE_MS)},
-    c.company_id == booking.company_id,
-    c.id == booking.settlement["id"],
+    {"booking_lease_until": now + timedelta(milliseconds=SETTLEMENT_BOOKING_LEASE_MS)},
+    c.company_id == settlement["company_id"],
+    c.id == settlement["id"],
     c.status.in_(["received", "needs_mapping"]),
-    c.booking_lease_until.is_(None) | (c.booking_lease_until < booking.now),
+    c.booking_lease_until.is_(None) | (c.booking_lease_until < now),
   )
-  return bool(claimed)
+  return claimed[0] if claimed else None
 
 
 async def _book(booking: _Booking) -> dict[str, Any]:

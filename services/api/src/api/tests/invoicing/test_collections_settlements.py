@@ -592,6 +592,30 @@ class TestBookSettlement:
     # The archived PDF is kept for the next attempt.
     assert (await world.settlement(settlement))["document_attachment_id"]
 
+  async def test_books_with_the_pdf_another_booking_archived_between_the_read_and_the_claim(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def missing(*_: Any, **__: Any) -> Any:
+      raise AccountsNotInChartError(["6062"])
+
+    settlement = await world.stored()
+    load = collections_settlements.load_settlement
+    held: list[Row] = []
+
+    async def overtaken(*args: Any) -> Row | None:
+      row = await load(*args)
+      monkeypatch.setattr(collections_settlements, "load_settlement", load)
+      with monkeypatch.context() as patched:
+        patched.setattr(posting_port, "post_journal_entry", missing)
+        assert_matches(await world.book_payout(settlement), {"outcome": "needs_mapping", "reason": "account_not_in_chart"})
+      held.append(await world.settlement(settlement))
+      return row
+
+    monkeypatch.setattr(collections_settlements, "load_settlement", overtaken)
+    assert (await world.book_payout(settlement))["ok"]
+    [first] = held
+    assert first["document_attachment_id"]
+    assert_matches(await world.settlement(settlement), {"status": "booked", "document_attachment_id": first["document_attachment_id"]})
+    assert len(world.provider.sent("settlement_document")) == len(world.archived) == 1
+
   async def test_a_lock_on_the_payout_day_waits_for_a_person(self, world: World) -> None:
     settlement = await world.stored()
     await upsert_settings(world.session, world.company, world.user, bookkeeping_locked_through=date(2026, 10, 31))

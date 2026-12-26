@@ -207,6 +207,31 @@ class TestRebookCollectedPayment:
     assert await world.rebook(await world.collected(provider_payment_ref="pay-3")) == {"ok": False, "outcome": "not_booked"}
     assert world.reversed == world.settled == []
 
+  @pytest.mark.parametrize("recovered", [False, True])
+  async def test_answers_busy_when_another_rebook_wins_between_the_read_and_the_claim(
+    self, world: World, monkeypatch: pytest.MonkeyPatch, recovered: bool
+  ) -> None:
+    payment = await (world.recovered_payment() if recovered else world.booked())
+    entry = (await world.row(payment))["journal_entry_id"]
+    load = collections_rebook.load_collected_payment
+    won: list[dict[str, Any]] = []
+
+    async def overtaken(*args: Any) -> Any:
+      row = await load(*args)
+      monkeypatch.setattr(collections_rebook, "load_collected_payment", load)
+      won.append(await world.rebook(payment))
+      return row
+
+    monkeypatch.setattr(collections_rebook, "load_collected_payment", overtaken)
+    assert await world.rebook(payment) == {"ok": False, "outcome": "busy"}
+    [winner] = won
+    assert (winner["ok"], winner["booking"]["ok"]) == (True, True)
+    assert [reversed_entry for _, reversed_entry, _ in world.reversed] == [entry]
+    assert_matches(
+      await world.row(payment),
+      {"status": "booked", "journal_entry_id": winner["booking"]["journalEntryId"], "rebooked_entry_ids": [entry], "booking_lease_until": None},
+    )
+
   async def test_reverses_the_c_voucher_through_the_posting_port_with_the_rebook_option_and_a_storno_event(
     self, world: World, monkeypatch: pytest.MonkeyPatch
   ) -> None:
