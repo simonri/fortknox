@@ -1829,7 +1829,7 @@ files,src/lib/customer-loss/ids.ts,done,services/api/src/api/invoices/customer_l
 files,src/lib/customer-loss/record.ts,done,services/api/src/api/invoices/customer_loss_record.py (ported early by invoicing.api.20 part 1)
 files,src/lib/customer-loss/state.ts,done,services/api/src/api/invoices/customer_loss_state.py (ported early by invoicing.api.20 part 1)
 files,src/lib/customer-loss/write-off-rpc.ts,done,services/api/src/api/invoices/customer_loss_write_off.py (ported early by invoicing.api.20 part 1)
-files,src/lib/customer-loss/text.ts,todo,"in part by invoicing.api.20 part 1: services/api/src/api/invoices/customer_loss_text.py (invoiceLabel, decisionDescription); formatLossAmount, customerLossSummary and customerLossCanSend are the web dialogs' and left for part 2"
+files,src/lib/customer-loss/text.ts,done,"services/api/src/api/invoices/customer_loss_text.py (invoiceLabel, decisionDescription); the dialogs' formatLossAmount, customerLossSummary and customerLossCanSend: apps/web/src/lib/customer-loss/text.ts"
 files,src/lib/collections/__tests__/stages.test.ts,done,cases 5/5: apps/web/src/lib/collections/stages.test.ts; the action rules also in services/api/src/api/tests/invoicing/test_collections_sync.py TestStages
 tests,src/lib/collections/__tests__/stages.test.ts,done,cases 5/5: apps/web/src/lib/collections/stages.test.ts; the action rules also in services/api/src/api/tests/invoicing/test_collections_sync.py TestStages
 tests,src/lib/collections/__tests__/sync.test.ts,done,services/api/src/api/tests/invoicing/test_collections_sync.py; cases 21/21
@@ -1839,8 +1839,8 @@ files,src/lib/customer-loss/__tests__/amounts.test.ts,done,services/api/src/api/
 tests,src/lib/customer-loss/__tests__/amounts.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py; cases 14/14
 files,src/lib/customer-loss/__tests__/business-event.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py TestCustomerLossBusinessEvent; cases 3/3 (ported early by invoicing.api.20 part 1)
 tests,src/lib/customer-loss/__tests__/business-event.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py TestCustomerLossBusinessEvent; cases 3/3 (ported early by invoicing.api.20 part 1)
-files,src/lib/customer-loss/__tests__/services.test.ts,todo,"in part by invoicing.api.20 part 1: services/api/src/api/tests/invoicing/test_customer_loss_services.py, 29 of 43 cases against Postgres. Left for part 2 with recovered.ts and view.ts: the 4 of ""återvunnen kundförlust"", the 9 of ""a recovery of an öre-rounded invoice"" and ""the dialog previews what is booked"""
-tests,src/lib/customer-loss/__tests__/services.test.ts,todo,"in part by invoicing.api.20 part 1: services/api/src/api/tests/invoicing/test_customer_loss_services.py, 29 of 43 cases against Postgres. Left for part 2 with recovered.ts and view.ts: the 4 of ""återvunnen kundförlust"", the 9 of ""a recovery of an öre-rounded invoice"" and ""the dialog previews what is booked"""
+files,src/lib/customer-loss/__tests__/services.test.ts,done,"services/api/src/api/tests/invoicing/test_customer_loss_services.py; cases 43/43, against Postgres"
+tests,src/lib/customer-loss/__tests__/services.test.ts,done,"services/api/src/api/tests/invoicing/test_customer_loss_services.py; cases 43/43, against Postgres"
 stubs,api.invoices.customer_loss_doubtful.release_doubtful_reserve,done,services/api/src/api/invoices/customer_loss_doubtful.py
 stubs,api.invoices.doubtful_reserve.release_doubtful_reserve,done,"services/api/src/api/invoices/customer_loss_doubtful.py (doubtful_reserve.py, a second copy of the hook, is gone)"
 stubs,api.invoices.collections_sweep_hook.schedule_collection_sweep,done,services/api/src/api/invoices/collections_sweep_hook.py
@@ -1855,3 +1855,24 @@ stubs,api.invoices.customer_loss.record_invoice_write_off,done,services/api/src/
 stubs,api.invoices.customer_loss.customer_loss_menu_visible,done,services/api/src/api/invoices/customer_loss_eligibility.py
 stubs,api.invoices.overdue.is_invoice_overdue,done,services/api/src/api/invoices/overdue.py
 db_objects,function:record_invoice_write_off,done,services/api/src/api/invoices/customer_loss_write_off.py record_invoice_write_off; the refusals in services/api/src/api/tests/invoicing/test_customer_loss_services.py TestRecordInvoiceWriteOff
+files,src/lib/customer-loss/recovered.ts,done,services/api/src/api/invoices/customer_loss_recovered.py
+files,src/lib/customer-loss/reversal.ts,done,services/api/src/api/invoices/customer_loss_reversal.py
+files,src/lib/customer-loss/view.ts,done,services/api/src/api/invoices/customer_loss_view.py; also web: apps/web/src/lib/customer-loss/view.ts (the types)
+files,src/lib/invoices/amount-to-pay-fields.ts,done,services/api/src/api/invoices/amount_to_pay_fields.py
+files,src/lib/invoices/autogiro/codes.ts,done,services/api/src/api/invoices/autogiro_codes.py (describeCode is dict.get); Accounted tests it only through reports.ts (invoicing.api.21)
+files,src/lib/customer-loss/__tests__/reversal.test.ts,done,"services/api/src/api/tests/invoicing/test_customer_loss_services.py TestStornoOfAKundforlustVoucher, through reverse_entry; cases 4/4"
+tests,src/lib/customer-loss/__tests__/reversal.test.ts,done,"services/api/src/api/tests/invoicing/test_customer_loss_services.py TestStornoOfAKundforlustVoucher, through reverse_entry; cases 4/4"
+files,src/lib/customer-loss/__tests__/text.test.ts,done,apps/web/src/lib/customer-loss/text.test.ts; cases 1/1
+tests,src/lib/customer-loss/__tests__/text.test.ts,done,apps/web/src/lib/customer-loss/text.test.ts; cases 1/1
+files,src/lib/customer-loss/__tests__/text-summary.test.ts,done,apps/web/src/lib/customer-loss/text-summary.test.ts; cases 7/7
+tests,src/lib/customer-loss/__tests__/text-summary.test.ts,done,apps/web/src/lib/customer-loss/text-summary.test.ts; cases 7/7
+files,src/lib/invoices/__tests__/amount-to-pay-fields.test.ts,done,services/api/src/api/tests/invoicing/test_amount_to_pay_fields.py; cases 7/7
+tests,src/lib/invoices/__tests__/amount-to-pay-fields.test.ts,done,services/api/src/api/tests/invoicing/test_amount_to_pay_fields.py; cases 7/7
+files,src/lib/invoices/__tests__/article-type-revenue-account.test.ts,done,services/api/src/api/tests/invoicing/test_article_type_revenue_account.py; cases 15/15
+tests,src/lib/invoices/__tests__/article-type-revenue-account.test.ts,done,services/api/src/api/tests/invoicing/test_article_type_revenue_account.py; cases 15/15
+stubs,api.invoices.customer_loss.plan_recovery,done,services/api/src/api/invoices/customer_loss_recovered.py
+stubs,api.invoices.customer_loss.record_recovered_loss,done,services/api/src/api/invoices/customer_loss_recovered.py
+stubs,api.invoices.customer_loss.build_customer_loss_view,done,services/api/src/api/invoices/customer_loss_view.py
+stubs,api.invoices.customer_loss_reversal.assert_customer_loss_reversible,done,services/api/src/api/invoices/customer_loss_reversal.py
+stubs,api.invoices.customer_loss_reversal.sync_customer_loss_after_reversal,done,services/api/src/api/invoices/customer_loss_reversal.py
+chunks,invoicing.api.20,done,

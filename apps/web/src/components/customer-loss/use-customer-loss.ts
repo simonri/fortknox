@@ -1,3 +1,4 @@
+import type { CustomerLossView } from "@/lib/customer-loss/view";
 import { markPortStub } from "@/lib/port-stub";
 
 /**
@@ -6,19 +7,7 @@ import { markPortStub } from "@/lib/port-stub";
  * read, in which the page shows nothing about a kundförlust.
  */
 
-/** The fields of lib/customer-loss/view.ts CustomerLossView the invoice page and the note read. */
-export interface CustomerLossView {
-  menuVisible: boolean;
-  invoiceStatus: string;
-  reserve: number;
-  recovery: {
-    available: boolean;
-    left: number;
-    closing: number[];
-    booked: boolean;
-    caseOpen: boolean;
-  } | null;
-}
+export type { CustomerLossView };
 
 const NOT_READ: {
   view: CustomerLossView | null;

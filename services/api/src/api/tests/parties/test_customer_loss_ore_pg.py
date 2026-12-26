@@ -162,7 +162,7 @@ class TestConfirmedLossWhenTheIssueVerifikatBookedTheOre:
     assert [(Decimal(str(share["vat"])), Decimal(str(share["base"]))) for share in vat_by_rate] == [(Decimal("199.95"), Decimal("799.80"))]
 
 
-@pytest.mark.needs_stub("api.invoices.customer_loss.plan_recovery")
+@pytest.mark.needs_stub("api.reports.service.customer_loss_vat_adjustment")
 class TestRecoveredLossOfAnOreRoundedInvoice:
   @pytest.mark.parametrize(
     ("net", "vat", "total", "ore"),

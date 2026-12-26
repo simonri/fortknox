@@ -21,7 +21,6 @@ from api.expenses import claim_verifikat_reversal
 from api.invoices import (
   collections_settlement_reversal,
   counterparty_setoff_reversal,
-  customer_loss_reversal,
   invoice_verifikat_reversal,
   migrated_deduction_reversal,
   rot_rut_reclaim_reversal,
@@ -50,8 +49,6 @@ HOOKS: dict[str, Any] = {
 
 UNSPIED_HOOKS: tuple[tuple[Any, str], ...] = (
   (collections_settlement_reversal, "release_settlement_after_reversal"),
-  (customer_loss_reversal, "assert_customer_loss_reversible"),
-  (customer_loss_reversal, "sync_customer_loss_after_reversal"),
   (counterparty_setoff_reversal, "assert_counterparty_setoff_reversible"),
   (counterparty_setoff_reversal, "sync_counterparty_setoff_after_reversal"),
   (asset_component_reversal, "assert_component_replacement_reversible"),

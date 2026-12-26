@@ -7103,10 +7103,10 @@ src/lib/currency/riksbanken.ts,lib,api,429,ledger,ledger.api.08,done,"delta b0b4
 src/lib/currency/supplier-invoice-rate.ts,lib,api,241,ledger,ledger.api.08,done,"delta b0b481b9d..f55bc8614: +20/-8; services/api/src/api/currency/supplier_invoice_rate.py at head (temporary on a refused lookup while Riksbanken is cooling off, SEK columns through currency_utils.sek_of_foreign; api.currency.service passes temporary through); parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py (supplierInvoiceSekAmounts)"
 src/lib/customer-loss/__tests__/amounts.test.ts,test,api,232,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py; cases 14/14
 src/lib/customer-loss/__tests__/business-event.test.ts,test,api,46,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py TestCustomerLossBusinessEvent; cases 3/3 (ported early by invoicing.api.20 part 1)
-src/lib/customer-loss/__tests__/reversal.test.ts,test,api,107,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/__tests__/services.test.ts,test,api,847,invoicing,invoicing.api.20,todo,"in part by invoicing.api.20 part 1: services/api/src/api/tests/invoicing/test_customer_loss_services.py, 29 of 43 cases against Postgres. Left for part 2 with recovered.ts and view.ts: the 4 of ""återvunnen kundförlust"", the 9 of ""a recovery of an öre-rounded invoice"" and ""the dialog previews what is booked"""
-src/lib/customer-loss/__tests__/text-summary.test.ts,test,api,69,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/__tests__/text.test.ts,test,api,14,invoicing,invoicing.api.20,todo,
+src/lib/customer-loss/__tests__/reversal.test.ts,test,api,107,invoicing,invoicing.api.20,done,"services/api/src/api/tests/invoicing/test_customer_loss_services.py TestStornoOfAKundforlustVoucher, through reverse_entry; cases 4/4"
+src/lib/customer-loss/__tests__/services.test.ts,test,api,847,invoicing,invoicing.api.20,done,"services/api/src/api/tests/invoicing/test_customer_loss_services.py; cases 43/43, against Postgres"
+src/lib/customer-loss/__tests__/text-summary.test.ts,test,api,69,invoicing,invoicing.api.20,done,apps/web/src/lib/customer-loss/text-summary.test.ts; cases 7/7
+src/lib/customer-loss/__tests__/text.test.ts,test,api,14,invoicing,invoicing.api.20,done,apps/web/src/lib/customer-loss/text.test.ts; cases 1/1
 src/lib/customer-loss/amounts.ts,lib,api,355,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_amounts.py
 src/lib/customer-loss/confirmed.ts,lib,api,142,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_confirmed.py
 src/lib/customer-loss/doubtful.ts,lib,api,224,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_doubtful.py
@@ -7114,11 +7114,11 @@ src/lib/customer-loss/eligibility.ts,lib,api,78,invoicing,invoicing.api.20,done,
 src/lib/customer-loss/errors.ts,lib,api,54,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_errors.py (ported early by invoicing.api.20 part 1)
 src/lib/customer-loss/ids.ts,lib,api,22,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_write_off.py decision_id (ported early by invoicing.api.20 part 1)
 src/lib/customer-loss/record.ts,lib,api,192,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_record.py (ported early by invoicing.api.20 part 1)
-src/lib/customer-loss/recovered.ts,lib,api,124,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/reversal.ts,lib,api,97,invoicing,invoicing.api.20,todo,
+src/lib/customer-loss/recovered.ts,lib,api,124,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_recovered.py
+src/lib/customer-loss/reversal.ts,lib,api,97,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_reversal.py
 src/lib/customer-loss/state.ts,lib,api,231,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_state.py (ported early by invoicing.api.20 part 1)
-src/lib/customer-loss/text.ts,lib,api,74,invoicing,invoicing.api.20,todo,"in part by invoicing.api.20 part 1: services/api/src/api/invoices/customer_loss_text.py (invoiceLabel, decisionDescription); formatLossAmount, customerLossSummary and customerLossCanSend are the web dialogs' and left for part 2"
-src/lib/customer-loss/view.ts,lib,api,126,invoicing,invoicing.api.20,todo,
+src/lib/customer-loss/text.ts,lib,api,74,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/customer_loss_text.py (invoiceLabel, decisionDescription); the dialogs' formatLossAmount, customerLossSummary and customerLossCanSend: apps/web/src/lib/customer-loss/text.ts"
+src/lib/customer-loss/view.ts,lib,api,126,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_view.py; also web: apps/web/src/lib/customer-loss/view.ts (the types)
 src/lib/customer-loss/write-off-rpc.ts,lib,api,80,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_write_off.py (ported early by invoicing.api.20 part 1)
 src/lib/customers/__tests__/address-state.test.ts,test,api,79,parties,parties.api.04,done,cases 4/4; services/api/src/api/tests/parties/test_customer_address_state.py
 src/lib/customers/__tests__/customer-form-initial-data.test.ts,test,api,111,parties,parties.api.04,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02; ported early by parties.delta.01
@@ -8076,12 +8076,12 @@ src/lib/invariants/zod.ts,lib,api,43,platform,platform.api.06,done,services/api/
 src/lib/invoices/__tests__/active-credit-note.test.ts,test,api,40,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_credit_note_refund_libs.py; ported early by invoicing.delta.03
 src/lib/invoices/__tests__/already-explained-guard.test.ts,test,api,317,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +7/-0; services/api/src/api/tests/invoicing/test_already_explained_guard.py
 src/lib/invoices/__tests__/amount-due.test.ts,test,api,106,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +10/-0; services/api/src/api/tests/invoicing/test_amount_due.py
-src/lib/invoices/__tests__/amount-to-pay-fields.test.ts,test,api,64,invoicing,invoicing.api.20,todo,
+src/lib/invoices/__tests__/amount-to-pay-fields.test.ts,test,api,64,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_amount_to_pay_fields.py; cases 7/7
 src/lib/invoices/__tests__/apply-invoice-payment.test.ts,test,api,533,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +205/-0; services/api/src/api/tests/invoicing/test_payment_guard_libs.py; ported early by invoicing.delta.03
 src/lib/invoices/__tests__/apply-recurring-schedule-update.test.ts,test,api,526,invoicing,invoicing.api.03,done,delta b0b481b9d..f55bc8614: +22/-0; services/api/src/api/tests/invoicing/test_apply_recurring_schedule_update.py; ported early by invoicing.delta.03
 src/lib/invoices/__tests__/apply-supplier-payment.test.ts,test,api,456,invoicing,invoicing.api.03,done,delta b0b481b9d..f55bc8614: +5/-1; services/api/src/api/tests/invoicing/test_apply_supplier_payment.py; parity plan_supplier_bank_match.expected.json.gz
 src/lib/invoices/__tests__/archived-invoice-pdf.test.ts,test,api,109,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_archived_invoice_pdf.py; cases 5/5; ported early by invoicing.api.15
-src/lib/invoices/__tests__/article-type-revenue-account.test.ts,test,api,126,invoicing,invoicing.api.20,todo,
+src/lib/invoices/__tests__/article-type-revenue-account.test.ts,test,api,126,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_article_type_revenue_account.py; cases 15/15
 src/lib/invoices/__tests__/attach-settlement-voucher.test.ts,test,api,401,invoicing,invoicing.api.03,done,delta b0b481b9d..f55bc8614: +13/-0; services/api/src/api/tests/invoicing/test_attach_settlement_voucher.py
 src/lib/invoices/__tests__/bank-payment-qr.test.ts,test,api,390,invoicing,invoicing.api.03,done,delta b0b481b9d..f55bc8614: +122/-10; services/api/src/api/tests/invoicing/test_bank_payment_qr.py
 src/lib/invoices/__tests__/batch-allocation-preview.test.ts,test,api,568,invoicing,invoicing.api.03,done,delta b0b481b9d..f55bc8614: +350/-16; services/api/src/api/tests/invoicing/test_batch_allocation_preview.py; parity batch_allocation_preview.expected.json.gz (re-recorded at f55bc8614)
@@ -8346,7 +8346,7 @@ src/lib/invoices/__tests__/voucher-open-invoice-warning.test.ts,test,api,142,inv
 src/lib/invoices/active-credit-note.ts,lib,api,22,invoicing,invoicing.api.20,done,services/api/src/api/invoices/active_credit_note.py; ported early by invoicing.delta.03
 src/lib/invoices/already-explained-guard.ts,lib,api,319,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +20/-3; services/api/src/api/invoices/already_explained_guard.py; ported early by invoicing.delta.07
 src/lib/invoices/amount-due.ts,lib,api,86,invoicing,invoicing.api.02,done,"delta b0b481b9d..f55bc8614: +4/-2; services/api/src/api/invoices/amount_due.py (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/amount-due.ts (verbatim, invoicing.web.04, with its TS tests as vitest); ported early by invoicing.delta.07"
-src/lib/invoices/amount-to-pay-fields.ts,lib,api,78,invoicing,invoicing.api.20,todo,
+src/lib/invoices/amount-to-pay-fields.ts,lib,api,78,invoicing,invoicing.api.20,done,services/api/src/api/invoices/amount_to_pay_fields.py
 src/lib/invoices/apply-invoice-payment.ts,lib,api,315,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +127/-11; services/api/src/api/invoices/apply_invoice_payment.py; ported early by invoicing.delta.03
 src/lib/invoices/apply-recurring-schedule-update.ts,lib,api,361,invoicing,invoicing.api.03,done,delta b0b481b9d..f55bc8614: +5/-4; services/api/src/api/invoices/apply_recurring_schedule_update.py (ported early by invoicing.api.02); ported early by invoicing.delta.03
 src/lib/invoices/apply-supplier-payment.ts,lib,api,409,invoicing,invoicing.api.03,done,delta b0b481b9d..f55bc8614: +75/-92; services/api/src/api/invoices/apply_supplier_payment.py (service.plan_supplier_bank_match delegates); ported early by invoicing.delta.07; the bank-row doors pass paymentRate and carriedSek (transactions/supplier_match_endpoints.py)
@@ -8360,7 +8360,7 @@ src/lib/invoices/autogiro/__tests__/rules.test.ts,test,api,57,invoicing,invoicin
 src/lib/invoices/autogiro/__tests__/seal.test.ts,test,api,81,invoicing,invoicing.api.21,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 10/10; ported early by invoicing.api.15
 src/lib/invoices/autogiro/__tests__/service.test.ts,test,api,273,invoicing,invoicing.api.21,done,services/api/src/api/tests/invoicing/test_autogiro_service.py; cases 15/15; ported early by invoicing.api.15
 src/lib/invoices/autogiro/__tests__/writer.test.ts,test,api,148,invoicing,invoicing.api.21,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 12/12; ported early by invoicing.api.15
-src/lib/invoices/autogiro/codes.ts,lib,api,75,invoicing,invoicing.api.20,todo,
+src/lib/invoices/autogiro/codes.ts,lib,api,75,invoicing,invoicing.api.20,done,services/api/src/api/invoices/autogiro_codes.py (describeCode is dict.get); Accounted tests it only through reports.ts (invoicing.api.21)
 src/lib/invoices/autogiro/flag.ts,lib,api,23,invoicing,invoicing.api.20,done,services/api/src/api/invoices/autogiro_flag.py (FORTKNOX_AUTOGIRO_COMPANY_IDS); ported early by invoicing.api.15
 src/lib/invoices/autogiro/import-report.ts,lib,api,813,invoicing,invoicing.api.21,todo,
 src/lib/invoices/autogiro/records.ts,lib,api,173,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_records.py; ported early by invoicing.api.15

@@ -1317,8 +1317,8 @@ api.invoices.collections_autopilot.run_ladder_cron,invoicing,invoicing.api.15,sr
 api.invoices.collections_sync.run_collections_sync,invoicing,invoicing.api.15,src/lib/collections/sync.ts:runCollectionsSync (invoicing.api.20),done,services/api/src/api/invoices/collections_sync.py
 api.invoices.customer_loss_doubtful.record_doubtful_loss,invoicing,invoicing.api.15,src/lib/customer-loss/doubtful.ts:recordDoubtfulLoss (invoicing.api.20),done,services/api/src/api/invoices/customer_loss_doubtful.py
 api.invoices.customer_loss.record_confirmed_loss,invoicing,invoicing.api.15,src/lib/customer-loss/confirmed.ts:recordConfirmedLoss (invoicing.api.20),done,services/api/src/api/invoices/customer_loss_confirmed.py
-api.invoices.customer_loss.record_recovered_loss,invoicing,invoicing.api.15,src/lib/customer-loss/recovered.ts:recordRecoveredLoss (invoicing.api.20),todo,
-api.invoices.customer_loss.build_customer_loss_view,invoicing,invoicing.api.15,src/lib/customer-loss/view.ts:buildCustomerLossView (invoicing.api.20),todo,
+api.invoices.customer_loss.record_recovered_loss,invoicing,invoicing.api.15,src/lib/customer-loss/recovered.ts:recordRecoveredLoss (invoicing.api.20),done,services/api/src/api/invoices/customer_loss_recovered.py
+api.invoices.customer_loss.build_customer_loss_view,invoicing,invoicing.api.15,src/lib/customer-loss/view.ts:buildCustomerLossView (invoicing.api.20),done,services/api/src/api/invoices/customer_loss_view.py
 api.invoices.digital_mailbox_send.invoice_mailbox_options,invoicing,invoicing.api.15,src/lib/invoices/digital-mailbox-send.ts:invoiceMailboxOptions (invoicing.api.23),todo,
 api.invoices.digital_mailbox_send.list_invoice_mailbox_dispatches,invoicing,invoicing.api.15,src/lib/invoices/digital-mailbox-send.ts:listInvoiceMailboxDispatches (invoicing.api.23),todo,
 api.invoices.digital_mailbox_send.send_invoice_to_digital_mailbox,invoicing,invoicing.api.15,src/lib/invoices/digital-mailbox-send.ts:sendInvoiceToDigitalMailbox (invoicing.api.23),todo,
@@ -1474,7 +1474,7 @@ api.invoices.counterparty_setoff.book_counterparty_setoff,invoicing,parties.api.
 api.invoices.customer_loss.load_customer_loss_state,invoicing,parties.tests.02,src/lib/customer-loss/state.ts:loadCustomerLossState with CustomerLossState,done,services/api/src/api/invoices/customer_loss_state.py
 api.invoices.customer_loss.open_claim_refusal,invoicing,parties.tests.02,src/lib/customer-loss/eligibility.ts:openClaimRefusal,done,services/api/src/api/invoices/customer_loss_eligibility.py
 api.invoices.customer_loss.plan_confirmed,invoicing,parties.tests.02,src/lib/customer-loss/confirmed.ts:planConfirmed with ConfirmedPlan,done,services/api/src/api/invoices/customer_loss_confirmed.py
-api.invoices.customer_loss.plan_recovery,invoicing,parties.tests.02,src/lib/customer-loss/recovered.ts:planRecovery with RecoveryPlan,todo,
+api.invoices.customer_loss.plan_recovery,invoicing,parties.tests.02,src/lib/customer-loss/recovered.ts:planRecovery with RecoveryPlan,done,services/api/src/api/invoices/customer_loss_recovered.py
 api.invoices.customer_loss.recovery_lines,invoicing,parties.tests.02,src/lib/customer-loss/amounts.ts:recoveryLines,done,services/api/src/api/invoices/customer_loss_amounts.py
 api.invoices.customer_loss.record_invoice_write_off,invoicing,parties.tests.02,function:record_invoice_write_off (RPC; tests/pg/customer-loss-booked-ore and customer-loss-recovery-ore),done,services/api/src/api/invoices/customer_loss_write_off.py
 api.reports.service.customer_loss_vat_adjustment,reports,parties.tests.02,src/lib/reports/vat-declaration.ts:customerLossVatAdjustment (tests/pg/customer-loss-recovery-ore),todo,
@@ -1814,8 +1814,8 @@ api.bookkeeping.voucher_owner.VOUCHER_OWNER_SOURCES,bookkeeping,platform.api.09,
 api.invoices.migrated_deduction_reversal.assert_migrated_deduction_reversible,invoicing,platform.api.09,src/lib/invoices/migrated-deduction-reversal.ts:assertMigratedDeductionReversible,todo,
 api.invoices.migrated_deduction_reversal.sync_migrated_deduction_after_reversal,invoicing,platform.api.09,src/lib/invoices/migrated-deduction-reversal.ts:syncMigratedDeductionAfterReversal,todo,
 api.invoices.collections_settlement_reversal.release_settlement_after_reversal,invoicing,platform.api.09,src/lib/collections/settlement-reversal.ts:releaseSettlementAfterReversal,done,ported by invoicing.api.19 part 1
-api.invoices.customer_loss_reversal.assert_customer_loss_reversible,invoicing,platform.api.09,src/lib/customer-loss/reversal.ts:assertCustomerLossReversible,todo,
-api.invoices.customer_loss_reversal.sync_customer_loss_after_reversal,invoicing,platform.api.09,src/lib/customer-loss/reversal.ts:syncCustomerLossAfterReversal,todo,
+api.invoices.customer_loss_reversal.assert_customer_loss_reversible,invoicing,platform.api.09,src/lib/customer-loss/reversal.ts:assertCustomerLossReversible,done,services/api/src/api/invoices/customer_loss_reversal.py
+api.invoices.customer_loss_reversal.sync_customer_loss_after_reversal,invoicing,platform.api.09,src/lib/customer-loss/reversal.ts:syncCustomerLossAfterReversal,done,services/api/src/api/invoices/customer_loss_reversal.py
 api.invoices.counterparty_setoff_reversal.assert_counterparty_setoff_reversible,invoicing,platform.api.09,src/lib/invoices/counterparty-setoff/reversal.ts:assertCounterpartySetoffReversible,todo,
 api.invoices.counterparty_setoff_reversal.sync_counterparty_setoff_after_reversal,invoicing,platform.api.09,src/lib/invoices/counterparty-setoff/reversal.ts:syncCounterpartySetoffAfterReversal,todo,
 api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible,invoicing,platform.api.09,src/lib/invoices/invoice-verifikat-reversal.ts:assertInvoiceVerifikatReversible,todo,

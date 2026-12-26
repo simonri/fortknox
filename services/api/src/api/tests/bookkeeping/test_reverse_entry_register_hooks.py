@@ -32,7 +32,6 @@ pytestmark = pytest.mark.asyncio
 
 # The payment hook hands a correction's storno to payment-sync with {requirePaymentRow: true}.
 INVOICE_VERIFIKAT = pytest.mark.needs_stub("api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible")
-CUSTOMER_LOSS = pytest.mark.needs_stub("api.invoices.customer_loss_reversal.assert_customer_loss_reversible")
 SALARY_RUN = pytest.mark.needs_stub("api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible")
 
 
@@ -274,7 +273,7 @@ class TestACustomerInvoiceVerifikat:
     await reg.invoice(record_id, status="draft", voucher=None)
     await reg.assert_passes_untouched()
 
-  @pytest.mark.parametrize(("source_type", "status"), [("credit_note", "credited"), pytest.param("customer_loss", "written_off", marks=CUSTOMER_LOSS)])
+  @pytest.mark.parametrize(("source_type", "status"), [("credit_note", "credited"), ("customer_loss", "written_off")])
   async def test_the_undo_of_a_credit_or_a_kundforlust_does_not_read_the_invoice(self, reg: Register, record_id: str, source_type: str, status: str) -> None:
     """Ångra kreditering reverses the credit note's verifikat; a kundförlust is undone by the storno of its own
     verifikat, whose hook reads invoice_write_offs, empty here."""

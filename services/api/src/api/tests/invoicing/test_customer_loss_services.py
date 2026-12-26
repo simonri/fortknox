@@ -1,7 +1,8 @@
-"""Port of src/lib/customer-loss/__tests__/services.test.ts, its befarad and konstaterad cases. Where the TS handed the services a
+"""Port of src/lib/customer-loss/__tests__/services.test.ts and reversal.test.ts. Where the TS handed the services a
 made-up state, here the invoice, its issue verifikat and the earlier decisions are rows in Postgres, the engine books the voucher and
 record_invoice_write_off records it: what the tests read is the posted verifikat and the decision row."""
 
+import json
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -11,17 +12,31 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping.engine import reverse_entry
 from api.bookkeeping.journal_rpc import RpcError
 from api.bookkeeping.service import BookkeepingDatabaseError
 from api.invoices import customer_loss_record
-from api.invoices.customer_loss import load_customer_loss_state, plan_confirmed, record_confirmed_loss, record_invoice_write_off
+from api.invoices.collections_rows import insert_row
+from api.invoices.customer_loss import (
+  build_customer_loss_view,
+  load_customer_loss_state,
+  plan_confirmed,
+  record_confirmed_loss,
+  record_invoice_write_off,
+  record_recovered_loss,
+)
 from api.invoices.customer_loss_doubtful import record_doubtful_loss, release_doubtful_reserve, release_doubtful_reserve_after_change
+from api.invoices.customer_loss_errors import CustomerLossReversalRefusedError
+from api.invoices.customer_loss_reversal import assert_customer_loss_reversible, sync_customer_loss_after_reversal
 from api.invoices.customer_loss_state import invoice_to_pay_rounding
 from api.invoices.customer_loss_text import decision_description, invoice_label
 from api.invoices.customer_loss_write_off import decision_id
+from api.invoices.endpoints import _json
+from api.models.platform import CollectionCase
 from api.models.user import User
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.fixtures.pg import Line, Seeded, insert_posted_journal_entry
+from api.tests.invoicing.collections_world import insert_connection
 from api.tests.invoicing.conftest import insert_document, insert_invoice, invoice_row, refuse, set_role, upsert_settings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -80,6 +95,28 @@ class World:
     params = {"invoiceId": str(self.invoice), "entryDate": "2026-06-01", "reason": "Konkurs", "evidenceDocumentId": str(evidence), "decidedBy": self.user}
     return await record_confirmed_loss(self.session, self.company, self.user, params)
 
+  async def recovered(self, amount: Any, **params: Any) -> dict[str, Any]:
+    params = {
+      "invoiceId": str(self.invoice),
+      "amount": D(str(amount)),
+      "entryDate": "2026-07-01",
+      "paymentAccount": "1930",
+      "reason": "Utdelning i konkursen",
+      "decidedBy": self.user,
+      **params,
+    }
+    return await record_recovered_loss(self.session, self.company, self.user, params)
+
+  async def written_off(self, *lines: Line, **invoice: Any) -> None:
+    await self.issue(*lines, **invoice)
+    outcome = await self.confirmed()
+    assert outcome["ok"], outcome
+
+  async def view(self, *, enabled: bool = True) -> dict[str, Any]:
+    state = await load_customer_loss_state(self.session, self.company, self.invoice)
+    assert state is not None
+    return build_customer_loss_view(state, enabled=enabled, today="2026-07-01")
+
   async def release(self) -> dict[str, Any] | None:
     params = {"invoiceId": str(self.invoice), "entryDate": "2026-06-05", "reason": "Betalning", "decidedBy": self.user}
     return await release_doubtful_reserve(self.session, self.company, self.user, params)
@@ -116,7 +153,7 @@ PLAIN = (Line("1510", 1250), Line("3001", 0, 1000), Line("2611", 0, 250))
 
 @pytest_asyncio.fixture
 async def w(session: AsyncSession, company: UUID, user: User) -> World:
-  await insert_accounts(session, company, user.id, "1510", "1519", "1930", "2611", "3001", "3740", "6351", "6352")
+  await insert_accounts(session, company, user.id, "1510", "1519", "1689", "1930", "1931", "2611", "3001", "3740", "3950", "6351", "6352")
   await upsert_settings(session, company, user.id, accounting_method="accrual")
   period = (
     await session.execute(text("SELECT id FROM fiscal_periods WHERE company_id = :c AND DATE '2026-06-01' BETWEEN period_start AND period_end"), {"c": company})
@@ -397,6 +434,14 @@ class TestAnInvoiceWhoseIssueVerifikatBookedItsOresavrundning:
     # 500 left on 1510, of which 99.95 VAT: the reserve stays at 400.05.
     assert await w.booked(await w.release()) == dec(("1519", 400, 0), ("6352", 0, 400))
 
+  async def test_the_dialog_previews_what_is_booked(self, w: World) -> None:
+    await w.issue(*ROUNDED_UP, **UP)
+    view = await w.view()
+    confirmed, doubtful = view["confirmed"], view["doubtful"]
+    assert (confirmed["available"], confirmed["amount"], confirmed["net"], confirmed["vat"]) == (True, 1000, D("800.05"), D("199.95"))
+    assert (doubtful["available"], doubtful["reserve"]) == (True, D("800.05"))
+    assert await w.booked(await w.confirmed()) == [tuple(line.values()) for line in confirmed["lines"]]
+
   @pytest.mark.parametrize(
     "lines",
     [
@@ -431,6 +476,308 @@ class TestAnInvoiceWhoseIssueVerifikatBookedItsOresavrundning:
     await w.change(**self.ALMOST_PAID)
     # The reskontra's 0.45 net of its 0.09 VAT stays reserved: 799.92 - 0.36.
     assert await w.booked(await w.release()) == dec(("1519", "799.56", 0), ("6352", 0, "799.56"))
+
+
+SMALL = (Line("1510", 625), Line("3001", 0, 500), Line("2611", 0, 125))
+SMALL_INVOICE = {"subtotal": D(500), "vat_amount": D(125), "total": D(625), "remaining_amount": D(625)}
+
+
+async def open_collection_case(w: World) -> str:
+  case = await insert_row(
+    w.session,
+    CollectionCase,
+    {
+      "company_id": str(w.company),
+      "invoice_id": str(w.invoice),
+      "connection_id": await insert_connection(w.session, w.company, w.user),
+      "origin": "handover",
+      "start_step": "reminder",
+      "submission_status": "registered",
+      "provider_case_ref": f"ref-{uuid4()}",
+      "stage": "reminder",
+      "claim_amount": 625,
+      "bank_check": {"outcome": "pass"},
+      "is_open": True,
+    },
+  )
+  return str(case["id"])
+
+
+@pytest.mark.asyncio
+class TestAtervunnen:
+  async def test_books_the_payment_on_3950_and_reports_the_vat_again(self, w: World) -> None:
+    await w.written_off(*SMALL, **SMALL_INVOICE)
+    outcome = await w.recovered(125)
+    assert await w.booked(outcome) == dec(("1930", 125, 0), ("3950", 0, 100), ("2611", 0, 25))
+    row = (await w.decisions())[-1]
+    assert (row["kind"], row["net_amount"], row["vat_amount"], str(row["entry_date"])) == ("recovered", 100, 25, "2026-07-01")
+    assert outcome["invoiceStatus"] == "written_off"
+    assert (await w.entries())[-1]["description"] == "Återvunnen kundförlust faktura 1042 (Utdelning i konkursen)"
+
+  @pytest.mark.parametrize("named", [{"paymentAccount": None}, {}])
+  async def test_with_no_account_named_the_money_lands_on_the_primary_bank_account(self, w: World, named: dict[str, Any]) -> None:
+    await w.session.execute(
+      text("""
+        INSERT INTO cash_accounts (company_id, bank_name, bankgiro, name, currency, ledger_account, enabled, is_primary, source)
+        VALUES (:c, 'Testbanken', '5050-1055', 'Företagskonto', 'SEK', '1931', true, true, 'manual')
+      """),
+      {"c": w.company},
+    )
+    await w.written_off(*SMALL, **SMALL_INVOICE)
+    params = {"invoiceId": str(w.invoice), "amount": D(125), "entryDate": "2026-07-01", "reason": "Utdelning", "decidedBy": w.user, **named}
+    outcome = await record_recovered_loss(w.session, w.company, w.user, params)
+    assert (await w.booked(outcome))[0] == ("1931", 125, 0)
+
+  async def test_refuses_more_than_was_written_off_an_open_invoice_and_a_never_booked_write_off(self, w: World) -> None:
+    await w.issue(*SMALL, **SMALL_INVOICE)
+    assert await w.recovered(125) == {"ok": False, "code": "CUSTOMER_LOSS_NOT_WRITTEN_OFF"}
+    await w.confirmed()
+    assert await w.recovered("625.01") == {"ok": False, "code": "CUSTOMER_LOSS_RECOVERY_EXCEEDS", "details": {"left": 625}}
+    await upsert_settings(w.session, w.company, w.user, accounting_method="cash")
+    await w.written_off(invoice_number="1043")
+    assert await w.recovered(125) == {"ok": False, "code": "CUSTOMER_LOSS_RECOVERY_NOT_BOOKED"}
+    assert (await w.view())["recovery"] == {"booked": False, "left": 1250, "closing": [], "caseOpen": False, "available": False}
+    assert await w.recovered(125, invoiceId=str(uuid4())) == {"ok": False, "code": "CUSTOMER_LOSS_INVOICE_NOT_FOUND"}
+    assert [d["kind"] for d in await w.decisions()] == ["confirmed", "confirmed"]
+
+  async def test_refuses_a_direct_payment_while_the_collection_case_is_open_and_books_one_the_agency_collected(self, w: World) -> None:
+    await w.issue(*SMALL, **SMALL_INVOICE)
+    case_id = await open_collection_case(w)
+    await w.confirmed()
+    # The agency must hear of a payment straight to the company first.
+    assert await w.recovered(125) == {"ok": False, "code": "CUSTOMER_LOSS_RECOVERY_CASE_OPEN"}
+    recovery = (await w.view())["recovery"]
+    assert (recovery["caseOpen"], recovery["available"]) == (True, False)
+    assert len(await w.entries()) == 1
+    # Money the agency collected and reported is booked with the case open.
+    record = await insert_document(w.session, w.company, w.user)
+    outcome = await w.recovered(125, paymentAccount="1689", fromCollectedPayment=True, evidenceDocumentId=str(record))
+    assert (await w.booked(outcome))[0] == ("1689", 125, 0)
+    row = (await w.decisions())[-1]
+    assert (row["evidence_document_id"], str(row["case_id"])) == (record, case_id)
+
+
+@pytest.mark.asyncio
+class TestARecoveryOfAnOreRoundedInvoice:
+  # 999.75 to pay 1 000, its öre left for the payment: the write-off took 999.75 off 1510.
+  UP_AT_PAYMENT = (Line("1510", "999.75"), Line("3001", 0, "799.80"), Line("2611", 0, "199.95"))
+  # 1 000.40 to pay 1 000, its öre left for the payment: the write-off took 1 000.40 off 1510.
+  DOWN_AT_PAYMENT = (Line("1510", "1000.40"), Line("3001", 0, "800.32"), Line("2611", 0, "200.08"))
+
+  @staticmethod
+  async def refused_with(w: World, amount: Any, left: Any) -> None:
+    assert await w.recovered(amount) == {"ok": False, "code": "CUSTOMER_LOSS_RECOVERY_EXCEEDS", "details": {"left": D(str(left))}}
+
+  @staticmethod
+  async def last_amounts(w: World) -> tuple[Any, Any, Any]:
+    row = (await w.decisions())[-1]
+    return row["amount"], row["net_amount"], row["vat_amount"]
+
+  async def test_a_payment_of_att_betala_closes_a_claim_rounded_up_the_ore_credited_to_3740(self, w: World) -> None:
+    await w.written_off(*self.UP_AT_PAYMENT, **UP)
+    outcome = await w.recovered(1000)
+    assert outcome["amount"] == D("999.75")
+    assert await w.booked(outcome) == dec(("1930", 1000, 0), ("3950", 0, "799.80"), ("2611", 0, "199.95"), ("3740", 0, "0.25"))
+    assert await self.last_amounts(w) == (D("999.75"), D("799.80"), D("199.95"))
+
+  async def test_a_payment_of_att_betala_closes_a_claim_rounded_down_reporting_every_vat_ore_again(self, w: World) -> None:
+    await w.written_off(*self.DOWN_AT_PAYMENT, **DOWN)
+    outcome = await w.recovered(1000)
+    assert outcome["amount"] == D("1000.40")
+    assert await w.booked(outcome) == dec(("1930", 1000, 0), ("3950", 0, "800.32"), ("2611", 0, "200.08"), ("3740", "0.40", 0))
+    assert await self.last_amounts(w) == (D("1000.40"), D("800.32"), D("200.08"))
+
+  async def test_the_agencys_last_part_payment_of_att_betala_closes_the_claim(self, w: World) -> None:
+    await w.written_off(*self.UP_AT_PAYMENT, **UP)
+    # 199.95 x 500 / 999.75 = 100 VAT. 499.75 left, the agency pays the last 500.
+    await w.recovered(500)
+    assert await self.last_amounts(w) == (500, 400, 100)
+    outcome = await w.recovered(500, paymentAccount="1689", fromCollectedPayment=True)
+    assert outcome["amount"] == D("499.75")
+    assert await w.booked(outcome) == dec(("1689", 500, 0), ("3950", 0, "399.80"), ("2611", 0, "99.95"), ("3740", 0, "0.25"))
+
+  async def test_with_the_ore_booked_at_issue_att_betala_closes_as_before_and_the_exact_total_closes_too(self, w: World) -> None:
+    await w.written_off(*ROUNDED_UP, **UP)
+    outcome = await w.recovered(1000)
+    assert outcome["amount"] == 1000
+    assert await w.booked(outcome) == dec(("1930", 1000, 0), ("3950", 0, "800.05"), ("2611", 0, "199.95"))
+    await w.written_off(*ROUNDED_UP, **UP, invoice_number="1043")
+    outcome = await w.recovered("999.75")
+    assert outcome["amount"] == 1000
+    assert await w.booked(outcome) == dec(("1930", "999.75", 0), ("3950", 0, "800.05"), ("2611", 0, "199.95"), ("3740", "0.25", 0))
+
+  async def test_any_other_gap_is_not_rounding_above_what_is_left_is_refused_below_it_is_a_part_payment(self, w: World) -> None:
+    await w.written_off(*self.UP_AT_PAYMENT, **UP)
+    await self.refused_with(w, "1000.50", "999.75")
+    await self.refused_with(w, "999.90", "999.75")
+    assert len(await w.entries()) == 1
+    # 999.50 is 0.25 short of what is left, and the invoice asked for 1 000: a part payment, no 3740.
+    outcome = await w.recovered("999.50")
+    assert outcome["amount"] == D("999.50")
+    assert [account for account, _, _ in await w.booked(outcome)] == ["1930", "3950", "2611"]
+
+  async def test_a_claim_already_recovered_in_full_takes_nothing_more_not_even_its_ore(self, w: World) -> None:
+    await w.written_off(*self.UP_AT_PAYMENT, **UP)
+    await w.recovered("999.75")
+    await self.refused_with(w, "0.25", 0)
+    assert len(await w.entries()) == 2
+
+  async def test_once_a_credit_note_changed_what_the_invoice_asks_for_only_what_is_left_closes_the_claim(self, w: World) -> None:
+    await w.issue(*self.UP_AT_PAYMENT, **{**UP, "remaining_amount": D("899.75")})
+    credited = await w.voucher(Line("1510", 0, 100), Line("3001", 80), Line("2611", 20))
+    await insert_invoice(
+      w.session,
+      w.company,
+      w.user,
+      status="sent",
+      invoice_number="1043",
+      credited_invoice_id=w.invoice,
+      journal_entry_id=credited,
+      subtotal=D(-80),
+      vat_amount=D(-20),
+      total=D(-100),
+    )
+    assert (await w.confirmed())["ok"]
+    await self.refused_with(w, 900, "899.75")
+    recovery = (await w.view())["recovery"]
+    assert (recovery["left"], recovery["closing"]) == (D("899.75"), [])
+
+  async def test_an_invoice_whose_total_is_whole_kronor_closes_only_on_what_is_left_whatever_3740_holds(self, w: World) -> None:
+    # Imported: total 1 000 on 1510 with 0.25 on 3740 from the source system.
+    await w.written_off(*ROUNDED_UP, subtotal=D("800.05"), vat_amount=D("199.95"), total=D(1000), remaining_amount=D(1000))
+    recovery = (await w.view())["recovery"]
+    assert (recovery["left"], recovery["closing"]) == (1000, [])
+    outcome = await w.recovered("999.75")
+    assert outcome["amount"] == D("999.75")
+    assert [account for account, _, _ in await w.booked(outcome)] == ["1930", "3950", "2611"]
+
+  async def test_the_dialog_may_send_att_betala_as_well_as_what_is_left(self, w: World) -> None:
+    await w.written_off(*self.UP_AT_PAYMENT, **UP)
+    assert (await w.view())["recovery"] == {"booked": True, "left": D("999.75"), "closing": [1000], "caseOpen": False, "available": True}
+    await w.written_off(*ROUNDED_UP, **UP, invoice_number="1043")
+    recovery = (await w.view())["recovery"]
+    assert (recovery["left"], recovery["closing"]) == (1000, [D("999.75")])
+
+
+@pytest.mark.asyncio
+class TestTheView:
+  """The rest of the view, whose shape the page reads; services.test.ts only asked for its amounts."""
+
+  async def test_an_overdue_invoice_with_a_reserve(self, w: World) -> None:
+    await w.issue(*PLAIN)
+    reserved = await w.doubtful()
+    view = json.loads(bytes(_json(await w.view()).body))
+    assert view == {
+      "enabled": True,
+      "menuVisible": True,
+      "invoiceStatus": "overdue",
+      "accountingMethod": "accrual",
+      "booked": True,
+      "remaining": 1250,
+      "reserve": 1000,
+      "caseOpen": False,
+      "doubtful": {"available": False, "refusal": "CUSTOMER_LOSS_ALREADY_RESERVED"},
+      "confirmed": {
+        "available": True,
+        "amount": 1250,
+        "net": 1000,
+        "vat": 250,
+        "shares": [{"account": "2611", "rate": 25, "vat": 250, "base": 1000}],
+        "reserveReleased": 1000,
+        "lines": [
+          {"account_number": "6351", "debit_amount": 1000, "credit_amount": 0},
+          {"account_number": "2611", "debit_amount": 250, "credit_amount": 0},
+          {"account_number": "1510", "debit_amount": 0, "credit_amount": 1250},
+          {"account_number": "1519", "debit_amount": 1000, "credit_amount": 0},
+          {"account_number": "6352", "debit_amount": 0, "credit_amount": 1000},
+        ],
+      },
+      "recovery": None,
+      "decisions": [
+        {
+          "id": reserved["writeOffId"],
+          "kind": "doubtful",
+          "entry_date": "2026-06-01",
+          "amount": 1250,
+          "net_amount": 1000,
+          "vat_amount": 250,
+          "journal_entry_id": reserved["journalEntryId"],
+          "evidence_document_id": None,
+          "reason": "Kunden svarar inte",
+          "annulled": False,
+        }
+      ],
+    }
+    assert (await w.view(enabled=False))["menuVisible"] is False
+
+  async def test_a_never_booked_kontantmetod_invoice_previews_no_voucher_and_a_written_off_one_only_a_recovery(self, w: World) -> None:
+    await upsert_settings(w.session, w.company, w.user, accounting_method="cash")
+    await w.issue()
+    view = await w.view()
+    assert view["doubtful"] == {"available": False, "refusal": "CUSTOMER_LOSS_DOUBTFUL_NOT_BOOKED"}
+    assert (view["confirmed"]["amount"], view["confirmed"]["lines"]) == (1250, None)
+    await w.confirmed()
+    assert (await w.view())["confirmed"] == {"available": False, "refusal": "CUSTOMER_LOSS_INVOICE_NOT_OPEN"}
+
+
+@pytest.mark.asyncio
+class TestStornoOfAKundforlustVoucher:
+  async def reverse(self, w: World, outcome: dict[str, Any], day: str = "2026-07-10") -> dict[str, Any]:
+    return dict(await reverse_entry(w.session, w.company, w.user, outcome["journalEntryId"], day))
+
+  async def test_is_refused_while_a_later_decision_stands_and_allowed_for_the_latest(self, w: World) -> None:
+    await w.issue(*SMALL, **SMALL_INVOICE)
+    loss, recovery = await w.confirmed(), await w.recovered(125)
+    with pytest.raises(CustomerLossReversalRefusedError):
+      await assert_customer_loss_reversible(w.session, w.company, loss["journalEntryId"])
+    await assert_customer_loss_reversible(w.session, w.company, recovery["journalEntryId"])
+    # reverse_entry() asks before a voucher number is spent.
+    with pytest.raises(CustomerLossReversalRefusedError):
+      await self.reverse(w, loss)
+    assert [e["status"] for e in await w.entries()] == ["posted", "posted"]
+
+  async def test_is_allowed_once_the_later_decision_is_annulled_and_for_a_voucher_without_a_decision(self, w: World) -> None:
+    await w.issue(*SMALL, **SMALL_INVOICE)
+    loss, recovery = await w.confirmed(), await w.recovered(125)
+    await self.reverse(w, recovery)
+    await assert_customer_loss_reversible(w.session, w.company, loss["journalEntryId"])
+    assert [d["annulled"] for d in (await w.view())["decisions"]] == [False, True, False]
+    assert (await w.view())["recovery"]["left"] == 625
+    await assert_customer_loss_reversible(w.session, w.company, str(uuid4()))
+
+  async def test_records_the_annulment_on_the_storno_voucher_and_date(self, w: World) -> None:
+    await w.issue(*SMALL, **SMALL_INVOICE)
+    loss = await w.confirmed()
+    storno = await self.reverse(w, loss, "2026-06-10")
+    row = (await w.decisions())[-1]
+    assert str(row["id"]) == decision_id(str(w.invoice), "annulled", 0)
+    assert (row["kind"], str(row["reverses_id"]), str(row["journal_entry_id"])) == ("annulled", loss["writeOffId"], str(storno["id"]))
+    assert (str(row["entry_date"]), row["amount"], row["decided_by"]) == ("2026-06-10", 625, w.user)
+    assert row["vat_by_rate"] == [{"account": "2611", "rate": 25, "vat": 125, "base": 500}]
+    assert row["reason"] == "Verifikationen återförd (storno)"
+    assert (await invoice_row(w.session, w.invoice))["status"] == "overdue"
+
+  async def test_is_not_recorded_for_a_person_who_may_not_write_and_never_raises(self, w: World) -> None:
+    await w.issue(*SMALL, **SMALL_INVOICE)
+    loss = await w.confirmed()
+    await set_role(w.session, w.company, w.user, "viewer")
+    # The storno stands; the annulment is not recorded (and logged).
+    storno = {"id": str(uuid4()), "entry_date": "2026-06-10"}
+    await sync_customer_loss_after_reversal(w.session, w.company, w.user, loss["journalEntryId"], storno)
+    assert [d["kind"] for d in await w.decisions()] == ["confirmed"]
+    assert (await invoice_row(w.session, w.invoice))["status"] == "written_off"
+
+  async def test_a_database_failure_leaves_the_stornos_transaction_usable(self, w: World) -> None:
+    await w.issue(*SMALL, **SMALL_INVOICE)
+    loss = await w.confirmed()
+    async with refuse(w.session, "invoice_write_offs", "INSERT"):
+      storno = await self.reverse(w, loss)
+    assert storno["status"] == "posted"
+    # Also when the failure is a read of its own.
+    await w.session.execute(text("ALTER TABLE invoice_write_offs RENAME TO invoice_write_offs_gone"))
+    await sync_customer_loss_after_reversal(w.session, w.company, w.user, loss["journalEntryId"], storno)
+    await w.session.execute(text("ALTER TABLE invoice_write_offs_gone RENAME TO invoice_write_offs"))
+    assert [d["kind"] for d in await w.decisions()] == ["confirmed"]
 
 
 class TestTheInvoicesOwnOresavrundning:
