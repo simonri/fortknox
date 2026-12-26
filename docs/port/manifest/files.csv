@@ -6716,7 +6716,7 @@ src/lib/collections/__tests__/open-case.test.ts,test,api,423,invoicing,invoicing
 src/lib/collections/__tests__/overdue-banner.test.ts,test,api,180,invoicing,invoicing.api.18,done,apps/web/src/lib/collections/overdue-banner.test.ts; cases 24/24
 src/lib/collections/__tests__/payment-record.test.ts,test,api,110,invoicing,invoicing.web.11,done,services/api/src/api/tests/invoicing/test_collections_payment_record.py (ported early by invoicing.api.17); cases 8/8
 src/lib/collections/__tests__/personal-number.test.ts,test,api,80,invoicing,invoicing.api.18,done,services/api/src/api/tests/invoicing/test_collections_personal_number.py; cases 11/11
-src/lib/collections/__tests__/posting-events.test.ts,test,api,107,invoicing,invoicing.api.19,todo,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 1/3 (the rebook storno); the 2 collectionSettlementBusinessEvent cases come with settlements.ts (invoicing.api.19 part 3)
+src/lib/collections/__tests__/posting-events.test.ts,test,api,107,invoicing,invoicing.api.19,done,services/api/src/api/tests/invoicing/test_collections_settlements.py (the 2 payout events) and test_collections_rebook.py (the rebook storno); cases 3/3
 src/lib/collections/__tests__/provider-mark.test.ts,test,api,26,invoicing,invoicing.api.18,done,services/api/src/api/tests/invoicing/test_collections_personal_number.py TestProviderMarkUrl; cases 4/4
 src/lib/collections/__tests__/readiness-fixtures.ts,test,api,43,invoicing,invoicing.api.18,done,apps/web/src/lib/collections/readiness-fixtures.ts; 0 cases
 src/lib/collections/__tests__/rebook.test.ts,test,api,284,invoicing,invoicing.api.19,done,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 10/10 (a failed release now undoes the storno too)
@@ -6729,7 +6729,7 @@ src/lib/collections/__tests__/settlement-samples.test.ts,test,api,299,invoicing,
 src/lib/collections/__tests__/settlement-samples.ts,test,api,230,invoicing,invoicing.api.15,done,"recorded from Node as services/api/src/api/tests/parity/invoicing/collections_settlement_samples.expected.json.gz (SAMPLE_SETTLEMENTS and SAMPLE_MULTI_CLAIM_SETTLEMENT, for invoicing.api.19)"
 src/lib/collections/__tests__/settlements-ui.test.ts,test,api,181,invoicing,invoicing.api.19,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
 src/lib/collections/__tests__/settlements-view.test.ts,test,api,270,invoicing,invoicing.api.19,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
-src/lib/collections/__tests__/settlements.test.ts,test,api,972,invoicing,invoicing.api.19,todo,
+src/lib/collections/__tests__/settlements.test.ts,test,api,972,invoicing,invoicing.api.19,done,"services/api/src/api/tests/invoicing/test_collections_settlements.py; cases 41/41 (the voucher, the document link and the bank link are the real ones; a failed PDF copy now undoes the voucher too)"
 src/lib/collections/__tests__/stages.test.ts,test,api,54,invoicing,invoicing.api.20,todo,
 src/lib/collections/__tests__/start-step.test.ts,test,api,23,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_start_and_stages.py
 src/lib/collections/__tests__/sync.test.ts,test,api,462,invoicing,invoicing.api.20,todo,"with it, 2 cases of src/app/api/collections/sync/cron/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
@@ -6789,7 +6789,7 @@ src/lib/collections/settlement-posting.ts,lib,api,487,invoicing,invoicing.api.19
 src/lib/collections/settlement-reversal.ts,lib,api,84,invoicing,invoicing.api.19,done,services/api/src/api/invoices/collections_settlement_reversal.py
 src/lib/collections/settlements-ui.ts,lib,api,230,invoicing,invoicing.api.19,done,"web copy apps/web/src/lib/collections/settlements-ui.ts, its types in settlements-types.ts; browser-only, no Python counterpart"
 src/lib/collections/settlements-view.ts,lib,api,497,invoicing,invoicing.api.19,done,services/api/src/api/invoices/collections_settlements_view.py; also web: apps/web/src/lib/collections/settlements-types.ts (its types)
-src/lib/collections/settlements.ts,lib,api,1320,invoicing,invoicing.api.19,todo,"services/api/src/api/invoices/collections_settlements.py; ported early for settlements-view.ts (part 2): loadSettlement, loadSettlementLines, lineCaseIds, companyVatRegistered, vatInvoiceAccepted, payoutBankText, findHandBookedPayout, loadCollectedForCases, planFor, previewSettlementVoucher; the import, the booking, the bank link, the duplicate answer and the sync are part 3"
+src/lib/collections/settlements.ts,lib,api,1320,invoicing,invoicing.api.19,done,"services/api/src/api/invoices/collections_settlements.py; a booking is one transaction, docs/port/DECISIONS.md"
 src/lib/collections/stages.ts,lib,api,198,invoicing,invoicing.api.20,todo,in part by invoicing.api.15 and .16 (services/api/src/api/invoices/collections_stages.py: the action rules without START_CASE_ACTIONS and WEB_ONLY_CASE_ACTIONS); the web copy apps/web/src/lib/collections/stages.ts is whole
 src/lib/collections/start-step.ts,lib,api,26,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
 src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,todo,

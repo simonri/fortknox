@@ -1801,14 +1801,19 @@ files,src/lib/collections/__tests__/settlement-samples.test.ts,done,"services/ap
 tests,src/lib/collections/__tests__/settlement-samples.test.ts,done,"services/api/src/api/tests/invoicing/test_collections_settlement_posting.py TestProviderTestPayouts, TestPayoutOverSeveralClaims, over the recorded samples; cases 7/7"
 files,src/lib/collections/__tests__/settlements-ui.test.ts,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
 tests,src/lib/collections/__tests__/settlements-ui.test.ts,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
-files,src/lib/collections/__tests__/posting-events.test.ts,todo,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 1/3 (the rebook storno); the 2 collectionSettlementBusinessEvent cases come with settlements.ts (invoicing.api.19 part 3)
-tests,src/lib/collections/__tests__/posting-events.test.ts,todo,services/api/src/api/tests/invoicing/test_collections_rebook.py; cases 1/3 (the rebook storno); the 2 collectionSettlementBusinessEvent cases come with settlements.ts (invoicing.api.19 part 3)
+files,src/lib/collections/__tests__/posting-events.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlements.py (the 2 payout events) and test_collections_rebook.py (the rebook storno); cases 3/3
+tests,src/lib/collections/__tests__/posting-events.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlements.py (the 2 payout events) and test_collections_rebook.py (the rebook storno); cases 3/3
 stubs,api.invoices.collections_rebook.rebook_collected_payment,done,ported by invoicing.api.19 part 1
 stubs,api.invoices.collections_settlement_reversal.release_settlement_after_reversal,done,ported by invoicing.api.19 part 1
 stubs,api.invoices.collections,done,"settings-routes.ts, its last part, ported by invoicing.api.19 part 1"
 files,src/lib/collections/settlements-view.ts,done,services/api/src/api/invoices/collections_settlements_view.py; also web: apps/web/src/lib/collections/settlements-types.ts (its types)
 tests,src/lib/collections/__tests__/settlements-view.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
-files,src/lib/collections/settlements.ts,todo,"services/api/src/api/invoices/collections_settlements.py; ported early for settlements-view.ts (part 2): loadSettlement, loadSettlementLines, lineCaseIds, companyVatRegistered, vatInvoiceAccepted, payoutBankText, findHandBookedPayout, loadCollectedForCases, planFor, previewSettlementVoucher; the import, the booking, the bank link, the duplicate answer and the sync are part 3"
+files,src/lib/collections/settlements.ts,done,"services/api/src/api/invoices/collections_settlements.py; a booking is one transaction, docs/port/DECISIONS.md"
 stubs,api.invoices.collections_settlements_view.load_settlements_overview,done,services/api/src/api/invoices/collections_settlements_view.py
 stubs,api.invoices.collections_settlements_view.load_settlement_detail,done,services/api/src/api/invoices/collections_settlements_view.py
 stubs,api.invoices.collections_settlements_view.choose_settlement_line_accounts,done,services/api/src/api/invoices/collections_settlements_view.py
+files,src/lib/collections/__tests__/settlements.test.ts,done,"services/api/src/api/tests/invoicing/test_collections_settlements.py; cases 41/41 (the voucher, the document link and the bank link are the real ones; a failed PDF copy now undoes the voucher too)"
+tests,src/lib/collections/__tests__/settlements.test.ts,done,"services/api/src/api/tests/invoicing/test_collections_settlements.py; cases 41/41 (the voucher, the document link and the bank link are the real ones; a failed PDF copy now undoes the voucher too)"
+stubs,api.invoices.collections_settlements.book_settlement,done,services/api/src/api/invoices/collections_settlements.py
+stubs,api.invoices.collections_settlements.resolve_possible_duplicate,done,services/api/src/api/invoices/collections_settlements.py
+chunks,invoicing.api.19,done,

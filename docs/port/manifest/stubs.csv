@@ -1294,8 +1294,8 @@ api.invoices.autogiro_report.import_autogiro_report,invoicing,invoicing.api.15,s
 api.invoices.autogiro_report.deposits_from_own_debits,invoicing,invoicing.api.15,src/lib/invoices/autogiro/import-report.ts:depositsFromOwnDebits (invoicing.api.21),todo,
 api.invoices.autogiro_report.mark_debits_debited,invoicing,invoicing.api.15,src/lib/invoices/autogiro/import-report.ts:markDebitsDebited (invoicing.api.21),todo,
 api.sie.service.attach_bg_max_deposits,import_export,invoicing.api.15,src/lib/import/bgmax/attach.ts:attachBgMaxDeposits (import_export.api.19),todo,
-api.invoices.collections_settlements.book_settlement,invoicing,invoicing.api.15,src/lib/collections/settlements.ts:bookSettlement (invoicing.api.19),todo,
-api.invoices.collections_settlements.resolve_possible_duplicate,invoicing,invoicing.api.15,src/lib/collections/settlements.ts:resolvePossibleDuplicate (invoicing.api.19),todo,
+api.invoices.collections_settlements.book_settlement,invoicing,invoicing.api.15,src/lib/collections/settlements.ts:bookSettlement (invoicing.api.19),done,services/api/src/api/invoices/collections_settlements.py
+api.invoices.collections_settlements.resolve_possible_duplicate,invoicing,invoicing.api.15,src/lib/collections/settlements.ts:resolvePossibleDuplicate (invoicing.api.19),done,services/api/src/api/invoices/collections_settlements.py
 api.invoices.collections_settlements_view.load_settlements_overview,invoicing,invoicing.api.15,src/lib/collections/settlements-view.ts:loadSettlementsOverview (invoicing.api.19),done,services/api/src/api/invoices/collections_settlements_view.py
 api.invoices.collections_settlements_view.load_settlement_detail,invoicing,invoicing.api.15,src/lib/collections/settlements-view.ts:loadSettlementDetail (invoicing.api.19),done,services/api/src/api/invoices/collections_settlements_view.py
 api.invoices.collections_settlements_view.choose_settlement_line_accounts,invoicing,invoicing.api.15,src/lib/collections/settlements-view.ts:chooseSettlementLineAccounts (invoicing.api.19),done,services/api/src/api/invoices/collections_settlements_view.py
