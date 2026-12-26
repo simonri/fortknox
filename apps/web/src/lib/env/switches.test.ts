@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { k3ArsredovisningEnabled } from "@/lib/bokslut/arsredovisning/k3-release";
 import { contractRevenueEnabled } from "./contract-revenue-switch";
 import { financeLeaseEnabled } from "./finance-lease-switch";
 import { fxMonthlyRevaluationEnabled } from "./fx-monthly-revaluation-switch";
@@ -7,6 +8,7 @@ const SWITCHES = [
   ["FORTKNOX_CONTRACT_REVENUE_ENABLED", contractRevenueEnabled],
   ["FORTKNOX_FINANCE_LEASE_ENABLED", financeLeaseEnabled],
   ["FORTKNOX_FX_MONTHLY_REVALUATION_ENABLED", fxMonthlyRevaluationEnabled],
+  ["FORTKNOX_K3_ARSREDOVISNING_ENABLED", k3ArsredovisningEnabled],
 ] as const;
 
 afterEach(() => {

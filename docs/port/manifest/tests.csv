@@ -2291,7 +2291,7 @@ src/lib/bokslut/arsredovisning/__tests__/statement-rows.test.ts,test,closing,19,
 src/lib/bokslut/arsredovisning/__tests__/version-ixbrl.test.ts,test,closing,11,233,done,cases 11/11 (tests/annual_report/test_pg_signature_service.py)
 src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,test,closing,3,108,done,cases 3/3 (tests/annual_report/test_pg_file_service.py TestThePateckningOnALockedVersion)
 src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,test,closing,7,183,done,cases 7/7 (tests/annual_report/test_pg_version_service.py)
-src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,test,closing,27,325,todo,
+src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,test,closing,27,325,done,cases 27/27 (apps/web/src/lib/bokslut/arsredovisning/workflow-steps.test.ts; ported early by closing.web.01)
 src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,test,closing,22,322,todo,
 src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,test,closing,4,84,todo,
 src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,test,closing,3,19,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)

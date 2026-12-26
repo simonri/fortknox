@@ -76,7 +76,7 @@ tests,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (te
 files,src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
 files,src/lib/bokslut/assets/depreciation-engine.ts,done,"services/api/src/api/closing/depreciation_engine.py (the pure engine) and depreciation_postings.py (proposeAnnualPostings, commitAnnualPostings, assetDepreciationBusinessEvent); parity tests/parity/closing/annual_depreciation, component_depreciation and depreciation_proposal"
 files,src/lib/bokslut/arsredovisning/types.ts,done,services/api/src/api/annual_report/types.py
-files,src/lib/bokslut/arsredovisning/workflow-schemas.ts,done,services/api/src/api/annual_report/schemas.py (the request bodies) and workflow_schemas.py (the vocabularies); parity tests/parity/closing/workflow_schemas
+files,src/lib/bokslut/arsredovisning/workflow-schemas.ts,done,services/api/src/api/annual_report/schemas.py (the request bodies) and workflow_schemas.py (the vocabularies); parity tests/parity/closing/workflow_schemas; also web: apps/web/src/lib/bokslut/arsredovisning/workflow-schemas.ts (AUDITOR_OPINIONS; the signer roles)
 chunks,closing.api.01,done,all file rows closed; the 7 cases over buildCanonicalAnnualReport are needs_stub until closing.api.03
 files,src/lib/bokslut/arsredovisning/build-data.ts,done,"services/api/src/api/annual_report/build_data.py with trial_balance, multi_year_overview, report_notes, k2_notes, k3_notes and repository; parity tests/parity/closing/build_report"
 files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
@@ -111,9 +111,9 @@ files,src/lib/bokslut/pagaende-arbeten/methods.ts,done,services/api/src/api/clos
 files,src/lib/bokslut/arsredovisning/capabilities.ts,done,services/api/src/api/annual_report/capabilities.py; parity tests/parity/closing/capabilities
 files,src/lib/bokslut/arsredovisning/cash-flow-omission.ts,done,services/api/src/api/annual_report/cash_flow_omission.py; parity tests/parity/closing/cash_flow_omission
 files,src/lib/bokslut/arsredovisning/completeness.ts,done,services/api/src/api/annual_report/completeness.py; parity tests/parity/closing/completeness and ixbrl_statements
-files,src/lib/bokslut/arsredovisning/compliance-types.ts,done,services/api/src/api/annual_report/compliance_types.py
+files,src/lib/bokslut/arsredovisning/compliance-types.ts,done,services/api/src/api/annual_report/compliance_types.py; also web: apps/web/src/lib/bokslut/arsredovisning/compliance-types.ts (the types the page reads)
 files,src/lib/bokslut/arsredovisning/eligibility.ts,done,services/api/src/api/annual_report/eligibility.py; parity tests/parity/closing/eligibility
-files,src/lib/bokslut/arsredovisning/k3-release.ts,done,services/api/src/api/annual_report/k3_release.py; ported early by closing.api.02; parity tests/parity/closing/capabilities
+files,src/lib/bokslut/arsredovisning/k3-release.ts,done,services/api/src/api/annual_report/k3_release.py; ported early by closing.api.02; parity tests/parity/closing/capabilities; also web: apps/web/src/lib/bokslut/arsredovisning/k3-release.ts (k3ArsredovisningEnabled)
 files,src/lib/bokslut/ixbrl/k3-release.ts,done,services/api/src/api/annual_report/ixbrl/k3_release.py; ported early by closing.api.02; parity tests/parity/closing/capabilities
 files,src/lib/bokslut/arsredovisning/dividend-equity.ts,done,services/api/src/api/annual_report/dividend_equity.py; ported early by closing.api.02; parity tests/parity/closing/completeness
 files,src/lib/bokslut/arsredovisning/model.ts,done,"services/api/src/api/annual_report/model.py; parity tests/parity/closing/k3_first_year, report_metrics, k3_disclosures"
@@ -455,3 +455,13 @@ chunks,closing.api.08,done,all file rows closed; 21 cases about the tax adjustme
 files,scripts/repair-result-appropriation.ts,done,services/api/src/api/closing/result_repair_sweep.py and `api.cli closing repair-result-appropriation` (services/api/src/api/cli/closing/__init__.py)
 files,scripts/validate-ixbrl.mjs,done,services/api/src/api/cli/closing/validate_ixbrl.py: `api.cli closing validate-ixbrl`
 chunks,closing.script.01,done,both scripts; no original tests
+files,src/components/bokslut/AnnualReportStudio.tsx,done,apps/web/src/components/bokslut/AnnualReportStudio.tsx (apiFetch for the compliance and versions routes; a version PDF is a fetched file); no original test; Fortknox tests in AnnualReportStudio.test.tsx
+files,src/components/bokslut/StepSectionHeader.tsx,done,apps/web/src/components/bokslut/StepSectionHeader.tsx; ported early by closing.web.01
+files,src/lib/bokslut/arsredovisning/workflow-steps.ts,done,apps/web/src/lib/bokslut/arsredovisning/workflow-steps.ts (read only by the web page and its components: no Python port); ported early by closing.web.01
+files,src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,done,cases 27/27 (apps/web/src/lib/bokslut/arsredovisning/workflow-steps.test.ts; ported early by closing.web.01)
+tests,src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,done,cases 27/27 (apps/web/src/lib/bokslut/arsredovisning/workflow-steps.test.ts; ported early by closing.web.01)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/compliance-types.ts AnnualReportVersionSummary,done,ported by closing.web.01
+stubs,web:apps/web/src/components/bokslut/AnnualReportStudio.tsx,done,ported by closing.web.01
+stubs,web:apps/web/src/components/bokslut/StepSectionHeader.tsx,done,ported by closing.web.01
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/workflow-steps.ts,done,ported by closing.web.01
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/workflow-schemas.ts,done,ported by closing.web.01
