@@ -15,6 +15,7 @@ from api.reports import trial_balance
 from api.reports.ink3.account_mapping import FieldTarget, ink3_account_target
 from api.reports.ink3.engine import INK3R_SIGN_RECLASSIFICATION_ROUTES, Ink3EngineInput, Ink3WrongLegalFormError, compute_ink3_underlag, generate_ink3_underlag
 from api.reports.ink3.field_table import INK3_FIELD_TABLES, Ink3PeriodNotSupportedError
+from api.reports.ink3.inputs import _parse_row, load_ink3_inputs
 from api.reports.ink3.types import Ink3Field, Ink3Inputs, Ink3Result
 from api.reports.sign_reclassification import SIGN_RECLASSIFICATION_RULES
 from api.tests.reports.conftest import Books
@@ -263,6 +264,18 @@ class TestGenerate:
     assert (underlag["allmannyttig"], underlag["complete"]) == (True, True)
     assert underlag["filing"].items() >= {"8650": 15_000, "8653": 5_000, "8673": 5_000, "8751": 10_000, "8663": 10_000, "8822": "X"}.items()
     assert [call.kwargs["closing_entry"] for call in forening.await_args_list] == ["include", "exclude-final"]
+
+  async def test_only_well_formed_inputs_are_read_off_a_row(self, books: Books) -> None:
+    """The table's CHECKs refuse such a row; the reader leaves them out all the same."""
+    assert await load_ink3_inputs(books.session, books.company_id, books.period_id) == NO_INPUTS
+    row = {
+      "allmannyttig": None,
+      "account_treatments": {"3010": "shared", "4010": "maybe", "1930": "taxable"},
+      "field_overrides": {"8787": 5_000, "87": 1, "8620": "Kulturarv", "8040": True, "8640": [1]},
+    }
+    kept = {"allmannyttig": None, "accountTreatments": {"3010": "shared"}, "fieldOverrides": {"8787": 5_000, "8620": "Kulturarv", "8040": True}}
+    assert _parse_row(row) == kept
+    assert _parse_row({"allmannyttig": True, "account_treatments": None, "field_overrides": []}) == {**NO_INPUTS, "allmannyttig": True}
 
   async def test_a_form_that_does_not_file_ink3_is_refused(self, books: Books, forening: AsyncMock) -> None:
     await books.settings(entity_type="aktiebolag")
