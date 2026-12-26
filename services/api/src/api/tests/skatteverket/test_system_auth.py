@@ -27,8 +27,10 @@ from api.skatteverket.system_auth.config import (
 from api.skatteverket.system_auth.token_provider import SystemAuthUnavailableError, get_system_access_token, invalidate_system_token
 from api.skatteverket.system_auth.transport import MtlsTransport, PrivateKeyJwtTransport, SystemTokenResult, SystemTransportError
 from api.tests.skatteverket.token_endpoint import Identity, TokenEndpoint, issue_identity, pem_setting, token_endpoint
+from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.x509.oid import NameOID
 
 type Configure = Callable[..., None]
 
@@ -99,6 +101,33 @@ class TestConfig:
     info = get_system_cert_info()
     assert info is not None
     assert (info.subject, info.days_until_expiry, info.expires_soon) == ("CN=Fortknox test", days, soon)
+
+  def test_the_subject_reads_as_node_prints_it(self, configure: Configure) -> None:
+    # The expected text is Node 24's X509Certificate.subject for the same name.
+    rdns = [
+      [(NameOID.COUNTRY_NAME, "SE")],
+      [(NameOID.ORGANIZATION_NAME, "Arcim Technology, AB")],
+      [(NameOID.ORGANIZATION_IDENTIFIER, "VATSE-1"), (NameOID.SERIAL_NUMBER, "165599999999")],
+      [(NameOID.STREET_ADDRESS, "Gatan 1")],
+      [(NameOID.GIVEN_NAME, "Åsa")],
+      [(NameOID.SURNAME, "Ek")],
+      [(NameOID.TITLE, "VD")],
+      [(NameOID.EMAIL_ADDRESS, "a@example.se")],
+    ]
+    subject = x509.Name([x509.RelativeDistinguishedName([x509.NameAttribute(oid, value) for oid, value in rdn]) for rdn in rdns])
+    configure(CERT_PEM_B64=pem_setting(issue_identity(subject=subject).cert_pem))
+    info = get_system_cert_info()
+    assert info is not None
+    assert info.subject.split("\n") == [
+      "C=SE",
+      "O=Arcim Technology\\, AB",
+      "organizationIdentifier=VATSE-1 + serialNumber=165599999999",
+      "street=Gatan 1",
+      "GN=Åsa",
+      "SN=Ek",
+      "title=VD",
+      "emailAddress=a@example.se",
+    ]
 
 
 class Minting:

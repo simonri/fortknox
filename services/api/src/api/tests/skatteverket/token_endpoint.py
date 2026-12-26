@@ -32,14 +32,18 @@ class Identity:
   key_pem: str
 
 
-def issue_identity(*, valid_days: int = 90) -> Identity:
+def _common_name(name: str) -> x509.Name:
+  return x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)])
+
+
+def issue_identity(*, valid_days: int = 90, subject: x509.Name | None = None) -> Identity:
   now = datetime.now(UTC)
 
-  def certificate(name: str, key: ec.EllipticCurvePrivateKey, issuer: str, issuer_key: ec.EllipticCurvePrivateKey) -> x509.CertificateBuilder:
+  def certificate(name: x509.Name, key: ec.EllipticCurvePrivateKey, issuer: x509.Name, issuer_key: ec.EllipticCurvePrivateKey) -> x509.CertificateBuilder:
     return (
       x509.CertificateBuilder()
-      .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)]))
-      .issuer_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, issuer)]))
+      .subject_name(name)
+      .issuer_name(issuer)
       .public_key(key.public_key())
       .serial_number(x509.random_serial_number())
       .not_valid_before(now - timedelta(days=1))
@@ -48,12 +52,13 @@ def issue_identity(*, valid_days: int = 90) -> Identity:
       .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(issuer_key.public_key()), critical=False)
     )
 
+  ca_name = _common_name("Test CA")
   ca_key, key = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
   signing = x509.KeyUsage(False, False, False, False, False, key_cert_sign=True, crl_sign=True, encipher_only=False, decipher_only=False)
-  ca = certificate("Test CA", ca_key, "Test CA", ca_key).add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+  ca = certificate(ca_name, ca_key, ca_name, ca_key).add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
   ca = ca.add_extension(signing, critical=True)
   names = x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))])
-  leaf = certificate("Fortknox test", key, "Test CA", ca_key).add_extension(names, critical=False)
+  leaf = certificate(subject or _common_name("Fortknox test"), key, ca_name, ca_key).add_extension(names, critical=False)
   pem = serialization.Encoding.PEM
   return Identity(
     ca.sign(ca_key, hashes.SHA256()).public_bytes(pem).decode(),

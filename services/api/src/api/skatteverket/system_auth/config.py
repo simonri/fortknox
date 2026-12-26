@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from cryptography import x509
+from cryptography.x509.oid import NameOID
 
 from api.settings import settings
 
@@ -110,6 +111,37 @@ class SystemCertInfo:
 
 CERT_EXPIRY_WARNING_DAYS = 30
 
+# OpenSSL's short names, which Node prints, for the attributes cryptography names otherwise or by a dotted OID.
+_OPENSSL_NAMES = {
+  NameOID.STREET_ADDRESS: "street",
+  NameOID.ORGANIZATION_IDENTIFIER: "organizationIdentifier",
+  NameOID.SERIAL_NUMBER: "serialNumber",
+  NameOID.SURNAME: "SN",
+  NameOID.GIVEN_NAME: "GN",
+  NameOID.TITLE: "title",
+  NameOID.INITIALS: "initials",
+  NameOID.GENERATION_QUALIFIER: "generationQualifier",
+  NameOID.X500_UNIQUE_IDENTIFIER: "x500UniqueIdentifier",
+  NameOID.DN_QUALIFIER: "dnQualifier",
+  NameOID.PSEUDONYM: "pseudonym",
+  NameOID.EMAIL_ADDRESS: "emailAddress",
+  NameOID.JURISDICTION_COUNTRY_NAME: "jurisdictionC",
+  NameOID.JURISDICTION_LOCALITY_NAME: "jurisdictionL",
+  NameOID.JURISDICTION_STATE_OR_PROVINCE_NAME: "jurisdictionST",
+  NameOID.BUSINESS_CATEGORY: "businessCategory",
+  NameOID.POSTAL_ADDRESS: "postalAddress",
+  NameOID.POSTAL_CODE: "postalCode",
+  NameOID.INN: "INN",
+  NameOID.OGRN: "OGRN",
+  NameOID.SNILS: "SNILS",
+  NameOID.UNSTRUCTURED_NAME: "unstructuredName",
+}
+
+
+def _node_subject(name: x509.Name) -> str:
+  """Node's X509Certificate.subject: one RDN per line in the certificate's order, a multi-valued one joined by ' + '."""
+  return "\n".join(" + ".join(attribute.rfc4514_string(_OPENSSL_NAMES) for attribute in rdn) for rdn in name.rdns)
+
 
 def get_system_cert_info(now: datetime | None = None) -> SystemCertInfo | None:
   """The configured certificate's expiry for the status endpoint; None when there is none or it cannot be parsed."""
@@ -122,6 +154,4 @@ def get_system_cert_info(now: datetime | None = None) -> SystemCertInfo | None:
     return None
   not_after = cert.not_valid_after_utc
   days = math.floor((not_after - (now or datetime.now(UTC))).total_seconds() / 86400)
-  # Node prints a subject one RDN per line, in the certificate's order.
-  subject = "\n".join(rdn.rfc4514_string() for rdn in cert.subject.rdns)
-  return SystemCertInfo(subject, f"{not_after:%Y-%m-%dT%H:%M:%S}.000Z", days, days <= CERT_EXPIRY_WARNING_DAYS)
+  return SystemCertInfo(_node_subject(cert.subject), f"{not_after:%Y-%m-%dT%H:%M:%S}.000Z", days, days <= CERT_EXPIRY_WARNING_DAYS)

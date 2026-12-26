@@ -119,13 +119,13 @@ function databaseOf(books: Books): SupabaseClient {
   } as unknown as SupabaseClient;
 }
 
-/** The candidate without the verifikat's own columns. An optional field Accounted left out reads as its empty value. */
+/** The candidate without the verifikat's own columns. An optional field Accounted left out reads as its empty value, a flag as null. */
 const summary = (candidate: SkattekontoMatchCandidate) => ({
   entry: candidate.journal_entry_id,
   amount: candidate.matched_amount,
   side: candidate.matched_side,
-  agi: candidate.matched_via_agi_period ?? false,
-  entry_total: candidate.matched_via_entry_total ?? false,
+  agi: candidate.matched_via_agi_period ?? null,
+  entry_total: candidate.matched_via_entry_total ?? null,
   combined_with: (candidate.combined_with ?? []).map((row) => row.id),
   combined_total: candidate.combined_total ?? null,
   joins: candidate.joins_linked_count ?? 0,

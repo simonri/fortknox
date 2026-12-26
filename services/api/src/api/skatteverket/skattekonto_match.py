@@ -5,7 +5,7 @@ Someone books the tax payment by hand (D 1630 / C 1930), and a day later Skattev
 again would count the money twice, so the matcher finds the verifikat instead. It is strict on purpose (exact öre, exact side, not
 taken): a false match is silently destructive, a missed one only means the row is booked or linked by hand."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from itertools import combinations
@@ -130,10 +130,10 @@ class MatchCandidate:
   status: str
   matched_amount: Decimal
   matched_side: Literal["debit", "credit"]
-  # The text's AGI period names the salary run the verifikat came from.
-  matched_via_agi_period: bool = False
-  # No single line equals the amount, but the entry's lines on the account net to it.
-  matched_via_entry_total: bool = False
+  # The text's AGI period names the salary run the verifikat came from. None on a ticked selection, which has no one text.
+  matched_via_agi_period: bool | None = None
+  # No single line equals the amount, but the entry's lines on the account net to it. Only a bulk suggestion says False.
+  matched_via_entry_total: bool | None = None
   # The other open rows this row settles the verifikat together with; linking links all of them.
   combined_with: tuple[OpenRow, ...] = ()
   # The absolute net of this row and combined_with.
@@ -142,7 +142,7 @@ class MatchCandidate:
   joins_linked_count: int = 0
 
   def as_dict(self) -> dict[str, Any]:
-    """SkattekontoMatchCandidate, the routes' JSON: an optional field only when it says something."""
+    """SkattekontoMatchCandidate, the routes' JSON: an optional field only when it is set."""
     out: dict[str, Any] = {
       "journal_entry_id": self.journal_entry_id,
       "voucher_number": self.voucher_number,
@@ -152,10 +152,11 @@ class MatchCandidate:
       "status": self.status,
       "matched_amount": self.matched_amount,
       "matched_side": self.matched_side,
-      "matched_via_agi_period": self.matched_via_agi_period,
     }
-    if self.matched_via_entry_total:
-      out["matched_via_entry_total"] = True
+    if self.matched_via_agi_period is not None:
+      out["matched_via_agi_period"] = self.matched_via_agi_period
+    if self.matched_via_entry_total is not None:
+      out["matched_via_entry_total"] = self.matched_via_entry_total
     if self.combined_with:
       out |= {"combined_with": [row.as_companion() for row in self.combined_with], "combined_total": self.combined_total}
     if self.joins_linked_count:
@@ -171,7 +172,7 @@ class _EntryView:
   lines: list[dict[str, Any]] = field(default_factory=list)
   linked: list[Decimal] = field(default_factory=list)
 
-  def candidate(self, row: OpenRow, *, agi_entry_ids: set[str] | None) -> MatchCandidate:
+  def candidate(self, row: OpenRow, *, agi_entry_ids: Collection[str] | None) -> MatchCandidate:
     entry = self.entry
     return MatchCandidate(
       journal_entry_id=entry["id"],
@@ -182,7 +183,7 @@ class _EntryView:
       status=entry["status"],
       matched_amount=round_ore(abs(row.belopp_skatteverket)),
       matched_side=row.side,
-      matched_via_agi_period=agi_entry_ids is not None and entry["id"] in agi_entry_ids,
+      matched_via_agi_period=None if agi_entry_ids is None else entry["id"] in agi_entry_ids,
     )
 
 
@@ -389,7 +390,7 @@ class _Assignment:
         continue
       settles = group_settles_entry(view.lines, [*view.linked, row.belopp_skatteverket], self.account)
       if settles.ok:
-        candidate = view.candidate(row, agi_entry_ids=self.agi_entry_ids.get(row.id))
+        candidate = view.candidate(row, agi_entry_ids=self.agi_entry_ids.get(row.id) or ())
         matches.append(replace(candidate, matched_via_entry_total=settles.via == "entry_total", joins_linked_count=len(view.linked)))
     # Nearest date first, so the assignment is deterministic.
     return sorted(matches, key=lambda match: (abs(days_between_iso(row.transaktionsdatum, match.entry_date)), match.journal_entry_id))
@@ -434,7 +435,7 @@ class _Assignment:
           continue
         total = abs(round_ore(sum(_amounts(group), Decimal(0))))
         for row in group:
-          candidate = view.candidate(row, agi_entry_ids=self.agi_entry_ids.get(row.id))
+          candidate = view.candidate(row, agi_entry_ids=self.agi_entry_ids.get(row.id) or ())
           self.suggestions[row.id] = replace(candidate, combined_with=tuple(other for other in group if other is not row), combined_total=total)
         self.used.add(view.entry["id"])
 
@@ -537,7 +538,7 @@ async def find_group_match_candidates(
     settles = group_settles_entry(view.lines, [*view.linked, *_amounts(rows)], account)
     if settles.ok:
       candidate = view.candidate(whole, agi_entry_ids=None)
-      candidates.append(replace(candidate, matched_via_entry_total=settles.via == "entry_total", joins_linked_count=len(view.linked)))
+      candidates.append(replace(candidate, matched_via_entry_total=settles.via == "entry_total" or None, joins_linked_count=len(view.linked)))
   candidates.sort(key=lambda match: (abs(days_between_iso(match.entry_date, whole.transaktionsdatum)), -(match.voucher_number or 0)))
   return candidates[:MAX_CANDIDATES]
 
@@ -706,7 +707,7 @@ async def _search_window(session: AsyncSession, company_id: UUID | str, probes: 
   for probe, (reach_from, reach_to) in zip(probes, windows, strict=True):
     from_, to = add_days_iso(probe.transaktionsdatum, -DATE_WINDOW_DAYS), add_days_iso(probe.transaktionsdatum, DATE_WINDOW_DAYS)
     same_day, borrowing = _companion_groups(probe, open_by_date)
-    agi_entry_ids = agi_index.get(period_by_probe[probe.id]) if probe.id in period_by_probe else None
+    agi_entry_ids = agi_index.get(period_by_probe[probe.id], ()) if probe.id in period_by_probe else ()
     candidates: list[MatchCandidate] = []
     for view in views:
       if not reach_from <= view.entry["entry_date"] <= reach_to:
@@ -715,7 +716,7 @@ async def _search_window(session: AsyncSession, company_id: UUID | str, probes: 
       if from_ <= view.entry["entry_date"] <= to:
         settles = group_settles_entry(view.lines, [*view.linked, probe.belopp_skatteverket], account)
         if settles.ok:
-          candidates.append(replace(candidate, matched_via_entry_total=settles.via == "entry_total"))
+          candidates.append(replace(candidate, matched_via_entry_total=settles.via == "entry_total" or None))
           continue
       group = (
         next((group.rows for group in same_day if group.settles(view, account)), None)

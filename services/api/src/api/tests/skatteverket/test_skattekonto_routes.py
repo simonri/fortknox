@@ -191,6 +191,7 @@ class TestList:
       "matched_amount": 12,
       "matched_side": "debit",
       "matched_via_agi_period": False,
+      "matched_via_entry_total": False,
     }
     assert (row["booking_suggestion"]["account"], row["belopp_skatteverket"]) == ("8314", 12)
 

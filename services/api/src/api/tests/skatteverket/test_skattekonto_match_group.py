@@ -39,7 +39,7 @@ class TestCandidates:
     await matching.entry("other", ("1630", 250, 0), ("8314", 0, 250), on=on)
     [candidate] = await matching.group(*rows)
     assert (matching.entry_name(candidate), candidate.matched_amount, candidate.matched_side) == ("net", net, "debit")
-    assert not {"joins_linked_count", "combined_with", "matched_via_entry_total"} & candidate.as_dict().keys()
+    assert not {"joins_linked_count", "combined_with", "matched_via_entry_total", "matched_via_agi_period"} & candidate.as_dict().keys()
 
   async def test_reads_from_14_days_before_the_first_row_to_14_after_the_last(self, matching: Matching) -> None:
     rows = [await matching.row("jan5", 500, on=JAN_5), await matching.row("jan20", 300, on="2026-01-20")]
