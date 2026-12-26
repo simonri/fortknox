@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from typing import Any, Final, cast, get_args
 
+from api.common.js_error import truthy
 from api.common.js_regex import js_re
 from api.common.shared_types import CURRENCIES, SupplierType
 from api.common.zod import js_trim
@@ -93,13 +94,14 @@ def _giro_number(value: str | None) -> str | None:
 def parse_suppliers_file(data: bytes, filename: str, column_overrides: Mapping[str, Any] | None = None) -> ParsedSuppliersFile:
   """parseSuppliersFile: a row per supplier, each with what is wrong with it. `column_overrides` is the user's mapping."""
   best = read_best_sheet(data, filename)
-  overrides = cast("DetectedSupplierColumns | None", column_overrides)
+  # An empty mapping is still the user's: only a missing one leaves the columns to detection.
+  overrides = cast("DetectedSupplierColumns", column_overrides) if truthy(column_overrides) else None
   if len(best.rows) < 2:
     return {
       "filename": filename,
       "sheet_name": best.sheet_name,
       "total_rows": 0,
-      "detected_columns": overrides or _NO_COLUMNS,
+      "detected_columns": _NO_COLUMNS if overrides is None else overrides,
       "headers": best.rows[0] if best.rows else [],
       "preview_rows": [],
       "rows": [],
@@ -108,7 +110,7 @@ def parse_suppliers_file(data: bytes, filename: str, column_overrides: Mapping[s
 
   headers, data_rows = best.rows[0], best.rows[1:]
   warnings: list[str] = []
-  if overrides:
+  if overrides is not None:
     columns = overrides
   else:
     columns, warnings = unmap_columns_the_data_contradicts(detect_supplier_columns(headers), headers, data_rows, _SHAPE_CHECKS)
@@ -118,7 +120,9 @@ def parse_suppliers_file(data: bytes, filename: str, column_overrides: Mapping[s
     return "" if index is None else column_name(headers, index)
 
   # Without a name column the first one is read, so the mapping step the low confidence opens has rows to show.
-  name_col = max(columns["name_col"], 0)
+  # A mapping that leaves the key out does the same; one that sends null reads no name, so no rows (`null >= 0` in JS).
+  picked = columns.get("name_col", 0)
+  name_col = None if picked is None else max(picked, 0)
 
   rows: list[ParsedSupplierRow] = []
   for i, row in enumerate(data_rows):
@@ -127,7 +131,7 @@ def parse_suppliers_file(data: bytes, filename: str, column_overrides: Mapping[s
       index = columns.get(key)
       return cell_or_null(row[index]) if index is not None and 0 <= index < len(row) else None
 
-    name = cell_or_null(row[name_col]) if name_col < len(row) else None
+    name = cell_or_null(row[name_col]) if name_col is not None and name_col < len(row) else None
     if not name:
       continue
     org_number, email, country_raw, vat_number = cell("org_number_col"), cell("email_col"), cell("country_col"), cell("vat_number_col")

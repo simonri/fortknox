@@ -22877,68 +22877,6 @@ export const validateVatNumberMutation = (
   return mutationOptions;
 };
 
-/**
- * Plan which verifikat each file belongs to
- *
- * Takes the file names only and writes nothing. A reference such as A31 names a verifikat within one year, so the
- * year is required.
- */
-export const previewDocumentImportMutation = (
-  options?: Partial<Options<PreviewDocumentImportData>>,
-): UseMutationOptions<
-  unknown,
-  DefaultError,
-  Options<PreviewDocumentImportData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<PreviewDocumentImportData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await previewDocumentImport({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
-/**
- * Attach a file to an imported verifikat
- *
- * multipart/form-data: `file`, or `upload_id` + `file_name` + `mime_type` for one sent straight to storage;
- * `journal_entry_id` and `fiscal_period_id` from the plan; `override` 'true' when the user placed the file by hand. One
- * file per request, so a failure leaves the files before it attached. Sending the same file for the same verifikat again
- * answers the document it already has. The link cannot be undone, so the plan is checked again here.
- */
-export const attachImportDocumentMutation = (
-  options?: Partial<Options<AttachImportDocumentData>>,
-): UseMutationOptions<
-  unknown,
-  DefaultError,
-  Options<AttachImportDocumentData>
-> => {
-  const mutationOptions: UseMutationOptions<
-    unknown,
-    DefaultError,
-    Options<AttachImportDocumentData>
-  > = {
-    mutationFn: async (fnOptions) => {
-      const { data } = await attachImportDocument({
-        ...options,
-        ...fnOptions,
-        throwOnError: true,
-      });
-      return data;
-    },
-  };
-  return mutationOptions;
-};
-
 export const listSieImportsQueryKey = (options?: Options<ListSieImportsData>) =>
   createQueryKey("listSieImports", options);
 
@@ -23233,6 +23171,68 @@ export const replaceSieImportMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await replaceSieImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Plan which verifikat each file belongs to
+ *
+ * Takes the file names only and writes nothing. A reference such as A31 names a verifikat within one year, so the
+ * year is required.
+ */
+export const previewDocumentImportMutation = (
+  options?: Partial<Options<PreviewDocumentImportData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PreviewDocumentImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewDocumentImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewDocumentImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Attach a file to an imported verifikat
+ *
+ * multipart/form-data: `file`, or `upload_id` + `file_name` + `mime_type` for one sent straight to storage;
+ * `journal_entry_id` and `fiscal_period_id` from the plan; `override` 'true' when the user placed the file by hand. One
+ * file per request, so a failure leaves the files before it attached. Sending the same file for the same verifikat again
+ * answers the document it already has. The link cannot be undone, so the plan is checked again here.
+ */
+export const attachImportDocumentMutation = (
+  options?: Partial<Options<AttachImportDocumentData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<AttachImportDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AttachImportDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await attachImportDocument({
         ...options,
         ...fnOptions,
         throwOnError: true,

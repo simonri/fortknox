@@ -41,11 +41,15 @@ async def refresh_migrated_supplier_payment_state(
 ) -> dict[str, Any]:
   """The payment state of migrated supplier invoices still open here, from what the provider reports now:
   `{providerInvoices, matched, updated, unchanged, unmatched, ...}`. `snapshot` is a BokioSupplierSnapshot already read
-  (complete_bokio_supplier_invoices); `eligible_invoice_ids` narrows the refresh to invoices matched by full identity."""
+  (complete_bokio_supplier_invoices); `eligible_invoice_ids` narrows the refresh to invoices matched by full identity.
+
+  A real run commits after each invoice it writes: POST /reconcile rolls back what a database error leaves open."""
   raise PortStub(f"{_LIB}/refresh-migrated-payment-state.ts:refreshMigratedSupplierPaymentState")
 
 
 async def relink_registration_vouchers(session: AsyncSession, *, company_id: str, consent_id: str, dry_run: bool) -> dict[str, Any]:
   """The verifikat that booked each migrated invoice, linked by the voucher reference re-fetched from the provider:
-  `{providerInvoices, matched, linked, refNotFetched, ambiguous, amountMismatch, ...}`."""
+  `{providerInvoices, matched, linked, refNotFetched, ambiguous, amountMismatch, ...}`.
+
+  A real run commits after each invoice it writes: POST /reconcile rolls back what a database error leaves open."""
   raise PortStub(f"{_LIB}/relink-registration-vouchers.ts:relinkRegistrationVouchers")

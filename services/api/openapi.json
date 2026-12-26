@@ -26061,56 +26061,6 @@
         ]
       }
     },
-    "/import/documents/preview": {
-      "post": {
-        "tags": [
-          "import"
-        ],
-        "summary": "Plan which verifikat each file belongs to",
-        "description": "Takes the file names only and writes nothing. A reference such as A31 names a verifikat within one year, so the\nyear is required.",
-        "operationId": "preview_document_import",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/import/documents/attach": {
-      "post": {
-        "tags": [
-          "import"
-        ],
-        "summary": "Attach a file to an imported verifikat",
-        "description": "multipart/form-data: `file`, or `upload_id` + `file_name` + `mime_type` for one sent straight to storage;\n`journal_entry_id` and `fiscal_period_id` from the plan; `override` 'true' when the user placed the file by hand. One\nfile per request, so a failure leaves the files before it attached. Sending the same file for the same verifikat again\nanswers the document it already has. The link cannot be undone, so the plan is checked again here.",
-        "operationId": "attach_import_document",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/import/sie": {
       "get": {
         "tags": [
@@ -26504,6 +26454,56 @@
             }
           }
         }
+      }
+    },
+    "/import/documents/preview": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Plan which verifikat each file belongs to",
+        "description": "Takes the file names only and writes nothing. A reference such as A31 names a verifikat within one year, so the\nyear is required.",
+        "operationId": "preview_document_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/documents/attach": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Attach a file to an imported verifikat",
+        "description": "multipart/form-data: `file`, or `upload_id` + `file_name` + `mime_type` for one sent straight to storage;\n`journal_entry_id` and `fiscal_period_id` from the plan; `override` 'true' when the user placed the file by hand. One\nfile per request, so a failure leaves the files before it attached. Sending the same file for the same verifikat again\nanswers the document it already has. The link cannot be undone, so the plan is checked again here.",
+        "operationId": "attach_import_document",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/import/sie/parse": {

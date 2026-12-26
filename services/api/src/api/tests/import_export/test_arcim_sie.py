@@ -568,6 +568,20 @@ class TestImportSie:
       assert (await self.kit.import_sie(**body)).status_code == 400
     assert not self.kit.fakes.submit_sie_job.calls
 
+  @pytest.mark.parametrize("options", [None, False, 0, ""])
+  async def test_400_for_falsy_options(self, options: Any) -> None:
+    response = await self.kit.import_sie(storagePath=self.path, mappings=MAPPINGS, options=options)
+    assert (response.status_code, json_of(response)["error"]["code"]) == (400, "VALIDATION_ERROR")
+    assert not self.kit.fakes.submit_sie_job.calls
+
+  @pytest.mark.parametrize("options", [{}, [], True])
+  async def test_options_that_name_nothing_take_the_defaults(self, options: Any) -> None:
+    """The guard is `!options`: an empty object is truthy in JavaScript."""
+    response = await self.kit.import_sie(storagePath=self.path, mappings=MAPPINGS, options=options)
+    assert response.status_code == 202
+    (args,) = self.kit.fakes.submit_sie_job.args
+    assert args[4] == {"filename": "migration-sie-2026-01-01.se", "updateAccountNames": True, "onExistingPeriod": "block"}
+
   @pytest.mark.parametrize(
     ("message", "pg_code", "status", "code", "sentence"),
     [

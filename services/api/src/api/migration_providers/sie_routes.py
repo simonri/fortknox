@@ -15,7 +15,7 @@ from starlette.responses import JSONResponse, Response
 from api.accounts.ops import attempt
 from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.common.errors import error_response, error_response_from_code
-from api.common.js_error import UNDEFINED
+from api.common.js_error import UNDEFINED, truthy
 from api.common.js_json import js_to_number
 from api.common.structured_errors import get_error_entry
 from api.common.user_facing import user_facing_code
@@ -319,10 +319,12 @@ async def import_sie(request: Request, ctx: ExtensionContext) -> Response:
     raw = None
   body = raw if isinstance(raw, dict) else {}
   storage_path, filename, mappings, options = body.get("storagePath"), body.get("filename", "migration.se"), body.get("mappings"), body.get("options")
-  if not isinstance(storage_path, str) or not storage_path or not isinstance(filename, str) or not isinstance(mappings, list) or not options:
+  if not isinstance(storage_path, str) or not storage_path or not isinstance(filename, str) or not isinstance(mappings, list) or not truthy(options):
     return error_response_from_code(
       "VALIDATION_ERROR", response_log, request_id=ctx.request_id, details={"fields": ["storagePath", "mappings", "options"], "reason": "required"}
     )
+  # Another truthy value than an object is accepted and names no option.
+  options = options if isinstance(options, dict) else {}
 
   # Only the active company's own intake is read: another company's path, a traversal or a made-up key is refused before
   # storage is asked.

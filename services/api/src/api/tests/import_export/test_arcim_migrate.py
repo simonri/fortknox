@@ -17,6 +17,7 @@ from api.invoices import bulk_reconcile_supplier_vouchers as bulk_reconcile
 from api.migration_providers import complete_bokio_supplier_invoices, migrate_routes, migration_run, provider_client, sie_routes
 from api.migration_providers.provider_errors import ProviderCallError
 from api.models.user import User
+from api.supplier_invoices.inbox_common import own_sessions
 from api.tests.import_export.arcim import Fakes, LogSpy, context, insert_consent, insert_sie_import, json_of, make_request, visma_module_refusal
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
@@ -355,6 +356,59 @@ class TestReconcile:
       "paymentRefreshError": failed,
     }
     assert not run.fakes.relink_registration_vouchers.calls
+
+
+class TestReconcilePersistence:
+  """Each pass of a real run is saved before the next one starts, on a session whose commits and rollbacks are real (a
+  savepoint each)."""
+
+  @pytest_asyncio.fixture(autouse=True)
+  async def _own_session(self, run: Migration) -> AsyncIterator[None]:
+    run.fakes.patch(bulk_reconcile, "reconcile_supplier_invoice_vouchers", PAYMENT_RESULT)
+    run.fakes.patch(migration_run, "refresh_migrated_supplier_payment_state", REFRESH_RESULT)
+    run.fakes.patch(migration_run, "relink_registration_vouchers", LINK_RESULT)
+    async with own_sessions(run.session)() as session:
+      run.session = session
+      run.ctx = context(session, user_id=run.user.id, company_id=run.company)
+      yield
+
+  def _writes(self, run: Migration, filename: str, answer: Any, *, then: str = "SELECT 1") -> Any:
+    async def write(*_: Any, **__: Any) -> Any:
+      await run.imported(filename=filename)
+      await run.session.execute(text(then))
+      if isinstance(answer, Exception):
+        raise answer
+      return answer
+
+    return write
+
+  async def _kept(self, run: Migration) -> set[str]:
+    """What is still there once whatever the route left uncommitted is gone."""
+    await run.session.rollback()
+    rows = await run.session.execute(text("SELECT filename FROM sie_imports WHERE company_id = :c"), {"c": run.company})
+    return set(rows.scalars())
+
+  async def test_a_database_error_in_the_refresh_keeps_the_payment_links(self, run: Migration) -> None:
+    run.fakes.reconcile_supplier_invoice_vouchers.answer = self._writes(run, "links", PAYMENT_RESULT)
+    run.fakes.refresh_migrated_supplier_payment_state.answer = self._writes(run, "refresh", None, then="SELECT 1 / 0")
+    body = json_of(await run.reconcile(consentId=await run.connected("fortnox")))
+    assert (body["result"], body["paymentRefreshError"]) == (PAYMENT_RESULT, {"code": "PROVIDER_MIGRATE_FAILED"})
+    assert (await run.session.execute(text("SELECT 1"))).scalar_one() == 1
+    assert await self._kept(run) == {"links"}
+
+  async def test_a_database_error_in_the_relink_keeps_the_links_and_the_refresh(self, run: Migration) -> None:
+    run.fakes.reconcile_supplier_invoice_vouchers.answer = self._writes(run, "links", PAYMENT_RESULT)
+    run.fakes.refresh_migrated_supplier_payment_state.answer = self._writes(run, "refresh", REFRESH_RESULT)
+    run.fakes.relink_registration_vouchers.answer = self._writes(run, "relink", None, then="SELECT 1 / 0")
+    body = json_of(await run.reconcile(consentId=await run.connected("fortnox")))
+    assert (body["paymentRefresh"], body["registrationLinksError"]) == (REFRESH_RESULT, {"code": "PROVIDER_MIGRATE_FAILED"})
+    assert (await run.session.execute(text("SELECT 1"))).scalar_one() == 1
+    assert await self._kept(run) == {"links", "refresh"}
+
+  async def test_a_provider_error_keeps_what_the_pass_already_wrote(self, run: Migration) -> None:
+    run.fakes.refresh_migrated_supplier_payment_state.answer = self._writes(run, "refresh", RuntimeError("socket hang up"))
+    await run.reconcile(consentId=await run.connected("fortnox"))
+    assert await self._kept(run) == {"refresh"}
 
 
 class TestBokioSupplierCompletion:

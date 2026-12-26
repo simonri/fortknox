@@ -15856,46 +15856,6 @@ export const validateVatNumber = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Plan which verifikat each file belongs to
- *
- * Takes the file names only and writes nothing. A reference such as A31 names a verifikat within one year, so the
- * year is required.
- */
-export const previewDocumentImport = <ThrowOnError extends boolean = false>(
-  options?: Options<PreviewDocumentImportData, ThrowOnError>,
-): RequestResult<PreviewDocumentImportResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    PreviewDocumentImportResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/import/documents/preview",
-    ...options,
-  });
-
-/**
- * Attach a file to an imported verifikat
- *
- * multipart/form-data: `file`, or `upload_id` + `file_name` + `mime_type` for one sent straight to storage;
- * `journal_entry_id` and `fiscal_period_id` from the plan; `override` 'true' when the user placed the file by hand. One
- * file per request, so a failure leaves the files before it attached. Sending the same file for the same verifikat again
- * answers the document it already has. The link cannot be undone, so the plan is checked again here.
- */
-export const attachImportDocument = <ThrowOnError extends boolean = false>(
-  options?: Options<AttachImportDocumentData, ThrowOnError>,
-): RequestResult<AttachImportDocumentResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).post<
-    AttachImportDocumentResponses,
-    unknown,
-    ThrowOnError
-  >({
-    security: [{ scheme: "bearer", type: "http" }],
-    url: "/import/documents/attach",
-    ...options,
-  });
-
-/**
  * List the company's SIE imports
  *
  * {data, count, limit, offset}, newest first; the id keeps imports of one moment on the same page.
@@ -16097,6 +16057,46 @@ export const replaceSieImport = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/import/sie/{import_id}/replace",
+    ...options,
+  });
+
+/**
+ * Plan which verifikat each file belongs to
+ *
+ * Takes the file names only and writes nothing. A reference such as A31 names a verifikat within one year, so the
+ * year is required.
+ */
+export const previewDocumentImport = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewDocumentImportData, ThrowOnError>,
+): RequestResult<PreviewDocumentImportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewDocumentImportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/documents/preview",
+    ...options,
+  });
+
+/**
+ * Attach a file to an imported verifikat
+ *
+ * multipart/form-data: `file`, or `upload_id` + `file_name` + `mime_type` for one sent straight to storage;
+ * `journal_entry_id` and `fiscal_period_id` from the plan; `override` 'true' when the user placed the file by hand. One
+ * file per request, so a failure leaves the files before it attached. Sending the same file for the same verifikat again
+ * answers the document it already has. The link cannot be undone, so the plan is checked again here.
+ */
+export const attachImportDocument = <ThrowOnError extends boolean = false>(
+  options?: Options<AttachImportDocumentData, ThrowOnError>,
+): RequestResult<AttachImportDocumentResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AttachImportDocumentResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/documents/attach",
     ...options,
   });
 

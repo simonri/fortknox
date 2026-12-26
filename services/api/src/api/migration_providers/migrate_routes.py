@@ -5,6 +5,9 @@ import asyncio
 from collections.abc import AsyncIterator
 from typing import Any
 
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
@@ -164,6 +167,17 @@ def _provider_error_code(error: Exception) -> str:
   return classify_provider_error(error) or "PROVIDER_MIGRATE_FAILED"
 
 
+async def _keep_finished_writes(session: AsyncSession) -> None:
+  """After a failed pass: what it wrote stays, as each of Accounted's own writes did, unless the database refused a
+  statement. Then its transaction is lost, and the session is made usable again."""
+  try:
+    # A lost transaction refuses this; its COMMIT would answer without an error and save nothing.
+    await session.execute(text("SELECT 1"))
+    await session.commit()
+  except SQLAlchemyError:
+    await session.rollback()
+
+
 async def reconcile(request: Request, ctx: ExtensionContext) -> Response:
   """POST /reconcile: link settled supplier invoices to the payment verifikat the SIE import brought in, again at any time.
   The migration does it as its last step, but the ledger may land after the registers. `{dryRun: true}` previews.
@@ -207,6 +221,8 @@ async def reconcile(request: Request, ctx: ExtensionContext) -> Response:
 
   try:
     result = await bulk_reconcile.reconcile_supplier_invoice_vouchers(ctx.session, company_id=ctx.company_id, user_id=ctx.user_id, dry_run=dry_run)
+    if not dry_run:
+      await ctx.session.commit()
     _log_counts(ctx, "arcim reconcile completed", dry_run, result, ("autoLinked", "ambiguous", "unmatched"))
   except Exception as error:
     ctx.log.error("arcim reconcile failed", error)  # noqa: TRY400 (the TS log line)
@@ -226,23 +242,29 @@ async def reconcile(request: Request, ctx: ExtensionContext) -> Response:
       # A dry run leaves these rows untouched, but the real payment pass makes them ineligible for a refresh.
       exclude_invoice_ids=[link["supplier_invoice_id"] for link in result["links"]],
     )
+    if not dry_run:
+      await ctx.session.commit()
     _log_counts(
       ctx, "arcim supplier payment-state refresh completed", dry_run, payment_refresh, ("providerInvoices", "matched", "updated", "unchanged", "unmatched")
     )
   except Exception as error:
     ctx.log.error("arcim supplier payment-state refresh failed", error)  # noqa: TRY400 (the TS log line)
     refresh_error = {"code": _provider_error_code(error)}
+    await _keep_finished_writes(ctx.session)
 
   # A failed refresh defers the linking, or its rows could never be refreshed.
   registration_links, links_error = None, refresh_error
   if refresh_error is None:
     try:
       registration_links = await migration_run.relink_registration_vouchers(ctx.session, company_id=ctx.company_id, consent_id=consent_id, dry_run=dry_run)
+      if not dry_run:
+        await ctx.session.commit()
       counted = ("providerInvoices", "matched", "linked", "refNotFetched", "ambiguous", "amountMismatch")
       _log_counts(ctx, "arcim registration relink completed", dry_run, registration_links, counted)
     except Exception as error:
       ctx.log.error("arcim registration relink failed", error)  # noqa: TRY400 (the TS log line)
       links_error = {"code": _provider_error_code(error)}
+      await _keep_finished_writes(ctx.session)
 
   answer["registrationLinks"] = registration_links
   if links_error:

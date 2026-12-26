@@ -16407,34 +16407,6 @@ export type ValidateVatNumberResponses = {
   200: unknown;
 };
 
-export type PreviewDocumentImportData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/import/documents/preview";
-};
-
-export type PreviewDocumentImportResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
-export type AttachImportDocumentData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/import/documents/attach";
-};
-
-export type AttachImportDocumentResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown;
-};
-
 export type ListSieImportsData = {
   body?: never;
   path?: never;
@@ -16671,6 +16643,34 @@ export type ReplaceSieImportError =
   ReplaceSieImportErrors[keyof ReplaceSieImportErrors];
 
 export type ReplaceSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewDocumentImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/documents/preview";
+};
+
+export type PreviewDocumentImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AttachImportDocumentData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/documents/attach";
+};
+
+export type AttachImportDocumentResponses = {
   /**
    * Successful Response
    */
