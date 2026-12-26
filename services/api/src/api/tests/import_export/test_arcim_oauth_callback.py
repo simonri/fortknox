@@ -412,6 +412,12 @@ class TestCancelKeepsTheState:
     assert '"cancelled":true' in html
 
   @pytest.mark.usefixtures("state_row")
+  @pytest.mark.parametrize(("error", "level"), [("access_denied", "warn"), ("server_error", "error")])
+  async def test_a_cancel_is_a_warning_and_a_provider_error_an_error(self, log: LogSpy, error: str, level: str) -> None:
+    await callback_html({"error": error, "state": "S"})
+    assert [bool(log.of(name)) for name in ("warn", "error")] == [level == "warn", level == "error"]
+
+  @pytest.mark.usefixtures("state_row")
   async def test_the_same_cancel_delivered_twice_reads_the_same(self, fakes: Fakes) -> None:
     for _ in range(2):
       html = await callback_html({"error": "access_denied", "state": "S"})

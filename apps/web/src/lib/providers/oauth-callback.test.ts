@@ -52,7 +52,9 @@ describe("finishProviderCallback", () => {
     await result;
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(
-      url.endsWith("/extensions/ext/arcim-migration/callback?code=abc&state=s1"),
+      url.endsWith(
+        "/extensions/ext/arcim-migration/callback?code=abc&state=s1",
+      ),
     ).toBe(true);
     expect(init.headers).toEqual({
       Accept: "application/json",

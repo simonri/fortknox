@@ -12,9 +12,9 @@ import { useAuth } from "@/providers/auth";
  * keeps a second effect run from replaying the one-time state.
  */
 
-export const Route = createFileRoute("/extensions/ext/arcim-migration/callback")(
-  { component: ProviderCallbackPage },
-);
+export const Route = createFileRoute(
+  "/extensions/ext/arcim-migration/callback",
+)({ component: ProviderCallbackPage });
 
 function ProviderCallbackPage() {
   const { isLoading, isAuthenticated, getAccessToken } = useAuth();

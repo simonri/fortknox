@@ -305,6 +305,7 @@ class TestSieDataYears:
     assert kit.fakes.fetch_provider_sie_files.calls[0][1] == {"years": None}
     assert [f["fiscalYear"] for f in body["fileStatuses"]] == [CY]
     assert (body["failedYears"], body["omittedYears"]) == ([], [BROKEN_FIRST_YEAR])
+    assert (body["newFileCount"], body["replacedFileCount"]) == (1, 0)
 
   async def test_passes_the_ticked_years_deduplicated_and_oldest_first(self, kit: Sie) -> None:
     broken = sie(CY - 4, start=f"{CY - 4}0901", end=f"{CY - 3}1231")

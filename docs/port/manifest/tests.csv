@@ -1225,47 +1225,47 @@ src/components/ui/__tests__/toast-duration.test.ts,test,web_shell,9,74,done,port
 src/components/ui/__tests__/toaster-coerce.test.ts,test,web_shell,7,64,done,apps/web/src/components/ui/toaster-coerce.test.ts; cases 7/7 (coerceToastNode ported early into apps/web/src/components/ui/toaster.tsx)
 src/components/ui/__tests__/typed-date.test.ts,test,web_shell,19,190,done,ported early by web_shell.delta.02: apps/web/src/components/ui/typed-date.test.ts; cases 19/19
 src/components/ui/__tests__/visual-viewport.test.ts,test,web_shell,15,125,done,"ported early by web_shell.delta.02: apps/web/src/components/ui/visual-viewport.test.ts; cases 15/15 (kit sources read in packages/ui, quote-agnostic patterns; the CategoryPopover case waits for banking.delta.04)"
-src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,test,import_export,11,278,todo,
+src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,test,import_export,11,278,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 11/11
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,import_export,7,69,todo,
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,import_export,3,75,todo,
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,import_export,10,146,todo,
-src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,test,import_export,4,148,todo,
+src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,test,import_export,4,148,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 4/4
 src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,import_export,11,256,todo,
-src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,import_export,14,447,todo,
+src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,import_export,14,447,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 14/14
 src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,test,import_export,5,80,todo,
 src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,import_export,5,43,todo,
 src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,import_export,25,736,todo,
 src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,import_export,37,969,todo,
 src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,test,import_export,112,2468,todo,
-src/extensions/general/arcim-migration/__tests__/import-sie-mojibake-tripwire.test.ts,test,import_export,3,145,todo,
-src/extensions/general/arcim-migration/__tests__/import-sie-no-direct-savemappings.test.ts,test,import_export,2,32,todo,
-src/extensions/general/arcim-migration/__tests__/import-sie-refusal.test.ts,test,import_export,13,189,todo,
-src/extensions/general/arcim-migration/__tests__/import-sie-validation-reason.test.ts,test,import_export,3,95,todo,
-src/extensions/general/arcim-migration/__tests__/intake-storage.ts,test,import_export,0,30,todo,
+src/extensions/general/arcim-migration/__tests__/import-sie-mojibake-tripwire.test.ts,test,import_export,3,145,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/import-sie-no-direct-savemappings.test.ts,test,import_export,2,32,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 2/2
+src/extensions/general/arcim-migration/__tests__/import-sie-refusal.test.ts,test,import_export,13,189,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 13/13
+src/extensions/general/arcim-migration/__tests__/import-sie-validation-reason.test.ts,test,import_export,3,95,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/intake-storage.ts,test,import_export,0,30,done,"helper, no cases"
 src/extensions/general/arcim-migration/__tests__/mapping-resolution.test.ts,test,import_export,6,97,todo,
 src/extensions/general/arcim-migration/__tests__/mapping-step.test.ts,test,import_export,7,69,todo,
 src/extensions/general/arcim-migration/__tests__/mapping-targets.test.ts,test,import_export,8,100,todo,
-src/extensions/general/arcim-migration/__tests__/migrate-guard.test.ts,test,import_export,10,217,todo,
-src/extensions/general/arcim-migration/__tests__/migrate-provider-error-mapping.test.ts,test,import_export,2,114,todo,
-src/extensions/general/arcim-migration/__tests__/migrate-route-options.test.ts,test,import_export,4,116,todo,
-src/extensions/general/arcim-migration/__tests__/migrate-stream.test.ts,test,import_export,3,161,todo,
+src/extensions/general/arcim-migration/__tests__/migrate-guard.test.ts,test,import_export,10,217,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 10/10
+src/extensions/general/arcim-migration/__tests__/migrate-provider-error-mapping.test.ts,test,import_export,2,114,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 2/2
+src/extensions/general/arcim-migration/__tests__/migrate-route-options.test.ts,test,import_export,4,116,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 4/4
+src/extensions/general/arcim-migration/__tests__/migrate-stream.test.ts,test,import_export,3,161,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 3/3
 src/extensions/general/arcim-migration/__tests__/migration-step-errors.test.ts,test,import_export,16,296,todo,
-src/extensions/general/arcim-migration/__tests__/oauth-callback-initiator.test.ts,test,import_export,8,301,todo,
-src/extensions/general/arcim-migration/__tests__/oauth-callback-state.test.ts,test,import_export,38,1036,todo,
-src/extensions/general/arcim-migration/__tests__/preview-provider-errors.test.ts,test,import_export,2,126,todo,
-src/extensions/general/arcim-migration/__tests__/preview-sie-errors.test.ts,test,import_export,9,281,todo,
+src/extensions/general/arcim-migration/__tests__/oauth-callback-initiator.test.ts,test,import_export,8,301,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 8/8
+src/extensions/general/arcim-migration/__tests__/oauth-callback-state.test.ts,test,import_export,38,1036,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 38/38
+src/extensions/general/arcim-migration/__tests__/preview-provider-errors.test.ts,test,import_export,2,126,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 2/2
+src/extensions/general/arcim-migration/__tests__/preview-sie-errors.test.ts,test,import_export,9,281,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 9/9
 src/extensions/general/arcim-migration/__tests__/provider-catalog.test.ts,test,import_export,2,17,todo,
 src/extensions/general/arcim-migration/__tests__/provider-client-exchange-company-guard.test.ts,test,import_export,7,180,todo,
 src/extensions/general/arcim-migration/__tests__/provider-client-oauth-state.test.ts,test,import_export,34,582,todo,
 src/extensions/general/arcim-migration/__tests__/provider-client-source-identity.test.ts,test,import_export,10,181,todo,
-src/extensions/general/arcim-migration/__tests__/provider-refusal-log-level.test.ts,test,import_export,6,197,todo,
-src/extensions/general/arcim-migration/__tests__/provider-sie-server-side.test.ts,test,import_export,10,275,todo,
-src/extensions/general/arcim-migration/__tests__/reconcile-route.test.ts,test,import_export,12,247,todo,
-src/extensions/general/arcim-migration/__tests__/register-import-posts-nothing.test.ts,test,import_export,1,48,todo,
-src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,test,import_export,3,246,todo,
-src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,test,import_export,3,162,todo,
-src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,test,import_export,3,188,todo,
-src/extensions/general/arcim-migration/__tests__/status-route.test.ts,test,import_export,20,577,todo,
+src/extensions/general/arcim-migration/__tests__/provider-refusal-log-level.test.ts,test,import_export,6,197,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 6/6
+src/extensions/general/arcim-migration/__tests__/provider-sie-server-side.test.ts,test,import_export,10,275,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 10/10
+src/extensions/general/arcim-migration/__tests__/reconcile-route.test.ts,test,import_export,12,247,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 12/12
+src/extensions/general/arcim-migration/__tests__/register-import-posts-nothing.test.ts,test,import_export,1,48,done,services/api/src/api/tests/import_export/test_arcim_register_posts_nothing.py; cases 1/1
+src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,test,import_export,3,246,done,"services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3 (needs_stub api.sie.service.submit_sie_job: the real parser, mapper and job validator)"
+src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,test,import_export,3,162,done,"services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3 (needs_stub api.sie.service.submit_sie_job: the real parser, mapper and job validator)"
+src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,test,import_export,3,188,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/status-route.test.ts,test,import_export,20,577,done,services/api/src/api/tests/import_export/test_arcim_status.py; cases 20/20
 src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,test,import_export,2,16,todo,
 src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,import_export,3,36,todo,
 src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,import_export,10,147,todo,
