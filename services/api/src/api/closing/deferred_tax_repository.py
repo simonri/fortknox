@@ -27,9 +27,7 @@ async def assessment(session: AsyncSession, company_id: UUID, fiscal_period_id: 
   """The year's saved inputs, None when nobody has saved any."""
   columns = (getattr(DeferredTaxAssessment, name) for name in _ASSESSMENT)
   row = (
-    await session.execute(
-      select(*columns).where(DeferredTaxAssessment.company_id == company_id, DeferredTaxAssessment.fiscal_period_id == fiscal_period_id)
-    )
+    await session.execute(select(*columns).where(DeferredTaxAssessment.company_id == company_id, DeferredTaxAssessment.fiscal_period_id == fiscal_period_id))
   ).one_or_none()
   return dict(row._mapping) if row else None
 

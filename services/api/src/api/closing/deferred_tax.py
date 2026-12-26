@@ -189,9 +189,7 @@ def deferred_tax_items(
   return [item for item in items if abs(item["deferred_tax"]) >= _HALF_ORE]
 
 
-async def build_deferred_tax_proposal(
-  session: AsyncSession, company_id: UUID, fiscal_period_id: str, options: Mapping[str, Any]
-) -> dict[str, Any] | None:
+async def build_deferred_tax_proposal(session: AsyncSession, company_id: UUID, fiscal_period_id: str, options: Mapping[str, Any]) -> dict[str, Any] | None:
   """The deferred tax disposition of the year (options: closingDeficit), `{proposal, snapshot}`, or None in a K2 year. The
   snapshot {rate, closingDeficit, assessment, items, opening, closing, change, needsInputs} is there even when nothing changes and
   the proposal is None, so the wizard can show the items.
@@ -296,9 +294,7 @@ async def deferred_tax_movements(session: AsyncSession, company_id: UUID, fiscal
     return DeferredTaxMovement(start, round_ore(end - start), end)._asdict()
 
   # A year with nothing posted keeps the latest earlier year's items.
-  by_kind = [
-    {"kind": kind, "opening": total(earlier, kind), "closing": total(this_year or earlier, kind)} for kind in get_args(DeferredTaxKind.__value__)
-  ]
+  by_kind = [{"kind": kind, "opening": total(earlier, kind), "closing": total(this_year or earlier, kind)} for kind in get_args(DeferredTaxKind.__value__)]
   return {
     "liability": movement(opening.liability, closing.liability),
     "asset": movement(opening.asset, closing.asset),
