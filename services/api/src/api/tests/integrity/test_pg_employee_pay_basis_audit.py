@@ -4,7 +4,7 @@ do; edits that leave the pay basis alone write nothing; the actor is resolved li
 
 Accounted's service-role request with an x-accounted-actor header is the API's own session context here (api.common.db.
 DBContext names the person and the credential, see test_pg_audit_actor_from_request). A request that names nobody has an
-empty context. behandlingshistorik_sources is reports' (a stub until reports.api.03), so its case is needs_stub."""
+empty context."""
 
 import json
 from dataclasses import dataclass
@@ -16,6 +16,7 @@ from uuid import UUID
 import pytest
 from api.common.db import DBContext, sanctioned, set_session_context
 from api.reports.behandlingshistorik import behandlingshistorik_sources
+from api.reports.behandlingshistorik_labels import EMPLOYEE_PAY_FIELDS
 from api.tests.fixtures.payroll import insert_employee
 from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, seed_company, step
 from sqlalchemy import text
@@ -23,16 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-# The keys of EMPLOYEE_PAY_FIELDS (src/lib/reports/behandlingshistorik.ts), whose labels reports.api.03 ports: every
-# column the trigger logs has one there.
-EMPLOYEE_PAY_FIELDS = {
-  *("employment_type", "personnel_category", "employment_start", "employment_end", "employment_degree", "hours_per_week"),
-  *("workdays_per_week", "salary_type", "monthly_salary", "hourly_rate", "tax_table_number", "tax_column", "is_sidoinkomst"),
-  *("jamkning_percentage", "jamkning_valid_from", "jamkning_valid_to", "extra_tax_amount", "extra_tax_percentage"),
-  *("f_skatt_status", "f_skatt_verified_at", "vacation_rule", "vacation_days_per_year", "vacation_days_saved"),
-  *("vacation_pay_rate", "semestertillagg_rate", "housing_benefit_type", "vaxa_stod_eligible", "vaxa_stod_start", "vaxa_stod_end"),
-  *("fora_fok_id", "fora_fok_start_date", "default_dimensions", "is_active"),
-}
 NEVER_LOGGED = {
   *("personnummer", "personnummer_last4", "clearing_number", "bank_account_number", "email", "phone", "address_line1"),
   *("postal_code", "city", "tax_municipality", "id", "company_id", "user_id", "specification_number", "created_at", "updated_at"),
@@ -102,7 +93,7 @@ class TestAuditEmployeePayBasis:
     assert (state["first_name"], state["last_name"], state["monthly_salary"]) == ("Test", "Testsson", 30000)
     assert (state["employment_degree"], state["vacation_rule"]) == (100, "procentregeln")
     # Exactly the labelled pay basis plus the name.
-    assert set(state) == EMPLOYEE_PAY_FIELDS | {"first_name", "last_name"}
+    assert set(state) == EMPLOYEE_PAY_FIELDS.keys() | {"first_name", "last_name"}
     assert not NEVER_LOGGED & set(state)
     logged = json.dumps(row, default=str)
     assert not [secret for secret in ("sealed-pnr-payload", "9999999999", "anstalld@example") if secret in logged]
@@ -162,7 +153,6 @@ class TestAuditEmployeePayBasis:
       await _update(session, w.employee_id, "monthly_salary = 1")
     assert [row["action"] for row in await _audit_rows(session, w.employee_id)] == ["INSERT"]
 
-  @pytest.mark.needs_stub("api.reports.behandlingshistorik.behandlingshistorik_sources")
   async def test_behandlingshistorik_sources_hands_the_rows_to_the_report(self, session: AsyncSession) -> None:
     w = await _company_with_employee(session)
     await _update(session, w.employee_id, "monthly_salary = :salary", salary=Decimal(31000))
