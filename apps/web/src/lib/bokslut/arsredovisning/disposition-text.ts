@@ -1,9 +1,20 @@
-// Stub of Accounted's src/lib/bokslut/arsredovisning/disposition-text.ts (closing.api.09) for the årsredovisning page
-// (bookkeeping.delta.01): defaultDispositionText and isGeneratedDispositionText (re-exported there from
-// src/lib/bolaget/meetings/disposition-sentence.ts) throw. Closing replaces it with its port. Row:
-// docs/port/manifest/stubs/bookkeeping.csv.
+/**
+ * The sentence above the table under "Förslag till resultatdisposition" when
+ * the board has written none of its own (Accounted's
+ * src/lib/bokslut/arsredovisning/disposition-text.ts, the part the editor
+ * uses; the report's own is api.annual_report.disposition_text). The editor
+ * saves no text of its own while its text is this sentence, so the sentence
+ * keeps following the amounts when the dividend changes.
+ */
+import {
+  dividendDispositionSentence,
+  isGeneratedDispositionText,
+  NO_DIVIDEND_DISPOSITION_TEXT,
+  statedDividend,
+} from "@/lib/bolaget/meetings/disposition-sentence";
+import { formatPdfKronor } from "./pdf-format";
 
-import { PortStub } from "@/lib/port-stub";
+export { isGeneratedDispositionText };
 
 export interface DispositionTextAmounts {
   proposed_dividend: number;
@@ -12,15 +23,12 @@ export interface DispositionTextAmounts {
 }
 
 export function defaultDispositionText(
-  _amounts: DispositionTextAmounts,
+  amounts: DispositionTextAmounts,
 ): string {
-  throw new PortStub(
-    "src/lib/bokslut/arsredovisning/disposition-text.ts:defaultDispositionText",
-  );
-}
-
-export function isGeneratedDispositionText(_text: string): boolean {
-  throw new PortStub(
-    "src/lib/bolaget/meetings/disposition-sentence.ts:isGeneratedDispositionText",
+  const dividend = statedDividend(amounts.proposed_dividend);
+  if (!(dividend > 0)) return NO_DIVIDEND_DISPOSITION_TEXT;
+  return dividendDispositionSentence(
+    formatPdfKronor(dividend),
+    formatPdfKronor(amounts.total - dividend),
   );
 }

@@ -5712,9 +5712,9 @@ src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,api,107,closi
 src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,test,api,218,closing,closing.api.02,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,test,api,803,closing,closing.api.02,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,test,api,23,closing,closing.api.09,done,cases 4/4 (tests/annual_report/test_datering.py; ported early by closing.api.01)
-src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,test,api,183,closing,closing.api.09,todo,
+src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,test,api,183,closing,closing.api.09,done,cases 15/15 (services/api/src/api/tests/annual_report/test_pg_disposition_text.py; the editor's four also apps/web/src/lib/bokslut/arsredovisning/disposition-text.test.ts)
 src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,test,api,371,closing,closing.api.02,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
-src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,test,api,212,closing,closing.api.09,todo,
+src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,test,api,212,closing,closing.api.09,done,cases 5/5 (services/api/src/api/tests/annual_report/test_equity_specification_pdf.py)
 src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,test,api,413,closing,closing.api.09,todo,
 src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,test,api,125,closing,closing.api.01,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
 src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,test,api,468,closing,closing.api.10,todo,
@@ -5762,7 +5762,7 @@ src/lib/bokslut/arsredovisning/disclosures/facts.ts,lib,api,167,closing,closing.
 src/lib/bokslut/arsredovisning/disclosures/index.ts,lib,api,138,closing,closing.api.09,done,services/api/src/api/annual_report/disclosures/evaluation.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
 src/lib/bokslut/arsredovisning/disclosures/k3-mindre.ts,lib,api,767,closing,closing.api.09,done,services/api/src/api/annual_report/disclosures/k3_mindre.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
 src/lib/bokslut/arsredovisning/disclosures/types.ts,lib,api,156,closing,closing.api.09,done,services/api/src/api/annual_report/disclosures/types.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
-src/lib/bokslut/arsredovisning/disposition-text.ts,lib,api,48,closing,closing.api.09,done,services/api/src/api/annual_report/disposition_text.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+src/lib/bokslut/arsredovisning/disposition-text.ts,lib,api,48,closing,closing.api.09,done,services/api/src/api/annual_report/disposition_text.py; ported early by closing.api.02; parity tests/parity/closing/build_report; also web: apps/web/src/lib/bokslut/arsredovisning/disposition-text.ts (the part the editor uses)
 src/lib/bokslut/arsredovisning/dividend-equity.ts,lib,api,17,closing,closing.api.09,done,services/api/src/api/annual_report/dividend_equity.py; ported early by closing.api.02; parity tests/parity/closing/completeness
 src/lib/bokslut/arsredovisning/eligibility.ts,lib,api,487,closing,closing.api.02,done,services/api/src/api/annual_report/eligibility.py; parity tests/parity/closing/eligibility
 src/lib/bokslut/arsredovisning/equity-kinds.ts,lib,api,94,closing,closing.api.09,done,services/api/src/api/annual_report/equity_kinds.py; ported early by closing.api.01
@@ -5779,7 +5779,7 @@ src/lib/bokslut/arsredovisning/model.ts,lib,api,377,closing,closing.api.03,done,
 src/lib/bokslut/arsredovisning/narrative-service.ts,lib,api,412,closing,closing.api.03,done,"services/api/src/api/annual_report/narrative_service.py; the NEWER_COLUMNS fallback is not ported, a release migrates first"
 src/lib/bokslut/arsredovisning/note-overrides.ts,lib,api,70,closing,closing.api.03,done,services/api/src/api/annual_report/note_overrides.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 src/lib/bokslut/arsredovisning/parent-company-identifier.ts,lib,api,36,closing,closing.api.03,done,services/api/src/api/annual_report/parent_company_identifier.py; parity tests/parity/closing/parent_company_identifier
-src/lib/bokslut/arsredovisning/pdf-format.ts,lib,api,37,closing,closing.api.03,done,services/api/src/api/annual_report/pdf_format.py; ported early by closing.api.01; parity tests/parity/closing/note_kronor
+src/lib/bokslut/arsredovisning/pdf-format.ts,lib,api,37,closing,closing.api.03,done,services/api/src/api/annual_report/pdf_format.py; ported early by closing.api.01; parity tests/parity/closing/note_kronor; also web: apps/web/src/lib/bokslut/arsredovisning/pdf-format.ts (formatPdfKronor)
 src/lib/bokslut/arsredovisning/profile-service.ts,lib,api,74,closing,closing.api.03,done,services/api/src/api/annual_report/profile_service.py; the insert and update policies' role check is in the service
 src/lib/bokslut/arsredovisning/register-disclosures.ts,lib,api,58,closing,closing.api.10,done,services/api/src/api/annual_report/register_disclosures.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 src/lib/bokslut/arsredovisning/registered-office-fill.ts,lib,api,51,closing,closing.api.10,todo,

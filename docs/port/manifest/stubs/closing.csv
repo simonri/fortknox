@@ -27,3 +27,4 @@ api.reports.tax_adjustments.MEMBERSHIP_FEE_ACCOUNT,reports,closing.api.08,"src/l
 api.signing.requests.signing_start_refusal,corporate,closing.api.09,src/lib/signing/requests.ts:signingStartRefusal
 api.signing.requests.check_signers,corporate,closing.api.09,src/lib/signing/requests.ts:checkSigners
 api.signing.requests.create_signing_request,corporate,closing.api.09,src/lib/signing/requests.ts:createSigningRequest with SignerInput and CreateSigningRequestInput
+web:apps/web/src/lib/bolaget/meetings/disposition-sentence.ts,corporate,closing.api.09,"src/lib/bolaget/meetings/disposition-sentence.ts (value stub without proposalTextWithoutAmounts, for the årsredovisning editor)"

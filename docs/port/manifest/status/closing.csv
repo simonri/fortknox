@@ -9,7 +9,7 @@ files,src/lib/bokslut/accruals/templates.ts,done,services/api/src/api/closing/ac
 files,src/lib/bokslut/accruals/types.ts,done,services/api/src/api/closing/accruals/types.py; also web: apps/web/src/lib/bokslut/accruals/types.ts
 files,src/lib/bokslut/arsredovisning/anlaggningstillgangar-note.ts,done,"services/api/src/api/annual_report/anlaggningstillgangar_note.py; parity tests/parity/closing/rollforward, rollforward_totals, asset_note, depreciation_principles"
 files,src/lib/bokslut/accruals/materiality.ts,done,services/api/src/api/closing/accruals/materiality.py; ported early by closing.api.01; also web: apps/web/src/lib/bokslut/accruals/materiality.ts (the pure part)
-files,src/lib/bokslut/arsredovisning/pdf-format.ts,done,services/api/src/api/annual_report/pdf_format.py; ported early by closing.api.01; parity tests/parity/closing/note_kronor
+files,src/lib/bokslut/arsredovisning/pdf-format.ts,done,services/api/src/api/annual_report/pdf_format.py; ported early by closing.api.01; parity tests/parity/closing/note_kronor; also web: apps/web/src/lib/bokslut/arsredovisning/pdf-format.ts (formatPdfKronor)
 files,src/lib/bokslut/assets/acquisition-type.ts,done,services/api/src/api/closing/asset_acquisition_type.py; ported early by closing.api.01; also web: apps/web/src/lib/bokslut/assets/acquisition-type.ts
 files,src/lib/bokslut/__tests__/accrual-detector.test.ts,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
 tests,src/lib/bokslut/__tests__/accrual-detector.test.ts,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
@@ -90,7 +90,7 @@ files,src/lib/bokslut/ixbrl/k3-adapters.ts,done,services/api/src/api/annual_repo
 files,src/lib/bokslut/arsredovisning/statement-rows.ts,done,services/api/src/api/annual_report/statement_rows.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 files,src/lib/bokslut/arsredovisning/k3-presentation.ts,done,services/api/src/api/annual_report/k3_presentation.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 files,src/lib/bokslut/arsredovisning/equity-specification.ts,done,services/api/src/api/annual_report/equity_specification.py; ported early by closing.api.02; parity tests/parity/closing/build_report
-files,src/lib/bokslut/arsredovisning/disposition-text.ts,done,services/api/src/api/annual_report/disposition_text.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/disposition-text.ts,done,services/api/src/api/annual_report/disposition_text.py; ported early by closing.api.02; parity tests/parity/closing/build_report; also web: apps/web/src/lib/bokslut/arsredovisning/disposition-text.ts (the part the editor uses)
 files,src/lib/bokslut/arsredovisning/register-disclosures.ts,done,services/api/src/api/annual_report/register_disclosures.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 files,src/lib/bokslut/arsredovisning/note-overrides.ts,done,services/api/src/api/annual_report/note_overrides.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 files,src/lib/bokslut/arsredovisning/ledger-fixed-asset-notes.ts,done,services/api/src/api/annual_report/ledger_fixed_asset_notes.py; ported early by closing.api.02; parity tests/parity/closing/build_report
@@ -512,3 +512,8 @@ tests,src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,d
 tests,src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.test.ts)
 stubs,api.closing.service.request_arsredovisning_signatures,done,closing.api.09: services/api/src/api/annual_report/bankid_signing.py
 stubs,web:apps/web/src/lib/bokslut/accruals/manual-items.ts,done,"closing.api.09: the same code as the TS at the pin, kept as the port"
+files,src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_pg_disposition_text.py; the editor's four also apps/web/src/lib/bokslut/arsredovisning/disposition-text.test.ts)
+files,src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,done,cases 5/5 (services/api/src/api/tests/annual_report/test_equity_specification_pdf.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_pg_disposition_text.py; the editor's four also apps/web/src/lib/bokslut/arsredovisning/disposition-text.test.ts)
+tests,src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,done,cases 5/5 (services/api/src/api/tests/annual_report/test_equity_specification_pdf.py)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/disposition-text.ts,done,ported by closing.api.09
