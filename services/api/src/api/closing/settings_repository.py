@@ -5,18 +5,27 @@ from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.rows import pg_error_message
 from api.models.tenancy import CompanySettings
+
+
+async def read_settings_entity_type(session: AsyncSession, company_id: UUID) -> str | None:
+  """company_settings.entity_type, None without a settings row. Raises RuntimeError when the read fails."""
+  try:
+    async with session.begin_nested():
+      return (await session.execute(select(CompanySettings.entity_type).where(CompanySettings.company_id == company_id))).scalar_one_or_none()
+  except DBAPIError as error:
+    raise RuntimeError(f"Failed to load company entity type: {pg_error_message(error)}") from error
 
 
 async def settings_entity_type(session: AsyncSession, company_id: UUID) -> str | None:
   """company_settings.entity_type, None when it cannot be read."""
   try:
-    async with session.begin_nested():
-      return (await session.execute(select(CompanySettings.entity_type).where(CompanySettings.company_id == company_id))).scalar_one_or_none()
-  except SQLAlchemyError:
+    return await read_settings_entity_type(session, company_id)
+  except RuntimeError:
     return None
 
 

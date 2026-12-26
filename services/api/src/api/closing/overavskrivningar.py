@@ -124,7 +124,7 @@ async def calculate_overavskrivningar(input_: Mapping[str, Any]) -> dict[str, An
   period: Mapping[str, Any] = input_["fiscal_period"]
   form = input_.get("entity_type")
   if form is None:
-    form = await resolve_company_entity_type(session, company_id, await settings_repository.settings_entity_type(session, company_id))
+    form = await resolve_company_entity_type(session, company_id, await settings_repository.read_settings_entity_type(session, company_id))
   # Räkenskapsenlig avskrivning (IL 18 kap) is a corporate-tax disposition: a form that offers none, or that is not known, has none.
   if not is_entity_type(form) or not supports_corporate_tax_dispositions(form):
     return dict(_NOT_APPLICABLE)

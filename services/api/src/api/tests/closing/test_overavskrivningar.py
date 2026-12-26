@@ -14,6 +14,7 @@ from api.reports import service as reports
 from api.tests.assets.pg_assets import commit_depreciation, insert_asset, insert_depreciation_draft, insert_unposted_schedule
 from api.tests.closing.dispositions_books import Planted
 from api.tests.fixtures.pg import seed_company
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 type Row = dict[str, Any]
@@ -238,3 +239,12 @@ async def test_reads_the_register_the_posted_depreciation_and_the_saved_election
   )
   elected = await calculate_overavskrivningar(input_)
   assert (elected["targetReserve"], elected["proposal"]["computation"]["taxResidual"]) == (5_000, 75_000)
+
+
+@pytest.mark.asyncio
+async def test_a_failed_settings_read_raises_instead_of_falling_back_to_the_company_form(session: AsyncSession) -> None:
+  seed = await seed_company(session)
+  await session.execute(text("ALTER TABLE company_settings RENAME COLUMN entity_type TO entity_type_gone"))
+  input_ = {"session": session, "company_id": seed.company_id, "fiscal_period": {**PERIOD, "id": str(seed.fiscal_period_id)}}
+  with pytest.raises(RuntimeError, match=r"^Failed to load company entity type: column company_settings\.entity_type does not exist$"):
+    await calculate_overavskrivningar(input_)
