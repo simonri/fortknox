@@ -1780,19 +1780,19 @@ src/extensions/general/skatteverket/__tests__/core-actions.test.ts,test,skatteve
 src/extensions/general/skatteverket/__tests__/cron-error-slot.test.ts,test,skatteverket,3,30,todo,
 src/extensions/general/skatteverket/__tests__/declaration-completeness-gate.test.ts,test,skatteverket,4,151,done,cases 4/4 (test_declaration_routes.py)
 src/extensions/general/skatteverket/__tests__/declaration-lock-audit.test.ts,test,skatteverket,2,131,done,cases 2/2 (test_declaration_routes.py)
-src/extensions/general/skatteverket/__tests__/declaration-prep.test.ts,test,skatteverket,22,345,todo,
+src/extensions/general/skatteverket/__tests__/declaration-prep.test.ts,test,skatteverket,22,345,done,cases 22/22 (test_declaration_prep.py)
 src/extensions/general/skatteverket/__tests__/declaration-signing-route.test.ts,test,skatteverket,5,85,done,cases 5/5 (test_declaration_routes.py)
-src/extensions/general/skatteverket/__tests__/declaration-status.test.ts,test,skatteverket,22,420,todo,
+src/extensions/general/skatteverket/__tests__/declaration-status.test.ts,test,skatteverket,22,420,done,cases 23/23 (test_declaration_status.py)
 src/extensions/general/skatteverket/__tests__/declaration-view-routes.test.ts,test,skatteverket,5,113,done,cases 5/5 (test_declaration_routes.py)
 src/extensions/general/skatteverket/__tests__/deeplink-route.test.ts,test,skatteverket,27,488,done,cases 28/28 (test_system_connection_routes.py)
-src/extensions/general/skatteverket/__tests__/error-map.test.ts,test,skatteverket,4,30,todo,
-src/extensions/general/skatteverket/__tests__/grant-probe.test.ts,test,skatteverket,38,600,todo,
-src/extensions/general/skatteverket/__tests__/kvittens-notification.test.ts,test,skatteverket,9,210,todo,
-src/extensions/general/skatteverket/__tests__/mappers.test.ts,test,skatteverket,16,200,todo,
-src/extensions/general/skatteverket/__tests__/oauth-callback.test.ts,test,skatteverket,46,1008,todo,
-src/extensions/general/skatteverket/__tests__/oauth-connector.test.ts,test,skatteverket,5,134,todo,
-src/extensions/general/skatteverket/__tests__/oauth-direct.test.ts,test,skatteverket,5,93,todo,
-src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,test,skatteverket,4,53,todo,
+src/extensions/general/skatteverket/__tests__/error-map.test.ts,test,skatteverket,4,30,done,cases 4/4 (test_error_map.py)
+src/extensions/general/skatteverket/__tests__/grant-probe.test.ts,test,skatteverket,38,600,done,cases 38/38 (test_grant_probe.py)
+src/extensions/general/skatteverket/__tests__/kvittens-notification.test.ts,test,skatteverket,9,210,done,cases 9/9 (test_kvittens_notification.py)
+src/extensions/general/skatteverket/__tests__/mappers.test.ts,test,skatteverket,16,200,done,cases 16/16 (test_mappers.py)
+src/extensions/general/skatteverket/__tests__/oauth-callback.test.ts,test,skatteverket,46,1008,done,"cases 45/46; no counterpart: a success when after() is unavailable (the refresh is a job buffered on the request, enqueue_job cannot fail there) (test_oauth_callback.py)"
+src/extensions/general/skatteverket/__tests__/oauth-connector.test.ts,test,skatteverket,5,134,done,cases 5/5 (test_oauth.py)
+src/extensions/general/skatteverket/__tests__/oauth-direct.test.ts,test,skatteverket,5,93,done,cases 5/5 (test_oauth.py)
+src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,test,skatteverket,4,53,done,cases 4/4 (test_oauth.py)
 src/extensions/general/skatteverket/__tests__/ombud-announcement.test.ts,test,skatteverket,2,21,done,cases 2/2 (test_system_connection_routes.py)
 src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,test,skatteverket,23,391,todo,
 src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,test,skatteverket,6,281,done,cases 7/7 (test_declaration_routes.py and test_agi_step_routes.py)
@@ -1844,7 +1844,7 @@ src/extensions/general/skatteverket/__tests__/token-store-reconsent.test.ts,test
 src/extensions/general/skatteverket/__tests__/token-store.test.ts,test,skatteverket,2,85,todo,
 src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,test,skatteverket,20,541,todo,
 src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,test,skatteverket,0,34,todo,
-src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,test,skatteverket,13,353,todo,
+src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,test,skatteverket,13,353,done,"cases 13/13: 10 run, 3 needs_stub on reports (calculate_vat_declaration, build_vat_settlement_proposal, build_eskd_file, build_manual_filing_rows) (test_vat_filed_amounts_parity.py)"
 src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,skatteverket,23,297,todo,
 src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,skatteverket,10,284,todo,
 src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,test,skatteverket,1,130,done,cases 3/3 (test_route_gates.py)

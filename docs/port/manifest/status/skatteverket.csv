@@ -208,3 +208,25 @@ tests,src/extensions/general/skatteverket/__tests__/core-actions.test.ts,done,ca
 files,src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,done,services/api/src/api/tests/skatteverket/test_skv_unreachable.py
 tests,src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,done,cases 3/3 and both it.each tables (test_skv_unreachable.py)
 chunks,skatteverket.api.03,done,all 21 file rows closed; the nine libs were ported early by skatteverket.api.01 and .02
+files,src/extensions/general/skatteverket/__tests__/declaration-prep.test.ts,done,services/api/src/api/tests/skatteverket/test_declaration_prep.py
+tests,src/extensions/general/skatteverket/__tests__/declaration-prep.test.ts,done,cases 22/22 (test_declaration_prep.py)
+files,src/extensions/general/skatteverket/__tests__/declaration-status.test.ts,done,services/api/src/api/tests/skatteverket/test_declaration_status.py
+tests,src/extensions/general/skatteverket/__tests__/declaration-status.test.ts,done,cases 23/23 (test_declaration_status.py)
+files,src/extensions/general/skatteverket/__tests__/error-map.test.ts,done,services/api/src/api/tests/skatteverket/test_error_map.py
+tests,src/extensions/general/skatteverket/__tests__/error-map.test.ts,done,cases 4/4 (test_error_map.py)
+files,src/extensions/general/skatteverket/__tests__/grant-probe.test.ts,done,services/api/src/api/tests/skatteverket/test_grant_probe.py
+tests,src/extensions/general/skatteverket/__tests__/grant-probe.test.ts,done,cases 38/38 (test_grant_probe.py)
+files,src/extensions/general/skatteverket/__tests__/kvittens-notification.test.ts,done,services/api/src/api/tests/skatteverket/test_kvittens_notification.py
+tests,src/extensions/general/skatteverket/__tests__/kvittens-notification.test.ts,done,cases 9/9 (test_kvittens_notification.py)
+files,src/extensions/general/skatteverket/__tests__/mappers.test.ts,done,services/api/src/api/tests/skatteverket/test_mappers.py
+tests,src/extensions/general/skatteverket/__tests__/mappers.test.ts,done,cases 16/16 (test_mappers.py)
+files,src/extensions/general/skatteverket/__tests__/oauth-callback.test.ts,done,services/api/src/api/tests/skatteverket/test_oauth_callback.py
+tests,src/extensions/general/skatteverket/__tests__/oauth-callback.test.ts,done,"cases 45/46; no counterpart: a success when after() is unavailable (the refresh is a job buffered on the request, enqueue_job cannot fail there) (test_oauth_callback.py)"
+files,src/extensions/general/skatteverket/__tests__/oauth-connector.test.ts,done,services/api/src/api/tests/skatteverket/test_oauth.py
+tests,src/extensions/general/skatteverket/__tests__/oauth-connector.test.ts,done,cases 5/5 (test_oauth.py)
+files,src/extensions/general/skatteverket/__tests__/oauth-direct.test.ts,done,services/api/src/api/tests/skatteverket/test_oauth.py
+tests,src/extensions/general/skatteverket/__tests__/oauth-direct.test.ts,done,cases 5/5 (test_oauth.py)
+files,src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,done,services/api/src/api/tests/skatteverket/test_oauth.py
+tests,src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,done,cases 4/4 (test_oauth.py)
+files,src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,done,services/api/src/api/tests/skatteverket/test_vat_filed_amounts_parity.py
+tests,src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,done,"cases 13/13: 10 run, 3 needs_stub on reports (calculate_vat_declaration, build_vat_settlement_proposal, build_eskd_file, build_manual_filing_rows) (test_vat_filed_amounts_parity.py)"
