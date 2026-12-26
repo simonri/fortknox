@@ -1,21 +1,39 @@
-"""Provider DTOs mapped to our rows (port of src/extensions/general/arcim-migration/lib/entity-mapper.ts, started early
-by import_export.api.02 with the company card /preview shows and the two invoice mappers the completion passes need; the
-customer and supplier registers and the exchange-rate index are import_export.api.03's).
+"""Provider DTOs mapped to our rows (port of src/extensions/general/arcim-migration/lib/entity-mapper.ts).
 
 A DTO is a dict under its TS keys (src/lib/providers/dto.ts); a mapped row is a dict of our columns, amounts as Decimal."""
 
+import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal
 
-from api.common.invariants.account_number import is_account_number
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.common.invariants.account_number import account_class, is_account_number
+from api.common.invariants.org_number import (
+  is_legal_person_org_number,
+  is_org_number_shaped,
+  is_valid_org_number,
+  org_number_key,
+  strip_org_number_formatting,
+  swedish_number_kind,
+)
+from api.common.js_json import js_number
+from api.common.js_regex import js_re
 from api.common.shared_types import CURRENCIES, ExchangeRate
 from api.common.zod import js_trim
+from api.currency import riksbanken
+from api.customers.personal_number_shape import looks_like_swedish_personal_number
+from api.customers.protect_personal_number import encrypt_customer_personal_number
 from api.migration_providers.amounts import line_vat_from_percent, sum_line_vat
 from api.migration_providers.settlement import NOTHING_SETTLED, resolve_invoice_settlement
 from api.money import Number, from_double, round_ore, sum_ore, to_double
+from api.transactions.payments.payment_details import clean_supplier_payment_details
+from api.transactions.payments.supplier_payee import FREE_TEXT_BANK_ACCOUNT
+from api.vat.country_codes import normalize_country_code
 from api.vat.vat_rate_unit import normalize_vat_rate_to_fraction
 
 CREDIT_NOTE_TYPE_CODE: Final = "381"
@@ -26,6 +44,298 @@ _ZERO: Final = Decimal(0)
 
 def _dec(value: Number) -> Decimal:
   return from_double(to_double(value))
+
+
+# ── Parties: country, number and type ─────────────────────────────────────────────────────────────────────────────
+
+type BusinessType = Literal["swedish_business", "eu_business", "non_eu_business"]
+
+
+def _utf16_length(value: str) -> int:
+  return len(value.encode("utf-16-le", "surrogatepass")) // 2
+
+
+def party_country(raw: str | None) -> str | None:
+  """A party's country, read once for the stored column and the type: a code or a Swedish or English name as ISO 3166-1
+  alpha-2. A value nothing maps is kept as written (foreign to the type, visible to the periodisk report)."""
+  trimmed = js_trim(raw or "")
+  if not trimmed:
+    return None
+  return normalize_country_code(trimmed) or ("SE" if trimmed.upper() == "SWE" else trimmed)
+
+
+def _format_address(address: Mapping[str, Any] | None) -> dict[str, str | None]:
+  address = address or {}
+  return {
+    "address_line1": " ".join(part for part in (address.get("streetName"), address.get("buildingNumber")) if part) or None,
+    "address_line2": address.get("additionalStreetName") or None,
+    "postal_code": address.get("postalZone") or None,
+    "city": address.get("cityName") or None,
+    "country": party_country(address.get("countryCode")),
+  }
+
+
+def _get_org_number(party: Mapping[str, Any]) -> str | None:
+  """The SE:ORGNR identification first, then the legal entity's company id."""
+  for identification in party.get("identifications") or []:
+    if identification.get("schemeId") == "SE:ORGNR":
+      return identification.get("id")
+  return (party.get("legalEntity") or {}).get("companyId") or None
+
+
+_EU_COUNTRIES: Final = frozenset("AT BE BG CY CZ DE DK EE EL ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SI SK".split())
+_LEADING_SE: Final = js_re(r"^SE", "i")
+_SWEDISH_VAT_DIGITS: Final = js_re(r"^\d{10}01$")
+_NUMBER_SEPARATORS: Final = js_re(r"[-+\s]", "g")
+_VAT_SCHEME: Final = js_re(r"(^|:)VAT$", "i")
+
+
+def _is_swedish_vat_digits(org_number: str | None) -> bool:
+  """A Swedish VAT number in the org number field, with its SE or without: the ten digits of a real number and 01.
+  Foreign by shape alone, and a party typed non_eu_business is invoiced as an export."""
+  digits = _LEADING_SE.sub("", strip_org_number_formatting(org_number or ""))
+  if not _SWEDISH_VAT_DIGITS.search(digits):
+    return False
+  ten = digits[:10]
+  return is_valid_org_number(ten) and swedish_number_kind(ten) != "none"
+
+
+_FOREIGN_SUFFIXES: Final[tuple[tuple[str, Literal["eu", "non_eu"]], ...]] = (
+  # German
+  ("gmbh", "eu"),
+  ("ag", "eu"),
+  ("e.v.", "eu"),
+  ("ohg", "eu"),
+  ("kg", "eu"),
+  ("ug", "eu"),
+  # French
+  ("sarl", "eu"),
+  ("s.a.r.l.", "eu"),
+  ("sas", "eu"),
+  # Dutch/Belgian
+  ("b.v.", "eu"),
+  ("n.v.", "eu"),
+  ("bv", "eu"),
+  ("nv", "eu"),
+  # Spanish/Italian
+  ("s.l.", "eu"),
+  ("s.r.l.", "eu"),
+  # Finnish
+  ("oy", "eu"),
+  ("oyj", "eu"),
+  # Danish/Norwegian
+  ("a/s", "eu"),
+  ("aps", "eu"),
+  # Anglo (could be UK, US, etc.: treated as non-EU since the UK left)
+  ("ltd", "non_eu"),
+  ("limited", "non_eu"),
+  ("llc", "non_eu"),
+  ("inc", "non_eu"),
+  ("corp", "non_eu"),
+  ("plc", "non_eu"),
+  # Irish (EU)
+  ("dac", "eu"),
+)
+
+
+def _infer_region_from_name(name: str | None) -> Literal["eu", "non_eu"] | None:
+  """The company form a name ends with, as a word of its own: "Acme GmbH", not "Gmbhsson"."""
+  if not name:
+    return None
+  lower = js_trim(name.lower())
+  for suffix, region in _FOREIGN_SUFFIXES:
+    if lower.endswith((suffix, f"{suffix}.")):
+      position = lower.rfind(suffix)
+      if position == 0 or lower[position - 1] == " ":
+        return region
+  return None
+
+
+def _infer_business_type(vat_number: str | None, country_code: str | None, org_number: str | None, name: str | None) -> BusinessType:
+  """In descending strength: the VAT number's prefix, the country as the column stores it, the number's shape, the
+  company form in the name. With no signal at all, Swedish: the most common in Swedish systems."""
+  if vat_number:
+    prefix = vat_number[:2].upper()
+    return "swedish_business" if prefix == "SE" else "eu_business" if prefix in _EU_COUNTRIES else "non_eu_business"
+
+  country = (party_country(country_code) or "").upper()
+  if country:
+    return "swedish_business" if country == "SE" else "eu_business" if country in _EU_COUNTRIES else "non_eu_business"
+
+  if is_legal_person_org_number(org_number) or _is_swedish_vat_digits(org_number):
+    return "swedish_business"
+  region = _infer_region_from_name(name)
+  # Any form org_number_key reads is Swedish, so a domestic personnummer like 19121212-1212 is not foreign.
+  if org_number and _NUMBER_SEPARATORS.sub("", org_number) and not is_org_number_shaped(org_number):
+    return "eu_business" if region == "eu" else "non_eu_business"
+  return "eu_business" if region == "eu" else "non_eu_business" if region == "non_eu" else "swedish_business"
+
+
+def _country_code(party: Mapping[str, Any]) -> str | None:
+  return (party.get("postalAddress") or {}).get("countryCode")
+
+
+def is_untyped_private_person(party: Mapping[str, Any], vat_number: str | None = None) -> bool:
+  """Whether a customer the source did not type is a private person: its number is personnummer-shaped, which a legal
+  person's never is, and nothing signals a business (a VAT number, a country other than Sweden). It is a privatperson
+  or the owner of an enskild firma; with nothing to tell the two apart, a privatperson, whose personnummer is then
+  stored encrypted."""
+  number = _get_org_number(party)
+  if not number or not looks_like_swedish_personal_number(number):
+    return False
+  if vat_number and js_trim(vat_number):
+    return False
+  if any(_VAT_SCHEME.search(i.get("schemeId") or "") and js_trim(i.get("id") or "") for i in party.get("identifications") or []):
+    return False
+  return normalize_country_code(_country_code(party)) in (None, "SE")
+
+
+def infer_type_from_party(party: Mapping[str, Any], vat_number: str | None = None) -> BusinessType:
+  """The customer or supplier type of a party taken from invoice data."""
+  return _infer_business_type(vat_number, _country_code(party), _get_org_number(party), party.get("name"))
+
+
+def invoice_stub_customer_type(party: Mapping[str, Any], vat_number: str | None = None) -> str:
+  """The type of the customer stub the migration creates for an invoice's customer, which no register record typed."""
+  return "individual" if is_untyped_private_person(party, vat_number) else infer_type_from_party(party, vat_number)
+
+
+def fits_personal_number_column(value: str) -> bool:
+  """Whether the encrypted form satisfies customers_personal_number_check (`^[0-9a-f]{76,255}$`): AES-256-GCM hex is 56
+  characters plus two per plaintext character, so 10 to 99 of them. Every personnummer-like value, mistyped or not, fits."""
+  return 10 <= _utf16_length(js_trim(value)) <= 99
+
+
+def customer_identity_columns(customer_type: str, number: str | None) -> dict[str, str | None]:
+  """A business keeps its number in org_number, a privatperson in personal_number, encrypted. A value that column cannot
+  hold is omitted, never written to a plaintext field."""
+  if customer_type != "individual":
+    return {"org_number": number, "personal_number": None}
+  storable = number if number and fits_personal_number_column(number) else None
+  return {"org_number": None, "personal_number": encrypt_customer_personal_number(storable)}
+
+
+# ── Customers and suppliers ───────────────────────────────────────────────────────────────────────────────────────
+
+
+def _payment_terms_days(days: Any) -> int:
+  """The stated terms when they are whole days 0-365 (what the forms accept), else 30. A stated 0 is betalning direkt."""
+  if isinstance(days, bool) or not isinstance(days, int | float | Decimal):
+    return 30
+  value = to_double(days)
+  return int(value) if value.is_integer() and 0 <= value <= 365 else 30
+
+
+_CUSTOMER_NUMBER_MAX_LENGTH: Final = 32
+
+
+def provider_customer_number(provider: str | None, dto: Mapping[str, Any]) -> str | None:
+  """The kundnummer the user knows the customer by at the source (crm#1744), only from a provider whose record names it:
+  Björn Lundén and WINT hand over an id not known to be that number. One the customer form could not save is left out,
+  not cut."""
+  raw = dto.get("_raw") or {}
+  stated: Any = None
+  if provider in ("fortnox", "visma"):
+    stated = dto.get("customerNumber")
+  elif provider == "briox":
+    stated = raw.get("customer_number")
+    stated = raw.get("customernumber") if stated is None else stated
+  elif provider == "bokio":
+    stated = raw.get("customerNumber")
+  number = ""
+  if isinstance(stated, str):
+    number = js_trim(stated)
+  elif isinstance(stated, int | float | Decimal) and not isinstance(stated, bool) and math.isfinite(stated):
+    number = js_number(to_double(stated))
+  return number if number and _utf16_length(number) <= _CUSTOMER_NUMBER_MAX_LENGTH else None
+
+
+def proposed_expense_account(dto: Mapping[str, Any]) -> str | None:
+  """The account the provider proposes for the supplier's invoices, when it is one the supplier form offers: class 4-7.
+  Whether the company's chart holds it is the caller's read (map_supplier's `active_accounts`)."""
+  account = js_trim(dto.get("defaultExpenseAccount") or "")
+  return account if account_class(account) in (4, 5, 6, 7) else None
+
+
+def map_customer(dto: Mapping[str, Any], user_id: str, company_id: str, provider: str | None = None) -> dict[str, Any]:
+  """mapCustomer: a CustomerDto as a customers row. Without a `provider` it carries no customer number."""
+  party = dto["party"]
+  vat_number = dto.get("vatNumber")
+  if dto.get("type") == "private" or (dto.get("type") is None and is_untyped_private_person(party, vat_number)):
+    customer_type = "individual"
+  else:
+    customer_type = infer_type_from_party(party, vat_number)
+  contact = party.get("contact") or {}
+  return {
+    "user_id": user_id,
+    "company_id": company_id,
+    "name": party.get("name"),
+    "customer_type": customer_type,
+    "customer_number": provider_customer_number(provider, dto),
+    "contact_person": contact.get("name") or None,
+    "email": contact.get("email") or None,
+    "phone": contact.get("telephone") or None,
+    "invoice_email_cc_addresses": dto.get("invoiceEmailCcAddresses"),
+    "invoice_email_bcc_addresses": dto.get("invoiceEmailBccAddresses"),
+    **_format_address(party.get("postalAddress")),
+    **customer_identity_columns(customer_type, _get_org_number(party)),
+    "vat_number": vat_number or None,
+    "vat_number_validated": False,
+    "default_payment_terms": _payment_terms_days(dto.get("defaultPaymentTermsDays")),
+    "notes": dto.get("note") or None,
+  }
+
+
+def supplier_bank_account(dto: Mapping[str, Any]) -> dict[str, str | None]:
+  """The clearing and account fields the supplier form shows and payments read. An account typed with its clearing
+  number in front ("8327-9 123 456 789") is split the way the payee resolver splits a free-text account."""
+  account = js_trim(dto.get("bankAccount") or "")
+  if not account:
+    return {"clearing_number": None, "account_number": None}
+  clearing = js_trim(dto.get("clearingNumber") or "")
+  if clearing:
+    return {"clearing_number": clearing, "account_number": account}
+  typed = FREE_TEXT_BANK_ACCOUNT.search(account)
+  if typed:
+    return {"clearing_number": typed[1], "account_number": js_trim(typed[2])}
+  return {"clearing_number": None, "account_number": account}
+
+
+def _supplier_currency(code: str | None) -> str:
+  stated = js_trim(code or "").upper()
+  return stated if stated in CURRENCIES else "SEK"
+
+
+def map_supplier(dto: Mapping[str, Any], user_id: str, company_id: str, active_accounts: Collection[str] = ()) -> dict[str, Any]:
+  """mapSupplier: a SupplierDto as a suppliers row. `active_accounts`: the accounts the company's chart holds active, as
+  far as the caller read them; a proposed account outside them would be refused at booking, so it is left out."""
+  party = dto["party"]
+  contact = party.get("contact") or {}
+  proposed = proposed_expense_account(dto)
+  # Each validated on its own: a malformed IBAN is left out rather than stored or failing the row.
+  foreign = clean_supplier_payment_details({"iban": dto.get("iban"), "bic": dto.get("bic")})
+  org_number = _get_org_number(party)
+  return {
+    "user_id": user_id,
+    "company_id": company_id,
+    "name": party.get("name"),
+    "supplier_type": infer_type_from_party(party, dto.get("vatNumber")),
+    "email": contact.get("email") or None,
+    "phone": contact.get("telephone") or None,
+    **_format_address(party.get("postalAddress")),
+    # suppliers.org_number holds the 10-digit key (#2391); a provider sends its own spelling.
+    "org_number": (org_number_key(org_number) or org_number) if org_number else None,
+    "vat_number": dto.get("vatNumber") or None,
+    "bankgiro": dto.get("bankGiro") or None,
+    "plusgiro": dto.get("plusGiro") or None,
+    **supplier_bank_account(dto),
+    "iban": foreign.get("iban"),
+    "bic": foreign.get("bic"),
+    "default_expense_account": proposed if proposed in active_accounts else None,
+    "default_payment_terms": _payment_terms_days(dto.get("defaultPaymentTermsDays")),
+    "default_currency": _supplier_currency(dto.get("currencyCode")),
+    "notes": dto.get("note") or None,
+  }
 
 
 # ── VAT of an imported invoice ────────────────────────────────────────────────────────────────────────────────────
@@ -156,6 +466,44 @@ def fx_rate_key(currency_code: str, iso_date: str) -> str:
 
 def _iso_day(value: str | None) -> str | None:
   return value[:10] if value and re.match(r"\d{4}-\d{2}-\d{2}", value, re.ASCII) else None
+
+
+def _instant_day(iso_day: str) -> date | None:
+  """The UTC day of `new Date("YYYY-MM-DD")`: 2024-02-30 rolls over to 1 March, a month or day no calendar has is none."""
+  year, month, day = (int(part) for part in iso_day.split("-"))
+  if not 1 <= day <= 31:
+    return None
+  try:
+    return date(year, month, 1) + timedelta(days=day - 1)
+  except ValueError:
+    return None
+
+
+async def build_fx_rate_index(session: AsyncSession, documents: Iterable[Mapping[str, Any]]) -> dict[str, ExchangeRate]:
+  """The rate valid on each document's own date, one fetch per unique (currency, date) pair, through the shared
+  exchange_rates cache. The TS fired four at a time; one session runs them one after another. A pair that cannot be
+  fetched stays out of the index, so its documents are reported as unresolved: never a made-up rate."""
+  pairs: dict[str, tuple[str, date | None]] = {}
+  for document in documents:
+    currency = (document.get("currencyCode") or "").upper()
+    if currency == "SEK" or currency not in CURRENCIES:
+      continue
+    day = _iso_day(document.get("issueDate"))
+    if day:
+      pairs.setdefault(fx_rate_key(currency, day), (currency, _instant_day(day)))
+
+  index: dict[str, ExchangeRate] = {}
+  for key, (currency, instant) in pairs.items():
+    if instant is None:
+      continue
+    try:
+      async with session.begin_nested():
+        rate = await riksbanken.fetch_exchange_rate(currency, instant, session)
+    except Exception:
+      continue
+    if rate and rate["rate"] > 0:
+      index[key] = rate
+  return index
 
 
 def _resolve_fx(currency_code: str | None, issue_date: str | None, rates: FxRateIndex | None) -> _Fx:

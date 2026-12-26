@@ -1111,6 +1111,7 @@ api.sie.service.sie_accounts_offered_for_mapping,import_export,import_export.api
 api.sie.service.apply_source_vat_codes,import_export,import_export.api.02,src/lib/import/account-vat-treatment.ts:applySourceVatCodes,todo,
 api.migration_providers.provider_data_fetcher.fetch_supplier_invoices_direct,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:fetchSupplierInvoicesDirect,todo,
 api.migration_providers.provider_data_fetcher.hydrate_supplier_invoices,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:hydrateSupplierInvoices,todo,
+api.migration_providers.fortnox_mapper.map_fortnox_to_supplier,import_export,import_export.api.03,src/lib/providers/fortnox/mapper.ts:mapFortnoxToSupplier (test_entity_mapper_parties.py only),todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)

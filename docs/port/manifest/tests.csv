@@ -1230,10 +1230,10 @@ src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,import_export,3,75,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py; cases 3/3
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,import_export,10,146,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py; cases 10/10
 src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,test,import_export,4,148,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 4/4
-src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,import_export,11,256,todo,
+src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,import_export,11,256,done,"services/api/src/api/tests/import_export/test_entity_mapper_fx.py; cases 11/11 (+1: a failed fetch, a zero rate and unreadable dates)"
 src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,import_export,14,447,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 14/14
 src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,test,import_export,5,80,todo,
-src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,import_export,5,43,todo,
+src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,import_export,5,43,done,services/api/src/api/tests/import_export/test_handoff_crypto.py; cases 5/5
 src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,import_export,25,736,todo,
 src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,import_export,37,969,todo,
 src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,test,import_export,112,2468,todo,
@@ -1275,21 +1275,21 @@ src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.t
 src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,test,import_export,16,458,todo,
 src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,test,import_export,20,487,todo,
 src/extensions/general/arcim-migration/lib/__tests__/document-import-run.test.ts,test,import_export,44,562,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-bokio-rows.test.ts,test,import_export,9,170,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-counter-rows.test.ts,test,import_export,12,207,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-country-type.test.ts,test,import_export,16,164,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-credit-notes.test.ts,test,import_export,37,604,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-metadata.test.ts,test,import_export,3,55,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-number.test.ts,test,import_export,8,70,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-type.test.ts,test,import_export,19,203,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-invoice-numbers.test.ts,test,import_export,7,109,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-personal-number.test.ts,test,import_export,8,98,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-row-accounts.test.ts,test,import_export,4,73,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-status.test.ts,test,import_export,33,413,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-bank.test.ts,test,import_export,7,82,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-default-account.test.ts,test,import_export,6,58,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-vat.test.ts,test,import_export,19,367,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-visma-currency.test.ts,test,import_export,1,49,todo,
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-bokio-rows.test.ts,test,import_export,9,170,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py; cases 9/9; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-counter-rows.test.ts,test,import_export,12,207,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py; cases 12/12; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-country-type.test.ts,test,import_export,16,164,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 16/16; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-credit-notes.test.ts,test,import_export,37,604,done,services/api/src/api/tests/import_export/test_entity_mapper_credit_notes.py; cases 37/37; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-metadata.test.ts,test,import_export,3,55,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 3/3
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-number.test.ts,test,import_export,8,70,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 8/8; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-type.test.ts,test,import_export,19,203,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 19/19
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-invoice-numbers.test.ts,test,import_export,7,109,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py; cases 7/7
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-personal-number.test.ts,test,import_export,8,98,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 8/8
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-row-accounts.test.ts,test,import_export,4,73,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py; cases 4/4; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-status.test.ts,test,import_export,33,413,done,services/api/src/api/tests/import_export/test_entity_mapper_status.py; cases 33/33; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-bank.test.ts,test,import_export,7,82,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 7/7; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-default-account.test.ts,test,import_export,6,58,done,"services/api/src/api/tests/import_export/test_entity_mapper_parties.py; cases 6/6, 1 needs_stub (mapFortnoxToSupplier, import_export.api.14)"
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-vat.test.ts,test,import_export,19,367,done,services/api/src/api/tests/import_export/test_entity_mapper_vat.py; cases 19/19; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-visma-currency.test.ts,test,import_export,1,49,done,services/api/src/api/tests/import_export/test_entity_mapper_vat.py; cases 1/1; provider DTOs recorded from Accounted's own mappers (parity provider_dtos) until api.13 to api.15 port them
 src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup-routes.test.ts,test,import_export,10,178,todo,
 src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup.test.ts,test,import_export,30,527,todo,
 src/extensions/general/arcim-migration/lib/__tests__/import-assets.test.ts,test,import_export,33,579,todo,

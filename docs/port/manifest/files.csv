@@ -4010,10 +4010,10 @@ src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,api,75,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py
 src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,api,146,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py
 src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,test,api,148,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py
-src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,api,256,import_export,import_export.api.03,todo,
+src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,api,256,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_fx.py
 src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,api,447,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
 src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,test,api,80,import_export,import_export.api.04,todo,
-src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,api,43,import_export,import_export.api.03,todo,
+src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,api,43,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_handoff_crypto.py
 src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,api,736,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,api,969,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,test,api,2468,import_export,import_export.api.03,todo,
@@ -4056,21 +4056,21 @@ src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.t
 src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,test,api,458,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,test,api,487,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/document-import-run.test.ts,test,api,562,import_export,import_export.api.17,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-bokio-rows.test.ts,test,api,170,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-counter-rows.test.ts,test,api,207,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-country-type.test.ts,test,api,164,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-credit-notes.test.ts,test,api,604,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-metadata.test.ts,test,api,55,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-number.test.ts,test,api,70,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-type.test.ts,test,api,203,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-invoice-numbers.test.ts,test,api,109,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-personal-number.test.ts,test,api,98,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-row-accounts.test.ts,test,api,73,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-status.test.ts,test,api,413,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-bank.test.ts,test,api,82,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-default-account.test.ts,test,api,58,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-vat.test.ts,test,api,367,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-visma-currency.test.ts,test,api,49,import_export,import_export.api.03,todo,
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-bokio-rows.test.ts,test,api,170,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-counter-rows.test.ts,test,api,207,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-country-type.test.ts,test,api,164,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-credit-notes.test.ts,test,api,604,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_credit_notes.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-metadata.test.ts,test,api,55,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-number.test.ts,test,api,70,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-customer-type.test.ts,test,api,203,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-invoice-numbers.test.ts,test,api,109,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-personal-number.test.ts,test,api,98,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-row-accounts.test.ts,test,api,73,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-status.test.ts,test,api,413,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_status.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-bank.test.ts,test,api,82,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-supplier-default-account.test.ts,test,api,58,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_parties.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-vat.test.ts,test,api,367,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_vat.py
+src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-visma-currency.test.ts,test,api,49,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_vat.py
 src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup-routes.test.ts,test,api,178,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup.test.ts,test,api,527,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/import-assets.test.ts,test,api,579,import_export,import_export.api.03,todo,
@@ -4106,7 +4106,7 @@ src/extensions/general/arcim-migration/lib/deduction-backfill-routes.ts,extensio
 src/extensions/general/arcim-migration/lib/deduction-backfill.ts,extension,api,570,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/document-import-continuation.ts,extension,api,478,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/document-import-run.ts,extension,api,506,import_export,import_export.api.17,done,"services/api/src/api/migration_providers/document_import_run.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/extensions/general/arcim-migration/lib/entity-mapper.ts,extension,api,1436,import_export,import_export.api.03,todo,"services/api/src/api/migration_providers/entity_mapper.py: mapCompanyInfo, mapSalesInvoice, mapSupplierInvoice, resolveFx and the VAT resolution ported by import_export.api.02 (parity: tests/parity/import_export map_*_invoice); open: buildFxRateIndex, partyCountry, the customer and supplier mappers and type inference"
+src/extensions/general/arcim-migration/lib/entity-mapper.ts,extension,api,1436,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/entity_mapper.py; the invoice mappers and VAT resolution by import_export.api.02, the party mappers, type inference and buildFxRateIndex by import_export.api.03 (parity: tests/parity/import_export map_customer, map_supplier, map_*_invoice)"
 src/extensions/general/arcim-migration/lib/fortnox-topup-routes.ts,extension,api,69,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/fortnox-topup.ts,extension,api,784,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/handoff-crypto.ts,extension,api,19,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/provider_client.py encrypt_handoff_value, decrypt_handoff_value; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
