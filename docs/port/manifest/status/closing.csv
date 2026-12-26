@@ -614,3 +614,25 @@ stubs,web:apps/web/src/lib/bokslut/assets/transition-split-service.ts,done,"conf
 files,src/lib/bokslut/dispositions-business-event.ts,done,services/api/src/api/closing/dispositions_business_event.py; ported early by bookkeeping.api.18; parity tests/parity/closing/disposition_business_event
 stubs,api.closing.dispositions_business_event.year_end_disposition_business_event,done,confirmed by closing.api.11 against the TS at the pin
 chunks,closing.api.11,done,19 files and 10 tests (100/100 cases)
+files,src/lib/bokslut/enskild-firma/declaration-inputs.ts,done,services/api/src/api/closing/ne_declaration_inputs.py (queries in closing/repository.py); parity tests/parity/closing/test_parity_closing_api12_forenklat_arsbokslut.py
+files,src/lib/bokslut/forenklat-arsbokslut/account-mapping.ts,done,services/api/src/api/closing/forenklat_arsbokslut/account_mapping.py; parity tests/parity/closing/test_parity_closing_api12_forenklat_arsbokslut.py
+files,src/lib/bokslut/forenklat-arsbokslut/bilaga2.ts,done,services/api/src/api/closing/forenklat_arsbokslut/bilaga2.py; parity tests/parity/closing/test_parity_closing_api12_forenklat_arsbokslut.py
+files,src/lib/bokslut/forenklat-arsbokslut/engine.ts,done,services/api/src/api/closing/forenklat_arsbokslut/engine.py; parity tests/parity/closing/test_parity_closing_api12_forenklat_arsbokslut.py
+files,src/lib/bokslut/forenklat-arsbokslut/inputs-service.ts,done,services/api/src/api/closing/forenklat_arsbokslut/inputs_service.py (queries in closing/repository.py)
+files,src/lib/bokslut/forenklat-arsbokslut/pdf.tsx,done,services/api/src/api/closing/forenklat_arsbokslut/pdf.py and closing/templates/closing/forenklat_arsbokslut.html
+files,src/lib/bokslut/forenklat-arsbokslut/schemas.ts,done,services/api/src/api/closing/forenklat_arsbokslut/schemas.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
+files,src/lib/bokslut/forenklat-arsbokslut/service.ts,done,services/api/src/api/closing/forenklat_arsbokslut/service.py
+files,src/lib/bokslut/forenklat-arsbokslut/types.ts,done,"services/api/src/api/closing/forenklat_arsbokslut/types.py (K1YearBalances is api.annual_report.trial_balance.TrialBalancePair); closed by part 1, whose files are built on it"
+files,src/lib/bokslut/__tests__/ne-declaration-inputs.test.ts,done,services/api/src/api/tests/closing/test_pg_ne_declaration_inputs_service.py; cases 7/7
+tests,src/lib/bokslut/__tests__/ne-declaration-inputs.test.ts,done,services/api/src/api/tests/closing/test_pg_ne_declaration_inputs_service.py; cases 7/7
+files,src/lib/bokslut/forenklat-arsbokslut/__tests__/account-mapping.test.ts,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_account_mapping.py; cases 10/10
+tests,src/lib/bokslut/forenklat-arsbokslut/__tests__/account-mapping.test.ts,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_account_mapping.py; cases 10/10
+files,src/lib/bokslut/forenklat-arsbokslut/__tests__/engine.test.ts,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_engine.py; cases 17/17
+tests,src/lib/bokslut/forenklat-arsbokslut/__tests__/engine.test.ts,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_engine.py; cases 17/17
+files,src/lib/bokslut/forenklat-arsbokslut/__tests__/inputs-service.test.ts,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs.py; cases 6/6
+tests,src/lib/bokslut/forenklat-arsbokslut/__tests__/inputs-service.test.ts,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs.py; cases 6/6
+files,src/lib/bokslut/forenklat-arsbokslut/__tests__/service.test.ts,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut.py; cases 10/10
+tests,src/lib/bokslut/forenklat-arsbokslut/__tests__/service.test.ts,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut.py; cases 10/10
+stubs,api.closing.forenklat_arsbokslut,done,closing.api.12: services/api/src/api/closing/forenklat_arsbokslut/ (a package now)
+stubs,api.closing.ne_declaration_inputs.load_ne_declaration_inputs,done,closing.api.12: services/api/src/api/closing/ne_declaration_inputs.py
+stubs,api.closing.ne_declaration_inputs.save_ne_declaration_inputs,done,closing.api.12: services/api/src/api/closing/ne_declaration_inputs.py (updated_by = auth.uid() in own_name.py)
