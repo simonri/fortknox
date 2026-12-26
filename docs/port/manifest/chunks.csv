@@ -195,7 +195,7 @@ skatteverket.api.02,skatteverket,api,4,1,3393,src/extensions/general/skatteverke
 skatteverket.api.03,skatteverket,api,4,9,3735,src/extensions/general/skatteverket/lib/agi-client.ts,src/extensions/general/skatteverket/lib/core-actions.ts,done,all 21 file rows closed; the nine libs were ported early by skatteverket.api.01 and .02
 skatteverket.api.04,skatteverket,api,4,13,4316,src/extensions/general/skatteverket/lib/declaration-prep.ts,src/extensions/general/skatteverket/lib/skattekonto-client.ts,done,all 34 file rows closed; the 13 libs were ported early by skatteverket.api.01 and .02
 skatteverket.api.05,skatteverket,api,4,13,4280,src/extensions/general/skatteverket/lib/skattekonto-match.ts,src/lib/skatteverket/extension-actions.ts,done,all file rows closed; the lib rows its routes run on were ported early by skatteverket.api.01 and .02
-skatteverket.api.06,skatteverket,api,4,11,1823,src/lib/skatteverket/format.ts,src/lib/skatteverket/sync-order.ts,todo,
+skatteverket.api.06,skatteverket,api,4,11,1823,src/lib/skatteverket/format.ts,src/lib/skatteverket/sync-order.ts,done,all 22 file rows closed; most libs were ported early by skatteverket.api.01 and .02 or (web only) tax.web.01
 skatteverket.script.01,skatteverket,script,4,2,344,scripts/skv-cert-to-env.sh,scripts/smoke-skv-ombud.ts,todo,
 skatteverket.web.01,skatteverket,web,4,1,244,src/components/skatteverket/ombud-appoint.ts,src/components/skatteverket/ombud-appoint.ts,todo,
 tax.api.01,tax,api,4,18,3155,src/app/api/calendar/feed/[token]/route.ts,src/lib/reports/ink2/ink2-engine.ts,done,

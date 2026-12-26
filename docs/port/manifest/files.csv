@@ -10386,7 +10386,7 @@ src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,api,656,skatteverke
 src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,api,117,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/tests/skatteverket/test_skattekonto_ocr.py
 src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,api,117,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,api,79,skatteverket,skatteverket.api.07,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
-src/lib/skatteverket/__tests__/sync-order.test.ts,test,api,33,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/__tests__/sync-order.test.ts,test,api,33,skatteverket,skatteverket.api.06,done,services/api/src/api/tests/skatteverket/test_sync_order.py
 src/lib/skatteverket/bank-counterpart.ts,lib,api,76,skatteverket,skatteverket.api.05,done,web only: apps/web/src/lib/skatteverket/bank-counterpart.ts (copied by banking.web.02; the transactions page is its only caller)
 src/lib/skatteverket/connection-state.ts,lib,api,36,skatteverket,skatteverket.api.07,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/service.py read_skatteverket_connection
 src/lib/skatteverket/declaration-status.ts,lib,api,61,skatteverket,skatteverket.api.05,done,services/api/src/api/integrations/skatteverket.py (the input type and the service name)

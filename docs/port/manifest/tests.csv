@@ -4518,7 +4518,7 @@ src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,skatteverket,46,656
 src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,skatteverket,15,117,done,cases 15/15 (test_skattekonto_ocr.py)
 src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,skatteverket,10,117,todo,
 src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,skatteverket,5,79,todo,
-src/lib/skatteverket/__tests__/sync-order.test.ts,test,skatteverket,3,33,todo,
+src/lib/skatteverket/__tests__/sync-order.test.ts,test,skatteverket,3,33,done,cases 3/3 (test_sync_order.py)
 src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,skatteverket,4,89,todo,
 src/lib/stripe/__tests__/billing-invoice-inbox.test.ts,test,billing,20,369,todo,
 src/lib/stripe/__tests__/company-subscription.test.ts,test,billing,12,118,todo,

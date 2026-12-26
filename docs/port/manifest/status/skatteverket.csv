@@ -329,3 +329,6 @@ files,src/lib/skatteverket/ombud-access.ts,done,"services/api/src/api/integratio
 stubs,web:apps/web/src/lib/skatteverket/popup-origin.ts,done,ported: apps/web/src/lib/skatteverket/popup-origin.ts
 stubs,web:apps/web/src/lib/skatteverket/popup-origin.ts isSkvPopupOrigin,done,ported: apps/web/src/lib/skatteverket/popup-origin.ts
 stubs,api.skatteverket.service.SKATTEKONTO_ACCOUNT,done,the constant itself: services/api/src/api/skatteverket/service.py; the rest of manual-verifikat-prefill.ts is web only
+files,src/lib/skatteverket/__tests__/sync-order.test.ts,done,services/api/src/api/tests/skatteverket/test_sync_order.py
+tests,src/lib/skatteverket/__tests__/sync-order.test.ts,done,cases 3/3 (test_sync_order.py)
+chunks,skatteverket.api.06,done,all 22 file rows closed; most libs were ported early by skatteverket.api.01 and .02 or (web only) tax.web.01
