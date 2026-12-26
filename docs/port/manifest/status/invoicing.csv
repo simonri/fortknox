@@ -1877,9 +1877,12 @@ stubs,api.invoices.customer_loss_reversal.assert_customer_loss_reversible,done,s
 stubs,api.invoices.customer_loss_reversal.sync_customer_loss_after_reversal,done,services/api/src/api/invoices/customer_loss_reversal.py
 chunks,invoicing.api.20,done,
 files,src/lib/invoices/autogiro/import-report.ts,done,services/api/src/api/invoices/autogiro_report.py; the writers carry the tables' INSERT/UPDATE policies
-files,src/lib/invoices/autogiro/reports.ts,done,services/api/src/api/invoices/autogiro_report_parsers.py; ported by part 1 because import-report.ts reads every report with it; its own reports.test.ts is still open (part 2)
+files,src/lib/invoices/autogiro/reports.ts,done,services/api/src/api/invoices/autogiro_report_parsers.py; ported by part 1 because import-report.ts reads every report with it
 files,src/lib/invoices/autogiro/__tests__/import-report.test.ts,done,"services/api/src/api/tests/invoicing/test_autogiro_report.py; cases 14/14 (plus 6 added: retry and refund, Avvisade betalningar, the register, linking and answer limits, write policies)"
 tests,src/lib/invoices/autogiro/__tests__/import-report.test.ts,done,"services/api/src/api/tests/invoicing/test_autogiro_report.py; cases 14/14 (plus 6 added: retry and refund, Avvisade betalningar, the register, linking and answer limits, write policies)"
 stubs,api.invoices.autogiro_report.import_autogiro_report,done,implemented by invoicing.api.21 (part 1)
 stubs,api.invoices.autogiro_report.deposits_from_own_debits,done,implemented by invoicing.api.21 (part 1)
 stubs,api.invoices.autogiro_report.mark_debits_debited,done,implemented by invoicing.api.21 (part 1)
+files,src/lib/invoices/autogiro/__tests__/reports.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_report_parsers.py; cases 16/16
+tests,src/lib/invoices/autogiro/__tests__/reports.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_report_parsers.py; cases 16/16
+tests,src/lib/invoices/autogiro/__tests__/autogiro-fixture.ts,done,"fixture, no cases: services/api/src/api/tests/invoicing/test_autogiro_files.py (the numbers) and autogiro_report_records.py (the records)"
