@@ -407,3 +407,5 @@ db_objects,policy:skatteverket_tokens.skatteverket_tokens_insert,done,"services/
 db_objects,policy:skatteverket_tokens.skatteverket_tokens_update,done,"services/api/src/api/tests/skatteverket/test_pg_tokens_own_row_writes.py TestAMemberWritesOnlyTheirOwnConnection, TestOneWritePath (own row held by the connect flow, /disconnect and the single write path)"
 db_objects,policy:skatteverket_tokens.skatteverket_tokens_delete,done,"services/api/src/api/tests/skatteverket/test_pg_tokens_own_row_writes.py TestAMemberWritesOnlyTheirOwnConnection, TestOneWritePath (own row held by the connect flow, /disconnect and the single write path)"
 chunks,skatteverket.tests.02,done,all 3 file rows closed
+tests,src/extensions/general/skatteverket/__tests__/skv-no-answer-fixture.ts,done,services/api/src/api/tests/skatteverket/doors.py no_answers; cases 0/0 (a fixture)
+tests,src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,done,"services/api/src/api/tests/skatteverket/doors.py COMPLETE, INCOMPLETE and rutor; cases 0/0 (a fixture)"

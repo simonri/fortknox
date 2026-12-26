@@ -1833,7 +1833,7 @@ src/extensions/general/skatteverket/__tests__/skattekonto-sync-takeover.test.ts,
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-unavailable.test.ts,test,skatteverket,7,151,done,cases 7/7 (test_skattekonto_sync.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-withdrawn-upcoming.test.ts,test,skatteverket,6,190,done,cases 6/6 (test_skattekonto_sync.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-transactions.pg.test.ts,pg_test,tax,8,200,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py; cases 8/8; ported early by the tax gate
-src/extensions/general/skatteverket/__tests__/skv-no-answer-fixture.ts,test,skatteverket,0,17,todo,
+src/extensions/general/skatteverket/__tests__/skv-no-answer-fixture.ts,test,skatteverket,0,17,done,services/api/src/api/tests/skatteverket/doors.py no_answers; cases 0/0 (a fixture)
 src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,test,skatteverket,3,113,done,cases 3/3 and both it.each tables (test_skv_unreachable.py)
 src/extensions/general/skatteverket/__tests__/status-route.test.ts,test,skatteverket,10,180,done,cases 10/10 (test_connect_routes.py)
 src/extensions/general/skatteverket/__tests__/system-auth-private-key-jwt.test.ts,test,skatteverket,2,53,done,cases 2/2 (test_system_auth.py)
@@ -1843,7 +1843,7 @@ src/extensions/general/skatteverket/__tests__/system-connection-route.test.ts,te
 src/extensions/general/skatteverket/__tests__/token-store-reconsent.test.ts,test,skatteverket,5,91,done,cases 5/5 (test_token_store.py)
 src/extensions/general/skatteverket/__tests__/token-store.test.ts,test,skatteverket,2,85,done,cases 2/2 (test_token_store.py)
 src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,test,skatteverket,20,541,done,cases 20/20 (test_transport_audit.py)
-src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,test,skatteverket,0,34,todo,
+src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,test,skatteverket,0,34,done,"services/api/src/api/tests/skatteverket/doors.py COMPLETE, INCOMPLETE and rutor; cases 0/0 (a fixture)"
 src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,test,skatteverket,13,353,done,"cases 13/13: 10 run, 3 needs_stub on reports (calculate_vat_declaration, build_vat_settlement_proposal, build_eskd_file, build_manual_filing_rows) (test_vat_filed_amounts_parity.py)"
 src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,skatteverket,23,297,done,cases 22/23 (test_vat_refusal.py); the unreadable body case has no counterpart: the transport hands over a response whose body is already read
 src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,skatteverket,10,284,done,cases 11/11 (test_vat_submit.py)

@@ -151,6 +151,11 @@ class TestCommitSubmitVatDeclaration:
       ("PUT", f"las/{REDOVISARE}/202503"),
     ]
 
+  async def test_params_without_a_period_answer_a_result_and_file_nothing(self, doors: Doors) -> None:
+    result = await doors.service("commitSubmitVatDeclaration", {"year": 2025})
+    assert verdict(result) == (False, "SKATTEVERKET_INTERNAL_ERROR", 500, False)
+    assert doors.skv.calls == []
+
   async def test_a_rejected_utkast_is_non_recoverable_and_never_locked(self, doors: Doors) -> None:
     doors.skv.on("/utkast/", answer("bad rutor", 400))
     result = await commit_vat(doors)

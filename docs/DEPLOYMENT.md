@@ -111,28 +111,28 @@ Apply for API access in Skatteverket's developer portal (Utvecklarportalen): a s
 
 Request the scopes the app sends on every authorization: `momsdeklaration inkforetag skahmst skattekonto ska agd agdredovisningperiod`. Both AGI scopes are required: `agd` for inlämning and `agdredovisningperiod` for kvittenser; a token missing the second one files fine and then fails on the receipt.
 
-Register the redirect URI `<app URL>/api/extensions/ext/skatteverket/callback` (Accounted's path) and set:
+Register the redirect URI `<web app URL>/extensions/ext/skatteverket/callback` (the web app's page, not the API's route) and set the variables below. When the registered host is not the app's own, set `FORTKNOX_SKV_OAUTH_BASE_URL` to it, the same value for the API and the web build.
 
 ```bash
-SKATTEVERKET_ENABLED=true
-SKATTEVERKET_OAUTH2_CLIENT_ID=...
-SKATTEVERKET_OAUTH2_CLIENT_SECRET=...
-SKATTEVERKET_APIGW_CLIENT_ID=...
-SKATTEVERKET_APIGW_CLIENT_SECRET=...
-SKATTEVERKET_TOKEN_ENCRYPTION_KEY=...                  # openssl rand -base64 32; encrypts the BankID tokens at rest
-SKATTEVERKET_ENV=production                            # drives payload limits; defaults to test
-SKATTEVERKET_OAUTH_BASE_URL=https://peroauth2.skatteverket.se/oauth2/v1/per
-SKATTEVERKET_API_BASE_URL=https://api.skatteverket.se/momsdeklaration/v1
-SKATTEVERKET_AGD_INLAMNING_API_BASE_URL=https://api.skatteverket.se/arbetsgivardeklaration/inlamning/v1
-SKATTEVERKET_AGD_PERIOD_API_BASE_URL=https://api.skatteverket.se/arbetsgivardeklaration/hanteraredovisningsperiod/v1
-SKATTEVERKET_SKATTEKONTO_API_BASE_URL=https://api.skatteverket.se/beskattning/skattekonto/v2
+FORTKNOX_SKATTEVERKET_ENABLED=true
+FORTKNOX_SKATTEVERKET_OAUTH2_CLIENT_ID=...
+FORTKNOX_SKATTEVERKET_OAUTH2_CLIENT_SECRET=...
+FORTKNOX_SKATTEVERKET_APIGW_CLIENT_ID=...
+FORTKNOX_SKATTEVERKET_APIGW_CLIENT_SECRET=...
+FORTKNOX_SKATTEVERKET_TOKEN_ENCRYPTION_KEY=...                  # openssl rand -base64 32; encrypts the BankID tokens at rest
+FORTKNOX_SKATTEVERKET_ENV=production                            # drives payload limits; defaults to test
+FORTKNOX_SKATTEVERKET_OAUTH_BASE_URL=https://peroauth2.skatteverket.se/oauth2/v1/per
+FORTKNOX_SKATTEVERKET_API_BASE_URL=https://api.skatteverket.se/momsdeklaration/v1
+FORTKNOX_SKATTEVERKET_AGD_INLAMNING_API_BASE_URL=https://api.skatteverket.se/arbetsgivardeklaration/inlamning/v1
+FORTKNOX_SKATTEVERKET_AGD_PERIOD_API_BASE_URL=https://api.skatteverket.se/arbetsgivardeklaration/hanteraredovisningsperiod/v1
+FORTKNOX_SKATTEVERKET_SKATTEKONTO_API_BASE_URL=https://api.skatteverket.se/beskattning/skattekonto/v2
 ```
 
 - **Set all five base URLs.** Every default points at Skatteverket's test environment, which only accepts a test BankID, so a production client with a missing URL fails at login.
-- **Kill switch.** `SKATTEVERKET_DISABLED=true` makes every Skatteverket API call fail closed until removed (the BankID login itself is not blocked, only what follows it).
+- **Kill switch.** `FORTKNOX_SKATTEVERKET_DISABLED=true` makes every Skatteverket API call fail closed until removed (the BankID login itself is not blocked, only what follows it).
 - **The token encryption key cannot be rotated.** There is no dual-key rotation: changing it makes every stored token undecryptable, and every user reconnects with BankID.
-- The `SKATTEVERKET_SYSTEM_*` variables and `SKATTEVERKET_OMBUD_ORG_NUMBER` belong to the hosted ombud certificate (PLAN §9). `uv run python -m api.cli skatteverket cert-to-env <file.p12> infisical` turns the .p12 into its two values, and `... skatteverket smoke-ombud --env <file>` makes the first live calls on it.
-- Setting either `SKATTEVERKET_OAUTH2_CLIENT_ID` or `SKATTEVERKET_APIGW_CLIENT_ID` switches the Skatteverket upstream out of connector mode.
+- The `FORTKNOX_SKATTEVERKET_SYSTEM_*` variables and `FORTKNOX_SKATTEVERKET_OMBUD_ORG_NUMBER` belong to the hosted ombud certificate (PLAN §9). `uv run python -m api.cli skatteverket cert-to-env <file.p12> infisical` turns the .p12 into its two values, and `... skatteverket smoke-ombud --env <file>` makes the first live calls on it.
+- Setting either `FORTKNOX_SKATTEVERKET_OAUTH2_CLIENT_ID` or `FORTKNOX_SKATTEVERKET_APIGW_CLIENT_ID` switches the Skatteverket upstream out of connector mode.
 
 ### Connector subscription (instance side)
 

@@ -80,7 +80,7 @@ class TestConnectorMode:
     monkeypatch.setattr(connect_routes, "start_connector_authorization", refused)
     status, body = await doors.call("GET", "/authorize")
     assert status == 502
-    assert "GNUBOK_CONNECTOR_KEY" in body["error"]
+    assert "FORTKNOX_CONNECTOR_KEY" in body["error"]
     assert await flows(doors) == []
 
 

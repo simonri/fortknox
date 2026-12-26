@@ -73,8 +73,8 @@ async def commit_submit_vat_declaration(session: AsyncSession, user_id: str, com
   if not is_skatteverket_enabled():
     return extension_disabled()
   ctx = create_extension_context(session, user_id, company_id, "skatteverket")
-  period = VatPeriodInput(params["period_type"], params["year"], params["period"], params.get("fiscal_period_id"))
   try:
+    period = VatPeriodInput(params["period_type"], params["year"], params["period"], params.get("fiscal_period_id"))
     result = await submit_vat_declaration_chain(ctx, period)
   except Exception as err:
     await usable_again(session)

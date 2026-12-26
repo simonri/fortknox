@@ -17,7 +17,7 @@ from api.integrations.skatteverket import SkvVatDeclarationStatusInput
 from api.integrations.types import ExtensionContext
 from api.skatteverket.api_client import SkvAuditTarget, SkvAuth, skv_request_with_auth, skv_unavailable_answer, skv_unreachable
 from api.skatteverket.auth_error import SkatteverketAuthError
-from api.skatteverket.declaration_prep import DeclarationPrepError, VatPeriodInput, resolve_redovisare, resolve_redovisningsperiod
+from api.skatteverket.declaration_prep import VatPeriodInput, resolve_redovisare, resolve_redovisningsperiod
 from api.skatteverket.enabled import is_skatteverket_enabled
 from api.skatteverket.error_map import skv_auth_code_to_structured
 from api.skatteverket.resolve_auth import NoReadAuth, resolve_read_auth
@@ -52,9 +52,11 @@ async def fetch_vat_declaration_status(session: AsyncSession, user_id: str, comp
   state = input_.get("state") or "both"
   ctx = create_extension_context(session, user_id, company_id, "skatteverket")
   try:
-    redovisare = await resolve_redovisare(session, company_id)
-  except DeclarationPrepError as e:
-    return ViewFailure("VALIDATION_ERROR", 400, e.message).as_result()
+    async with session.begin_nested():
+      redovisare = await resolve_redovisare(session, company_id)
+  except Exception as err:
+    # No org number, or one that does not fit the legal form: the caller can fix it, so it is not a server error.
+    return ViewFailure("VALIDATION_ERROR", 400, str(err)).as_result()
 
   try:
     period = VatPeriodInput(input_["periodType"], input_["year"], input_["period"])

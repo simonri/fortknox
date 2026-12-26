@@ -43,6 +43,15 @@ class TestBeforeSkatteverketIsAsked:
     assert failure(await fetch(doors)) == ("VALIDATION_ERROR", 400)
     assert doors.skv.calls == []
 
+  async def test_an_org_number_that_does_not_fit_the_legal_form_is_a_validation_error(self, doors: Doors) -> None:
+    for table, key in (("company_settings", "company_id"), ("companies", "id")):
+      await doors.session.execute(text(f"UPDATE {table} SET org_number = '198001019999' WHERE {key} = :c"), {"c": doors.company_id})
+    result = await fetch(doors)
+    refusal = get_error_entry("FILING_IDENTITY_REFUSED")
+    assert refusal is not None
+    assert (*failure(result), result["error"]) == ("VALIDATION_ERROR", 400, refusal.message_sv)
+    assert doors.skv.calls == []
+
   async def test_no_token_is_not_connected(self, doors: Doors) -> None:
     await doors.session.execute(text("DELETE FROM skatteverket_tokens WHERE company_id = :c"), {"c": doors.company_id})
     assert failure(await fetch(doors)) == ("SKATTEVERKET_NOT_CONNECTED", 401)

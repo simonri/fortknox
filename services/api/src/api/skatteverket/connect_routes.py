@@ -114,7 +114,7 @@ async def _authorize(request: Request, ctx: ExtensionContext) -> Response:
       started = await start_connector_authorization(connector, company_ref=target, return_url=redirect_uri, state=state, code_challenge=pkce["challenge"])
     except Exception as err:
       log.error("connector authorize-url failed", err, {"companyId": target})  # noqa: TRY400 - create_logger's error
-      message = "Kunde inte starta Skatteverket-anslutningen via connectorn. Kontrollera GNUBOK_CONNECTOR_KEY och anslutningsläget på /api/connector/status."
+      message = "Kunde inte starta Skatteverket-anslutningen via connectorn. Kontrollera FORTKNOX_CONNECTOR_KEY och anslutningsläget på /api/connector/status."
       return JSONResponse({"error": message}, 502)
     authorize_url, redirect_uri, connector_state = started["authorizeUrl"], started["redirectUri"], started["connectorState"]
   else:
