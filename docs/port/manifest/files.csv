@@ -4779,9 +4779,9 @@ src/extensions/general/skatteverket/__tests__/audit.test.ts,test,api,142,skattev
 src/extensions/general/skatteverket/__tests__/authorize-connector.test.ts,test,api,369,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_connect_routes.py
 src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,test,api,110,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_route_gates.py
 src/extensions/general/skatteverket/__tests__/commit-services.test.ts,test,api,436,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_commit_services.py
-src/extensions/general/skatteverket/__tests__/connection-store.test.ts,test,api,426,skatteverket,skatteverket.api.03,todo,
-src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,test,api,208,skatteverket,skatteverket.api.03,todo,
-src/extensions/general/skatteverket/__tests__/core-actions.test.ts,test,api,155,skatteverket,skatteverket.api.03,todo,
+src/extensions/general/skatteverket/__tests__/connection-store.test.ts,test,api,426,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_connection_store.py
+src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,test,api,208,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_connector_mode.py
+src/extensions/general/skatteverket/__tests__/core-actions.test.ts,test,api,155,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_core_actions.py
 src/extensions/general/skatteverket/__tests__/cron-error-slot.test.ts,test,api,30,skatteverket,skatteverket.api.07,todo,
 src/extensions/general/skatteverket/__tests__/declaration-completeness-gate.test.ts,test,api,151,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_declaration_routes.py
 src/extensions/general/skatteverket/__tests__/declaration-lock-audit.test.ts,test,api,131,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_declaration_routes.py
@@ -4840,7 +4840,7 @@ src/extensions/general/skatteverket/__tests__/skattekonto-sync-unavailable.test.
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-withdrawn-upcoming.test.ts,test,api,190,skatteverket,skatteverket.api.05,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-transactions.pg.test.ts,pg_test,api,200,tax,skatteverket.api.02,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py; cases 8/8; ported early by the tax gate
 src/extensions/general/skatteverket/__tests__/skv-no-answer-fixture.ts,test,api,17,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/doors.py no_answers
-src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,test,api,113,skatteverket,skatteverket.api.03,todo,
+src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,test,api,113,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_skv_unreachable.py
 src/extensions/general/skatteverket/__tests__/status-route.test.ts,test,api,180,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_connect_routes.py
 src/extensions/general/skatteverket/__tests__/system-auth-private-key-jwt.test.ts,test,api,53,skatteverket,skatteverket.api.05,todo,
 src/extensions/general/skatteverket/__tests__/system-auth-transport.test.ts,test,api,169,skatteverket,skatteverket.api.05,todo,

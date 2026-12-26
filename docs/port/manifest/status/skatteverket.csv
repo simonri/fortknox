@@ -199,3 +199,12 @@ files,src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.
 tests,src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,done,cases 5/5 (test_api_client_diagnostics.py)
 files,src/extensions/general/skatteverket/__tests__/audit.test.ts,done,services/api/src/api/tests/skatteverket/test_audit.py
 tests,src/extensions/general/skatteverket/__tests__/audit.test.ts,done,cases 6/7 (test_audit.py); dropped 1 (retry without auth_mode while the column is missing: Fortknox migrates before it deploys)
+files,src/extensions/general/skatteverket/__tests__/connection-store.test.ts,done,services/api/src/api/tests/skatteverket/test_connection_store.py
+tests,src/extensions/general/skatteverket/__tests__/connection-store.test.ts,done,cases 28/29 (test_connection_store.py); dropped 1 (proof read before auth_mode exists: Fortknox migrates before it deploys)
+files,src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,done,services/api/src/api/tests/skatteverket/test_connector_mode.py
+tests,src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,done,cases 13/13 (test_connector_mode.py)
+files,src/extensions/general/skatteverket/__tests__/core-actions.test.ts,done,services/api/src/api/tests/skatteverket/test_core_actions.py
+tests,src/extensions/general/skatteverket/__tests__/core-actions.test.ts,done,cases 11/11 (test_core_actions.py)
+files,src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,done,services/api/src/api/tests/skatteverket/test_skv_unreachable.py
+tests,src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,done,cases 3/3 and both it.each tables (test_skv_unreachable.py)
+chunks,skatteverket.api.03,done,all 21 file rows closed; the nine libs were ported early by skatteverket.api.01 and .02

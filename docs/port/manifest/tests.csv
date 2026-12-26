@@ -1774,9 +1774,9 @@ src/extensions/general/skatteverket/__tests__/audit.test.ts,test,skatteverket,7,
 src/extensions/general/skatteverket/__tests__/authorize-connector.test.ts,test,skatteverket,14,369,done,cases 14/14 (test_connect_routes.py)
 src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,test,skatteverket,2,110,done,cases 2/2 (test_route_gates.py)
 src/extensions/general/skatteverket/__tests__/commit-services.test.ts,test,skatteverket,24,436,done,cases 24/24 (test_commit_services.py)
-src/extensions/general/skatteverket/__tests__/connection-store.test.ts,test,skatteverket,29,426,todo,
-src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,test,skatteverket,13,208,todo,
-src/extensions/general/skatteverket/__tests__/core-actions.test.ts,test,skatteverket,11,155,todo,
+src/extensions/general/skatteverket/__tests__/connection-store.test.ts,test,skatteverket,29,426,done,cases 28/29 (test_connection_store.py); dropped 1 (proof read before auth_mode exists: Fortknox migrates before it deploys)
+src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,test,skatteverket,13,208,done,cases 13/13 (test_connector_mode.py)
+src/extensions/general/skatteverket/__tests__/core-actions.test.ts,test,skatteverket,11,155,done,cases 11/11 (test_core_actions.py)
 src/extensions/general/skatteverket/__tests__/cron-error-slot.test.ts,test,skatteverket,3,30,todo,
 src/extensions/general/skatteverket/__tests__/declaration-completeness-gate.test.ts,test,skatteverket,4,151,done,cases 4/4 (test_declaration_routes.py)
 src/extensions/general/skatteverket/__tests__/declaration-lock-audit.test.ts,test,skatteverket,2,131,done,cases 2/2 (test_declaration_routes.py)
@@ -1834,7 +1834,7 @@ src/extensions/general/skatteverket/__tests__/skattekonto-sync-unavailable.test.
 src/extensions/general/skatteverket/__tests__/skattekonto-sync-withdrawn-upcoming.test.ts,test,skatteverket,6,190,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-transactions.pg.test.ts,pg_test,tax,8,200,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py; cases 8/8; ported early by the tax gate
 src/extensions/general/skatteverket/__tests__/skv-no-answer-fixture.ts,test,skatteverket,0,17,todo,
-src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,test,skatteverket,3,113,todo,
+src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,test,skatteverket,3,113,done,cases 3/3 and both it.each tables (test_skv_unreachable.py)
 src/extensions/general/skatteverket/__tests__/status-route.test.ts,test,skatteverket,10,180,done,cases 10/10 (test_connect_routes.py)
 src/extensions/general/skatteverket/__tests__/system-auth-private-key-jwt.test.ts,test,skatteverket,2,53,todo,
 src/extensions/general/skatteverket/__tests__/system-auth-transport.test.ts,test,skatteverket,7,169,todo,
