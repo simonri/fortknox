@@ -53,7 +53,8 @@ _WRITE_FAILED = "Failed to write the component register"
 _CLEARABLE = ("useful_life_months", "depreciation_start_date", "opening_depreciation_date")
 
 
-async def _load(session: AsyncSession, company_id: UUID, asset_id: str) -> dict[str, Any]:
+async def load_active_asset(session: AsyncSession, company_id: UUID, asset_id: str) -> dict[str, Any]:
+  """The asset, refused when it is unknown or disposed of."""
   asset = await get_asset(session, company_id, asset_id)
   if asset is None:
     raise AssetNotFoundError()
@@ -66,7 +67,7 @@ async def add_asset_component(session: AsyncSession, company_id: UUID, user_id: 
   """Register a tillkommande component (K3 17.5: an added part is capitalised as a component of its own); answers the
   asset. The asset must already be split into components: splitting one goes through the full list (update_asset's
   k3_components), so the components cover the whole cost."""
-  asset = await _load(session, company_id, asset_id)
+  asset = await load_active_asset(session, company_id, asset_id)
   if not has_components(asset):
     raise AssetComponentsInvalidError(["Tillgången har inga komponenter. Dela upp hela anskaffningsvärdet på komponenter först."])
   validate_component(asset, input_)
@@ -82,7 +83,7 @@ async def update_asset_component(session: AsyncSession, company_id: UUID, asset_
   """Change a component; answers the asset. Name, useful life and salvage value are estimates applied from now on (K3
   10.9-10.10); cost, dates and opening are the basis and lock once the component's plan has posted (storno first), so only
   the fields that changed are written."""
-  asset = await _load(session, company_id, asset_id)
+  asset = await load_active_asset(session, company_id, asset_id)
   held = stored_component_columns(active_component(asset, component_id))
   merged = held | {column: value for column, value in patch.items() if column in held and (value is not None or column in _CLEARABLE)}
   validate_component(asset, merged)
@@ -98,7 +99,7 @@ async def update_asset_component(session: AsyncSession, company_id: UUID, asset_
 
 async def delete_asset_component(session: AsyncSession, company_id: UUID, asset_id: str, component_id: str) -> dict[str, Any]:
   """Remove a component that never reached the books (a data-entry mistake); answers the asset."""
-  asset = await _load(session, company_id, asset_id)
+  asset = await load_active_asset(session, company_id, asset_id)
   active_component(asset, component_id)
   with component_writes(asset, _WRITE_FAILED):
     async with session.begin_nested():
@@ -109,7 +110,7 @@ async def delete_asset_component(session: AsyncSession, company_id: UUID, asset_
 async def preview_component_replacement(session: AsyncSession, company_id: UUID, asset_id: str, component_id: str, input_: Mapping[str, Any]) -> dict[str, Any]:
   """{asset, fiscal_period, plan} of the replacement (build_component_replacement_plan) without writing anything, so what
   an approver sees is what replace_asset_component books, refusals included."""
-  asset = await _load(session, company_id, asset_id)
+  asset = await load_active_asset(session, company_id, asset_id)
   try:
     periods = await repository.fiscal_period_spans(session, company_id)
     schedules = await repository.asset_depreciation_schedules(session, company_id, UUID(asset["id"]))

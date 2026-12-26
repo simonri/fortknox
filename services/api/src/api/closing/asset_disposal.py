@@ -190,7 +190,7 @@ def _posted_history(fiscal_period: Mapping[str, Any], periods: Sequence[Mapping[
   )
 
 
-def _line(account: str, description: str, *, debit: Decimal = _ZERO, credit: Decimal = _ZERO) -> dict[str, Any]:
+def voucher_line(account: str, description: str, *, debit: Decimal = _ZERO, credit: Decimal = _ZERO) -> dict[str, Any]:
   return {"account_number": account, "debit_amount": debit, "credit_amount": credit, "line_description": description}
 
 
@@ -245,31 +245,31 @@ def build_asset_disposal_plan(
   lines: list[dict[str, Any]] = []
   if figures.current_depreciation > _NOTHING:
     lines += [
-      _line(asset["bas_expense_account"], f"Avskrivning till avyttringsdag: {name}", debit=figures.current_depreciation),
-      _line(asset["bas_accumulated_account"], f"Ackumulerad avskrivning till avyttringsdag: {name}", credit=figures.current_depreciation),
+      voucher_line(asset["bas_expense_account"], f"Avskrivning till avyttringsdag: {name}", debit=figures.current_depreciation),
+      voucher_line(asset["bas_accumulated_account"], f"Ackumulerad avskrivning till avyttringsdag: {name}", credit=figures.current_depreciation),
     ]
   if accumulated > _NOTHING:
-    lines.append(_line(asset["bas_accumulated_account"], f"Avyttring: nollställ ackumulerad avskrivning {name}", debit=accumulated))
-  lines += [_line(account, f"Avyttring: nollställ ackumulerad nedskrivning {name}", debit=amount) for account, amount in written_down_accounts]
+    lines.append(voucher_line(asset["bas_accumulated_account"], f"Avyttring: nollställ ackumulerad avskrivning {name}", debit=accumulated))
+  lines += [voucher_line(account, f"Avyttring: nollställ ackumulerad nedskrivning {name}", debit=amount) for account, amount in written_down_accounts]
   if acquisition_cost > _NOTHING:
-    lines.append(_line(asset["bas_asset_account"], f"Avyttring: nollställ anskaffningsvärde {name}", credit=acquisition_cost))
+    lines.append(voucher_line(asset["bas_asset_account"], f"Avyttring: nollställ anskaffningsvärde {name}", credit=acquisition_cost))
   if proceeds_gross > _NOTHING:
-    lines.append(_line(proceeds_account, f"Avyttring: erhållet belopp {name}", debit=proceeds_gross))
+    lines.append(voucher_line(proceeds_account, f"Avyttring: erhållet belopp {name}", debit=proceeds_gross))
   # Only a 25 % sale has output VAT (DisposeAssetSchema's treatments): 2611.
   if proceeds_vat > _NOTHING:
-    lines.append(_line("2611", f"Utgående moms vid avyttring av {name}", credit=proceeds_vat))
+    lines.append(voucher_line("2611", f"Utgående moms vid avyttring av {name}", credit=proceeds_vat))
   gain_account, loss_account = disposal_accounts(asset["category"])
   if gain_or_loss > _NOTHING:
-    lines.append(_line(gain_account, f"Vinst vid avyttring av {name}", credit=gain_or_loss))
+    lines.append(voucher_line(gain_account, f"Vinst vid avyttring av {name}", credit=gain_or_loss))
   elif gain_or_loss < -_NOTHING:
-    lines.append(_line(loss_account, f"Förlust vid avyttring av {name}", debit=-gain_or_loss))
+    lines.append(voucher_line(loss_account, f"Förlust vid avyttring av {name}", debit=-gain_or_loss))
   if jamkning["amount"] > _NOTHING:
     amount = jamkning["amount"]
     adjusted = f"Justerad ingående moms enligt ML 15 kap: {name}"
     if jamkning["direction"] == "decrease":
-      lines += [_line("6999", f"Negativ justering av ingående moms: {name}", debit=amount), _line("2641", adjusted, credit=amount)]
+      lines += [voucher_line("6999", f"Negativ justering av ingående moms: {name}", debit=amount), voucher_line("2641", adjusted, credit=amount)]
     elif jamkning["direction"] == "increase":
-      lines += [_line("2641", adjusted, debit=amount), _line("6999", f"Positiv justering av ingående moms: {name}", credit=amount)]
+      lines += [voucher_line("2641", adjusted, debit=amount), voucher_line("6999", f"Positiv justering av ingående moms: {name}", credit=amount)]
 
   return {
     "lines": lines,

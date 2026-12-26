@@ -17,12 +17,13 @@ from sqlalchemy.orm import joinedload, selectinload
 from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.closing.rows import column_values
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
-from api.models.assets import Asset, AssetComponent, AssetValueAdjustment, DepreciationSchedule, DepreciationScheduleComponent
+from api.models.assets import Asset, AssetComponent, AssetTransitionSplit, AssetValueAdjustment, DepreciationSchedule, DepreciationScheduleComponent
 from api.models.bookkeeping import AccrualSchedule, FiscalPeriod, FiscalPeriodTaxAdjustment, JournalEntry, JournalEntryStatus
 from api.models.closing import BokslutChecklistItem
 from api.models.import_export import SieImport
 from api.models.invoicing import Invoice
 from api.models.ledger import Account
+from api.models.platform import K3Transition
 from api.models.purchasing import SupplierInvoice
 from api.models.salary import Employee, EmployeeBenefit, EmployeeBenefitType
 from api.models.tax import TaxLossCarryforward
@@ -447,13 +448,26 @@ async def value_adjustment_built_upon(session: AsyncSession, company_id: UUID, j
 
 
 async def fiscal_period_spans(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
-  """{id, period_start, period_end} of every fiscal period, oldest first."""
+  """{id, period_start, period_end, is_closed, locked_at} of every fiscal period, oldest first."""
+  columns = ("id", "period_start", "period_end", "is_closed", "locked_at")
   rows = await session.execute(
-    select(FiscalPeriod.id, FiscalPeriod.period_start, FiscalPeriod.period_end)
-    .where(FiscalPeriod.company_id == company_id)
-    .order_by(FiscalPeriod.period_start, FiscalPeriod.id)
+    select(*(getattr(FiscalPeriod, name) for name in columns)).where(FiscalPeriod.company_id == company_id).order_by(FiscalPeriod.period_start, FiscalPeriod.id)
   )
-  return [{"id": str(row.id), "period_start": row.period_start.isoformat(), "period_end": row.period_end.isoformat()} for row in rows]
+  return [column_values(row, columns) for row in rows]
+
+
+async def k3_transition_date(session: AsyncSession, company_id: UUID) -> str | None:
+  """The first day of the year the transition to K3 is started on, None when it is not started."""
+  started = select(FiscalPeriod.period_start).join(K3Transition, K3Transition.fiscal_period_id == FiscalPeriod.id)
+  start: date | None = await session.scalar(started.where(K3Transition.company_id == company_id))
+  return start.isoformat() if start else None
+
+
+async def asset_transition_splits(session: AsyncSession, company_id: UUID) -> dict[str, tuple[Decimal, Decimal]]:
+  """asset id: (accumulated depreciation at the transition, acquisition cost) of each asset split at the transition to K3."""
+  columns = (AssetTransitionSplit.asset_id, AssetTransitionSplit.carried_accumulated, AssetTransitionSplit.original_cost)
+  rows = await session.execute(select(*columns).where(AssetTransitionSplit.company_id == company_id))
+  return {str(row.asset_id): (row.carried_accumulated, row.original_cost) for row in rows}
 
 
 async def fiscal_period_states(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:

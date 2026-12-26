@@ -2215,11 +2215,11 @@ src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,16,241,done,at
 src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,45,249,done,"at f55bc8614: services/api/src/api/tests/purchasing/test_bankgiro.py; cases 45/45; also web: apps/web/src/lib/bankgiro/luhn.test.ts (vitest, 45/45)"
 src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
 src/lib/bokslut/__tests__/asset-service.test.ts,test,closing,32,723,done,services/api/src/api/tests/closing/test_pg_asset_service.py; cases 32/32
-src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,closing,3,62,todo,
+src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,closing,3,62,done,"services/api/src/api/tests/closing/test_pg_readiness.py (named, none, failed read) and tests/banking/test_pg_bank_rows_booked_twice.py; cases 3/3"
 src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,closing,11,118,done,services/api/src/api/tests/closing/test_bolagsskatt.py; cases 11/11
 src/lib/bokslut/__tests__/checklist.test.ts,test,closing,11,217,done,services/api/src/api/tests/closing/test_pg_checklist.py; cases 11/11
 src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,closing,11,154,done,services/api/src/api/tests/closing/test_depreciation_engine.py (TestComputeAnnualDepreciation); cases 11/11
-src/lib/bokslut/__tests__/development-fund.test.ts,test,closing,16,286,todo,
+src/lib/bokslut/__tests__/development-fund.test.ts,test,closing,16,286,done,services/api/src/api/tests/closing/test_pg_development_fund.py; cases 16/16
 src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,test,closing,1,111,done,services/api/src/api/tests/closing/test_dispositions_preview_equals_booked.py; cases 1/1
 src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,test,closing,23,560,done,services/api/src/api/tests/closing/test_pg_dispositions_proposal.py; cases 23/23
 src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,test,closing,23,480,done,services/api/src/api/tests/closing/test_pg_ef_declaration_preview.py; cases 23/23; 1 waits on api.reports.service.load_booked_tax_adjustments
@@ -2319,10 +2319,10 @@ src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,test,closing,1,30,do
 src/lib/bokslut/assets/__tests__/k3-components.test.ts,test,closing,27,424,done,services/api/src/api/tests/closing/test_asset_rules.py (validateComponents) and test_depreciation_engine.py (the engine); cases 27/27
 src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,test,closing,29,495,done,"services/api/src/api/tests/closing/test_depreciation_engine.py, test_asset_rules.py, test_pg_asset_service.py and test_asset_disposal_plan.py; cases 29/29"
 src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,test,closing,6,88,done,ported early by closing.api.08: services/api/src/api/tests/closing/test_pg_asset_register_tie_out.py; cases 6/6
-src/lib/bokslut/assets/__tests__/transition-split.test.ts,test,closing,5,110,todo,
-src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,test,closing,21,508,todo,
-src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,test,closing,7,84,todo,
-src/lib/bokslut/brf/__tests__/key-ratios.test.ts,test,closing,9,151,todo,
+src/lib/bokslut/assets/__tests__/transition-split.test.ts,test,closing,5,110,done,services/api/src/api/tests/closing/test_asset_transition_split_rows.py; cases 5/5
+src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,test,closing,21,508,done,services/api/src/api/tests/closing/test_asset_value_adjustments.py and test_pg_asset_value_adjustments.py; cases 21/21
+src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,test,closing,7,84,done,services/api/src/api/tests/annual_report/test_brf_chapter_38.py; cases 7/7
+src/lib/bokslut/brf/__tests__/key-ratios.test.ts,test,closing,9,151,done,services/api/src/api/tests/annual_report/test_brf_key_ratios.py; cases 9/9
 src/lib/bokslut/forenklat-arsbokslut/__tests__/account-mapping.test.ts,test,closing,10,161,todo,
 src/lib/bokslut/forenklat-arsbokslut/__tests__/engine.test.ts,test,closing,17,255,todo,
 src/lib/bokslut/forenklat-arsbokslut/__tests__/inputs-service.test.ts,test,closing,6,120,todo,

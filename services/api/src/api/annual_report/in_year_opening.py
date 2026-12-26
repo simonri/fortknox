@@ -36,11 +36,12 @@ from api.annual_report.asset_note_figures import AssetDepreciationFigures, Perio
 from api.annual_report.ledger_fixed_asset_notes import tangible_impairment_balance
 from api.annual_report.pdf_format import format_pdf_kronor
 from api.annual_report.trial_balance import TrialBalanceRow, net
+from api.closing.asset_value_adjustment_plan import WeightedShare, allocate_by_weight
 from api.closing.asset_write_downs import write_down_movement
 from api.closing.component_depreciation import active_components_of
 from api.closing.depreciation_engine import opening_depreciation_of
 from api.closing.plan_calendar import add_days_iso, add_months_iso, months_between
-from api.money import Number, round_ore, to_double
+from api.money import round_ore, to_double
 
 _ZERO = Decimal(0)
 _HALF_ORE = Decimal("0.005")
@@ -123,32 +124,6 @@ def _in_year_weight(asset: Mapping[str, Any], period: PeriodLike, in_year: Decim
   return min(in_year, round_ore(planned))
 
 
-class _Share(NamedTuple):
-  key: str
-  weight: Decimal
-  cap: Decimal
-
-
-def allocate_by_weight(total: Number, units: Iterable[_Share]) -> dict[str, Decimal]:
-  """`total` spread over units by weight, each share at most its cap, in öre; the rounding remainder goes to the unit with the
-  most room (src/lib/bokslut/assets/value-adjustment-service.ts:allocateByWeight)."""
-  weighted = [unit for unit in units if unit.weight > 0 and unit.cap > 0]
-  weight_sum = sum((unit.weight for unit in weighted), _ZERO)
-  out: dict[str, Decimal] = {}
-  if weight_sum <= 0:
-    return out
-  for unit in weighted:
-    out[unit.key] = min(unit.cap, round_ore(to_double(total) * to_double(unit.weight) / to_double(weight_sum)))
-  remainder = round_ore(round_ore(total) - sum(out.values()))
-  for unit in sorted(weighted, key=lambda unit: out[unit.key] - unit.cap):
-    if abs(remainder) < _HALF_ORE:
-      break
-    current = out[unit.key]
-    out[unit.key] = round_ore(min(unit.cap, max(_ZERO, current + remainder)))
-    remainder = round_ore(remainder - (out[unit.key] - current))
-  return out
-
-
 class _InYear(NamedTuple):
   asset: Mapping[str, Any]
   amount: Decimal
@@ -159,9 +134,9 @@ def _share_out(moved: Decimal, items: Sequence[_InYear]) -> dict[str, Decimal]:
   """`moved` over the post's in-year assets: first as their plans would have it, the rest by what each in-year part leaves room
   for."""
   planned = sum((item.weight for item in items), _ZERO)
-  first = allocate_by_weight(min(moved, planned), [_Share(item.asset["id"], item.weight, item.weight) for item in items])
+  first = allocate_by_weight(min(moved, planned), [WeightedShare(item.asset["id"], item.weight, item.weight) for item in items])
   rooms = {item.asset["id"]: round_ore(item.amount - first.get(item.asset["id"], _ZERO)) for item in items}
-  rest = allocate_by_weight(round_ore(moved - sum(first.values())), [_Share(key, room, room) for key, room in rooms.items()])
+  rest = allocate_by_weight(round_ore(moved - sum(first.values())), [WeightedShare(key, room, room) for key, room in rooms.items()])
   shares = {key: round_ore(first.get(key, _ZERO) + rest.get(key, _ZERO)) for key in rooms}
   return {key: share for key, share in shares.items() if share != 0}
 

@@ -15,7 +15,7 @@ from api.bookkeeping.mapping_version import mapping_version
 from api.bookkeeping.posting_types import BusinessEventDraft
 from api.bookkeeping.year_end_business_events import posting_evidence
 from api.closing.asset_component_history import ComponentSplit, posted_by_component
-from api.closing.asset_disposal import disposal_accounts
+from api.closing.asset_disposal import disposal_accounts, voucher_line
 from api.closing.asset_k3_components import validate_components
 from api.closing.asset_register import AssetComponentsInvalidError
 from api.closing.asset_write_downs import written_down_by_key
@@ -78,10 +78,6 @@ def validate_component(asset: Mapping[str, Any], component: Mapping[str, Any]) -
   errors = validate_components({"acquisition_cost": component["cost"], "acquisition_date": asset["acquisition_date"], "k3_components": [component]})["errors"]
   if errors:
     raise AssetComponentsInvalidError(errors)
-
-
-def _line(account: str, description: str, *, debit: Decimal = _ZERO, credit: Decimal = _ZERO) -> dict[str, Any]:
-  return {"account_number": account, "debit_amount": debit, "credit_amount": credit, "line_description": description}
 
 
 def _check_input(asset: Mapping[str, Any], component: ComponentPlan, input_: Mapping[str, Any]) -> None:
@@ -171,15 +167,15 @@ def _voucher_lines(asset: Mapping[str, Any], component: ComponentPlan, to_date: 
   lines: list[dict[str, Any]] = []
   if to_date > _NOTHING:
     lines += [
-      _line(asset["bas_expense_account"], f"Avskrivning till utbytesdag: {label}", debit=to_date),
-      _line(accumulated, f"Ackumulerad avskrivning till utbytesdag: {label}", credit=to_date),
+      voucher_line(asset["bas_expense_account"], f"Avskrivning till utbytesdag: {label}", debit=to_date),
+      voucher_line(accumulated, f"Ackumulerad avskrivning till utbytesdag: {label}", credit=to_date),
     ]
   if cleared > _NOTHING:
-    lines.append(_line(accumulated, f"Utbytt komponent: nollställ ackumulerad avskrivning {label}", debit=cleared))
-  lines.append(_line(asset["bas_asset_account"], f"Utbytt komponent: nollställ anskaffningsvärde {label}", credit=component.cost))
+    lines.append(voucher_line(accumulated, f"Utbytt komponent: nollställ ackumulerad avskrivning {label}", debit=cleared))
+  lines.append(voucher_line(asset["bas_asset_account"], f"Utbytt komponent: nollställ anskaffningsvärde {label}", credit=component.cost))
   if carrying_amount > _NOTHING:
     _, loss = disposal_accounts(asset["category"])
-    lines.append(_line(loss, f"Redovisat värde för utbytt komponent: {label}", debit=carrying_amount))
+    lines.append(voucher_line(loss, f"Redovisat värde för utbytt komponent: {label}", debit=carrying_amount))
   return lines
 
 

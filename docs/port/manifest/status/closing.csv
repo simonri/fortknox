@@ -586,3 +586,28 @@ stubs,api.closing.asset_identification.list_car_benefits,done,ported by closing.
 stubs,api.closing.service.get_development_model,done,ported by closing.api.11
 stubs,api.closing.service.set_development_model,done,ported by closing.api.11
 stubs,api.closing.service.DevelopmentModelSchema,done,ported by closing.api.11
+files,src/lib/bokslut/assets/transition-split-service.ts,done,services/api/src/api/closing/asset_transition_split.py; also web: apps/web/src/lib/bokslut/assets/transition-split-service.ts (the types)
+files,src/lib/bokslut/assets/transition-split.ts,done,services/api/src/api/closing/asset_transition_split_rows.py; parity tests/parity/closing/transition_split
+files,src/lib/bokslut/assets/value-adjustment-service.ts,done,services/api/src/api/closing/asset_value_adjustments.py (the plan in closing/asset_value_adjustment_plan.py); parity tests/parity/closing/value_adjustment_plan
+files,src/lib/bokslut/brf/chapter-38-disclosures.ts,done,services/api/src/api/annual_report/brf/chapter_38_disclosures.py; parity tests/parity/closing/brf_facts
+files,src/lib/bokslut/brf/key-ratios.ts,done,services/api/src/api/annual_report/brf/key_ratios.py; parity tests/parity/closing/brf_key_ratios
+files,src/lib/bokslut/development-fund.ts,done,services/api/src/api/closing/development_fund.py; parity tests/parity/closing/development_fund
+files,src/lib/bokslut/assets/__tests__/transition-split.test.ts,done,services/api/src/api/tests/closing/test_asset_transition_split_rows.py; cases 5/5
+tests,src/lib/bokslut/assets/__tests__/transition-split.test.ts,done,services/api/src/api/tests/closing/test_asset_transition_split_rows.py; cases 5/5
+files,src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,done,services/api/src/api/tests/closing/test_asset_value_adjustments.py and test_pg_asset_value_adjustments.py; cases 21/21
+tests,src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,done,services/api/src/api/tests/closing/test_asset_value_adjustments.py and test_pg_asset_value_adjustments.py; cases 21/21
+files,src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,done,"services/api/src/api/tests/closing/test_pg_readiness.py (named, none, failed read) and tests/banking/test_pg_bank_rows_booked_twice.py; cases 3/3"
+tests,src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,done,"services/api/src/api/tests/closing/test_pg_readiness.py (named, none, failed read) and tests/banking/test_pg_bank_rows_booked_twice.py; cases 3/3"
+files,src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,done,services/api/src/api/tests/annual_report/test_brf_chapter_38.py; cases 7/7
+tests,src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,done,services/api/src/api/tests/annual_report/test_brf_chapter_38.py; cases 7/7
+files,src/lib/bokslut/brf/__tests__/key-ratios.test.ts,done,services/api/src/api/tests/annual_report/test_brf_key_ratios.py; cases 9/9
+tests,src/lib/bokslut/brf/__tests__/key-ratios.test.ts,done,services/api/src/api/tests/annual_report/test_brf_key_ratios.py; cases 9/9
+files,src/lib/bokslut/__tests__/development-fund.test.ts,done,services/api/src/api/tests/closing/test_pg_development_fund.py; cases 16/16
+tests,src/lib/bokslut/__tests__/development-fund.test.ts,done,services/api/src/api/tests/closing/test_pg_development_fund.py; cases 16/16
+stubs,api.closing.asset_value_adjustments.preview_value_adjustment,done,ported by closing.api.11
+stubs,api.closing.asset_value_adjustments.post_value_adjustment,done,ported by closing.api.11
+stubs,api.closing.asset_transition_split.TransitionSplitSchema,done,ported by closing.api.11
+stubs,api.closing.asset_transition_split.split_asset_at_transition,done,ported by closing.api.11
+stubs,api.closing.service.build_development_fund_proposal,done,ported by closing.api.11
+stubs,web:apps/web/src/lib/bokslut/assets/value-adjustments.ts,done,"confirmed by closing.api.11: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/assets/transition-split-service.ts,done,"confirmed by closing.api.11: the same code as the TS at the pin, kept as the web copy of closing's port"
