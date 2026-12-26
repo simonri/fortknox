@@ -3,29 +3,30 @@
  * voucher of the transition to K3 with the deferred tax it opens with. Recorded by
  * docs/port/tools/parity/record_closing_api15_leasing_transition.py.
  */
+
+import {
+  adjustmentErrors,
+  K3_RELIEF_RULES,
+  type TransitionAdjustment,
+  transitionLines,
+} from "@/lib/bokslut/k3-transition/transition";
 import {
   accruedInterestAt,
+  type FinanceLease,
   initialRecognitionLines,
   leaseSchedule,
   leaseYear,
   yearEndLines,
-  type FinanceLease,
 } from "@/lib/bokslut/leasing/finance-lease";
 import {
-  adjustmentErrors,
-  K3_RELIEF_RULES,
-  transitionLines,
-  type TransitionAdjustment,
-} from "@/lib/bokslut/k3-transition/transition";
-import {
   closingDeferredTax,
-  deferredTaxPosting,
   type DeferredTaxBalances,
+  deferredTaxPosting,
   type TemporaryDifferenceInput,
 } from "@/lib/bokslut/tax-provision/deferred-tax";
 import {
-  deferredTaxItems,
   type DeferredTaxAssessment,
+  deferredTaxItems,
 } from "@/lib/bokslut/tax-provision/deferred-tax-service";
 
 const ACCOUNTS = {

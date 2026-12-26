@@ -103,7 +103,7 @@ files,src/lib/bokslut/arsredovisning/disclosures/index.ts,done,services/api/src/
 files,src/lib/bokslut/arsredovisning/disclosures/k3-mindre.ts,done,services/api/src/api/annual_report/disclosures/k3_mindre.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
 files,src/lib/bokslut/arsredovisning/disclosures/types.ts,done,services/api/src/api/annual_report/disclosures/types.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
 files,src/lib/bokslut/tax-provision/latent-tax-calculator.ts,done,services/api/src/api/closing/latent_tax.py; ported early by closing.api.02; parity tests/parity/closing/build_report
-files,src/lib/bokslut/tax-provision/deferred-tax-service.ts,todo,"partly ported by closing.api.02: closing/deferred_tax.py holds the movement per side; left: the assessment load, save and posting"
+files,src/lib/bokslut/tax-provision/deferred-tax-service.ts,todo,"partly ported by closing.api.02 and closing.api.15: closing/deferred_tax.py holds the movement per side, closing_deficit_of, deferred_tax_balances and deferred_tax_items; left: the assessment load and save, the proposal, the posting and the movements"
 files,src/lib/bokslut/assets/value-adjustments.ts,done,services/api/src/api/closing/asset_write_downs.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 files,src/lib/bokslut/assets/asset-service.ts,done,"closing.api.04 part 1: services/api/src/api/closing/asset_service.py (reads, writes, delete, preview and disposal), asset_disposal.py (buildAssetDisposalPlan, its refusals and event) and asset_register.py (closing.api.03); engine.cancel_failed_draft cancels the draft of a refused commit; parity tests/parity/closing/disposal_plan, component_patch"
 stubs,api.closing.service.list_assets,done,implemented by closing.api.02 (tests/closing/test_pg_list_assets.py)
@@ -659,3 +659,24 @@ tests,src/lib/bokslut/ixbrl/__tests__/k3-release.test.ts,done,services/api/src/a
 files,src/lib/bokslut/ixbrl/__tests__/revisorspateckning.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_revisorspateckning.py; cases 15/15
 tests,src/lib/bokslut/ixbrl/__tests__/revisorspateckning.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_revisorspateckning.py; cases 15/15
 chunks,closing.api.13,done,6 files and 4 tests (43/43 cases)
+files,src/lib/bokslut/k3-transition/transition-service.ts,done,"services/api/src/api/closing/k3_transition.py, k3_transition_repository.py; also web: apps/web/src/lib/bokslut/k3-transition/transition-service.ts (types)"
+files,src/lib/bokslut/k3-transition/transition.ts,done,services/api/src/api/closing/k3_transition_rules.py; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py; also web: apps/web/src/lib/bokslut/k3-transition/transition.ts (K3_RELIEF_RULES)
+files,src/lib/bokslut/leasing/finance-lease.ts,done,services/api/src/api/closing/finance_lease_schedule.py; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py
+files,src/lib/bokslut/leasing/posting.ts,done,services/api/src/api/closing/finance_lease_posting.py
+files,src/lib/bokslut/leasing/register.ts,done,"services/api/src/api/closing/finance_lease.py, finance_lease_repository.py, settings_repository.py (the opt-in)"
+files,src/lib/bokslut/leasing/schemas.ts,done,services/api/src/api/closing/finance_lease.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
+files,src/lib/bokslut/tax-provision/deferred-tax.ts,done,services/api/src/api/closing/deferred_tax_rules.py; ported early by closing.api.15; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py; its tests stay with their chunk
+stubs,api.closing.finance_lease,done,implemented by closing.api.15
+stubs,api.closing.k3_transition,done,implemented by closing.api.15
+stubs,web:apps/web/src/lib/bokslut/k3-transition/transition.ts,done,"confirmed by closing.api.15: the same codes and labels as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/k3-transition/transition-service.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
+files,src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,done,"cases 7/7 (tests/closing/test_pg_k3_transition_service.py, plus start, update, delete and commit)"
+tests,src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,done,"cases 7/7 (tests/closing/test_pg_k3_transition_service.py, plus start, update, delete and commit)"
+files,src/lib/bokslut/k3-transition/__tests__/transition.test.ts,done,cases 5/5 (tests/closing/test_k3_transition_rules.py)
+tests,src/lib/bokslut/k3-transition/__tests__/transition.test.ts,done,cases 5/5 (tests/closing/test_k3_transition_rules.py)
+files,src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,done,cases 5/5 (tests/closing/test_finance_lease_schedule.py)
+tests,src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,done,cases 5/5 (tests/closing/test_finance_lease_schedule.py)
+files,src/lib/bokslut/leasing/__tests__/posting.test.ts,done,cases 2/2 (tests/closing/test_pg_finance_lease_register.py)
+tests,src/lib/bokslut/leasing/__tests__/posting.test.ts,done,cases 2/2 (tests/closing/test_pg_finance_lease_register.py)
+files,src/lib/bokslut/leasing/__tests__/register.test.ts,done,"cases 6/6 (tests/closing/test_pg_finance_lease_register.py, plus the register reads and writes)"
+tests,src/lib/bokslut/leasing/__tests__/register.test.ts,done,"cases 6/6 (tests/closing/test_pg_finance_lease_register.py, plus the register reads and writes)"

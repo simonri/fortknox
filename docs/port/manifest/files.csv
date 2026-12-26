@@ -5945,17 +5945,17 @@ src/lib/bokslut/ixbrl/validate/arelle-client.ts,lib,api,109,closing,closing.api.
 src/lib/bokslut/ixbrl/validate/k3-rules.ts,lib,api,242,closing,closing.api.15,done,ported early by closing.api.08: services/api/src/api/annual_report/ixbrl/validate/k3_rules.py; parity tests/parity/closing/test_parity_closing_api08_preflight.py; its tests stay with their chunk
 src/lib/bokslut/ixbrl/validate/rules.ts,lib,api,359,closing,closing.api.08,done,services/api/src/api/annual_report/ixbrl/validate/rules.py and issues.py; parity tests/parity/closing/test_parity_closing_api08_preflight.py
 src/lib/bokslut/ixbrl/whole-kronor.ts,lib,api,16,closing,closing.api.15,done,services/api/src/api/annual_report/ixbrl/whole_kronor.py; ported early by closing.api.01
-src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,test,api,174,closing,closing.api.15,todo,
-src/lib/bokslut/k3-transition/__tests__/transition.test.ts,test,api,77,closing,closing.api.15,todo,
-src/lib/bokslut/k3-transition/transition-service.ts,lib,api,531,closing,closing.api.15,todo,
-src/lib/bokslut/k3-transition/transition.ts,lib,api,132,closing,closing.api.15,todo,
-src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,test,api,121,closing,closing.api.15,todo,
-src/lib/bokslut/leasing/__tests__/posting.test.ts,test,api,59,closing,closing.api.15,todo,
-src/lib/bokslut/leasing/__tests__/register.test.ts,test,api,124,closing,closing.api.15,todo,
-src/lib/bokslut/leasing/finance-lease.ts,lib,api,306,closing,closing.api.15,todo,
-src/lib/bokslut/leasing/posting.ts,lib,api,73,closing,closing.api.15,todo,
-src/lib/bokslut/leasing/register.ts,lib,api,285,closing,closing.api.15,todo,
-src/lib/bokslut/leasing/schemas.ts,lib,api,53,closing,closing.api.15,todo,
+src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,test,api,174,closing,closing.api.15,done,"cases 7/7 (tests/closing/test_pg_k3_transition_service.py, plus start, update, delete and commit)"
+src/lib/bokslut/k3-transition/__tests__/transition.test.ts,test,api,77,closing,closing.api.15,done,cases 5/5 (tests/closing/test_k3_transition_rules.py)
+src/lib/bokslut/k3-transition/transition-service.ts,lib,api,531,closing,closing.api.15,done,"services/api/src/api/closing/k3_transition.py, k3_transition_repository.py; also web: apps/web/src/lib/bokslut/k3-transition/transition-service.ts (types)"
+src/lib/bokslut/k3-transition/transition.ts,lib,api,132,closing,closing.api.15,done,services/api/src/api/closing/k3_transition_rules.py; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py; also web: apps/web/src/lib/bokslut/k3-transition/transition.ts (K3_RELIEF_RULES)
+src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,test,api,121,closing,closing.api.15,done,cases 5/5 (tests/closing/test_finance_lease_schedule.py)
+src/lib/bokslut/leasing/__tests__/posting.test.ts,test,api,59,closing,closing.api.15,done,cases 2/2 (tests/closing/test_pg_finance_lease_register.py)
+src/lib/bokslut/leasing/__tests__/register.test.ts,test,api,124,closing,closing.api.15,done,"cases 6/6 (tests/closing/test_pg_finance_lease_register.py, plus the register reads and writes)"
+src/lib/bokslut/leasing/finance-lease.ts,lib,api,306,closing,closing.api.15,done,services/api/src/api/closing/finance_lease_schedule.py; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py
+src/lib/bokslut/leasing/posting.ts,lib,api,73,closing,closing.api.15,done,services/api/src/api/closing/finance_lease_posting.py
+src/lib/bokslut/leasing/register.ts,lib,api,285,closing,closing.api.15,done,"services/api/src/api/closing/finance_lease.py, finance_lease_repository.py, settings_repository.py (the opt-in)"
+src/lib/bokslut/leasing/schemas.ts,lib,api,53,closing,closing.api.15,done,services/api/src/api/closing/finance_lease.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
 src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,test,api,227,closing,closing.api.15,todo,
 src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,test,api,85,closing,closing.api.15,todo,
 src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,test,api,271,closing,closing.api.15,todo,
@@ -5992,8 +5992,8 @@ src/lib/bokslut/stock-count/signing.ts,lib,api,302,closing,closing.api.16,todo,
 src/lib/bokslut/stock-count/valuation.ts,lib,api,208,closing,closing.api.16,todo,
 src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,api,241,closing,closing.api.16,todo,
 src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts,lib,api,173,closing,closing.api.08,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
-src/lib/bokslut/tax-provision/deferred-tax-service.ts,lib,api,456,closing,closing.api.16,todo,"partly ported by closing.api.02: closing/deferred_tax.py holds the movement per side; left: the assessment load, save and posting"
-src/lib/bokslut/tax-provision/deferred-tax.ts,lib,api,160,closing,closing.api.16,todo,
+src/lib/bokslut/tax-provision/deferred-tax-service.ts,lib,api,456,closing,closing.api.16,todo,"partly ported by closing.api.02 and closing.api.15: closing/deferred_tax.py holds the movement per side, closing_deficit_of, deferred_tax_balances and deferred_tax_items; left: the assessment load and save, the proposal, the posting and the movements"
+src/lib/bokslut/tax-provision/deferred-tax.ts,lib,api,160,closing,closing.api.16,done,services/api/src/api/closing/deferred_tax_rules.py; ported early by closing.api.15; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py; its tests stay with their chunk
 src/lib/bokslut/tax-provision/income-tax-accounts.ts,lib,api,16,closing,closing.api.16,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
 src/lib/bokslut/tax-provision/latent-tax-calculator.ts,lib,api,22,closing,closing.api.08,done,services/api/src/api/closing/latent_tax.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 src/lib/bokslut/tax-provision/result-before-tax.ts,lib,api,57,closing,closing.api.16,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk

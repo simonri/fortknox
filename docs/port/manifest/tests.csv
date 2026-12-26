@@ -2357,11 +2357,11 @@ src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,test,closing,5,52,done,c
 src/lib/bokslut/ixbrl/taxonomy/__tests__/k3-registry.test.ts,test,closing,12,154,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 12/12
 src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,test,closing,11,112,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 11/11
 src/lib/bokslut/ixbrl/validate/__tests__/arelle-client.test.ts,test,closing,4,66,done,services/api/src/api/tests/annual_report/test_ixbrl_arelle_client.py; cases 4/4
-src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,test,closing,7,174,todo,
-src/lib/bokslut/k3-transition/__tests__/transition.test.ts,test,closing,5,77,todo,
-src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,test,closing,5,121,todo,
-src/lib/bokslut/leasing/__tests__/posting.test.ts,test,closing,2,59,todo,
-src/lib/bokslut/leasing/__tests__/register.test.ts,test,closing,6,124,todo,
+src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,test,closing,7,174,done,"cases 7/7 (tests/closing/test_pg_k3_transition_service.py, plus start, update, delete and commit)"
+src/lib/bokslut/k3-transition/__tests__/transition.test.ts,test,closing,5,77,done,cases 5/5 (tests/closing/test_k3_transition_rules.py)
+src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,test,closing,5,121,done,cases 5/5 (tests/closing/test_finance_lease_schedule.py)
+src/lib/bokslut/leasing/__tests__/posting.test.ts,test,closing,2,59,done,cases 2/2 (tests/closing/test_pg_finance_lease_register.py)
+src/lib/bokslut/leasing/__tests__/register.test.ts,test,closing,6,124,done,"cases 6/6 (tests/closing/test_pg_finance_lease_register.py, plus the register reads and writes)"
 src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,test,closing,21,227,todo,
 src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,test,closing,3,85,todo,
 src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,test,closing,13,271,todo,
