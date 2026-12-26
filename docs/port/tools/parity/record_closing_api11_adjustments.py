@@ -255,7 +255,7 @@ def brf_key_ratios() -> Iterator[list[object]]:
         for name in ("arsavgifter", "rorelseintakter", "rantebarande_skulder", "arets_resultat", "avskrivningar", "utrangeringar", "planerat_underhall")
       }
       | {"ej_normal_verksamhet": {"intakter": rng.choice(amounts), "kostnader": rng.choice(amounts)}}
-      | {"kvm_bostadsratt": rng.choice([0, 11_200, 1234.5]), "kvm_hyresratt": rng.choice([0, 300, 2300.25])}
+      | {"kvm_bostadsratt": rng.choice([0, 11_200, 1234.5, 12_000.255, 1234.565]), "kvm_hyresratt": rng.choice([0, 300, 2300.25, 500.5])}
       for year in rng.sample(range(2020, 2027), rng.randrange(0, 7))
     ]
     rows = [balance(account, 0, rng.choice([-1, 1]) * rng.choice(amounts)) for account in accounts if rng.random() < 0.8]
@@ -264,6 +264,20 @@ def brf_key_ratios() -> Iterator[list[object]]:
     if rng.random() < 0.3:
       mapping["rantebarande_skulder"] = ["239"]
     yield [years, rows, mapping]
+  # The areas and the energy costs divide unrounded: a third decimal moves the ratio.
+  loss = {"arets_resultat": -45_000.5, "avskrivningar": 7_750_000, "utrangeringar": 0, "planerat_underhall": 250_000}
+  for bostadsratt, hyresratt, varme in [(12_000.255, 500.5, 1_234_567.89), (1234.565, 0, 1_234_567.89), (0.5, 0, 0.333)]:
+    year = {
+      "period_end": "2026-12-31",
+      "arsavgifter": 7_750_000,
+      "rorelseintakter": 7_750_000,
+      "rantebarande_skulder": 100_000_000,
+      "energikostnader": {"varme": varme, "el": 0, "vatten": 0},
+      "ej_normal_verksamhet": {"intakter": 0, "kostnader": 0},
+      "kvm_bostadsratt": bostadsratt,
+      "kvm_hyresratt": hyresratt,
+    }
+    yield [[year | loss], [], mapping]
 
 
 def brf_facts() -> Iterator[list[object]]:

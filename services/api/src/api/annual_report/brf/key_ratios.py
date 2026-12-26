@@ -104,21 +104,23 @@ def _ratio(numerator: Number, denominator: Number, *, scale: int = 1) -> Decimal
 
 
 def _sum(amounts: Iterable[Number]) -> Decimal:
-  return round_ore(sum((Decimal(str(amount)) for amount in amounts), _ZERO))
+  return sum((Decimal(str(amount)) for amount in amounts), _ZERO)
 
 
 def compute_brf_key_ratios(year: BrfKeyRatioYearInput) -> BrfKeyRatios:
   area = _sum([year["kvm_bostadsratt"], year["kvm_hyresratt"]])
   abnormal = year["ej_normal_verksamhet"]
-  adjusted_result = _sum(
-    [
-      year["arets_resultat"],
-      year["avskrivningar"],
-      year["utrangeringar"],
-      year["planerat_underhall"],
-      abnormal["kostnader"],
-      -abnormal["intakter"],
-    ]
+  adjusted_result = round_ore(
+    _sum(
+      [
+        year["arets_resultat"],
+        year["avskrivningar"],
+        year["utrangeringar"],
+        year["planerat_underhall"],
+        abnormal["kostnader"],
+        -abnormal["intakter"],
+      ]
+    )
   )
   energy = year["energikostnader"]
   return {
