@@ -230,3 +230,9 @@ files,src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,done,se
 tests,src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,done,cases 4/4 (test_oauth.py)
 files,src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,done,services/api/src/api/tests/skatteverket/test_vat_filed_amounts_parity.py
 tests,src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,done,"cases 13/13: 10 run, 3 needs_stub on reports (calculate_vat_declaration, build_vat_settlement_proposal, build_eskd_file, build_manual_filing_rows) (test_vat_filed_amounts_parity.py)"
+files,src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,done,services/api/src/api/tests/skatteverket/test_ombud_client.py
+tests,src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,done,cases 23/23 (test_ombud_client.py)
+files,src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,done,services/api/src/api/tests/skatteverket/test_post_connect_refresh.py
+tests,src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,done,cases 11/11 (test_post_connect_refresh.py)
+files,src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,done,services/api/src/api/tests/skatteverket/test_resolve_auth.py
+tests,src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,done,cases 28/28 (test_resolve_auth.py)

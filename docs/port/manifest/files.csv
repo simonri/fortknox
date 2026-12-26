@@ -4799,10 +4799,10 @@ src/extensions/general/skatteverket/__tests__/oauth-connector.test.ts,test,api,1
 src/extensions/general/skatteverket/__tests__/oauth-direct.test.ts,test,api,93,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_oauth.py
 src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,test,api,53,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_oauth.py
 src/extensions/general/skatteverket/__tests__/ombud-announcement.test.ts,test,api,21,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_system_connection_routes.py
-src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,test,api,391,skatteverket,skatteverket.api.04,todo,
+src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,test,api,391,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_ombud_client.py
 src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,test,api,281,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_declaration_routes.py and test_agi_step_routes.py
-src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,test,api,242,skatteverket,skatteverket.api.04,todo,
-src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,test,api,426,skatteverket,skatteverket.api.04,todo,
+src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,test,api,242,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_post_connect_refresh.py
+src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,test,api,426,skatteverket,skatteverket.api.04,done,services/api/src/api/tests/skatteverket/test_resolve_auth.py
 src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,test,api,276,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_skattekonto_booking_routes.py
 src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.test.ts,test,api,201,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_skattekonto_booking_routes.py
 src/extensions/general/skatteverket/__tests__/skattekonto-booking-batch.test.ts,test,api,1966,skatteverket,skatteverket.api.04,todo,

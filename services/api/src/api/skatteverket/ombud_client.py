@@ -10,7 +10,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, urlencode
 
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.dates import add_days_iso, today_iso_stockholm
 from api.common.js_json import json_parse
 from api.common.logger import create_logger
+from api.common.whatwg_url import url_hostname, url_protocol
 from api.settings import settings
 from api.skatteverket.api_client import (
   SYSTEM_AUTH,
@@ -84,12 +85,9 @@ class Behorighetspost:
 def is_allowed_deep_link_url(raw: str) -> bool:
   """The settings page sends the browser here, so the register's answer is not trusted blindly: https on skatteverket.se or
   a subdomain only."""
-  try:
-    url = urlsplit(raw)
-    host = (url.hostname or "").lower()
-  except ValueError:
-    return False
-  return url.scheme.lower() == "https" and (host == "skatteverket.se" or host.endswith(".skatteverket.se"))
+  # The browser's own parsing: urlsplit reads the host of https://evil.example\.skatteverket.se differently.
+  host = url_hostname(raw) or ""
+  return url_protocol(raw) == "https:" and (host == "skatteverket.se" or host.endswith(".skatteverket.se"))
 
 
 type OmbudApiErrorCode = Literal[

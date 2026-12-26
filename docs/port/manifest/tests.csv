@@ -1794,10 +1794,10 @@ src/extensions/general/skatteverket/__tests__/oauth-connector.test.ts,test,skatt
 src/extensions/general/skatteverket/__tests__/oauth-direct.test.ts,test,skatteverket,5,93,done,cases 5/5 (test_oauth.py)
 src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,test,skatteverket,4,53,done,cases 4/4 (test_oauth.py)
 src/extensions/general/skatteverket/__tests__/ombud-announcement.test.ts,test,skatteverket,2,21,done,cases 2/2 (test_system_connection_routes.py)
-src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,test,skatteverket,23,391,todo,
+src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,test,skatteverket,23,391,done,cases 23/23 (test_ombud_client.py)
 src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,test,skatteverket,6,281,done,cases 7/7 (test_declaration_routes.py and test_agi_step_routes.py)
-src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,test,skatteverket,11,242,todo,
-src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,test,skatteverket,28,426,todo,
+src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,test,skatteverket,11,242,done,cases 11/11 (test_post_connect_refresh.py)
+src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,test,skatteverket,28,426,done,cases 28/28 (test_resolve_auth.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,test,skatteverket,16,276,done,cases 16/16 (test_skattekonto_booking_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.test.ts,test,skatteverket,12,201,done,cases 12/12 (test_skattekonto_booking_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-booking-batch.test.ts,test,skatteverket,71,1966,todo,
