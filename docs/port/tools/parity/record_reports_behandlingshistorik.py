@@ -1,5 +1,5 @@
-"""Records the behandlingshistorik's category labels and the text of its PDF (reports.api.03) against Node
-(reports_behandlingshistorik_oracle.ts):
+"""Records the behandlingshistorik's category labels, the text of its PDF, its events and whole reports (reports.api.03) against Node
+(reports_behandlingshistorik_oracle.ts), the rows from behandlingshistorik_cases.py:
 
   docs/port/tools/parity/setup.sh                                                              # once
   (cd services/api && uv run python -I ../../docs/port/tools/parity/record_reports_behandlingshistorik.py)
@@ -11,12 +11,17 @@ fixed, so a re-record reproduces the files byte for byte.
 import base64
 import gzip
 import json
+import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
 import pypdfium2 as pdfium
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from behandlingshistorik_cases import DESCRIPTIONS, IDS, Rows
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[3] / "services/api/src/api/tests/parity/reports"
@@ -97,11 +102,36 @@ def record_pdf_text() -> None:
     gz.write(f'{head}, "cases": [\n{lines}\n]}}\n'.encode())
 
 
+def record_events() -> None:
+  accounted = Path(os.environ.get("PARITY_DIR") or Path.home() / ".cache/fortknox/accounted-parity")
+  rows = Rows(accounted, seed=20261226)
+  linked = rows.year()["linked"]
+  entries = [rows.entry(n) for n in (1, 2)]
+  audited = [[rows.audit(table), linked, entries] for table in [*rows.tables, "salary_payroll_config", "webhooks"] for _ in range(70)]
+  run("auditEvent", audited, OUT / "behandlingshistorik_events.expected.json.gz")
+  run("report", [[rows.year()] for _ in range(45)], OUT / "behandlingshistorik_reports.expected.json.gz")
+  run("constants", [[]], OUT / "behandlingshistorik_constants.expected.json.gz")
+  doors = [f"staged-approval.1;approver=x;door={door}" for door in ("mcp_chat", "mcp_view", "web", "", "mcp_chat;door=web")]
+  grant = "55555555-5555-4555-8555-555555555555"
+  grants = [f"grant.{r};grant_id={g};grant_version={v}" for r in ("1", "2", "") for g in (grant, "x", grant.upper()) for v in ("2", "02", "0", "x")]
+  policies = [None, "", "direct-booking.1;door=mcp_chat", "staged-approval.1", *doors, *grants, f"{grants[0]};x=1", f"x{grants[0]}"]
+  run("versions", [[policy] for policy in policies], OUT / "behandlingshistorik_versions.expected.json.gz")
+  ids = [
+    f"{a}{b}"
+    for a in ("entry:", "audit:", "sie:", "Sie:", "sie-", "")
+    for b in (*IDS, "", "10", "9", "a1", "A1", "aB", "Ab", "1a", "s1:undone", "s1", "s1:replaced")
+  ]
+  symbols = [f"a{chr(code)}b" for code in range(32, 127)] + [chr(code) for code in range(32, 127)]
+  run("collate", [[ids], [symbols], [[d for d in DESCRIPTIONS if d and d.isascii()]]], OUT / "behandlingshistorik_collation.expected.json.gz")
+  run("sheets", [[report_cases()[n]] for n in (0, 1)], OUT / "behandlingshistorik_sheets.expected.json.gz")
+
+
 def main() -> None:
   run("categoryLabels", [[]], OUT / "behandlingshistorik_labels.expected.json.gz")
   printed = ["Momsperiod: Kvartal → Helår", "−1 200,00", "åäö ÅÄÖ … ·", "→→ −− - – —", ""]
   run("printed", [[value] for value in printed], OUT / "behandlingshistorik_printed.expected.json.gz")
   record_pdf_text()
+  record_events()
 
 
 if __name__ == "__main__":
