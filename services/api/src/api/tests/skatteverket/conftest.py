@@ -3,6 +3,7 @@ import pytest_asyncio
 from api.models.user import User
 from api.tests.skatteverket.agi_run import AgiRun, open_agi_run
 from api.tests.skatteverket.doors import Doors, open_doors
+from api.tests.skatteverket.skattekonto_books import SkattekontoBooks, open_books
 from api.tests.skatteverket.world import World
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,3 +21,8 @@ async def doors(world: World, monkeypatch: pytest.MonkeyPatch) -> Doors:
 @pytest_asyncio.fixture
 async def agi(doors: Doors, monkeypatch: pytest.MonkeyPatch) -> AgiRun:
   return await open_agi_run(doors, monkeypatch)
+
+
+@pytest_asyncio.fixture
+async def books(doors: Doors) -> SkattekontoBooks:
+  return await open_books(doors)

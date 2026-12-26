@@ -66,10 +66,10 @@ files,src/lib/skatteverket/skattekonto-cancelled-entries.ts,done,ported early by
 files,src/lib/skatteverket/sync-order.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/sync_order.py
 files,src/lib/skatteverket/connection-state.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/service.py read_skatteverket_connection
 files,src/extensions/general/skatteverket/lib/agi-client.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/agi_client.py
-files,src/extensions/general/skatteverket/lib/skattekonto-match.ts,todo,"in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_match.py has the bulk matcher (findMatchSuggestionsBulk, the period parsers, combinedMatchWindow); the single-row search, the group search, the twin candidates and matchSkattekontoToEntry are open"
+files,src/extensions/general/skatteverket/lib/skattekonto-match.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_match.py
 files,src/lib/skatteverket/format.ts,done,ported early by skatteverket.api.01 and .02: services/api/src/api/skatteverket/format.py and service.py format_redovisare
 files,src/lib/skatteverket/skattekonto-dedup.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_dedup.py has computeDedupKey and contentSignature (parity record_skatteverket.py); the file helpers are open
-files,src/lib/skatteverket/skattekonto-link.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_link.py has entrySettlesAmount and groupSettlesEntry; the rest is open or a stub in service.py
+files,src/lib/skatteverket/skattekonto-link.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_link.py
 env,SKATTEVERKET_ENABLED,done,FORTKNOX_SKATTEVERKET_ENABLED (services/api/src/api/settings.py)
 env,SKATTEVERKET_OAUTH2_CLIENT_ID,done,FORTKNOX_SKATTEVERKET_OAUTH2_CLIENT_ID (services/api/src/api/settings.py)
 env,SKATTEVERKET_OAUTH2_CLIENT_SECRET,done,FORTKNOX_SKATTEVERKET_OAUTH2_CLIENT_SECRET (services/api/src/api/settings.py)
@@ -148,3 +148,38 @@ files,src/extensions/general/skatteverket/lib/vat-submit.ts,done,ported early by
 files,src/lib/skatteverket/ombud-appointment.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/ombud_appointment.py
 files,src/lib/skatteverket/ombud-verify-retry.ts,todo,in part by skatteverket.api.02: services/api/src/api/skatteverket/ombud_verify_retry.py has the server half (the 429 wait); the page half is web
 stubs,api.skatteverket.service.format_redovisare,done,ported: services/api/src/api/skatteverket/service.py
+files,src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,done,services/api/src/api/tests/skatteverket/test_route_gates.py
+tests,src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,done,cases 2/2 (test_route_gates.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_booking_routes.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,done,cases 16/16 (test_skattekonto_booking_routes.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_booking_routes.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.test.ts,done,cases 12/12 (test_skattekonto_booking_routes.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,done,cases 9/9 (test_skattekonto_routes.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,done,cases 12/12 (test_skattekonto_routes.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,done,cases 8/8 (test_skattekonto_routes.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,done,cases 1/1 (test_skattekonto_routes.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_routes.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,done,cases 3/3 (test_skattekonto_routes.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.json,done,"services/api/src/api/tests/fixtures/skattekonto-booking.engine-input.json; its input half runs in test_skattekonto_booking.py, the event halves are skatteverket.api.04's"
+files,src/extensions/general/skatteverket/index.ts,done,"services/api/src/api/skatteverket/extension.py with agi_routes, connect_routes, declaration_routes, oauth_callback, route_support, skattekonto_routes, system_connection_routes and commit_services"
+chunks,skatteverket.api.02,done,"all 28 file rows closed; the libs its routes run on ported early, see their rows"
+files,src/extensions/general/skatteverket/lib/skattekonto-buckets.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_buckets.py
+files,src/extensions/general/skatteverket/lib/skattekonto-direct.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_direct.py
+files,src/extensions/general/skatteverket/lib/skattekonto-booking.ts,done,"ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_booking.py, skattekonto_rules.py and skattekonto_ledger_guard.py (guessCounterAccount, tests only, is SkattekontoRuleContext.resolve)"
+files,src/lib/skatteverket/skattekonto-open-rows.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_open_rows.py
+stubs,api.skatteverket.service.SkattekontoLinkError,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
+stubs,api.skatteverket.service.link_skattekonto_row,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
+stubs,api.skatteverket.service.link_skattekonto_rows,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
+stubs,api.skatteverket.service.unlink_skattekonto_row,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
+stubs,api.skatteverket.service.set_skattekonto_row_ignored,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
+stubs,api.skatteverket.service.evaluate_skattekonto_link,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
+stubs,api.skatteverket.service.skattekonto_link_refusal,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
+stubs,api.skatteverket.service.skattekonto_entry_net,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
+stubs,api.skatteverket.service.fetch_rows_linked_to_entries,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
+stubs,api.skatteverket.service.is_skattekonto_row_before_history,done,ported: services/api/src/api/skatteverket/skattekonto_open_rows.py
+stubs,api.skatteverket.skattekonto_booking.bokfor_skattekonto_transaction,done,ported: services/api/src/api/skatteverket/skattekonto_booking.py
+stubs,api.skatteverket.skattekonto_booking.bokfor_skattekonto_transactions_batch,done,ported: services/api/src/api/skatteverket/skattekonto_booking.py

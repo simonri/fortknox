@@ -1772,7 +1772,7 @@ src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,tes
 src/extensions/general/skatteverket/__tests__/api-client.test.ts,test,skatteverket,49,891,todo,
 src/extensions/general/skatteverket/__tests__/audit.test.ts,test,skatteverket,7,142,todo,
 src/extensions/general/skatteverket/__tests__/authorize-connector.test.ts,test,skatteverket,14,369,done,cases 14/14 (test_connect_routes.py)
-src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,test,skatteverket,2,110,todo,
+src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,test,skatteverket,2,110,done,cases 2/2 (test_route_gates.py)
 src/extensions/general/skatteverket/__tests__/commit-services.test.ts,test,skatteverket,24,436,done,cases 24/24 (test_commit_services.py)
 src/extensions/general/skatteverket/__tests__/connection-store.test.ts,test,skatteverket,29,426,todo,
 src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,test,skatteverket,13,208,todo,
@@ -1798,20 +1798,20 @@ src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,test,skatteve
 src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,test,skatteverket,6,281,done,cases 6/6 (test_declaration_routes.py and test_agi_step_routes.py)
 src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,test,skatteverket,11,242,todo,
 src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,test,skatteverket,28,426,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,test,skatteverket,16,276,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.test.ts,test,skatteverket,12,201,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,test,skatteverket,16,276,done,cases 16/16 (test_skattekonto_booking_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.test.ts,test,skatteverket,12,201,done,cases 12/12 (test_skattekonto_booking_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-booking-batch.test.ts,test,skatteverket,71,1966,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.test.ts,test,skatteverket,5,316,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-booking.test.ts,test,skatteverket,42,723,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,test,skatteverket,7,117,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,test,skatteverket,8,103,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,skatteverket,9,180,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,skatteverket,9,180,done,cases 9/9 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-direct.test.ts,test,skatteverket,21,344,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,tax,8,169,done,"services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8 ('binds user_id to the authenticated user' is needs_stub on import_export's import_skattekonto_file, the door that records the caller); ported early by the tax gate"
-src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,skatteverket,12,292,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,test,skatteverket,8,126,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,test,skatteverket,1,55,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,test,skatteverket,3,81,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,skatteverket,12,292,done,cases 12/12 (test_skattekonto_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,test,skatteverket,8,126,done,cases 8/8 (test_skattekonto_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,test,skatteverket,1,55,done,cases 1/1 (test_skattekonto_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,test,skatteverket,3,81,done,cases 3/3 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-mappers.test.ts,test,skatteverket,7,159,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-match-agi.test.ts,test,skatteverket,15,321,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-match-combined.test.ts,test,skatteverket,34,645,todo,

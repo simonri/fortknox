@@ -9,8 +9,9 @@ from api.integrations.types import ApiRouteDefinition, Extension
 from api.skatteverket import agi_routes as agi
 from api.skatteverket import connect_routes as connect
 from api.skatteverket import declaration_routes as declaration
+from api.skatteverket import skattekonto_routes as skattekonto
 from api.skatteverket import system_connection_routes as system_connection
-from api.skatteverket.commit_services import commit_submit_agi, commit_submit_vat_declaration
+from api.skatteverket.commit_services import commit_book_skattekonto_rows, commit_submit_agi, commit_submit_vat_declaration
 from api.skatteverket.core_actions import preview_skattekonto_sync, sync_skattekonto_now, validate_agi_uppgift
 from api.skatteverket.declaration_status import fetch_vat_declaration_status
 from api.skatteverket.oauth_callback import oauth_callback
@@ -49,10 +50,21 @@ skatteverket_extension = Extension(
     ApiRouteDefinition("GET", "/agi/kvittenser", skv_route(agi.fetch_kvittenser)),
     ApiRouteDefinition("POST", "/agi/lasUpp", skv_route(agi.unlock_period, write_role=True)),
     ApiRouteDefinition("GET", "/agi/status", agi.submission_status),
+    ApiRouteDefinition("GET", "/skattekonto/saldo", skattekonto.saldo),
+    ApiRouteDefinition("GET", "/skattekonto/transaktioner", skattekonto.list_transactions),
+    ApiRouteDefinition("POST", "/skattekonto/sync", skv_route(skattekonto.sync, paid=True)),
+    ApiRouteDefinition("POST", "/skattekonto/transaktioner/bokfor-batch", skv_route(skattekonto.book_batch)),
+    ApiRouteDefinition("POST", "/skattekonto/transaktioner/:id/bokfor", skv_route(skattekonto.book_transaction)),
+    ApiRouteDefinition("GET", "/skattekonto/transaktioner/:id/match-candidates", skv_route(skattekonto.match_candidates)),
+    # Reads only: linking is POST /:id/match.
+    ApiRouteDefinition("POST", "/skattekonto/transaktioner/group-match-candidates", skv_route(skattekonto.group_match_candidates), viewer_may=True),
+    ApiRouteDefinition("POST", "/skattekonto/transaktioner/:id/match", skv_route(skattekonto.match_transaction)),
+    ApiRouteDefinition("PATCH", "/skattekonto/transaktioner/:id/ignore", skattekonto.ignore_transaction),
   ],
   services={
     "commitSubmitVatDeclaration": commit_submit_vat_declaration,
     "commitSubmitAgi": commit_submit_agi,
+    "commitBookSkattekontoRows": commit_book_skattekonto_rows,
     "fetchVatDeclarationStatus": fetch_vat_declaration_status,
     "validateAgiUppgift": validate_agi_uppgift,
     "syncSkattekontoNow": sync_skattekonto_now,

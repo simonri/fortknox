@@ -2,3 +2,7 @@ stub,owner_module,needed_by_chunk,ts_source
 api.mcp.service.get_connector_config,mcp,skatteverket.api.01,src/lib/connect/instance/config.ts:getConnectorConfig (ported ahead with the TS body; is_connector_configured is still mcp's)
 api.mcp.service.skatteverket_connector_mode,mcp,skatteverket.api.01,"src/lib/connect/instance/upstreams.ts:skatteverketConnectorMode (ported ahead with the TS body, and the CONNECTOR_UPSTREAM_* headers of src/lib/connect/contract.ts)"
 api.mcp.skatteverket_oauth,mcp,skatteverket.api.01,"src/lib/connect/upstreams/skatteverket-oauth.ts (ported ahead with the TS body: authorize URL, code exchange, refresh, dead-refresh-token test, PKCE; SKV_API_BASES and skvGatewayHeaders are still mcp's)"
+api.invoices.service.get_payout_recognition,invoicing,skatteverket.api.02,src/lib/invoices/rot-rut-payout-recognition.ts:getPayoutRecognition (invoicing.api.26; a rot/rut set-off on the skattekonto under kontantmetoden)
+api.invoices.service.attach_rot_rut_payout_voucher,invoicing,skatteverket.api.02,src/lib/invoices/rot-rut-settle.ts:attachRotRutPayoutVoucher (the same set-off settles its begäran)
+api.mcp.service.is_connector_state,mcp,skatteverket.api.02,src/lib/connect/hosted/state.ts:isConnectorState (the stub banking added; every Skatteverket /callback asks it first)
+api.reports.vat_close_check.to_completeness_findings,vat,skatteverket.api.02,src/lib/reports/vat-close-check.ts:toCompletenessFindings (ported ahead with the TS body; the verdict beside it is still a stub)

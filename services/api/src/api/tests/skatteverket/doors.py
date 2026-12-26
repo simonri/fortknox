@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 from urllib.parse import urlencode
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -155,6 +155,14 @@ class Doors:
 
   async def call(self, *args: Any, **kwargs: Any) -> tuple[int, Any]:
     response = await self.response(*args, **kwargs)
+    return response.status_code, json.loads(bytes(response.body))
+
+  async def raw_call(self, method: str, path: str, body: bytes, *, with_id: bool = True) -> tuple[int, Any]:
+    """The route given bytes as they are; `with_id` hands it an `:id` as the dispatcher does."""
+    route = next(r for r in skatteverket_extension.api_routes or [] if (r.method, r.path) == (method, path))
+    request = make_request(method, path, query={"_id": str(uuid4())} if with_id else {})
+    request._body = body
+    response = await route.handler(request, self.context())
     return response.status_code, json.loads(bytes(response.body))
 
   async def service(self, name: str, *args: Any) -> Any:

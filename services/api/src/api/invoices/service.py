@@ -971,3 +971,22 @@ async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -
   from api.common.port_stub import PortStub
 
   raise PortStub("function:vat_invoice_deferral_shares")
+
+
+async def get_payout_recognition(session: AsyncSession, company_id: Any, request: Mapping[str, Any], paid_amount: Any, payment_date: str) -> dict[str, Any]:
+  """src/lib/invoices/rot-rut-payout-recognition.ts getPayoutRecognition: under kontantmetoden, the part of a rot/rut payout paid on
+  invoices whose deduction share was never booked: {ok: True, recognition: {amount, lines, invoices} | None}, {ok: False, code, details}
+  when Skatteverket's split per invoice is unknown, or {ok: False, error}. Stub (PLAN 4.10) for skatteverket.api.02 (a set-off on the
+  skattekonto)."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/invoices/rot-rut-payout-recognition.ts:getPayoutRecognition")
+
+
+async def attach_rot_rut_payout_voucher(session: AsyncSession, company_id: Any, request_id: str, journal_entry_id: str, amount: Any) -> dict[str, Any]:
+  """src/lib/invoices/rot-rut-settle.ts attachRotRutPayoutVoucher: settle a begäran with a payout verifikat booked outside the settle flow
+  (a set-off on the skattekonto): {ok: True, request, fullyPaid}, {ok: False, kind: 'code', code} or {ok: False, kind: 'error', error}.
+  Stub (PLAN 4.10) for skatteverket.api.02."""
+  from api.common.port_stub import PortStub
+
+  raise PortStub("src/lib/invoices/rot-rut-settle.ts:attachRotRutPayoutVoucher")

@@ -1,5 +1,5 @@
-"""Match open Skatteverket rows to verifikat that already book them (extensions/general/skatteverket/lib/skattekonto-match.ts; the bulk
-matcher the sync proposes with. The single-row search and the linking are ported with the routes that use them).
+"""Match open Skatteverket rows to verifikat that already book them (extensions/general/skatteverket/lib/skattekonto-match.ts): the bulk
+matcher the sync proposes with, the search behind the match dialog and the booking guard, and the dialog's link.
 
 Someone books the tax payment by hand (D 1630 / C 1930), and a day later Skatteverket reports it on the skattekonto. Booking the row
 again would count the money twice, so the matcher finds the verifikat instead. It is strict on purpose (exact öre, exact side, not
@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.entry_lines import fetch_entry_lines
 from api.common.dates import add_days_iso, days_between_iso
+from api.common.skatteverket_types import SkattekontoLedgerTwinCombinedWith
 from api.common.swedish_months import SWEDISH_MONTH_NAMES
 from api.common.zod import compile_js_regex, js_trim
 from api.money import round_ore
@@ -24,11 +25,27 @@ from api.reconciliation.ledger_settlement_store import fetch_live_ledger_settlem
 from api.reconciliation.skattekonto_ledger_plan import to_ore
 from api.skatteverket.service import resolve_skattekonto_account
 from api.skatteverket.skattekonto_cancelled_entries import load_cancelled_entry_ids
-from api.skatteverket.skattekonto_link import group_settles_entry
+from api.skatteverket.skattekonto_link import (
+  SkattekontoLinkError,
+  SkattekontoLinkErrorCode,
+  error_text,
+  evaluate_skattekonto_link,
+  group_settles_entry,
+  link_skattekonto_rows,
+  read_entry_for_link,
+  read_linked_amounts,
+)
 
 DATE_WINDOW_DAYS = 14
 # Most events combined against one verifikat (tax + avgift + a correction or two).
 MAX_COMBINED_EVENTS = 4
+# How far from a row's day an open row may lie and still be tried together with it (crm#1147).
+COMPANION_WINDOW_DAYS = DATE_WINDOW_DAYS
+MAX_GROUP_EVENTS = 50
+"""Most rows one ticked selection links to one verifikat, as link_skattekonto_rows caps it."""
+MAX_CANDIDATES = 25
+# Rows whose windows lie at most this many days apart share one read.
+TWIN_WINDOW_MERGE_GAP_DAYS = 31
 # Open events considered in one combination search; bounds the subset search.
 MAX_COMBINED_POOL = 10
 LIVE_ENTRY_STATUSES = ["draft", "posted"]
@@ -89,6 +106,19 @@ class OpenRow:
   def side(self) -> Literal["debit", "credit"]:
     return "debit" if self.belopp_skatteverket > 0 else "credit"
 
+  def as_companion(self) -> SkattekontoLedgerTwinCombinedWith:
+    return {
+      "id": self.id,
+      "transaktionsdatum": self.transaktionsdatum,
+      "transaktionstext": self.transaktionstext or "",
+      "belopp_skatteverket": self.belopp_skatteverket,
+    }
+
+
+def open_row(row: Mapping[str, Any]) -> OpenRow:
+  """A skattekonto_transactions row as the matcher reads it."""
+  return OpenRow(row["id"], row["transaktionsdatum"], db.num(row["belopp_skatteverket"]), row["transaktionstext"], row.get("journal_entry_id"))
+
 
 @dataclass(frozen=True, slots=True)
 class MatchCandidate:
@@ -110,6 +140,27 @@ class MatchCandidate:
   combined_total: Decimal | None = None
   # Rows already linked to the verifikat, which this row keeps settling.
   joins_linked_count: int = 0
+
+  def as_dict(self) -> dict[str, Any]:
+    """SkattekontoMatchCandidate, the routes' JSON: an optional field only when it says something."""
+    out: dict[str, Any] = {
+      "journal_entry_id": self.journal_entry_id,
+      "voucher_number": self.voucher_number,
+      "voucher_series": self.voucher_series,
+      "entry_date": self.entry_date,
+      "description": self.description,
+      "status": self.status,
+      "matched_amount": self.matched_amount,
+      "matched_side": self.matched_side,
+      "matched_via_agi_period": self.matched_via_agi_period,
+    }
+    if self.matched_via_entry_total:
+      out["matched_via_entry_total"] = True
+    if self.combined_with:
+      out |= {"combined_with": [row.as_companion() for row in self.combined_with], "combined_total": self.combined_total}
+    if self.joins_linked_count:
+      out["joins_linked_count"] = self.joins_linked_count
+    return out
 
 
 @dataclass(slots=True)
@@ -198,6 +249,23 @@ async def _read_linked_rows(session: AsyncSession, company_id: UUID | str, entry
     )
 
 
+async def _load_entry_views(session: AsyncSession, company_id: UUID | str, from_: str, to: str, account: str) -> dict[str, _EntryView]:
+  """The live verifikat on the account in the window, with the rows linked to each. Raises on a failed read: without the links, or the
+  storno and settlement checks, no candidate is safe."""
+  lines = await fetch_entry_lines(
+    session,
+    entry_columns="id, voucher_number, voucher_series, entry_date, description, status, company_id",
+    line_columns="debit_amount, credit_amount",
+    filter_entries=lambda q: q.eq("company_id", company_id).gte("entry_date", from_).lte("entry_date", to).in_("status", LIVE_ENTRY_STATUSES),
+    filter_lines=lambda q: q.eq("account_number", account),
+  )
+  entry_ids = list(dict.fromkeys(line["journal_entries"]["id"] for line in lines))
+  if not entry_ids:
+    return {}
+  linked = await _read_linked_rows(session, company_id, entry_ids)
+  return _build_entry_views(lines, linked, await _load_excluded_entry_ids(session, company_id, from_, to, account), account)
+
+
 def _shared_period_start(rows: Sequence[OpenRow]) -> str | None:
   """The first day of the AGI period every row names, None when they disagree or one names none."""
   periods = {parse_agi_period(row.transaktionstext) if row.transaktionstext else None for row in rows}
@@ -210,6 +278,13 @@ def combined_match_window(event_date: str, rows: Sequence[OpenRow]) -> tuple[str
   same one. An AGI liability is commonly booked in the salary month and drawn on the 12th of the next."""
   base = add_days_iso(event_date, -DATE_WINDOW_DAYS)
   return min(base, _shared_period_start(rows) or base), add_days_iso(event_date, DATE_WINDOW_DAYS)
+
+
+def group_match_window(rows: Sequence[OpenRow]) -> tuple[str, str]:
+  """combined_match_window for rows of any dates: from the earliest row's start to 14 days after the latest. One rule for a ticked
+  selection and for the groups the single-row search builds, so the same rows are never judged by two (crm#1147)."""
+  dates = [row.transaktionsdatum for row in rows]
+  return combined_match_window(min(dates), rows)[0], add_days_iso(max(dates), DATE_WINDOW_DAYS)
 
 
 def _amounts(rows: Sequence[OpenRow]) -> list[Decimal]:
@@ -277,23 +352,13 @@ async def find_match_suggestions_bulk(
     account = account or await resolve_skattekonto_account(session, company_id)
     from_ = min(combined_match_window(row.transaktionsdatum, [row])[0] for row in unmatched)
     to = add_days_iso(max(row.transaktionsdatum for row in unmatched), DATE_WINDOW_DAYS)
-    lines = await fetch_entry_lines(
-      session,
-      entry_columns="id, voucher_number, voucher_series, entry_date, description, status, company_id",
-      line_columns="debit_amount, credit_amount",
-      filter_entries=lambda q: q.eq("company_id", company_id).gte("entry_date", from_).lte("entry_date", to).in_("status", LIVE_ENTRY_STATUSES),
-      filter_lines=lambda q: q.eq("account_number", account),
-    )
-    candidate_ids = list(dict.fromkeys(line["journal_entries"]["id"] for line in lines))
-    linked = await _read_linked_rows(session, company_id, candidate_ids) if candidate_ids else []
-    excluded = await _load_excluded_entry_ids(session, company_id, from_, to, account) if candidate_ids else set()
+    views = await _load_entry_views(session, company_id, from_, to, account)
   except Exception:
     # Without the links, or the storno and settlement checks, no candidate is safe to propose.
     return None
 
   period_by_row = {row.id: period for row in unmatched if row.transaktionstext and (period := parse_agi_period(row.transaktionstext))}
   agi_index = await _load_agi_entry_index(session, company_id, set(period_by_row.values()))
-  views = _build_entry_views(lines, linked, excluded, account)
   return _Assignment(unmatched, views, {row_id: agi_index.get(period) for row_id, period in period_by_row.items()}, account).run()
 
 
@@ -398,3 +463,322 @@ class _Assignment:
       for row, entry in zip(group, shared, strict=False):
         self.suggestions[row.id] = next(match for match in self._free(row) if match.journal_entry_id == entry.journal_entry_id)
       self.used |= shared_ids
+
+
+class SkattekontoMatchError(Exception):
+  """A row, a selection or a candidate the match flow refuses."""
+
+  def __init__(self, message: str, code: SkattekontoLinkErrorCode) -> None:
+    super().__init__(message)
+    self.message = message
+    self.code = code
+
+
+_ROW_COLUMNS = "id, transaktionsdatum, transaktionstext, belopp_skatteverket, journal_entry_id, is_ignored, status"
+
+
+def _search_failed(err: Exception) -> RuntimeError:
+  return RuntimeError(f"Kunde inte söka kandidater: {error_text(err)}")
+
+
+async def _read_rows(session: AsyncSession, company_id: UUID | str, ids: Sequence[str]) -> list[dict[str, Any]]:
+  return await db.rows(
+    session,
+    f"SELECT {_ROW_COLUMNS} FROM skattekonto_transactions WHERE company_id = CAST(:c AS uuid) AND id = ANY(CAST(:ids AS uuid[])) ORDER BY id",
+    {"c": str(company_id), "ids": list(ids)},
+  )
+
+
+async def _read_open_row(session: AsyncSession, company_id: UUID | str, transaction_id: str) -> dict[str, Any]:
+  """The row, unless it is gone or already linked."""
+  row = next(iter(await db.guarded(session, lambda: _read_rows(session, company_id, [transaction_id]), [])), None)
+  if row is None:
+    raise SkattekontoMatchError("Skattekonto-transaktionen hittades inte.", "TRANSACTION_NOT_FOUND")
+  if row["journal_entry_id"]:
+    raise SkattekontoMatchError("Transaktionen är redan kopplad till ett verifikat.", "ALREADY_BOOKED")
+  return row
+
+
+async def find_match_candidates(session: AsyncSession, company_id: UUID | str, transaction_id: str, account: str | None = None) -> list[MatchCandidate]:
+  """The verifikat that look like the ledger side of one row, at most 25 (find_ledger_twin_candidates)."""
+  row = open_row(await _read_open_row(session, company_id, transaction_id))
+  return (await find_ledger_twin_candidates(session, company_id, [row], account))[row.id][:MAX_CANDIDATES]
+
+
+async def find_group_match_candidates(
+  session: AsyncSession, company_id: UUID | str, transaction_ids: Sequence[str], account: str | None = None
+) -> list[MatchCandidate]:
+  """The verifikat several rows the user ticked settle together with whatever is linked to them already, at most 25, nearest the earliest
+  row first. The selection is the user's own, so its rows may have either sign and any dates."""
+  ids = list(dict.fromkeys(transaction_ids))
+  if not 2 <= len(ids) <= MAX_GROUP_EVENTS:
+    raise SkattekontoMatchError(f"Välj mellan 2 och {MAX_GROUP_EVENTS} händelser.", "INVALID_CANDIDATE")
+  found = await db.guarded(session, lambda: _read_rows(session, company_id, ids), [])
+  if len(found) != len(ids):
+    raise SkattekontoMatchError("Någon av skattekonto-transaktionerna hittades inte.", "TRANSACTION_NOT_FOUND")
+  if any(row["journal_entry_id"] for row in found):
+    raise SkattekontoMatchError("En av transaktionerna är redan kopplad till ett verifikat.", "ALREADY_BOOKED")
+  if any(row["is_ignored"] for row in found):
+    raise SkattekontoMatchError("En av transaktionerna är ignorerad. Återställ den innan du kopplar.", "ROW_IGNORED")
+  if any(row["status"] != "booked" for row in found):
+    raise SkattekontoMatchError("En kommande händelse kan inte kopplas ännu.", "INVALID_CANDIDATE")
+
+  rows = [open_row(row) for row in found]
+  account = account or await resolve_skattekonto_account(session, company_id)
+  try:
+    async with session.begin_nested():
+      views = await _load_entry_views(session, company_id, *group_match_window(rows), account)
+  except Exception as err:
+    raise _search_failed(err) from err
+  # The selection as one event, for the candidate's amount and side.
+  whole = OpenRow("", min(row.transaktionsdatum for row in rows), round_ore(sum(_amounts(rows), Decimal(0))))
+  candidates = []
+  for view in views.values():
+    settles = group_settles_entry(view.lines, [*view.linked, *_amounts(rows)], account)
+    if settles.ok:
+      candidate = view.candidate(whole, agi_entry_ids=None)
+      candidates.append(replace(candidate, matched_via_entry_total=settles.via == "entry_total", joins_linked_count=len(view.linked)))
+  candidates.sort(key=lambda match: (abs(days_between_iso(match.entry_date, whole.transaktionsdatum)), -(match.voucher_number or 0)))
+  return candidates[:MAX_CANDIDATES]
+
+
+async def find_ledger_twin_candidates_for_ids(
+  session: AsyncSession, company_id: UUID | str, ids: Sequence[str], account: str | None = None
+) -> dict[str, list[MatchCandidate]]:
+  """find_ledger_twin_candidates for the open rows among `ids`. A booked, ignored or unknown id is left out: the booking answers for it."""
+  if not ids:
+    return {}
+  try:
+    async with session.begin_nested():
+      rows = await _read_rows(session, company_id, ids)
+  except Exception as err:
+    raise _search_failed(err) from err
+  return await find_ledger_twin_candidates(
+    session, company_id, [open_row(row) for row in rows if not row["journal_entry_id"] and not row["is_ignored"]], account
+  )
+
+
+async def find_ledger_twin_candidates(
+  session: AsyncSession, company_id: UUID | str, probes: Sequence[OpenRow], account: str | None = None
+) -> dict[str, list[MatchCandidate]]:
+  """Every verifikat that already carries each row's event, exact to the öre: the match dialog's list and the booking guard's "the
+  ledger already has this", so a refused booking always points at something the dialog can link.
+
+  A verifikat counts when the row settles its movement on the account alone or together with the rows already linked to it (14 days
+  either way), or together with other open rows: same-day rows of its sign, else the day's one mixed-sign group, else rows of its sign
+  up to 14 days away. A verifikat that already carries links takes such a group only when the two explain its whole movement.
+
+  Every probe gets an entry, the AGI period's verifikat first, then the nearest date, then the highest number. Raises when a read
+  fails: without the links or the storno check no answer is safe."""
+  out: dict[str, list[MatchCandidate]] = {probe.id: [] for probe in probes}
+  if not probes:
+    return out
+  account = account or await resolve_skattekonto_account(session, company_id)
+  try:
+    async with session.begin_nested():
+      # One read per cluster of nearby rows: two rows years apart never pull in every verifikat between them.
+      for cluster in cluster_probes_by_window(probes):
+        out.update(await _search_window(session, company_id, cluster, account))
+  except Exception as err:
+    raise _search_failed(err) from err
+  return out
+
+
+def _probe_window(probe: OpenRow) -> tuple[str, str]:
+  """The entry dates any candidate of the row can have. Grouped with a row up to 14 days away the group's window reaches 14 days past
+  that row."""
+  reach = COMPANION_WINDOW_DAYS + DATE_WINDOW_DAYS
+  own = combined_match_window(probe.transaktionsdatum, [probe])[0]
+  return min(own, add_days_iso(probe.transaktionsdatum, -reach)), add_days_iso(probe.transaktionsdatum, reach)
+
+
+def cluster_probes_by_window(probes: Sequence[OpenRow]) -> list[list[OpenRow]]:
+  """Split the rows into groups whose windows overlap or lie within a short gap of each other."""
+  clusters: list[list[OpenRow]] = []
+  reach = ""
+  for probe in sorted(probes, key=lambda probe: _probe_window(probe)[0]):
+    from_, to = _probe_window(probe)
+    if not clusters or from_ > add_days_iso(reach, TWIN_WINDOW_MERGE_GAP_DAYS):
+      clusters.append([])
+      reach = to
+    clusters[-1].append(probe)
+    reach = max(reach, to)
+  return clusters
+
+
+async def _read_open_rows_by_date(session: AsyncSession, company_id: UUID | str, probes: Sequence[OpenRow]) -> dict[str, list[OpenRow]]:
+  dates = [probe.transaktionsdatum for probe in probes]
+  rows = await db.rows(
+    session,
+    f"""
+    SELECT {_ROW_COLUMNS} FROM skattekonto_transactions
+     WHERE company_id = CAST(:c AS uuid) AND transaktionsdatum BETWEEN CAST(CAST(:from_ AS text) AS date) AND CAST(CAST(:to AS text) AS date)
+       AND status = 'booked' AND NOT is_ignored AND journal_entry_id IS NULL
+     ORDER BY id
+    """,
+    {"c": str(company_id), "from_": add_days_iso(min(dates), -COMPANION_WINDOW_DAYS), "to": add_days_iso(max(dates), COMPANION_WINDOW_DAYS)},
+  )
+  by_date: dict[str, list[OpenRow]] = {}
+  for row in rows:
+    by_date.setdefault(row["transaktionsdatum"], []).append(open_row(row))
+  return by_date
+
+
+def _mixed_group_companions(
+  probes: Sequence[OpenRow], open_by_date: Mapping[str, Sequence[OpenRow]], views: Sequence[_EntryView], account: str
+) -> dict[tuple[str, str], tuple[OpenRow, ...]]:
+  """The mixed-sign groups of the probes' days, by the proposal pass's rules (find_match_suggestions_bulk): (row id, verifikat id) to the
+  group's other rows."""
+
+  def settles_alone(row: OpenRow) -> bool:
+    # Booked separately, so never part of a net line.
+    from_, to = add_days_iso(row.transaktionsdatum, -DATE_WINDOW_DAYS), add_days_iso(row.transaktionsdatum, DATE_WINDOW_DAYS)
+    return any(
+      from_ <= view.entry["entry_date"] <= to and group_settles_entry(view.lines, [*view.linked, row.belopp_skatteverket], account).ok for view in views
+    )
+
+  out: dict[tuple[str, str], tuple[OpenRow, ...]] = {}
+  for day in dict.fromkeys(probe.transaktionsdatum for probe in probes):
+    of_day = [*open_by_date.get(day, ()), *(probe for probe in probes if probe.transaktionsdatum == day)]
+    pool = list({row.id: row for row in of_day if row.belopp_skatteverket}.values())
+    if not 2 <= len(pool) <= MAX_COMBINED_POOL or not _mixes_signs(_amounts(pool)):
+      continue
+    for group, view in _unambiguous_combined_matches(pool, views, lambda view: not view.linked, account):
+      if _mixes_signs(_amounts(group)) and not any(settles_alone(row) for row in group):
+        out |= {(row.id, view.entry["id"]): tuple(other for other in group if other.id != row.id) for row in group}
+  return out
+
+
+@dataclass(frozen=True, slots=True)
+class _CompanionGroup:
+  """Open rows tried together with one searched row."""
+
+  rows: tuple[OpenRow, ...]
+  window: tuple[str, str]
+  # The searched row's amount first.
+  amounts: list[Decimal]
+
+  def settles(self, view: _EntryView, account: str) -> bool:
+    if not self.window[0] <= view.entry["entry_date"] <= self.window[1]:
+      return False
+    if not view.linked:
+      return group_settles_entry(view.lines, self.amounts, account).ok
+    # The sum rule is not enough here: with fixed salaries last month's fully linked voucher plus this month's identical rows also sum
+    # to one of its lines, and that voucher has nothing left for them.
+    joined = evaluate_skattekonto_link(view.lines, view.linked, self.amounts, account=account)
+    return joined["ok"] and joined["remainder"] == 0
+
+
+def _companion_groups(probe: OpenRow, open_by_date: Mapping[str, Sequence[OpenRow]]) -> tuple[list[_CompanionGroup], list[_CompanionGroup]]:
+  """The groups of open same-sign rows to try with the row, smallest first: those of its own day, and those that borrow another day's."""
+
+  def same_sign(day: str) -> list[OpenRow]:
+    rows = open_by_date.get(day, ())
+    return [row for row in rows if row.id != probe.id and row.belopp_skatteverket * probe.belopp_skatteverket > 0]
+
+  def groups(pool: Sequence[OpenRow]) -> list[tuple[OpenRow, ...]]:
+    return [group for size in range(1, MAX_COMBINED_EVENTS) for group in combinations(pool, size)]
+
+  def as_group(rows: tuple[OpenRow, ...]) -> _CompanionGroup:
+    return _CompanionGroup(rows, group_match_window([probe, *rows]), _amounts([probe, *rows]))
+
+  day = probe.transaktionsdatum
+  own = same_sign(day)[:MAX_COMBINED_POOL]
+  # The day's own rows keep their slots, then the nearest day first, the earlier one on a tie.
+  nearby = [add_days_iso(day, offset * sign) for offset in range(1, COMPANION_WINDOW_DAYS + 1) for sign in (-1, 1)]
+  wide = [*own, *(row for other in nearby for row in same_sign(other))][:MAX_COMBINED_POOL]
+  borrowing = [group for group in groups(wide) if any(row.transaktionsdatum != day for row in group)] if len(wide) > len(own) else []
+  return [as_group(group) for group in groups(own)], [as_group(group) for group in borrowing]
+
+
+async def _search_window(session: AsyncSession, company_id: UUID | str, probes: Sequence[OpenRow], account: str) -> dict[str, list[MatchCandidate]]:
+  """find_ledger_twin_candidates for one cluster, over one read of its joint window."""
+  windows = [_probe_window(probe) for probe in probes]
+  views = list((await _load_entry_views(session, company_id, min(w[0] for w in windows), max(w[1] for w in windows), account)).values())
+  if not views:
+    return {}
+  period_by_probe = {probe.id: period for probe in probes if probe.transaktionstext and (period := parse_agi_period(probe.transaktionstext))}
+  agi_index = await _load_agi_entry_index(session, company_id, set(period_by_probe.values()))
+  open_by_date = await _read_open_rows_by_date(session, company_id, probes)
+  mixed = _mixed_group_companions(probes, open_by_date, views, account)
+
+  out: dict[str, list[MatchCandidate]] = {}
+  for probe, (reach_from, reach_to) in zip(probes, windows, strict=True):
+    from_, to = add_days_iso(probe.transaktionsdatum, -DATE_WINDOW_DAYS), add_days_iso(probe.transaktionsdatum, DATE_WINDOW_DAYS)
+    same_day, borrowing = _companion_groups(probe, open_by_date)
+    agi_entry_ids = agi_index.get(period_by_probe[probe.id]) if probe.id in period_by_probe else None
+    candidates: list[MatchCandidate] = []
+    for view in views:
+      if not reach_from <= view.entry["entry_date"] <= reach_to:
+        continue
+      candidate = replace(view.candidate(probe, agi_entry_ids=agi_entry_ids), joins_linked_count=len(view.linked))
+      if from_ <= view.entry["entry_date"] <= to:
+        settles = group_settles_entry(view.lines, [*view.linked, probe.belopp_skatteverket], account)
+        if settles.ok:
+          candidates.append(replace(candidate, matched_via_entry_total=settles.via == "entry_total"))
+          continue
+      group = (
+        next((group.rows for group in same_day if group.settles(view, account)), None)
+        or mixed.get((probe.id, view.entry["id"]))
+        or next((group.rows for group in borrowing if group.settles(view, account)), None)
+      )
+      if group:
+        total = abs(round_ore(sum(_amounts([probe, *group]), Decimal(0))))
+        candidates.append(replace(candidate, combined_with=group, combined_total=total))
+    candidates.sort(
+      key=lambda match: (not match.matched_via_agi_period, abs(days_between_iso(match.entry_date, probe.transaktionsdatum)), -(match.voucher_number or 0))
+    )
+    out[probe.id] = candidates
+  return out
+
+
+_LINK_TO_MATCH_CODE: dict[SkattekontoLinkErrorCode, SkattekontoLinkErrorCode] = {"LINK_RACE": "ENTRY_ALREADY_LINKED"}
+_MATCH_CODES = frozenset({"TRANSACTION_NOT_FOUND", "ALREADY_BOOKED", "ROW_IGNORED", "ENTRY_NOT_FOUND", "ENTRY_ALREADY_LINKED", "INVALID_CANDIDATE"})
+
+
+async def match_skattekonto_to_entry(
+  session: AsyncSession,
+  company_id: UUID | str,
+  transaction_id: str,
+  journal_entry_id: str,
+  also_transaction_ids: Sequence[str] = (),
+  account: str | None = None,
+) -> None:
+  """Link a row to the verifikat the user picked, checked again here: together with the rows already on it, it must settle the verifikat.
+  `also_transaction_ids`: the other rows of a combined candidate, linked all or nothing."""
+  others = [other for other in dict.fromkeys(also_transaction_ids) if other != transaction_id]
+  if others:
+    try:
+      await link_skattekonto_rows(session, company_id, [transaction_id, *others], journal_entry_id, account=account)
+    except SkattekontoLinkError as err:
+      code = _LINK_TO_MATCH_CODE.get(err.code, err.code)
+      raise SkattekontoMatchError(err.message, code if code in _MATCH_CODES else "INVALID_CANDIDATE") from err
+    return
+
+  row = await _read_open_row(session, company_id, transaction_id)
+  if row["is_ignored"]:
+    raise SkattekontoMatchError("Transaktionen är ignorerad. Återställ den innan du bokför.", "ROW_IGNORED")
+  entry = await read_entry_for_link(session, company_id, journal_entry_id)
+  if entry is None:
+    raise SkattekontoMatchError("Verifikatet hittades inte.", "ENTRY_NOT_FOUND")
+  if entry["status"] == "reversed":
+    raise SkattekontoMatchError("Verifikatet är makulerat och kan inte matchas.", "INVALID_CANDIDATE")
+  linked = [db.num(held["belopp_skatteverket"]) for held in await read_linked_amounts(session, company_id, journal_entry_id)]
+  account = account or await resolve_skattekonto_account(session, company_id)
+  if not group_settles_entry(entry["lines"], [*linked, db.num(row["belopp_skatteverket"])], account).ok:
+    if linked:
+      raise SkattekontoMatchError("Verifikatet är redan kopplat till en annan skattekonto-transaktion.", "ENTRY_ALREADY_LINKED")
+    raise SkattekontoMatchError(f"Verifikatet saknar en matchande rad på {account}.", "INVALID_CANDIDATE")
+  _, error = await db.attempt(
+    session,
+    lambda: db.execute(
+      session,
+      """
+      UPDATE skattekonto_transactions SET journal_entry_id = CAST(:je AS uuid)
+       WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND journal_entry_id IS NULL
+      """,
+      {"id": transaction_id, "c": str(company_id), "je": journal_entry_id},
+    ),
+  )
+  if error is not None:
+    raise RuntimeError(f"Kunde inte koppla transaktionen: {error_text(error)}") from error

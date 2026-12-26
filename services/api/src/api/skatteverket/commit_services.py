@@ -21,6 +21,9 @@ from api.skatteverket.declaration_prep import VatPeriodInput
 from api.skatteverket.enabled import is_skatteverket_enabled
 from api.skatteverket.error_map import skv_auth_code_to_structured
 from api.skatteverket.route_support import SERVICE_DOWN_STATUSES, skv_unexpected_failure_message
+from api.skatteverket.skattekonto_booking import bokfor_skattekonto_transactions_batch
+from api.skatteverket.skattekonto_link import error_text
+from api.skatteverket.skattekonto_routes import MAX_BATCH_ROWS, is_voucher_series
 from api.skatteverket.token_store import usable_again
 from api.skatteverket.vat_refusal import SKV_SERVICE_FAILING_SV
 from api.skatteverket.vat_submit import submit_vat_declaration_chain
@@ -122,3 +125,36 @@ async def commit_submit_agi(session: AsyncSession, user_id: str, company_id: str
     "tillstand": result.link.tillstand,
     **regenerated,
   }
+
+
+def _strings(value: Any) -> list[str]:
+  return list(dict.fromkeys(item for item in value if isinstance(item, str) and item)) if isinstance(value, list) else []
+
+
+async def commit_book_skattekonto_rows(session: AsyncSession, user_id: str, company_id: str, params: Mapping[str, Any]) -> dict[str, Any]:
+  """Book the rows of an approved book_skattekonto_row(s) operation: {ok: True, results, summary}. It calls nothing at Skatteverket, but
+  must not book where the web app, behind the extension's switch, could not. `allow_duplicate_ids` are the rows the reviewer approved
+  booking over a guard, for the reason the operation was staged with; without one the guard stays on."""
+  if not is_skatteverket_enabled():
+    return extension_disabled()
+  ids = _strings(params.get("ids"))
+  if not 1 <= len(ids) <= MAX_BATCH_ROWS:
+    return failure("INVALID_PARAMS", 400, f"ids måste vara en lista med 1-{MAX_BATCH_ROWS} transaktions-id.")
+  series = params.get("voucher_series")
+  try:
+    async with session.begin_nested():
+      result = await bokfor_skattekonto_transactions_batch(
+        session,
+        company_id,
+        user_id,
+        ids,
+        allow_duplicate_ids=[row_id for row_id in _strings(params.get("allow_duplicate_ids")) if row_id in ids],
+        duplicate_reason=params.get("duplicate_reason"),
+        voucher_series=series if is_voucher_series(series) else None,
+      )
+  except Exception as err:
+    # Each row answers for itself, so this is the batch: the rules or the ledger could not be read.
+    log.error("commitBookSkattekontoRows failed", {"companyId": company_id, "rowCount": len(ids), "error": error_text(err)})  # noqa: TRY400 - the TS log.error
+    message = "Skattekonto-raderna kunde inte bokföras. Försök igen eller kontakta support."
+    return failure("SKATTEKONTO_BOOKING_FAILED", 500, message)
+  return {"ok": True, **result}
