@@ -437,7 +437,7 @@ class TestLinkInvoiceToVoucher:
     outcome = await self.link(session, company, user, inv["id"], entry)
     assert outcome.ok
     # A befarad kundförlust reserve the payment made unnecessary comes back, dated at the payment.
-    assert tail.released == [((company, user.id), {"invoice_id": str(inv["id"]), "entry_date": "2026-06-01", "trigger": "payment"})]
+    assert tail.released == [((company, user.id, {"invoiceId": str(inv["id"]), "entryDate": "2026-06-01", "trigger": "payment"}), {})]
     [paid] = tail.paid()
     payload = paid.payload
     assert (str(payload.invoice["id"]), payload.invoice["status"]) == (str(inv["id"]), "paid")

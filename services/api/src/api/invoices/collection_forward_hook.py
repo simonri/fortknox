@@ -13,7 +13,7 @@ from uuid import UUID
 FORWARD_DRAIN_ACTOR = "invoices.collection_forward_drain"
 
 
-def _current_queue() -> Any:
+def current_queue() -> Any:
   from api.worker import JobQueueManager
 
   try:
@@ -27,7 +27,7 @@ def schedule_collection_forward_drain(company_id: UUID | str | None) -> None:
   drain's first call is one indexed claim that comes back empty. A payment writer called once per row (a batch commit, a Stripe
   sync, a bulk match) schedules one drain, not one per row. Outside a request or an actor (scripts, unit tests) this does
   nothing: the sync cron drains the outbox anyway."""
-  queue = _current_queue() if company_id else None
+  queue = current_queue() if company_id else None
   if queue is None:
     return
   company = str(company_id)

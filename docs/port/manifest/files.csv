@@ -755,8 +755,8 @@ src/app/api/collections/settlements/[id]/duplicate/route.ts,route,api,67,invoici
 src/app/api/collections/settlements/[id]/route.ts,route,api,23,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
 src/app/api/collections/settlements/__tests__/route.test.ts,test,api,318,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_routes.py
 src/app/api/collections/settlements/route.ts,route,api,15,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
-src/app/api/collections/sync/cron/__tests__/route.test.ts,test,api,123,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_routes.py
-src/app/api/collections/sync/cron/route.ts,route,api,26,invoicing,invoicing.api.15,done,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py), over the library's stub"
+src/app/api/collections/sync/cron/__tests__/route.test.ts,test,api,123,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_routes.py and services/api/src/api/tests/invoicing/test_collections_sync.py TestTheCron
+src/app/api/collections/sync/cron/route.ts,route,api,26,invoicing,invoicing.api.15,done,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
 src/app/api/commitments/__tests__/routes.test.ts,test,api,228,corporate,corporate.api.01,todo,
 src/app/api/commitments/agreements/[id]/end/route.ts,route,api,21,corporate,corporate.api.01,todo,
 src/app/api/commitments/agreements/[id]/route.ts,route,api,21,corporate,corporate.api.01,todo,
@@ -1138,7 +1138,7 @@ src/app/api/invoices/[id]/convert/route.ts,route,api,74,invoicing,invoicing.api.
 src/app/api/invoices/[id]/convert-to-order/__tests__/route.test.ts,test,api,491,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +7/-2; services/api/src/api/tests/invoicing/test_convert_to_order_route.py
 src/app/api/invoices/[id]/convert-to-order/route.ts,route,api,20,invoicing,invoicing.api.01,done,delta b0b481b9d..f55bc8614: +0/-3; services/api/src/api/invoices/endpoints.py (POST /invoices/{invoice_id}/convert-to-order)
 src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,test,api,148,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_customer_loss_and_mailbox_routes.py
-src/app/api/invoices/[id]/customer-loss/route.ts,route,api,112,invoicing,invoicing.api.15,done,services/api/src/api/invoices/customer_loss_endpoints.py; over the kundförlust stubs (invoicing.api.20)
+src/app/api/invoices/[id]/customer-loss/route.ts,route,api,112,invoicing,invoicing.api.15,done,services/api/src/api/invoices/customer_loss_endpoints.py; the recovery and the view over the stubs invoicing.api.20 part 2 ports
 src/app/api/invoices/[id]/deliveries/__tests__/route.test.ts,test,api,232,invoicing,invoicing.api.01,done,services/api/src/api/tests/invoicing/test_deliveries_route.py
 src/app/api/invoices/[id]/deliveries/route.ts,route,api,144,invoicing,invoicing.api.01,done,services/api/src/api/invoices/endpoints.py (GET /invoices/{invoice_id}/deliveries)
 src/app/api/invoices/[id]/digital-mailbox/route.ts,route,api,23,invoicing,invoicing.api.15,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
@@ -6730,11 +6730,11 @@ src/lib/collections/__tests__/settlement-samples.ts,test,api,230,invoicing,invoi
 src/lib/collections/__tests__/settlements-ui.test.ts,test,api,181,invoicing,invoicing.api.19,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
 src/lib/collections/__tests__/settlements-view.test.ts,test,api,270,invoicing,invoicing.api.19,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
 src/lib/collections/__tests__/settlements.test.ts,test,api,972,invoicing,invoicing.api.19,done,"services/api/src/api/tests/invoicing/test_collections_settlements.py; cases 41/41 (the voucher, the document link and the bank link are the real ones; a failed PDF copy now undoes the voucher too)"
-src/lib/collections/__tests__/stages.test.ts,test,api,54,invoicing,invoicing.api.20,todo,
+src/lib/collections/__tests__/stages.test.ts,test,api,54,invoicing,invoicing.api.20,done,cases 5/5: apps/web/src/lib/collections/stages.test.ts; the action rules also in services/api/src/api/tests/invoicing/test_collections_sync.py TestStages
 src/lib/collections/__tests__/start-step.test.ts,test,api,23,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_start_and_stages.py
-src/lib/collections/__tests__/sync.test.ts,test,api,462,invoicing,invoicing.api.20,todo,"with it, 2 cases of src/app/api/collections/sync/cron/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
+src/lib/collections/__tests__/sync.test.ts,test,api,462,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_sync.py; cases 21/21
 src/lib/collections/__tests__/underlag.test.ts,test,api,74,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
-src/lib/collections/__tests__/voucher-text.test.ts,test,api,26,invoicing,invoicing.api.20,todo,
+src/lib/collections/__tests__/voucher-text.test.ts,test,api,26,invoicing,invoicing.api.20,done,apps/web/src/lib/collections/voucher-text.test.ts; cases 3/3
 src/lib/collections/activation-form.ts,lib,api,439,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_activation_form.py (the schemas reached through collections.py's accessors); parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py
 src/lib/collections/adapters/connector.ts,lib,api,93,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_adapters/connector.py over api.mcp.service.call_connector_operation (mcp stub) and api/mcp/connect_collections_contract.py (owner values)
 src/lib/collections/adapters/fake.ts,lib,api,683,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_adapters/fake.py; parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py
@@ -6790,12 +6790,12 @@ src/lib/collections/settlement-reversal.ts,lib,api,84,invoicing,invoicing.api.19
 src/lib/collections/settlements-ui.ts,lib,api,230,invoicing,invoicing.api.19,done,"web copy apps/web/src/lib/collections/settlements-ui.ts, its types in settlements-types.ts; browser-only, no Python counterpart"
 src/lib/collections/settlements-view.ts,lib,api,497,invoicing,invoicing.api.19,done,services/api/src/api/invoices/collections_settlements_view.py; also web: apps/web/src/lib/collections/settlements-types.ts (its types)
 src/lib/collections/settlements.ts,lib,api,1320,invoicing,invoicing.api.19,done,"services/api/src/api/invoices/collections_settlements.py; a booking is one transaction, docs/port/DECISIONS.md"
-src/lib/collections/stages.ts,lib,api,198,invoicing,invoicing.api.20,todo,in part by invoicing.api.15 and .16 (services/api/src/api/invoices/collections_stages.py: the action rules without START_CASE_ACTIONS and WEB_ONLY_CASE_ACTIONS); the web copy apps/web/src/lib/collections/stages.ts is whole
+src/lib/collections/stages.ts,lib,api,198,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_stages.py (the action rules); how a stage reads: apps/web/src/lib/collections/stages.ts
 src/lib/collections/start-step.ts,lib,api,26,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
-src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,todo,
-src/lib/collections/sync.ts,lib,api,601,invoicing,invoicing.api.20,todo,
+src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_sweep_hook.py; after() is the invoices.collection_sweep job (jobs.py sweep_imported_rows)
+src/lib/collections/sync.ts,lib,api,601,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_sync.py; opens its own sessions, one per part, connection and case"
 src/lib/collections/underlag.ts,lib,api,91,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_underlag.py (ported early by invoicing.api.17)
-src/lib/collections/voucher-text.ts,lib,api,15,invoicing,invoicing.api.20,todo,
+src/lib/collections/voucher-text.ts,lib,api,15,invoicing,invoicing.api.20,done,apps/web/src/lib/collections/voucher-text.ts (client-safe; its users are the payout and kundförlust dialogs)
 src/lib/commitments/__tests__/note-text.test.ts,test,api,102,corporate,corporate.api.05,todo,
 src/lib/commitments/__tests__/register-view.test.ts,test,api,88,corporate,corporate.api.05,todo,
 src/lib/commitments/__tests__/schedule.test.ts,test,api,98,corporate,corporate.api.05,todo,
@@ -7101,25 +7101,25 @@ src/lib/currency/ecb.ts,lib,api,116,ledger,ledger.api.09,done,services/api/src/a
 src/lib/currency/riksbanken-currencies.ts,lib,api,22,ledger,ledger.api.09,done,services/api/src/api/currency/riksbanken_currencies.py (RIKSBANKEN_CURRENCIES); ported early by ledger.delta.01 for currencies.test.ts
 src/lib/currency/riksbanken.ts,lib,api,429,ledger,ledger.api.08,done,"delta b0b481b9d..f55bc8614: +329/-314; services/api/src/api/currency/riksbanken.py at head (ledger.delta.02 part 1, with its tests): one request per currency and calendar year (window memo, shared in-flight task), one retry then a process cool-off (is_exchange_rate_temporarily_unavailable), RIKSBANKEN_CURRENCIES series, settled-row cache read and in-place upsert through a replaceable writer (default: the caller's session, DECISIONS), bounded latest-cache fallback; convertToSEK, formatCurrencyAmount, fetchMultipleRates, fetchRateRange and fetchLatestRate removed upstream: only convert_to_sek kept for callers at the old pin (FOLLOWUPS); parity tests/parity/ledger/test_parity_riksbanken.py (convert_to_sek)"
 src/lib/currency/supplier-invoice-rate.ts,lib,api,241,ledger,ledger.api.08,done,"delta b0b481b9d..f55bc8614: +20/-8; services/api/src/api/currency/supplier_invoice_rate.py at head (temporary on a refused lookup while Riksbanken is cooling off, SEK columns through currency_utils.sek_of_foreign; api.currency.service passes temporary through); parity services/api/src/api/tests/parity/ledger/test_parity_dimensions.py (supplierInvoiceSekAmounts)"
-src/lib/customer-loss/__tests__/amounts.test.ts,test,api,232,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/__tests__/business-event.test.ts,test,api,46,invoicing,invoicing.api.20,todo,
+src/lib/customer-loss/__tests__/amounts.test.ts,test,api,232,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py; cases 14/14
+src/lib/customer-loss/__tests__/business-event.test.ts,test,api,46,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py TestCustomerLossBusinessEvent; cases 3/3 (ported early by invoicing.api.20 part 1)
 src/lib/customer-loss/__tests__/reversal.test.ts,test,api,107,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/__tests__/services.test.ts,test,api,847,invoicing,invoicing.api.20,todo,
+src/lib/customer-loss/__tests__/services.test.ts,test,api,847,invoicing,invoicing.api.20,todo,"in part by invoicing.api.20 part 1: services/api/src/api/tests/invoicing/test_customer_loss_services.py, 29 of 43 cases against Postgres. Left for part 2 with recovered.ts and view.ts: the 4 of ""återvunnen kundförlust"", the 9 of ""a recovery of an öre-rounded invoice"" and ""the dialog previews what is booked"""
 src/lib/customer-loss/__tests__/text-summary.test.ts,test,api,69,invoicing,invoicing.api.20,todo,
 src/lib/customer-loss/__tests__/text.test.ts,test,api,14,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/amounts.ts,lib,api,355,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/confirmed.ts,lib,api,142,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/doubtful.ts,lib,api,224,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/eligibility.ts,lib,api,78,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/errors.ts,lib,api,54,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/ids.ts,lib,api,22,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/record.ts,lib,api,192,invoicing,invoicing.api.20,todo,
+src/lib/customer-loss/amounts.ts,lib,api,355,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_amounts.py
+src/lib/customer-loss/confirmed.ts,lib,api,142,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_confirmed.py
+src/lib/customer-loss/doubtful.ts,lib,api,224,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_doubtful.py
+src/lib/customer-loss/eligibility.ts,lib,api,78,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_eligibility.py
+src/lib/customer-loss/errors.ts,lib,api,54,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_errors.py (ported early by invoicing.api.20 part 1)
+src/lib/customer-loss/ids.ts,lib,api,22,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_write_off.py decision_id (ported early by invoicing.api.20 part 1)
+src/lib/customer-loss/record.ts,lib,api,192,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_record.py (ported early by invoicing.api.20 part 1)
 src/lib/customer-loss/recovered.ts,lib,api,124,invoicing,invoicing.api.20,todo,
 src/lib/customer-loss/reversal.ts,lib,api,97,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/state.ts,lib,api,231,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/text.ts,lib,api,74,invoicing,invoicing.api.20,todo,
+src/lib/customer-loss/state.ts,lib,api,231,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_state.py (ported early by invoicing.api.20 part 1)
+src/lib/customer-loss/text.ts,lib,api,74,invoicing,invoicing.api.20,todo,"in part by invoicing.api.20 part 1: services/api/src/api/invoices/customer_loss_text.py (invoiceLabel, decisionDescription); formatLossAmount, customerLossSummary and customerLossCanSend are the web dialogs' and left for part 2"
 src/lib/customer-loss/view.ts,lib,api,126,invoicing,invoicing.api.20,todo,
-src/lib/customer-loss/write-off-rpc.ts,lib,api,80,invoicing,invoicing.api.20,todo,
+src/lib/customer-loss/write-off-rpc.ts,lib,api,80,invoicing,invoicing.api.20,done,services/api/src/api/invoices/customer_loss_write_off.py (ported early by invoicing.api.20 part 1)
 src/lib/customers/__tests__/address-state.test.ts,test,api,79,parties,parties.api.04,done,cases 4/4; services/api/src/api/tests/parties/test_customer_address_state.py
 src/lib/customers/__tests__/customer-form-initial-data.test.ts,test,api,111,parties,parties.api.04,done,apps/web/src/lib/customers/customer-form-initial-data.test.ts; cases 6/6; FIELDS_THE_FORM_LACKS names the four fields CustomerForm gains in parties.delta.02; ported early by parties.delta.01
 src/lib/customers/__tests__/default-payment-terms.test.ts,test,api,56,parties,parties.api.01,done,delta b0b481b9d..f55bc8614: +14/-0; services/api/src/api/tests/parties/test_customer_lib.py; at the pin (parties.delta.03 part 1)

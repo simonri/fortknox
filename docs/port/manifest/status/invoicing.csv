@@ -1533,8 +1533,8 @@ files,src/app/api/invoices/[id]/collection/forwards/route.ts,done,services/api/s
 routes,src/app/api/invoices/[id]/collection/forwards/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
 files,src/app/api/invoices/[id]/collection/possible-payments/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
 routes,src/app/api/invoices/[id]/collection/possible-payments/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
-files,src/app/api/invoices/[id]/customer-loss/route.ts,done,services/api/src/api/invoices/customer_loss_endpoints.py; over the kundförlust stubs (invoicing.api.20)
-routes,src/app/api/invoices/[id]/customer-loss/route.ts,done,services/api/src/api/invoices/customer_loss_endpoints.py; over the kundförlust stubs (invoicing.api.20)
+files,src/app/api/invoices/[id]/customer-loss/route.ts,done,services/api/src/api/invoices/customer_loss_endpoints.py; the recovery and the view over the stubs invoicing.api.20 part 2 ports
+routes,src/app/api/invoices/[id]/customer-loss/route.ts,done,services/api/src/api/invoices/customer_loss_endpoints.py; the recovery and the view over the stubs invoicing.api.20 part 2 ports
 files,src/app/api/invoices/[id]/digital-mailbox/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
 routes,src/app/api/invoices/[id]/digital-mailbox/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
 files,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
@@ -1543,7 +1543,7 @@ files,src/app/api/collections/ladder/cron/route.ts,done,"actor invoices.collecti
 routes,src/app/api/collections/ladder/cron/route.ts,replaced,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
 crons,/api/collections/ladder/cron,replaced,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
 stubs,api.worker.cron_placeholders.invoices_collections_ladder,done,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
-files,src/app/api/collections/sync/cron/route.ts,done,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py), over the library's stub"
+files,src/app/api/collections/sync/cron/route.ts,done,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
 routes,src/app/api/collections/sync/cron/route.ts,replaced,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
 crons,/api/collections/sync/cron,replaced,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
 stubs,api.worker.cron_placeholders.invoices_collections_sync,done,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
@@ -1555,8 +1555,8 @@ files,src/app/api/collections/settlements/__tests__/route.test.ts,done,services/
 tests,src/app/api/collections/settlements/__tests__/route.test.ts,done,"cases 16/16: test_collections_routes.py (11, the library patched) and test_collections_settlements_view.py (TestSettlementRoutes: the 5 the real settlements-view.ts decides)"
 files,src/app/api/collections/ladder/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
 tests,src/app/api/collections/ladder/cron/__tests__/route.test.ts,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the others through the job over the real library in services/api/src/api/tests/invoicing/test_collections_autopilot.py TestTheJob
-files,src/app/api/collections/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
-tests,src/app/api/collections/sync/cron/__tests__/route.test.ts,done,"cases 0/3: the cron secret has no counterpart (PLAN 4.5); TestTheCrons asserts the job's start time and that it answers the summary, over a patched stub. 2 owed by invoicing.api.20, FOLLOWUPS.md ""route scenarios owed"""
+files,src/app/api/collections/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py and services/api/src/api/tests/invoicing/test_collections_sync.py TestTheCron
+tests,src/app/api/collections/sync/cron/__tests__/route.test.ts,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the two runs in test_collections_sync.py TestTheCron
 files,src/app/api/invoices/[id]/collection/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection_routes.py
 tests,src/app/api/invoices/[id]/collection/__tests__/route.test.ts,done,"cases 16/16: 401, 400, 404, the viewer and the first step without an agreed reminder fee in services/api/src/api/tests/invoicing/test_invoice_collection_routes.py; the other 11 over the real library in services/api/src/api/tests/invoicing/test_collections_case_actions.py TestTheRoutes"
 files,src/app/api/invoices/[id]/collection/forwards/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection_routes.py
@@ -1636,7 +1636,7 @@ files,src/lib/collections/__tests__/case-readout.test.ts,done,services/api/src/a
 files,src/lib/collections/__tests__/invoice-collection.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection.py; cases 8/8 (plus 8 of its own)
 files,src/lib/collections/__tests__/forwarding.test.ts,done,services/api/src/api/tests/invoicing/test_collection_forwarding.py; cases 18/18 (plus 3 of its own and 2 of the forwards route's)
 files,src/lib/collections/__tests__/settlements-view.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
-files,src/lib/collections/__tests__/sync.test.ts,todo,"with it, 2 cases of src/app/api/collections/sync/cron/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
+files,src/lib/collections/__tests__/sync.test.ts,done,services/api/src/api/tests/invoicing/test_collections_sync.py; cases 21/21
 files,src/lib/collections/autopilot.ts,done,services/api/src/api/invoices/collections_autopilot.py
 files,src/lib/collections/availability.ts,done,services/api/src/api/invoices/collections_availability.py
 files,src/lib/collections/bank-check.ts,done,services/api/src/api/invoices/collections_bank_check.py
@@ -1685,7 +1685,7 @@ files,src/lib/collections/case-document.ts,done,"services/api/src/api/invoices/c
 files,src/lib/collections/case-routes.ts,done,"services/api/src/api/invoices/collections_case_routes.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/responses.ts,done,"services/api/src/api/invoices/collections_responses.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/settings-routes.ts,done,services/api/src/api/invoices/collections.py; routeActor in collections_case_routes.py
-files,src/lib/collections/stages.ts,todo,in part by invoicing.api.15 and .16 (services/api/src/api/invoices/collections_stages.py: the action rules without START_CASE_ACTIONS and WEB_ONLY_CASE_ACTIONS); the web copy apps/web/src/lib/collections/stages.ts is whole
+files,src/lib/collections/stages.ts,done,services/api/src/api/invoices/collections_stages.py (the action rules); how a stage reads: apps/web/src/lib/collections/stages.ts
 files,src/lib/collections/forwarding.ts,done,"services/api/src/api/invoices/collection_forwarding.py, with claim_collection_forwards and finish_collection_forward; seedForwardsAtRegistration, caseForwardState and loadCaseForwardState were ported early by invoicing.api.16 and .17"
 files,src/lib/collections/invoice-collection.ts,done,services/api/src/api/invoices/invoice_collection.py; also web: apps/web/src/lib/collections/invoice-collection.ts (the view types)
 files,src/lib/collections/__tests__/batch-commit.test.ts,done,"services/api/src/api/tests/invoicing/test_collections_batch_commit.py; cases 16/16; the RFC 4122 example is uuid.uuid5, so the derived id is pinned to the TS value instead"
@@ -1817,3 +1817,41 @@ tests,src/lib/collections/__tests__/settlements.test.ts,done,"services/api/src/a
 stubs,api.invoices.collections_settlements.book_settlement,done,services/api/src/api/invoices/collections_settlements.py
 stubs,api.invoices.collections_settlements.resolve_possible_duplicate,done,services/api/src/api/invoices/collections_settlements.py
 chunks,invoicing.api.19,done,
+files,src/lib/collections/sweep-hook.ts,done,services/api/src/api/invoices/collections_sweep_hook.py; after() is the invoices.collection_sweep job (jobs.py sweep_imported_rows)
+files,src/lib/collections/sync.ts,done,"services/api/src/api/invoices/collections_sync.py; opens its own sessions, one per part, connection and case"
+files,src/lib/collections/voucher-text.ts,done,apps/web/src/lib/collections/voucher-text.ts (client-safe; its users are the payout and kundförlust dialogs)
+files,src/lib/customer-loss/amounts.ts,done,services/api/src/api/invoices/customer_loss_amounts.py
+files,src/lib/customer-loss/confirmed.ts,done,services/api/src/api/invoices/customer_loss_confirmed.py
+files,src/lib/customer-loss/doubtful.ts,done,services/api/src/api/invoices/customer_loss_doubtful.py
+files,src/lib/customer-loss/eligibility.ts,done,services/api/src/api/invoices/customer_loss_eligibility.py
+files,src/lib/customer-loss/errors.ts,done,services/api/src/api/invoices/customer_loss_errors.py (ported early by invoicing.api.20 part 1)
+files,src/lib/customer-loss/ids.ts,done,services/api/src/api/invoices/customer_loss_write_off.py decision_id (ported early by invoicing.api.20 part 1)
+files,src/lib/customer-loss/record.ts,done,services/api/src/api/invoices/customer_loss_record.py (ported early by invoicing.api.20 part 1)
+files,src/lib/customer-loss/state.ts,done,services/api/src/api/invoices/customer_loss_state.py (ported early by invoicing.api.20 part 1)
+files,src/lib/customer-loss/write-off-rpc.ts,done,services/api/src/api/invoices/customer_loss_write_off.py (ported early by invoicing.api.20 part 1)
+files,src/lib/customer-loss/text.ts,todo,"in part by invoicing.api.20 part 1: services/api/src/api/invoices/customer_loss_text.py (invoiceLabel, decisionDescription); formatLossAmount, customerLossSummary and customerLossCanSend are the web dialogs' and left for part 2"
+files,src/lib/collections/__tests__/stages.test.ts,done,cases 5/5: apps/web/src/lib/collections/stages.test.ts; the action rules also in services/api/src/api/tests/invoicing/test_collections_sync.py TestStages
+tests,src/lib/collections/__tests__/stages.test.ts,done,cases 5/5: apps/web/src/lib/collections/stages.test.ts; the action rules also in services/api/src/api/tests/invoicing/test_collections_sync.py TestStages
+tests,src/lib/collections/__tests__/sync.test.ts,done,services/api/src/api/tests/invoicing/test_collections_sync.py; cases 21/21
+files,src/lib/collections/__tests__/voucher-text.test.ts,done,apps/web/src/lib/collections/voucher-text.test.ts; cases 3/3
+tests,src/lib/collections/__tests__/voucher-text.test.ts,done,apps/web/src/lib/collections/voucher-text.test.ts; cases 3/3
+files,src/lib/customer-loss/__tests__/amounts.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py; cases 14/14
+tests,src/lib/customer-loss/__tests__/amounts.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py; cases 14/14
+files,src/lib/customer-loss/__tests__/business-event.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py TestCustomerLossBusinessEvent; cases 3/3 (ported early by invoicing.api.20 part 1)
+tests,src/lib/customer-loss/__tests__/business-event.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py TestCustomerLossBusinessEvent; cases 3/3 (ported early by invoicing.api.20 part 1)
+files,src/lib/customer-loss/__tests__/services.test.ts,todo,"in part by invoicing.api.20 part 1: services/api/src/api/tests/invoicing/test_customer_loss_services.py, 29 of 43 cases against Postgres. Left for part 2 with recovered.ts and view.ts: the 4 of ""återvunnen kundförlust"", the 9 of ""a recovery of an öre-rounded invoice"" and ""the dialog previews what is booked"""
+tests,src/lib/customer-loss/__tests__/services.test.ts,todo,"in part by invoicing.api.20 part 1: services/api/src/api/tests/invoicing/test_customer_loss_services.py, 29 of 43 cases against Postgres. Left for part 2 with recovered.ts and view.ts: the 4 of ""återvunnen kundförlust"", the 9 of ""a recovery of an öre-rounded invoice"" and ""the dialog previews what is booked"""
+stubs,api.invoices.customer_loss_doubtful.release_doubtful_reserve,done,services/api/src/api/invoices/customer_loss_doubtful.py
+stubs,api.invoices.doubtful_reserve.release_doubtful_reserve,done,"services/api/src/api/invoices/customer_loss_doubtful.py (doubtful_reserve.py, a second copy of the hook, is gone)"
+stubs,api.invoices.collections_sweep_hook.schedule_collection_sweep,done,services/api/src/api/invoices/collections_sweep_hook.py
+stubs,api.invoices.collections_sync.run_collections_sync,done,services/api/src/api/invoices/collections_sync.py
+stubs,api.invoices.customer_loss_doubtful.record_doubtful_loss,done,services/api/src/api/invoices/customer_loss_doubtful.py
+stubs,api.invoices.customer_loss.record_confirmed_loss,done,services/api/src/api/invoices/customer_loss_confirmed.py
+stubs,api.invoices.customer_loss.load_customer_loss_state,done,services/api/src/api/invoices/customer_loss_state.py
+stubs,api.invoices.customer_loss.open_claim_refusal,done,services/api/src/api/invoices/customer_loss_eligibility.py
+stubs,api.invoices.customer_loss.plan_confirmed,done,services/api/src/api/invoices/customer_loss_confirmed.py
+stubs,api.invoices.customer_loss.recovery_lines,done,services/api/src/api/invoices/customer_loss_amounts.py
+stubs,api.invoices.customer_loss.record_invoice_write_off,done,services/api/src/api/invoices/customer_loss_write_off.py
+stubs,api.invoices.customer_loss.customer_loss_menu_visible,done,services/api/src/api/invoices/customer_loss_eligibility.py
+stubs,api.invoices.overdue.is_invoice_overdue,done,services/api/src/api/invoices/overdue.py
+db_objects,function:record_invoice_write_off,done,services/api/src/api/invoices/customer_loss_write_off.py record_invoice_write_off; the refusals in services/api/src/api/tests/invoicing/test_customer_loss_services.py TestRecordInvoiceWriteOff

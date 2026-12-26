@@ -31,7 +31,9 @@ from api.common.db import DBContext, set_session_context
 from api.invoices.collection_forward_hook import FORWARD_DRAIN_ACTOR
 from api.invoices.collection_forwarding import ForwardDrainDeps, drain_collection_forwards
 from api.invoices.collections_autopilot import LADDER_RUN_BUDGET_MS, run_ladder_cron
+from api.invoices.collections_bank_sweep import SweepDeps, sweep_collection_payments
 from api.invoices.collections_rows import failure_text
+from api.invoices.collections_sweep_hook import SWEEP_ACTOR
 from api.invoices.collections_sync import run_collections_sync
 from api.invoices.delivery_evidence import redact_expired_invoice_delivery_pii
 from api.invoices.recurring_run_date import get_stockholm_date_hour
@@ -319,11 +321,13 @@ async def invoices_collections_sync() -> None:
   await run_collections_sync_cron()
 
 
-# ── the drain a payment request schedules (collection_forward_hook) ──────────────────────────────────────────────
+# ── what a request schedules (collection_forward_hook, collections_sweep_hook) ──────────────────────────────────────────────
 
 FORWARD_DRAIN_BUDGET_MS = 60_000
+BANK_INGEST_SWEEP_BUDGET_MS = 60_000
 
 _forward_hook_log = structlog.get_logger("collections/forward-hook")
+_sweep_hook_log = structlog.get_logger("collections/sweep-hook")
 
 
 async def drain_company_forwards(company_id: str) -> None:
@@ -338,6 +342,20 @@ async def drain_company_forwards(company_id: str) -> None:
 @actor(actor_name=FORWARD_DRAIN_ACTOR, priority=TaskPriority.HIGH, time_limit=COLLECTIONS_TIME_LIMIT_MS, max_retries=0)
 async def invoices_collection_forward_drain(company_id: str) -> None:
   await drain_company_forwards(company_id)
+
+
+async def sweep_imported_rows(company_id: str, transaction_ids: list[str]) -> None:
+  """Check the imported bank rows against the company's collection cases. Never raises: the nightly sweep repeats it."""
+  try:
+    async with _company_session(company_id) as session:
+      await sweep_collection_payments(SweepDeps(session=session, budget_ms=BANK_INGEST_SWEEP_BUDGET_MS), company_id=company_id, transaction_ids=transaction_ids)
+  except Exception as error:
+    _sweep_hook_log.warning("collection sweep after the bank ingest failed; the nightly sweep repeats it", companyId=company_id, error=failure_text(error))
+
+
+@actor(actor_name=SWEEP_ACTOR, priority=TaskPriority.HIGH, time_limit=COLLECTIONS_TIME_LIMIT_MS, max_retries=0)
+async def invoices_collection_sweep(company_id: str, transaction_ids: list[str]) -> None:
+  await sweep_imported_rows(company_id, transaction_ids)
 
 
 # ── reminders/batch/cron ─────────────────────────────────────────────────────────────────────────────────────────

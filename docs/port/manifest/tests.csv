@@ -244,7 +244,7 @@ src/app/api/collections/availability/__tests__/route.test.ts,test,invoicing,6,13
 src/app/api/collections/candidates/__tests__/route.test.ts,test,invoicing,4,90,done,"cases 4/4: 401 and the bad query in test_collections_routes.py, the gate and the list over the real library in test_collections_candidates.py TestTheRoute"
 src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the others through the job over the real library in services/api/src/api/tests/invoicing/test_collections_autopilot.py TestTheJob
 src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,done,"cases 16/16: test_collections_routes.py (11, the library patched) and test_collections_settlements_view.py (TestSettlementRoutes: the 5 the real settlements-view.ts decides)"
-src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,done,"cases 0/3: the cron secret has no counterpart (PLAN 4.5); TestTheCrons asserts the job's start time and that it answers the summary, over a patched stub. 2 owed by invoicing.api.20, FOLLOWUPS.md ""route scenarios owed"""
+src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the two runs in test_collections_sync.py TestTheCron
 src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,todo,
 src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,todo,
 src/app/api/community/submissions/__tests__/route.test.ts,test,agent,9,120,todo,
@@ -2756,11 +2756,11 @@ src/lib/collections/__tests__/settlement-samples.ts,test,invoicing,0,230,done,"r
 src/lib/collections/__tests__/settlements-ui.test.ts,test,invoicing,15,181,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
 src/lib/collections/__tests__/settlements-view.test.ts,test,invoicing,13,270,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
 src/lib/collections/__tests__/settlements.test.ts,test,invoicing,41,972,done,"services/api/src/api/tests/invoicing/test_collections_settlements.py; cases 41/41 (the voucher, the document link and the bank link are the real ones; a failed PDF copy now undoes the voucher too)"
-src/lib/collections/__tests__/stages.test.ts,test,invoicing,5,54,todo,
+src/lib/collections/__tests__/stages.test.ts,test,invoicing,5,54,done,cases 5/5: apps/web/src/lib/collections/stages.test.ts; the action rules also in services/api/src/api/tests/invoicing/test_collections_sync.py TestStages
 src/lib/collections/__tests__/start-step.test.ts,test,invoicing,3,23,done,cases 3/3
-src/lib/collections/__tests__/sync.test.ts,test,invoicing,21,462,todo,
+src/lib/collections/__tests__/sync.test.ts,test,invoicing,21,462,done,services/api/src/api/tests/invoicing/test_collections_sync.py; cases 21/21
 src/lib/collections/__tests__/underlag.test.ts,test,invoicing,4,74,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
-src/lib/collections/__tests__/voucher-text.test.ts,test,invoicing,3,26,todo,
+src/lib/collections/__tests__/voucher-text.test.ts,test,invoicing,3,26,done,apps/web/src/lib/collections/voucher-text.test.ts; cases 3/3
 src/lib/commitments/__tests__/note-text.test.ts,test,corporate,10,102,todo,
 src/lib/commitments/__tests__/register-view.test.ts,test,corporate,8,88,todo,
 src/lib/commitments/__tests__/schedule.test.ts,test,corporate,11,98,todo,
@@ -2904,10 +2904,10 @@ src/lib/currency/__tests__/currencies.test.ts,test,ledger,4,53,done,delta b0b481
 src/lib/currency/__tests__/ecb.test.ts,test,ledger,10,100,done,services/api/src/api/tests/ledger/test_ecb.py; cases 10/10
 src/lib/currency/__tests__/riksbanken.test.ts,test,ledger,50,865,done,"delta b0b481b9d..f55bc8614: +748/-378; services/api/src/api/tests/ledger/test_riksbanken.py; cases 71/71 (it.each expanded; global fetch a fake api.common.fetch.fetch, fake timers a fake clock on riksbanken.now_ms, the user-session client the migrated database, the two fetched_at values exchange_rates cannot hold asked of _is_settled_cache_row); plus the Swedish-day lookup of ledger.delta.01"
 src/lib/currency/__tests__/supplier-invoice-rate.test.ts,test,ledger,17,279,done,delta b0b481b9d..f55bc8614: +41/-1; services/api/src/api/tests/ledger/test_supplier_invoice_rate.py; cases 17/17
-src/lib/customer-loss/__tests__/amounts.test.ts,test,invoicing,14,232,todo,
-src/lib/customer-loss/__tests__/business-event.test.ts,test,invoicing,3,46,todo,
+src/lib/customer-loss/__tests__/amounts.test.ts,test,invoicing,14,232,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py; cases 14/14
+src/lib/customer-loss/__tests__/business-event.test.ts,test,invoicing,3,46,done,services/api/src/api/tests/invoicing/test_customer_loss_amounts.py TestCustomerLossBusinessEvent; cases 3/3 (ported early by invoicing.api.20 part 1)
 src/lib/customer-loss/__tests__/reversal.test.ts,test,invoicing,4,107,todo,
-src/lib/customer-loss/__tests__/services.test.ts,test,invoicing,42,847,todo,
+src/lib/customer-loss/__tests__/services.test.ts,test,invoicing,42,847,todo,"in part by invoicing.api.20 part 1: services/api/src/api/tests/invoicing/test_customer_loss_services.py, 29 of 43 cases against Postgres. Left for part 2 with recovered.ts and view.ts: the 4 of ""återvunnen kundförlust"", the 9 of ""a recovery of an öre-rounded invoice"" and ""the dialog previews what is booked"""
 src/lib/customer-loss/__tests__/text-summary.test.ts,test,invoicing,7,69,todo,
 src/lib/customer-loss/__tests__/text.test.ts,test,invoicing,1,14,todo,
 src/lib/customers/__tests__/address-state.test.ts,test,parties,4,79,done,cases 4/4; services/api/src/api/tests/parties/test_customer_address_state.py

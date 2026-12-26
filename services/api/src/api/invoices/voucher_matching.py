@@ -57,7 +57,7 @@ from api.dimensions.service import coerce_dimensions_bag
 from api.documents.carried_sek import document_carried_sek
 from api.invoices.clear_settled import clear_settled_invoice_suggestions
 from api.invoices.collection_forward_hook import schedule_collection_forward_drain
-from api.invoices.doubtful_reserve import release_doubtful_reserve_after_change
+from api.invoices.customer_loss_doubtful import release_doubtful_reserve_after_change
 from api.invoices.invoice_settlement_side import (
   AR_CREDIT_SIDE,
   SETTLEMENT_ACCOUNTS_BEYOND_PREFIX,
@@ -1003,7 +1003,7 @@ async def link_invoice_to_voucher(
     )
 
   await anchor_customer_invoice_document(session, company_id, invoice_id, str(user_id))
-  await release_doubtful_reserve_after_change(session, company_id, user_id, invoice_id=invoice_id, entry_date=rpc["payment_date"], trigger="payment")
+  await release_doubtful_reserve_after_change(session, company_id, user_id, {"invoiceId": invoice_id, "entryDate": rpc["payment_date"], "trigger": "payment"})
 
   reconciled_transaction_id: str | None = None
   try:

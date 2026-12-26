@@ -1,11 +1,19 @@
-"""The rules of a collection case's actions (port of src/lib/collections/stages.ts, invoicing.api.20, in part: ported early by
-invoicing.api.15 and .16 for the case route and the actions; how a stage reads is the web's, apps/web/src/lib/collections/stages.ts).
+"""The rules of a collection case's actions (port of src/lib/collections/stages.ts; how a stage
+reads is the web's, apps/web/src/lib/collections/stages.ts).
 """
 
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from api.common.observability.redact import iso_string
+
+START_CASE_ACTIONS = frozenset({"start", "approve_step"})
+"""Actions that begin new work (the contract's start actions): they pass the start gates and re-run the bank check. Every other
+action serves the open case and runs whatever the start gates say."""
+
+WEB_ONLY_CASE_ACTIONS = frozenset({"start", "approve_step", "confirm_not_paid", "contest_dispute", "approve_legal_action"})
+"""Actions an agent may stage but only a person may approve in the web UI: each one escalates against the customer or overrides
+what the customer said (requires_web_approval reads this list)."""
 
 MIN_ACTION_MESSAGE = 10
 """The shortest written reason an action that needs one accepts."""

@@ -32,7 +32,7 @@ from api.common.structured_errors import get_error_entry
 from api.events.bus import event_bus
 from api.events.types import CreditNoteCreated, event
 from api.invoices.book_service import Outcome, book_invoice
-from api.invoices.doubtful_reserve import release_doubtful_reserve_after_change
+from api.invoices.customer_loss_doubtful import release_doubtful_reserve_after_change
 from api.invoices.rot_rut_payout_recognition import get_deduction_share_booked_by_payout
 from api.public_v1 import service as public_v1
 
@@ -365,7 +365,10 @@ async def issue_credit_note(
 
   # A befarad kundförlust reserve on the credited invoice is no longer needed (Dr 1519 / Cr 6352 in the credit note's period).
   await release_doubtful_reserve_after_change(
-    session, company_id, user_id, invoice_id=original_invoice_id, entry_date=str(credit_note["invoice_date"])[:10], trigger="credit_note"
+    session,
+    company_id,
+    user_id,
+    {"invoiceId": original_invoice_id, "entryDate": str(credit_note["invoice_date"])[:10], "trigger": "credit_note"},
   )
 
   if original_status_changed:

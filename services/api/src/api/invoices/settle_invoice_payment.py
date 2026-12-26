@@ -50,7 +50,7 @@ from api.currency.currency_utils import is_kronor_currency
 from api.invoices import sale_first
 from api.invoices.apply_invoice_payment import plan_invoice_payment_for_lines
 from api.invoices.clear_settled import clear_settled_invoice_suggestions
-from api.invoices.doubtful_reserve import release_doubtful_reserve_after_change
+from api.invoices.customer_loss_doubtful import release_doubtful_reserve_after_change
 from api.invoices.duplicate_guard_history import record_invoice_duplicate_guard_bypass
 from api.invoices.invoice_payable import invoice_payable_refusal
 from api.invoices.invoice_payment_row import record_invoice_payment_row, remove_invoice_payment_row
@@ -448,7 +448,7 @@ async def settle_invoice_payment(
   )
 
   # A befarad kundförlust reserve the payment made unnecessary comes back in the same run (Dr 1519 / Cr 6352).
-  await release_doubtful_reserve_after_change(session, company_id, user_id, invoice_id=invoice["id"], entry_date=payment_date, trigger="payment")
+  await release_doubtful_reserve_after_change(session, company_id, user_id, {"invoiceId": invoice["id"], "entryDate": payment_date, "trigger": "payment"})
 
   return {
     "ok": True,

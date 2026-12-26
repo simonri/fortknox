@@ -5,7 +5,7 @@
 - tests/pg/customer-loss-recovery-ore.pg.test.ts (1 case, 2 params): the öre was left for the payment, and a recovery of
   "Att betala" closes the written-off claim with its VAT reported again in full (ML 7 kap 43 §)
 
-The plans, the voucher lines and record_invoice_write_off are invoicing's (invoicing.api.20) and the VAT adjustment is
+The recovery's plan is invoicing's (invoicing.api.20) and the VAT adjustment is
 reports' (reports.api.08), so both are needs_stub. The TS suites assembled a CustomerLossState by hand "as
 loadCustomerLossState reads it"; here load_customer_loss_state reads it from the same rows.
 """
@@ -141,7 +141,6 @@ async def balances(session: AsyncSession, *entries: UUID) -> dict[str, Decimal]:
   return {row.account_number: row.balance for row in rows}
 
 
-@pytest.mark.needs_stub("api.invoices.customer_loss.record_invoice_write_off")
 class TestConfirmedLossWhenTheIssueVerifikatBookedTheOre:
   async def test_clears_what_1510_carries_and_takes_back_exactly_the_invoice_vat(self, session: AsyncSession) -> None:
     s = await seed_company(session)
@@ -163,7 +162,7 @@ class TestConfirmedLossWhenTheIssueVerifikatBookedTheOre:
     assert [(Decimal(str(share["vat"])), Decimal(str(share["base"]))) for share in vat_by_rate] == [(Decimal("199.95"), Decimal("799.80"))]
 
 
-@pytest.mark.needs_stub("api.invoices.customer_loss.record_invoice_write_off")
+@pytest.mark.needs_stub("api.invoices.customer_loss.plan_recovery")
 class TestRecoveredLossOfAnOreRoundedInvoice:
   @pytest.mark.parametrize(
     ("net", "vat", "total", "ore"),
