@@ -16,6 +16,13 @@ from api.bookkeeping.ledger_balance import find_opening_balance_floor
 from api.common.dates import today_iso_stockholm
 
 
+SKATTEKONTO_ROW_OPEN = """
+  status = 'booked' AND journal_entry_id IS NULL AND is_ignored = false
+  AND (CAST(:opening_date AS text) IS NULL OR transaktionsdatum >= CAST(CAST(:opening_date AS text) AS date))
+"""
+"""is_open_skattekonto_row as a condition on a query of skattekonto_transactions; bind opening_date, None without an IB."""
+
+
 def _settled_and_unhandled(row: Mapping[str, Any]) -> bool:
   return row["status"] == "booked" and not row.get("journal_entry_id") and not row.get("is_ignored")
 

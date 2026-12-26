@@ -38,26 +38,24 @@ Pinned by tests/reconciliation/test_owner_stub_values.py."""
 
 SKATTEKONTO_ACCOUNT_DEFAULT = SKATTEKONTO_ACCOUNT
 """src/lib/skatteverket/skattekonto-account.ts SKATTEKONTO_ACCOUNT_DEFAULT: the default, and the only account outside
-an enskild firma. Owner-value stub (RULINGS 1) for tenancy.delta.02's booking-template routes."""
+an enskild firma."""
 
 
 def template_touches_skattekonto(accounts: list[str | None]) -> bool:
-  """skattekonto-account.ts templateTouchesSkattekonto: whether a template names the skattekonto (1630) at all. Ported
-  ahead by tenancy.delta.02 (stubs/tenancy.csv)."""
+  """skattekonto-account.ts templateTouchesSkattekonto: whether a template names the skattekonto (1630) at all."""
   return any(account == SKATTEKONTO_ACCOUNT_DEFAULT for account in accounts)
 
 
 def template_skattekonto_account(account: str, skattekonto_account: str | None) -> str:
   """skattekonto-account.ts templateSkattekontoAccount: a template's 1630 on the company's skattekonto account; any
-  other account, and every account without a known skattekonto account, kept. Ported ahead by tenancy.delta.02."""
+  other account, and every account without a known skattekonto account, kept."""
   return skattekonto_account if skattekonto_account and account == SKATTEKONTO_ACCOUNT_DEFAULT else account
 
 
 async def resolve_skattekonto_account(session: Any, company_id: Any) -> str:
   """skattekonto-account.ts resolveSkattekontoAccount: the company's skattekonto account, 2012 for an enskild firma
   whose company_settings.skattekonto_account is 2012, else 1630; raises when it cannot be read (a reader that guessed
-  1630 for a firm on 2012 would book on the wrong account). Ported ahead by tenancy.delta.02 for GET
-  /settings/booking-templates (stubs/tenancy.csv): every company that holds a seeded skattekonto pack reads it.
+  1630 for a firm on 2012 would book on the wrong account).
 
   The SQL function it called is tax's company_skattekonto_account(); the PGRST202/42883 fallback for a deploy ahead of its
   migration has nothing to do here."""

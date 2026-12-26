@@ -4511,13 +4511,13 @@ src/lib/skatteverket/__tests__/popup-origin.test.ts,test,skatteverket,6,40,done,
 src/lib/skatteverket/__tests__/session-lifetime.test.ts,test,skatteverket,7,66,done,cases 7/7 (test_session_lifetime.py)
 src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.test.ts,test,skatteverket,4,170,done,cases 4/4 (test_skattekonto_account_service_engine_input.py)
 src/lib/skatteverket/__tests__/skattekonto-account-service.test.ts,test,skatteverket,12,243,done,cases 12/12 (test_skattekonto_account_service.py)
-src/lib/skatteverket/__tests__/skattekonto-account.test.ts,test,skatteverket,11,123,todo,
+src/lib/skatteverket/__tests__/skattekonto-account.test.ts,test,skatteverket,11,123,done,cases 10/11 (test_skattekonto_account.py on the real books; the two form cases also in apps/web/src/lib/skatteverket/skattekonto-account.test.ts); the unknown SQL function before its migration has no counterpart
 src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,skatteverket,7,128,done,cases 7/7 (test_skattekonto_cancelled_entries.py)
 src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,skatteverket,11,154,done,cases 11/11 (test_skattekonto_dedup.py)
 src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,skatteverket,46,656,done,cases 46/46 (test_skattekonto_link.py)
 src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,skatteverket,15,117,done,cases 15/15 (test_skattekonto_ocr.py)
-src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,skatteverket,10,117,todo,
-src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,skatteverket,5,79,todo,
+src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,skatteverket,10,117,done,cases 10/10 (test_skattekonto_open_rows.py on real rows); web copy 4/4 of the row reading (apps/web/src/lib/skatteverket/skattekonto-open-rows.test.ts)
+src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,skatteverket,5,79,done,"cases 5/5 (apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts), by tax.web.01"
 src/lib/skatteverket/__tests__/sync-order.test.ts,test,skatteverket,3,33,done,cases 3/3 (test_sync_order.py)
 src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,skatteverket,4,89,done,cases 4/4 (test_handlers.py)
 src/lib/stripe/__tests__/billing-invoice-inbox.test.ts,test,billing,20,369,todo,

@@ -186,8 +186,8 @@ stubs,web:source-pin suites waiting on tax.web.01,done,"the skattekonto page is 
 stubs,web:apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts,done,"ported whole by tax.web.01, whose book dialog stages the payload"
 files,src/lib/skatteverket/manual-verifikat-prefill.ts,done,"web only, ported by tax.web.01: apps/web/src/lib/skatteverket/manual-verifikat-prefill.ts"
 files,src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,done,apps/web/src/lib/skatteverket/manual-verifikat-prefill.test.ts (tax.web.01)
-files,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.ts (tax.web.01; only the book dialog reads it, so skatteverket.api.07 has nothing left to port)"
-files,src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
+files,src/lib/skatteverket/skattekonto-twin-probe.ts,done,"web only (the book dialog is its one reader): apps/web/src/lib/skatteverket/skattekonto-twin-probe.ts, by tax.web.01"
+files,src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,done,"cases 5/5 (apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts), by tax.web.01"
 chunks,tax.web.01,done,
 stubs,web:apps/web/src/lib/tax/annual-report-deadlines.ts,done,ported whole by tax.web.01; cases 3/3
 files,tests/pg/payroll-rates-calendar.pg.test.ts,done,services/api/src/api/tests/salary/test_pg_payroll_rates_calendar.py

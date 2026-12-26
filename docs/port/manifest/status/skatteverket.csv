@@ -12,7 +12,7 @@ files,src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,dropped,delete
 tests,src/app/api/connect/skv/oauth/token/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 files,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614
 routes,src/app/api/connect/skv/oauth/token/route.ts,dropped,deleted upstream at f55bc8614
-files,src/lib/skatteverket/skattekonto-account.ts,todo,"also web (in part, by bookkeeping.delta.18): apps/web/src/lib/skatteverket/skattekonto-account.ts (the account choices and templateSkattekontoAccount, for booking-templates.ts); in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_account.py (choices, derive from books, ensure derived)"
+files,src/lib/skatteverket/skattekonto-account.ts,done,"services/api/src/api/skatteverket/skattekonto_account.py (choices, derive from books, ensure derived) and service.py (resolver, template helpers); also web: apps/web/src/lib/skatteverket/skattekonto-account.ts (with skattekontoAccountFor, which nothing on the server calls)"
 files,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,done,services/api/src/api/skatteverket/endpoints.py
 routes,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,done,POST /skatteverket/tax-payments/{period}/mark-paid
 files,src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_tax_payment_mark_paid_route.py
@@ -170,7 +170,7 @@ chunks,skatteverket.api.02,done,"all 28 file rows closed; the libs its routes ru
 files,src/extensions/general/skatteverket/lib/skattekonto-buckets.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_buckets.py
 files,src/extensions/general/skatteverket/lib/skattekonto-direct.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_direct.py
 files,src/extensions/general/skatteverket/lib/skattekonto-booking.ts,done,"ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_booking.py, skattekonto_rules.py and skattekonto_ledger_guard.py (guessCounterAccount, tests only, is SkattekontoRuleContext.resolve)"
-files,src/lib/skatteverket/skattekonto-open-rows.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_open_rows.py
+files,src/lib/skatteverket/skattekonto-open-rows.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_open_rows.py; whereSkattekontoRowOpen is SKATTEKONTO_ROW_OPEN (skatteverket.api.07); also web: apps/web/src/lib/skatteverket/skattekonto-open-rows.ts
 stubs,api.skatteverket.service.SkattekontoLinkError,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
 stubs,api.skatteverket.service.link_skattekonto_row,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
 stubs,api.skatteverket.service.link_skattekonto_rows,done,ported: services/api/src/api/skatteverket/skattekonto_link.py
@@ -382,3 +382,15 @@ tests,src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts
 stubs,api.skatteverket.service.get_skattekonto_account_state,done,ported: services/api/src/api/skatteverket/skattekonto_account_service.py
 stubs,api.skatteverket.service.set_skattekonto_account,done,ported: services/api/src/api/skatteverket/skattekonto_account_service.py
 stubs,api.skatteverket.service.create_skattekonto_transfer_draft,done,ported: services/api/src/api/skatteverket/skattekonto_account_service.py
+files,src/lib/skatteverket/__tests__/skattekonto-account.test.ts,done,cases 10/11 (test_skattekonto_account.py on the real books; the two form cases also in apps/web/src/lib/skatteverket/skattekonto-account.test.ts); the unknown SQL function before its migration has no counterpart
+tests,src/lib/skatteverket/__tests__/skattekonto-account.test.ts,done,cases 10/11 (test_skattekonto_account.py on the real books; the two form cases also in apps/web/src/lib/skatteverket/skattekonto-account.test.ts); the unknown SQL function before its migration has no counterpart
+files,src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,done,cases 10/10 (test_skattekonto_open_rows.py on real rows); web copy 4/4 of the row reading (apps/web/src/lib/skatteverket/skattekonto-open-rows.test.ts)
+tests,src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,done,cases 10/10 (test_skattekonto_open_rows.py on real rows); web copy 4/4 of the row reading (apps/web/src/lib/skatteverket/skattekonto-open-rows.test.ts)
+tests,src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,done,"cases 5/5 (apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts), by tax.web.01"
+stubs,web:apps/web/src/lib/skatteverket/skattekonto-account.ts,done,"the browser half, whole at the same path; tested by skatteverket.api.07"
+stubs,web:apps/web/src/lib/skatteverket/skattekonto-open-rows.ts,done,"the browser half, whole at the same path; tested by skatteverket.api.07"
+stubs,"api.skatteverket.service.SKATTEKONTO_ACCOUNT_DEFAULT,template_touches_skattekonto,template_skattekonto_account",done,implemented: services/api/src/api/skatteverket/service.py
+stubs,api.skatteverket.service.resolve_skattekonto_account,done,implemented: services/api/src/api/skatteverket/service.py
+stubs,web:apps/web/src/routes/_app/bookkeeping/index.tsx skattekonto match,done,the route is served: services/api/src/api/skatteverket/extension.py (skatteverket.api.02)
+stubs,route:POST /api/extensions/ext/skatteverket/skattekonto/transaktioner/bokfor-batch,done,the route is served: services/api/src/api/skatteverket/extension.py (skatteverket.api.02)
+chunks,skatteverket.api.07,done,"all 33 file rows closed; most libs were ported early by skatteverket.api.01 and .02, the twin probe by tax.web.01 (web only)"
