@@ -2266,11 +2266,11 @@ src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,test,closing,22,371
 src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,test,closing,5,212,done,cases 5/5 (services/api/src/api/tests/annual_report/test_equity_specification_pdf.py)
 src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,test,closing,23,413,done,cases 23/23 (services/api/src/api/tests/annual_report/test_equity_specification.py)
 src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,test,closing,3,125,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
-src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,test,closing,38,468,todo,
-src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,test,closing,68,909,todo,
+src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,test,closing,38,468,done,cases 38/38 (services/api/src/api/tests/annual_report/test_in_year_opening.py)
+src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,test,closing,68,909,done,cases 68/68 (services/api/src/api/tests/annual_report/test_k2_fixed_asset_note.py)
 src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,test,closing,3,96,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_k2_management_loans_note.py)"
 src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,test,closing,33,560,done,cases 33/33 (tests/annual_report/test_k3_noter_builder.py; 35 with the parametrized ones)
-src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,test,closing,6,137,todo,
+src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,test,closing,6,137,done,cases 6/6 (services/api/src/api/tests/annual_report/test_k3_presentation.py)
 src/lib/bokslut/arsredovisning/__tests__/ledger-fixed-asset-notes.test.ts,test,closing,26,313,todo,
 src/lib/bokslut/arsredovisning/__tests__/model-k3.test.ts,test,closing,9,171,done,cases 9/9 (tests/annual_report/test_model.py)
 src/lib/bokslut/arsredovisning/__tests__/model-metrics.test.ts,test,closing,4,80,done,cases 4/4 (tests/annual_report/test_model.py)
