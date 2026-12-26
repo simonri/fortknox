@@ -70,14 +70,14 @@ class Browser:
   def exchanged(self) -> list[dict[str, str]]:
     return [{key: value[0] for key, value in parse_qs(call.body or "").items()} for call in self.doors.skv.to("/token")]
 
-  async def flow(self, origin: str, return_to: str | None = "/settings/skatteverket", connector_state: str | None = None) -> str:
+  async def flow(self, origin: str, return_to: str | None = "/settings/skatteverket", connector_state: str | None = None, *, user_id: str | None = None) -> str:
     state = new_oauth_flow_id()
     await create_oauth_flow(
       self.doors.session,
       id=state,
       kind="skatteverket",
       company_id=self.doors.company_id,
-      user_id=self.doors.user_id,
+      user_id=user_id or self.doors.user_id,
       origin=origin,
       redirect_uri=f"{OAUTH_HOST}{PATH}",
       code_verifier="pkce-v",
