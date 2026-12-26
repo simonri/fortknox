@@ -1,6 +1,6 @@
 """The generators against Node (record_reports_api01.py, companyReports): one company over two räkenskapsår, written to the
 database here and to Accounted's fake ledger there: reskontror as they stood on a past day, balans- and resultatrapport, the IB/UB continuity,
-the dimension matrix, kassaflödesanalysen, the SIE file, the momsdeklaration and the periodisk sammanställning."""
+the dimension matrices, kassaflödesanalysen, the SIE file, the momsdeklaration and the periodisk sammanställning."""
 
 import re
 from collections.abc import Awaitable, Callable
@@ -11,6 +11,7 @@ from api.reports import (
   ar_ledger,
   balansrapport,
   continuity_check,
+  dimension_cross,
   dimension_pnl,
   kassaflodesanalys,
   periodisk_sammanstallning,
@@ -19,6 +20,7 @@ from api.reports import (
   supplier_ledger,
   vat_declaration,
 )
+from api.reports.dimension_cross import DimensionCrossScope
 from api.tests.parity.conftest import parity_diff
 from api.tests.reports.conftest import REPORTS, YEARS, Books
 
@@ -56,6 +58,13 @@ GENERATORS: dict[str, Callable[[Books], Awaitable[Any]]] = {
   "dimension_pnl_1": lambda b: dimension_pnl.generate_dimension_pnl(b.session, b.company_id, YEARS["2026"], "1"),
   "dimension_pnl_6": lambda b: dimension_pnl.generate_dimension_pnl(b.session, b.company_id, YEARS["2026"], "6"),
   "dimension_pnl_21": lambda b: dimension_pnl.generate_dimension_pnl(b.session, b.company_id, YEARS["2026"], "21"),
+  "dimension_cross": lambda b: dimension_cross.generate_dimension_cross(b.session, b.company_id, YEARS["2026"], DimensionCrossScope(dim_a="1", dim_b="6")),
+  "dimension_cross_range": lambda b: dimension_cross.generate_dimension_cross(
+    b.session,
+    b.company_id,
+    YEARS["2026"],
+    DimensionCrossScope(dim_a="6", dim_b="21", account_from="3000", account_to="4999", from_date="2026-01-01", to_date="2026-02-28"),
+  ),
   "continuity": lambda b: continuity_check.validate_balance_continuity(b.session, b.company_id, YEARS["2026"]),
   "continuity_first_year": lambda b: continuity_check.validate_balance_continuity(b.session, b.company_id, YEARS["2025"]),
   "kassaflodesanalys": lambda b: kassaflodesanalys.generate_kassaflodesanalys_with_statement(

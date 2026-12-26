@@ -390,8 +390,15 @@ def get_schablonintakt_rate(fiscal_year: int) -> Decimal:
 
 
 def resolve_schablonintakt_rate(fiscal_year: int, existing: list[dict[str, Any]], override: Any = None) -> Any:
-  """The schablonintäkt rate (IL 30 kap 6a §); raises a typed Swedish error for a missing SLR year."""
-  raise PortStub(_FOND + "resolveSchablonintaktRate")
+  """periodiseringsfond-service.ts resolveSchablonintaktRate (closing.api.08), its real body ported ahead by reports.api.04. The
+  rate only matters when a fond carried a balance at beskattningsårets ingång (IL 30 kap 6a §), so a company without one never
+  consults the table and never fails on an unmapped year. With opening fonder a missing year fails closed, unless the caller
+  supplied a validated override."""
+  if override is not None:
+    return override
+  if not any(fond["opening_balance"] > 0 for fond in existing):
+    return 0
+  return get_schablonintakt_rate(fiscal_year)
 
 
 def propose_overavskrivningar(input_: dict[str, Any]) -> Any:

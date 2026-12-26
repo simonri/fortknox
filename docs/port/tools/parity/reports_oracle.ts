@@ -24,6 +24,7 @@ import { generateBalansrapport } from "@/lib/reports/balansrapport";
 import { class8GroupOf, splitClass8 } from "@/lib/reports/class-8-groups";
 import { validateBalanceContinuity } from "@/lib/reports/continuity-check";
 import { parseReportDateRange } from "@/lib/reports/date-range";
+import { generateDimensionCross } from "@/lib/reports/dimension-cross";
 import { generateDimensionPnl } from "@/lib/reports/dimension-pnl";
 import {
   type DimensionPnlMeasure,
@@ -135,6 +136,38 @@ function ledger(
       })
       .map((e) => e.id);
   };
+  /** The window's posted lines with a code of their own, summed per account and codes; the IB and the year-end chain left out. */
+  const tagged = (args: Row, codesOf: (line: Row) => Row) => {
+    const buckets = new Map<string, Row>();
+    const period = data.fiscalPeriods.find(
+      (p) => p.id === args.p_fiscal_period_id,
+    )!;
+    for (const e of data.entries) {
+      if (!counted(e) || e.fiscal_period_id !== period.id) continue;
+      if (
+        e.source_type === "year_end" ||
+        e.id === period.opening_balance_entry_id
+      )
+        continue;
+      if (args.p_from_date && e.entry_date < args.p_from_date) continue;
+      if (args.p_to_date && e.entry_date > args.p_to_date) continue;
+      for (const line of e.lines) {
+        const codes = codesOf(line);
+        if (Object.values(codes).every((code) => code === undefined)) continue;
+        const key = JSON.stringify([line.account_number, codes]);
+        const bucket = buckets.get(key) ?? {
+          account_number: line.account_number,
+          ...codes,
+          debit: 0,
+          credit: 0,
+        };
+        bucket.debit += line.debit;
+        bucket.credit += line.credit;
+        buckets.set(key, bucket);
+      }
+    }
+    return [...buckets.values()];
+  };
   const rpcs: Record<string, (args: Row) => unknown> = {
     acquire_sie_period_read: () => "token",
     finish_sie_period_read: () => null,
@@ -154,37 +187,17 @@ function ledger(
         last_number,
       }));
     },
-    get_dimension_pnl_buckets: (args) => {
-      const buckets = new Map<string, Row>();
-      const period = data.fiscalPeriods.find(
-        (p) => p.id === args.p_fiscal_period_id,
-      )!;
-      for (const e of data.entries) {
-        if (!counted(e) || e.fiscal_period_id !== period.id) continue;
-        if (
-          e.source_type === "year_end" ||
-          e.id === period.opening_balance_entry_id
-        )
-          continue;
-        if (args.p_from_date && e.entry_date < args.p_from_date) continue;
-        if (args.p_to_date && e.entry_date > args.p_to_date) continue;
-        for (const line of e.lines) {
-          const code = line.dimensions?.[args.p_dim_no];
-          if (code === undefined) continue;
-          const key = `${line.account_number}|${code}`;
-          const bucket = buckets.get(key) ?? {
-            account_number: line.account_number,
-            code,
-            debit: 0,
-            credit: 0,
-          };
-          bucket.debit += line.debit;
-          bucket.credit += line.credit;
-          buckets.set(key, bucket);
-        }
-      }
-      return [...buckets.values()];
-    },
+    get_dimension_pnl_buckets: (args) =>
+      tagged(args, (line) => ({ code: line.dimensions?.[args.p_dim_no] })),
+    get_dimension_cross_buckets: (args) =>
+      tagged(args, (line) =>
+        isResult(line.account_number)
+          ? {
+              code_a: line.dimensions?.[args.p_dim_a],
+              code_b: line.dimensions?.[args.p_dim_b],
+            }
+          : {},
+      ),
     get_entries_with_account_lines: (args) =>
       data.entries
         .filter(
@@ -879,6 +892,18 @@ export async function companyReports() {
     dimension_pnl_1: await generateDimensionPnl(supabase, CO, FP26, "1"),
     dimension_pnl_6: await generateDimensionPnl(supabase, CO, FP26, "6"),
     dimension_pnl_21: await generateDimensionPnl(supabase, CO, FP26, "21"),
+    dimension_cross: await generateDimensionCross(supabase, CO, FP26, {
+      dimA: "1",
+      dimB: "6",
+    }),
+    dimension_cross_range: await generateDimensionCross(supabase, CO, FP26, {
+      dimA: "6",
+      dimB: "21",
+      accountFrom: "3000",
+      accountTo: "4999",
+      fromDate: "2026-01-01",
+      toDate: "2026-02-28",
+    }),
     continuity: await validateBalanceContinuity(supabase, CO, FP26),
     continuity_first_year: await validateBalanceContinuity(supabase, CO, FP25),
     kassaflodesanalys: await generateKassaflodesanalysWithStatement(
