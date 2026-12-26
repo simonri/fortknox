@@ -52,7 +52,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 if TYPE_CHECKING:
   from cryptography import x509
-  from cryptography.hazmat.primitives.serialization.pkcs12 import PKCS12PrivateKeyTypes
+  from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes
 
   from api.settings import Settings
 
@@ -105,7 +105,7 @@ def _read_pin(p12: Path) -> str:
   return entered
 
 
-def _open_p12(p12: Path, pin: str) -> "tuple[PKCS12PrivateKeyTypes | None, list[x509.Certificate]]":
+def _open_p12(p12: Path, pin: str) -> "tuple[PrivateKeyTypes | None, list[x509.Certificate]]":
   """The private key and the certificates, the key's own first and its chain after it."""
   from cryptography.exceptions import UnsupportedAlgorithm
   from cryptography.hazmat.primitives.serialization import pkcs12
@@ -117,7 +117,7 @@ def _open_p12(p12: Path, pin: str) -> "tuple[PKCS12PrivateKeyTypes | None, list[
   return key, [*([certificate] if certificate else []), *chain]
 
 
-def _collect(p12: Path, key: "PKCS12PrivateKeyTypes | None", certificates: "list[x509.Certificate]") -> dict[str, str]:
+def _collect(p12: Path, key: "PrivateKeyTypes | None", certificates: "list[x509.Certificate]") -> dict[str, str]:
   """Both values, checked before anything is written, so a missing key never leaves a target with the certificate alone."""
   from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 
