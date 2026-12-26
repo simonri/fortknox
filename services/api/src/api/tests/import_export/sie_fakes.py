@@ -62,12 +62,43 @@ def validate_sie_file(parsed: dict[str, Any]) -> dict[str, Any]:
   return {"valid": not errors, "errors": errors, "warnings": [issue["message"] for issue in parsed["issues"]]}
 
 
-def suggest_sie_mappings(parsed: dict[str, Any], targets: list[dict[str, Any]], stored: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def merge_parsed_sie_files(files: list[dict[str, Any]]) -> dict[str, Any]:
+  merged = {**files[-1], "accounts": sorted({a["number"]: a for parsed in files for a in parsed["accounts"]}.values(), key=lambda a: a["number"])}
+  for key in ("openingBalances", "closingBalances", "resultBalances", "vouchers", "issues"):
+    merged[key] = [row for parsed in files for row in parsed[key]]
+  return merged
+
+
+def build_theater_model(parsed: dict[str, Any]) -> dict[str, Any]:
+  return {"totalVouchers": len(parsed["vouchers"]), "years": []}
+
+
+def sie_accounts_offered_for_mapping(accounts: list[dict[str, Any]], files: list[dict[str, Any]]) -> list[dict[str, Any]]:
+  moved = {line["account"] for parsed in files for voucher in parsed["vouchers"] for line in voucher["lines"] if line["amount"]}
+  return [account for account in accounts if not account["number"].startswith("0") or account["number"] in moved]
+
+
+def apply_source_vat_codes(mappings: list[dict[str, Any]], codes: dict[str, str], translate: Any) -> list[dict[str, Any]]:
+  def coded(mapping: dict[str, Any]) -> dict[str, Any]:
+    number = mapping["sourceAccount"]
+    if number != mapping["targetAccount"] or number[0] not in "3456" or number not in codes:
+      return mapping
+    treatment = translate(codes[number], number)
+    facts = {**mapping, "providerVatCode": codes[number], "providerVatTreatment": treatment}
+    suggested = {"defaultVatTreatment": treatment, "vatTreatmentReviewed": False, "requiresVatTreatmentReview": True}
+    return {**facts, **suggested} if treatment else facts
+
+  return [coded(mapping) for mapping in mappings]
+
+
+def suggest_sie_mappings(
+  parsed: dict[str, Any], targets: list[dict[str, Any]], stored: list[dict[str, Any]] | None = None, accounts: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
   bas = {target["account_number"]: target["account_name"] for target in targets}
   remembered = {row["source_account"]: row["target_account"] for row in stored or []}
   used = {line["account"] for voucher in parsed["vouchers"] for line in voucher["lines"]}
   used |= {balance["account"] for key in ("openingBalances", "closingBalances", "resultBalances") for balance in parsed[key]}
-  mappable = [account for account in parsed["accounts"] if len(account["number"]) == 4]
+  mappable = [account for account in (parsed["accounts"] if accounts is None else accounts) if len(account["number"]) == 4]
   unused = [account for account in mappable if account["number"] not in used]
   return {
     "mappings": [
@@ -120,6 +151,10 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
     "validate_sie_file": validate_sie_file,
     "suggest_sie_mappings": suggest_sie_mappings,
     "generate_import_preview": generate_import_preview,
+    "merge_parsed_sie_files": merge_parsed_sie_files,
+    "build_theater_model": build_theater_model,
+    "sie_accounts_offered_for_mapping": sie_accounts_offered_for_mapping,
+    "apply_source_vat_codes": apply_source_vat_codes,
     "precheck_fiscal_period": precheck_fiscal_period,
     "diagnose_opening_balance_continuity": diagnose_opening_balance_continuity,
   }

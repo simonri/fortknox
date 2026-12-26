@@ -122,6 +122,7 @@ import { Route as AppSalaryEmployeesIndexRouteImport } from './routes/_app/salar
 import { Route as AppSalaryEmployeesIdRouteImport } from './routes/_app/salary/employees/$id'
 import { Route as AppSalesOrdersIdIndexRouteImport } from './routes/_app/sales-orders/$id/index'
 import { Route as AppSalesOrdersIdEditRouteImport } from './routes/_app/sales-orders/$id/edit'
+import { Route as ExtensionsExtArcimMigrationCallbackRouteImport } from './routes/extensions/ext/arcim-migration/callback'
 import { Route as AppSalaryRunsIdIndexRouteImport } from './routes/_app/salary/runs/$id/index'
 import { Route as AppSalaryRunsIdEmployeesEmployeeIdRouteImport } from './routes/_app/salary/runs/$id/employees/$employeeId'
 
@@ -702,6 +703,12 @@ const AppSalesOrdersIdEditRoute = AppSalesOrdersIdEditRouteImport.update({
   path: '/sales-orders/$id/edit',
   getParentRoute: () => AppRoute,
 } as any)
+const ExtensionsExtArcimMigrationCallbackRoute =
+  ExtensionsExtArcimMigrationCallbackRouteImport.update({
+    id: '/extensions/ext/arcim-migration/callback',
+    path: '/extensions/ext/arcim-migration/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppSalaryRunsIdIndexRoute = AppSalaryRunsIdIndexRouteImport.update({
   id: '/salary/runs/$id/',
   path: '/salary/runs/$id/',
@@ -822,6 +829,7 @@ export interface FileRoutesByFullPath {
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
   '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
+  '/extensions/ext/arcim-migration/callback': typeof ExtensionsExtArcimMigrationCallbackRoute
   '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id/': typeof AppInvoicesIdIndexRoute
@@ -937,6 +945,7 @@ export interface FileRoutesByTo {
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
   '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
+  '/extensions/ext/arcim-migration/callback': typeof ExtensionsExtArcimMigrationCallbackRoute
   '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id': typeof AppInvoicesIdIndexRoute
@@ -1055,6 +1064,7 @@ export interface FileRoutesById {
   '/_app/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/_app/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
   '/_app/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
+  '/extensions/ext/arcim-migration/callback': typeof ExtensionsExtArcimMigrationCallbackRoute
   '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/_app/invoices/$id/': typeof AppInvoicesIdIndexRoute
@@ -1173,6 +1183,7 @@ export interface FileRouteTypes {
     | '/invoices/$id/edit'
     | '/salary/employees/$id'
     | '/sales-orders/$id/edit'
+    | '/extensions/ext/arcim-migration/callback'
     | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
     | '/invoices/$id/'
@@ -1288,6 +1299,7 @@ export interface FileRouteTypes {
     | '/invoices/$id/edit'
     | '/salary/employees/$id'
     | '/sales-orders/$id/edit'
+    | '/extensions/ext/arcim-migration/callback'
     | '/bookkeeping/year-end'
     | '/extensions/$sector'
     | '/invoices/$id'
@@ -1405,6 +1417,7 @@ export interface FileRouteTypes {
     | '/_app/invoices/$id/edit'
     | '/_app/salary/employees/$id'
     | '/_app/sales-orders/$id/edit'
+    | '/extensions/ext/arcim-migration/callback'
     | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
     | '/_app/invoices/$id/'
@@ -1436,6 +1449,7 @@ export interface RootRouteChildren {
   PayslipTokenRoute: typeof PayslipTokenRoute
   AttestListaTokenRoute: typeof AttestListaTokenRoute
   ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
+  ExtensionsExtArcimMigrationCallbackRoute: typeof ExtensionsExtArcimMigrationCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -2231,6 +2245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalesOrdersIdEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/extensions/ext/arcim-migration/callback': {
+      id: '/extensions/ext/arcim-migration/callback'
+      path: '/extensions/ext/arcim-migration/callback'
+      fullPath: '/extensions/ext/arcim-migration/callback'
+      preLoaderRoute: typeof ExtensionsExtArcimMigrationCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/salary/runs/$id/': {
       id: '/_app/salary/runs/$id/'
       path: '/salary/runs/$id'
@@ -2481,6 +2502,8 @@ const rootRouteChildren: RootRouteChildren = {
   PayslipTokenRoute: PayslipTokenRoute,
   AttestListaTokenRoute: AttestListaTokenRoute,
   ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
+  ExtensionsExtArcimMigrationCallbackRoute:
+    ExtensionsExtArcimMigrationCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
