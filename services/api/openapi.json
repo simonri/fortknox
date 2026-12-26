@@ -27307,6 +27307,101 @@
         ]
       }
     },
+    "/reports/vat-declaration/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The momsdeklaration's rutor as xlsx",
+        "operationId": "get_vat_declaration_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/settlement-proposal": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The momsredovisning that settles a VAT period",
+        "description": "The editable lines that clear the period's 26xx accounts to 2650/1650. Booking is POST /bookkeeping/journal-entries with\nsource_type 'vat_settlement', once the user has reviewed them.",
+        "operationId": "get_vat_settlement_proposal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/ruta/{ruta}/sources": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The verifikat behind a ruta",
+        "description": "The lines the figure sums, in ledger order: the same accounts, the same period and the same entries left out. `next_cursor` is\n\"<entry date>|<voucher number>|<entry id>|<line id>\" of the last line when more follow.",
+        "operationId": "get_vat_ruta_sources",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ruta",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ruta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/reports/vat-declaration/filings": {
       "get": {
         "tags": [

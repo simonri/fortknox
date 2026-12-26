@@ -393,6 +393,9 @@ import {
   getVatDeclaration,
   getVatDeclarationEskd,
   getVatDeclarationPdf,
+  getVatDeclarationXlsx,
+  getVatRutaSources,
+  getVatSettlementProposal,
   getVerification,
   health,
   healthz,
@@ -1391,6 +1394,10 @@ import type {
   GetVatDeclarationData,
   GetVatDeclarationEskdData,
   GetVatDeclarationPdfData,
+  GetVatDeclarationXlsxData,
+  GetVatRutaSourcesData,
+  GetVatRutaSourcesError,
+  GetVatSettlementProposalData,
   GetVerificationData,
   HealthData,
   HealthzData,
@@ -24272,6 +24279,96 @@ export const getVatDeclarationPdfOptions = (
       return data;
     },
     queryKey: getVatDeclarationPdfQueryKey(options),
+  });
+
+export const getVatDeclarationXlsxQueryKey = (
+  options?: Options<GetVatDeclarationXlsxData>,
+) => createQueryKey("getVatDeclarationXlsx", options);
+
+/**
+ * The momsdeklaration's rutor as xlsx
+ */
+export const getVatDeclarationXlsxOptions = (
+  options?: Options<GetVatDeclarationXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getVatDeclarationXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getVatDeclarationXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getVatDeclarationXlsxQueryKey(options),
+  });
+
+export const getVatSettlementProposalQueryKey = (
+  options?: Options<GetVatSettlementProposalData>,
+) => createQueryKey("getVatSettlementProposal", options);
+
+/**
+ * The momsredovisning that settles a VAT period
+ *
+ * The editable lines that clear the period's 26xx accounts to 2650/1650. Booking is POST /bookkeeping/journal-entries with
+ * source_type 'vat_settlement', once the user has reviewed them.
+ */
+export const getVatSettlementProposalOptions = (
+  options?: Options<GetVatSettlementProposalData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getVatSettlementProposalQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getVatSettlementProposal({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getVatSettlementProposalQueryKey(options),
+  });
+
+export const getVatRutaSourcesQueryKey = (
+  options: Options<GetVatRutaSourcesData>,
+) => createQueryKey("getVatRutaSources", options);
+
+/**
+ * The verifikat behind a ruta
+ *
+ * The lines the figure sums, in ledger order: the same accounts, the same period and the same entries left out. `next_cursor` is
+ * "<entry date>|<voucher number>|<entry id>|<line id>" of the last line when more follow.
+ */
+export const getVatRutaSourcesOptions = (
+  options: Options<GetVatRutaSourcesData>,
+) =>
+  queryOptions<
+    unknown,
+    GetVatRutaSourcesError,
+    unknown,
+    ReturnType<typeof getVatRutaSourcesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getVatRutaSources({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getVatRutaSourcesQueryKey(options),
   });
 
 /**

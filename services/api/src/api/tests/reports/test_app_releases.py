@@ -51,7 +51,9 @@ class TestRecordAppRelease:
 
   async def test_a_version_another_process_recorded_keeps_its_first_sighting(self, session: AsyncSession, maker: Mock) -> None:
     await session.execute(text("INSERT INTO app_releases (version, first_seen_at, source) VALUES ('aaaaaaaaaaaa', TIMESTAMPTZ '2026-03-01 08:00Z', 'runtime')"))
-    await record_app_release("aaaaaaaaaaaa", maker)
+    for _ in range(2):
+      await record_app_release("aaaaaaaaaaaa", maker)
+    assert maker.call_count == 1
     [row] = await fetch_app_releases(session, **YEAR)
     assert row["first_seen_at"] == datetime(2026, 3, 1, 8, tzinfo=UTC)
 
@@ -86,15 +88,15 @@ class TestFetchAppReleases:
   async def test_the_versions_first_seen_in_the_window_oldest_first(self, session: AsyncSession) -> None:
     await self.seed(
       session,
-      ("dddddddddddd", "2026-12-31T23:59:59.999Z"),
+      ("aaaaaaaaaaaa", "2026-12-31T23:59:59.999Z"),
       ("cccccccccccc", "2026-03-01T08:00:00Z"),
       ("bbbbbbbbbbbb", "2026-03-01T08:00:00Z"),
-      ("aaaaaaaaaaaa", "2026-01-01T00:00:00Z"),
+      ("dddddddddddd", "2026-01-01T00:00:00Z"),
       ("eeeeeeeeeeee", "2025-12-31T23:59:59Z"),
       ("ffffffffffff", "2027-01-01T00:00:00Z"),
     )
     rows = await fetch_app_releases(session, **YEAR)
-    assert [row["version"] for row in rows] == ["aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc", "dddddddddddd"]
+    assert [row["version"] for row in rows] == ["dddddddddddd", "bbbbbbbbbbbb", "cccccccccccc", "aaaaaaaaaaaa"]
     assert rows[1] == {"version": "bbbbbbbbbbbb", "first_seen_at": datetime(2026, 3, 1, 8, tzinfo=UTC), "source": "runtime"}
 
   async def test_returns_thousands_of_versions(self, session: AsyncSession) -> None:

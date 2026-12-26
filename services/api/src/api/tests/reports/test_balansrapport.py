@@ -264,6 +264,10 @@ class TestSections:
     assert [row["account_number"] for row in equity["rows"]] == ["2010"]
     assert [section["key"] for group in groups for section in all_sections(group["sections"]) if "note" in section] == ["unclassified"] * 2
 
+  async def test_an_account_whose_heading_is_the_other_class_is_unclassified_not_lost(self, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
+    [group] = (await report_of(books, monkeypatch, tb("2440", ub=500, account_class=1)))["groups"]
+    assert (group["class"], outline(group), group["subtotal_ub"]) == (1, ["Ej klassificerade konton: 2440"], 500)
+
   async def test_a_credit_1630_and_a_debit_2641_stay_where_they_were_booked(self, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     rows = balance("1630", -5_000), balance("1930", 20_000), balance("2440", -18_000), balance("2641", 3_000)
     assets, equity = (await report_of(books, monkeypatch, *rows))["groups"]

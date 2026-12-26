@@ -17138,6 +17138,63 @@ export type GetVatDeclarationPdfResponses = {
   200: unknown;
 };
 
+export type GetVatDeclarationXlsxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration/xlsx";
+};
+
+export type GetVatDeclarationXlsxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetVatSettlementProposalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/vat-declaration/settlement-proposal";
+};
+
+export type GetVatSettlementProposalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetVatRutaSourcesData = {
+  body?: never;
+  path: {
+    /**
+     * Ruta
+     */
+    ruta: string;
+  };
+  query?: never;
+  url: "/reports/vat-declaration/ruta/{ruta}/sources";
+};
+
+export type GetVatRutaSourcesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetVatRutaSourcesError =
+  GetVatRutaSourcesErrors[keyof GetVatRutaSourcesErrors];
+
+export type GetVatRutaSourcesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type UnmarkVatFilingData = {
   body?: never;
   path?: never;

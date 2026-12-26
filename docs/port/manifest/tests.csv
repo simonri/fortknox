@@ -596,8 +596,8 @@ src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,test,reports,4,1
 src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,test,reports,5,213,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
 src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,test,reports,23,676,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters); the filing findings of five cases wait in one needs_stub test for run_vat_declaration_checks
 src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,test,reports,8,169,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
-src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,test,reports,19,439,todo,
-src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,test,reports,7,141,todo,
+src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,test,reports,19,439,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 19/19
+src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,test,reports,7,141,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 7/7
 src/app/api/rot-rut/__tests__/gron-teknik-routes.test.ts,test,invoicing,11,263,delta,"delta b0b481b9d..f55bc8614: +74/-11; cases 7/7 (test_rot_rut_payout_request_routes.py 1, test_rot_rut_payout_file_and_settle_routes.py 6)"
 src/app/api/rot-rut/__tests__/routes.test.ts,test,invoicing,27,575,delta,"delta b0b481b9d..f55bc8614: +22/-0; cases 26/26 (test_rot_rut_payout_request_routes.py 6, test_rot_rut_payout_file_and_settle_routes.py 20; the mocked engine and 1513 lookup run for real)"
 src/app/api/rot-rut/beslut/__tests__/route.test.ts,test,invoicing,4,129,done,"cases 4/4 (test_rot_rut_beslut_and_link_routes.py TestBeslutImport, over the real import and apply_rot_rut_beslut)"
@@ -2922,7 +2922,7 @@ src/lib/customers/__tests__/org-number-repair.test.ts,test,parties,13,150,done,s
 src/lib/customers/__tests__/protect-personal-number.test.ts,test,parties,20,215,done,cases 20/20; services/api/src/api/tests/parties/test_customer_lib.py
 src/lib/customers/__tests__/search.test.ts,test,parties,21,185,done,cases 21/21; vitest apps/web/src/lib/customers/search.test.ts
 src/lib/customers/__tests__/sort.test.ts,test,parties,5,35,done,cases 5/5; vitest apps/web/src/lib/customers/sort.test.ts
-src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,6,105,todo,
+src/lib/dashboard/__tests__/nav-flags.test.ts,test,reports,6,105,done,services/api/src/api/tests/reports/test_nav_flags.py; cases 5/6 (the fallback while the RPC is not deployed has no counterpart)
 src/lib/dates/__tests__/iso.test.ts,test,platform,25,182,done,services/api/src/api/tests/platform/test_dates_iso.py; cases 25/25 (18 behind_pin on src/lib/dates/iso.ts)
 src/lib/dates/__tests__/past-due-doors.test.ts,test,platform,6,132,done,services/api/src/api/tests/platform/test_past_due_doors.py; cases 8/8 (tests.csv's 6 leaves out the two it.each)
 src/lib/dates/__tests__/swedish-calendar-doors.test.ts,test,platform,23,228,done,"platform.delta.04 at f55bc8614: services/api/src/api/tests/platform/test_swedish_calendar_doors.py; cases 23/23 (9 behind_pin on the subjects' owner delta rows, 12 needs_stub on unported subjects)"
@@ -4171,13 +4171,13 @@ src/lib/reminders/__tests__/preview.test.ts,test,invoicing,6,140,todo,
 src/lib/reminders/__tests__/templates.test.ts,test,invoicing,16,171,todo,
 src/lib/reminders/__tests__/turn-on.test.ts,test,invoicing,25,172,todo,
 src/lib/reminders/__tests__/withdraw.test.ts,test,invoicing,3,37,todo,
-src/lib/reports/__tests__/app-releases.test.ts,test,reports,9,128,todo,
-src/lib/reports/__tests__/ar-ledger.test.ts,test,reports,48,1185,todo,
-src/lib/reports/__tests__/ar-reconciliation.test.ts,test,reports,27,485,todo,
-src/lib/reports/__tests__/archive-csv.test.ts,test,reports,5,151,todo,
+src/lib/reports/__tests__/app-releases.test.ts,test,reports,9,128,done,services/api/src/api/tests/reports/test_app_releases.py; cases 9/9
+src/lib/reports/__tests__/ar-ledger.test.ts,test,reports,48,1185,done,services/api/src/api/tests/reports/test_ar_ledger.py; cases 48/48
+src/lib/reports/__tests__/ar-reconciliation.test.ts,test,reports,27,485,done,services/api/src/api/tests/reports/test_ar_reconciliation.py; cases 27/27
+src/lib/reports/__tests__/archive-csv.test.ts,test,reports,5,151,done,services/api/src/api/tests/reports/test_archive_csv.py; cases 5/5; parity in tests/parity/reports
 src/lib/reports/__tests__/archive-folder.test.ts,test,reports,15,248,todo,
-src/lib/reports/__tests__/balance-sheet.test.ts,test,reports,16,397,todo,
-src/lib/reports/__tests__/balansrapport.test.ts,test,reports,30,806,todo,
+src/lib/reports/__tests__/balance-sheet.test.ts,test,reports,16,397,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
+src/lib/reports/__tests__/balansrapport.test.ts,test,reports,30,806,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
 src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,reports,3,39,todo,
 src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,test,reports,4,111,todo,
 src/lib/reports/__tests__/behandlingshistorik.test.ts,test,reports,174,3516,todo,
@@ -4189,7 +4189,7 @@ src/lib/reports/__tests__/catalog.test.ts,test,reports,5,65,todo,
 src/lib/reports/__tests__/class-8-groups.test.ts,test,reports,5,57,todo,
 src/lib/reports/__tests__/closed-year-fixture.ts,test,reports,0,139,todo,
 src/lib/reports/__tests__/closed-year-statements.test.ts,test,reports,7,229,todo,
-src/lib/reports/__tests__/closing-balance-of.test.ts,test,reports,4,48,todo,
+src/lib/reports/__tests__/closing-balance-of.test.ts,test,reports,4,48,done,services/api/src/api/tests/reports/test_ar_reconciliation.py TestClosingBalanceOf; cases 4/4
 src/lib/reports/__tests__/continuity-check.test.ts,test,reports,13,410,todo,
 src/lib/reports/__tests__/credit-note-settlement.test.ts,test,reports,15,151,todo,
 src/lib/reports/__tests__/cross-surface-agreement.test.ts,test,reports,10,246,todo,
@@ -4226,7 +4226,7 @@ src/lib/reports/__tests__/operational-report-pdf-template.test.ts,test,reports,7
 src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,test,reports,14,146,todo,
 src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,test,reports,66,1473,todo,
 src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_export,7,182,todo,
-src/lib/reports/__tests__/public-doc-templates.test.ts,test,reports,3,50,todo,
+src/lib/reports/__tests__/public-doc-templates.test.ts,test,reports,3,50,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,todo,
 src/lib/reports/__tests__/report-data.test.ts,test,reports,18,267,todo,

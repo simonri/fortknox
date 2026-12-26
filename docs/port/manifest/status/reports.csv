@@ -372,3 +372,41 @@ stubs,api.reports.rc_basis_gaps.rc_basis_counted_twice,done,ported by reports.ap
 stubs,api.reports.service.generate_vacation_liability,done,ported by reports.api.02: services/api/src/api/reports/vacation_liability.py
 stubs,api.reports.service.generate_booked_vacation_spec,done,ported by reports.api.02: services/api/src/api/reports/vacation_liability.py
 db_objects,function:get_general_ledger_account_page,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_trial_balance_routes.py compares it with the SQL
+files,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/route.ts,done,GET /reports/vat-declaration/ruta/{ruta}/sources: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 19/19
+tests,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 19/19
+files,src/app/api/reports/vat-declaration/settlement-proposal/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/settlement-proposal/route.ts,done,GET /reports/vat-declaration/settlement-proposal: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 7/7
+tests,src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 7/7
+files,src/app/api/reports/vat-declaration/xlsx/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/xlsx/route.ts,done,GET /reports/vat-declaration/xlsx: services/api/src/api/reports/vat_endpoints.py
+files,src/lib/dashboard/nav-flags.ts,done,services/api/src/api/reports/nav_flags.py (no fallback probes: the ported RPC ships with it)
+files,src/lib/reports/app-releases.ts,done,services/api/src/api/reports/app_releases.py
+files,src/lib/reports/app-version.ts,done,services/api/src/api/reports/app_version.py
+files,src/lib/reports/archive-csv.ts,done,services/api/src/api/reports/archive_csv.py
+files,src/lib/reports/archive-readme.ts,done,services/api/src/api/reports/archive_readme.py
+files,src/lib/dashboard/__tests__/nav-flags.test.ts,done,services/api/src/api/tests/reports/test_nav_flags.py; cases 5/6 (the fallback while the RPC is not deployed has no counterpart)
+tests,src/lib/dashboard/__tests__/nav-flags.test.ts,done,services/api/src/api/tests/reports/test_nav_flags.py; cases 5/6 (the fallback while the RPC is not deployed has no counterpart)
+files,src/lib/reports/__tests__/app-releases.test.ts,done,services/api/src/api/tests/reports/test_app_releases.py; cases 9/9
+tests,src/lib/reports/__tests__/app-releases.test.ts,done,services/api/src/api/tests/reports/test_app_releases.py; cases 9/9
+files,src/lib/reports/__tests__/ar-ledger.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger.py; cases 48/48
+tests,src/lib/reports/__tests__/ar-ledger.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger.py; cases 48/48
+files,src/lib/reports/__tests__/ar-reconciliation.test.ts,done,services/api/src/api/tests/reports/test_ar_reconciliation.py; cases 27/27
+tests,src/lib/reports/__tests__/ar-reconciliation.test.ts,done,services/api/src/api/tests/reports/test_ar_reconciliation.py; cases 27/27
+files,src/lib/reports/__tests__/archive-csv.test.ts,done,services/api/src/api/tests/reports/test_archive_csv.py; cases 5/5; parity in tests/parity/reports
+tests,src/lib/reports/__tests__/archive-csv.test.ts,done,services/api/src/api/tests/reports/test_archive_csv.py; cases 5/5; parity in tests/parity/reports
+files,src/lib/reports/__tests__/balance-sheet.test.ts,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
+tests,src/lib/reports/__tests__/balance-sheet.test.ts,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
+files,src/lib/reports/__tests__/balansrapport.test.ts,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
+tests,src/lib/reports/__tests__/balansrapport.test.ts,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
+files,src/lib/reports/__tests__/closing-balance-of.test.ts,done,services/api/src/api/tests/reports/test_ar_reconciliation.py TestClosingBalanceOf; cases 4/4
+tests,src/lib/reports/__tests__/closing-balance-of.test.ts,done,services/api/src/api/tests/reports/test_ar_reconciliation.py TestClosingBalanceOf; cases 4/4
+files,src/lib/reports/__tests__/public-doc-templates.test.ts,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
+tests,src/lib/reports/__tests__/public-doc-templates.test.ts,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
+files,src/lib/reports/__tests__/closed-year-fixture.ts,done,services/api/src/api/tests/reports/closed_year.py
+stubs,api.reports.service.get_dashboard_nav_flags,done,ported by reports.api.02: services/api/src/api/reports/nav_flags.py
+stubs,api.reports.service.record_app_release,done,ported by reports.api.02: services/api/src/api/reports/app_releases.py
+stubs,api.reports.service.current_app_version,done,ported by reports.api.02: services/api/src/api/reports/app_version.py
+chunks,reports.api.02,done,"all file rows closed, over two parts"

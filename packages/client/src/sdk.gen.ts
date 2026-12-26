@@ -980,6 +980,13 @@ import type {
   GetVatDeclarationPdfData,
   GetVatDeclarationPdfResponses,
   GetVatDeclarationResponses,
+  GetVatDeclarationXlsxData,
+  GetVatDeclarationXlsxResponses,
+  GetVatRutaSourcesData,
+  GetVatRutaSourcesErrors,
+  GetVatRutaSourcesResponses,
+  GetVatSettlementProposalData,
+  GetVatSettlementProposalResponses,
   GetVerificationData,
   GetVerificationResponses,
   HealthData,
@@ -16695,6 +16702,64 @@ export const getVatDeclarationPdf = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/reports/vat-declaration/pdf",
+    ...options,
+  });
+
+/**
+ * The momsdeklaration's rutor as xlsx
+ */
+export const getVatDeclarationXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatDeclarationXlsxData, ThrowOnError>,
+): RequestResult<GetVatDeclarationXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatDeclarationXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/xlsx",
+    ...options,
+  });
+
+/**
+ * The momsredovisning that settles a VAT period
+ *
+ * The editable lines that clear the period's 26xx accounts to 2650/1650. Booking is POST /bookkeeping/journal-entries with
+ * source_type 'vat_settlement', once the user has reviewed them.
+ */
+export const getVatSettlementProposal = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatSettlementProposalData, ThrowOnError>,
+): RequestResult<GetVatSettlementProposalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatSettlementProposalResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/settlement-proposal",
+    ...options,
+  });
+
+/**
+ * The verifikat behind a ruta
+ *
+ * The lines the figure sums, in ledger order: the same accounts, the same period and the same entries left out. `next_cursor` is
+ * "<entry date>|<voucher number>|<entry id>|<line id>" of the last line when more follow.
+ */
+export const getVatRutaSources = <ThrowOnError extends boolean = false>(
+  options: Options<GetVatRutaSourcesData, ThrowOnError>,
+): RequestResult<
+  GetVatRutaSourcesResponses,
+  GetVatRutaSourcesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetVatRutaSourcesResponses,
+    GetVatRutaSourcesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/ruta/{ruta}/sources",
     ...options,
   });
 

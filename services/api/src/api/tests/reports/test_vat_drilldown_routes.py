@@ -291,7 +291,8 @@ class TestVatDeclarationXlsx:
     assert (amounts["Ruta 05"], amounts["Ruta 10"], amounts["Ruta 49"]) == (1000.6, 250.15, 250.15)
     declared = (await client.get(VAT, params=MAY)).json()["data"]["rutor"]
     assert amounts == {f"Ruta {ruta.removeprefix('ruta')}": amount for ruta, amount in declared.items()}
-    assert all(row[1] for row in rows)
+    assert next(row[1] for row in rows if row[0] == "Ruta 10") == "Utgående moms 25%"
+    assert all(row[1] and not row[1].startswith("ruta") for row in rows)
     assert ledger_leases == ["report_export"]
 
   async def test_an_error_answers_in_swedish(self, client: httpx.AsyncClient, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
