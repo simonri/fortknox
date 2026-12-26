@@ -1,4 +1,4 @@
-"""Record the skatteverket.api.01 parity fixtures from Accounted (PLAN §6.2): the skattekonto payment reference and dedup keys.
+"""Record skatteverket's parity fixtures from Accounted (PLAN §6.2): the skattekonto payment reference, dedup keys and the momsuppgift.
 
   docs/port/tools/parity/setup.sh                             # once: the Accounted copy and its node_modules
   python3 -I docs/port/tools/parity/record_skatteverket.py    # writes skatteverket/*.expected.json.gz
@@ -6,7 +6,8 @@
 - skattekonto_ocr: src/lib/skatteverket/skattekonto-ocr.ts' generateSkattekontoOcr through skatteverket_oracle.ts, for every legal form
   over 10- and 12-digit numbers in every written form, birth dates around the frozen day, and numbers it refuses;
 - skattekonto_dedup_key, skattekonto_content_signature: skattekonto-dedup.ts' computeDedupKey and contentSignature. Their format is
-  stored, so the amounts cover every way JavaScript prints a number.
+  stored, so the amounts cover every way JavaScript prints a number;
+- momsuppgift: mappers.ts' rutorToMomsuppgift over declarations with every ruta set or left at 0, in whole kronor and with öre.
 
 The inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
@@ -22,6 +23,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[3] / "services/api/src/api/tests/parity/skatteverket"
 DEDUP = "src/lib/skatteverket/skattekonto-dedup.ts"
+MAPPERS = "src/extensions/general/skatteverket/lib/mappers.ts"
 
 LEGAL_FORMS = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening"]
 # Either side of midnight in Stockholm, in winter and in summer time.
@@ -46,6 +48,8 @@ AMOUNTS = [
   *(0, -0.0, 0.0, 1, -1, 500, 500.0, -500, 0.1, 0.5, 0.01, -0.01, 1.005, 0.1 + 0.2, 1234.5, 1234.56, -98765.43, 100000, 1e6, 12345678.9),
   *(1e-5, 1e-6, 1e-7, 1.5e-7, 123456789012345680, 1e20, 1e21, 1.5e21, -1e21, 1e100, 9007199254740991, 0.000001234, 5e-324),
 ]
+
+RUTOR = [5, 6, 7, 8, 10, 11, 12, 20, 21, 22, 23, 24, 30, 31, 32, 35, 36, 37, 38, 39, 40, 41, 42, 48, 49, 50, 60, 61, 62]
 
 
 def written_forms(rng: random.Random, ten: str, century: str) -> list[str]:
@@ -94,6 +98,17 @@ def dedup_key_cases(content: list[tuple[str, float, str]]) -> list[list[Any]]:
   return cases
 
 
+def momsuppgift_cases() -> list[list[Any]]:
+  rng = random.Random(20261229)
+  empty: dict[str, float] = {f"ruta{n:02}": 0 for n in RUTOR}
+  cases = [[empty]] + [[{**empty, ruta: amount}] for ruta in empty for amount in (1, 0.99, -0.99, 1.5, -1.5, 1234.56, -98765.43, 123456789.01)]
+  for _ in range(500):
+    density = rng.choice([0.1, 0.4, 1])
+    amounts = {ruta: rng.choice([rng.randint(-500_000, 5_000_000) / 100, rng.randint(-99, 199) / 100, rng.randint(0, 900_000)]) for ruta in empty}
+    cases.append([{ruta: amount if rng.random() < density else 0 for ruta, amount in amounts.items()}])
+  return cases
+
+
 def record(name: str, module: str, export: str, cases: list[list[Any]]) -> None:
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / "cases.json"
@@ -108,6 +123,7 @@ def main() -> None:
   record("skattekonto_ocr", "parity:skatteverket_oracle.ts", "generateSkattekontoOcrAt", ocr_cases())
   record("skattekonto_dedup_key", DEDUP, "computeDedupKey", dedup_key_cases(content))
   record("skattekonto_content_signature", DEDUP, "contentSignature", [list(row) for row in content])
+  record("momsuppgift", MAPPERS, "rutorToMomsuppgift", momsuppgift_cases())
 
 
 if __name__ == "__main__":

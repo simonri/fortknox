@@ -140,7 +140,7 @@ files,src/extensions/general/skatteverket/lib/core-actions.ts,done,ported early 
 files,src/extensions/general/skatteverket/lib/declaration-prep.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/declaration_prep.py
 files,src/extensions/general/skatteverket/lib/declaration-status.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/declaration_status.py
 files,src/extensions/general/skatteverket/lib/error-map.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/error_map.py
-files,src/extensions/general/skatteverket/lib/mappers.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/mappers.py
+files,src/extensions/general/skatteverket/lib/mappers.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/mappers.py; parity in tests/parity/skatteverket/momsuppgift.expected.json.gz
 files,src/extensions/general/skatteverket/lib/post-connect-refresh.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/post_connect_refresh.py
 files,src/extensions/general/skatteverket/lib/submission-state.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/submission_state.py
 files,src/extensions/general/skatteverket/lib/vat-refusal.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/vat_refusal.py

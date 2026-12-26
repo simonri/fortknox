@@ -4873,7 +4873,7 @@ src/extensions/general/skatteverket/lib/declaration-status.ts,extension,api,254,
 src/extensions/general/skatteverket/lib/error-map.ts,extension,api,47,skatteverket,skatteverket.api.04,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/error_map.py
 src/extensions/general/skatteverket/lib/grant-probe.ts,extension,api,364,skatteverket,skatteverket.api.04,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/grant_probe.py
 src/extensions/general/skatteverket/lib/kvittens-notification.ts,extension,api,176,skatteverket,skatteverket.api.04,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/kvittens_notification.py
-src/extensions/general/skatteverket/lib/mappers.ts,extension,api,92,skatteverket,skatteverket.api.04,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/mappers.py
+src/extensions/general/skatteverket/lib/mappers.ts,extension,api,92,skatteverket,skatteverket.api.04,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/mappers.py; parity in tests/parity/skatteverket/momsuppgift.expected.json.gz
 src/extensions/general/skatteverket/lib/oauth.ts,extension,api,137,skatteverket,skatteverket.api.04,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/oauth.py
 src/extensions/general/skatteverket/lib/ombud-client.ts,extension,api,481,skatteverket,skatteverket.api.04,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/ombud_client.py
 src/extensions/general/skatteverket/lib/post-connect-refresh.ts,extension,api,145,skatteverket,skatteverket.api.04,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/post_connect_refresh.py
