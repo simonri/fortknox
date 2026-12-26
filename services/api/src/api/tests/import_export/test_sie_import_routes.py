@@ -773,6 +773,17 @@ class TestList:
     assert response.status_code == 500
     assert response.json() == {"error": "Något gick fel. Försök igen, och kontakta support om det fortsätter."}
 
+  async def test_answers_500_for_an_offset_past_the_total(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    # PostgREST refused such a range (416, PGRST103), which the TS route answered as its 500; an offset at the total is an
+    # empty page.
+    for i in range(2):
+      await _import(session, company, user, status="completed", created_at=datetime(2026, 1, 20 - i, tzinfo=UTC))
+    await _import(session, company, user, status="failed")
+    at_the_total = await client.get(LIST, params={"status": "completed", "offset": "2"})
+    past_it = await client.get(LIST, params={"status": "completed", "offset": "3"})
+    assert (at_the_total.status_code, at_the_total.json()) == (200, {"data": [], "count": 2, "limit": 20, "offset": 2})
+    assert (past_it.status_code, past_it.json()) == (500, {"error": "Något gick fel. Försök igen, och kontakta support om det fortsätter."})
+
 
 class TestUpload:
   async def test_requires_a_signed_in_writer(self, app: FastAPI, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:

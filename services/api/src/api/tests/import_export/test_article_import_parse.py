@@ -48,6 +48,11 @@ class TestParseArticles:
     response = await _post(client, b"x" * (10 * 1024 * 1024 + 1), "artiklar.csv")
     assert response.json()["error"]["code"] == "REG_IMPORT_FILE_TOO_LARGE"
 
+  async def test_answers_a_size_halfway_between_two_tenths_rounded_up(self, client: httpx.AsyncClient, company: UUID) -> None:
+    # 10.25 MiB: toFixed(1) rounds the tie up, Python's round to even.
+    response = await _post(client, b"x" * 10747904, "artiklar.csv")
+    assert response.json()["error"]["details"] == {"sizeMb": 10.3}
+
   @pytest.mark.parametrize("overrides", ["{not json", json.dumps({"name_col": -1})], ids=["not JSON", "refused by the schema"])
   async def test_refuses_column_overrides_it_cannot_use(self, client: httpx.AsyncClient, company: UUID, overrides: str) -> None:
     response = await _post(client, xlsx(SHEET), overrides=overrides)

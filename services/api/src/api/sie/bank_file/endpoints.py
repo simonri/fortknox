@@ -44,6 +44,7 @@ from api.sie.bank_file.workbook import decode_bank_file
 from api.sie.bgmax.parser import detect_bg_max
 from api.sie.camt054.parser import detect_camt054
 from api.sie.endpoints import router
+from api.sie.shared.list_range import range_error
 from api.sie.shared.register_parse_route import size_mb
 from api.sie.shared.workbook_reader import UnreadableWorkbookError
 from api.sie.skattekonto_file.parser import detect_skattekonto_file
@@ -92,10 +93,11 @@ async def list_bank_file_imports(request: Request, ctx: RouteContext) -> Respons
     {**params, "limit": limit, "offset": offset},
   )
   total = await attempt(ctx.session, f"SELECT count(*) AS count FROM bank_file_imports WHERE {where}", params)
-  error = found.error or total.error
+  count = total.first["count"] if total.first else 0
+  error = found.error or total.error or range_error(offset, count)
   if error is not None:
     return JSONResponse({"error": get_error_message(error)}, status_code=500)
-  return JSONResponse({"data": json_rows(found), "count": total.first["count"] if total.first else 0, "limit": limit, "offset": offset})
+  return JSONResponse({"data": json_rows(found), "count": count, "limit": limit, "offset": offset})
 
 
 @router.post("/import/bank-file/parse", summary="Parse a bank file", response_model=None)

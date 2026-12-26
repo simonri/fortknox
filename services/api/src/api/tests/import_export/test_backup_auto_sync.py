@@ -286,6 +286,15 @@ class TestOutcome:
     assert (stored["last_auto_sync_status"], stored["last_auto_sync_error"], stored["consecutive_failures"]) == ("error", GENERIC_ERROR, 3)
     assert stored["sync_started_at"] is None
 
+  async def test_cuts_a_raised_errors_long_message_only_where_it_is_kept_and_mailed(self, world: World) -> None:
+    message = "Kunde inte ladda upp filen till molnet. " * 8
+    company = await world.schedule(consecutive_failures=2)
+    world.answers = [RuntimeError(message)]
+    result = await jobs.run_auto_sync()
+    assert result["results"] == [{"companyId": str(company), "provider": "google_drive", "status": "error", "error": message}]
+    assert [mail.error_message for mail in world.mails] == [message[:200]]
+    assert (await world.stored(company))["last_auto_sync_error"] == message[:200]
+
 
 class TestTimeBudget:
   async def test_gives_every_sync_a_file_start_deadline(self, world: World) -> None:

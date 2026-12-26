@@ -42,6 +42,7 @@ from api.sie.intake import SIERequestFile, read_sie_request_file
 from api.sie.intake_storage import create_signed_sie_upload
 from api.sie.job_contract import FILE_BYTES
 from api.sie.legacy_recovery import assess_legacy_sie_import
+from api.sie.shared.list_range import range_error
 
 _PROGRESS_COLUMNS = (
   "id, company_id, fiscal_period_id, job_state, job_kind, job_phase, chunks_total, chunks_done, transactions_count, "
@@ -122,10 +123,11 @@ async def list_sie_imports(request: Request, ctx: RouteContext) -> Response:
     {**params, "limit": limit if offset is not None else None, "offset": offset},
   )
   total = await attempt(ctx.session, f"SELECT count(*) AS count FROM sie_imports WHERE {where}", params)
-  error = found.error or total.error
+  count = total.first["count"] if total.first else 0
+  error = found.error or total.error or range_error(offset, count)
   if error is not None:
     return JSONResponse({"error": get_error_message(error)}, status_code=500)
-  return JSONResponse({"data": json_rows(found), "count": total.rows[0]["count"], "limit": limit, "offset": offset})
+  return JSONResponse({"data": json_rows(found), "count": count, "limit": limit, "offset": offset})
 
 
 class _UploadSchema(ZodModel):

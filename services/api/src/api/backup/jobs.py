@@ -231,9 +231,11 @@ class _Run:
     except Exception as err:
       self.ctx.log.error("cloud backup sync failed for company", error=str(err), companyId=str(candidate.company_id), provider=candidate.provider.id)  # noqa: TRY400
       result = sync.SyncFailed("internal", str(err))
-      what, error = "failure state", str(get_error_message(err))[:200]
+      what, error = "failure state", str(get_error_message(err))
+      kept_error: str | None = error[:200]
     else:
       what, error = "sync outcome", str(get_error_message(result.message)) if isinstance(result, sync.SyncFailed) else None
+      kept_error = error
 
     if isinstance(result, sync.SyncFailed) and result.reason == "deferred":
       # Not an attempt: the schedule stays due, and the next run takes this company after those that had no turn.
@@ -245,14 +247,14 @@ class _Run:
     if isinstance(result, sync.SyncFailed):
       failures = failures_after_failed_attempt(claimed.value, _now())
       kind: BackupAlertKind = "needs_reauth" if result.reason == "needs_reauth" else "repeated_failures"
-      last_alert_at = await self._maybe_alert(candidate, kind, failures, error, prior_alert, result.reauth_reason)
+      last_alert_at = await self._maybe_alert(candidate, kind, failures, kept_error, prior_alert, result.reauth_reason)
     status: Literal["success", "error"] = "error" if isinstance(result, sync.SyncFailed) else "success"
     await finish(
       what,
       {
         "last_auto_sync_at": iso(_now()),
         "last_auto_sync_status": status,
-        "last_auto_sync_error": error,
+        "last_auto_sync_error": kept_error,
         "consecutive_failures": failures,
         "last_alert_at": last_alert_at,
       },

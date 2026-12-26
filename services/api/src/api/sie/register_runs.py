@@ -1,6 +1,6 @@
 """Register import runs (port of src/lib/import/register-runs.ts, the recording half): what a customer, supplier or article
 import did, so it can be undone. The execute routes record one run after the import: the ids it created and, for each
-existing row it changed, the fields before and after. The undo is ported by import_export.api.08.
+existing row it changed, the fields before and after. The undo is in api.sie.register_undo.
 """
 
 import json

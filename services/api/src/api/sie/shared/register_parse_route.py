@@ -15,6 +15,7 @@ from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext
+from api.salary.js_format import js_to_fixed
 from api.sie.shared.workbook_reader import UnreadableWorkbookError
 
 REGISTER_IMPORT_EXTENSIONS = (".xlsx", ".xls", ".csv", ".ods")
@@ -23,7 +24,7 @@ REGISTER_IMPORT_MAX_FILE_SIZE = 10 * 1024 * 1024
 
 def size_mb(size: int) -> float:
   """`+(size / 1024 / 1024).toFixed(1)`."""
-  return round(size / 1024 / 1024, 1)
+  return float(js_to_fixed(size / 1024 / 1024, 1))
 
 
 @dataclass(frozen=True, slots=True)
