@@ -1813,14 +1813,14 @@ src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,t
 src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,test,skatteverket,1,55,done,cases 1/1 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,test,skatteverket,3,81,done,cases 3/3 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-mappers.test.ts,test,skatteverket,7,159,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-agi.test.ts,test,skatteverket,15,321,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-combined.test.ts,test,skatteverket,34,645,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-group.test.ts,test,skatteverket,12,317,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-many-candidates.test.ts,test,skatteverket,3,100,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-one-to-one.test.ts,test,skatteverket,6,139,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-settled.test.ts,test,skatteverket,7,223,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-twins.test.ts,test,skatteverket,22,428,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match.test.ts,test,skatteverket,26,480,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-match-agi.test.ts,test,skatteverket,15,321,done,cases 15/15 (test_skattekonto_match.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-combined.test.ts,test,skatteverket,34,645,done,cases 34/34 (test_skattekonto_match_combined.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-group.test.ts,test,skatteverket,12,317,done,cases 13/13 (test_skattekonto_match_group.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-many-candidates.test.ts,test,skatteverket,3,100,done,cases 3/3 (test_skattekonto_match_group.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-one-to-one.test.ts,test,skatteverket,6,139,done,cases 6/6 (test_skattekonto_match.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-settled.test.ts,test,skatteverket,7,223,done,cases 7/7 (test_skattekonto_match.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-twins.test.ts,test,skatteverket,22,428,done,cases 22/22 (test_skattekonto_match_twins.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match.test.ts,test,skatteverket,26,480,done,cases 26/26 (test_skattekonto_match.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-proposals-failed-read.test.ts,test,skatteverket,2,78,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-proposals.test.ts,test,skatteverket,3,77,todo,
 src/extensions/general/skatteverket/__tests__/skattekonto-rot-rut-set-off.test.ts,test,skatteverket,8,262,done,cases 8/8 (test_skattekonto_rot_rut_set_off.py)

@@ -17,6 +17,7 @@ type LedgerLine = tuple[str, Amount, Amount]
 
 LINKED_ROWS = "SELECT journal_entry_id, belopp_skatteverket FROM skattekonto_transactions"
 SETTLEMENTS = "FROM account_reconciliation_settlements"
+STORNO_CHECK = "SELECT account_number, debit_amount, credit_amount"
 
 
 class Matching:

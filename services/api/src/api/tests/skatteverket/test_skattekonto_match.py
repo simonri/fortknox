@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from api.skatteverket.skattekonto_link import LINKED_ROWS_READ_FAILED
 from api.skatteverket.skattekonto_match import OpenRow, SkattekontoMatchError, find_match_candidates, parse_agi_period
-from api.tests.skatteverket.matching import SETTLEMENTS, LINKED_ROWS, LedgerLine, Matching
+from api.tests.skatteverket.matching import LINKED_ROWS, SETTLEMENTS, LedgerLine, Matching
 
 DAY = "2026-03-17"
 BEFORE = "2026-03-16"

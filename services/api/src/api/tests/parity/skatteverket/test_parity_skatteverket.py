@@ -1,4 +1,5 @@
-"""The skattekonto payment reference, dedup identity and the momsuppgift against Accounted, recorded by docs/port/tools/parity/record_skatteverket.py."""
+"""The skattekonto payment reference, dedup identity and the momsuppgift against Accounted, recorded by docs/port/tools/parity/record_skatteverket.py.
+The matcher: test_parity_skattekonto_match.py."""
 
 from datetime import datetime
 from typing import Any

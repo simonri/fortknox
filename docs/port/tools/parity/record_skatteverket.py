@@ -1,4 +1,5 @@
-"""Record skatteverket's parity fixtures from Accounted (PLAN §6.2): the skattekonto payment reference, dedup keys and the momsuppgift.
+"""Record skatteverket's parity fixtures from Accounted (PLAN §6.2): the skattekonto payment reference, dedup keys, the momsuppgift and
+the skattekonto matcher.
 
   docs/port/tools/parity/setup.sh                             # once: the Accounted copy and its node_modules
   python3 -I docs/port/tools/parity/record_skatteverket.py    # writes skatteverket/*.expected.json.gz
@@ -7,11 +8,15 @@
   over 10- and 12-digit numbers in every written form, birth dates around the frozen day, and numbers it refuses;
 - skattekonto_dedup_key, skattekonto_content_signature: skattekonto-dedup.ts' computeDedupKey and contentSignature. Their format is
   stored, so the amounts cover every way JavaScript prints a number;
-- momsuppgift: mappers.ts' rutorToMomsuppgift over declarations with every ruta set or left at 0, in whole kronor and with öre.
+- momsuppgift: mappers.ts' rutorToMomsuppgift over declarations with every ruta set or left at 0, in whole kronor and with öre;
+- skattekonto_agi_period: skattekonto-match.ts' parseAgiPeriod over the texts Skatteverket writes and near misses;
+- skattekonto_match: findMatchSuggestionsBulk, findLedgerTwinCandidates and findGroupMatchCandidates over a month or two of rows and
+  verifikat with few distinct amounts, so that they combine, compete and cancel in every way, through skatteverket_match_oracle.ts.
 
 The inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
 """
 
+import datetime as dt
 import json
 import os
 import random
@@ -23,6 +28,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[3] / "services/api/src/api/tests/parity/skatteverket"
 DEDUP = "src/lib/skatteverket/skattekonto-dedup.ts"
+MATCH = "src/extensions/general/skatteverket/lib/skattekonto-match.ts"
 MAPPERS = "src/extensions/general/skatteverket/lib/mappers.ts"
 
 LEGAL_FORMS = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening"]
@@ -109,6 +115,72 @@ def momsuppgift_cases() -> list[list[Any]]:
   return cases
 
 
+def agi_period_cases() -> list[list[Any]]:
+  keywords = (
+    "Arbetsgivardeklaration",
+    "arbetsgivaravgift",
+    "Avdragen skatt",
+    "AGI",
+    "magi",
+    "Personalskatt",
+    "A-skatt",
+    "Moms",
+    "Beslut 260703 arbetsgivaravgift",
+  )
+  periods = ("202605", "2026-05", "20265", "202613", "202600", "199912", "210001", "210101", "maj 2026", "DECEMBER 2026", "maj  2026", "maj 26", "2026", "")
+  texts = [f"{keyword}{gap}{period}" for keyword in keywords for period in periods for gap in (" ", "", "\u00a0", "\t")]
+  suffixed = [f"{keyword} {period}{end}" for keyword in keywords for period in ("202605", "maj 2026") for end in ("1", "x", " 202607", "-01", "_")]
+  return [[text] for text in texts + suffixed]
+
+
+def match_cases() -> list[list[Any]]:
+  rng = random.Random(20261230)
+  start = dt.date(2026, 6, 1)
+  texts = (
+    "Inbetalning bokförd",
+    "Kostnadsränta",
+    "Debiterad preliminärskatt",
+    "Avdragen skatt juni 2026",
+    "Arbetsgivaravgift juni 2026",
+    "Avdragen skatt juli 2026",
+  )
+  cases = []
+  for _ in range(900):
+    span = rng.choice([3, 20, 70])
+    amounts = rng.choice([[1, 2, 3], [100, 250.5, 349.5], [4521, 7704, 12225, 0.01], [5, 5, 10]])
+
+    def amount(amounts: list[float] = amounts) -> float:
+      return rng.choice(amounts) * rng.choice([1, -1])
+
+    def day(span: int = span) -> str:
+      return (start + dt.timedelta(days=rng.randrange(span))).isoformat()
+
+    entries = []
+    for number in range(rng.randint(1, 7)):
+      # Movements on 1630, often the sum of a few of the amounts the rows have, against one or two other accounts.
+      moves = [round(sum(amount() for _ in range(rng.choice([1, 1, 2, 3]))), 2) for _ in range(rng.choice([1, 1, 1, 2]))]
+      lines = [["1630", max(move, 0), max(-move, 0)] for move in moves]
+      net = round(sum(moves), 2)
+      lines += [[rng.choice(["1930", "8423"]), max(-net, 0), max(net, 0)]]
+      entries.append(
+        {"id": f"e{number}", "voucher_number": rng.randint(1, 5), "entry_date": day(), "description": rng.choice(["", "Rättelse A2"]), "lines": lines}
+      )
+    rows = [
+      {
+        "id": f"r{number}",
+        "transaktionsdatum": day(),
+        "transaktionstext": rng.choice(texts),
+        "belopp_skatteverket": amount(),
+        "journal_entry_id": rng.choice(entries)["id"] if number > 1 and rng.random() < 0.15 else None,
+      }
+      for number in range(rng.randint(2, 9))
+    ]
+    selection = [row["id"] for row in rows if not row["journal_entry_id"]][: rng.randint(2, 4)]
+    declared = {"2026-06": rng.choice(entries)["id"]} if rng.random() < 0.5 else {}
+    cases.append([{"rows": rows, "entries": entries, "declared": declared}, selection])
+  return cases
+
+
 def record(name: str, module: str, export: str, cases: list[list[Any]]) -> None:
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / "cases.json"
@@ -124,6 +196,8 @@ def main() -> None:
   record("skattekonto_dedup_key", DEDUP, "computeDedupKey", dedup_key_cases(content))
   record("skattekonto_content_signature", DEDUP, "contentSignature", [list(row) for row in content])
   record("momsuppgift", MAPPERS, "rutorToMomsuppgift", momsuppgift_cases())
+  record("skattekonto_agi_period", MATCH, "parseAgiPeriod", agi_period_cases())
+  record("skattekonto_match", "parity:skatteverket_match_oracle.ts", "matchBooks", match_cases())
 
 
 if __name__ == "__main__":

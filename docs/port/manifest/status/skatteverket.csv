@@ -251,3 +251,19 @@ tests,src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,
 files,src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_client.py
 tests,src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,done,cases 8/8 (test_skattekonto_client.py)
 chunks,skatteverket.api.04,done,all 34 file rows closed; the 13 libs were ported early by skatteverket.api.01 and .02
+files,src/extensions/general/skatteverket/__tests__/skattekonto-match.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_match.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-match.test.ts,done,cases 26/26 (test_skattekonto_match.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-match-agi.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_match.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-match-agi.test.ts,done,cases 15/15 (test_skattekonto_match.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-match-one-to-one.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_match.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-match-one-to-one.test.ts,done,cases 6/6 (test_skattekonto_match.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-match-settled.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_match.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-match-settled.test.ts,done,cases 7/7 (test_skattekonto_match.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-match-combined.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_match_combined.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-match-combined.test.ts,done,cases 34/34 (test_skattekonto_match_combined.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-match-group.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_match_group.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-match-group.test.ts,done,cases 13/13 (test_skattekonto_match_group.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-match-many-candidates.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_match_group.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-match-many-candidates.test.ts,done,cases 3/3 (test_skattekonto_match_group.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-match-twins.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_match_twins.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-match-twins.test.ts,done,cases 22/22 (test_skattekonto_match_twins.py)
