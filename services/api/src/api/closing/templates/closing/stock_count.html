@@ -1,0 +1,127 @@
+{#- The inventeringslista (port of src/lib/bokslut/stock-count/pdf.tsx). -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "40pt 36pt 56pt 36pt" %}
+{% set font_size = "8.5pt" %}
+{% block style %}
+@page { @bottom-center { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 20pt; } }
+html { font-family: "Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", sans-serif; line-height: 1.1; color: #1a1a1a; }
+div, td, th { box-sizing: border-box; }
+.footer { position: running(footer); display: flex; padding-top: 5pt; border-top: 0.5pt solid #d4d4d4; font-size: 7pt; color: #888; text-align: left; }
+.footer-text { flex: 1; margin-right: 16pt; }
+.footer-page { width: 80pt; text-align: right; }
+.footer-page::after { content: "Sida " counter(page) " av " counter(pages); }
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14pt; padding-bottom: 10pt; border-bottom: 1pt solid #d4d4d4; }
+.title { font-size: 17pt; font-weight: 700; margin-bottom: 3pt; }
+.meta { font-size: 9pt; color: #555; }
+.company { text-align: right; }
+.company-name { font-size: 10.5pt; font-weight: 700; margin-bottom: 2pt; }
+.heading { font-size: 10pt; font-weight: 700; margin: 12pt 0 4pt; padding-bottom: 2pt; border-bottom: 1pt solid #1a1a1a; break-after: avoid; }
+.paragraph { font-size: 9pt; color: #333; margin-bottom: 3pt; white-space: pre-wrap; }
+table { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+tr { break-inside: avoid; }
+th { padding: 3pt 0; border-bottom: 0.8pt solid #999; font-size: 6.5pt; font-weight: 700; color: #555; text-transform: uppercase; }
+td { padding: 2.5pt 0; border-bottom: 0.4pt solid #e4e4e4; overflow-wrap: anywhere; }
+td.name { white-space: pre-wrap; }
+.number { text-align: right; white-space: nowrap; font-family: "Courier", "Nimbus Mono PS", "Liberation Mono", monospace; }
+.position { width: 24pt; }
+td.position { color: #555; }
+.name { padding-right: 6pt; }
+.kind { width: 78pt; padding-right: 6pt; }
+.unit { width: 32pt; padding-right: 4pt; }
+.quantity { width: 56pt; }
+.percent { width: 40pt; }
+.amount { width: 72pt; }
+tr.total td { padding: 4.5pt 0 3.5pt; border-top: 1pt solid #1a1a1a; border-bottom: none; font-weight: 700; }
+.signature { margin-top: 18pt; padding: 10pt; border: 0.8pt solid #1a1a1a; break-inside: avoid; }
+.signed { font-weight: 700; }
+.fields { display: flex; margin-top: 22pt; }
+.field { flex: 1; margin-right: 14pt; padding-top: 2pt; border-top: 0.6pt solid #1a1a1a; font-size: 7pt; color: #555; }
+{% endblock %}
+{% block body %}
+<div class="footer">
+  <div class="footer-text">Inventeringslista enligt lag (1955:257) om inventering av varulager för inkomsttaxeringen. Genererad {{ generated_at }}.</div>
+  <div class="footer-page"></div>
+</div>
+<div class="header">
+  <div>
+    <div class="title">Inventeringslista</div>
+    <div class="meta">Varulager per balansdagen {{ balance_date }}</div>
+    <div class="meta">Räkenskapsår {{ period_start }} till {{ period_end }} · Inventeringsdag {{ count_date }}</div>
+  </div>
+  <div class="company">
+    {% if company_name %}
+    <div class="company-name">{{ company_name }}</div>
+    {% endif %}
+    {% if org_number %}
+    <div class="meta">Org.nr: {{ org_number }}</div>
+    {% endif %}
+  </div>
+</div>
+{% if roll_forward_note %}
+<div class="heading">Framräkning till balansdagen</div>
+<div class="paragraph">Lagret inventerades {{ count_date }} och har räknats fram till balansdagen {{ balance_date }}:</div>
+<div class="paragraph">{{ roll_forward_note }}</div>
+{% endif %}
+<div class="heading">Inventerade varor (SEK)</div>
+<table>
+  <thead>
+    <tr>
+      <th class="position">Nr</th>
+      <th class="name">Benämning</th>
+      <th class="kind">Slag</th>
+      <th class="unit">Enhet</th>
+      <th class="number quantity">Antal</th>
+      <th class="number quantity">À-pris</th>
+      <th class="number percent">Nedskr. %</th>
+      <th class="number amount">Värde</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="position">{{ row.position }}</td>
+      <td class="name">{{ row.description }}</td>
+      <td class="kind">{{ row.kind }}</td>
+      <td class="unit">{{ row.unit }}</td>
+      <td class="number">{{ row.quantity }}</td>
+      <td class="number">{{ row.unit_cost }}</td>
+      <td class="number">{{ row.write_down }}</td>
+      <td class="number">{{ row.value }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="heading">Sammanställning per slag</div>
+<table>
+  <tr>
+    <th class="name">Slag</th>
+    <th class="number amount">Anskaffningsvärde</th>
+    <th class="number amount">Nedskrivning</th>
+    <th class="number amount">Värde</th>
+  </tr>
+  {% for total in totals %}
+  <tr>
+    <td class="name">{{ total.kind }}</td>
+    <td class="number">{{ total.cost }}</td>
+    <td class="number">{{ total.write_down }}</td>
+    <td class="number">{{ total.value }}</td>
+  </tr>
+  {% endfor %}
+  <tr class="total">
+    <td class="name" colspan="3">Varulager totalt</td>
+    <td class="number">{{ total_value }}</td>
+  </tr>
+</table>
+<div class="paragraph">Varulagret är värderat till det lägsta av anskaffningsvärdet och nettoförsäljningsvärdet på balansdagen.</div>
+{% if note %}
+<div class="paragraph">{{ note }}</div>
+{% endif %}
+<div class="signature">
+  <div class="paragraph">{{ statement }}</div>
+  {% if signed_by %}
+  <div class="paragraph signed">Undertecknad av {{ signed_by }}{% if signed_on %} {{ signed_on }}{% endif %}</div>
+  {% else %}
+  <div class="fields"><div class="field">Ort och datum</div><div class="field">Namnteckning</div><div class="field">Namnförtydligande</div></div>
+  {% endif %}
+</div>
+{% endblock %}

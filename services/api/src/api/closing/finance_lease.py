@@ -22,6 +22,7 @@ from api.closing import settings_repository
 from api.closing.finance_lease_posting import LeaseToBook, book_finance_leases_year_end
 from api.closing.finance_lease_schedule import FinanceLease, LeaseAccounts, LeaseSchedule, accrued_interest_at, initial_recognition_lines, lease_schedule
 from api.closing.repository import fiscal_period_or_raise
+from api.closing.rows import uuid_or_none
 from api.common.api_schemas._shared import one_of
 from api.common.invariants.zod import AccountNumberSchema, IsoDateSchema
 from api.common.zod import (
@@ -128,18 +129,11 @@ async def list_finance_leases(session: AsyncSession, company_id: UUID) -> list[d
 
 async def get_finance_lease(session: AsyncSession, company_id: UUID, lease_id: str) -> tuple[dict[str, Any], LeaseSchedule]:
   """The row and its schedule; FinanceLeaseError FINANCE_LEASE_NOT_FOUND for an unknown or malformed id."""
-  id_ = _uuid_or_none(lease_id)
+  id_ = uuid_or_none(lease_id)
   row = await repository.finance_lease(session, company_id, id_) if id_ else None
   if row is None:
     raise FinanceLeaseError("FINANCE_LEASE_NOT_FOUND")
   return row, lease_schedule(lease_from_row(row))
-
-
-def _uuid_or_none(value: str) -> UUID | None:
-  try:
-    return UUID(value)
-  except ValueError:
-    return None
 
 
 async def create_finance_lease(session: AsyncSession, company_id: UUID, user_id: UUID, input_: Mapping[str, Any]) -> dict[str, Any]:

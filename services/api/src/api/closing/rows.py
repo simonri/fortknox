@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import inspect
 
@@ -17,3 +18,11 @@ def column_values(row: Any, columns: Sequence[str] | None = None) -> dict[str, A
     return held if isinstance(held, Decimal) else pg_value(held)
 
   return {name: value(name) for name in columns or [column.key for column in inspect(row).mapper.column_attrs]}
+
+
+def uuid_or_none(value: str) -> UUID | None:
+  """An id from a caller, None when it is no uuid: no row has it."""
+  try:
+    return UUID(value)
+  except ValueError:
+    return None

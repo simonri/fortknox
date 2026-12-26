@@ -32,6 +32,7 @@ from api.closing.loss_carryforward_calculator import (
   default_group_block_last_year,
 )
 from api.closing.plan_calendar import add_days_iso
+from api.closing.rows import uuid_or_none
 from api.common.invariants.zod import IsoDateSchema
 from api.common.switches.loss_carryforward_switch import loss_carryforward_enabled_for
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZodModel, ZString, gte, js_trim, lte, max_len, trim, uuid, zod_refine
@@ -259,15 +260,8 @@ async def _load_chain(session: AsyncSession, company_id: UUID) -> list[_Year]:
 
 async def load_fiscal_period(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> dict[str, Any] | None:
   """{id, name, period_start, period_end} of a fiscal year of the company, None for any other id."""
-  id_ = _uuid_or_none(fiscal_period_id)
+  id_ = uuid_or_none(fiscal_period_id)
   return await register.fiscal_period(session, company_id, id_) if id_ else None
-
-
-def _uuid_or_none(value: str) -> UUID | None:
-  try:
-    return UUID(value)
-  except ValueError:
-    return None
 
 
 async def register_gate(session: AsyncSession, company_id: UUID) -> OperationOutcome | None:
