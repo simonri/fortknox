@@ -4,8 +4,8 @@
  * Recorded by docs/port/tools/parity/record_closing_api11_adjustments.py.
  */
 import { registerHooks } from "node:module";
-import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const STAND_INS = pathToFileURL(
@@ -53,8 +53,9 @@ function reader(tables: Record<string, any[]>): any {
 }
 
 export async function valueAdjustmentPlan(given: any) {
-  const { previewValueAdjustment } =
-    await import("@/lib/bokslut/assets/value-adjustment-service");
+  const { previewValueAdjustment } = await import(
+    "@/lib/bokslut/assets/value-adjustment-service"
+  );
   const supabase = reader({
     assets: [given.asset],
     fiscal_periods: given.periods,
@@ -75,14 +76,16 @@ export async function valueAdjustmentPlan(given: any) {
 }
 
 export async function transitionSplit(figures: any, components: any) {
-  const { transitionSplitRows } =
-    await import("@/lib/bokslut/assets/transition-split");
+  const { transitionSplitRows } = await import(
+    "@/lib/bokslut/assets/transition-split"
+  );
   return transitionSplitRows(figures, components);
 }
 
 export async function developmentFund(given: any) {
-  const { buildDevelopmentFundProposal } =
-    await import("@/lib/bokslut/development-fund");
+  const { buildDevelopmentFundProposal } = await import(
+    "@/lib/bokslut/development-fund"
+  );
   (globalThis as any).__developmentFund = given;
   const supabase = reader({
     companies: [{ development_expenditure_model: given.model }],
@@ -99,8 +102,9 @@ export async function developmentFund(given: any) {
 }
 
 export async function brfKeyRatios(years: any, rows: any, mapping: any) {
-  const { buildBrfKeyRatioTable, ledgerFactsForKeyRatios } =
-    await import("@/lib/bokslut/brf/key-ratios");
+  const { buildBrfKeyRatioTable, ledgerFactsForKeyRatios } = await import(
+    "@/lib/bokslut/brf/key-ratios"
+  );
   return {
     table: buildBrfKeyRatioTable(years),
     ledger: ledgerFactsForKeyRatios(rows, mapping),
