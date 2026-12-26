@@ -13,6 +13,8 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.common import fetch as fetch_module
+from api.companies import branding, trusted_origin
+from api.companies.branding import BrandLookup
 from api.integrations.registry import extension_registry
 from api.mailer import service as mailer_service
 from api.mailer.service import SendEmailOptions, SendEmailResult
@@ -22,6 +24,7 @@ from api.settings import settings
 from api.skatteverket import api_client, jobs, token_store
 from api.skatteverket.system_auth import token_provider
 from api.skatteverket.token_store import SkatteverketTokens
+from api.tests.auth.tenancy_doubles import make_brand
 from api.tests.salary.conftest import insert_row
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
@@ -79,6 +82,9 @@ class FakeSkatteverket:
     raise AssertionError(f"unexpected call to Skatteverket: {call.method} {call.path}")
 
 
+_LEVEL_NAMES = {20: "info", 30: "warning", 40: "error"}
+
+
 class RunLog:
   """The cron's structlog logger: records (level, event, fields)."""
 
@@ -89,6 +95,8 @@ class RunLog:
     return self
 
   def __getattr__(self, level: str) -> Callable[..., None]:
+    if level == "log":  # api.common.logger writes `log(level, event, **record)`
+      return lambda number, event, *_args, **fields: self.lines.append((_LEVEL_NAMES.get(number, str(number)), event, fields))
     return lambda event, *_args, **fields: self.lines.append((level, event, fields))
 
   def of(self, level: str) -> list[tuple[str, dict[str, Any]]]:
@@ -171,6 +179,15 @@ class World:
       {"u": user_id or self.user.id, "c": company_id, "o": org_number, "e": entity_type},
     )
     return str(company_id)
+
+  def brand(self, domain: str) -> None:
+    """A byrå's own domain for the app, as tenancy resolves it (it reads the brands on a session of its own)."""
+
+    async def by_host(host: str, *_: Any, **__: Any) -> BrandLookup:
+      return BrandLookup(make_brand(domain=domain) if host == domain else None, False)
+
+    self.monkeypatch.setattr(branding, "resolve_brand_result_by_host", by_host)
+    self.monkeypatch.setattr(trusted_origin, "resolve_brand_result_by_host", by_host)
 
   async def connection(
     self,

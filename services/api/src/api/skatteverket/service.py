@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from typing import Any, Literal
 
+from api.common.invariants.org_number import to_redovisare12
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.companies.service import EntityType
@@ -15,8 +16,9 @@ log = create_logger("skatteverket-connection-state")
 
 
 def format_redovisare(org_number: str, entity_type: EntityType) -> str:
-  """The SRU/eSKD 12-digit redovisare identity of an org number (via api.common.invariants.to_redovisare12)."""
-  raise PortStub("src/lib/skatteverket/format.ts:formatRedovisare")
+  """The 12-digit redovisare Skatteverket's APIs take (src/lib/skatteverket/format.ts formatRedovisare). Raises
+  FilingIdentityError when the number does not fit the legal form."""
+  return to_redovisare12(org_number, entity_type)
 
 
 SKATTEKONTO_ACCOUNT = "1630"

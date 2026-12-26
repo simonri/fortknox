@@ -3,7 +3,7 @@
 Stub (PLAN 4.10): reports ports the file. Needed by vat.api.02 (api.vat.check_review_service).
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 from uuid import UUID
 
@@ -24,3 +24,9 @@ async def vat_filing_verdict(
   ERROR blocks the filing, and the per-verifikat basis gaps (None when the scan failed). `kontantmetod_cutoff` is
   fetch_kontantmetod_cutoff_vat_facts' answer."""
   raise PortStub("src/lib/reports/vat-close-check.ts:vatFilingVerdict")
+
+
+def to_completeness_findings(checks: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+  """toCompletenessFindings: findings for a machine surface, with the stable `code` an agent branches on. Ported ahead by
+  skatteverket.api.02 without `inputs` (the review marks), which the reports port adds."""
+  return [{"code": c["code"], "status": c["status"], "message": c["message"], "rutor": list(c.get("rutor") or [])} for c in checks]

@@ -1502,7 +1502,7 @@ api.agent.service.check_and_increment_agent_quota,agent,platform.api.06,"functio
 api.migration_providers.service.with_retry,import_export,platform.api.06,src/lib/providers/retry.ts:withRetry (tests only),todo,
 api.migration_providers.service.TokenBucketRateLimiter,import_export,platform.api.06,src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter (tests only; a class whose constructor raises PortStub),todo,
 api.migration_providers.service.FortnoxClient,import_export,platform.api.06,src/lib/providers/fortnox/client.ts:FortnoxClient (tests only; a class whose constructor raises PortStub),todo,
-api.skatteverket.service.format_redovisare,skatteverket,platform.api.06,src/lib/skatteverket/format.ts:formatRedovisare (tests only),todo,
+api.skatteverket.service.format_redovisare,skatteverket,platform.api.06,src/lib/skatteverket/format.ts:formatRedovisare (tests only),done,ported: services/api/src/api/skatteverket/service.py
 api.salary.service.generate_ku10_xml,salary,platform.api.06,src/lib/salary/ku/ku10-generator.ts:generateKU10Xml (tests only),done,"ported by salary.api.01, then removed with upstream's ku10-generator.ts by salary.delta.07; nothing calls it"
 api.salary.service.generate_agi_xml,salary,platform.api.06,src/lib/salary/agi/xml-generator.ts:generateAGIXml (tests only),done,ported: services/api/src/api/salary/agi/xml_generator.py (salary.api.01; re-exported from api.salary.service)
 api.closing.service.run_preflight_checks,closing,platform.api.06,src/lib/bokslut/ixbrl/validate/rules.ts:runPreflightChecks (tests only),todo,

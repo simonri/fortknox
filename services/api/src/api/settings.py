@@ -333,6 +333,9 @@ class Settings(BaseSettings):
   SKATTEVERKET_APIGW_CLIENT_SECRET: str = ""
   SKATTEVERKET_TOKEN_ENCRYPTION_KEY: str = ""
   SKATTEVERKET_OAUTH_BASE_URL: str = ""
+  # Accounted's NEXT_PUBLIC_SKV_OAUTH_BASE_URL: the origin of the redirect_uri registered with Skatteverket, when it is
+  # not FRONTEND_BASE_URL. Registration changes there are slow.
+  SKV_OAUTH_BASE_URL: str = ""
   SKATTEVERKET_API_BASE_URL: str = ""
   SKATTEVERKET_AGD_INLAMNING_API_BASE_URL: str = ""
   SKATTEVERKET_AGD_PERIOD_API_BASE_URL: str = ""

@@ -5,6 +5,8 @@
 - `skatteverket.vat_kvittenser` (30 */2 * * *): the kvittens of every signed VAT return (vat_kvittens_cron.py).
 - `skatteverket.skattekonto_sync` (0 * * * *): every connected company's skattekonto (skattekonto_sync_cron.py).
 
+`skatteverket.post_connect_refresh` is no cron: the OAuth callback enqueues it once a connection is stored (post_connect_refresh.py).
+
 No CRON_SECRET and no maxDuration: a run is an actor and its JSON summary the return value. A run is not retried, as Vercel's
 crons were not: the next scheduled one asks Skatteverket again."""
 
@@ -17,6 +19,7 @@ from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
 from api.skatteverket.agi_kvittens_cron import run_agi_kvittens_cron
 from api.skatteverket.ombud_sync import run_ombud_sync
+from api.skatteverket.post_connect_refresh import run_post_connect_refresh
 from api.skatteverket.skattekonto_sync_cron import run_skattekonto_sync
 from api.skatteverket.vat_kvittens_cron import run_vat_kvittens_cron
 from api.worker import AsyncSessionMaker, TaskPriority, actor
@@ -72,3 +75,16 @@ async def run_skattekonto_sync_cron(ctx: CronContext) -> dict[str, Any]:
 @actor(actor_name="skatteverket.skattekonto_sync", priority=TaskPriority.LOW, max_retries=0, cron_trigger=crontab_trigger("0 * * * *"))
 async def skattekonto_sync() -> dict[str, Any]:
   return await run_skattekonto_sync_cron()
+
+
+async def refresh_after_connect(user_id: str, company_id: str) -> dict[str, bool | int]:
+  with db_context(DBContext(actor_type="system", actor_label="skatteverket.post_connect_refresh")):
+    async with AsyncSessionMaker() as session:
+      result = await run_post_connect_refresh(session, user_id, company_id)
+      await session.commit()
+      return result
+
+
+@actor(actor_name="skatteverket.post_connect_refresh", priority=TaskPriority.HIGH, max_retries=0)
+async def post_connect_refresh(user_id: str, company_id: str) -> dict[str, bool | int]:
+  return await refresh_after_connect(user_id, company_id)
