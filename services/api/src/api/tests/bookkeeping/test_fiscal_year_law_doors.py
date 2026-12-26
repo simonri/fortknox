@@ -6,8 +6,8 @@ is not a first year. The doors are real Postgres rows; the TS's Date faking is t
 
 Owners: the year-end service is bookkeeping's port at the previous pin (year-end-service.ts in bookkeeping.delta.28):
 the cases it does not yet answer as at f55bc8614 are strict xfails behind that row. The VAT filing record (vat.api.01), the
-imported years to klarmarkera (onboarding.api.02) and the SIE precheck (import_export.api.10) are not ported: their cases are needs_stub, and a TS case that walks a
-ported door and an unported one is split in two. The year picker (resolveInitialFiscalScope) is web:
+imported years to klarmarkera (onboarding.api.02) and the SIE precheck (import_export.api.10) are not ported: their cases
+are needs_stub, and a TS case that walks a ported door and an unported one is split in two. The year picker (resolveInitialFiscalScope) is web:
 apps/web/src/lib/reference-data/fiscal-scope-law-doors.test.ts.
 """
 

@@ -2233,7 +2233,7 @@ src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,test,closing,11,3
 src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,test,closing,12,123,todo,
 src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,test,closing,42,749,todo,
 src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,test,closing,18,148,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
-src/lib/bokslut/__tests__/readiness-aggregator.test.ts,test,closing,25,753,todo,
+src/lib/bokslut/__tests__/readiness-aggregator.test.ts,test,closing,25,753,done,services/api/src/api/tests/closing/test_pg_readiness.py; cases 25/25
 src/lib/bokslut/__tests__/result-before-tax.test.ts,test,closing,6,93,todo,
 src/lib/bokslut/__tests__/rounding.test.ts,test,closing,6,65,todo,
 src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,test,closing,9,272,todo,
@@ -2318,7 +2318,7 @@ src/lib/bokslut/assets/__tests__/k2-account-guard.test.ts,test,closing,13,187,do
 src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,test,closing,1,30,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 1/1
 src/lib/bokslut/assets/__tests__/k3-components.test.ts,test,closing,27,424,done,services/api/src/api/tests/closing/test_asset_rules.py (validateComponents) and test_depreciation_engine.py (the engine); cases 27/27
 src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,test,closing,29,495,done,"services/api/src/api/tests/closing/test_depreciation_engine.py, test_asset_rules.py, test_pg_asset_service.py and test_asset_disposal_plan.py; cases 29/29"
-src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,test,closing,6,88,todo,
+src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,test,closing,6,88,done,ported early by closing.api.08: services/api/src/api/tests/closing/test_pg_asset_register_tie_out.py; cases 6/6
 src/lib/bokslut/assets/__tests__/transition-split.test.ts,test,closing,5,110,todo,
 src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,test,closing,21,508,todo,
 src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,test,closing,7,84,todo,

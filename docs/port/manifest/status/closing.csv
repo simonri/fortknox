@@ -416,3 +416,11 @@ files,src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,done,services/ap
 tests,src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 11/11
 env,BOLAGSVERKET_ARELLE_VALIDATOR_URL,done,settings.BOLAGSVERKET_ARELLE_VALIDATOR_URL (FORTKNOX_BOLAGSVERKET_ARELLE_VALIDATOR_URL); read by closing's Arelle client (closing.api.08)
 env,BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN,done,settings.BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN (FORTKNOX_BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN); read by closing's Arelle client (closing.api.08)
+files,src/lib/bokslut/readiness-aggregator.ts,done,services/api/src/api/closing/readiness.py
+stubs,api.closing.service.build_bokslut_readiness_report,done,ported by closing.api.08: services/api/src/api/closing/readiness.py
+files,src/lib/bokslut/assets/register-ledger-tie-out.ts,done,ported early by closing.api.08: services/api/src/api/closing/asset_register_tie_out.py
+files,src/lib/bokslut/bank-rows-booked-twice.ts,replaced,"by api.transactions.bank_rows_booked_twice (the RPC's port), whose rows api.closing.readiness reads as they are; closed early by closing.api.08"
+files,src/lib/bokslut/__tests__/readiness-aggregator.test.ts,done,services/api/src/api/tests/closing/test_pg_readiness.py; cases 25/25
+files,src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,done,ported early by closing.api.08: services/api/src/api/tests/closing/test_pg_asset_register_tie_out.py; cases 6/6
+tests,src/lib/bokslut/__tests__/readiness-aggregator.test.ts,done,services/api/src/api/tests/closing/test_pg_readiness.py; cases 25/25
+tests,src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,done,ported early by closing.api.08: services/api/src/api/tests/closing/test_pg_asset_register_tie_out.py; cases 6/6
