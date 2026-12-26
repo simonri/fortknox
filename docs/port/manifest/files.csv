@@ -9729,22 +9729,22 @@ src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,test,api,111,
 src/lib/reports/__tests__/behandlingshistorik.test.ts,test,api,3516,reports,reports.api.03,done,"services/api/src/api/tests/reports/test_behandlingshistorik_ledger.py, _changes.py, _other.py and test_behandlingshistorik.py; cases 173/174 (the read without undone_at until its migration has run is dropped: the column exists)"
 src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,test,api,80,reports,reports.api.03,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
 src/lib/reports/__tests__/bokslutsbilagor.test.ts,test,api,192,reports,reports.api.03,done,services/api/src/api/tests/reports/test_bokslutsbilagor.py; cases 4/4; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
-src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,test,api,21,reports,reports.api.04,todo,
-src/lib/reports/__tests__/catalog-payroll.test.ts,test,api,24,reports,reports.api.04,todo,
-src/lib/reports/__tests__/catalog.test.ts,test,api,65,reports,reports.api.04,todo,
+src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,test,api,21,reports,reports.api.04,done,apps/web/src/lib/reports/catalog-forenklat-arsbokslut.test.ts; cases 2/2
+src/lib/reports/__tests__/catalog-payroll.test.ts,test,api,24,reports,reports.api.04,done,apps/web/src/lib/reports/catalog-payroll.test.ts; cases 3/3
+src/lib/reports/__tests__/catalog.test.ts,test,api,65,reports,reports.api.04,done,apps/web/src/lib/reports/catalog.test.ts; cases 5/5
 src/lib/reports/__tests__/class-8-groups.test.ts,test,api,57,reports,reports.api.12,todo,
 src/lib/reports/__tests__/closed-year-fixture.ts,test,api,139,reports,reports.api.02,done,services/api/src/api/tests/reports/closed_year.py
 src/lib/reports/__tests__/closed-year-statements.test.ts,test,api,229,reports,reports.api.05,todo,
 src/lib/reports/__tests__/closing-balance-of.test.ts,test,api,48,reports,reports.api.02,done,services/api/src/api/tests/reports/test_ar_reconciliation.py TestClosingBalanceOf; cases 4/4
-src/lib/reports/__tests__/continuity-check.test.ts,test,api,410,reports,reports.api.04,todo,
+src/lib/reports/__tests__/continuity-check.test.ts,test,api,410,reports,reports.api.04,done,services/api/src/api/tests/reports/test_continuity_check.py; cases 13/13
 src/lib/reports/__tests__/credit-note-settlement.test.ts,test,api,151,reports,reports.api.12,todo,
 src/lib/reports/__tests__/cross-surface-agreement.test.ts,test,api,246,reports,reports.api.05,todo,
-src/lib/reports/__tests__/data-status.test.ts,test,api,418,reports,reports.api.04,todo,
-src/lib/reports/__tests__/date-range.test.ts,test,api,60,reports,reports.api.04,todo,
+src/lib/reports/__tests__/data-status.test.ts,test,api,418,reports,reports.api.04,done,services/api/src/api/tests/reports/test_data_status.py; cases 28/28
+src/lib/reports/__tests__/date-range.test.ts,test,api,60,reports,reports.api.04,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 7/7
 src/lib/reports/__tests__/dimension-cross.test.ts,test,api,322,reports,reports.api.12,todo,
-src/lib/reports/__tests__/dimension-labels.test.ts,test,api,58,reports,reports.api.04,todo,
-src/lib/reports/__tests__/dimension-pnl.test.ts,test,api,665,reports,reports.api.04,todo,
-src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,api,296,reports,reports.api.04,todo,
+src/lib/reports/__tests__/dimension-labels.test.ts,test,api,58,reports,reports.api.04,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 6/6
+src/lib/reports/__tests__/dimension-pnl.test.ts,test,api,665,reports,reports.api.04,done,services/api/src/api/tests/reports/test_dimension_pnl.py; cases 15/15
+src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,api,296,reports,reports.api.04,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the lists grow as the rest of the routes and generators land, FOLLOWUPS)"
 src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,test,api,180,reports,reports.api.04,todo,
 src/lib/reports/__tests__/financial-statement-pdf.test.ts,test,api,116,reports,reports.api.04,todo,
 src/lib/reports/__tests__/full-archive-export.test.ts,test,api,1538,reports,reports.api.05,todo,
@@ -9779,7 +9779,7 @@ src/lib/reports/__tests__/report-data.test.ts,test,api,267,reports,reports.api.1
 src/lib/reports/__tests__/report-drilldown.test.ts,test,api,118,reports,reports.api.07,todo,
 src/lib/reports/__tests__/report-query-counts.test.ts,test,api,95,reports,reports.api.07,todo,
 src/lib/reports/__tests__/report-range-preset.test.ts,test,api,100,reports,reports.api.14,todo,
-src/lib/reports/__tests__/report-search.test.ts,test,api,61,reports,reports.api.04,todo,
+src/lib/reports/__tests__/report-search.test.ts,test,api,61,reports,reports.api.04,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
 src/lib/reports/__tests__/reskontra-payments.test.ts,test,api,102,reports,reports.api.07,todo,
 src/lib/reports/__tests__/reskontra-pdf-template.test.ts,test,api,238,reports,reports.api.07,todo,
 src/lib/reports/__tests__/reskontra-population-reads.test.ts,test,api,56,reports,reports.api.12,todo,
@@ -9845,10 +9845,10 @@ src/lib/reports/bokslutsbilagor-types.ts,lib,api,87,reports,reports.api.03,done,
 src/lib/reports/bokslutsbilagor.ts,lib,api,232,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
 src/lib/reports/cash-flow-evidence.ts,lib,api,72,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_evidence.py
 src/lib/reports/cash-flow-tax.ts,lib,api,160,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_tax.py
-src/lib/reports/catalog.ts,lib,api,549,reports,reports.api.04,todo,
+src/lib/reports/catalog.ts,lib,api,549,reports,reports.api.04,done,apps/web/src/lib/reports/catalog.ts (web only: its readers are the report pages and components)
 src/lib/reports/class-8-groups.ts,lib,api,119,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/class_8_groups.py
 src/lib/reports/closing-reconciliation.ts,lib,api,49,reports,reports.api.12,todo,
-src/lib/reports/continuity-check.ts,lib,api,145,reports,reports.api.04,todo,
+src/lib/reports/continuity-check.ts,lib,api,145,reports,reports.api.04,done,services/api/src/api/reports/continuity_check.py; parity in reports/company_reports
 src/lib/reports/credit-note-settlement.ts,lib,api,127,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/credit_note_settlement.py
 src/lib/reports/credited-pairs.ts,lib,api,101,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/credited_pairs.py
 src/lib/reports/data-status.ts,lib,api,365,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/data_status.py

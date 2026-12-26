@@ -83,6 +83,7 @@ class TestBuildReportDataStatus:
     for day in ("2026-02-28", "2026-03-01", "2026-03-31", "2026-04-01"):
       await company.draft(day)
       await company.unbooked(day)
+    await company.books.verifikat("2026-03-10", ("1930", 1, 0), ("3001", 0, 1))
     await company.draft("2026-03-10", **other)
     await company.unbooked("2026-03-10", **other)
     await company.books.insert("bank_connections", bank_name="Bank", provider="x", status="error", last_synced_at="2026-01-01T00:00:00+00:00", **other)

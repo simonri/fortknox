@@ -434,3 +434,26 @@ tests,src/lib/reports/__tests__/bokslutsbilagor.test.ts,done,services/api/src/ap
 files,src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
 tests,src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
 chunks,reports.api.03,done,"all 13 file rows closed, over three parts"
+files,src/lib/reports/catalog.ts,done,apps/web/src/lib/reports/catalog.ts (web only: its readers are the report pages and components)
+files,src/lib/reports/continuity-check.ts,done,services/api/src/api/reports/continuity_check.py; parity in reports/company_reports
+files,src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,done,apps/web/src/lib/reports/catalog-forenklat-arsbokslut.test.ts; cases 2/2
+tests,src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,done,apps/web/src/lib/reports/catalog-forenklat-arsbokslut.test.ts; cases 2/2
+files,src/lib/reports/__tests__/catalog-payroll.test.ts,done,apps/web/src/lib/reports/catalog-payroll.test.ts; cases 3/3
+tests,src/lib/reports/__tests__/catalog-payroll.test.ts,done,apps/web/src/lib/reports/catalog-payroll.test.ts; cases 3/3
+files,src/lib/reports/__tests__/catalog.test.ts,done,apps/web/src/lib/reports/catalog.test.ts; cases 5/5
+tests,src/lib/reports/__tests__/catalog.test.ts,done,apps/web/src/lib/reports/catalog.test.ts; cases 5/5
+files,src/lib/reports/__tests__/report-search.test.ts,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
+tests,src/lib/reports/__tests__/report-search.test.ts,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
+files,src/lib/reports/__tests__/continuity-check.test.ts,done,services/api/src/api/tests/reports/test_continuity_check.py; cases 13/13
+tests,src/lib/reports/__tests__/continuity-check.test.ts,done,services/api/src/api/tests/reports/test_continuity_check.py; cases 13/13
+files,src/lib/reports/__tests__/data-status.test.ts,done,services/api/src/api/tests/reports/test_data_status.py; cases 28/28
+tests,src/lib/reports/__tests__/data-status.test.ts,done,services/api/src/api/tests/reports/test_data_status.py; cases 28/28
+files,src/lib/reports/__tests__/date-range.test.ts,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 7/7
+tests,src/lib/reports/__tests__/date-range.test.ts,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 7/7
+files,src/lib/reports/__tests__/dimension-labels.test.ts,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 6/6
+tests,src/lib/reports/__tests__/dimension-labels.test.ts,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 6/6
+files,src/lib/reports/__tests__/dimension-pnl.test.ts,done,services/api/src/api/tests/reports/test_dimension_pnl.py; cases 15/15
+tests,src/lib/reports/__tests__/dimension-pnl.test.ts,done,services/api/src/api/tests/reports/test_dimension_pnl.py; cases 15/15
+files,src/lib/reports/__tests__/dimension-statutory-guard.test.ts,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the lists grow as the rest of the routes and generators land, FOLLOWUPS)"
+tests,src/lib/reports/__tests__/dimension-statutory-guard.test.ts,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the lists grow as the rest of the routes and generators land, FOLLOWUPS)"
+stubs,api.reports.service.validate_balance_continuity,done,ported by reports.api.04: services/api/src/api/reports/continuity_check.py

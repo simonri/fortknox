@@ -58,6 +58,8 @@ class TestTheMatrix:
     await ledger.verifikat("2026-02-02", ("1930", 300, 0), ("3001", 0, 300), dimensions=P2)
     await ledger.verifikat("2026-02-03", ("1930", 100, 0), ("3001", 0, 100))
     await ledger.verifikat("2026-02-04", ("4010", 400, 0), ("1930", 0, 400), dimensions=P1)
+    # A value on balance accounts only gets no column.
+    await ledger.verifikat("2026-02-05", ("1930", 50, 0), ("2440", 0, 50), dimensions={"6": "P003"})
     report = await matrix(ledger)
     assert report == {
       "dimension": {"sie_dim_no": "6", "name": "Projekt"},

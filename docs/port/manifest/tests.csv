@@ -4183,22 +4183,22 @@ src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,test,reports,
 src/lib/reports/__tests__/behandlingshistorik.test.ts,test,reports,174,3516,done,"services/api/src/api/tests/reports/test_behandlingshistorik_ledger.py, _changes.py, _other.py and test_behandlingshistorik.py; cases 173/174 (the read without undone_at until its migration has run is dropped: the column exists)"
 src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,test,reports,2,80,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
 src/lib/reports/__tests__/bokslutsbilagor.test.ts,test,reports,4,192,done,services/api/src/api/tests/reports/test_bokslutsbilagor.py; cases 4/4; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
-src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,test,reports,2,21,todo,
-src/lib/reports/__tests__/catalog-payroll.test.ts,test,reports,3,24,todo,
-src/lib/reports/__tests__/catalog.test.ts,test,reports,5,65,todo,
+src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,test,reports,2,21,done,apps/web/src/lib/reports/catalog-forenklat-arsbokslut.test.ts; cases 2/2
+src/lib/reports/__tests__/catalog-payroll.test.ts,test,reports,3,24,done,apps/web/src/lib/reports/catalog-payroll.test.ts; cases 3/3
+src/lib/reports/__tests__/catalog.test.ts,test,reports,5,65,done,apps/web/src/lib/reports/catalog.test.ts; cases 5/5
 src/lib/reports/__tests__/class-8-groups.test.ts,test,reports,5,57,todo,
 src/lib/reports/__tests__/closed-year-fixture.ts,test,reports,0,139,done,services/api/src/api/tests/reports/closed_year.py
 src/lib/reports/__tests__/closed-year-statements.test.ts,test,reports,7,229,todo,
 src/lib/reports/__tests__/closing-balance-of.test.ts,test,reports,4,48,done,services/api/src/api/tests/reports/test_ar_reconciliation.py TestClosingBalanceOf; cases 4/4
-src/lib/reports/__tests__/continuity-check.test.ts,test,reports,13,410,todo,
+src/lib/reports/__tests__/continuity-check.test.ts,test,reports,13,410,done,services/api/src/api/tests/reports/test_continuity_check.py; cases 13/13
 src/lib/reports/__tests__/credit-note-settlement.test.ts,test,reports,15,151,todo,
 src/lib/reports/__tests__/cross-surface-agreement.test.ts,test,reports,10,246,todo,
-src/lib/reports/__tests__/data-status.test.ts,test,reports,28,418,todo,
-src/lib/reports/__tests__/date-range.test.ts,test,reports,7,60,todo,
+src/lib/reports/__tests__/data-status.test.ts,test,reports,28,418,done,services/api/src/api/tests/reports/test_data_status.py; cases 28/28
+src/lib/reports/__tests__/date-range.test.ts,test,reports,7,60,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 7/7
 src/lib/reports/__tests__/dimension-cross.test.ts,test,reports,10,322,todo,
-src/lib/reports/__tests__/dimension-labels.test.ts,test,reports,6,58,todo,
-src/lib/reports/__tests__/dimension-pnl.test.ts,test,reports,15,665,todo,
-src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,reports,10,296,todo,
+src/lib/reports/__tests__/dimension-labels.test.ts,test,reports,6,58,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 6/6
+src/lib/reports/__tests__/dimension-pnl.test.ts,test,reports,15,665,done,services/api/src/api/tests/reports/test_dimension_pnl.py; cases 15/15
+src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,reports,10,296,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the lists grow as the rest of the routes and generators land, FOLLOWUPS)"
 src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,test,reports,4,180,todo,
 src/lib/reports/__tests__/financial-statement-pdf.test.ts,test,reports,6,116,todo,
 src/lib/reports/__tests__/full-archive-export.test.ts,test,reports,39,1538,todo,
@@ -4233,7 +4233,7 @@ src/lib/reports/__tests__/report-data.test.ts,test,reports,18,267,todo,
 src/lib/reports/__tests__/report-drilldown.test.ts,test,reports,11,118,todo,
 src/lib/reports/__tests__/report-query-counts.test.ts,test,reports,2,95,todo,
 src/lib/reports/__tests__/report-range-preset.test.ts,test,reports,10,100,todo,
-src/lib/reports/__tests__/report-search.test.ts,test,reports,7,61,todo,
+src/lib/reports/__tests__/report-search.test.ts,test,reports,7,61,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
 src/lib/reports/__tests__/reskontra-payments.test.ts,test,reports,8,102,todo,
 src/lib/reports/__tests__/reskontra-pdf-template.test.ts,test,reports,7,238,todo,
 src/lib/reports/__tests__/reskontra-population-reads.test.ts,test,reports,5,56,todo,

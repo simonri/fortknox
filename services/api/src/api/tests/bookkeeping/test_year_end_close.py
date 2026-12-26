@@ -152,7 +152,13 @@ class TestYearEndCloseRoute:
     assert next_period["previous_period_id"] == str(s.fiscal_period_id)
     assert data["revaluationEntry"] is None
     assert data["resultAppropriationFailed"] is False
-    assert data["continuity"] == {"valid": True, "discrepancies": []}
+    assert data["continuity"] == {
+      "valid": True,
+      "period_name": "Räkenskapsår 2025",
+      "previous_period_name": "FY 2024",
+      "discrepancies": [],
+      "checked_accounts": 2,
+    }
 
     # The closed year: class 3-8 nets to zero, the result sits on 2099, the period is closed and locked.
     assert await balances(session, s.fiscal_period_id) == {"1930": 6000, "2099": -6000, "3001": 0, "5010": 0}
