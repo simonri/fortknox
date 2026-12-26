@@ -1760,13 +1760,13 @@ src/extensions/general/shopify/__tests__/settings-actions.test.ts,test,webshops,
 src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,skatteverket,5,521,todo,
 src/extensions/general/skatteverket/__tests__/agi-kontrollrapport.test.ts,test,skatteverket,6,121,todo,
 src/extensions/general/skatteverket/__tests__/agi-kvittens-history.test.ts,test,skatteverket,5,71,todo,
-src/extensions/general/skatteverket/__tests__/agi-kvittens-reconcile.test.ts,test,skatteverket,24,570,todo,
-src/extensions/general/skatteverket/__tests__/agi-kvittenser-not-signed.test.ts,test,skatteverket,3,103,todo,
+src/extensions/general/skatteverket/__tests__/agi-kvittens-reconcile.test.ts,test,skatteverket,24,570,done,cases 24/24 (test_agi_kvittens_reconcile.py)
+src/extensions/general/skatteverket/__tests__/agi-kvittenser-not-signed.test.ts,test,skatteverket,3,103,done,cases 3/3 (test_agi_kvittenser_not_signed.py)
 src/extensions/general/skatteverket/__tests__/agi-kvittenser-route.test.ts,test,skatteverket,12,322,done,cases 12/12 (test_agi_kvittenser_route.py)
 src/extensions/general/skatteverket/__tests__/agi-step-routes.test.ts,test,skatteverket,14,320,done,cases 14/14 (test_agi_step_routes.py)
-src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,test,skatteverket,17,297,todo,
+src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,test,skatteverket,17,297,done,cases 17/17 (test_agi_submission_status.py; the 400 case in test_agi_step_routes.py)
 src/extensions/general/skatteverket/__tests__/agi-submit.test.ts,test,skatteverket,13,276,todo,
-src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,test,skatteverket,16,441,todo,
+src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,test,skatteverket,16,441,done,cases 16/16 (test_agi_tax_settlement.py)
 src/extensions/general/skatteverket/__tests__/api-client-connector.test.ts,test,skatteverket,19,428,todo,
 src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,test,skatteverket,5,168,todo,
 src/extensions/general/skatteverket/__tests__/api-client.test.ts,test,skatteverket,49,891,todo,

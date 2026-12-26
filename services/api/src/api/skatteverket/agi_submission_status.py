@@ -26,7 +26,7 @@ def parse_cached_agi_submission(cached: Any) -> dict[str, Any] | None:
       cached = json_parse(cached)
     except ValueError:
       return None
-  return cached if isinstance(cached, dict) and cached else None
+  return cached if isinstance(cached, dict) else None
 
 
 def agi_submission_from_declaration(row: Mapping[str, Any] | None) -> dict[str, Any] | None:
@@ -58,7 +58,7 @@ async def read_agi_submission_status(session: AsyncSession, company_id: str, per
   """The period's record: the cache when present, otherwise the receipt on agi_declarations. Either way with every kvittens
   recorded for the period (`receipts`), so the original of a corrected month still finds its own."""
   from_cache = parse_cached_agi_submission(cached)
-  record = {**from_cache, "source": "cache"} if from_cache else None
+  record = {**from_cache, "source": "cache"} if from_cache is not None else None
   if not _PERIOD.fullmatch(period):
     return record
   year, month = int(period[:4]), int(period[4:])

@@ -4765,13 +4765,13 @@ src/extensions/general/shopify/types.ts,extension,api,166,webshops,webshops.api.
 src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,api,521,skatteverket,skatteverket.api.07,todo,
 src/extensions/general/skatteverket/__tests__/agi-kontrollrapport.test.ts,test,api,121,skatteverket,skatteverket.api.07,todo,
 src/extensions/general/skatteverket/__tests__/agi-kvittens-history.test.ts,test,api,71,skatteverket,skatteverket.api.07,todo,
-src/extensions/general/skatteverket/__tests__/agi-kvittens-reconcile.test.ts,test,api,570,skatteverket,skatteverket.api.03,todo,
-src/extensions/general/skatteverket/__tests__/agi-kvittenser-not-signed.test.ts,test,api,103,skatteverket,skatteverket.api.03,todo,
+src/extensions/general/skatteverket/__tests__/agi-kvittens-reconcile.test.ts,test,api,570,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_kvittens_reconcile.py
+src/extensions/general/skatteverket/__tests__/agi-kvittenser-not-signed.test.ts,test,api,103,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_kvittenser_not_signed.py
 src/extensions/general/skatteverket/__tests__/agi-kvittenser-route.test.ts,test,api,322,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_agi_kvittenser_route.py
 src/extensions/general/skatteverket/__tests__/agi-step-routes.test.ts,test,api,320,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_agi_step_routes.py
-src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,test,api,297,skatteverket,skatteverket.api.03,todo,
+src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,test,api,297,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_submission_status.py
 src/extensions/general/skatteverket/__tests__/agi-submit.test.ts,test,api,276,skatteverket,skatteverket.api.07,todo,
-src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,test,api,441,skatteverket,skatteverket.api.03,todo,
+src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,test,api,441,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_tax_settlement.py
 src/extensions/general/skatteverket/__tests__/api-client-connector.test.ts,test,api,428,skatteverket,skatteverket.api.03,todo,
 src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,test,api,168,skatteverket,skatteverket.api.03,todo,
 src/extensions/general/skatteverket/__tests__/api-client.test.ts,test,api,891,skatteverket,skatteverket.api.03,todo,

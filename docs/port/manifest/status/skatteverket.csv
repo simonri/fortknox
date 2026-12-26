@@ -183,3 +183,11 @@ stubs,api.skatteverket.service.fetch_rows_linked_to_entries,done,ported: service
 stubs,api.skatteverket.service.is_skattekonto_row_before_history,done,ported: services/api/src/api/skatteverket/skattekonto_open_rows.py
 stubs,api.skatteverket.skattekonto_booking.bokfor_skattekonto_transaction,done,ported: services/api/src/api/skatteverket/skattekonto_booking.py
 stubs,api.skatteverket.skattekonto_booking.bokfor_skattekonto_transactions_batch,done,ported: services/api/src/api/skatteverket/skattekonto_booking.py
+files,src/extensions/general/skatteverket/__tests__/agi-kvittens-reconcile.test.ts,done,services/api/src/api/tests/skatteverket/test_agi_kvittens_reconcile.py
+tests,src/extensions/general/skatteverket/__tests__/agi-kvittens-reconcile.test.ts,done,cases 24/24 (test_agi_kvittens_reconcile.py)
+files,src/extensions/general/skatteverket/__tests__/agi-kvittenser-not-signed.test.ts,done,services/api/src/api/tests/skatteverket/test_agi_kvittenser_not_signed.py
+tests,src/extensions/general/skatteverket/__tests__/agi-kvittenser-not-signed.test.ts,done,cases 3/3 (test_agi_kvittenser_not_signed.py)
+files,src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,done,services/api/src/api/tests/skatteverket/test_agi_submission_status.py
+tests,src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,done,cases 17/17 (test_agi_submission_status.py; the 400 case in test_agi_step_routes.py)
+files,src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,done,services/api/src/api/tests/skatteverket/test_agi_tax_settlement.py
+tests,src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,done,cases 16/16 (test_agi_tax_settlement.py)
