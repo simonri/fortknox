@@ -19,7 +19,6 @@ from api.integrations.catalog import configured_extension_ids
 FIXTURE: dict[str, list[str]] = json.loads((Path(__file__).parent / "subscriptions.fixture.json").read_text())
 
 PENDING_CONSUMERS: dict[str, str] = {
-  "tax-account-row-follows-correction": "skatteverket.api.07",
   "suggestion-detectors": "agent.api.27",
   "ext:stripe": "webshops.api.02",
   "ext:whatsapp-inbox": "channels.api.02",

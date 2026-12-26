@@ -15,12 +15,16 @@ from api.skatteverket.token_store import written
 from api.tax.skattekonto_account import derive_skattekonto_account
 
 SKATTEKONTO_ACCOUNT_EQUITY = "2012"
+SKATTEKONTO_LEDGER_ACCOUNTS = (SKATTEKONTO_ACCOUNT_DEFAULT, SKATTEKONTO_ACCOUNT_EQUITY)
+
+SKATTEKONTO_EQUITY_ACCOUNT_NAME = "Avräkning för skatter och avgifter (skattekonto)"
+"""Name of 2012 when the product adds it to a chart (BAS K1 chart wording)."""
 
 
 def skattekonto_account_choices(entity_type: EntityType) -> list[str]:
   """The accounts a company of this form may run its skattekonto on, the default first."""
   accounts = legal_form_profile(entity_type).bookkeeping.skattekonto_accounts
-  return [account for account in accounts if account in (SKATTEKONTO_ACCOUNT_DEFAULT, SKATTEKONTO_ACCOUNT_EQUITY)]
+  return [account for account in accounts if account in SKATTEKONTO_LEDGER_ACCOUNTS]
 
 
 async def derive_skattekonto_account_from_books(session: AsyncSession, company_id: UUID | str) -> str | None:

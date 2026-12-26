@@ -1,10 +1,11 @@
-"""Skatteverket services. Stubs for the parts other modules need before skatteverket is ported (PLAN 4.10)."""
+"""What other modules call of skatteverket."""
 
+from collections.abc import Mapping
 from typing import Any, Literal
 
+from api.accounts.ops import LedgerOperationContext, OperationOutcome
 from api.common.invariants.org_number import to_redovisare12
 from api.common.logger import create_logger
-from api.common.port_stub import PortStub
 from api.companies.service import EntityType
 from api.skatteverket.skattekonto_link import SkattekontoLinkError as SkattekontoLinkError
 from api.skatteverket.skattekonto_link import SkattekontoLinkErrorCode as SkattekontoLinkErrorCode
@@ -102,21 +103,22 @@ async def read_skatteverket_connection(session: Any, company_id: Any) -> Skattev
   return "connected" if await has_ombud_read_access(session, str(company_id)) else "not_connected"
 
 
-# src/lib/skatteverket/skattekonto-account-service.ts (skatteverket.api.07): the skattekonto account settings
-# operations, needed by /settings/skattekonto-account (tenancy.api.05). Each answers an operation outcome as
-# lib/operations/session.ts shapes it ({ok, dryRun, data | preview} or {ok: false, code, details}).
+async def get_skattekonto_account_state(ctx: LedgerOperationContext) -> OperationOutcome:
+  """What the skattekonto runs on, what it may run on and the balance on each account (skattekonto_account_service.py)."""
+  from api.skatteverket import skattekonto_account_service
+
+  return await skattekonto_account_service.get_skattekonto_account_state(ctx)
 
 
-async def get_skattekonto_account_state(ctx: Any) -> Any:
-  """skattekonto-account-service.ts getSkattekontoAccountState({supabase, companyId, userId, log})."""
-  raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:getSkattekontoAccountState")
+async def set_skattekonto_account(ctx: LedgerOperationContext, account: str) -> OperationOutcome:
+  """Store the company's choice of account; nothing in the ledger moves (skattekonto_account_service.py)."""
+  from api.skatteverket import skattekonto_account_service
+
+  return await skattekonto_account_service.set_skattekonto_account(ctx, account)
 
 
-async def set_skattekonto_account(ctx: Any, account: str) -> Any:
-  """skattekonto-account-service.ts setSkattekontoAccount(ctx, account)."""
-  raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:setSkattekontoAccount")
+async def create_skattekonto_transfer_draft(ctx: LedgerOperationContext, input_: Mapping[str, Any]) -> OperationOutcome:
+  """Draft the move of the balance left on the previous account; `input_` is `{entry_date?}` (skattekonto_account_service.py)."""
+  from api.skatteverket import skattekonto_account_service
 
-
-async def create_skattekonto_transfer_draft(ctx: Any, input_: Any) -> Any:
-  """skattekonto-account-service.ts createSkattekontoTransferDraft(ctx, {entry_date?})."""
-  raise PortStub("src/lib/skatteverket/skattekonto-account-service.ts:createSkattekontoTransferDraft")
+  return await skattekonto_account_service.create_skattekonto_transfer_draft(ctx, entry_date=input_.get("entry_date"))
