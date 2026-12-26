@@ -4,6 +4,7 @@ Reuses the PDF builder's report: its narrative texts, noter and flerårsöversik
 (jämförelsesiffror: kontrollera 3006/3007) it was built from, so the two documents read one set of trial balances. Adds what iXBRL needs
 on top: per-signer dates from the signature flow and the fastställelseintyg's undertecknare."""
 
+import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict
@@ -11,6 +12,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.annual_report import repository
@@ -30,6 +32,7 @@ from api.annual_report.ixbrl.types import (
   IxbrlArsredovisningInput,
   IxbrlDisclosures,
   IxbrlFaststallelseintyg,
+  IxbrlMedelantal,
   IxbrlNote,
   IxbrlPeriod,
   IxbrlSigner,
@@ -44,6 +47,8 @@ from api.annual_report.signature_service import list_signature_requests
 from api.annual_report.types import ArsredovisningData, NoteEntry
 from api.bookkeeping.validate_period_duration import is_first_fiscal_period
 from api.common.dates import today_iso_stockholm
+from api.common.js_json import js_to_number
+from api.common.js_regex import js_re
 from api.corporate.disposition_sentence import stated_dividend
 from api.salary.medelantal import resolve_medelantal_anstallda
 
@@ -57,6 +62,8 @@ PROGRAMVARA_NAMN = "Arcim Technology AB - Fortknox"
 PROGRAMVARA_VERSION = "1.0"
 
 _VD_ROLE = re.compile(r"verkställande direktör|^vd$", re.IGNORECASE)
+_MEDELANTAL_TITLE = js_re("medelantal.*anst", "i")
+_MEDELANTAL_FIGURE = js_re(r"uppgått till\s+([\d,.]+)", "i")
 _ZERO = Decimal(0)
 
 
@@ -113,9 +120,20 @@ async def build_ixbrl_input(
   revisorspateckning = build_revisorspateckning(revisor_requests, profile)
   intyg = _faststallelseintyg(data, signers, undertecknare, today_iso or today_iso_stockholm(), warnings)
 
-  # Both years with the resolver the PDF note uses: a year's manual override wins, otherwise the FTE average over the employees.
-  employees = await repository.employment_windows(session, company_id)
   previous_override = await get_medelantal_override(session, company_id, UUID(comparison.id)) if comparison else None
+  medelantal: IxbrlMedelantal
+  try:
+    async with session.begin_nested():
+      employees = await repository.employment_windows(session, company_id)
+  except SQLAlchemyError:
+    # The note already carries the year's override, and last year's manual figure is still worth showing.
+    medelantal = _medelantal_of_note(data["noter"], previous_override)
+  else:
+    # Both years with the resolver the PDF note uses: a year's manual override wins, otherwise the FTE average over the employees.
+    medelantal = {
+      "current": resolve_medelantal_anstallda(disclosures["medelantal_anstallda_override"], employees, period["start"], period["end"]),
+      "previous": resolve_medelantal_anstallda(previous_override, employees, previous_period["start"], previous_period["end"]) if previous_period else None,
+    }
 
   ixbrl: IxbrlArsredovisningInput = {
     "company": {
@@ -142,10 +160,7 @@ async def build_ixbrl_input(
     },
     "noter": [_note(note) for note in data["noter"]],
     "disclosures": _disclosures(built),
-    "medelantal_anstallda": {
-      "current": resolve_medelantal_anstallda(disclosures["medelantal_anstallda_override"], employees, period["start"], period["end"]),
-      "previous": resolve_medelantal_anstallda(previous_override, employees, previous_period["start"], previous_period["end"]) if previous_period else None,
-    },
+    "medelantal_anstallda": medelantal,
     "underskrifter": {
       "ort": data["company"]["registered_office"] or "",
       "dateringsdatum": arsredovisning_datering(signer["signed_date"] for signer in signers),
@@ -291,6 +306,14 @@ def _faststallelseintyg(
     "signer_role": role,
     "genererat_datum": today,
   }
+
+
+def _medelantal_of_note(noter: Sequence[NoteEntry], previous: int | None) -> IxbrlMedelantal:
+  """The FTE figure as the medelantal note states it ("... uppgått till X."), 0 when it states none."""
+  note = next((note for note in noter if _MEDELANTAL_TITLE.search(note["title"])), None)
+  figure = _MEDELANTAL_FIGURE.search(note["body"]) if note else None
+  value = js_to_number(figure[1].replace(",", ".", 1)) if figure else 0
+  return {"current": value if math.isfinite(value) else 0, "previous": previous}
 
 
 def _note(note: NoteEntry) -> IxbrlNote:

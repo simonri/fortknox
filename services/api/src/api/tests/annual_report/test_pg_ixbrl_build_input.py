@@ -22,6 +22,7 @@ from api.tests.annual_report.conftest import SetFlags
 from api.tests.annual_report.ixbrl_inputs import facts_of, generate
 from api.tests.annual_report.report_company import ReportCompany, make_report_company
 from api.tests.annual_report.trial_balance_years import CURRENT, PREVIOUS
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -343,3 +344,39 @@ class TestWhatTheReportDoesNotSay:
       "aktiekapital_not": {"aktiekapital": 25_000, "antal_aktier": 250},
     }
     assert ixbrl["medelantal_anstallda"] == {"current": 7, "previous": 0}
+
+
+class TestWhenTheEmployeesCannotBeRead:
+  """Medelantal anställda is then what the report's note states."""
+
+  @pytest.fixture(autouse=True)
+  def failing_read(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fail(session: AsyncSession, company_id: Any) -> Any:
+      return await session.execute(text("SELECT no_such_column FROM employees"))
+
+    monkeypatch.setattr("api.annual_report.repository.employment_windows", fail)
+
+  @pytest.mark.parametrize(
+    ("body", "figure"),
+    [
+      ("Under räkenskapsåret har medeltalet anställda uppgått till 7.", 7),
+      ("Medeltalet har uppgått till 4,5 personer.", 4.5),
+      ("Medeltalet har UPPGÅTT TILL 4.5 personer.", 4.5),
+      ("Medeltalet har uppgått till 1.234,5.", 0),
+      ("Bolaget har inte haft några anställda under räkenskapsåret.", 0),
+    ],
+  )
+  async def test_the_figure_is_the_notes(self, books: Books, body: str, figure: float) -> None:
+    noter = [
+      {"number": 1, "title": "Redovisnings- och värderingsprinciper", "body": "uppgått till 99"},
+      {"number": 2, "title": "Medelantal anställda", "body": body},
+    ]
+    ixbrl = await books.input(books.report(noter=noter))
+    assert ixbrl["medelantal_anstallda"] == {"current": figure, "previous": None}
+    # The failed read left the session usable.
+    assert await books.company.session.scalar(text("SELECT 1")) == 1
+
+  async def test_no_note_is_0_and_keeps_last_years_manual_figure(self, books: Books) -> None:
+    await books.company.write_narrative("2024", medelantal_anstallda_override=3)
+    ixbrl = await books.input(books.report())
+    assert ixbrl["medelantal_anstallda"] == {"current": 0, "previous": 3}

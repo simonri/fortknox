@@ -345,7 +345,7 @@ stubs,api.closing.service.calculate_egenavgifter,done,ported by closing.api.05: 
 stubs,api.closing.service.sum_posted_year_end_dispositions,done,dropped by closing.api.05: gone at f55bc8614 (readYearResult reads the posted dispositions) and nothing calls it
 stubs,api.closing.ne_declaration_inputs.compute_ef_declaration_preview,done,ported by closing.api.05: services/api/src/api/closing/enskild_firma/declaration_preview.py
 files,src/lib/bokslut/ixbrl/build-input.ts,done,services/api/src/api/annual_report/ixbrl/build_input.py; tests/annual_report/test_pg_ixbrl_build_input.py and the recorded inputs of annual_report_reuse.snap
-files,src/lib/bokslut/ixbrl/document/ix.ts,done,services/api/src/api/annual_report/ixbrl/document/ix.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py
+files,src/lib/bokslut/ixbrl/document/ix.ts,done,services/api/src/api/annual_report/ixbrl/document/ix.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; hiddenTuple dropped as dead code (DECISIONS.md)
 files,src/lib/bokslut/ixbrl/document/k2-document.ts,done,services/api/src/api/annual_report/ixbrl/document/k2_document.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py
 files,src/lib/bokslut/ixbrl/document/xml.ts,done,services/api/src/api/annual_report/ixbrl/document/xml.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py
 files,src/lib/bokslut/ixbrl/certificate-role.ts,done,services/api/src/api/annual_report/ixbrl/certificate_role.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
