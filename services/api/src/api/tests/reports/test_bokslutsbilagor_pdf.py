@@ -6,7 +6,7 @@ from typing import Any
 
 import pypdfium2
 import pytest
-from api.reports.bokslutsbilagor import render_bokslutsbilagor_pdf
+from api.reports.bokslutsbilagor import bokslutsbilagor_pdf_context, render_bokslutsbilagor_pdf
 
 pytestmark = pytest.mark.asyncio
 
@@ -102,3 +102,37 @@ class TestBokslutsbilagorPdf:
   async def test_renders_the_empty_parm(self) -> None:
     [page] = await printed(report([], {}))
     assert "Inga balanskonton med saldo eller rörelse i perioden." in page
+
+  async def test_prints_every_free_text_with_plain_spaces_and_ascii_signs(self) -> None:
+    raw, plain = "A\u00a0B\u202fC\u2009D→E−F", "A B C D->E-F"
+    active, removed = account(0), account(1)
+    for row in (active, removed):
+      row["name"] = row["external_label_sv"] = row["signoff"]["note"] = row["signoff"]["signed_by_label"] = raw
+      row["attachments"][0]["file_name"] = raw
+    active["attachments"][0]["note"] = removed["attachments"][0]["removed_reason"] = raw
+    document = report([active, removed], {})
+    document["company"]["name"] = raw
+    document["checklist"]["items"][1].update(label_sv=raw, note=raw, done_by_label=raw)
+
+    context = bokslutsbilagor_pdf_context(document)
+    assert context["company"]["name"] == plain
+    [item] = context["groups"]["Värdering"]
+    assert (item["label"], item["who"]) == (f"{plain} ({plain})", f"{plain} 2027-01-06 09:00:00")
+    for row in context["accounts"]:
+      assert (row["name"], row["external_label_sv"]) == (plain, plain)
+      assert f" av {plain} (" in row["signoff"]
+      assert row["signoff"].endswith(f": {plain}")
+    assert [row["files"][0]["name"] for row in context["accounts"]] == [f"{plain} ({plain})", f"Borttagen: {plain} ({plain})"]
+
+    pdf = pypdfium2.PdfDocument(await render_bokslutsbilagor_pdf(document))
+    text = "".join(page.get_textpage().get_text_range() for page in pdf)
+    assert plain in text
+    assert [char for char in "\u202f\u2009→−" if char in text] == []
+
+  async def test_carries_accounteds_document_metadata(self) -> None:
+    document = report([], {})
+    document["company"]["name"] = "Pil → AB"
+    metadata = pypdfium2.PdfDocument(await render_bokslutsbilagor_pdf(document)).get_metadata_dict()
+    assert metadata["Title"] == "Bokslutsbilagor Räkenskapsår 2026"
+    assert metadata["Author"] == "Pil → AB"
+    assert metadata["Subject"] == "Bokslutsbilagor per balansdagen"

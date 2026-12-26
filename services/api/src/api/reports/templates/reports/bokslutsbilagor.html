@@ -3,6 +3,10 @@
 {% set page_margin = "114pt 40pt 54pt 40pt" %}
 {% set font_size = "8.5pt" %}
 {% set amount_width = "auto" %}
+{% block head %}
+<meta name="author" content="{{ author }}">
+<meta name="description" content="Bokslutsbilagor per balansdagen">
+{% endblock %}
 {% block report_style %}
 .title { font-size: 18pt; margin-bottom: 3pt; }
 .subtitle { font-size: 9.5pt; }

@@ -9840,7 +9840,7 @@ src/lib/reports/balansrapport.ts,lib,api,290,reports,reports.api.02,done,ported 
 src/lib/reports/behandlingshistorik-pdf-template.tsx,lib,api,274,reports,reports.api.03,done,services/api/src/api/reports/behandlingshistorik_pdf.py and templates/reports/behandlingshistorik.html
 src/lib/reports/behandlingshistorik-types.ts,lib,api,115,reports,reports.api.03,done,services/api/src/api/reports/behandlingshistorik_types.py
 src/lib/reports/behandlingshistorik.ts,lib,api,4304,reports,reports.api.03,done,"services/api/src/api/reports/behandlingshistorik.py (generator, exports) with _labels, _values, _periods, _audit, _imports, _other and _repository; both RPCs are Python in _repository"
-src/lib/reports/bokslutsbilagor-pdf-template.tsx,lib,api,262,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html
+src/lib/reports/bokslutsbilagor-pdf-template.tsx,lib,api,262,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html (its own pdfText and document metadata: reports.api.03)
 src/lib/reports/bokslutsbilagor-types.ts,lib,api,87,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
 src/lib/reports/bokslutsbilagor.ts,lib,api,232,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
 src/lib/reports/cash-flow-evidence.ts,lib,api,72,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_evidence.py

@@ -24,7 +24,6 @@ from api.common.pdf.render import render_pdf
 from api.invoices.rows import select_one
 from api.money import round_ore
 from api.reports.behandlingshistorik import format_stockholm_timestamp
-from api.reports.behandlingshistorik_pdf import pdf_text
 from api.reports.repository import ReportRepository
 from api.reports.reskontra_pdf import TEMPLATES_DIR
 
@@ -194,6 +193,14 @@ _GROUP_LABELS = {
 }
 
 
+_PDF_TEXT = str.maketrans({"→": "->", "−": "-", "\u00a0": " ", "\u202f": " ", "\u2009": " "})
+
+
+def pdf_text(value: str) -> str:
+  """pdfText of the bokslutsbilagor's template: unlike the behandlingshistorik's, it also makes the narrow and hard spaces plain."""
+  return value.translate(_PDF_TEXT)
+
+
 def _note(value: str | None) -> str:
   return f" ({pdf_text(value)})" if value else ""
 
@@ -246,6 +253,7 @@ def bokslutsbilagor_pdf_context(report: Mapping[str, Any]) -> dict[str, Any]:
   )
   return {
     "title": f"Bokslutsbilagor {report['period']['name']}",
+    "author": report["company"]["name"],
     "company": {"name": pdf_text(report["company"]["name"]), "org_number": format_org_number_display(org_number) if org_number else ""},
     "period": report["period"],
     "generated": format_stockholm_timestamp(report["generated_at"]),
@@ -257,6 +265,7 @@ def bokslutsbilagor_pdf_context(report: Mapping[str, Any]) -> dict[str, Any]:
       {
         **account,
         "name": pdf_text(account["name"]),
+        "external_label_sv": pdf_text(account["external_label_sv"]),
         "amounts": [(label, "-" if account[key] is None else pdf_amount(account[key])) for label, key in amounts],
         "signoff": pdf_text(_signoff_line(account["signoff"], balansdag)),
         "has_files": any(not a["removed_at"] for a in account["attachments"]),

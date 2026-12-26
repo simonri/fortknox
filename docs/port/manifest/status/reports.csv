@@ -135,7 +135,7 @@ files,src/lib/reports/imbalance-diagnosis.ts,done,ported early by reports.api.01
 files,src/lib/reports/result-class-labels.ts,done,ported early by reports.api.01: services/api/src/api/reports/result_rows.py
 files,src/lib/reports/bokslutsbilagor.ts,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
 files,src/lib/reports/bokslutsbilagor-types.ts,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
-files,src/lib/reports/bokslutsbilagor-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html
+files,src/lib/reports/bokslutsbilagor-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html (its own pdfText and document metadata: reports.api.03)
 files,src/lib/budgets/months.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_months.py
 files,src/lib/budgets/report-budget.ts,done,ported early by reports.api.01: services/api/src/api/reports/report_budget.py
 files,src/lib/budgets/sums.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_sums.py
