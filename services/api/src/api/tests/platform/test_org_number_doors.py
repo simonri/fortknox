@@ -205,7 +205,6 @@ class TestAFilingIdentityFitsTheLegalForm:
     with pytest.raises(FilingIdentityError):
       to_redovisare12(stored, "aktiebolag")
 
-  @pytest.mark.needs_stub("api.skatteverket.service.generate_skattekonto_ocr")
   @pytest.mark.parametrize("stored", REFUSED_ON_AN_AKTIEBOLAG)
   def test_refuses_at_every_door(self, stored: str) -> None:
     from api.salary.agi import xml_generator

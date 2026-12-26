@@ -190,7 +190,7 @@ reports.web.02,reports,web,4,26,3628,src/components/dashboard/HemSkeletons.tsx,s
 reports.web.03,reports,web,4,15,3464,src/components/reports/BehandlingshistorikView.tsx,src/components/reports/SemesterskuldView.tsx,todo,
 reports.web.04,reports,web,4,20,7286,src/components/reports/SkatteverketPanel.tsx,src/components/reports/useRecentReports.ts,todo,
 reports.web.05,reports,web,4,1,3898,src/components/reports/views/index.tsx,src/components/reports/views/index.tsx,dropped,every file deleted upstream at f55bc8614
-skatteverket.api.01,skatteverket,api,4,10,2448,src/app/api/connect/skv/api/[...path]/route.ts,src/app/api/skatteverket/tax-payments/[period]/route.ts,todo,
+skatteverket.api.01,skatteverket,api,4,10,2448,src/app/api/connect/skv/api/[...path]/route.ts,src/app/api/skatteverket/tax-payments/[period]/route.ts,done,"all 21 file rows closed (6 dropped: deleted upstream); the libs its routes run on ported early, see their rows"
 skatteverket.api.02,skatteverket,api,4,1,3393,src/extensions/general/skatteverket/index.ts,src/extensions/general/skatteverket/index.ts,todo,
 skatteverket.api.03,skatteverket,api,4,9,3735,src/extensions/general/skatteverket/lib/agi-client.ts,src/extensions/general/skatteverket/lib/core-actions.ts,todo,
 skatteverket.api.04,skatteverket,api,4,13,4316,src/extensions/general/skatteverket/lib/declaration-prep.ts,src/extensions/general/skatteverket/lib/skattekonto-client.ts,todo,

@@ -375,9 +375,9 @@ api.billing.service.USAGE_PRICES,billing,banking.api.13,"src/lib/usage/kinds.ts:
 api.mcp.service.payments_connector_mode,mcp,banking.api.14,src/lib/connect/instance/upstreams.ts:paymentsConnectorMode (initiation_connect.register_connect_payments_provider reads the stub as no key; bankgiro_lookup),todo,
 api.mcp.service.PAYMENTS_OPERATIONS,mcp,banking.api.14,"packages/connect-contract/src/index.ts:PAYMENTS_OPERATIONS and PAYMENTS_WRITE_OPERATIONS (value stub without the zod schemas, RULINGS ruling 1; pinned by tests/banking/test_banking_owner_stub_values.py)",todo,
 api.notifications.service.resolve_member_emails,channels,banking.api.15,src/lib/notifications/member-email.ts:resolveMemberEmails (the mail about a payment the bank did not carry out),todo,
-api.skatteverket.service.resolve_skattekonto_ocr,skatteverket,banking.api.15,src/lib/skatteverket/skattekonto-ocr.ts:resolveSkattekontoOcr,todo,
-api.skatteverket.service.read_reported_skattekonto_saldo,skatteverket,banking.api.15,src/lib/skatteverket/skattekonto-ocr.ts:readReportedSkattekontoSaldo,todo,
-api.skatteverket.service.SKATTEKONTO_BANKGIRO,skatteverket,banking.api.15,"src/lib/skatteverket/skattekonto-ocr.ts:SKATTEKONTO_BANKGIRO (value stub, RULINGS ruling 1; pinned by tests/banking/test_payments_order_prepare_skattekonto.py)",todo,
+api.skatteverket.service.resolve_skattekonto_ocr,skatteverket,banking.api.15,src/lib/skatteverket/skattekonto-ocr.ts:resolveSkattekontoOcr,done,ported: services/api/src/api/skatteverket/skattekonto_ocr.py
+api.skatteverket.service.read_reported_skattekonto_saldo,skatteverket,banking.api.15,src/lib/skatteverket/skattekonto-ocr.ts:readReportedSkattekontoSaldo,done,ported: services/api/src/api/skatteverket/skattekonto_ocr.py
+api.skatteverket.service.SKATTEKONTO_BANKGIRO,skatteverket,banking.api.15,"src/lib/skatteverket/skattekonto-ocr.ts:SKATTEKONTO_BANKGIRO (value stub, RULINGS ruling 1; pinned by tests/banking/test_payments_order_prepare_skattekonto.py)",done,ported: services/api/src/api/skatteverket/skattekonto_ocr.py
 api.agent.service.list_skattekonto_payment_due,agent,banking.api.15,src/lib/worklist/categories.ts:listSkattekontoPaymentDue,todo,
 api.reports.service.compute_vat_declaration,reports,banking.api.15,src/lib/reports/vat-declaration.ts:computeVatDeclaration,todo,
 api.vat.service.vat_period_deadline,vat,banking.api.15,src/lib/vat/filing-record-store.ts:vatPeriodDeadline,done,"ported: services/api/src/api/vat/filing_record_store.py vat_period_deadline, which api.vat.service.vat_period_deadline calls"
@@ -1672,7 +1672,7 @@ api.migration_providers.service.import_skattekonto_file,import_export,platform.d
 api.companies.service.bank_file_id_org,tenancy,platform.delta.07,src/lib/company/org-number.ts:bankFileIdOrg (tests only),todo,
 api.companies.service.company_org_number,tenancy,platform.delta.07,src/lib/company/org-number.ts:companyOrgNumber (tests only),todo,
 api.companies.service.decide_org_number_change,tenancy,platform.delta.07,src/lib/company/org-number-rule.ts:decideOrgNumberChange (tests only),todo,
-api.skatteverket.service.generate_skattekonto_ocr,skatteverket,platform.delta.07,src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr (tests only),todo,
+api.skatteverket.service.generate_skattekonto_ocr,skatteverket,platform.delta.07,src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr (tests only),done,ported: services/api/src/api/skatteverket/skattekonto_ocr.py
 api.corporate.service.company_identity,corporate,platform.delta.07,src/lib/bolaget/capital/ku31.ts:companyIdentity (tests only),todo,
 api.corporate.service.company_for_pdf,corporate,platform.delta.07,src/lib/bolaget/session.ts:companyForPdf (tests only),todo,
 api.currency.currency_utils.is_ledger_currency,ledger,platform.delta.07,src/lib/bookkeeping/currency-utils.ts:isLedgerCurrency,done,ledger.delta.01: implemented; platform tests' stand-in monkeypatches removed

@@ -85,3 +85,21 @@ env,SKATTEVERKET_SKATTEKONTO_API_BASE_URL,done,FORTKNOX_SKATTEVERKET_SKATTEKONTO
 env,SKATTEVERKET_DISABLED,done,FORTKNOX_SKATTEVERKET_DISABLED (services/api/src/api/settings.py)
 stubs,api.skatteverket.service.load_imported_storno_pairs,done,ported: services/api/src/api/skatteverket/skattekonto_cancelled_entries.py
 stubs,api.skatteverket.service.read_skatteverket_connection,done,ported: services/api/src/api/skatteverket/service.py
+files,src/app/api/skatteverket/tax-payments/[period]/route.ts,done,services/api/src/api/skatteverket/tax_payments.py tax_payment_status (route in endpoints.py)
+files,src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,done,services/api/src/api/skatteverket/tax_payments.py build_tax_payment_file (route in endpoints.py)
+routes,src/app/api/skatteverket/tax-payments/[period]/route.ts,done,GET /skatteverket/tax-payments/{period}
+routes,src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,done,GET /skatteverket/tax-payments/{period}/payment-file
+files,src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_tax_payment_status_route.py
+tests,src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,done,cases 29/29 (test_tax_payment_status_route.py)
+files,src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,done,services/api/src/api/tests/skatteverket/test_tax_payment_file_route.py
+tests,src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,done,cases 28/28 (test_tax_payment_file_route.py)
+files,src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,done,services/api/src/api/tests/skatteverket/test_tax_payment_file_route.py
+tests,src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,done,cases 1/1 (test_tax_payment_file_route.py)
+files,src/lib/skatteverket/skattekonto-ocr.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_ocr.py
+files,src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,done,ported early by skatteverket.api.01: services/api/src/api/tests/skatteverket/test_skattekonto_ocr.py
+tests,src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,done,cases 15/15 (test_skattekonto_ocr.py)
+stubs,api.skatteverket.service.SKATTEKONTO_BANKGIRO,done,ported: services/api/src/api/skatteverket/skattekonto_ocr.py
+stubs,api.skatteverket.service.resolve_skattekonto_ocr,done,ported: services/api/src/api/skatteverket/skattekonto_ocr.py
+stubs,api.skatteverket.service.read_reported_skattekonto_saldo,done,ported: services/api/src/api/skatteverket/skattekonto_ocr.py
+stubs,api.skatteverket.service.generate_skattekonto_ocr,done,ported: services/api/src/api/skatteverket/skattekonto_ocr.py
+chunks,skatteverket.api.01,done,"all 21 file rows closed (6 dropped: deleted upstream); the libs its routes run on ported early, see their rows"

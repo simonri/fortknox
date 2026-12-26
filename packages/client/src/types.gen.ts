@@ -16068,6 +16068,71 @@ export type UpdateIdentificationResponses = {
   200: unknown;
 };
 
+export type GetTaxPaymentStatusData = {
+  body?: never;
+  path: {
+    /**
+     * Period
+     */
+    period: string;
+  };
+  query?: never;
+  url: "/skatteverket/tax-payments/{period}";
+};
+
+export type GetTaxPaymentStatusErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetTaxPaymentStatusError =
+  GetTaxPaymentStatusErrors[keyof GetTaxPaymentStatusErrors];
+
+export type GetTaxPaymentStatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetTaxPaymentFileData = {
+  body?: never;
+  path: {
+    /**
+     * Period
+     */
+    period: string;
+  };
+  query?: {
+    /**
+     * Format
+     *
+     * bg_lb (Bankgirot LB) or pain001 (ISO 20022).
+     */
+    format?: string;
+  };
+  url: "/skatteverket/tax-payments/{period}/payment-file";
+};
+
+export type GetTaxPaymentFileErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetTaxPaymentFileError =
+  GetTaxPaymentFileErrors[keyof GetTaxPaymentFileErrors];
+
+export type GetTaxPaymentFileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type MarkTaxPaymentPaidData = {
   body?: never;
   path: {

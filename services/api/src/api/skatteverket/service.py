@@ -6,6 +6,10 @@ from typing import Any, Literal
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.companies.service import EntityType
+from api.skatteverket.skattekonto_ocr import SKATTEKONTO_BANKGIRO as SKATTEKONTO_BANKGIRO
+from api.skatteverket.skattekonto_ocr import generate_skattekonto_ocr as generate_skattekonto_ocr
+from api.skatteverket.skattekonto_ocr import read_reported_skattekonto_saldo as read_reported_skattekonto_saldo
+from api.skatteverket.skattekonto_ocr import resolve_skattekonto_ocr as resolve_skattekonto_ocr
 
 log = create_logger("skatteverket-connection-state")
 
@@ -196,30 +200,6 @@ def is_skattekonto_row_before_history(row: Mapping[str, Any], opening_date: str 
     and opening_date is not None
     and row["transaktionsdatum"] < opening_date
   )
-
-
-SKATTEKONTO_BANKGIRO = "5050-1055"
-"""src/lib/skatteverket/skattekonto-ocr.ts SKATTEKONTO_BANKGIRO: the bankgiro of every payment to the skattekonto. Owner-value stub
-(RULINGS 2026-11-15 ruling 1) for banking.api.15, pinned by tests/banking/test_payments_order_prepare_skattekonto.py."""
-
-
-async def resolve_skattekonto_ocr(session: Any, company_id: Any, org_number: str, entity_type: Any) -> str:
-  """skattekonto-ocr.ts resolveSkattekontoOcr: the OCR Skatteverket reported with the synced saldo (extension_data skatteverket /
-  skattekonto_balance_snapshot, saldo.ocrNummer: 2 to 25 digits that pass the Luhn check), else generate_skattekonto_ocr, which raises
-  FilingIdentityError when the number does not fit the legal form. Stub (PLAN 4.10) for banking.api.15."""
-  raise PortStub("src/lib/skatteverket/skattekonto-ocr.ts:resolveSkattekontoOcr")
-
-
-async def read_reported_skattekonto_saldo(session: Any, company_id: Any) -> dict[str, Any] | None:
-  """skattekonto-ocr.ts readReportedSkattekontoSaldo: {saldo, fetched_at (ISO text or None)}, the saldo Skatteverket last reported
-  (positive = money on the account); None without a snapshot or a readable saldo. Stub (PLAN 4.10) for banking.api.15."""
-  raise PortStub("src/lib/skatteverket/skattekonto-ocr.ts:readReportedSkattekontoSaldo")
-
-
-def generate_skattekonto_ocr(org_number: str, entity_type: Any) -> str:
-  """src/lib/skatteverket/skattekonto-ocr.ts generateSkattekontoOcr: the OCR of a skattekonto payment, the identity
-  through to_redovisare12. Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/skatteverket/skattekonto-ocr.ts:generateSkattekontoOcr")
 
 
 # src/lib/skatteverket/skattekonto-account-service.ts (skatteverket.api.07): the skattekonto account settings

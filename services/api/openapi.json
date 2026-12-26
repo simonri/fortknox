@@ -25513,6 +25513,110 @@
         }
       }
     },
+    "/skatteverket/tax-payments/{period}": {
+      "get": {
+        "tags": [
+          "skatteverket"
+        ],
+        "summary": "Payment status of an AGI period's tax and contributions",
+        "description": "The AGI declaration's totals and payment tracking, its payment due date, the refusal to pay it and the bank payment made towards it\n(api.skatteverket.tax_payments), so the panel renders without loading the full declaration; null without a declaration.",
+        "operationId": "get_tax_payment_status",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/skatteverket/tax-payments/{period}/payment-file": {
+      "get": {
+        "tags": [
+          "skatteverket"
+        ],
+        "summary": "Download the payment file for an AGI period's tax",
+        "description": "The file that pays the period's skatt + arbetsgivaravgifter to the skattekonto. require_write: this GET stamps\ntax_payment_file_generated_at on the declaration.",
+        "operationId": "get_tax_payment_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "bg_lb (Bankgirot LB) or pain001 (ISO 20022).",
+              "default": "bg_lb",
+              "title": "Format"
+            },
+            "description": "bg_lb (Bankgirot LB) or pain001 (ISO 20022)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/skatteverket/tax-payments/{period}/mark-paid": {
       "post": {
         "tags": [

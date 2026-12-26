@@ -1758,13 +1758,13 @@ src/app/api/signing-requests/[id]/route.ts,route,api,35,corporate,corporate.api.
 src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,route,api,25,corporate,corporate.api.01,todo,
 src/app/api/signing-requests/__tests__/routes.test.ts,test,api,273,corporate,corporate.api.01,todo,
 src/app/api/signing-requests/route.ts,route,api,105,corporate,corporate.api.01,todo,
-src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,api,564,skatteverket,skatteverket.api.01,todo,
+src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,api,564,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_tax_payment_status_route.py
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,api,99,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_tax_payment_mark_paid_route.py
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,route,api,54,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/endpoints.py
-src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,api,80,skatteverket,skatteverket.api.01,todo,
-src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,api,740,skatteverket,skatteverket.api.01,todo,
-src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,route,api,310,skatteverket,skatteverket.api.01,todo,
-src/app/api/skatteverket/tax-payments/[period]/route.ts,route,api,157,skatteverket,skatteverket.api.01,todo,
+src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,api,80,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_tax_payment_file_route.py
+src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,api,740,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_tax_payment_file_route.py
+src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,route,api,310,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/tax_payments.py build_tax_payment_file (route in endpoints.py)
+src/app/api/skatteverket/tax-payments/[period]/route.ts,route,api,157,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/tax_payments.py tax_payment_status (route in endpoints.py)
 src/app/api/skills/[id]/route.ts,route,api,73,agent,agent.api.01,todo,
 src/app/api/skills/__tests__/routes.test.ts,test,api,322,agent,agent.api.01,todo,
 src/app/api/skills/route.ts,route,api,59,agent,agent.api.01,todo,
@@ -10383,7 +10383,7 @@ src/lib/skatteverket/__tests__/skattekonto-account.test.ts,test,api,123,skatteve
 src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,api,128,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,api,154,skatteverket,skatteverket.api.06,todo,
 src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,api,656,skatteverket,skatteverket.api.06,todo,
-src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,api,117,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,api,117,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/tests/skatteverket/test_skattekonto_ocr.py
 src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,api,117,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,api,79,skatteverket,skatteverket.api.07,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts (tax.web.01), 5/5"
 src/lib/skatteverket/__tests__/sync-order.test.ts,test,api,33,skatteverket,skatteverket.api.06,todo,
@@ -10407,7 +10407,7 @@ src/lib/skatteverket/skattekonto-account.ts,lib,api,172,skatteverket,skatteverke
 src/lib/skatteverket/skattekonto-cancelled-entries.ts,lib,api,214,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_cancelled_entries.py
 src/lib/skatteverket/skattekonto-dedup.ts,lib,api,167,skatteverket,skatteverket.api.06,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_dedup.py has computeDedupKey and contentSignature; the file helpers are open
 src/lib/skatteverket/skattekonto-link.ts,lib,api,777,skatteverket,skatteverket.api.06,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_link.py has entrySettlesAmount and groupSettlesEntry; the rest is open or a stub in service.py
-src/lib/skatteverket/skattekonto-ocr.ts,lib,api,135,skatteverket,skatteverket.api.06,todo,
+src/lib/skatteverket/skattekonto-ocr.ts,lib,api,135,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_ocr.py
 src/lib/skatteverket/skattekonto-open-rows.ts,lib,api,98,skatteverket,skatteverket.api.07,todo,
 src/lib/skatteverket/skattekonto-twin-probe.ts,lib,api,43,skatteverket,skatteverket.api.07,todo,"also web: apps/web/src/lib/skatteverket/skattekonto-twin-probe.ts (tax.web.01; only the book dialog reads it, so skatteverket.api.07 has nothing left to port)"
 src/lib/skatteverket/sync-order.ts,lib,api,21,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/sync_order.py

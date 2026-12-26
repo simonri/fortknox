@@ -694,10 +694,10 @@ src/app/api/signera/__tests__/routes.test.ts,test,corporate,15,303,todo,
 src/app/api/signing/__tests__/member-routes.test.ts,test,corporate,5,126,todo,
 src/app/api/signing/availability/__tests__/route.test.ts,test,corporate,3,45,todo,
 src/app/api/signing-requests/__tests__/routes.test.ts,test,corporate,16,273,todo,
-src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,skatteverket,29,564,todo,
+src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,skatteverket,29,564,done,cases 29/29 (test_tax_payment_status_route.py)
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,done,cases 5/5 (test_tax_payment_mark_paid_route.py)
-src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,skatteverket,1,80,todo,
-src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,28,740,todo,
+src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,skatteverket,1,80,done,cases 1/1 (test_tax_payment_file_route.py)
+src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,28,740,done,cases 28/28 (test_tax_payment_file_route.py)
 src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
 src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,done,delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; cases 23/23 (+2 Fortknox cases: the raw-key filename fallback and any upstream send failure as 502)
@@ -4515,7 +4515,7 @@ src/lib/skatteverket/__tests__/skattekonto-account.test.ts,test,skatteverket,11,
 src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,skatteverket,7,128,todo,
 src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,skatteverket,11,154,todo,
 src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,skatteverket,46,656,todo,
-src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,skatteverket,15,117,todo,
+src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,skatteverket,15,117,done,cases 15/15 (test_skattekonto_ocr.py)
 src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,skatteverket,10,117,todo,
 src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,skatteverket,5,79,todo,
 src/lib/skatteverket/__tests__/sync-order.test.ts,test,skatteverket,3,33,todo,

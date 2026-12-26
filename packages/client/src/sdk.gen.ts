@@ -880,6 +880,12 @@ import type {
   GetTaxLossCarryforwardData,
   GetTaxLossCarryforwardErrors,
   GetTaxLossCarryforwardResponses,
+  GetTaxPaymentFileData,
+  GetTaxPaymentFileErrors,
+  GetTaxPaymentFileResponses,
+  GetTaxPaymentStatusData,
+  GetTaxPaymentStatusErrors,
+  GetTaxPaymentStatusResponses,
   GetUsageData,
   GetUsageResponses,
   GetVacationLiabilityMethodData,
@@ -15472,6 +15478,52 @@ export const updateIdentification = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/assets/{asset_id}/identification",
+    ...options,
+  });
+
+/**
+ * Payment status of an AGI period's tax and contributions
+ *
+ * The AGI declaration's totals and payment tracking, its payment due date, the refusal to pay it and the bank payment made towards it
+ * (api.skatteverket.tax_payments), so the panel renders without loading the full declaration; null without a declaration.
+ */
+export const getTaxPaymentStatus = <ThrowOnError extends boolean = false>(
+  options: Options<GetTaxPaymentStatusData, ThrowOnError>,
+): RequestResult<
+  GetTaxPaymentStatusResponses,
+  GetTaxPaymentStatusErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetTaxPaymentStatusResponses,
+    GetTaxPaymentStatusErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skatteverket/tax-payments/{period}",
+    ...options,
+  });
+
+/**
+ * Download the payment file for an AGI period's tax
+ *
+ * The file that pays the period's skatt + arbetsgivaravgifter to the skattekonto. require_write: this GET stamps
+ * tax_payment_file_generated_at on the declaration.
+ */
+export const getTaxPaymentFile = <ThrowOnError extends boolean = false>(
+  options: Options<GetTaxPaymentFileData, ThrowOnError>,
+): RequestResult<
+  GetTaxPaymentFileResponses,
+  GetTaxPaymentFileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetTaxPaymentFileResponses,
+    GetTaxPaymentFileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/skatteverket/tax-payments/{period}/payment-file",
     ...options,
   });
 
