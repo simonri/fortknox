@@ -452,3 +452,6 @@ stubs,api.closing.service.calculate_overavskrivningar,done,ported by closing.api
 stubs,api.closing.service.MEMBERSHIP_FEE_ACCOUNT,done,closed by closing.api.08: closing/tax_adjustments.py re-exports it as Accounted does; the value is spelled in api.reports.tax_adjustments
 stubs,web:apps/web/src/lib/bokslut/types.ts,done,closed by closing.api.08: the same types as the TS at the pin
 chunks,closing.api.08,done,all file rows closed; 21 cases about the tax adjustment detection are needs_stub until reports.api.14
+files,scripts/repair-result-appropriation.ts,done,services/api/src/api/closing/result_repair_sweep.py and `api.cli closing repair-result-appropriation` (services/api/src/api/cli/closing/__init__.py)
+files,scripts/validate-ixbrl.mjs,done,services/api/src/api/cli/closing/validate_ixbrl.py: `api.cli closing validate-ixbrl`
+chunks,closing.script.01,done,both scripts; no original tests

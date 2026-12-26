@@ -174,7 +174,7 @@ closing.api.05,closing,api,4,11,2923,src/lib/bokslut/dispositions-proposal-build
 closing.api.06,closing,api,4,2,1589,src/lib/bokslut/ixbrl/k2-mapper.ts,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,done,all file rows closed
 closing.api.07,closing,api,4,1,13601,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,done,ported early by closing.api.05
 closing.api.08,closing,api,4,14,3038,src/lib/bokslut/ixbrl/taxonomy/registry.ts,src/lib/bokslut/types.ts,done,all file rows closed; 21 cases about the tax adjustment detection are needs_stub until reports.api.14
-closing.script.01,closing,script,4,2,441,scripts/repair-result-appropriation.ts,scripts/validate-ixbrl.mjs,todo,
+closing.script.01,closing,script,4,2,441,scripts/repair-result-appropriation.ts,scripts/validate-ixbrl.mjs,done,both scripts; no original tests
 closing.web.01,closing,web,4,2,1886,src/components/bokslut/AnnualReportStudio.tsx,src/components/bokslut/DigitalInlamning.tsx,todo,
 reports.api.01,reports,api,4,41,3650,src/app/api/kpi/preferences/route.ts,src/app/api/reports/statement-reconciliation/route.ts,todo,
 reports.api.02,reports,api,4,28,3577,src/app/api/reports/supplier-ledger/pdf/route.ts,src/lib/reports/balansrapport.ts,todo,

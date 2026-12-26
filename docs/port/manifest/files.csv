@@ -11517,7 +11517,7 @@ scripts/perf/page-budgets.json,script,script,55,tooling,,replaced,
 scripts/perf/page-js.mjs,script,script,163,tooling,,replaced,
 scripts/reconcile-reports.ts,script,script,1275,reports,reports.script.01,todo,
 scripts/repair-customer-personal-number-in-org-number.ts,script,script,147,parties,parties.script.01,done,services/api/src/api/cli/parties.py (api.cli parties repair-customer-personal-number-in-org-number [--apply] [--company]; the run is api.customers.org_number_repair); tests api/tests/parties/test_org_number_repair.py TestRepairCommand
-scripts/repair-result-appropriation.ts,script,script,279,closing,closing.script.01,todo,
+scripts/repair-result-appropriation.ts,script,script,279,closing,closing.script.01,done,services/api/src/api/closing/result_repair_sweep.py and `api.cli closing repair-result-appropriation` (services/api/src/api/cli/closing/__init__.py)
 scripts/repair-stranded-categorized-transactions.ts,script,script,293,banking,banking.script.01,done,"services/api/src/api/cli/banking.py (`python -m api.cli banking repair-stranded-categorized-transactions`, same flags) over api.transactions.stranded_repair; tests api/tests/banking/test_banking_scripts.py"
 scripts/scb/discover.ts,script,script,44,company_lookup,company_lookup.script.01,todo,
 scripts/self-host/__tests__/shell-syntax.test.ts,test,api,273,tooling,tooling.tests,replaced,
@@ -11535,7 +11535,7 @@ scripts/smoke-skv-ombud.ts,script,script,196,skatteverket,skatteverket.script.01
 scripts/sync-public-skills.ts,script,script,247,agent,agent.script.01,todo,
 scripts/tool-pg/reset.sh,script,script,68,tooling,,replaced,
 scripts/undo-year-end-closing.ts,script,script,560,bookkeeping,bookkeeping.script.01,done,"services/api/src/api/bookkeeping/year_end_undo.py (undo + the gate from scripts/lib/year-end-undo-gate.ts; at f55bc8614: today_iso_stockholm, stornos through reverse_through_port and the posting port since bookkeeping.api.18) and api/cli/bookkeeping (command undo-year-end-closing); tests test_year_end_undo.py (15, real Postgres)"
-scripts/validate-ixbrl.mjs,script,script,162,closing,closing.script.01,todo,
+scripts/validate-ixbrl.mjs,script,script,162,closing,closing.script.01,done,services/api/src/api/cli/closing/validate_ixbrl.py: `api.cli closing validate-ixbrl`
 scripts/validate-packs.ts,script,script,203,bookkeeping,bookkeeping.script.01,done,"services/api/src/api/bookkeeping/pack_validation.py and api/cli/bookkeeping (command validate-packs, --json); tests test_pack_validation.py (16, the real-catalogue gate needs_stub get_bas_reference)"
 scripts/validate-registry.ts,script,script,279,tooling,,replaced,
 tests/engine-input.ts,doc,knowledge,63,platform,platform.knowledge.03,done,"services/api/src/api/tests/fixtures/engine_input.py (record_engine_call, without_event_links, event_links_of, calls_without_event_links, role_for_kind; '<supabase>', '<undefined>' and the camelCase option keys kept as the *.engine-input.json fixtures record them; UNDEFINED stands for JS undefined); 0 original test cases, checked by services/api/src/api/tests/parity/platform/test_parity_test_fixtures.py against recordings of the TS"
