@@ -19,6 +19,7 @@ from api.integrations.registry import extension_registry, set_context_factory
 from api.integrations.types import Extension
 
 FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
+  "arcim-migration": "api.migration_providers.extension:arcim_migration_extension",
   "document-extraction": "api.documents.extraction_extension:document_extraction_extension",
   "enable-banking": "api.open_banking.extension:enable_banking_extension",
   "invoice-inbox": "api.supplier_invoices.inbox_extension:invoice_inbox_extension",

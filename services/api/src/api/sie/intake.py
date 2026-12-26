@@ -1,10 +1,14 @@
 """The file of an SIE import request: sent with the form, or uploaded straight to storage first (readSIEIntakeFile and
-readSIERequestFile of src/lib/import/sie-intake.ts; archiving a provider's text there is import_export.api.11's).
+readSIERequestFile of src/lib/import/sie-intake.ts), and archiveSIEIntakeText, which archives the text the server
+fetched from a provider in the same place.
 
 An object of Accounted's `sie-files` bucket at path P is the file-storage key `sie-files/P`, as for the documents
 bucket."""
 
+import asyncio
+import hashlib
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 from uuid import UUID
@@ -54,3 +58,62 @@ async def read_sie_request_file(form: FormData, company_id: UUID | str) -> SIERe
   if not isinstance(file, UploadFile):
     return None
   return SIERequestFile(file.filename or "", await file.read())
+
+
+class SIEArchiveUnavailableError(Exception):
+  """Storage kept failing to keep a file that was itself fine, and holds nothing at its path. Transient: nothing was
+  imported, so the same step can run again (SIE_INTAKE_ARCHIVE_UNAVAILABLE)."""
+
+  def __init__(self) -> None:
+    super().__init__("SIE-filen kunde inte arkiveras.")
+
+
+ARCHIVE_RETRY_DELAYS: Final = (0.3, 1.2)
+"""The waits (seconds) before uploading again after storage stored nothing."""
+
+
+@dataclass(frozen=True, slots=True)
+class ArchivedSIEText:
+  path: str
+  bytes: int
+
+
+async def archive_sie_intake_text(company_id: UUID | str, content: str, *, retry_delays: Sequence[float] = ARCHIVE_RETRY_DELAYS) -> ArchivedSIEText:
+  """Archive SIE text the server fetched itself (a provider migration) where a browser upload puts its file, and answer
+  the path the import reads it back from, so the text never crosses a request or response body. The name comes from
+  the content's sha256: the same export fetched again reuses the object instead of adding a copy to a bucket nothing
+  deletes from (BFL 7 kap)."""
+  data = content.encode("utf-8", errors="replace")
+  if not data or len(data) > FILE_BYTES:
+    raise SIEJobValidationError("SIE-filen måste vara mellan 1 byte och 50 MB.")
+  digest = hashlib.sha256(data).hexdigest()
+  path = f"{company_id}/sie-intake/{digest[:8]}-{digest[8:12]}-{digest[12:16]}-{digest[16:20]}-{digest[20:32]}.se"
+  key = f"{SIE_FILES_BUCKET}/{path}"
+  for delay in (*retry_delays, None):
+    # Only an identical object is a safe reuse: the same export fetched before, or this upload when storage kept it but
+    # failed to answer. A different object is never overwritten, and no retry can change it.
+    if await _holds(key, digest):
+      return ArchivedSIEText(path, len(data))
+    try:
+      await file_storage().put(key, data, "text/plain")
+      return ArchivedSIEText(path, len(data))
+    except Exception:
+      if await _holds(key, digest):
+        return ArchivedSIEText(path, len(data))
+      if delay is None:
+        raise SIEArchiveUnavailableError from None
+    await asyncio.sleep(delay)
+  raise SIEArchiveUnavailableError
+
+
+async def _holds(key: str, digest: str) -> bool:
+  """Whether the object at `key` is the one named by `digest`; False when nothing readable is there."""
+  try:
+    stored = await file_storage().get(key)
+  except Exception:
+    return False
+  if stored is None:
+    return False
+  if hashlib.sha256(stored).hexdigest() != digest:
+    raise RuntimeError("SIE-filen kunde inte arkiveras.")
+  return True

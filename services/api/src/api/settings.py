@@ -330,6 +330,16 @@ class Settings(BaseSettings):
   GOOGLE_CLIENT_SECRET: str = ""
   DROPBOX_APP_KEY: str = ""
   DROPBOX_APP_SECRET: str = ""
+  # The migration connections (api.migration_providers), Accounted's names. The redirect overrides let a development
+  # environment route an OAuth login through one registered URI; empty means the web app's callback page. WINT is offered
+  # only when WINT_MIGRATION_ENABLED is exactly "true". BJORN_LUNDEN_ACTIVATION_KEY is the integration key Björn Lundén
+  # issued for the Lundify activation; empty keeps the manual User-Key field only. FORTNOX_DOCUMENT_SCOPES_APPROVED says
+  # whether the registered Fortnox app may ask for Arkivplats and Koppla filer (empty means yes).
+  FORTNOX_REDIRECT_URI: str = ""
+  FORTNOX_DOCUMENT_SCOPES_APPROVED: str = ""
+  VISMA_REDIRECT_URI: str = ""
+  WINT_MIGRATION_ENABLED: str = ""
+  BJORN_LUNDEN_ACTIVATION_KEY: str = ""
   SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
   QVALIA_API_KEY: str = ""

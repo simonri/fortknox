@@ -442,9 +442,11 @@ def decode_sie_file(data: bytes) -> str:
   raise PortStub("src/lib/import/sie-parser.ts:decodeBuffer")
 
 
-def suggest_sie_mappings(parsed: Any, targets: list[dict[str, Any]], stored: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-  """src/lib/import/sie-preview-mappings.ts suggestSIEMappings: {mappings: AccountMapping[], ...}. Stub (PLAN 4.10), needed
-  by import_export.api.01."""
+def suggest_sie_mappings(
+  parsed: Any, targets: list[dict[str, Any]], stored: list[dict[str, Any]] | None = None, accounts: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
+  """src/lib/import/sie-preview-mappings.ts suggestSIEMappings: {mappings: AccountMapping[], ...} for `accounts` (the
+  parsed file's own when left out). Stub (PLAN 4.10), needed by import_export.api.01."""
   raise PortStub("src/lib/import/sie-preview-mappings.ts:suggestSIEMappings")
 
 
@@ -476,6 +478,32 @@ async def diagnose_opening_balance_continuity(
   raise PortStub("src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity")
 
 
+def merge_parsed_sie_files(files: list[Any]) -> Any:
+  """src/lib/import/sie-merge.ts mergeParsedSIEFiles: one ParsedSIEFile over several fiscal years, oldest first. Stub (PLAN
+  4.10), needed by import_export.api.02."""
+  raise PortStub("src/lib/import/sie-merge.ts:mergeParsedSIEFiles")
+
+
+def build_theater_model(parsed: Any) -> dict[str, Any]:
+  """src/lib/import/theater-model.ts buildTheaterModel: the TheaterModel dict, under its TS keys. Stub (PLAN 4.10), needed
+  by import_export.api.02."""
+  raise PortStub("src/lib/import/theater-model.ts:buildTheaterModel")
+
+
+def sie_accounts_offered_for_mapping(accounts: list[dict[str, Any]], files: list[Any]) -> list[dict[str, Any]]:
+  """src/lib/import/sie-amounts-without-target.ts sieAccountsOfferedForMapping: every account except a source-system one
+  (0xxx) that carries no amount in any of the files. Stub (PLAN 4.10), needed by import_export.api.02."""
+  raise PortStub("src/lib/import/sie-amounts-without-target.ts:sieAccountsOfferedForMapping")
+
+
+def apply_source_vat_codes(
+  mappings: list[dict[str, Any]], codes_by_account: dict[str, str], translate: Callable[[str, str], str | None]
+) -> list[dict[str, Any]]:
+  """src/lib/import/account-vat-treatment.ts applySourceVatCodes: the identity mappings with the source system's momskod
+  and its translation as a suggestion to review. Stub (PLAN 4.10), needed by import_export.api.02."""
+  raise PortStub("src/lib/import/account-vat-treatment.ts:applySourceVatCodes")
+
+
 async def submit_sie_job(
   session: AsyncSession,
   company_id: UUID,
@@ -484,9 +512,12 @@ async def submit_sie_job(
   mappings: list[dict[str, Any]],
   options: dict[str, Any],
   original_file: Any = None,
+  source: Literal["sie_file", "provider_migration"] = "sie_file",
+  arrival: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
   """src/lib/import/sie-jobs.ts submitSIEJob: validate, archive and admit the import; the sie_imports row. `original_file`
-  is an api.sie.intake.SIERequestFile. A refusal raises api.sie.import_jobs' SIEJobValidationError or
+  is an api.sie.intake.SIERequestFile, `arrival` the door the file came through (SIEArrivalDoor, under its TS keys).
+  A refusal raises api.sie.import_jobs' SIEJobValidationError or
   SIEJobDatabaseError. Stub (PLAN 4.10), needed by import_export.api.01."""
   raise PortStub("src/lib/import/sie-jobs.ts:submitSIEJob")
 
