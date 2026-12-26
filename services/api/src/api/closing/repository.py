@@ -18,12 +18,13 @@ from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.closing.rows import column_values
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.models.assets import Asset, AssetComponent, AssetValueAdjustment, DepreciationSchedule, DepreciationScheduleComponent
-from api.models.bookkeeping import AccrualSchedule, FiscalPeriod, JournalEntry
+from api.models.bookkeeping import AccrualSchedule, FiscalPeriod, FiscalPeriodTaxAdjustment, JournalEntry
 from api.models.closing import BokslutChecklistItem
 from api.models.import_export import SieImport
 from api.models.invoicing import Invoice
 from api.models.ledger import Account
 from api.models.purchasing import SupplierInvoice
+from api.models.tax import TaxLossCarryforward
 from api.models.tenancy import Company
 
 
@@ -492,3 +493,23 @@ async def upsert_checklist_item(session: AsyncSession, values: Mapping[str, Any]
   )
   row = (await session.execute(upserted.returning(*(getattr(BokslutChecklistItem, name) for name in _CHECKLIST_COLUMNS)))).one()
   return column_values(row, _CHECKLIST_COLUMNS)
+
+
+# ── The year's tax adjustments ───────────────────────────────────
+
+
+async def upsert_tax_adjustments(session: AsyncSession, rows: Sequence[Mapping[str, Any]]) -> None:
+  """Store the year's adjustments by source_key, replacing the ones already saved. Every row names the same columns."""
+  inserted = pg_insert(FiscalPeriodTaxAdjustment).values([dict(row) for row in rows])
+  await session.execute(
+    inserted.on_conflict_do_update(index_elements=["company_id", "fiscal_period_id", "source_key"], set_={name: inserted.excluded[name] for name in rows[0]})
+  )
+
+
+async def loss_carryforward_of_period(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> TaxLossCarryforward | None:
+  """The underskottsregister's row for the fiscal year, None when the year has none."""
+  return (
+    await session.execute(
+      select(TaxLossCarryforward).where(TaxLossCarryforward.company_id == company_id, TaxLossCarryforward.fiscal_period_id == fiscal_period_id)
+    )
+  ).scalar_one_or_none()

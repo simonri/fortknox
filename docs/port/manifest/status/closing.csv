@@ -424,3 +424,31 @@ files,src/lib/bokslut/__tests__/readiness-aggregator.test.ts,done,services/api/s
 files,src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,done,ported early by closing.api.08: services/api/src/api/tests/closing/test_pg_asset_register_tie_out.py; cases 6/6
 tests,src/lib/bokslut/__tests__/readiness-aggregator.test.ts,done,services/api/src/api/tests/closing/test_pg_readiness.py; cases 25/25
 tests,src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,done,ported early by closing.api.08: services/api/src/api/tests/closing/test_pg_asset_register_tie_out.py; cases 6/6
+files,src/lib/bokslut/reserves/overavskrivningar-calculator.ts,done,services/api/src/api/closing/overavskrivningar.py; parity tests/parity/closing/test_parity_closing_api08_overavskrivningar.py
+files,src/lib/bokslut/reserves/overavskrivningar-service.ts,done,services/api/src/api/closing/overavskrivningar.py; parity tests/parity/closing/test_parity_closing_api08_overavskrivningar.py
+files,src/lib/bokslut/rounding.ts,replaced,"by api.money (round_ore, ORE_TOLERANCE): the file only re-exports src/lib/money.ts"
+files,src/lib/bokslut/tax-provision/tax-adjustment-service.ts,done,services/api/src/api/closing/tax_adjustments.py; the detection it reads is reports' stub api/reports/tax_adjustments.py until reports.api.14
+files,src/lib/bokslut/types.ts,done,"types only: the shapes the api.closing modules answer, named in their docstrings; also web: apps/web/src/lib/bokslut/types.ts"
+files,src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,done,services/api/src/api/tests/closing/test_bolagsskatt.py; cases 11/11
+tests,src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,done,services/api/src/api/tests/closing/test_bolagsskatt.py; cases 11/11
+files,src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 11/11
+tests,src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 11/11
+files,src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 12/12
+tests,src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 12/12
+files,src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,done,services/api/src/api/tests/closing/test_periodiseringsfond.py; cases 42/42
+tests,src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,done,services/api/src/api/tests/closing/test_periodiseringsfond.py; cases 42/42
+files,src/lib/bokslut/__tests__/rounding.test.ts,done,services/api/src/api/tests/closing/test_rounding.py; cases 6/6
+tests,src/lib/bokslut/__tests__/rounding.test.ts,done,services/api/src/api/tests/closing/test_rounding.py; cases 6/6
+files,src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,done,services/api/src/api/tests/closing/test_pg_sarskild_loneskatt.py; cases 9/9 (16/16 with the it.each rows)
+tests,src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,done,services/api/src/api/tests/closing/test_pg_sarskild_loneskatt.py; cases 9/9 (16/16 with the it.each rows)
+files,src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 9/9; the 6 about the detection wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+tests,src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 9/9; the 6 about the detection wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+files,src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 15/15; needs_stub, wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+tests,src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 15/15; needs_stub, wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+stubs,api.closing.service.load_tax_adjustment_snapshot,done,ported by closing.api.08: services/api/src/api/closing/tax_adjustments.py
+stubs,api.closing.service.save_tax_adjustments,done,ported by closing.api.08: services/api/src/api/closing/tax_adjustments.py
+stubs,api.closing.service.propose_overavskrivningar,done,ported by closing.api.08: services/api/src/api/closing/overavskrivningar.py
+stubs,api.closing.service.calculate_overavskrivningar,done,ported by closing.api.08: services/api/src/api/closing/overavskrivningar.py
+stubs,api.closing.service.MEMBERSHIP_FEE_ACCOUNT,done,closed by closing.api.08: closing/tax_adjustments.py re-exports it as Accounted does; the value is spelled in api.reports.tax_adjustments
+stubs,web:apps/web/src/lib/bokslut/types.ts,done,closed by closing.api.08: the same types as the TS at the pin
+chunks,closing.api.08,done,all file rows closed; 21 cases about the tax adjustment detection are needs_stub until reports.api.14

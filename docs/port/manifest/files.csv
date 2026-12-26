@@ -5658,7 +5658,7 @@ src/lib/bankgiro/luhn.ts,lib,api,122,purchasing,purchasing.api.03,done,at f55bc8
 src/lib/bokslut/__tests__/accrual-detector.test.ts,test,api,157,closing,closing.api.01,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
 src/lib/bokslut/__tests__/asset-service.test.ts,test,api,723,closing,closing.api.04,done,services/api/src/api/tests/closing/test_pg_asset_service.py; cases 32/32
 src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,api,62,closing,closing.api.11,todo,
-src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,api,118,closing,closing.api.08,todo,
+src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,api,118,closing,closing.api.08,done,services/api/src/api/tests/closing/test_bolagsskatt.py; cases 11/11
 src/lib/bokslut/__tests__/checklist.test.ts,test,api,217,closing,closing.api.04,done,services/api/src/api/tests/closing/test_pg_checklist.py; cases 11/11
 src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,api,154,closing,closing.api.04,done,services/api/src/api/tests/closing/test_depreciation_engine.py (TestComputeAnnualDepreciation); cases 11/11
 src/lib/bokslut/__tests__/development-fund.test.ts,test,api,286,closing,closing.api.11,todo,
@@ -5671,16 +5671,16 @@ src/lib/bokslut/__tests__/framework-for-year.test.ts,test,api,50,closing,closing
 src/lib/bokslut/__tests__/income-tax-accounts.test.ts,test,api,23,closing,closing.api.16,todo,
 src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,test,api,326,closing,closing.api.05,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7; 1 waits on api.closing.deferred_tax.build_deferred_tax_proposal
 src/lib/bokslut/__tests__/ne-declaration-inputs.test.ts,test,api,139,closing,closing.api.12,todo,
-src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,test,api,364,closing,closing.api.08,todo,
-src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,test,api,123,closing,closing.api.08,todo,
-src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,test,api,749,closing,closing.api.08,todo,
+src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,test,api,364,closing,closing.api.08,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 11/11
+src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,test,api,123,closing,closing.api.08,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 12/12
+src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,test,api,749,closing,closing.api.08,done,services/api/src/api/tests/closing/test_periodiseringsfond.py; cases 42/42
 src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,test,api,148,closing,closing.api.05,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
 src/lib/bokslut/__tests__/readiness-aggregator.test.ts,test,api,753,closing,closing.api.08,done,services/api/src/api/tests/closing/test_pg_readiness.py; cases 25/25
 src/lib/bokslut/__tests__/result-before-tax.test.ts,test,api,93,closing,closing.api.16,todo,
-src/lib/bokslut/__tests__/rounding.test.ts,test,api,65,closing,closing.api.08,todo,
-src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,test,api,272,closing,closing.api.08,todo,
-src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,test,api,154,closing,closing.api.08,todo,
-src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,api,385,closing,closing.api.08,todo,
+src/lib/bokslut/__tests__/rounding.test.ts,test,api,65,closing,closing.api.08,done,services/api/src/api/tests/closing/test_rounding.py; cases 6/6
+src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,test,api,272,closing,closing.api.08,done,services/api/src/api/tests/closing/test_pg_sarskild_loneskatt.py; cases 9/9 (16/16 with the it.each rows)
+src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,test,api,154,closing,closing.api.08,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 9/9; the 6 about the detection wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,api,385,closing,closing.api.08,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 15/15; needs_stub, wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
 src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,api,267,closing,closing.api.04,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
 src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,api,172,closing,closing.api.04,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
 src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,api,79,closing,closing.api.16,todo,
@@ -5975,10 +5975,10 @@ src/lib/bokslut/pagaende-arbeten/register.ts,lib,api,391,closing,closing.api.16,
 src/lib/bokslut/pagaende-arbeten/schemas.ts,lib,api,35,closing,closing.api.16,todo,
 src/lib/bokslut/pagaende-arbeten/types.ts,lib,api,54,closing,closing.api.16,todo,
 src/lib/bokslut/readiness-aggregator.ts,lib,api,497,closing,closing.api.08,done,services/api/src/api/closing/readiness.py
-src/lib/bokslut/reserves/overavskrivningar-calculator.ts,lib,api,453,closing,closing.api.08,todo,
-src/lib/bokslut/reserves/overavskrivningar-service.ts,lib,api,113,closing,closing.api.08,todo,
+src/lib/bokslut/reserves/overavskrivningar-calculator.ts,lib,api,453,closing,closing.api.08,done,services/api/src/api/closing/overavskrivningar.py; parity tests/parity/closing/test_parity_closing_api08_overavskrivningar.py
+src/lib/bokslut/reserves/overavskrivningar-service.ts,lib,api,113,closing,closing.api.08,done,services/api/src/api/closing/overavskrivningar.py; parity tests/parity/closing/test_parity_closing_api08_overavskrivningar.py
 src/lib/bokslut/reserves/periodiseringsfond-service.ts,lib,api,467,closing,closing.api.08,done,ported early by closing.api.05: services/api/src/api/closing/periodiseringsfond.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
-src/lib/bokslut/rounding.ts,lib,api,12,closing,closing.api.08,todo,
+src/lib/bokslut/rounding.ts,lib,api,12,closing,closing.api.08,replaced,"by api.money (round_ore, ORE_TOLERANCE): the file only re-exports src/lib/money.ts"
 src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,test,api,72,closing,closing.api.16,todo,
 src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,test,api,276,closing,closing.api.16,todo,
 src/lib/bokslut/stock-count/__tests__/valuation.test.ts,test,api,93,closing,closing.api.16,todo,
@@ -5998,8 +5998,8 @@ src/lib/bokslut/tax-provision/income-tax-accounts.ts,lib,api,16,closing,closing.
 src/lib/bokslut/tax-provision/latent-tax-calculator.ts,lib,api,22,closing,closing.api.08,done,services/api/src/api/closing/latent_tax.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 src/lib/bokslut/tax-provision/result-before-tax.ts,lib,api,57,closing,closing.api.16,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
 src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts,lib,api,137,closing,closing.api.08,done,ported early by closing.api.05: services/api/src/api/closing/sarskild_loneskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
-src/lib/bokslut/tax-provision/tax-adjustment-service.ts,lib,api,158,closing,closing.api.08,todo,
-src/lib/bokslut/types.ts,lib,api,150,closing,closing.api.08,todo,
+src/lib/bokslut/tax-provision/tax-adjustment-service.ts,lib,api,158,closing,closing.api.08,done,services/api/src/api/closing/tax_adjustments.py; the detection it reads is reports' stub api/reports/tax_adjustments.py until reports.api.14
+src/lib/bokslut/types.ts,lib,api,150,closing,closing.api.08,done,"types only: the shapes the api.closing modules answer, named in their docstrings; also web: apps/web/src/lib/bokslut/types.ts"
 src/lib/bokslut/zeroed-tax.ts,lib,api,40,closing,closing.api.16,done,ported early by closing.api.05: services/api/src/api/closing/zeroed_tax.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
 src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,api,40,corporate,corporate.api.01,todo,
 src/lib/bolaget/__tests__/briefing.test.ts,test,api,71,corporate,corporate.api.01,todo,

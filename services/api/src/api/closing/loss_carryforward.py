@@ -1,19 +1,25 @@
 """The underskottsregister (IL 40 kap.): the deficit carried forward per fiscal year
 (src/lib/bokslut/loss-carryforward/register.ts and schemas.ts; the proposal is api.closing.service).
 
-Stub (PLAN 4.10) for the tax-loss-carryforwards routes of bookkeeping.api.13: the closing module ports the files. The save
+Stub (PLAN 4.10) for the tax-loss-carryforwards routes of bookkeeping.api.13, apart from load_register_deficit (ported early by
+closing.api.08): closing.api.15 ports the files. The save
 body is an owner-value stub (RULINGS ruling 1), pinned to schemas.ts by
-tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; every function raises PortStub and answers an OperationOutcome
+tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; every other function raises PortStub and answers an OperationOutcome
 on an OperationContext.
 """
 
+from decimal import Decimal
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from pydantic import ConfigDict
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.closing import repository
 from api.common.invariants.zod import IsoDateSchema
 from api.common.port_stub import PortStub
 from api.common.zod import OMIT, RefineCtx, ZBool, ZInt, ZMoney, ZodModel, ZString, gte, lte, max_len, trim, uuid, zod_refine
+from api.money import round_ore
 
 # Where a year's deficit brought forward (4.14 a) came from.
 type LossCarryforwardSource = Literal["manual", "ink2_history", "tax_assessment", "computed"]
@@ -81,3 +87,20 @@ async def get_loss_carryforward(ctx: Any, id_: str) -> Any:
 async def save_loss_carryforward(ctx: Any, input_: dict[str, Any], *, dry_run: bool = False) -> Any:
   """saveLossCarryforward: insert or replace the year by fiscal_period_id; `created` on the outcome of a new one."""
   raise PortStub("src/lib/bokslut/loss-carryforward/register.ts:saveLossCarryforward")
+
+
+async def load_register_deficit(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> dict[str, Any] | None:
+  """loadRegisterDeficit: the register's row for a fiscal year, None when the year has none. `deductible` is what the year deducts:
+  4.14 a (broughtForward) less the spärrar on 4.14 b (amountBlockReduction) and 4.14 c (groupBlockReduction)."""
+  row = await repository.loss_carryforward_of_period(session, company_id, UUID(str(fiscal_period_id)))
+  if row is None:
+    return None
+  blocked = row.amount_block_reduction + row.group_block_reduction
+  return {
+    "taxLossCarryforwardId": str(row.id),
+    "broughtForward": row.brought_forward,
+    "amountBlockReduction": row.amount_block_reduction,
+    "groupBlockReduction": row.group_block_reduction,
+    "deductible": round_ore(max(Decimal(0), row.brought_forward - blocked)),
+    "source": str(row.source),
+  }
