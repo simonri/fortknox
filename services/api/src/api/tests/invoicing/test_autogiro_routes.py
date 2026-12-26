@@ -1,5 +1,5 @@
 """Port of src/app/api/invoices/autogiro/__tests__/routes.test.ts (27). The TS mocked the services; here they run over real
-rows, except the report side (api.invoices.autogiro_report) and the bank-row attachment (api.sie.service), stubs patched the
+rows, except the report side (api.invoices.autogiro_report) and the bank-row attachment (api.sie.service), patched the
 way the TS patched them."""
 
 import base64

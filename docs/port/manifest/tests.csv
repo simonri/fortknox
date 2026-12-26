@@ -3592,7 +3592,7 @@ src/lib/invoices/__tests__/voucher-matching.pg.test.ts,pg_test,bookkeeping,16,68
 src/lib/invoices/__tests__/voucher-matching.test.ts,test,invoicing,40,1205,done,"delta b0b481b9d..f55bc8614: +362/-25; cases 39/40 (test_voucher_matching.py; the link tests run the real RPC). Dropped: 'maps an empty RPC response to LINK_VOUCHER_DB_ERROR', unreachable: the RPC port always returns a dict"
 src/lib/invoices/__tests__/voucher-open-invoice-warning.test.ts,test,invoicing,6,142,todo,
 src/lib/invoices/autogiro/__tests__/autogiro-fixture.ts,test,invoicing,0,46,todo,
-src/lib/invoices/autogiro/__tests__/import-report.test.ts,test,invoicing,14,277,todo,
+src/lib/invoices/autogiro/__tests__/import-report.test.ts,test,invoicing,14,277,done,"services/api/src/api/tests/invoicing/test_autogiro_report.py; cases 14/14 (plus 6 added: retry and refund, Avvisade betalningar, the register, linking and answer limits, write policies)"
 src/lib/invoices/autogiro/__tests__/reports.test.ts,test,invoicing,16,353,todo,
 src/lib/invoices/autogiro/__tests__/rules.test.ts,test,invoicing,8,57,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 8/8; ported early by invoicing.api.15
 src/lib/invoices/autogiro/__tests__/seal.test.ts,test,invoicing,10,81,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 10/10; ported early by invoicing.api.15
