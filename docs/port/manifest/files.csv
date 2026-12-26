@@ -1042,10 +1042,10 @@ src/app/api/import/customers/__tests__/parse.test.ts,test,api,188,import_export,
 src/app/api/import/customers/execute/__tests__/route.test.ts,test,api,799,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_customer_import_execute.py
 src/app/api/import/customers/execute/route.ts,route,api,376,import_export,import_export.api.01,done,services/api/src/api/sie/customers/endpoints.py execute_customer_import_route
 src/app/api/import/customers/parse/route.ts,route,api,44,import_export,import_export.api.01,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
-src/app/api/import/documents/attach/__tests__/route.test.ts,test,api,445,import_export,import_export.api.01,todo,
-src/app/api/import/documents/attach/route.ts,route,api,237,import_export,import_export.api.01,todo,
-src/app/api/import/documents/preview/__tests__/route.test.ts,test,api,180,import_export,import_export.api.01,todo,
-src/app/api/import/documents/preview/route.ts,route,api,51,import_export,import_export.api.01,todo,
+src/app/api/import/documents/attach/__tests__/route.test.ts,test,api,445,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_document_import.py
+src/app/api/import/documents/attach/route.ts,route,api,237,import_export,import_export.api.01,done,services/api/src/api/sie/document_endpoints.py attach_import_document
+src/app/api/import/documents/preview/__tests__/route.test.ts,test,api,180,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_document_import.py
+src/app/api/import/documents/preview/route.ts,route,api,51,import_export,import_export.api.01,done,services/api/src/api/sie/document_endpoints.py preview_document_import
 src/app/api/import/opening-balance/__tests__/correct.test.ts,test,api,306,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
 src/app/api/import/opening-balance/__tests__/execute.test.ts,test,api,300,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
 src/app/api/import/opening-balance/correct/__tests__/cascade-route.test.ts,test,api,195,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_opening_balance_import.py

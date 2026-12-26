@@ -385,8 +385,8 @@ src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,import_export,19
 src/app/api/import/customers/__tests__/execute.test.ts,test,import_export,21,384,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 21/21
 src/app/api/import/customers/__tests__/parse.test.ts,test,import_export,8,188,done,services/api/src/api/tests/import_export/test_customer_import_parse.py; cases 8/8
 src/app/api/import/customers/execute/__tests__/route.test.ts,test,import_export,33,799,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 33/33
-src/app/api/import/documents/attach/__tests__/route.test.ts,test,import_export,21,445,todo,
-src/app/api/import/documents/preview/__tests__/route.test.ts,test,import_export,7,180,todo,
+src/app/api/import/documents/attach/__tests__/route.test.ts,test,import_export,21,445,done,services/api/src/api/tests/import_export/test_document_import.py; cases 21/21
+src/app/api/import/documents/preview/__tests__/route.test.ts,test,import_export,7,180,done,services/api/src/api/tests/import_export/test_document_import.py; cases 7/7
 src/app/api/import/opening-balance/__tests__/correct.test.ts,test,import_export,14,306,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 14/14
 src/app/api/import/opening-balance/__tests__/execute.test.ts,test,import_export,8,300,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 8/8
 src/app/api/import/opening-balance/correct/__tests__/cascade-route.test.ts,test,import_export,3,195,done,services/api/src/api/tests/import_export/test_opening_balance_import.py; cases 3/3
