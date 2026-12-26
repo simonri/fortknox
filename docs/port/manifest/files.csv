@@ -9724,8 +9724,8 @@ src/lib/reports/__tests__/archive-csv.test.ts,test,api,151,reports,reports.api.0
 src/lib/reports/__tests__/archive-folder.test.ts,test,api,248,reports,reports.api.12,todo,
 src/lib/reports/__tests__/balance-sheet.test.ts,test,api,397,reports,reports.api.02,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
 src/lib/reports/__tests__/balansrapport.test.ts,test,api,806,reports,reports.api.02,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
-src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,api,39,reports,reports.api.03,todo,
-src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,test,api,111,reports,reports.api.03,todo,
+src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,api,39,reports,reports.api.03,todo,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 1/3: the category and its label (part 1); companyFactEvents and arkivActivityEvents wait for behandlingshistorik.ts
+src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,test,api,111,reports,reports.api.03,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
 src/lib/reports/__tests__/behandlingshistorik.test.ts,test,api,3516,reports,reports.api.03,todo,
 src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,test,api,80,reports,reports.api.03,todo,
 src/lib/reports/__tests__/bokslutsbilagor.test.ts,test,api,192,reports,reports.api.03,todo,
@@ -9837,8 +9837,8 @@ src/lib/reports/archive-folder.ts,lib,api,246,reports,reports.api.12,todo,
 src/lib/reports/archive-readme.ts,lib,api,144,reports,reports.api.02,done,services/api/src/api/reports/archive_readme.py
 src/lib/reports/balance-sheet.ts,lib,api,183,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/balance_sheet.py
 src/lib/reports/balansrapport.ts,lib,api,290,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/balansrapport.py
-src/lib/reports/behandlingshistorik-pdf-template.tsx,lib,api,274,reports,reports.api.03,todo,
-src/lib/reports/behandlingshistorik-types.ts,lib,api,115,reports,reports.api.03,todo,
+src/lib/reports/behandlingshistorik-pdf-template.tsx,lib,api,274,reports,reports.api.03,done,services/api/src/api/reports/behandlingshistorik_pdf.py and templates/reports/behandlingshistorik.html
+src/lib/reports/behandlingshistorik-types.ts,lib,api,115,reports,reports.api.03,done,services/api/src/api/reports/behandlingshistorik_types.py
 src/lib/reports/behandlingshistorik.ts,lib,api,4304,reports,reports.api.03,todo,partly ported early by reports.api.01: resolveUserLabelsFromProfiles and formatStockholmTimestamp in behandlingshistorik.py; the generator and the exports remain
 src/lib/reports/bokslutsbilagor-pdf-template.tsx,lib,api,262,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html
 src/lib/reports/bokslutsbilagor-types.ts,lib,api,87,reports,reports.api.03,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py

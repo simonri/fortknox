@@ -4178,8 +4178,8 @@ src/lib/reports/__tests__/archive-csv.test.ts,test,reports,5,151,done,services/a
 src/lib/reports/__tests__/archive-folder.test.ts,test,reports,15,248,todo,
 src/lib/reports/__tests__/balance-sheet.test.ts,test,reports,16,397,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
 src/lib/reports/__tests__/balansrapport.test.ts,test,reports,30,806,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
-src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,reports,3,39,todo,
-src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,test,reports,4,111,todo,
+src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,reports,3,39,todo,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 1/3: the category and its label (part 1); companyFactEvents and arkivActivityEvents wait for behandlingshistorik.ts
+src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,test,reports,4,111,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
 src/lib/reports/__tests__/behandlingshistorik.test.ts,test,reports,174,3516,todo,
 src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,test,reports,2,80,todo,
 src/lib/reports/__tests__/bokslutsbilagor.test.ts,test,reports,4,192,todo,

@@ -411,3 +411,11 @@ stubs,api.reports.service.get_dashboard_nav_flags,done,ported by reports.api.02:
 stubs,api.reports.service.record_app_release,done,ported by reports.api.02: services/api/src/api/reports/app_releases.py
 stubs,api.reports.service.current_app_version,done,ported by reports.api.02: services/api/src/api/reports/app_version.py
 chunks,reports.api.02,done,"all file rows closed, over two parts"
+files,src/lib/reports/behandlingshistorik-pdf-template.tsx,done,services/api/src/api/reports/behandlingshistorik_pdf.py and templates/reports/behandlingshistorik.html
+files,src/lib/reports/behandlingshistorik-types.ts,done,services/api/src/api/reports/behandlingshistorik_types.py
+files,src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
+tests,src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
+files,src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,todo,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 1/3: the category and its label (part 1); companyFactEvents and arkivActivityEvents wait for behandlingshistorik.ts
+tests,src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,todo,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 1/3: the category and its label (part 1); companyFactEvents and arkivActivityEvents wait for behandlingshistorik.ts
+stubs,api.reports.behandlingshistorik_types.BEHANDLINGSHISTORIK_CATEGORIES,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_types.py
+stubs,api.reports.behandlingshistorik.render_behandlingshistorik_pdf,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_pdf.py

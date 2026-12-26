@@ -1,5 +1,5 @@
 """Behandlingshistorik (BFL 5 kap. 11 §, BFNAR 2013:2 p. 9.16), from src/lib/reports/behandlingshistorik.ts: who the actors are and
-how its times read. The generator, its exports, its PDF and its source reads
+how its times read. The generator, its exports and its source reads
 (the behandlingshistorik_sources / behandlingshistorik_decisions RPCs of migration 20261023094050, python_service) are stubs until
 reports.api.03. AUDITED_TABLES and GLOBAL_ACTIONS are read through functions until then, so no copy of the report's lists exists
 before its port: the port may replace them with the constants and update the tests."""
@@ -70,10 +70,6 @@ async def generate_behandlingshistorik(
 
 async def build_behandlingshistorik_export(report: Mapping[str, Any], format_: Literal["csv", "xlsx"]) -> ReportFile:
   raise PortStub("src/lib/reports/behandlingshistorik.ts:buildBehandlingshistorikExport")
-
-
-async def render_behandlingshistorik_pdf(report: Mapping[str, Any]) -> bytes:
-  raise PortStub("src/lib/reports/behandlingshistorik-pdf-template.tsx:BehandlingshistorikPDF")
 
 
 def audited_tables() -> tuple[str, ...]:

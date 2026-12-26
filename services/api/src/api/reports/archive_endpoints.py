@@ -20,7 +20,7 @@ from api.common.http import private_no_store
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_query
 from api.common.zod import OMIT, ZodModel, ZString, uuid
-from api.reports import behandlingshistorik, bokslutsbilagor, full_archive_export
+from api.reports import behandlingshistorik, behandlingshistorik_pdf, bokslutsbilagor, full_archive_export
 from api.reports import service as reports
 from api.reports.date_range import DateRangeError, parse_report_date_range
 from api.reports.endpoints import data_response, plain_error, refused, router, search_param
@@ -77,7 +77,7 @@ async def get_behandlingshistorik(request: Request, ctx: RouteContext) -> Respon
         return refused(ctx, "REPORT_PDF_TOO_LARGE")
       day = report["period"]["end"] if report["mode"] == "fiscal_year" else report["range"]["to"]
       filename = _pdf_filename("behandlingshistorik", report["company"]["name"], day)
-      pdf = await behandlingshistorik.render_behandlingshistorik_pdf(report)
+      pdf = await behandlingshistorik_pdf.render_behandlingshistorik_pdf(report)
       return file_response(pdf, filename=filename, content_type="application/pdf", cache_control=NO_STORE)
     file = await behandlingshistorik.build_behandlingshistorik_export(report, query.format)
     return file_response(file.buffer, filename=file.filename, content_type=file.content_type, cache_control=NO_STORE)

@@ -12,8 +12,9 @@ import pytest
 import structlog
 from api.closing import service as closing
 from api.common.file_response import StreamedBodyHooks, streamed_body
-from api.reports import archive_endpoints, behandlingshistorik, bokslutsbilagor, full_archive_export
+from api.reports import archive_endpoints, behandlingshistorik, behandlingshistorik_pdf, bokslutsbilagor, full_archive_export
 from api.reports.behandlingshistorik import ReportFile, format_stockholm_timestamp
+from api.reports.behandlingshistorik_types import BEHANDLINGSHISTORIK_CATEGORIES
 from api.reports.repository import ReportRepository
 from api.tests.reports.conftest import Books, pdf_text
 from sqlalchemy import text
@@ -40,7 +41,20 @@ class TestBehandlingshistorik:
     "range": {"from": "2026-01-01", "to": "2026-12-31"},
     "mode": "fiscal_year",
     "total_events": 1,
-    "events": [{"id": "entry:1", "category": "verifikation", "event": "Verifikation bokförd", "object": "A12"}],
+    "generated_at": "2026-08-21T12:00:00.000Z",
+    "app_version": "abc123",
+    "by_category": {**dict.fromkeys(BEHANDLINGSHISTORIK_CATEGORIES, 0), "verifikation": 1},
+    "events": [
+      {
+        "id": "entry:1",
+        "occurred_at": "2026-03-10T09:30:00.000Z",
+        "category": "verifikation",
+        "event": "Verifikation bokförd",
+        "object": "A12",
+        "actor": {"type": "user", "user_id": "user-1", "label": "anna@example.se"},
+        "details": [],
+      }
+    ],
   }
 
   @pytest.fixture
@@ -114,21 +128,20 @@ class TestBehandlingshistorik:
     assert "audit_log" not in res.text
 
   @pytest.mark.parametrize(("mode", "day"), [("fiscal_year", "20261231"), ("date_range", "20260331")])
-  async def test_streams_the_pdf_of_the_report(
-    self, client: httpx.AsyncClient, books: Books, generate: AsyncMock, monkeypatch: pytest.MonkeyPatch, mode: str, day: str
-  ) -> None:
-    report = generate.return_value = {**self.REPORT, "mode": mode, "range": {"from": "2026-03-01", "to": "2026-03-31"}}
-    render = replaced(monkeypatch, behandlingshistorik, "render_behandlingshistorik_pdf", return_value=b"%PDF-1.4 stub")
+  async def test_streams_the_pdf_of_the_report(self, client: httpx.AsyncClient, books: Books, generate: AsyncMock, mode: str, day: str) -> None:
+    generate.return_value = {**self.REPORT, "mode": mode, "range": {"from": "2026-03-01", "to": "2026-03-31"}}
     res = await client.get(HISTORY, params={"period_id": "period-1", "format": "pdf"})
     assert (res.status_code, res.headers["content-type"], res.headers["cache-control"]) == (200, "application/pdf", NO_STORE)
     assert f"behandlingshistorik-testbolaget-ab-{day}.pdf" in res.headers["content-disposition"]
-    render.assert_awaited_once_with(report)
     assert res.content.startswith(b"%PDF-")
+    text = pdf_text(res)
+    assert "anna@example.se" in text
+    assert ("Urval: 2026-03-01 till 2026-03-31" in text) == (mode == "date_range")
 
   async def test_refuses_the_pdf_with_413_past_the_render_limit(
     self, client: httpx.AsyncClient, books: Books, generate: AsyncMock, monkeypatch: pytest.MonkeyPatch
   ) -> None:
-    render = replaced(monkeypatch, behandlingshistorik, "render_behandlingshistorik_pdf", return_value=b"%PDF")
+    render = replaced(monkeypatch, behandlingshistorik_pdf, "render_behandlingshistorik_pdf", return_value=b"%PDF")
     generate.return_value = {**self.REPORT, "total_events": archive_endpoints.PDF_EVENT_LIMIT + 1}
     res = await client.get(HISTORY, params={"period_id": "period-1", "format": "pdf"})
     assert (res.status_code, res.json()["error"]["code"]) == (413, "REPORT_PDF_TOO_LARGE")
