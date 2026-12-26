@@ -74,3 +74,8 @@ async def write_skatteverket_audit(
       "skatteverket_api_audit_log insert failed",
       {"companyId": actor.company_id, "endpoint": endpoint, "outcome": outcome, "correlationId": correlation_id, "error": pg_error_message(e)},
     )
+  except Exception as e:
+    log.error(  # noqa: TRY400 - the TS log.error
+      "skatteverket_api_audit_log insert threw",
+      {"companyId": actor.company_id, "endpoint": endpoint, "correlationId": correlation_id, "error": str(e)},
+    )

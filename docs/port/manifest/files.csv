@@ -4772,10 +4772,10 @@ src/extensions/general/skatteverket/__tests__/agi-step-routes.test.ts,test,api,3
 src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,test,api,297,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_submission_status.py
 src/extensions/general/skatteverket/__tests__/agi-submit.test.ts,test,api,276,skatteverket,skatteverket.api.07,todo,
 src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,test,api,441,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_agi_tax_settlement.py
-src/extensions/general/skatteverket/__tests__/api-client-connector.test.ts,test,api,428,skatteverket,skatteverket.api.03,todo,
-src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,test,api,168,skatteverket,skatteverket.api.03,todo,
-src/extensions/general/skatteverket/__tests__/api-client.test.ts,test,api,891,skatteverket,skatteverket.api.03,todo,
-src/extensions/general/skatteverket/__tests__/audit.test.ts,test,api,142,skatteverket,skatteverket.api.03,todo,
+src/extensions/general/skatteverket/__tests__/api-client-connector.test.ts,test,api,428,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_api_client_connector.py
+src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,test,api,168,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_api_client_diagnostics.py
+src/extensions/general/skatteverket/__tests__/api-client.test.ts,test,api,891,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_api_client.py
+src/extensions/general/skatteverket/__tests__/audit.test.ts,test,api,142,skatteverket,skatteverket.api.03,done,services/api/src/api/tests/skatteverket/test_audit.py
 src/extensions/general/skatteverket/__tests__/authorize-connector.test.ts,test,api,369,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_connect_routes.py
 src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,test,api,110,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_route_gates.py
 src/extensions/general/skatteverket/__tests__/commit-services.test.ts,test,api,436,skatteverket,skatteverket.api.02,done,services/api/src/api/tests/skatteverket/test_commit_services.py

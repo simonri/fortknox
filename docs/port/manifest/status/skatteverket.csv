@@ -191,3 +191,11 @@ files,src/extensions/general/skatteverket/__tests__/agi-submission-status.test.t
 tests,src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,done,cases 17/17 (test_agi_submission_status.py; the 400 case in test_agi_step_routes.py)
 files,src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,done,services/api/src/api/tests/skatteverket/test_agi_tax_settlement.py
 tests,src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,done,cases 16/16 (test_agi_tax_settlement.py)
+files,src/extensions/general/skatteverket/__tests__/api-client.test.ts,done,services/api/src/api/tests/skatteverket/test_api_client.py
+tests,src/extensions/general/skatteverket/__tests__/api-client.test.ts,done,cases 49/49 (test_api_client.py)
+files,src/extensions/general/skatteverket/__tests__/api-client-connector.test.ts,done,services/api/src/api/tests/skatteverket/test_api_client_connector.py
+tests,src/extensions/general/skatteverket/__tests__/api-client-connector.test.ts,done,cases 19/19 (test_api_client_connector.py)
+files,src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,done,services/api/src/api/tests/skatteverket/test_api_client_diagnostics.py
+tests,src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,done,cases 5/5 (test_api_client_diagnostics.py)
+files,src/extensions/general/skatteverket/__tests__/audit.test.ts,done,services/api/src/api/tests/skatteverket/test_audit.py
+tests,src/extensions/general/skatteverket/__tests__/audit.test.ts,done,cases 6/7 (test_audit.py); dropped 1 (retry without auth_mode while the column is missing: Fortknox migrates before it deploys)
