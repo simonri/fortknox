@@ -517,3 +517,6 @@ files,src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,
 tests,src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_pg_disposition_text.py; the editor's four also apps/web/src/lib/bokslut/arsredovisning/disposition-text.test.ts)
 tests,src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,done,cases 5/5 (services/api/src/api/tests/annual_report/test_equity_specification_pdf.py)
 stubs,web:apps/web/src/lib/bokslut/arsredovisning/disposition-text.ts,done,ported by closing.api.09
+files,src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,done,cases 23/23 (services/api/src/api/tests/annual_report/test_equity_specification.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,done,cases 23/23 (services/api/src/api/tests/annual_report/test_equity_specification.py)
+chunks,closing.api.09,done,15 files and 10 tests (114/114 cases)

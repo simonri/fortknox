@@ -5715,7 +5715,7 @@ src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,test,api,23,closing,cl
 src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,test,api,183,closing,closing.api.09,done,cases 15/15 (services/api/src/api/tests/annual_report/test_pg_disposition_text.py; the editor's four also apps/web/src/lib/bokslut/arsredovisning/disposition-text.test.ts)
 src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,test,api,371,closing,closing.api.02,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,test,api,212,closing,closing.api.09,done,cases 5/5 (services/api/src/api/tests/annual_report/test_equity_specification_pdf.py)
-src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,test,api,413,closing,closing.api.09,todo,
+src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,test,api,413,closing,closing.api.09,done,cases 23/23 (services/api/src/api/tests/annual_report/test_equity_specification.py)
 src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,test,api,125,closing,closing.api.01,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
 src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,test,api,468,closing,closing.api.10,todo,
 src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,test,api,909,closing,closing.api.10,todo,
