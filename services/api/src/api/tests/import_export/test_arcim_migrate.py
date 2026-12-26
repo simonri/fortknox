@@ -14,7 +14,7 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from api.invoices import bulk_reconcile_supplier_vouchers as bulk_reconcile
-from api.migration_providers import migrate_routes, migration_run, provider_client, sie_routes
+from api.migration_providers import complete_bokio_supplier_invoices, migrate_routes, migration_run, provider_client, sie_routes
 from api.migration_providers.provider_errors import ProviderCallError
 from api.models.user import User
 from api.tests.import_export.arcim import Fakes, LogSpy, context, insert_consent, insert_sie_import, json_of, make_request, visma_module_refusal
@@ -360,7 +360,7 @@ class TestReconcile:
 class TestBokioSupplierCompletion:
   @pytest.fixture(autouse=True)
   def _completion(self, run: Migration) -> None:
-    run.fakes.patch(migration_run, "complete_bokio_supplier_invoices", {"dryRun": True})
+    run.fakes.patch(complete_bokio_supplier_invoices, "complete_bokio_supplier_invoices", {"dryRun": True})
 
   async def test_rejects_another_providers_consent(self, run: Migration) -> None:
     response = await run.reconcile(completeBokioSupplierInvoices=True, consentId=await run.connected("fortnox"))

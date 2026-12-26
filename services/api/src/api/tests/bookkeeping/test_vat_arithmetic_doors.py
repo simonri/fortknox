@@ -74,11 +74,10 @@ class TestVatOnANetAmountExactHalfOreUpAtEveryDoor:
       form = apply_template([{"account": account, "label": "Fiktiv moms", "side": "credit", "type": "vat", "vat_rate": rate}], total)
       assert Decimal(form[0]["credit_amount"]) == dec(vat)
 
-  @pytest.mark.needs_stub("api.migration_providers.amounts.line_vat_from_percent")
   def test_a_provider_import_line_whichever_unit_the_provider_states(self) -> None:
     for net, rate, vat in HALF_ORE:
-      assert amounts.line_vat_from_percent(net, rate) == vat
-      assert amounts.line_vat_from_percent(net, rate * 100) == vat
+      assert amounts.line_vat_from_percent(net, rate) == dec(vat)
+      assert amounts.line_vat_from_percent(net, rate * 100) == dec(vat)
 
   def test_a_supplier_invoice_row_with_no_stored_vat(self, monkeypatch: pytest.MonkeyPatch) -> None:
     fake_supplier_owner_stubs(monkeypatch)

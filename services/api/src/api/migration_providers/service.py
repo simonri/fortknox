@@ -157,8 +157,3 @@ async def run_provider_migration_worker() -> dict[str, Any]:
 async def run_invoice_completion(session: AsyncSession, deadline: int) -> dict[str, Any]:
   """Complete the migrated customer invoices missing their lines, until `deadline` (epoch ms)."""
   raise PortStub("src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion")
-
-
-async def run_bokio_supplier_completion(session: AsyncSession, deadline: int) -> list[dict[str, Any]]:
-  """Complete Bokio's migrated supplier invoices, until `deadline` (epoch ms)."""
-  raise PortStub("src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion")

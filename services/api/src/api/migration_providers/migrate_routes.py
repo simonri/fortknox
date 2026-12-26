@@ -17,7 +17,7 @@ from api.common.js_error import UNDEFINED
 from api.common.js_json import js_stringify, json_parse
 from api.integrations.types import ExtensionContext
 from api.invoices import bulk_reconcile_supplier_vouchers as bulk_reconcile
-from api.migration_providers import migration_run, provider_client
+from api.migration_providers import complete_bokio_supplier_invoices, migration_run, provider_client
 from api.migration_providers.migration_run import MigrationOptions
 from api.migration_providers.provider_catalog import MIGRATION_PROVIDERS
 from api.migration_providers.provider_client import ConsentNotFoundError
@@ -197,7 +197,7 @@ async def reconcile(request: Request, ctx: ExtensionContext) -> Response:
     if not consent_id:
       return JSONResponse({"error": "Anslutningens consentId krävs."}, status_code=400)
     try:
-      completion = await migration_run.complete_bokio_supplier_invoices(
+      completion = await complete_bokio_supplier_invoices.complete_bokio_supplier_invoices(
         ctx.session, company_id=ctx.company_id, consent_id=consent_id, dry_run=dry_run, start=not dry_run
       )
       return JSONResponse({"success": True, "dryRun": dry_run, "supplierCompletion": pg_value(completion)})

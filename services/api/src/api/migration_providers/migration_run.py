@@ -1,7 +1,7 @@
 """What /migrate and /reconcile run (stubs, PLAN 4.10): the orchestrator and the provider-backed repair passes of
 src/extensions/general/arcim-migration/lib, each owned by a later import_export chunk."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Sequence, Set
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,15 +29,19 @@ async def execute_migration(session: AsyncSession, options: MigrationOptions, *,
   raise PortStub(f"{_LIB}/migration-orchestrator.ts:executeMigration")
 
 
-async def complete_bokio_supplier_invoices(session: AsyncSession, *, company_id: str, consent_id: str, dry_run: bool, start: bool) -> dict[str, Any]:
-  raise PortStub(f"{_LIB}/complete-bokio-supplier-invoices.ts:completeBokioSupplierInvoices")
-
-
 async def refresh_migrated_supplier_payment_state(
-  session: AsyncSession, *, company_id: str, consent_id: str, dry_run: bool, exclude_invoice_ids: Sequence[str]
+  session: AsyncSession,
+  *,
+  company_id: str,
+  consent_id: str,
+  dry_run: bool,
+  exclude_invoice_ids: Sequence[str] = (),
+  snapshot: Any = None,
+  eligible_invoice_ids: Set[str] | None = None,
 ) -> dict[str, Any]:
   """The payment state of migrated supplier invoices still open here, from what the provider reports now:
-  `{providerInvoices, matched, updated, unchanged, unmatched, ...}`."""
+  `{providerInvoices, matched, updated, unchanged, unmatched, ...}`. `snapshot` is a BokioSupplierSnapshot already read
+  (complete_bokio_supplier_invoices); `eligible_invoice_ids` narrows the refresh to invoices matched by full identity."""
   raise PortStub(f"{_LIB}/refresh-migrated-payment-state.ts:refreshMigratedSupplierPaymentState")
 
 
