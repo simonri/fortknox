@@ -171,7 +171,7 @@ closing.api.02,closing,api,4,8,4291,src/lib/bokslut/arsredovisning/build-data.ts
 closing.api.03,closing,api,4,15,3965,src/lib/bokslut/arsredovisning/model.ts,src/lib/bokslut/assets/asset-api.ts,done,"all file rows closed; the live iXBRL and ledger cases of the annual report tests are needs_stub until closing.api.05, reports and corporate"
 closing.api.04,closing,api,4,9,4946,src/lib/bokslut/assets/asset-service.ts,src/lib/bokslut/checklist.ts,done,all rows closed
 closing.api.05,closing,api,4,11,2923,src/lib/bokslut/dispositions-proposal-builder.ts,src/lib/bokslut/ixbrl/document/xml.ts,done,all file rows closed
-closing.api.06,closing,api,4,2,1589,src/lib/bokslut/ixbrl/k2-mapper.ts,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,todo,
+closing.api.06,closing,api,4,2,1589,src/lib/bokslut/ixbrl/k2-mapper.ts,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,done,all file rows closed
 closing.api.07,closing,api,4,1,13601,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,done,ported early by closing.api.05
 closing.api.08,closing,api,4,14,3038,src/lib/bokslut/ixbrl/taxonomy/registry.ts,src/lib/bokslut/types.ts,todo,
 closing.script.01,closing,script,4,2,441,scripts/repair-result-appropriation.ts,scripts/validate-ixbrl.mjs,todo,

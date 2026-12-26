@@ -23,7 +23,7 @@ def test_the_whole_k3_document() -> None:
   assert generate(make_k3_input())["xhtml"] == (SNAPSHOTS / "k3-document.golden.xhtml").read_text()
 
 
-def _year(legal_form: K2LegalForm, scale: Decimal) -> TrialBalancePair:
+def balance_in_every_br_range(legal_form: K2LegalForm, scale: Decimal) -> TrialBalancePair:
   """One account at the start of every range, with öre amounts so rounding and smoothing are exercised, a credit 1631 and a debit 2641 so
   the sign reclassifications run, and 2099 balancing the sheet to the öre."""
 
@@ -58,7 +58,9 @@ def _plain(value: Any) -> Any:
 
 @pytest.mark.parametrize("legal_form", ["aktiebolag", "ekonomisk_forening"])
 def test_a_balance_in_every_k2_br_range(legal_form: K2LegalForm) -> None:
-  mapping = map_trial_balances_to_k2(_year(legal_form, Decimal(1)), _year(legal_form, Decimal("0.9")), legal_form=legal_form)
+  mapping = map_trial_balances_to_k2(
+    balance_in_every_br_range(legal_form, Decimal(1)), balance_in_every_br_range(legal_form, Decimal("0.9")), legal_form=legal_form
+  )
   recorded = json.loads((SNAPSHOTS / "k2-br-characterization.json").read_text(), parse_float=Decimal)[legal_form]
   assert _plain({"br": mapping.br, "totals": mapping.totals, "warnings": mapping.warnings, "unmappedAccounts": mapping.unmapped_accounts}) == {
     key: recorded[key] for key in ("br", "totals", "warnings", "unmappedAccounts")

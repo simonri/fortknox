@@ -1,10 +1,22 @@
 """The two years of Accounted's ixbrl/__tests__/fixtures.ts (CURRENT and PREVIOUS): a small AB with a balanced balansräkning
 (380 000 kr) and a result of 120 000 kr. Each year as booked after the closing entry (`full`: every class 3-8 account zeroed,
-the result on 2099) and before it (`pre_closing`)."""
+the result on 2099) and before it (`pre_closing`). And the rows and pairs a test makes of its own."""
 
+from collections.abc import Sequence
 from typing import Any
 
 from api.annual_report.trial_balance import TrialBalancePair
+from api.money import Number
+
+
+def tb_row(account: str, debit: Number, credit: Number, name: str | None = None, **activity: int) -> dict[str, Any]:
+  return {"account_number": account, "account_name": name or f"Konto {account}", "closing_debit": debit, "closing_credit": credit, **activity}
+
+
+def unclosed(rows: Sequence[Any]) -> TrialBalancePair:
+  """A year without a closing entry: both trial balances are the same."""
+  return TrialBalancePair(full=rows, pre_closing=rows)
+
 
 _CURRENT_BALANCES = [
   ("1220", "Inventarier", 80_000, 0),

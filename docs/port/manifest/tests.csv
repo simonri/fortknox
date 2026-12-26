@@ -2336,13 +2336,13 @@ src/lib/bokslut/ixbrl/__tests__/fixed-asset-note.test.ts,test,closing,19,389,tod
 src/lib/bokslut/ixbrl/__tests__/fixtures.ts,test,closing,0,509,todo,
 src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,test,closing,15,298,done,services/api/src/api/tests/annual_report/test_ixbrl_flerarsoversikt_tkr.py; cases 15/15
 src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,test,closing,6,132,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,test,closing,4,65,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-br-sections.test.ts,test,closing,11,220,todo,
+src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,test,closing,4,65,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_andra_langfristiga_fordringar.py; cases 4/4
+src/lib/bokslut/ixbrl/__tests__/k2-br-sections.test.ts,test,closing,11,220,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_br_sections.py; cases 11/11; the characterization case is test_ixbrl_snapshots.py::test_a_balance_in_every_k2_br_range
 src/lib/bokslut/ixbrl/__tests__/k2-document.test.ts,test,closing,24,270,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_document.py; cases 24/24
-src/lib/bokslut/ixbrl/__tests__/k2-equity-table.test.ts,test,closing,22,648,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,test,closing,8,153,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,test,closing,6,148,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,test,closing,44,789,todo,
+src/lib/bokslut/ixbrl/__tests__/k2-equity-table.test.ts,test,closing,22,648,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_equity_table.py; cases 22/22
+src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,test,closing,8,153,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_ekonomisk_forening.py; cases 8/8
+src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,test,closing,6,148,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_financial_rows.py; cases 6/6
+src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,test,closing,44,789,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper.py; cases 45/45
 src/lib/bokslut/ixbrl/__tests__/k3-adapters.test.ts,test,closing,12,234,todo,
 src/lib/bokslut/ixbrl/__tests__/k3-document.test.ts,test,closing,27,271,todo,
 src/lib/bokslut/ixbrl/__tests__/k3-golden-exempel.test.ts,test,closing,8,115,todo,

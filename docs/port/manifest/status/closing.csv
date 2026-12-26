@@ -384,3 +384,16 @@ stubs,api.closing.service.generate_ixbrl_document,done,ported by closing.api.05:
 chunks,closing.api.05,done,all file rows closed
 chunks,closing.api.07,done,ported early by closing.api.05
 chunks,closing.api.14,done,ported early by closing.api.05
+files,src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_andra_langfristiga_fordringar.py; cases 4/4
+tests,src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_andra_langfristiga_fordringar.py; cases 4/4
+files,src/lib/bokslut/ixbrl/__tests__/k2-br-sections.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_br_sections.py; cases 11/11; the characterization case is test_ixbrl_snapshots.py::test_a_balance_in_every_k2_br_range
+tests,src/lib/bokslut/ixbrl/__tests__/k2-br-sections.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_br_sections.py; cases 11/11; the characterization case is test_ixbrl_snapshots.py::test_a_balance_in_every_k2_br_range
+files,src/lib/bokslut/ixbrl/__tests__/k2-equity-table.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_equity_table.py; cases 22/22
+tests,src/lib/bokslut/ixbrl/__tests__/k2-equity-table.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_equity_table.py; cases 22/22
+files,src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_ekonomisk_forening.py; cases 8/8
+tests,src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_ekonomisk_forening.py; cases 8/8
+files,src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_financial_rows.py; cases 6/6
+tests,src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_financial_rows.py; cases 6/6
+files,src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper.py; cases 45/45
+tests,src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper.py; cases 45/45
+chunks,closing.api.06,done,all file rows closed
