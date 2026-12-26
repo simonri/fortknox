@@ -42,6 +42,22 @@ async def readiness_settings(session: AsyncSession, company_id: UUID) -> Readine
   return ReadinessSettings(row.entity_type, row.accounting_method) if row else None
 
 
+class StatementCompany(NamedTuple):
+  company_name: str | None
+  org_number: str | None
+  entity_type: str | None
+
+
+async def statement_company(session: AsyncSession, company_id: UUID) -> StatementCompany | None:
+  """Who the förenklat årsbokslut is for, None without a settings row."""
+  row = (
+    await session.execute(
+      select(CompanySettings.company_name, CompanySettings.org_number, CompanySettings.entity_type).where(CompanySettings.company_id == company_id)
+    )
+  ).one_or_none()
+  return StatementCompany(row.company_name, row.org_number, row.entity_type) if row else None
+
+
 async def bookkeeping_locked_through(session: AsyncSession, company_id: UUID) -> str | None:
   """The company-wide lock date, None without one."""
   locked = (await session.execute(select(CompanySettings.bookkeeping_locked_through).where(CompanySettings.company_id == company_id))).scalar_one_or_none()

@@ -19,11 +19,11 @@ from api.closing.rows import column_values
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.models.assets import Asset, AssetComponent, AssetTransitionSplit, AssetValueAdjustment, DepreciationSchedule, DepreciationScheduleComponent
 from api.models.bookkeeping import AccrualSchedule, FiscalPeriod, FiscalPeriodTaxAdjustment, JournalEntry, JournalEntryStatus
-from api.models.closing import BokslutChecklistItem
+from api.models.closing import BokslutChecklistItem, ForenklatArsbokslutInput
 from api.models.import_export import SieImport
-from api.models.invoicing import Invoice
+from api.models.invoicing import Invoice, InvoiceItem
 from api.models.ledger import Account
-from api.models.platform import K3Transition
+from api.models.platform import K3Transition, NeDeclarationInput
 from api.models.purchasing import SupplierInvoice
 from api.models.salary import Employee, EmployeeBenefit, EmployeeBenefitType
 from api.models.tax import TaxLossCarryforward
@@ -689,3 +689,94 @@ async def loss_carryforward_of_period(session: AsyncSession, company_id: UUID, f
       select(TaxLossCarryforward).where(TaxLossCarryforward.company_id == company_id, TaxLossCarryforward.fiscal_period_id == fiscal_period_id)
     )
   ).scalar_one_or_none()
+
+
+# ── The NE-bilaga's inputs ───────────────────────────────────────
+
+
+async def ne_declaration_inputs(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> dict[str, Any] | None:
+  """What the owner entered for the year's NE-bilaga, None when nothing is saved."""
+  return (
+    await session.execute(
+      select(NeDeclarationInput.inputs).where(NeDeclarationInput.company_id == company_id, NeDeclarationInput.fiscal_period_id == fiscal_period_id)
+    )
+  ).scalar_one_or_none()
+
+
+async def upsert_ne_declaration_inputs(session: AsyncSession, values: Mapping[str, Any]) -> dict[str, Any]:
+  """Replace the year's NE-bilaga inputs and return them as stored."""
+  inserted = pg_insert(NeDeclarationInput).values(**values)
+  upserted = inserted.on_conflict_do_update(index_elements=["company_id", "fiscal_period_id"], set_={name: inserted.excluded[name] for name in values})
+  return (await session.execute(upserted.returning(NeDeclarationInput.inputs))).scalar_one()
+
+
+async def period_ending_before(session: AsyncSession, company_id: UUID, day: str) -> PeriodRow | None:
+  """The company's last fiscal period that ended before the day."""
+  row = (
+    await session.execute(
+      select(FiscalPeriod.id, FiscalPeriod.name, FiscalPeriod.period_start, FiscalPeriod.period_end)
+      .where(FiscalPeriod.company_id == company_id, FiscalPeriod.period_end < date.fromisoformat(day))
+      .order_by(FiscalPeriod.period_end.desc())
+      .limit(1)
+    )
+  ).one_or_none()
+  return PeriodRow(str(row.id), row.name, row.period_start.isoformat(), row.period_end.isoformat()) if row else None
+
+
+# ── The förenklat årsbokslut ─────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class StatementPeriodRow(PeriodRow):
+  is_closed: bool
+  previous_period_id: str | None
+
+
+async def statement_period(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> StatementPeriodRow | None:
+  """The company's fiscal period with what finds its comparison year, None when it is not there."""
+  row = (
+    await session.execute(
+      select(
+        FiscalPeriod.id, FiscalPeriod.name, FiscalPeriod.period_start, FiscalPeriod.period_end, FiscalPeriod.is_closed, FiscalPeriod.previous_period_id
+      ).where(FiscalPeriod.id == fiscal_period_id, FiscalPeriod.company_id == company_id)
+    )
+  ).one_or_none()
+  if row is None:
+    return None
+  return StatementPeriodRow(
+    str(row.id),
+    row.name,
+    row.period_start.isoformat(),
+    row.period_end.isoformat(),
+    bool(row.is_closed),
+    str(row.previous_period_id) if row.previous_period_id else None,
+  )
+
+
+async def forenklat_arsbokslut_inputs(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> ForenklatArsbokslutInput | None:
+  """The year's stored inputs, read fresh: the upsert below goes past the identity map."""
+  return (
+    await session.execute(
+      select(ForenklatArsbokslutInput)
+      .where(ForenklatArsbokslutInput.company_id == company_id, ForenklatArsbokslutInput.fiscal_period_id == fiscal_period_id)
+      .execution_options(populate_existing=True)
+    )
+  ).scalar_one_or_none()
+
+
+async def upsert_forenklat_arsbokslut_inputs(session: AsyncSession, values: Mapping[str, Any]) -> ForenklatArsbokslutInput:
+  """Store the year's inputs and return the row."""
+  inserted = pg_insert(ForenklatArsbokslutInput).values(**values)
+  upserted = inserted.on_conflict_do_update(index_elements=["company_id", "fiscal_period_id"], set_={name: inserted.excluded[name] for name in values})
+  return (await session.execute(upserted.returning(ForenklatArsbokslutInput).execution_options(populate_existing=True))).scalar_one()
+
+
+async def invoices_with_revenue_account(session: AsyncSession, company_id: UUID, invoice_ids: Sequence[UUID], account_number: str) -> set[str]:
+  """Those of the company's invoices with a line booked on the revenue account."""
+  rows = await session.scalars(
+    select(InvoiceItem.invoice_id)
+    .join(Invoice, Invoice.id == InvoiceItem.invoice_id)
+    .where(Invoice.company_id == company_id, InvoiceItem.invoice_id.in_(invoice_ids), InvoiceItem.revenue_account == account_number)
+    .distinct()
+  )
+  return {str(invoice_id) for invoice_id in rows}
