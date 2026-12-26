@@ -66,7 +66,9 @@ async def run_complete_invoice_lines(ctx: CronContext) -> dict[str, Any]:
   supplier_completion: Any
   try:
     async with _service_session(operation) as session:
-      supplier_completion = await complete_bokio_supplier_invoices.run_bokio_supplier_completion(session, min(deadline, round(time.time() * 1000) + SUPPLIER_BUDGET_MS))
+      supplier_completion = await complete_bokio_supplier_invoices.run_bokio_supplier_completion(
+        session, min(deadline, round(time.time() * 1000) + SUPPLIER_BUDGET_MS)
+      )
   except Exception as error:
     # The whole pass failed before any company ran: its queue could not be read. Out of time is the one deferral.
     reason = str(error)

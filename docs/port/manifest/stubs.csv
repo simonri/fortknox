@@ -681,7 +681,7 @@ api.bookkeeping.chart_vat_treatments.fetch_chart_vat_treatments,bookkeeping,book
 api.reports.vat_filing_gate.rc_basis_account_rate,reports,bookkeeping.delta.16,"src/lib/reports/vat-filing-gate.ts:rcBasisAccountRate (read by vat-entries.ts at f55bc8614); copied verbatim as an owner-module value (RULINGS 1) with RC_BASIS_ACCOUNTS_BY_RATE by bookkeeping.delta.19, which replays reverse charge through it",todo,
 api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts,reports,bookkeeping.delta.16,src/lib/reports/vat-revenue-accounts.ts:fetchDynamicVatAccounts,todo,
 api.supplier_invoices.total_first.row_net_from_invoice_totals,purchasing,bookkeeping.delta.16,src/lib/supplier-invoices/total-first.ts:rowNetFromInvoiceTotals,done,ported: services/api/src/api/supplier_invoices/total_first.py
-api.migration_providers.amounts.line_vat_from_percent,import_export,bookkeeping.delta.16,src/lib/providers/amounts.ts:lineVatFromPercent,todo,
+api.migration_providers.amounts.line_vat_from_percent,import_export,bookkeeping.delta.16,src/lib/providers/amounts.ts:lineVatFromPercent,done,ported: services/api/src/api/migration_providers/amounts.py line_vat_from_percent (a Decimal; needs_stub lifted in tests/bookkeeping/test_vat_arithmetic_doors.py)
 api.migration_providers.fortnox_mapper.map_fortnox_to_sales_invoice,import_export,bookkeeping.delta.16,src/lib/providers/fortnox/mapper.ts:mapFortnoxToSalesInvoice,todo,
 api.bookkeeping.supplier_invoice_registration_lines.group_vat_by_rate,bookkeeping,bookkeeping.delta.16,"src/lib/bookkeeping/supplier-invoice-registration-lines.ts:groupVatByRate (same module, bookkeeping.api.15)",done,ported early by bookkeeping.delta.22 part 2: services/api/src/api/bookkeeping/supplier_invoice_registration_lines.py
 api.cash_accounts.card_ledger.is_card_ledger_account,banking,bookkeeping.delta.19,"src/lib/cash-accounts/card-ledger.ts:isCardLedgerAccount (owner-module value, RULINGS 1: copied verbatim for bank-leg.ts learnableBankPair and the counterparty templates)",done,"implemented: banking's port, kept at the merge of origin/master (banking.api.01 fix round)"
@@ -1063,7 +1063,7 @@ api.notifications.digital_mailboxes.on_kivra_integration_created,channels,events
 api.notifications.digital_mailboxes.on_kivra_integration_deleted,channels,events.api.03,src/lib/digital-mailboxes/connect.ts:onKivraIntegrationDeleted,todo,
 api.migration_providers.service.run_provider_migration_worker,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker,todo,
 api.migration_providers.service.run_invoice_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion,todo,
-api.migration_providers.service.run_bokio_supplier_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion,todo,
+api.migration_providers.service.run_bokio_supplier_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion,done,ported: services/api/src/api/migration_providers/complete_bokio_supplier_invoices.py run_bokio_supplier_completion (stub removed; the cron calls it there)
 api.sie.bank_file.formats.get_format,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:getFormat,todo,
 api.sie.bank_file.formats.get_all_formats,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:getAllFormats,todo,
 api.sie.bank_file.formats.detect_file_format,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:detectFileFormat,todo,
@@ -1098,7 +1098,7 @@ api.migration_providers.sie_fetcher.fetch_fortnox_asset_preview,import_export,im
 api.migration_providers.import_documents.import_provider_documents,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/import-documents.ts:importProviderDocuments,todo,
 api.migration_providers.status_route.read_fortnox_topup,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/fortnox-topup.ts:readFortnoxTopup,todo,
 api.migration_providers.migration_run.execute_migration,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/migration-orchestrator.ts:executeMigration,todo,
-api.migration_providers.migration_run.complete_bokio_supplier_invoices,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:completeBokioSupplierInvoices,todo,
+api.migration_providers.migration_run.complete_bokio_supplier_invoices,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:completeBokioSupplierInvoices,done,ported: services/api/src/api/migration_providers/complete_bokio_supplier_invoices.py complete_bokio_supplier_invoices (stub removed; /reconcile calls it there)
 api.migration_providers.migration_run.refresh_migrated_supplier_payment_state,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/refresh-migrated-payment-state.ts:refreshMigratedSupplierPaymentState,todo,
 api.migration_providers.migration_run.relink_registration_vouchers,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/relink-registration-vouchers.ts:relinkRegistrationVouchers,todo,
 api.migration_providers.extension.migration_job_routes,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/migration-job-routes.ts:migrationJobRoutes,todo,
@@ -1109,6 +1109,8 @@ api.sie.service.merge_parsed_sie_files,import_export,import_export.api.02,src/li
 api.sie.service.build_theater_model,import_export,import_export.api.02,src/lib/import/theater-model.ts:buildTheaterModel,todo,
 api.sie.service.sie_accounts_offered_for_mapping,import_export,import_export.api.02,src/lib/import/sie-amounts-without-target.ts:sieAccountsOfferedForMapping,todo,
 api.sie.service.apply_source_vat_codes,import_export,import_export.api.02,src/lib/import/account-vat-treatment.ts:applySourceVatCodes,todo,
+api.migration_providers.provider_data_fetcher.fetch_supplier_invoices_direct,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:fetchSupplierInvoicesDirect,todo,
+api.migration_providers.provider_data_fetcher.hydrate_supplier_invoices,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:hydrateSupplierInvoices,todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)

@@ -4006,9 +4006,9 @@ src/extensions/general/_example-branding/README.md,extension,api,21,tenancy,tena
 src/extensions/general/_example-branding/index.ts,extension,api,29,tenancy,tenancy.api.02,replaced,"a fork sets FORTKNOX_BRANDING_* or calls api.companies.branding_config.register_branding_service (no per-fork extension loader, PLAN 4.8)"
 src/extensions/general/_example-branding/manifest.json,extension,api,20,tenancy,tenancy.api.02,dropped,"a copy-paste fork template for Accounted's extension loader, which Fortknox flattens away (PLAN 4.8)"
 src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,test,api,278,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py
-src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,api,69,import_export,import_export.api.02,todo,
-src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,api,75,import_export,import_export.api.02,todo,
-src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,api,146,import_export,import_export.api.02,todo,
+src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,api,69,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py
+src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,api,75,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py
+src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,api,146,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py
 src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,test,api,148,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py
 src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,api,256,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,api,447,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
@@ -4051,7 +4051,7 @@ src/extensions/general/arcim-migration/index.ts,extension,api,2516,import_export
 src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,api,36,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,api,147,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/customer-match.test.ts,test,api,322,import_export,import_export.api.17,todo,
-src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,test,api,267,import_export,import_export.api.02,todo,
+src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,test,api,267,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_customer_metadata.py
 src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,test,api,158,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,test,api,458,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,test,api,487,import_export,import_export.api.17,todo,
@@ -4087,7 +4087,7 @@ src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-parked
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-token-refresh.test.ts,test,api,288,import_export,import_export.api.04,todo,
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker.test.ts,test,api,1680,import_export,import_export.api.04,todo,
 src/extensions/general/arcim-migration/lib/__tests__/oauth-persistence.test.ts,test,api,23,import_export,import_export.api.04,todo,
-src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completion.test.ts,test,api,175,import_export,import_export.api.02,todo,
+src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completion.test.ts,test,api,175,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_plan_invoice_line_completion.py
 src/extensions/general/arcim-migration/lib/__tests__/provider-client.test.ts,test,api,704,import_export,import_export.api.04,todo,
 src/extensions/general/arcim-migration/lib/__tests__/refresh-migrated-payment-state.test.ts,test,api,339,import_export,import_export.api.04,todo,
 src/extensions/general/arcim-migration/lib/__tests__/relink-registration-vouchers.test.ts,test,api,263,import_export,import_export.api.05,todo,
@@ -4095,18 +4095,18 @@ src/extensions/general/arcim-migration/lib/__tests__/repair-fortnox-supplier-num
 src/extensions/general/arcim-migration/lib/__tests__/repair-imported-registers.test.ts,test,api,531,import_export,import_export.api.18,todo,
 src/extensions/general/arcim-migration/lib/__tests__/replaced-copy-underlag.test.ts,test,api,95,import_export,import_export.api.18,todo,
 src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,test,api,628,import_export,import_export.api.05,todo,
-src/extensions/general/arcim-migration/lib/bokio-supplier-source.ts,extension,api,13,import_export,import_export.api.02,todo,
+src/extensions/general/arcim-migration/lib/bokio-supplier-source.ts,extension,api,13,import_export,import_export.api.02,done,services/api/src/api/migration_providers/bokio_supplier_source.py
 src/extensions/general/arcim-migration/lib/company-mismatch-message.ts,extension,api,35,import_export,import_export.api.17,done,"services/api/src/api/migration_providers/company_mismatch.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts,extension,api,337,import_export,import_export.api.02,todo,
-src/extensions/general/arcim-migration/lib/complete-invoice-lines.ts,extension,api,174,import_export,import_export.api.02,todo,
+src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts,extension,api,337,import_export,import_export.api.02,done,services/api/src/api/migration_providers/complete_bokio_supplier_invoices.py (called by migrate_routes.reconcile and jobs.run_complete_invoice_lines)
+src/extensions/general/arcim-migration/lib/complete-invoice-lines.ts,extension,api,174,import_export,import_export.api.02,done,services/api/src/api/migration_providers/complete_invoice_lines.py; parity: tests/parity/import_export plan_invoice_line_completion
 src/extensions/general/arcim-migration/lib/customer-invoice-copy-refusals.ts,extension,api,158,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/customer-match.ts,extension,api,325,import_export,import_export.api.17,todo,
-src/extensions/general/arcim-migration/lib/customer-metadata.ts,extension,api,295,import_export,import_export.api.02,todo,
+src/extensions/general/arcim-migration/lib/customer-metadata.ts,extension,api,295,import_export,import_export.api.02,done,services/api/src/api/migration_providers/customer_metadata.py
 src/extensions/general/arcim-migration/lib/deduction-backfill-routes.ts,extension,api,111,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/deduction-backfill.ts,extension,api,570,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/document-import-continuation.ts,extension,api,478,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/document-import-run.ts,extension,api,506,import_export,import_export.api.17,done,"services/api/src/api/migration_providers/document_import_run.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/extensions/general/arcim-migration/lib/entity-mapper.ts,extension,api,1436,import_export,import_export.api.03,todo,services/api/src/api/migration_providers/entity_mapper.py: only mapCompanyInfo ported by import_export.api.02
+src/extensions/general/arcim-migration/lib/entity-mapper.ts,extension,api,1436,import_export,import_export.api.03,todo,"services/api/src/api/migration_providers/entity_mapper.py: mapCompanyInfo, mapSalesInvoice, mapSupplierInvoice, resolveFx and the VAT resolution ported by import_export.api.02 (parity: tests/parity/import_export map_*_invoice); open: buildFxRateIndex, partyCountry, the customer and supplier mappers and type inference"
 src/extensions/general/arcim-migration/lib/fortnox-topup-routes.ts,extension,api,69,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/fortnox-topup.ts,extension,api,784,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/handoff-crypto.ts,extension,api,19,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/provider_client.py encrypt_handoff_value, decrypt_handoff_value; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
@@ -4120,7 +4120,7 @@ src/extensions/general/arcim-migration/lib/mapping-step.ts,extension,api,33,impo
 src/extensions/general/arcim-migration/lib/mapping-targets.ts,extension,api,84,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/mapping_targets.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/extensions/general/arcim-migration/lib/migrate-plan.ts,extension,api,81,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/lib/migration-job-routes.ts,extension,api,345,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/lib/migration-job-worker.ts,extension,api,931,import_export,import_export.api.04,todo,
+src/extensions/general/arcim-migration/lib/migration-job-worker.ts,extension,api,931,import_export,import_export.api.04,todo,services/api/src/api/migration_providers/migration_job_worker.py: only withinMigrationDeadline ported by import_export.api.02
 src/extensions/general/arcim-migration/lib/migration-orchestrator.ts,extension,api,294,import_export,import_export.api.04,todo,
 src/extensions/general/arcim-migration/lib/provider-client.ts,extension,api,1177,import_export,import_export.api.04,todo,"services/api/src/api/migration_providers/provider_client.py: consents, one-time codes, hand-off and open logins ported by import_export.api.02; open: ensureConsentSourceIdentity, bokioCompanyIdFrom and the stubs getAuthUrl, exchangeAuthToken, submitProviderToken"
 src/extensions/general/arcim-migration/lib/refresh-migrated-payment-state.ts,extension,api,203,import_export,import_export.api.04,todo,
@@ -9435,7 +9435,7 @@ src/lib/providers/__tests__/source-voucher.test.ts,test,api,56,import_export,imp
 src/lib/providers/__tests__/underlag-import.test.ts,test,api,14,import_export,import_export.api.15,todo,
 src/lib/providers/__tests__/with-provider-call.test.ts,test,api,386,import_export,import_export.api.16,todo,
 src/lib/providers/__tests__/year-selection.test.ts,test,api,87,import_export,import_export.api.21,todo,
-src/lib/providers/amounts.ts,lib,api,140,import_export,import_export.api.13,todo,
+src/lib/providers/amounts.ts,lib,api,140,import_export,import_export.api.13,done,"services/api/src/api/migration_providers/amounts.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,api,56,import_export,import_export.api.13,todo,
 src/lib/providers/bjornlunden/__tests__/client.test.ts,test,api,202,import_export,import_export.api.13,todo,
 src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,api,314,import_export,import_export.api.13,todo,
@@ -9500,7 +9500,7 @@ src/lib/providers/rate-limiter.ts,lib,api,154,import_export,import_export.api.15
 src/lib/providers/read-refusal.ts,lib,api,36,import_export,import_export.api.20,todo,
 src/lib/providers/resolve-consent.ts,lib,api,281,import_export,import_export.api.15,todo,
 src/lib/providers/retry.ts,lib,api,53,import_export,import_export.api.15,todo,
-src/lib/providers/settlement.ts,lib,api,96,import_export,import_export.api.20,todo,
+src/lib/providers/settlement.ts,lib,api,96,import_export,import_export.api.20,done,"services/api/src/api/migration_providers/settlement.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/source-voucher.ts,lib,api,59,import_export,import_export.api.15,todo,
 src/lib/providers/types.ts,lib,api,62,import_export,import_export.api.15,todo,also web: apps/web/src/lib/providers/types.ts (integrations_core.delta.02)
 src/lib/providers/underlag-import.ts,lib,api,20,import_export,import_export.api.15,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/underlag-import.ts (at the pin by integrations_core.delta.02)

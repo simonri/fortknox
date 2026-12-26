@@ -338,9 +338,7 @@ def _credit_note_note(provider_note: str | None, ref: Mapping[str, Any] | None) 
   if credited_number:
     disclosure = f"Kreditfaktura importerad vid systembyte. Krediterar faktura {credited_number} i källsystemet."
   else:
-    disclosure = (
-      "Kreditfaktura importerad vid systembyte. Referens till ursprungsfakturan saknas: källsystemet skickade ingen sådan referens vid migreringen."
-    )
+    disclosure = "Kreditfaktura importerad vid systembyte. Referens till ursprungsfakturan saknas: källsystemet skickade ingen sådan referens vid migreringen."
   existing = js_trim(provider_note or "")
   return f"{existing}\n\n{disclosure}" if existing else disclosure
 

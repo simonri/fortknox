@@ -1226,9 +1226,9 @@ src/components/ui/__tests__/toaster-coerce.test.ts,test,web_shell,7,64,done,apps
 src/components/ui/__tests__/typed-date.test.ts,test,web_shell,19,190,done,ported early by web_shell.delta.02: apps/web/src/components/ui/typed-date.test.ts; cases 19/19
 src/components/ui/__tests__/visual-viewport.test.ts,test,web_shell,15,125,done,"ported early by web_shell.delta.02: apps/web/src/components/ui/visual-viewport.test.ts; cases 15/15 (kit sources read in packages/ui, quote-agnostic patterns; the CategoryPopover case waits for banking.delta.04)"
 src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,test,import_export,11,278,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 11/11
-src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,import_export,7,69,todo,
-src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,import_export,3,75,todo,
-src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,import_export,10,146,todo,
+src/extensions/general/arcim-migration/__tests__/bokio-supplier-completion.test.ts,test,import_export,7,69,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py; cases 7/7
+src/extensions/general/arcim-migration/__tests__/bokio-supplier-queue.test.ts,test,import_export,3,75,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,test,import_export,10,146,done,services/api/src/api/tests/import_export/test_bokio_supplier_completion.py; cases 10/10
 src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,test,import_export,4,148,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 4/4
 src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,import_export,11,256,todo,
 src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,import_export,14,447,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 14/14
@@ -1270,7 +1270,7 @@ src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.
 src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,import_export,3,36,todo,
 src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,import_export,10,147,todo,
 src/extensions/general/arcim-migration/lib/__tests__/customer-match.test.ts,test,import_export,32,322,todo,
-src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,test,import_export,20,267,todo,
+src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,test,import_export,20,267,done,services/api/src/api/tests/import_export/test_customer_metadata.py; cases 20/20
 src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,test,import_export,9,158,todo,
 src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,test,import_export,16,458,todo,
 src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,test,import_export,20,487,todo,
@@ -1306,7 +1306,7 @@ src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-parked
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-token-refresh.test.ts,test,import_export,7,288,todo,
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker.test.ts,test,import_export,91,1680,todo,
 src/extensions/general/arcim-migration/lib/__tests__/oauth-persistence.test.ts,test,import_export,1,23,todo,
-src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completion.test.ts,test,import_export,10,175,todo,
+src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completion.test.ts,test,import_export,10,175,done,services/api/src/api/tests/import_export/test_plan_invoice_line_completion.py; cases 10/10
 src/extensions/general/arcim-migration/lib/__tests__/provider-client.test.ts,test,import_export,30,704,todo,
 src/extensions/general/arcim-migration/lib/__tests__/refresh-migrated-payment-state.test.ts,test,import_export,15,339,todo,
 src/extensions/general/arcim-migration/lib/__tests__/relink-registration-vouchers.test.ts,test,import_export,7,263,todo,

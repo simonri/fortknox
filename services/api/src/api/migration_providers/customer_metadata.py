@@ -90,9 +90,7 @@ def build_supplier_enrichment(existing: Mapping[str, Any], mapped: Mapping[str, 
   return changes or None
 
 
-async def _write(
-  session: AsyncSession, table: str, columns: Sequence[str], company_id: str, card_id: str, changes: Mapping[str, Any]
-) -> DbResult:
+async def _write(session: AsyncSession, table: str, columns: Sequence[str], company_id: str, card_id: str, changes: Mapping[str, Any]) -> DbResult:
   written = [column for column in columns if column in changes]
   guarded = dict.fromkeys(written)
   if any(column in changes for column in _ADDRESS_COLUMNS):

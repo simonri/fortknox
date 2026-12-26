@@ -136,9 +136,7 @@ def match_bokio_supplier_invoices(
     if not supplier:
       return None
     total = abs(to_double(dto["legalMonetaryTotal"]["payableAmount"]["value"]))
-    return _identity(
-      supplier, dto.get("invoiceNumber"), dto["issueDate"], dto["currencyCode"], total, dto.get("invoiceTypeCode") == CREDIT_NOTE_TYPE_CODE
-    )
+    return _identity(supplier, dto.get("invoiceNumber"), dto["issueDate"], dto["currencyCode"], total, dto.get("invoiceTypeCode") == CREDIT_NOTE_TYPE_CODE)
 
   def local_key(row: Row, mapped_source: Dto | None = None) -> tuple[Any, ...] | None:
     # A supplier number the source reused on every invoice is stored without a number, the source number kept as

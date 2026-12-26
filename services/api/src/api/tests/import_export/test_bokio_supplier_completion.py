@@ -119,7 +119,9 @@ class TestHistoricalSupplierIdentity:
     assert match_bokio_supplier_invoices([moved()], [source()], SUPPLIERS, [mapping()])["local"]["id"] == "source"
     # The number alone never joins it, another reference is another invoice, and the other facts are still checked.
     assert match_bokio_supplier_invoices([moved()], [source()], SUPPLIERS, []) == {}
-    for row in (moved("9999"), moved(None), moved(invoice_date="2026-01-03")):
+    # A stored number of its own is never overruled by the reference.
+    other_number = local(supplier_invoice_number="2002", payment_reference="1001")
+    for row in (moved("9999"), moved(None), moved(invoice_date="2026-01-03"), other_number):
       assert match_bokio_supplier_invoices([row], [source()], SUPPLIERS, [mapping()]) == {}
 
   def test_refuses_a_same_name_fallback_when_either_supplier_population_is_ambiguous(self) -> None:
@@ -373,6 +375,24 @@ class TestCompletionOrchestration:
     result = await bokio.complete(snapshot=None, deadline=completion._now_ms() - 1)
     assert partial(result, partial=True, attempted=0)
     assert (bokio.provider_calls, bokio.rpc_calls) == ([], [])
+
+  async def test_a_deadline_that_cuts_off_a_query_leaves_a_usable_session(self, bokio: Bokio) -> None:
+    async def hangs(session: AsyncSession, *_args: Any) -> list[Any]:
+      await session.execute(text("SELECT pg_sleep(30)"))
+      return []
+
+    bokio.monkeypatch.setattr(completion.voucher_ref_resolver, "fetch_vouchers_for_numbers", hangs)
+    result = await bokio.complete(deadline=completion._now_ms() + 1000)
+    assert partial(result, partial=True, attempted=0, pending=1)
+    assert await bokio.session.scalar(text("SELECT 1")) == 1
+
+  async def test_retries_an_invoice_complete_but_for_its_vat_split(self, bokio: Bokio) -> None:
+    """Its rows, document, verifikat and payment date are in place; a finished one is no candidate."""
+    row = {"has_items": True, "document_id": uuid4(), "registration_journal_entry_id": uuid4(), "invoice_date": "2026-01-02"}
+    row |= {"paid_at": datetime(2026, 1, 5, tzinfo=UTC), "total": 1250}
+    assert completion._is_unfinished({**row, "subtotal": 1250, "vat_amount": 0})
+    assert not completion._is_unfinished({**row, "subtotal": 1000, "vat_amount": 250})
+    assert completion._is_unfinished({**row, "subtotal": 1000, "vat_amount": 250, "paid_at": datetime(2026, 1, 2, tzinfo=UTC)})
 
   async def test_refuses_a_consent_of_another_provider(self, bokio: Bokio) -> None:
     async def visma(*_args: Any) -> dict[str, Any]:
