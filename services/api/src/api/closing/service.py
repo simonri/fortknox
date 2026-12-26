@@ -104,6 +104,7 @@ from api.common.zod import ZodModel, zod_output
 if TYPE_CHECKING:
   from collections.abc import Mapping, Sequence
 
+  from api.annual_report.bankid_signing import RequestSignaturesInput
   from api.annual_report.build_data import ArsredovisningBuild
   from api.annual_report.capabilities import AnnualReportCapabilities
   from api.annual_report.compliance_types import (
@@ -532,9 +533,8 @@ async def propose_loss_carryforward(ctx: Any, fiscal_period_id: str) -> Any:
   raise PortStub("src/lib/bokslut/loss-carryforward/proposal.ts:proposeLossCarryforward")
 
 
-async def request_arsredovisning_signatures(ctx: Any, input_: dict[str, Any], *, dry_run: bool) -> Any:
-  """src/lib/bokslut/arsredovisning/bankid-signing.ts requestArsredovisningSignatures (ctx = OperationContext): send a
-  locked version to the board for BankID signing. `input_` is {fiscal_period_id, version_id, signers: [{signature_id,
-  email, user_id, personal_number}], message, expires_in_days, send_email, created_via}. Stub (PLAN 4.10), needed by
-  bookkeeping.api.13."""
-  raise PortStub("src/lib/bokslut/arsredovisning/bankid-signing.ts:requestArsredovisningSignatures")
+async def request_arsredovisning_signatures(ctx: "OperationContext", input_: "RequestSignaturesInput", *, dry_run: bool) -> "OperationOutcome":
+  """Send a locked version to its board for BankID signing."""
+  from api.annual_report import bankid_signing
+
+  return await bankid_signing.request_arsredovisning_signatures(ctx, input_, dry_run=dry_run)

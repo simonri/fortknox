@@ -8,8 +8,7 @@ import {
 } from "./manual-items";
 import { PERIODISERING_TEMPLATES } from "./templates";
 
-// Pins the owner-value stub to Accounted's src/lib/bokslut/accruals/__tests__/manual-items.test.ts (RULINGS 1):
-// closing's server port carries the same cases.
+// Accounted's src/lib/bokslut/accruals/__tests__/manual-items.test.ts.
 
 const entry = (
   kind: ManualAccrualEntry["templateKind"],

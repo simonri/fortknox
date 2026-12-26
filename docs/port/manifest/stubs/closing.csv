@@ -24,3 +24,6 @@ api.reports.tax_adjustments.load_persisted_tax_adjustments,reports,closing.api.0
 api.reports.tax_adjustments.build_tax_adjustment_items,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:buildTaxAdjustmentItems
 api.reports.tax_adjustments.summarize_tax_adjustments,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:summarizeTaxAdjustments
 api.reports.tax_adjustments.MEMBERSHIP_FEE_ACCOUNT,reports,closing.api.08,"src/lib/reports/tax-adjustments.ts:MEMBERSHIP_FEE_ACCOUNT (value stub, RULINGS ruling 1; with the DetectedTaxAdjustmentAccount shape)"
+api.signing.requests.signing_start_refusal,corporate,closing.api.09,src/lib/signing/requests.ts:signingStartRefusal
+api.signing.requests.check_signers,corporate,closing.api.09,src/lib/signing/requests.ts:checkSigners
+api.signing.requests.create_signing_request,corporate,closing.api.09,src/lib/signing/requests.ts:createSigningRequest with SignerInput and CreateSigningRequestInput

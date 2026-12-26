@@ -180,6 +180,15 @@ async def version(session: AsyncSession, company_id: UUID, fiscal_period_id: UUI
   )
 
 
+async def version_status(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID, version_id: UUID) -> str | None:
+  """The version's status without its report, None when it is not of the company's period."""
+  return await session.scalar(
+    select(AnnualReportVersion.status).where(
+      AnnualReportVersion.id == version_id, AnnualReportVersion.company_id == company_id, AnnualReportVersion.fiscal_period_id == fiscal_period_id
+    )
+  )
+
+
 async def signature_requests(session: AsyncSession, company_id: UUID, fiscal_period_id: UUID) -> list[ArsredovisningSignatureRequest]:
   """Every signer slot of the period, of its roster and its versions, oldest first."""
   rows = await session.scalars(
@@ -481,3 +490,22 @@ async def cancel_signing_of_superseded_versions(session: AsyncSession, company_i
   )
   async with session.begin_nested():
     await session.execute(statement, execution_options={"synchronize_session": False})
+
+
+async def open_signing_requests(session: AsyncSession, company_id: UUID, version_id: UUID) -> list[tuple[UUID, datetime]]:
+  """The version's open BankID signing requests: id and expiry."""
+  rows = await session.execute(
+    select(SigningRequest.id, SigningRequest.expires_at).where(
+      SigningRequest.company_id == company_id, SigningRequest.annual_report_version_id == version_id, SigningRequest.status == "open"
+    )
+  )
+  return [(id_, expires_at) for id_, expires_at in rows]
+
+
+async def cancel_open_signing_requests(session: AsyncSession, company_id: UUID, request_ids: Sequence[UUID]) -> None:
+  statement = (
+    update(SigningRequest)
+    .where(SigningRequest.company_id == company_id, SigningRequest.id.in_(request_ids), SigningRequest.status == "open")
+    .values(status="cancelled", cancelled_at=datetime.now(UTC))
+  )
+  await session.execute(statement, execution_options={"synchronize_session": False})

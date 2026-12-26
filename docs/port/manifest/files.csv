@@ -5687,12 +5687,12 @@ src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,api,79,closing,closing.api.16,
 src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,test,api,496,closing,closing.api.01,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
 src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,test,api,706,closing,closing.api.01,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
 src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,test,api,133,closing,closing.api.01,done,cases 19/19 (tests/closing/test_closing_date_range_parser.py)
-src/lib/bokslut/accruals/__tests__/manual-items.test.ts,test,api,108,closing,closing.api.09,todo,
+src/lib/bokslut/accruals/__tests__/manual-items.test.ts,test,api,108,closing,closing.api.09,done,cases 7/7 (apps/web/src/lib/bokslut/accruals/manual-items.test.ts)
 src/lib/bokslut/accruals/__tests__/materiality.test.ts,test,api,77,closing,closing.api.09,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
 src/lib/bokslut/accruals/accrual-detector.ts,lib,api,557,closing,closing.api.01,done,"services/api/src/api/closing/accruals/accrual_detector.py; parity tests/parity/closing/vacation, audit_fee, manual_prepaid, manual_accrued, revenue_deferral, accrued_interest, accrued_utility"
 src/lib/bokslut/accruals/auto-detect.ts,lib,api,394,closing,closing.api.01,done,services/api/src/api/closing/accruals/auto_detect.py (queries in closing/repository.py); also web: apps/web/src/lib/bokslut/accruals/auto-detect.ts (the types); parity tests/parity/closing/periodisering
 src/lib/bokslut/accruals/date-range-parser.ts,lib,api,177,closing,closing.api.01,done,services/api/src/api/closing/accruals/date_range_parser.py; parity tests/parity/closing/date_range
-src/lib/bokslut/accruals/manual-items.ts,lib,api,128,closing,closing.api.09,todo,
+src/lib/bokslut/accruals/manual-items.ts,lib,api,128,closing,closing.api.09,done,also web: apps/web/src/lib/bokslut/accruals/manual-items.ts (web only: its two importers are the year-end pages; the API takes the items it builds)
 src/lib/bokslut/accruals/materiality.ts,lib,api,95,closing,closing.api.09,done,services/api/src/api/closing/accruals/materiality.py; ported early by closing.api.01; also web: apps/web/src/lib/bokslut/accruals/materiality.ts (the pure part)
 src/lib/bokslut/accruals/templates.ts,lib,api,108,closing,closing.api.01,done,services/api/src/api/closing/accruals/templates.py; also web: apps/web/src/lib/bokslut/accruals/templates.ts; parity tests/parity/closing/templates
 src/lib/bokslut/accruals/types.ts,lib,api,74,closing,closing.api.01,done,services/api/src/api/closing/accruals/types.py; also web: apps/web/src/lib/bokslut/accruals/types.ts
@@ -5706,8 +5706,8 @@ src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,test,api,
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,test,api,2463,closing,closing.api.02,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,api,274,closing,closing.api.01,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
 src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,test,api,335,closing,closing.api.01,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
-src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,api,242,closing,closing.api.09,todo,
-src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,test,api,193,closing,closing.api.09,todo,
+src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,api,242,closing,closing.api.09,done,cases 16/16 (services/api/src/api/tests/annual_report/test_pg_balance_file_year.py)
+src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,test,api,193,closing,closing.api.09,done,cases 12/12 (services/api/src/api/tests/annual_report/test_pg_bankid_signing.py)
 src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,api,107,closing,closing.api.02,done,cases 10/10 (tests/annual_report/test_annual_report_capabilities.py; 12 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,test,api,218,closing,closing.api.02,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,test,api,803,closing,closing.api.02,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
@@ -5748,16 +5748,16 @@ src/lib/bokslut/arsredovisning/arsredovisning-k3-pdf.tsx,lib,api,713,closing,clo
 src/lib/bokslut/arsredovisning/arsredovisning-pdf.tsx,lib,api,499,closing,closing.api.01,done,"services/api/src/api/annual_report/arsredovisning_pdf.py, pdf_document.py and templates/annual_report/arsredovisning.html; parity tests/parity/closing/arsredovisning_pdf (texts and page counts)"
 src/lib/bokslut/arsredovisning/asset-note-figures.ts,lib,api,306,closing,closing.api.01,done,services/api/src/api/annual_report/asset_note_figures.py (queries in annual_report/repository.py); parity tests/parity/closing/asset_note_figures
 src/lib/bokslut/arsredovisning/balance-file-year.ts,lib,api,241,closing,closing.api.09,done,services/api/src/api/annual_report/balance_file_year.py; ported early by closing.api.02 (its SIE reads are stubs of import_export)
-src/lib/bokslut/arsredovisning/bankid-signing.ts,lib,api,275,closing,closing.api.09,todo,partly ported by closing.api.03: annual_report/bankid_signing.py holds slotCoveredByBankidSigning and cancelSigningForSupersededVersions; left: requestArsredovisningSignatures
+src/lib/bokslut/arsredovisning/bankid-signing.ts,lib,api,275,closing,closing.api.09,done,services/api/src/api/annual_report/bankid_signing.py (its signing requests are stubs of corporate)
 src/lib/bokslut/arsredovisning/build-data.ts,lib,api,1948,closing,closing.api.02,done,"services/api/src/api/annual_report/build_data.py with trial_balance, multi_year_overview, report_notes, k2_notes, k3_notes and repository; parity tests/parity/closing/build_report"
 src/lib/bokslut/arsredovisning/capabilities.ts,lib,api,100,closing,closing.api.02,done,services/api/src/api/annual_report/capabilities.py; parity tests/parity/closing/capabilities; also web: apps/web/src/lib/bokslut/arsredovisning/capabilities.ts (CONNECTED_FILING_PUBLIC_RELEASED)
 src/lib/bokslut/arsredovisning/cash-flow-omission.ts,lib,api,128,closing,closing.api.02,done,services/api/src/api/annual_report/cash_flow_omission.py; parity tests/parity/closing/cash_flow_omission
 src/lib/bokslut/arsredovisning/completeness.ts,lib,api,723,closing,closing.api.02,done,services/api/src/api/annual_report/completeness.py; parity tests/parity/closing/completeness and ixbrl_statements
 src/lib/bokslut/arsredovisning/compliance-types.ts,lib,api,189,closing,closing.api.02,done,services/api/src/api/annual_report/compliance_types.py; also web: apps/web/src/lib/bokslut/arsredovisning/compliance-types.ts (the types the page reads)
 src/lib/bokslut/arsredovisning/datering.ts,lib,api,26,closing,closing.api.09,done,services/api/src/api/annual_report/datering.py; ported early by closing.api.01
-src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,test,api,322,closing,closing.api.09,todo,
-src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,test,api,84,closing,closing.api.09,todo,
-src/lib/bokslut/arsredovisning/disclosures/editor-model.ts,lib,api,77,closing,closing.api.09,todo,
+src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,test,api,322,closing,closing.api.09,done,cases 22/22 (services/api/src/api/tests/annual_report/test_disclosures.py)
+src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,test,api,84,closing,closing.api.09,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.test.ts)
+src/lib/bokslut/arsredovisning/disclosures/editor-model.ts,lib,api,77,closing,closing.api.09,done,"also web: apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.ts (web only: K3DisclosureEditor imports it), with disclosures/types.ts and equity-kinds.ts"
 src/lib/bokslut/arsredovisning/disclosures/facts.ts,lib,api,167,closing,closing.api.09,done,services/api/src/api/annual_report/disclosures/facts.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
 src/lib/bokslut/arsredovisning/disclosures/index.ts,lib,api,138,closing,closing.api.09,done,services/api/src/api/annual_report/disclosures/evaluation.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
 src/lib/bokslut/arsredovisning/disclosures/k3-mindre.ts,lib,api,767,closing,closing.api.09,done,services/api/src/api/annual_report/disclosures/k3_mindre.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix

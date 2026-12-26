@@ -170,7 +170,7 @@ stubs,api.closing.service.get_version_ixbrl_input,done,implemented by closing.ap
 stubs,api.closing.service.get_narrative,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/narrative_service.py
 stubs,api.closing.service.list_signature_requests,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/signature_service.py
 files,src/lib/bokslut/arsredovisning/workflow-service.ts,done,services/api/src/api/annual_report/workflow_service.py; tests/annual_report/test_pg_workflow_service.py and tests/bookkeeping/test_arsredovisning_routes.py
-files,src/lib/bokslut/arsredovisning/bankid-signing.ts,todo,partly ported by closing.api.03: annual_report/bankid_signing.py holds slotCoveredByBankidSigning and cancelSigningForSupersededVersions; left: requestArsredovisningSignatures
+files,src/lib/bokslut/arsredovisning/bankid-signing.ts,done,services/api/src/api/annual_report/bankid_signing.py (its signing requests are stubs of corporate)
 files,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,done,services/api/src/api/annual_report/ixbrl/entry_points.py; ported early by closing.api.03; parity tests/parity/closing/entry_points
 files,src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,done,cases 7/7 (tests/annual_report/test_pg_version_service.py)
 tests,src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,done,cases 7/7 (tests/annual_report/test_pg_version_service.py)
@@ -498,3 +498,17 @@ db_objects,policy:bokslut_checklist_items.bokslut_checklist_items_insert,done,se
 db_objects,policy:bokslut_checklist_items.bokslut_checklist_items_update,done,services/api/src/api/tests/closing/test_pg_checklist_items.py TestAccess test_lets_members_tick_as_themselves_upsert_their_own_rows_but_not_sign_as_someone_else
 db_objects,policy:arsredovisning_submissions.view own-company arsredovisning submissions,done,services/api/src/api/tests/annual_report/test_pg_submissions.py TestAccess test_members_see_their_company_rows_outsiders_see_nothing
 chunks,closing.tests.01,done,5 pg suites
+files,src/lib/bokslut/accruals/manual-items.ts,done,also web: apps/web/src/lib/bokslut/accruals/manual-items.ts (web only: its two importers are the year-end pages; the API takes the items it builds)
+files,src/lib/bokslut/arsredovisning/disclosures/editor-model.ts,done,"also web: apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.ts (web only: K3DisclosureEditor imports it), with disclosures/types.ts and equity-kinds.ts"
+files,src/lib/bokslut/accruals/__tests__/manual-items.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/accruals/manual-items.test.ts)
+files,src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,done,cases 16/16 (services/api/src/api/tests/annual_report/test_pg_balance_file_year.py)
+files,src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,done,cases 12/12 (services/api/src/api/tests/annual_report/test_pg_bankid_signing.py)
+files,src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,done,cases 22/22 (services/api/src/api/tests/annual_report/test_disclosures.py)
+files,src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.test.ts)
+tests,src/lib/bokslut/accruals/__tests__/manual-items.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/accruals/manual-items.test.ts)
+tests,src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,done,cases 16/16 (services/api/src/api/tests/annual_report/test_pg_balance_file_year.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,done,cases 12/12 (services/api/src/api/tests/annual_report/test_pg_bankid_signing.py)
+tests,src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,done,cases 22/22 (services/api/src/api/tests/annual_report/test_disclosures.py)
+tests,src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.test.ts)
+stubs,api.closing.service.request_arsredovisning_signatures,done,closing.api.09: services/api/src/api/annual_report/bankid_signing.py
+stubs,web:apps/web/src/lib/bokslut/accruals/manual-items.ts,done,"closing.api.09: the same code as the TS at the pin, kept as the port"

@@ -2245,7 +2245,7 @@ src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,closing,6,79,todo,
 src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,test,closing,20,496,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
 src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,test,closing,24,706,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
 src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,test,closing,19,133,done,cases 19/19 (tests/closing/test_closing_date_range_parser.py)
-src/lib/bokslut/accruals/__tests__/manual-items.test.ts,test,closing,7,108,todo,
+src/lib/bokslut/accruals/__tests__/manual-items.test.ts,test,closing,7,108,done,cases 7/7 (apps/web/src/lib/bokslut/accruals/manual-items.test.ts)
 src/lib/bokslut/accruals/__tests__/materiality.test.ts,test,closing,6,77,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
 src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,test,closing,22,427,done,cases 22/22 (tests/annual_report/test_anlaggningstillgangar_note.py)
 src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,test,closing,4,118,done,"cases 0/4; 4 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_flerarsoversikt_tkr.py)"
@@ -2255,8 +2255,8 @@ src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,test,clos
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,test,closing,99,2463,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
 src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,closing,9,274,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
 src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,test,closing,20,335,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
-src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,closing,14,242,todo,
-src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,test,closing,12,193,todo,
+src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,closing,14,242,done,cases 16/16 (services/api/src/api/tests/annual_report/test_pg_balance_file_year.py)
+src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,test,closing,12,193,done,cases 12/12 (services/api/src/api/tests/annual_report/test_pg_bankid_signing.py)
 src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,closing,10,107,done,cases 10/10 (tests/annual_report/test_annual_report_capabilities.py; 12 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,test,closing,16,218,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
 src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,test,closing,44,803,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
@@ -2292,8 +2292,8 @@ src/lib/bokslut/arsredovisning/__tests__/version-ixbrl.test.ts,test,closing,11,2
 src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,test,closing,3,108,done,cases 3/3 (tests/annual_report/test_pg_file_service.py TestThePateckningOnALockedVersion)
 src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,test,closing,7,183,done,cases 7/7 (tests/annual_report/test_pg_version_service.py)
 src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,test,closing,27,325,done,cases 27/27 (apps/web/src/lib/bokslut/arsredovisning/workflow-steps.test.ts; ported early by closing.web.01)
-src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,test,closing,22,322,todo,
-src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,test,closing,4,84,todo,
+src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,test,closing,22,322,done,cases 22/22 (services/api/src/api/tests/annual_report/test_disclosures.py)
+src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,test,closing,4,84,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.test.ts)
 src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,test,closing,3,19,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)
 src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,test,closing,20,300,todo,"cases 17/20 by closing.api.03 and closing.api.04 (tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart); left: ensureCompanyImpairmentAccount"
 src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,closing,15,217,done,"services/api/src/api/tests/closing/test_pg_asset_service.py (TestDeleteBlock, TestDeleteNeverPostedAsset); cases 15/15"

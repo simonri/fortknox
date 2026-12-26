@@ -2,7 +2,7 @@
 enough to finalize), and the versions, signer slots and BankID requests a test starts from."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -136,8 +136,9 @@ class ReportVersions:
     await self.session.flush()
     return slot.id
 
-  async def bankid_request(self, version_id: UUID, *slot_ids: UUID) -> UUID:
+  async def bankid_request(self, version_id: UUID, *slot_ids: UUID, expires_in_days: int = 30) -> UUID:
     """An open BankID request that covers the slots."""
+    expires_at = datetime.now(UTC) + timedelta(days=expires_in_days)
     request = SigningRequest(
       company_id=self.seeded.company_id,
       created_by=self.seeded.user_id,
@@ -146,7 +147,8 @@ class ReportVersions:
       document_sha256="a" * 64,
       title="Årsredovisning 2025",
       annual_report_version_id=version_id,
-      expires_at=await self.session.scalar(text("SELECT now() + interval '30 days'")),
+      created_at=expires_at - timedelta(days=30),
+      expires_at=expires_at,
     )
     self.session.add(request)
     await self.session.flush()
