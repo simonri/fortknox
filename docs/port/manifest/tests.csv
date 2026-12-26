@@ -4992,7 +4992,7 @@ tests/pg/agi-kvittenser.pg.test.ts,pg_test,skatteverket,9,220,todo,
 tests/pg/ai-usage-events.pg.test.ts,pg_test,platform,3,45,done,services/api/src/api/tests/integrity/test_pg_ai_usage_events.py; cases 2/3 (2 run; the grant-only case dropped under PLAN 4.1 step 4)
 tests/pg/allowlist-team-role-auto-join.pg.test.ts,pg_test,tenancy,12,267,done,"services/api/src/api/tests/integrity/test_pg_allowlist_team_role_auto_join.py; cases 12/12 (the 7 account-side cases are needs_stub on channels' api.notifications.service.join_byra_teams_on_confirmed_email, Accounted's auth.users triggers; the allowlist trigger and CHECK run; the cockpit's RLS refusals are the /clients/signup-access routes, which never write team_role)"
 tests/pg/annual-report-auditor-pateckning.pg.test.ts,pg_test,closing,5,210,todo,
-tests/pg/annual-report-versions.pg.test.ts,pg_test,closing,17,781,todo,
+tests/pg/annual-report-versions.pg.test.ts,pg_test,closing,17,781,done,"services/api/src/api/tests/annual_report/test_pg_version_enforcement.py; cases 17/17 (the two version functions as api.annual_report.version_service; RLS and role cases as company_scope and the services' own checks; the authenticated-role half of 'trusted service boundary' has no counterpart, PLAN 4.1 step 4)"
 tests/pg/anon-definer-functions.pg.test.ts,pg_test,platform,7,284,done,"services/api/src/api/tests/integrity/test_pg_anon_definer_functions.py; cases 2/7 (5 grant/anon cases dropped, PLAN 4.1 step 4)"
 tests/pg/anon-definer-trigger-functions.pg.test.ts,pg_test,platform,4,193,done,"services/api/src/api/tests/integrity/test_pg_anon_definer_trigger_functions.py; cases 1/4 (3 role/grant cases dropped, PLAN 4.1 step 4)"
 tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,auth,13,342,done,"services/api/src/api/tests/auth/test_pg_api_key_allowlist_atomic.py; cases 11/13 (through api.api_keys.service; dropped: the EXECUTE-grant and SECURITY DEFINER/search_path cases, no roles and no SQL function left under PLAN 4.1 step 4/5)"
@@ -5017,7 +5017,7 @@ tests/pg/arkiv-routing.pg.test.ts,pg_test,arkiv,3,78,todo,
 tests/pg/arkiv-usage.pg.test.ts,pg_test,arkiv,1,32,todo,
 tests/pg/arsredovisning-bankid-signing.pg.test.ts,pg_test,closing,4,191,todo,
 tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,pg_test,closing,2,146,todo,
-tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,todo,
+tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,done,services/api/src/api/tests/annual_report/test_pg_submissions.py; cases 13/13 (RLS cases as company_scope; no DELETE policy as no code deletes one)
 tests/pg/articles.pg.test.ts,pg_test,parties,12,297,done,"delta b0b481b9d..f55bc8614: +110/-3; cases 11/12; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGenerateArticleNumber..TestArticlesTriggers; dropped 1: the RLS isolation case (no RLS, PLAN 4.1 step 4; the company scope is pinned by tests/tenancy/test_cross_tenant.py GET/PATCH/DELETE /articles/{id}); at the pin (parties.delta.03 part 1)"
 tests/pg/asset-components.pg.test.ts,pg_test,assets,20,555,done,services/api/src/api/tests/assets/test_pg_asset_components.py; cases 20/20 (+4 company-scope cases for the RLS policies)
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,27,767,done,assets.delta.01 b0b481b9d..f55bc8614: +28/-2; services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 27/27
@@ -5071,7 +5071,7 @@ tests/pg/behandlingshistorik-sources.pg.test.ts,pg_test,platform,12,562,done,"se
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,bookkeeping,5,160,done,services/api/src/api/tests/integrity/test_pg_bfl_retention_expiry.py; cases 5/5
 tests/pg/bind-booked-bank-rows.pg.test.ts,pg_test,banking,4,238,dropped,cases 0/4: replays the one-time cleanup migration 20261125120000; Fortknox starts fresh and guard_cash_transaction_binding never lets such a row exist (the salary.tests.02 precedent)
 tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,done,"cases 1/1; services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py TestBokioSupplierCompletionScript (needs_stub on api.supplier_invoices.service.complete_bokio_supplier_invoice and import_export's provider-migration RPCs; the anon-privilege and RLS visibility asserts dropped, PLAN 4.1 step 4); the claim lease rules also run now in TestClaimBokioSupplierCompletion (7 tests)"
-tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,todo,
+tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,done,services/api/src/api/tests/closing/test_pg_checklist_items.py; cases 5/5 (RLS cases as company_scope and set_checklist_item)
 tests/pg/bolaget-registers.pg.test.ts,pg_test,corporate,22,533,todo,
 tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,platform,3,170,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub (reconciliation.api.05, banking.delta.17)"
 tests/pg/booking-precedents.pg.test.ts,pg_test,platform,13,409,done,services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13; grants case dropped (PLAN 4.1 step 4)
@@ -5119,7 +5119,7 @@ tests/pg/categorize-calibration-samples.pg.test.ts,pg_test,agent,6,112,todo,
 tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_oss_country.py; cases 6/6
 tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
 tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,todo,
-tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,todo,
+tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,done,services/api/src/api/tests/integrity/test_pg_closing_entry_detach.py; cases 8/8 (each case builds its own rows)
 tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py; cases 13/13 (4 needs_stub on collection_attention_case_ids)
 tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 2 needs_stub (invoicing, agent.api.13), 1 dropped (grants)"
 tests/pg/collection-connections.pg.test.ts,pg_test,platform,10,353,done,services/api/src/api/tests/integrity/test_pg_collection_connections.py; cases 10/10
@@ -5636,7 +5636,7 @@ tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,reconciliation,7,391,do
 tests/pg/vat-settlement-live-unique.pg.test.ts,pg_test,vat,4,95,done,cases 4/4 (test_pg_vat_settlement_live_unique.py; the race on a scratch database; reports' vat_settlement_source_id stood in for while a stub)
 tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,tax,9,337,done,"services/api/src/api/tests/vat/test_pg_vat_skattekonto_counter_entries.py; cases 9/9 (the ACL case is the one-door half, its grants have no counterpart)"
 tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,vat,9,352,done,cases 9/9 (test_pg_vat_totals_carried_entries.py; every answer compared with Accounted's SQL as pg_temp twins)
-tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,todo,
+tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,done,services/api/src/api/tests/vat/test_pg_vat_totals_closing_entry.py; cases 6/6 (compared with Accounted's SQL through vat/twins.py)
 tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,vat,2,161,done,cases 2/2 (test_pg_vat_totals_shape_pass.py; +1 keyset paging and membership of get_vat_ruta_source_lines; the 20261015030000 bodies as pg_temp functions)
 tests/pg/vector-function-grants.pg.test.ts,pg_test,platform,3,46,dropped,"cases 0/3; grants on two functions dropped from the port (PLAN 4.1 step 4; db_objects function:match_documents, function:match_booking_templates dropped)"
 tests/pg/vendor-logos.pg.test.ts,pg_test,platform,4,90,done,"services/api/src/api/tests/integrity/test_pg_vendor_logos.py; cases 2/4 (dropped 2: member and anon grants, PLAN 4.1 step 4)"
