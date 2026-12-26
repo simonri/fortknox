@@ -5,6 +5,7 @@ from api.tests.skatteverket.agi_run import AgiRun, open_agi_run
 from api.tests.skatteverket.doors import Doors, open_doors
 from api.tests.skatteverket.matching import Matching
 from api.tests.skatteverket.skattekonto_books import SkattekontoBooks, open_books
+from api.tests.skatteverket.syncing import Syncing
 from api.tests.skatteverket.transport import Line, open_line
 from api.tests.skatteverket.world import World
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,3 +39,8 @@ def matching(books: SkattekontoBooks) -> Matching:
 @pytest_asyncio.fixture
 async def line(world: World, monkeypatch: pytest.MonkeyPatch) -> Line:
   return await open_line(world, monkeypatch)
+
+
+@pytest.fixture
+def syncing(doors: Doors, monkeypatch: pytest.MonkeyPatch) -> Syncing:
+  return Syncing.open(doors, monkeypatch)

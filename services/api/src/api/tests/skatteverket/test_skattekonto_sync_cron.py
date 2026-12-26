@@ -16,6 +16,7 @@ from api.skatteverket import jobs, skattekonto_sync_cron
 from api.skatteverket.skattekonto_sync import SkattekontoSyncResult
 from api.skatteverket.system_auth import token_provider
 from api.tests.fixtures.pg import Line, Seeded, insert_company_member, insert_fiscal_period, insert_posted_journal_entry, insert_user
+from api.tests.skatteverket.syncing import SALDO, TRANSAKTIONER, answers, booked, upcoming
 from api.tests.skatteverket.world import World, ago, answer
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,30 +24,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 ORG = "5560000000"
-SALDO = "/saldo"
-TRANSAKTIONER = "/transaktioner"
 LAST_SYNCED = "skattekonto_last_synced_at"
 UNAVAILABLE = "skattekonto_unavailable"
-
-
-def booked(skv_id: int | None, day: str, amount: float, words: str) -> dict[str, Any]:
-  return {
-    "transaktionsidentitet": skv_id,
-    "transaktionsdatum": day,
-    "ranteberakningsdatum": day,
-    "transaktionstext": words,
-    "beloppSkatteverket": amount,
-    "beloppKronofogden": 0,
-  }
-
-
-def upcoming(day: str, amount: float, words: str) -> dict[str, Any]:
-  return {**booked(None, day, amount, words), "forfallodatum": day}
-
-
-def answers(world: World, *tidigare: dict[str, Any], kommande: tuple[dict[str, Any], ...] = (), saldo: float = 500) -> None:
-  world.skv.on(SALDO, answer({"saldoSkatteverket": saldo, "saldoKronofogden": 0}))
-  world.skv.on(TRANSAKTIONER, answer({"tidigareTransaktioner": list(tidigare), "kommandeTransaktioner": list(kommande)}))
 
 
 @pytest.fixture(autouse=True)

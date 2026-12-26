@@ -267,3 +267,36 @@ files,src/extensions/general/skatteverket/__tests__/skattekonto-match-many-candi
 tests,src/extensions/general/skatteverket/__tests__/skattekonto-match-many-candidates.test.ts,done,cases 3/3 (test_skattekonto_match_group.py)
 files,src/extensions/general/skatteverket/__tests__/skattekonto-match-twins.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_match_twins.py
 tests,src/extensions/general/skatteverket/__tests__/skattekonto-match-twins.test.ts,done,cases 22/22 (test_skattekonto_match_twins.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-proposals.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_proposals.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-proposals.test.ts,done,cases 3/3 (test_skattekonto_proposals.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-proposals-failed-read.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_proposals.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-proposals-failed-read.test.ts,done,cases 2/2 (test_skattekonto_proposals.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-mappers.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_sync_rows.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-mappers.test.ts,done,cases 7/7 (test_skattekonto_sync_rows.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-sync-expired-owner.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_sync.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-sync-expired-owner.test.ts,done,cases 2/2 (test_skattekonto_sync.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-sync-invalid-rows.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_sync_rows.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-sync-invalid-rows.test.ts,done,cases 6/6 (test_skattekonto_sync_rows.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-sync-many-rows.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_sync_rows.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-sync-many-rows.test.ts,done,cases 3/3 (test_skattekonto_sync_rows.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-sync-repeated-key.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_sync_rows.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-sync-repeated-key.test.ts,done,cases 4/4 (test_skattekonto_sync_rows.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-sync-takeover.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_sync_rows.py and test_skattekonto_sync.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-sync-takeover.test.ts,done,cases 10/10 (test_skattekonto_sync_rows.py and test_skattekonto_sync.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-sync-unavailable.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_sync.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-sync-unavailable.test.ts,done,cases 7/7 (test_skattekonto_sync.py)
+files,src/extensions/general/skatteverket/__tests__/skattekonto-sync-withdrawn-upcoming.test.ts,done,services/api/src/api/tests/skatteverket/test_skattekonto_sync.py
+tests,src/extensions/general/skatteverket/__tests__/skattekonto-sync-withdrawn-upcoming.test.ts,done,cases 6/6 (test_skattekonto_sync.py)
+files,src/extensions/general/skatteverket/__tests__/system-auth.test.ts,done,services/api/src/api/tests/skatteverket/test_system_auth.py
+tests,src/extensions/general/skatteverket/__tests__/system-auth.test.ts,done,cases 11/11 (test_system_auth.py)
+files,src/extensions/general/skatteverket/__tests__/system-auth-transport.test.ts,done,services/api/src/api/tests/skatteverket/test_system_auth.py
+tests,src/extensions/general/skatteverket/__tests__/system-auth-transport.test.ts,done,cases 7/7 (test_system_auth.py)
+files,src/extensions/general/skatteverket/__tests__/system-auth-private-key-jwt.test.ts,done,services/api/src/api/tests/skatteverket/test_system_auth.py
+tests,src/extensions/general/skatteverket/__tests__/system-auth-private-key-jwt.test.ts,done,cases 2/2 (test_system_auth.py)
+files,src/extensions/general/skatteverket/__tests__/token-store.test.ts,done,services/api/src/api/tests/skatteverket/test_token_store.py
+tests,src/extensions/general/skatteverket/__tests__/token-store.test.ts,done,cases 2/2 (test_token_store.py)
+files,src/extensions/general/skatteverket/__tests__/token-store-reconsent.test.ts,done,services/api/src/api/tests/skatteverket/test_token_store.py
+tests,src/extensions/general/skatteverket/__tests__/token-store-reconsent.test.ts,done,cases 5/5 (test_token_store.py)
+files,src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,done,services/api/src/api/tests/skatteverket/test_transport_audit.py
+tests,src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,done,cases 20/20 (test_transport_audit.py)
+stubs,skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters,done,ported: services/api/src/api/skatteverket/skattekonto_sync.py
