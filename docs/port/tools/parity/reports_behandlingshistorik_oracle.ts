@@ -115,9 +115,7 @@ export const report = async (year: Row) => {
         period_end: "2026-12-31",
       },
     ],
-    company_settings: [
-      { company_name: "Å & Ö AB", org_number: "556677-8899" },
-    ],
+    company_settings: [{ company_name: "Å & Ö AB", org_number: "556677-8899" }],
     journal_entries: year.linked,
     company_migration_resets: year.resets,
     sie_imports: year.sie_imports,
