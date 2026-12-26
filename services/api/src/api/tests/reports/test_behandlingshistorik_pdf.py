@@ -74,7 +74,9 @@ class TestPdfText:
 class TestBehandlingshistorikPdf:
   async def test_renders_a_valid_pdf_with_every_section_decisions_included(self) -> None:
     text = " ".join(await printed(report(EVENTS)))
-    system, vouchers, decisions = (text.index(t) for t in ("Ändringar i bokföringssystemet", "Bokföringsposter i registreringsordning", "Beslut och förslag Beslut om"))
+    system, vouchers, decisions = (
+      text.index(t) for t in ("Ändringar i bokföringssystemet", "Bokföringsposter i registreringsordning", "Beslut och förslag Beslut om")
+    )
     assert system < text.index("Kontoplan upplagd") < text.index("Kvartal -> Helår") < vouchers < text.index("A14") < decisions < text.index("Förslag valt")
     assert "Verifikationer 2 · Kontoplan 1 · Inställningar 1 · Beslut och förslag 1" in text
     assert "Verifierat av databasen: Inloggad användare: anna@example.se" in text
