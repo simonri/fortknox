@@ -34,17 +34,20 @@ async def get_tax_payment_status(request: Request, ctx: RouteContext, period: st
 @router.get("/skatteverket/tax-payments/{period}/payment-file", summary="Download the payment file for an AGI period's tax", response_model=None)
 @with_route_context("tax_payment.payment_file", require_write=True)
 async def get_tax_payment_file(
-  request: Request, ctx: RouteContext, period: str, format: Annotated[str, Query(description="bg_lb (Bankgirot LB) or pain001 (ISO 20022).")] = "bg_lb"
+  request: Request,
+  ctx: RouteContext,
+  period: str,
+  file_format: Annotated[str, Query(alias="format", description="bg_lb (Bankgirot LB) or pain001 (ISO 20022).")] = "bg_lb",
 ) -> Response:
   """The file that pays the period's skatt + arbetsgivaravgifter to the skattekonto. require_write: this GET stamps
   tax_payment_file_generated_at on the declaration."""
   parsed = parse_tax_period(period)
   if parsed is None:
     return JSONResponse({"error": INVALID_PERIOD_SV}, status_code=400)
-  if format not in ("bg_lb", "pain001"):
+  if file_format not in ("bg_lb", "pain001"):
     return JSONResponse({"error": "Ogiltigt filformat. Använd bg_lb eller pain001."}, status_code=400)
   try:
-    file = await tax_payments.build_tax_payment_file(ctx.session, ctx.company_id, period, *parsed, format)
+    file = await tax_payments.build_tax_payment_file(ctx.session, ctx.company_id, period, *parsed, file_format)
   except TaxPaymentFileRefused as refused:
     return JSONResponse({"error": refused.message}, status_code=refused.status_code)
   except TaxPaymentPeriodConflict as refused:

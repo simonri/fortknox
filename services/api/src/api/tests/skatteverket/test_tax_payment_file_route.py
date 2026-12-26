@@ -400,10 +400,12 @@ class TestADeclarationHoldingOneRunOfItsMonth:
     assert res.status_code == 409
     error = res.json()["error"]
     assert error["code"] == "AGI_PAYMENT_PERIOD_CONFLICT"
-    assert error["message"] == (
-      "Lönekörningen för 2026-03 med utbetalning 2026-04-05 hör också till redovisningsperiod 2026-04. "
-      "Arbetsgivardeklarationen som Fortknox har för 2026-04 räknar bara med en av körningarna, så dess belopp betalas inte från Fortknox. "
-      "Lämna in deklarationen för 2026-04 med summan av körningarna i Skatteverkets e-tjänst och betala det belopp den ger."
+    assert error["message"] == " ".join(
+      [
+        "Lönekörningen för 2026-03 med utbetalning 2026-04-05 hör också till redovisningsperiod 2026-04.",
+        "Arbetsgivardeklarationen som Fortknox har för 2026-04 räknar bara med en av körningarna, så dess belopp betalas inte från Fortknox.",
+        "Lämna in deklarationen för 2026-04 med summan av körningarna i Skatteverkets e-tjänst och betala det belopp den ger.",
+      ]
     )
     assert error["message_en"].startswith("The salary run for 2026-03 paid out 2026-04-05 also belongs to reporting period 2026-04.")
     assert error["details"]["period"] == "2026-04"
