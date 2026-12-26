@@ -81,6 +81,13 @@ K3_EQUITY_POSTS = (
 _CLOSING_BALANCE_KINDS = ("resultatdisposition", "utdelning", "nyemission", "ovrigt", "arets_resultat")
 
 
+def _is_equity_specification(spec: Any) -> bool:
+  if not isinstance(spec, Mapping) or not isinstance(spec.get("kinds"), list | tuple):
+    return False
+  current = spec.get("current")
+  return isinstance(current, Mapping) and isinstance(current.get("posts"), list | tuple)
+
+
 def _whole(amount: Number) -> Decimal:
   """Whole kronor of an amount with öre, as every other figure of the document."""
   return Decimal(whole(round_ore(to_double(amount))))
@@ -148,11 +155,13 @@ def k3_equity_from_closing_balances(br: ConceptAmounts, framework: Framework = "
   }
 
 
-def k3_equity_input(report: Mapping[str, Any], br: ConceptAmounts, framework: Framework = "k3") -> K3EquityInput:
+def k3_equity_input(report: Mapping[str, Any] | None, br: ConceptAmounts, framework: Framework = "k3") -> K3EquityInput:
   """The equity input for a report: its specification when it has one, else the closing balances. The K2 document reads the same input,
   with the K2 row labels."""
-  spec = report.get("equity_specification")
-  return k3_equity_from_specification(spec, br, framework) if spec else k3_equity_from_closing_balances(br, framework)
+  spec = report.get("equity_specification") if report else None
+  if spec is None or not _is_equity_specification(spec):
+    return k3_equity_from_closing_balances(br, framework)
+  return k3_equity_from_specification(spec, br, framework)
 
 
 # Kassaflödesanalys
@@ -362,6 +371,10 @@ def k3_cash_flow_input(report: Mapping[str, Any]) -> K3CashFlowInput | None:
 
 
 def k3_forvaltningsberattelse_items(report: Mapping[str, Any]) -> list[K3ForvaltningsberattelseText]:
-  """The K3 3.7 items and other förvaltningsberättelse texts by fdr concept."""
+  """The K3 3.7 items and other förvaltningsberättelse texts by fdr concept; an item without a heading or a text is left out."""
   items = report.get("k3_forvaltningsberattelse") or []
-  return [{"concept": item["concept"], "heading": item["heading"], "text": item["text"]} for item in items]
+  return [
+    {"concept": item.get("concept"), "heading": item["heading"], "text": item["text"]}
+    for item in items
+    if item and isinstance(item.get("heading"), str) and isinstance(item.get("text"), str)
+  ]
