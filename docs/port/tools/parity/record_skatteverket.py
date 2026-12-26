@@ -1,0 +1,114 @@
+"""Record the skatteverket.api.01 parity fixtures from Accounted (PLAN §6.2): the skattekonto payment reference and dedup keys.
+
+  docs/port/tools/parity/setup.sh                             # once: the Accounted copy and its node_modules
+  python3 -I docs/port/tools/parity/record_skatteverket.py    # writes skatteverket/*.expected.json.gz
+
+- skattekonto_ocr: src/lib/skatteverket/skattekonto-ocr.ts' generateSkattekontoOcr through skatteverket_oracle.ts, for every legal form
+  over 10- and 12-digit numbers in every written form, birth dates around the frozen day, and numbers it refuses;
+- skattekonto_dedup_key, skattekonto_content_signature: skattekonto-dedup.ts' computeDedupKey and contentSignature. Their format is
+  stored, so the amounts cover every way JavaScript prints a number.
+
+The inputs are seeded, so a re-record against the same Accounted commit reproduces the files byte for byte.
+"""
+
+import json
+import os
+import random
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parents[3] / "services/api/src/api/tests/parity/skatteverket"
+DEDUP = "src/lib/skatteverket/skattekonto-dedup.ts"
+
+LEGAL_FORMS = ["enskild_firma", "aktiebolag", "ideell_forening", "ekonomisk_forening", "bostadsrattsforening"]
+# Either side of midnight in Stockholm, in winter and in summer time.
+CLOCKS = ["2026-12-24T12:00:00.000Z", "2026-12-31T22:59:59.999Z", "2026-12-31T23:00:00.000Z", "2026-06-30T21:59:59.999Z", "2026-06-30T22:00:00.000Z"]
+BIRTH_DATES = ["261224", "261225", "261231", "270101", "260630", "260701", "000229", "880225", "880285", "120101", "991231"]
+FIXED_NUMBERS = [
+  *("5544668808", "554466-8808", "165544668808", "16554466-8808", "5560123456", "556012-3456", "5020000013", "16 502000-0013"),
+  *("8802251234", "880225-1234", "880225+1234", "198802251234", "19880225-1234", "188802251234", "18880225-1234", "200002291234"),
+  *(" 880225-1234 ", "880285-1234", "19880285-1234", "168802251234", "195544668808", "556012579001", "205560125790"),
+  *("", " ", "-", "abc", "0", "0000000000", "9999999999", "160000000000", "880025-1234", "881325-1234", "880200-1234", "880232-1234"),
+  *("880292-1234", "880260-1234", "880261-1234", "556012345", "55601234567", "1655601234567", "SE556012345601", "BE0123456789"),
+  *("55601\u00a023456", "556012\u20133456", "\uff15\uff15\uff16\uff10\uff11\uff12\uff13\uff14\uff15\uff16", "556012+3456", "+4670123456"),
+  *("5560123456\n", "198802251234\n", "19880225+1234"),
+]
+
+DATES = ["2026-01-12", "2026-02-12", "2025-12-31", "2026-06-30", ""]
+TEXTS = [
+  *("Inbetalning bokförd 260112", "Moms okt 2026 - dec 2026", "Avdragen skatt januari 2026", "Arbetsgivaravgift", "Intäktsränta", "Kostnadsränta"),
+  *("", " ", "Å Ä Ö å ä ö", "A\u030a", "text|med|rör", 'citat " och \\ snedstreck', "rad\nbrytning\t", "hårt\u00a0mellanslag", "€ 😀", "\u2028"),
+]
+AMOUNTS = [
+  *(0, -0.0, 0.0, 1, -1, 500, 500.0, -500, 0.1, 0.5, 0.01, -0.01, 1.005, 0.1 + 0.2, 1234.5, 1234.56, -98765.43, 100000, 1e6, 12345678.9),
+  *(1e-5, 1e-6, 1e-7, 1.5e-7, 123456789012345680, 1e20, 1e21, 1.5e21, -1e21, 1e100, 9007199254740991, 0.000001234, 5e-324),
+]
+
+
+def written_forms(rng: random.Random, ten: str, century: str) -> list[str]:
+  forms = [ten, f"{ten[:6]}-{ten[6:]}", f"{ten[:6]} {ten[6:]}", f"{century}{ten}", f"{century}{ten[:6]}-{ten[6:]}"]
+  return [*forms, rng.choice([f"{ten[:6]}+{ten[6:]}", f" {ten} ", f"{century} {ten}"])]
+
+
+def ocr_cases() -> list[list[Any]]:
+  rng = random.Random(20261226)
+  numbers = list(FIXED_NUMBERS)
+  for birth in BIRTH_DATES:
+    numbers += written_forms(rng, f"{birth}{rng.randint(0, 9999):04}", rng.choice(["19", "20"]))
+  for _ in range(60):
+    legal = f"{rng.choice([2, 5, 7, 8, 9])}{rng.randint(0, 9)}{rng.randint(20, 99)}{rng.randint(0, 999999):06}"
+    numbers += written_forms(rng, legal, rng.choice(["16", "16", "19"]))
+    birth = f"{rng.randint(0, 99):02}{rng.randint(1, 12):02}{rng.randint(1, 31) + rng.choice([0, 0, 60]):02}"
+    numbers += written_forms(rng, f"{birth}{rng.randint(0, 9999):04}", rng.choice(["18", "19", "20", "16"]))
+    numbers.append("".join(rng.choice("0123456789") for _ in range(rng.randint(8, 14))))
+  cases = [[CLOCKS[0], number, form] for number in numbers for form in LEGAL_FORMS]
+  dated = [number for number in numbers if number[:6] in BIRTH_DATES]
+  return cases + [[clock, number, "enskild_firma"] for clock in CLOCKS[1:] for number in dated]
+
+
+def rows() -> list[tuple[str, float, str]]:
+  rng = random.Random(20261227)
+  fixed = [("2026-01-12", amount, "Inbetalning bokförd 260112") for amount in AMOUNTS] + [(date, -1234.5, text) for date in DATES for text in TEXTS]
+  seeded = [
+    (
+      f"{rng.randint(2019, 2027)}-{rng.randint(1, 12):02}-{rng.randint(1, 28):02}",
+      rng.choice([rng.randint(-10_000_000, 10_000_000) / 100, rng.randint(-500_000, 500_000), rng.uniform(-1e6, 1e6)]),
+      rng.choice(TEXTS),
+    )
+    for _ in range(1000)
+  ]
+  return fixed + seeded
+
+
+def dedup_key_cases(content: list[tuple[str, float, str]]) -> list[list[Any]]:
+  rng = random.Random(20261228)
+  cases = []
+  for date, amount, text in content:
+    tx: dict[str, Any] = {"transaktionsdatum": date, "beloppSkatteverket": amount, "transaktionstext": text}
+    cases.append([tx])
+    identity = rng.choice([None, {"$undefined": True}, 0, 1, rng.randint(1, 9_999_999_999), 9007199254740991])
+    cases.append([{**tx, "transaktionsidentitet": identity}])
+  return cases
+
+
+def record(name: str, module: str, export: str, cases: list[list[Any]]) -> None:
+  with tempfile.TemporaryDirectory() as tmp:
+    inputs = Path(tmp) / "cases.json"
+    inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
+    command = ["node", str(HERE / "run.mjs"), module, export, str(inputs), "--out", str(OUT / f"{name}.expected.json.gz")]
+    subprocess.run(command, check=True, env={**os.environ, "TZ": "UTC"})
+
+
+def main() -> None:
+  OUT.mkdir(parents=True, exist_ok=True)
+  content = rows()
+  record("skattekonto_ocr", "parity:skatteverket_oracle.ts", "generateSkattekontoOcrAt", ocr_cases())
+  record("skattekonto_dedup_key", DEDUP, "computeDedupKey", dedup_key_cases(content))
+  record("skattekonto_content_signature", DEDUP, "contentSignature", [list(row) for row in content])
+
+
+if __name__ == "__main__":
+  main()

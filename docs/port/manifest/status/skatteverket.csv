@@ -68,7 +68,7 @@ files,src/lib/skatteverket/connection-state.ts,done,ported early by skatteverket
 files,src/extensions/general/skatteverket/lib/agi-client.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/agi_client.py has agiGetKvittenser; the other six calls are open
 files,src/extensions/general/skatteverket/lib/skattekonto-match.ts,todo,"in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_match.py has the bulk matcher (findMatchSuggestionsBulk, the period parsers, combinedMatchWindow); the single-row search, the group search, the twin candidates and matchSkattekontoToEntry are open"
 files,src/lib/skatteverket/format.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/format.py has formatRedovisningsperiod; formatRedovisare is a stub in service.py
-files,src/lib/skatteverket/skattekonto-dedup.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_dedup.py has computeDedupKey and contentSignature; the file helpers are open
+files,src/lib/skatteverket/skattekonto-dedup.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_dedup.py has computeDedupKey and contentSignature (parity record_skatteverket.py); the file helpers are open
 files,src/lib/skatteverket/skattekonto-link.ts,todo,in part by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_link.py has entrySettlesAmount and groupSettlesEntry; the rest is open or a stub in service.py
 env,SKATTEVERKET_ENABLED,done,FORTKNOX_SKATTEVERKET_ENABLED (services/api/src/api/settings.py)
 env,SKATTEVERKET_OAUTH2_CLIENT_ID,done,FORTKNOX_SKATTEVERKET_OAUTH2_CLIENT_ID (services/api/src/api/settings.py)
@@ -95,7 +95,7 @@ files,src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/rout
 tests,src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,done,cases 28/28 (test_tax_payment_file_route.py)
 files,src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,done,services/api/src/api/tests/skatteverket/test_tax_payment_file_route.py
 tests,src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,done,cases 1/1 (test_tax_payment_file_route.py)
-files,src/lib/skatteverket/skattekonto-ocr.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_ocr.py
+files,src/lib/skatteverket/skattekonto-ocr.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/skattekonto_ocr.py; parity record_skatteverket.py
 files,src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,done,ported early by skatteverket.api.01: services/api/src/api/tests/skatteverket/test_skattekonto_ocr.py
 tests,src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,done,cases 15/15 (test_skattekonto_ocr.py)
 stubs,api.skatteverket.service.SKATTEKONTO_BANKGIRO,done,ported: services/api/src/api/skatteverket/skattekonto_ocr.py
