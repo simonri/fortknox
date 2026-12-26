@@ -5956,21 +5956,21 @@ src/lib/bokslut/leasing/finance-lease.ts,lib,api,306,closing,closing.api.15,done
 src/lib/bokslut/leasing/posting.ts,lib,api,73,closing,closing.api.15,done,services/api/src/api/closing/finance_lease_posting.py
 src/lib/bokslut/leasing/register.ts,lib,api,285,closing,closing.api.15,done,"services/api/src/api/closing/finance_lease.py, finance_lease_repository.py, settings_repository.py (the opt-in)"
 src/lib/bokslut/leasing/schemas.ts,lib,api,53,closing,closing.api.15,done,services/api/src/api/closing/finance_lease.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
-src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,test,api,227,closing,closing.api.15,todo,
-src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,test,api,85,closing,closing.api.15,todo,
-src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,test,api,271,closing,closing.api.15,todo,
-src/lib/bokslut/loss-carryforward/calculator.ts,lib,api,186,closing,closing.api.15,todo,
-src/lib/bokslut/loss-carryforward/proposal.ts,lib,api,154,closing,closing.api.15,todo,
-src/lib/bokslut/loss-carryforward/register.ts,lib,api,564,closing,closing.api.15,todo,
-src/lib/bokslut/loss-carryforward/schemas.ts,lib,api,51,closing,closing.api.15,todo,
-src/lib/bokslut/pagaende-arbeten/__tests__/calculator.test.ts,test,api,146,closing,closing.api.15,todo,
-src/lib/bokslut/pagaende-arbeten/__tests__/methods.test.ts,test,api,48,closing,closing.api.15,todo,
-src/lib/bokslut/pagaende-arbeten/__tests__/posting.test.ts,test,api,158,closing,closing.api.15,todo,
+src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,test,api,227,closing,closing.api.15,done,cases 21/21 (tests/closing/test_loss_carryforward_calculator.py)
+src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,test,api,85,closing,closing.api.15,done,cases 3/3 (tests/closing/test_pg_loss_carryforward_register.py)
+src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,test,api,271,closing,closing.api.15,done,cases 12/13 (tests/closing/test_pg_loss_carryforward_register.py); dropped: 'fails open while the table does not exist yet' (Fortknox migrates before the code is live)
+src/lib/bokslut/loss-carryforward/calculator.ts,lib,api,186,closing,closing.api.15,done,services/api/src/api/closing/loss_carryforward_calculator.py; parity tests/parity/closing/test_parity_closing_api15_loss_contract_revenue.py
+src/lib/bokslut/loss-carryforward/proposal.ts,lib,api,154,closing,closing.api.15,done,services/api/src/api/closing/loss_carryforward_proposal.py; also web: apps/web/src/lib/bokslut/loss-carryforward/proposal.ts (types)
+src/lib/bokslut/loss-carryforward/register.ts,lib,api,564,closing,closing.api.15,done,"services/api/src/api/closing/loss_carryforward.py, loss_carryforward_repository.py; also web: apps/web/src/lib/bokslut/loss-carryforward/register.ts (types)"
+src/lib/bokslut/loss-carryforward/schemas.ts,lib,api,51,closing,closing.api.15,done,services/api/src/api/closing/loss_carryforward.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; also web: apps/web/src/lib/bokslut/loss-carryforward/schemas.ts (types)
+src/lib/bokslut/pagaende-arbeten/__tests__/calculator.test.ts,test,api,146,closing,closing.api.15,done,cases 11/11 (tests/closing/test_contract_revenue_calculator.py)
+src/lib/bokslut/pagaende-arbeten/__tests__/methods.test.ts,test,api,48,closing,closing.api.15,done,cases 3/3 (tests/closing/test_contract_revenue_methods.py; the behandlingshistorik case is needs_stub on reports' audit_row_to_event)
+src/lib/bokslut/pagaende-arbeten/__tests__/posting.test.ts,test,api,158,closing,closing.api.15,done,cases 8/8 (tests/closing/test_pg_contract_revenue_posting.py)
 src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,test,api,267,closing,closing.api.16,todo,
-src/lib/bokslut/pagaende-arbeten/calculator.ts,lib,api,293,closing,closing.api.15,todo,
-src/lib/bokslut/pagaende-arbeten/disclosures.ts,lib,api,74,closing,closing.api.15,todo,
+src/lib/bokslut/pagaende-arbeten/calculator.ts,lib,api,293,closing,closing.api.15,done,services/api/src/api/closing/contract_revenue_calculator.py; parity tests/parity/closing/test_parity_closing_api15_loss_contract_revenue.py
+src/lib/bokslut/pagaende-arbeten/disclosures.ts,lib,api,74,closing,closing.api.15,done,services/api/src/api/closing/contract_revenue_disclosures.py; parity tests/parity/closing/test_parity_closing_api15_loss_contract_revenue.py
 src/lib/bokslut/pagaende-arbeten/methods.ts,lib,api,21,closing,closing.api.15,done,services/api/src/api/closing/contract_revenue_methods.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
-src/lib/bokslut/pagaende-arbeten/posting.ts,lib,api,201,closing,closing.api.15,todo,
+src/lib/bokslut/pagaende-arbeten/posting.ts,lib,api,201,closing,closing.api.15,done,services/api/src/api/closing/contract_revenue_posting.py
 src/lib/bokslut/pagaende-arbeten/register.ts,lib,api,391,closing,closing.api.16,todo,
 src/lib/bokslut/pagaende-arbeten/schemas.ts,lib,api,35,closing,closing.api.16,todo,
 src/lib/bokslut/pagaende-arbeten/types.ts,lib,api,54,closing,closing.api.16,todo,
@@ -7009,7 +7009,7 @@ src/lib/core/bookkeeping/__tests__/period-locks-for-dates.test.ts,test,api,154,b
 src/lib/core/bookkeeping/__tests__/period-service.test.ts,test,api,1495,bookkeeping,bookkeeping.api.10,done,"delta b0b481b9d..f55bc8614: +399/-166; services/api/src/api/tests/bookkeeping/test_period_service.py and test_create_next_period.py; cases 61/61, against the database (it.each rows as parametrize); period_service.py brought to the pin where they reach it (SIE hold in close and klarmarkera, audit row reported at error level, Swedish year name, chain healing); the service-role assertion is the row itself (one DB role, no RLS); the anchor cases upstream moved to bank-row-open-read.pg.test.ts stay; bookkeeping.delta.24 part 2"
 src/lib/core/bookkeeping/__tests__/posted-line-input.test.ts,test,api,58,bookkeeping,bookkeeping.api.10,done,services/api/src/api/tests/bookkeeping/test_posted_line_input.py; cases 4/4
 src/lib/core/bookkeeping/__tests__/previous-fiscal-period.test.ts,test,api,102,bookkeeping,bookkeeping.delta.24,done,delta b0b481b9d..f55bc8614: +102/-0; services/api/src/api/tests/bookkeeping/test_previous_fiscal_period.py; cases 5/5; pick_previous_fiscal_period and resolve_previous_fiscal_period ported early from period-service.ts; bookkeeping.delta.24 part 2
-src/lib/core/bookkeeping/__tests__/previous-year-doors.test.ts,test,api,141,bookkeeping,bookkeeping.delta.24,done,"delta b0b481b9d..f55bc8614: +141/-0; services/api/src/api/tests/bookkeeping/test_previous_year_doors.py; cases 8/8, all needs_stub on the doors of closing, import_export and reports (checked green against throwaway doors); bookkeeping.delta.24 part 2"
+src/lib/core/bookkeeping/__tests__/previous-year-doors.test.ts,test,api,141,bookkeeping,bookkeeping.delta.24,done,"delta b0b481b9d..f55bc8614: +141/-0; services/api/src/api/tests/bookkeeping/test_previous_year_doors.py; cases 8/8, needs_stub on the doors of import_export and reports (checked green against throwaway doors); bookkeeping.delta.24 part 2"
 src/lib/core/bookkeeping/__tests__/prior-result-guard.test.ts,test,api,235,bookkeeping,bookkeeping.api.11,done,services/api/src/api/tests/bookkeeping/test_prior_result.py; cases 26/26; ported early by bookkeeping.api.01
 src/lib/core/bookkeeping/__tests__/recordate-entry.pg.test.ts,pg_test,api,183,platform,bookkeeping.api.09,done,"services/api/src/api/tests/integrity/test_pg_correction_chains.py; cases 2/2 (the period-lock case runs; the cross-year rebooking is needs_stub api.bookkeeping.service.commit_journal_entry); the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
 src/lib/core/bookkeeping/__tests__/recordate-entry.test.ts,test,api,235,bookkeeping,bookkeeping.api.11,done,"delta b0b481b9d..f55bc8614: +31/-4; services/api/src/api/tests/bookkeeping/test_recordate_entry.py; cases 7/7 (target status from real periods and the company lock date, not a mocked resolvePeriodStatusForDate); no test change: upstream only re-mocks the commit, the storno target and the relinks, which are real here; bookkeeping.delta.24 part 2"

@@ -28,3 +28,4 @@ api.signing.requests.signing_start_refusal,corporate,closing.api.09,src/lib/sign
 api.signing.requests.check_signers,corporate,closing.api.09,src/lib/signing/requests.ts:checkSigners
 api.signing.requests.create_signing_request,corporate,closing.api.09,src/lib/signing/requests.ts:createSigningRequest with SignerInput and CreateSigningRequestInput
 web:apps/web/src/lib/bolaget/meetings/disposition-sentence.ts,corporate,closing.api.09,"src/lib/bolaget/meetings/disposition-sentence.ts (value stub without proposalTextWithoutAmounts, for the årsredovisning editor)"
+api.reports.behandlingshistorik.audit_row_to_event,reports,closing.api.15,src/lib/reports/behandlingshistorik.ts:auditRowToEvent (test_contract_revenue_methods.py)

@@ -451,7 +451,7 @@ closing.api.11,closing,api,4,19,3431,src/lib/bokslut/assets/component-depreciati
 closing.api.12,closing,api,4,20,3398,src/lib/bokslut/enskild-firma/declaration-inputs.ts,src/lib/bokslut/ixbrl/document/revisorspateckning-section.ts,done,20 files and 11 tests (135/135 cases)
 closing.api.13,closing,api,4,6,1865,src/lib/bokslut/ixbrl/document/sections.ts,src/lib/bokslut/ixbrl/revisorspateckning.ts,done,6 files and 4 tests (43/43 cases)
 closing.api.14,closing,api,4,1,25445,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,done,ported early by closing.api.05
-closing.api.15,closing,api,4,17,3200,src/lib/bokslut/ixbrl/thousand-kronor.ts,src/lib/bokslut/pagaende-arbeten/posting.ts,todo,
+closing.api.15,closing,api,4,17,3200,src/lib/bokslut/ixbrl/thousand-kronor.ts,src/lib/bokslut/pagaende-arbeten/posting.ts,done,
 closing.api.16,closing,api,4,16,2499,src/lib/bokslut/pagaende-arbeten/register.ts,src/lib/bokslut/zeroed-tax.ts,todo,
 closing.script.02,closing,script,4,1,135,scripts/sim/build.ts,scripts/sim/build.ts,todo,
 closing.web.02,closing,web,4,8,3347,src/components/bokslut/ArsredovisningBankIdSigning.tsx,src/components/bokslut/StockCountRegister.tsx,todo,

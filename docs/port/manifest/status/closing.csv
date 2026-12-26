@@ -680,3 +680,31 @@ files,src/lib/bokslut/leasing/__tests__/posting.test.ts,done,cases 2/2 (tests/cl
 tests,src/lib/bokslut/leasing/__tests__/posting.test.ts,done,cases 2/2 (tests/closing/test_pg_finance_lease_register.py)
 files,src/lib/bokslut/leasing/__tests__/register.test.ts,done,"cases 6/6 (tests/closing/test_pg_finance_lease_register.py, plus the register reads and writes)"
 tests,src/lib/bokslut/leasing/__tests__/register.test.ts,done,"cases 6/6 (tests/closing/test_pg_finance_lease_register.py, plus the register reads and writes)"
+files,src/lib/bokslut/loss-carryforward/calculator.ts,done,services/api/src/api/closing/loss_carryforward_calculator.py; parity tests/parity/closing/test_parity_closing_api15_loss_contract_revenue.py
+files,src/lib/bokslut/loss-carryforward/proposal.ts,done,services/api/src/api/closing/loss_carryforward_proposal.py; also web: apps/web/src/lib/bokslut/loss-carryforward/proposal.ts (types)
+files,src/lib/bokslut/loss-carryforward/register.ts,done,"services/api/src/api/closing/loss_carryforward.py, loss_carryforward_repository.py; also web: apps/web/src/lib/bokslut/loss-carryforward/register.ts (types)"
+files,src/lib/bokslut/loss-carryforward/schemas.ts,done,services/api/src/api/closing/loss_carryforward.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; also web: apps/web/src/lib/bokslut/loss-carryforward/schemas.ts (types)
+files,src/lib/bokslut/pagaende-arbeten/calculator.ts,done,services/api/src/api/closing/contract_revenue_calculator.py; parity tests/parity/closing/test_parity_closing_api15_loss_contract_revenue.py
+files,src/lib/bokslut/pagaende-arbeten/disclosures.ts,done,services/api/src/api/closing/contract_revenue_disclosures.py; parity tests/parity/closing/test_parity_closing_api15_loss_contract_revenue.py
+files,src/lib/bokslut/pagaende-arbeten/posting.ts,done,services/api/src/api/closing/contract_revenue_posting.py
+files,src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,done,cases 21/21 (tests/closing/test_loss_carryforward_calculator.py)
+tests,src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,done,cases 21/21 (tests/closing/test_loss_carryforward_calculator.py)
+files,src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,done,cases 3/3 (tests/closing/test_pg_loss_carryforward_register.py)
+tests,src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,done,cases 3/3 (tests/closing/test_pg_loss_carryforward_register.py)
+files,src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,done,cases 12/13 (tests/closing/test_pg_loss_carryforward_register.py); dropped: 'fails open while the table does not exist yet' (Fortknox migrates before the code is live)
+tests,src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,done,cases 12/13 (tests/closing/test_pg_loss_carryforward_register.py); dropped: 'fails open while the table does not exist yet' (Fortknox migrates before the code is live)
+files,src/lib/bokslut/pagaende-arbeten/__tests__/calculator.test.ts,done,cases 11/11 (tests/closing/test_contract_revenue_calculator.py)
+tests,src/lib/bokslut/pagaende-arbeten/__tests__/calculator.test.ts,done,cases 11/11 (tests/closing/test_contract_revenue_calculator.py)
+files,src/lib/bokslut/pagaende-arbeten/__tests__/methods.test.ts,done,cases 3/3 (tests/closing/test_contract_revenue_methods.py; the behandlingshistorik case is needs_stub on reports' audit_row_to_event)
+tests,src/lib/bokslut/pagaende-arbeten/__tests__/methods.test.ts,done,cases 3/3 (tests/closing/test_contract_revenue_methods.py; the behandlingshistorik case is needs_stub on reports' audit_row_to_event)
+files,src/lib/bokslut/pagaende-arbeten/__tests__/posting.test.ts,done,cases 8/8 (tests/closing/test_pg_contract_revenue_posting.py)
+tests,src/lib/bokslut/pagaende-arbeten/__tests__/posting.test.ts,done,cases 8/8 (tests/closing/test_pg_contract_revenue_posting.py)
+stubs,api.closing.service.propose_loss_carryforward,done,implemented by closing.api.15
+stubs,api.closing.loss_carryforward.list_loss_carryforwards,done,implemented by closing.api.15
+stubs,api.closing.loss_carryforward.get_loss_carryforward,done,implemented by closing.api.15
+stubs,api.closing.loss_carryforward.save_loss_carryforward,done,implemented by closing.api.15
+stubs,api.closing.loss_carryforward.SaveLossCarryforwardSchema,done,implemented by closing.api.15
+stubs,web:apps/web/src/lib/bokslut/loss-carryforward/schemas.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/loss-carryforward/register.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/loss-carryforward/proposal.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
+chunks,closing.api.15,done,

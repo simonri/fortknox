@@ -4,8 +4,8 @@ The year before a räkenskapsår ends the day before it starts; a year across a 
 (api.bookkeeping.period_service.resolve_previous_fiscal_period). Each door here answered "the nearest earlier year" or
 read the year itself: 2024 is missing, 92 years in production sit behind such a gap.
 
-The doors belong to closing, import_export and reports, which have not ported them: every case is needs_stub on its door,
-whose owner calls resolve_previous_fiscal_period.
+The doors belong to closing, import_export and reports; import_export and reports have not ported theirs, so those cases are
+needs_stub on the door, whose owner calls resolve_previous_fiscal_period.
 """
 
 from datetime import date
@@ -45,7 +45,6 @@ async def next_year(session: AsyncSession, s: Seeded, year: int, *, linked: bool
   return await period(session, s, f"{year}-01-01", f"{year}-12-31", **columns)
 
 
-@pytest.mark.needs_stub("api.closing.service.propose_loss_carryforward")
 class TestLossCarryforwardProposal:
   async def propose(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, s: Seeded, period_id: UUID) -> Any:
     """2023 carried 90 000 forward, in the register, on its INK2 and on a slutskattebesked."""

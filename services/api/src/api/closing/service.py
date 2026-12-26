@@ -80,6 +80,7 @@ from api.closing.dispositions_proposal import (
   load_disposition_state,
 )
 from api.closing.enskild_firma.egenavgifter import calculate_egenavgifter
+from api.closing.loss_carryforward_proposal import propose_loss_carryforward
 from api.closing.overavskrivningar import calculate_overavskrivningar, propose_overavskrivningar
 from api.closing.periodiseringsfond import (
   SchablonintaktRateNotConfiguredError,
@@ -149,6 +150,7 @@ __all__ = [
   "post_deferred_tax",
   "propose_ateforing",
   "propose_avsattning",
+  "propose_loss_carryforward",
   "propose_overavskrivningar",
   "read_year_result",
   "resolve_schablonintakt_rate",
@@ -492,14 +494,6 @@ async def year_end_chain_entry_ids(session: Any, company_id: Any, fiscal_period_
   result account outside 8990-8999, kept only when each such account it books is at zero for the year. The dimension
   report RPCs (api.dimensions.cross_report) leave this set out."""
   raise PortStub("function:year_end_chain_entry_ids")
-
-
-async def propose_loss_carryforward(ctx: Any, fiscal_period_id: str) -> Any:
-  """loss-carryforward/proposal.ts proposeLossCarryforward: what the app knows of a year's deficit, read only. `ctx` is
-  an operations context; answers an OperationOutcome whose data holds fiscal_period, previous_fiscal_period (the year
-  ending the day before, api.bookkeeping.period_service.resolve_previous_fiscal_period, or None), existing, candidates
-  and result_before_deficit. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
-  raise PortStub("src/lib/bokslut/loss-carryforward/proposal.ts:proposeLossCarryforward")
 
 
 async def request_arsredovisning_signatures(ctx: "OperationContext", input_: "RequestSignaturesInput", *, dry_run: bool) -> "OperationOutcome":
