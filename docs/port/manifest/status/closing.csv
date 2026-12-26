@@ -108,7 +108,7 @@ files,src/lib/bokslut/assets/value-adjustments.ts,done,services/api/src/api/clos
 files,src/lib/bokslut/assets/asset-service.ts,done,"closing.api.04 part 1: services/api/src/api/closing/asset_service.py (reads, writes, delete, preview and disposal), asset_disposal.py (buildAssetDisposalPlan, its refusals and event) and asset_register.py (closing.api.03); engine.cancel_failed_draft cancels the draft of a refused commit; parity tests/parity/closing/disposal_plan, component_patch"
 stubs,api.closing.service.list_assets,done,implemented by closing.api.02 (tests/closing/test_pg_list_assets.py)
 files,src/lib/bokslut/pagaende-arbeten/methods.ts,done,services/api/src/api/closing/contract_revenue_methods.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
-files,src/lib/bokslut/arsredovisning/capabilities.ts,done,services/api/src/api/annual_report/capabilities.py; parity tests/parity/closing/capabilities
+files,src/lib/bokslut/arsredovisning/capabilities.ts,done,services/api/src/api/annual_report/capabilities.py; parity tests/parity/closing/capabilities; also web: apps/web/src/lib/bokslut/arsredovisning/capabilities.ts (CONNECTED_FILING_PUBLIC_RELEASED)
 files,src/lib/bokslut/arsredovisning/cash-flow-omission.ts,done,services/api/src/api/annual_report/cash_flow_omission.py; parity tests/parity/closing/cash_flow_omission
 files,src/lib/bokslut/arsredovisning/completeness.ts,done,services/api/src/api/annual_report/completeness.py; parity tests/parity/closing/completeness and ixbrl_statements
 files,src/lib/bokslut/arsredovisning/compliance-types.ts,done,services/api/src/api/annual_report/compliance_types.py; also web: apps/web/src/lib/bokslut/arsredovisning/compliance-types.ts (the types the page reads)
@@ -348,7 +348,7 @@ files,src/lib/bokslut/ixbrl/build-input.ts,done,services/api/src/api/annual_repo
 files,src/lib/bokslut/ixbrl/document/ix.ts,done,services/api/src/api/annual_report/ixbrl/document/ix.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; hiddenTuple dropped as dead code (DECISIONS.md)
 files,src/lib/bokslut/ixbrl/document/k2-document.ts,done,services/api/src/api/annual_report/ixbrl/document/k2_document.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py
 files,src/lib/bokslut/ixbrl/document/xml.ts,done,services/api/src/api/annual_report/ixbrl/document/xml.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py
-files,src/lib/bokslut/ixbrl/certificate-role.ts,done,services/api/src/api/annual_report/ixbrl/certificate_role.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/certificate-role.ts,done,services/api/src/api/annual_report/ixbrl/certificate_role.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk; also web: apps/web/src/lib/bokslut/ixbrl/certificate-role.ts
 files,src/lib/bokslut/ixbrl/taxonomy/registry.ts,done,services/api/src/api/annual_report/ixbrl/taxonomy/registry.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
 files,src/lib/bokslut/ixbrl/types.ts,done,services/api/src/api/annual_report/ixbrl/types.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
 files,src/lib/bokslut/ixbrl/document/depreciation-principles.ts,done,services/api/src/api/annual_report/ixbrl/document/depreciation_principles.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
@@ -465,3 +465,6 @@ stubs,web:apps/web/src/components/bokslut/AnnualReportStudio.tsx,done,ported by 
 stubs,web:apps/web/src/components/bokslut/StepSectionHeader.tsx,done,ported by closing.web.01
 stubs,web:apps/web/src/lib/bokslut/arsredovisning/workflow-steps.ts,done,ported by closing.web.01
 stubs,web:apps/web/src/lib/bokslut/arsredovisning/workflow-schemas.ts,done,ported by closing.web.01
+files,src/components/bokslut/DigitalInlamning.tsx,done,apps/web/src/components/bokslut/DigitalInlamning.tsx (apiFetch for every route; the iXBRL preview and download are fetched files); no original test; Fortknox tests in DigitalInlamning.test.tsx and DigitalInlamning.coming-soon.test.tsx
+stubs,web:apps/web/src/components/bokslut/DigitalInlamning.tsx,done,ported by closing.web.01; INLAMNING_COMING_SOON reads FORTKNOX_BOLAGSVERKET_FILING_ENABLED
+chunks,closing.web.01,done,both components; the Bolagsverket routes they call are company_lookup's
