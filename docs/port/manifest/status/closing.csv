@@ -611,3 +611,6 @@ stubs,api.closing.asset_transition_split.split_asset_at_transition,done,ported b
 stubs,api.closing.service.build_development_fund_proposal,done,ported by closing.api.11
 stubs,web:apps/web/src/lib/bokslut/assets/value-adjustments.ts,done,"confirmed by closing.api.11: the same code as the TS at the pin, kept as the web copy of closing's port"
 stubs,web:apps/web/src/lib/bokslut/assets/transition-split-service.ts,done,"confirmed by closing.api.11: the same code as the TS at the pin, kept as the web copy of closing's port"
+files,src/lib/bokslut/dispositions-business-event.ts,done,services/api/src/api/closing/dispositions_business_event.py; ported early by bookkeeping.api.18; parity tests/parity/closing/disposition_business_event
+stubs,api.closing.dispositions_business_event.year_end_disposition_business_event,done,confirmed by closing.api.11 against the TS at the pin
+chunks,closing.api.11,done,19 files and 10 tests (100/100 cases)
