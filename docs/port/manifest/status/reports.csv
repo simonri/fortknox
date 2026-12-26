@@ -429,3 +429,8 @@ stubs,api.reports.behandlingshistorik.behandlingshistorik_sources,done,ported by
 stubs,api.reports.behandlingshistorik.behandlingshistorik_decisions,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_repository.py
 stubs,api.reports.behandlingshistorik.audited_tables,done,ported by reports.api.03 as the constant AUDITED_TABLES: services/api/src/api/reports/behandlingshistorik_labels.py
 stubs,api.reports.behandlingshistorik.global_actions,done,ported by reports.api.03 as the constant GLOBAL_ACTIONS: services/api/src/api/reports/behandlingshistorik_labels.py
+files,src/lib/reports/__tests__/bokslutsbilagor.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor.py; cases 4/4; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
+tests,src/lib/reports/__tests__/bokslutsbilagor.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor.py; cases 4/4; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
+files,src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
+tests,src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
+chunks,reports.api.03,done,

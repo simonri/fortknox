@@ -9727,8 +9727,8 @@ src/lib/reports/__tests__/balansrapport.test.ts,test,api,806,reports,reports.api
 src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,api,39,reports,reports.api.03,done,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 3/3
 src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,test,api,111,reports,reports.api.03,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
 src/lib/reports/__tests__/behandlingshistorik.test.ts,test,api,3516,reports,reports.api.03,done,"services/api/src/api/tests/reports/test_behandlingshistorik_ledger.py, _changes.py, _other.py and test_behandlingshistorik.py; cases 173/174 (the read without undone_at until its migration has run is dropped: the column exists)"
-src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,test,api,80,reports,reports.api.03,todo,
-src/lib/reports/__tests__/bokslutsbilagor.test.ts,test,api,192,reports,reports.api.03,todo,
+src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,test,api,80,reports,reports.api.03,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
+src/lib/reports/__tests__/bokslutsbilagor.test.ts,test,api,192,reports,reports.api.03,done,services/api/src/api/tests/reports/test_bokslutsbilagor.py; cases 4/4; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
 src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,test,api,21,reports,reports.api.04,todo,
 src/lib/reports/__tests__/catalog-payroll.test.ts,test,api,24,reports,reports.api.04,todo,
 src/lib/reports/__tests__/catalog.test.ts,test,api,65,reports,reports.api.04,todo,

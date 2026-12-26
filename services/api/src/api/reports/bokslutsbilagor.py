@@ -24,6 +24,7 @@ from api.common.pdf.render import render_pdf
 from api.invoices.rows import select_one
 from api.money import round_ore
 from api.reports.behandlingshistorik import format_stockholm_timestamp
+from api.reports.behandlingshistorik_pdf import pdf_text
 from api.reports.repository import ReportRepository
 from api.reports.reskontra_pdf import TEMPLATES_DIR
 
@@ -194,7 +195,7 @@ _GROUP_LABELS = {
 
 
 def _note(value: str | None) -> str:
-  return f" ({value})" if value else ""
+  return f" ({pdf_text(value)})" if value else ""
 
 
 def _signoff_line(signoff: Mapping[str, Any] | None, balansdag: str) -> str:
@@ -209,7 +210,7 @@ def _file_rows(attachments: Sequence[Mapping[str, Any]], balansdag: str) -> list
   """The active files, then the removed ones, which stay in the archive."""
   active = [
     {
-      "name": f"{a['file_name']}{_note(a['note'])}{'' if a['through_date'] == balansdag else ' per ' + a['through_date']}",
+      "name": f"{pdf_text(a['file_name'])}{_note(a['note'])}{'' if a['through_date'] == balansdag else ' per ' + a['through_date']}",
       "meta": f"sha256 {a['sha256'][:16]} · {format_stockholm_timestamp(a['uploaded_at'])}",
       "removed": False,
     }
@@ -217,7 +218,7 @@ def _file_rows(attachments: Sequence[Mapping[str, Any]], balansdag: str) -> list
     if not a["removed_at"]
   ]
   removed = [
-    {"name": f"Borttagen: {a['file_name']}{_note(a['removed_reason'])}", "meta": format_stockholm_timestamp(a["removed_at"]), "removed": True}
+    {"name": f"Borttagen: {pdf_text(a['file_name'])}{_note(a['removed_reason'])}", "meta": format_stockholm_timestamp(a["removed_at"]), "removed": True}
     for a in attachments
     if a["removed_at"]
   ]
@@ -231,8 +232,8 @@ def bokslutsbilagor_pdf_context(report: Mapping[str, Any]) -> dict[str, Any]:
     groups[_GROUP_LABELS.get(item["group"], item["group"])].append(
       {
         "state": _STATE_LABELS[item["state"]],
-        "label": f"{item['label_sv']}{_note(item['note'])}",
-        "who": f"{item['done_by_label'] or ''} {format_stockholm_timestamp(item['done_at'])}".strip() if item["done_at"] else "",
+        "label": f"{pdf_text(item['label_sv'])}{_note(item['note'])}",
+        "who": f"{pdf_text(item['done_by_label'] or '')} {format_stockholm_timestamp(item['done_at'])}".strip() if item["done_at"] else "",
       }
     )
   org_number = report["company"]["org_number"]
@@ -245,7 +246,7 @@ def bokslutsbilagor_pdf_context(report: Mapping[str, Any]) -> dict[str, Any]:
   )
   return {
     "title": f"Bokslutsbilagor {report['period']['name']}",
-    "company": {"name": report["company"]["name"], "org_number": format_org_number_display(org_number) if org_number else ""},
+    "company": {"name": pdf_text(report["company"]["name"]), "org_number": format_org_number_display(org_number) if org_number else ""},
     "period": report["period"],
     "generated": format_stockholm_timestamp(report["generated_at"]),
     "app_version": report["app_version"] or "okänd",
@@ -255,8 +256,9 @@ def bokslutsbilagor_pdf_context(report: Mapping[str, Any]) -> dict[str, Any]:
     "accounts": [
       {
         **account,
+        "name": pdf_text(account["name"]),
         "amounts": [(label, "-" if account[key] is None else pdf_amount(account[key])) for label, key in amounts],
-        "signoff": _signoff_line(account["signoff"], balansdag),
+        "signoff": pdf_text(_signoff_line(account["signoff"], balansdag)),
         "has_files": any(not a["removed_at"] for a in account["attachments"]),
         "files": _file_rows(account["attachments"], balansdag),
       }
