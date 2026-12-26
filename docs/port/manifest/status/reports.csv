@@ -433,4 +433,4 @@ files,src/lib/reports/__tests__/bokslutsbilagor.test.ts,done,services/api/src/ap
 tests,src/lib/reports/__tests__/bokslutsbilagor.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor.py; cases 4/4; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
 files,src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
 tests,src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
-chunks,reports.api.03,done,
+chunks,reports.api.03,done,"all 13 file rows closed, over three parts"

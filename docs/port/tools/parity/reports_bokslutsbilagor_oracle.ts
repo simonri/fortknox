@@ -90,6 +90,8 @@ export async function renderPdf(value: Row): Promise<string> {
   const { BokslutsbilagorPDF } = await import(
     "@/lib/reports/bokslutsbilagor-pdf-template"
   );
-  const pdf = await renderToBuffer(BokslutsbilagorPDF({ report: value as any }));
+  const pdf = await renderToBuffer(
+    BokslutsbilagorPDF({ report: value as any }),
+  );
   return pdf.toString("base64");
 }

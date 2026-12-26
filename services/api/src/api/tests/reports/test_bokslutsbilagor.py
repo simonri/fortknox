@@ -26,8 +26,16 @@ SIGNED_AT = "2027-01-10T08:00:00+00:00"
 
 def file(name: str, digest: str, **removed: Any) -> dict[str, Any]:
   return {
-    **{"account_key": "manual:2350", "through_date": "2026-12-31", "file_name": name, "mime_type": "application/pdf", "size_bytes": 100},
-    **{"storage_bucket": "documents", "storage_path": name, "sha256": digest * 32, "uploaded_by": SIGNER, "uploaded_at": "2027-01-09T08:00:00+00:00"},
+    "account_key": "manual:2350",
+    "through_date": "2026-12-31",
+    "file_name": name,
+    "mime_type": "application/pdf",
+    "size_bytes": 100,
+    "storage_bucket": "documents",
+    "storage_path": name,
+    "sha256": digest * 32,
+    "uploaded_by": SIGNER,
+    "uploaded_at": "2027-01-09T08:00:00+00:00",
     **removed,
   }
 
@@ -75,9 +83,7 @@ async def emails(ids: list[str]) -> dict[str, str]:
 
 
 class TestGenerateBokslutsbilagor:
-  async def test_builds_one_bilaga_per_account_from_the_snapshot_the_sign_offs_the_specification_and_the_files(
-    self, year: Books, checklist: AsyncMock
-  ) -> None:
+  async def test_builds_one_bilaga_per_account_from_the_snapshot_the_sign_offs_the_specification_and_the_files(self, year: Books, checklist: AsyncMock) -> None:
     report = await generate_bokslutsbilagor(
       year.session, year.company_id, str(year.period_id), user_id=year.user_id, app_version="1.2.3", resolve_user_labels=emails
     )
@@ -125,9 +131,7 @@ class TestGenerateBokslutsbilagor:
     snapshot = call.kwargs["balance_sheet"]
     # The list's manual accounts are computed on the pärm's own snapshot.
     assert snapshot.rows["2350"]["closing_balance"] == Decimal(-250_000)
-    listed.assert_awaited_once_with(
-      year.session, year.company_id, today="2026-12-31", window_from="2026-01-01", window_to="2026-12-31", balance_sheet=snapshot
-    )
+    listed.assert_awaited_once_with(year.session, year.company_id, today="2026-12-31", window_from="2026-01-01", window_to="2026-12-31", balance_sheet=snapshot)
     files.assert_awaited_once_with(year.session, year.company_id, "2026-01-01", "2026-12-31", include_removed=True)
     # Only the manual accounts with a system specification: 1510, not the bank's 1930 or the loan.
     assert specifications.await_args_list[-1].args == (year.session, year.company_id, snapshot, {"1510"})

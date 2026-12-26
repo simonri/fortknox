@@ -178,7 +178,7 @@ closing.script.01,closing,script,4,2,441,scripts/repair-result-appropriation.ts,
 closing.web.01,closing,web,4,2,1886,src/components/bokslut/AnnualReportStudio.tsx,src/components/bokslut/DigitalInlamning.tsx,todo,
 reports.api.01,reports,api,4,41,3650,src/app/api/kpi/preferences/route.ts,src/app/api/reports/statement-reconciliation/route.ts,done,"67 of 67 file rows closed (61 ported, 6 dropped upstream), over two parts and a fix round; the libs behind the routes ported early, the SIE export, the periodisk sammanställning, the kassaflödesanalys and the momsdeklaration off the ledger included; behandlingshistorik.ts, full-archive-export.ts and the SRU and NE declarations are stubs of their own chunks"
 reports.api.02,reports,api,4,28,3577,src/app/api/reports/supplier-ledger/pdf/route.ts,src/lib/reports/balansrapport.ts,done,"all file rows closed, over two parts"
-reports.api.03,reports,api,4,7,5434,src/lib/reports/behandlingshistorik-pdf-template.tsx,src/lib/reports/cash-flow-tax.ts,done,
+reports.api.03,reports,api,4,7,5434,src/lib/reports/behandlingshistorik-pdf-template.tsx,src/lib/reports/cash-flow-tax.ts,done,"all 13 file rows closed, over three parts"
 reports.api.04,reports,api,4,10,2792,src/lib/reports/catalog.ts,src/lib/reports/financial-statement-pdf.ts,todo,
 reports.api.05,reports,api,4,7,4249,src/lib/reports/full-archive-export.ts,src/lib/reports/kassaflodesanalys-pdf-template.tsx,todo,
 reports.api.06,reports,api,4,14,4015,src/lib/reports/kassaflodesanalys.ts,src/lib/reports/periodisk-sammanstallning.ts,todo,
