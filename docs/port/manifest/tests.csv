@@ -2226,22 +2226,22 @@ src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,test,closing,23,480,don
 src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,test,closing,25,295,done,services/api/src/api/tests/closing/test_ef_periodiseringsfond_and_expansionsfond.py; cases 25/25
 src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,test,closing,7,60,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
 src/lib/bokslut/__tests__/framework-for-year.test.ts,test,closing,4,50,done,services/api/src/api/tests/closing/test_pg_framework_for_year.py; cases 4/4
-src/lib/bokslut/__tests__/income-tax-accounts.test.ts,test,closing,2,23,todo,
-src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,test,closing,7,326,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7; 1 waits on api.closing.deferred_tax.build_deferred_tax_proposal
+src/lib/bokslut/__tests__/income-tax-accounts.test.ts,test,closing,2,23,done,cases 2/2 (tests/closing/test_year_result.py)
+src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,test,closing,7,326,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7
 src/lib/bokslut/__tests__/ne-declaration-inputs.test.ts,test,closing,7,139,done,services/api/src/api/tests/closing/test_pg_ne_declaration_inputs_service.py; cases 7/7
 src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,test,closing,11,364,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 11/11
 src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,test,closing,12,123,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 12/12
 src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,test,closing,42,749,done,services/api/src/api/tests/closing/test_periodiseringsfond.py; cases 42/42
 src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,test,closing,18,148,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
 src/lib/bokslut/__tests__/readiness-aggregator.test.ts,test,closing,25,753,done,services/api/src/api/tests/closing/test_pg_readiness.py; cases 25/25
-src/lib/bokslut/__tests__/result-before-tax.test.ts,test,closing,6,93,todo,
+src/lib/bokslut/__tests__/result-before-tax.test.ts,test,closing,6,93,done,cases 6/6 (tests/closing/test_year_result.py)
 src/lib/bokslut/__tests__/rounding.test.ts,test,closing,6,65,done,services/api/src/api/tests/closing/test_rounding.py; cases 6/6
 src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,test,closing,9,272,done,services/api/src/api/tests/closing/test_pg_sarskild_loneskatt.py; cases 9/9 (16/16 with the it.each rows)
 src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,test,closing,9,154,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 9/9; the 6 about the detection wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
 src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,closing,15,385,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 15/15; needs_stub, wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
 src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,closing,10,267,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
 src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,closing,10,172,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
-src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,closing,6,79,todo,
+src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,closing,6,79,done,"cases 6/6 (tests/closing/test_zeroed_tax.py; all 6 also in apps/web/src/lib/bokslut/zeroed-tax.test.ts, the message catalogues' 2 only there)"
 src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,test,closing,20,496,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
 src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,test,closing,24,706,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
 src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,test,closing,19,133,done,cases 19/19 (tests/closing/test_closing_date_range_parser.py)
@@ -2372,7 +2372,7 @@ src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,test,closing,18,267,
 src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,test,closing,2,72,done,cases 2/2 (tests/closing/test_pg_stock_count.py; without the gateway's URL limit)
 src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,test,closing,14,276,done,cases 14/14 (tests/closing/test_pg_stock_count.py)
 src/lib/bokslut/stock-count/__tests__/valuation.test.ts,test,closing,8,93,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
-src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,closing,17,241,todo,
+src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,closing,17,241,done,"cases 17/17 (tests/closing/test_deferred_tax.py, tests/closing/test_pg_deferred_tax_service.py)"
 src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,corporate,2,40,todo,
 src/lib/bolaget/__tests__/briefing.test.ts,test,corporate,4,71,todo,
 src/lib/bolaget/__tests__/derived.test.ts,test,corporate,17,272,todo,

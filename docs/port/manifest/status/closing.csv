@@ -103,7 +103,7 @@ files,src/lib/bokslut/arsredovisning/disclosures/index.ts,done,services/api/src/
 files,src/lib/bokslut/arsredovisning/disclosures/k3-mindre.ts,done,services/api/src/api/annual_report/disclosures/k3_mindre.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
 files,src/lib/bokslut/arsredovisning/disclosures/types.ts,done,services/api/src/api/annual_report/disclosures/types.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
 files,src/lib/bokslut/tax-provision/latent-tax-calculator.ts,done,services/api/src/api/closing/latent_tax.py; ported early by closing.api.02; parity tests/parity/closing/build_report
-files,src/lib/bokslut/tax-provision/deferred-tax-service.ts,todo,"partly ported by closing.api.02 and closing.api.15: closing/deferred_tax.py holds the movement per side, closing_deficit_of, deferred_tax_balances and deferred_tax_items; left: the assessment load and save, the proposal, the posting and the movements"
+files,src/lib/bokslut/tax-provision/deferred-tax-service.ts,done,"services/api/src/api/closing/deferred_tax.py, deferred_tax_repository.py; parity tests/parity/closing/test_parity_closing_api16_deferred_tax.py; also web (types): apps/web/src/lib/bokslut/tax-provision/deferred-tax-service.ts"
 files,src/lib/bokslut/assets/value-adjustments.ts,done,services/api/src/api/closing/asset_write_downs.py; ported early by closing.api.02; parity tests/parity/closing/build_report
 files,src/lib/bokslut/assets/asset-service.ts,done,"closing.api.04 part 1: services/api/src/api/closing/asset_service.py (reads, writes, delete, preview and disposal), asset_disposal.py (buildAssetDisposalPlan, its refusals and event) and asset_register.py (closing.api.03); engine.cancel_failed_draft cancels the draft of a refused commit; parity tests/parity/closing/disposal_plan, component_patch"
 stubs,api.closing.service.list_assets,done,implemented by closing.api.02 (tests/closing/test_pg_list_assets.py)
@@ -306,9 +306,9 @@ files,src/lib/bokslut/enskild-firma/types.ts,done,services/api/src/api/closing/e
 files,src/lib/bokslut/reserves/periodiseringsfond-service.ts,done,ported early by closing.api.05: services/api/src/api/closing/periodiseringsfond.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
 files,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
 files,src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts,done,ported early by closing.api.05: services/api/src/api/closing/sarskild_loneskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
-files,src/lib/bokslut/tax-provision/result-before-tax.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
-files,src/lib/bokslut/tax-provision/income-tax-accounts.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
-files,src/lib/bokslut/zeroed-tax.ts,done,ported early by closing.api.05: services/api/src/api/closing/zeroed_tax.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/tax-provision/result-before-tax.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/tax-provision/income-tax-accounts.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/zeroed-tax.ts,done,ported early by closing.api.05: services/api/src/api/closing/zeroed_tax.py; parity tests/parity/closing/test_parity_closing_api05.py
 files,src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,done,services/api/src/api/tests/closing/test_dispositions_preview_equals_booked.py; cases 1/1
 tests,src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,done,services/api/src/api/tests/closing/test_dispositions_preview_equals_booked.py; cases 1/1
 files,src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,done,services/api/src/api/tests/closing/test_pg_dispositions_proposal.py; cases 23/23
@@ -319,8 +319,8 @@ files,src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts
 tests,src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,done,services/api/src/api/tests/closing/test_ef_periodiseringsfond_and_expansionsfond.py; cases 25/25
 files,src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
 tests,src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
-files,src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7; 1 waits on api.closing.deferred_tax.build_deferred_tax_proposal
-tests,src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7; 1 waits on api.closing.deferred_tax.build_deferred_tax_proposal
+files,src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7
+tests,src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7
 files,src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
 tests,src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
 stubs,api.closing.service.build_dispositions_proposal,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
@@ -665,7 +665,7 @@ files,src/lib/bokslut/leasing/finance-lease.ts,done,services/api/src/api/closing
 files,src/lib/bokslut/leasing/posting.ts,done,services/api/src/api/closing/finance_lease_posting.py
 files,src/lib/bokslut/leasing/register.ts,done,"services/api/src/api/closing/finance_lease.py, finance_lease_repository.py, settings_repository.py (the opt-in)"
 files,src/lib/bokslut/leasing/schemas.ts,done,services/api/src/api/closing/finance_lease.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
-files,src/lib/bokslut/tax-provision/deferred-tax.ts,done,services/api/src/api/closing/deferred_tax_rules.py; ported early by closing.api.15; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py; its tests stay with their chunk
+files,src/lib/bokslut/tax-provision/deferred-tax.ts,done,services/api/src/api/closing/deferred_tax_rules.py; ported early by closing.api.15; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py
 stubs,api.closing.finance_lease,done,implemented by closing.api.15
 stubs,api.closing.k3_transition,done,implemented by closing.api.15
 stubs,web:apps/web/src/lib/bokslut/k3-transition/transition.ts,done,"confirmed by closing.api.15: the same codes and labels as the TS at the pin, kept as the web copy of closing's port"
@@ -729,3 +729,17 @@ files,src/lib/bokslut/stock-count/__tests__/valuation.test.ts,done,"cases 8/8 (t
 tests,src/lib/bokslut/stock-count/__tests__/valuation.test.ts,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
 stubs,api.closing.contract_revenue,done,ported by closing.api.16: services/api/src/api/closing/contract_revenue.py
 stubs,api.closing.stock_count,done,ported by closing.api.16: services/api/src/api/closing/stock_count/
+files,src/lib/bokslut/__tests__/income-tax-accounts.test.ts,done,cases 2/2 (tests/closing/test_year_result.py)
+tests,src/lib/bokslut/__tests__/income-tax-accounts.test.ts,done,cases 2/2 (tests/closing/test_year_result.py)
+files,src/lib/bokslut/__tests__/result-before-tax.test.ts,done,cases 6/6 (tests/closing/test_year_result.py)
+tests,src/lib/bokslut/__tests__/result-before-tax.test.ts,done,cases 6/6 (tests/closing/test_year_result.py)
+files,src/lib/bokslut/__tests__/zeroed-tax.test.ts,done,"cases 6/6 (tests/closing/test_zeroed_tax.py; all 6 also in apps/web/src/lib/bokslut/zeroed-tax.test.ts, the message catalogues' 2 only there)"
+tests,src/lib/bokslut/__tests__/zeroed-tax.test.ts,done,"cases 6/6 (tests/closing/test_zeroed_tax.py; all 6 also in apps/web/src/lib/bokslut/zeroed-tax.test.ts, the message catalogues' 2 only there)"
+files,src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,done,"cases 17/17 (tests/closing/test_deferred_tax.py, tests/closing/test_pg_deferred_tax_service.py)"
+tests,src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,done,"cases 17/17 (tests/closing/test_deferred_tax.py, tests/closing/test_pg_deferred_tax_service.py)"
+stubs,api.closing.deferred_tax,done,implemented by closing.api.16: services/api/src/api/closing/deferred_tax.py
+stubs,api.closing.service.post_deferred_tax,done,implemented by closing.api.16: services/api/src/api/closing/deferred_tax.py
+stubs,api.closing.deferred_tax.build_deferred_tax_proposal,done,implemented by closing.api.16: services/api/src/api/closing/deferred_tax.py
+stubs,web:apps/web/src/lib/bokslut/tax-provision/deferred-tax-service.ts,done,"confirmed by closing.api.16: the same types as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/zeroed-tax.ts,done,"confirmed by closing.api.16: the same code as the TS at the pin, kept as the web copy of closing's port"
+chunks,closing.api.16,done,

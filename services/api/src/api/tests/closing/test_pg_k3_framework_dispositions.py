@@ -5,6 +5,7 @@ deferred tax on real temporary differences and a recognised loss (K3 29.19) unde
 the reserves, and nothing until the user has stated a difference or recognised a loss."""
 
 from decimal import Decimal
+from uuid import UUID
 
 import pytest
 from api.closing.dispositions_proposal import build_dispositions_proposal
@@ -30,9 +31,9 @@ OVERAVSKRIVNING: Row = {
 
 
 @pytest.fixture
-def planted(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> Planted:
+def planted(monkeypatch: pytest.MonkeyPatch) -> Planted:
   """A zero result, so the builder proposes no avsättning, over 100 000 kr on 2125."""
-  books = plant_reads(monkeypatch, deferred=request.node.get_closest_marker("needs_stub") is None)
+  books = plant_reads(monkeypatch, deferred=False)
   row = {"account_number": "2125", "account_name": "Periodiseringsfond 2025", "account_class": 2, "closing_debit": 0, "closing_credit": 100_000}
   books.plant(reports, "generate_trial_balance", {"rows": [row], "totalDebit": 0, "totalCredit": 100_000, "isBalanced": False})
   books.plant(reports, "generate_income_statement", {"net_result": 0})
@@ -66,13 +67,12 @@ async def test_includes_excess_depreciation_in_the_periodiseringsfond_and_tax_ba
   assert amounts(await build(session, "k2")) == {"overavskrivningar": 100_000, "periodiseringsfond_avsattning": 225_000, "bolagsskatt": 139_050}
 
 
-@pytest.mark.needs_stub("api.closing.deferred_tax.build_deferred_tax_proposal")
 async def test_proposes_k3_deferred_tax_on_a_recognised_loss_only(session: AsyncSession, planted: Planted) -> None:
   planted.answers["read_year_result"] = year_result(-100_000)
   user_id, company_id, period_id = await books_company(session, "2026-01-01", "2026-12-31", framework="k3")
   session.add(
     DeferredTaxAssessment(
-      company_id=company_id, user_id=user_id, fiscal_period_id=period_id, loss_recognised=True, loss_reason="Ny storkund från januari.", manual_items=[]
+      company_id=company_id, updated_by=user_id, fiscal_period_id=UUID(period_id), loss_recognised=True, loss_reason="Ny storkund från januari."
     )
   )
   await session.flush()
