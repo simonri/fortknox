@@ -1552,7 +1552,7 @@ tests,src/app/api/collections/availability/__tests__/route.test.ts,done,"cases 6
 files,src/app/api/collections/candidates/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
 tests,src/app/api/collections/candidates/__tests__/route.test.ts,done,"cases 4/4: 401 and the bad query in test_collections_routes.py, the gate and the list over the real library in test_collections_candidates.py TestTheRoute"
 files,src/app/api/collections/settlements/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
-tests,src/app/api/collections/settlements/__tests__/route.test.ts,done,"cases 11/16 (TestTheDoor, TestSettlements, TestBookSettlement, TestResolveDuplicate, TestCollectedPayments; the booking services were mocked in the TS too); the 5 over the real settlements-view.ts are owed by invoicing.api.19, FOLLOWUPS.md ""route scenarios owed"""
+tests,src/app/api/collections/settlements/__tests__/route.test.ts,done,"cases 16/16: test_collections_routes.py (11, the library patched) and test_collections_settlements_view.py (TestSettlementRoutes: the 5 the real settlements-view.ts decides)"
 files,src/app/api/collections/ladder/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
 tests,src/app/api/collections/ladder/cron/__tests__/route.test.ts,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the others through the job over the real library in services/api/src/api/tests/invoicing/test_collections_autopilot.py TestTheJob
 files,src/app/api/collections/sync/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_collections_routes.py
@@ -1635,7 +1635,7 @@ files,src/lib/collections/__tests__/bank-sweep.test.ts,done,services/api/src/api
 files,src/lib/collections/__tests__/case-readout.test.ts,done,services/api/src/api/tests/invoicing/test_collections_case.py; cases 4/4
 files,src/lib/collections/__tests__/invoice-collection.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_collection.py; cases 8/8 (plus 8 of its own)
 files,src/lib/collections/__tests__/forwarding.test.ts,done,services/api/src/api/tests/invoicing/test_collection_forwarding.py; cases 18/18 (plus 3 of its own and 2 of the forwards route's)
-files,src/lib/collections/__tests__/settlements-view.test.ts,todo,"with it, 5 cases of src/app/api/collections/settlements/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
+files,src/lib/collections/__tests__/settlements-view.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
 files,src/lib/collections/__tests__/sync.test.ts,todo,"with it, 2 cases of src/app/api/collections/sync/cron/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
 files,src/lib/collections/autopilot.ts,done,services/api/src/api/invoices/collections_autopilot.py
 files,src/lib/collections/availability.ts,done,services/api/src/api/invoices/collections_availability.py
@@ -1806,3 +1806,9 @@ tests,src/lib/collections/__tests__/posting-events.test.ts,todo,services/api/src
 stubs,api.invoices.collections_rebook.rebook_collected_payment,done,ported by invoicing.api.19 part 1
 stubs,api.invoices.collections_settlement_reversal.release_settlement_after_reversal,done,ported by invoicing.api.19 part 1
 stubs,api.invoices.collections,done,"settings-routes.ts, its last part, ported by invoicing.api.19 part 1"
+files,src/lib/collections/settlements-view.ts,done,services/api/src/api/invoices/collections_settlements_view.py; also web: apps/web/src/lib/collections/settlements-types.ts (its types)
+tests,src/lib/collections/__tests__/settlements-view.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
+files,src/lib/collections/settlements.ts,todo,"services/api/src/api/invoices/collections_settlements.py; ported early for settlements-view.ts (part 2): loadSettlement, loadSettlementLines, lineCaseIds, companyVatRegistered, vatInvoiceAccepted, payoutBankText, findHandBookedPayout, loadCollectedForCases, planFor, previewSettlementVoucher; the import, the booking, the bank link, the duplicate answer and the sync are part 3"
+stubs,api.invoices.collections_settlements_view.load_settlements_overview,done,services/api/src/api/invoices/collections_settlements_view.py
+stubs,api.invoices.collections_settlements_view.load_settlement_detail,done,services/api/src/api/invoices/collections_settlements_view.py
+stubs,api.invoices.collections_settlements_view.choose_settlement_line_accounts,done,services/api/src/api/invoices/collections_settlements_view.py

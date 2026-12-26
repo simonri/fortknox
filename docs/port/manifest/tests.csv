@@ -243,7 +243,7 @@ src/app/api/clients/signup-access/__tests__/route.test.ts,test,tenancy,11,171,do
 src/app/api/collections/availability/__tests__/route.test.ts,test,invoicing,6,137,done,"cases 6/6: the 401 in services/api/src/api/tests/invoicing/test_collections_routes.py TestTheDoor, the others over the real library in services/api/src/api/tests/invoicing/test_collections_availability.py TestTheRoute"
 src/app/api/collections/candidates/__tests__/route.test.ts,test,invoicing,4,90,done,"cases 4/4: 401 and the bad query in test_collections_routes.py, the gate and the list over the real library in test_collections_candidates.py TestTheRoute"
 src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the others through the job over the real library in services/api/src/api/tests/invoicing/test_collections_autopilot.py TestTheJob
-src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,done,"cases 11/16 (TestTheDoor, TestSettlements, TestBookSettlement, TestResolveDuplicate, TestCollectedPayments; the booking services were mocked in the TS too); the 5 over the real settlements-view.ts are owed by invoicing.api.19, FOLLOWUPS.md ""route scenarios owed"""
+src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,done,"cases 16/16: test_collections_routes.py (11, the library patched) and test_collections_settlements_view.py (TestSettlementRoutes: the 5 the real settlements-view.ts decides)"
 src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,done,"cases 0/3: the cron secret has no counterpart (PLAN 4.5); TestTheCrons asserts the job's start time and that it answers the summary, over a patched stub. 2 owed by invoicing.api.20, FOLLOWUPS.md ""route scenarios owed"""
 src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,todo,
 src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,todo,
@@ -2754,7 +2754,7 @@ src/lib/collections/__tests__/settlement-reversal.test.ts,test,invoicing,3,73,do
 src/lib/collections/__tests__/settlement-samples.test.ts,test,invoicing,5,299,done,"services/api/src/api/tests/invoicing/test_collections_settlement_posting.py TestProviderTestPayouts, TestPayoutOverSeveralClaims, over the recorded samples; cases 7/7"
 src/lib/collections/__tests__/settlement-samples.ts,test,invoicing,0,230,done,"recorded from Node as services/api/src/api/tests/parity/invoicing/collections_settlement_samples.expected.json.gz (SAMPLE_SETTLEMENTS and SAMPLE_MULTI_CLAIM_SETTLEMENT, for invoicing.api.19)"
 src/lib/collections/__tests__/settlements-ui.test.ts,test,invoicing,15,181,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
-src/lib/collections/__tests__/settlements-view.test.ts,test,invoicing,13,270,todo,
+src/lib/collections/__tests__/settlements-view.test.ts,test,invoicing,13,270,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
 src/lib/collections/__tests__/settlements.test.ts,test,invoicing,41,972,todo,
 src/lib/collections/__tests__/stages.test.ts,test,invoicing,5,54,todo,
 src/lib/collections/__tests__/start-step.test.ts,test,invoicing,3,23,done,cases 3/3

@@ -6728,7 +6728,7 @@ src/lib/collections/__tests__/settlement-reversal.test.ts,test,api,73,invoicing,
 src/lib/collections/__tests__/settlement-samples.test.ts,test,api,299,invoicing,invoicing.api.19,done,"services/api/src/api/tests/invoicing/test_collections_settlement_posting.py TestProviderTestPayouts, TestPayoutOverSeveralClaims, over the recorded samples; cases 7/7"
 src/lib/collections/__tests__/settlement-samples.ts,test,api,230,invoicing,invoicing.api.15,done,"recorded from Node as services/api/src/api/tests/parity/invoicing/collections_settlement_samples.expected.json.gz (SAMPLE_SETTLEMENTS and SAMPLE_MULTI_CLAIM_SETTLEMENT, for invoicing.api.19)"
 src/lib/collections/__tests__/settlements-ui.test.ts,test,api,181,invoicing,invoicing.api.19,done,apps/web/src/lib/collections/settlements-ui.test.ts; cases 15/15
-src/lib/collections/__tests__/settlements-view.test.ts,test,api,270,invoicing,invoicing.api.19,todo,"with it, 5 cases of src/app/api/collections/settlements/__tests__/route.test.ts: FOLLOWUPS.md ""route scenarios owed"""
+src/lib/collections/__tests__/settlements-view.test.ts,test,api,270,invoicing,invoicing.api.19,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
 src/lib/collections/__tests__/settlements.test.ts,test,api,972,invoicing,invoicing.api.19,todo,
 src/lib/collections/__tests__/stages.test.ts,test,api,54,invoicing,invoicing.api.20,todo,
 src/lib/collections/__tests__/start-step.test.ts,test,api,23,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_start_and_stages.py
@@ -6788,8 +6788,8 @@ src/lib/collections/settings-routes.ts,lib,api,63,invoicing,invoicing.api.19,don
 src/lib/collections/settlement-posting.ts,lib,api,487,invoicing,invoicing.api.19,done,services/api/src/api/invoices/collections_settlement_posting.py
 src/lib/collections/settlement-reversal.ts,lib,api,84,invoicing,invoicing.api.19,done,services/api/src/api/invoices/collections_settlement_reversal.py
 src/lib/collections/settlements-ui.ts,lib,api,230,invoicing,invoicing.api.19,done,"web copy apps/web/src/lib/collections/settlements-ui.ts, its types in settlements-types.ts; browser-only, no Python counterpart"
-src/lib/collections/settlements-view.ts,lib,api,497,invoicing,invoicing.api.19,todo,
-src/lib/collections/settlements.ts,lib,api,1320,invoicing,invoicing.api.19,todo,
+src/lib/collections/settlements-view.ts,lib,api,497,invoicing,invoicing.api.19,done,services/api/src/api/invoices/collections_settlements_view.py; also web: apps/web/src/lib/collections/settlements-types.ts (its types)
+src/lib/collections/settlements.ts,lib,api,1320,invoicing,invoicing.api.19,todo,"services/api/src/api/invoices/collections_settlements.py; ported early for settlements-view.ts (part 2): loadSettlement, loadSettlementLines, lineCaseIds, companyVatRegistered, vatInvoiceAccepted, payoutBankText, findHandBookedPayout, loadCollectedForCases, planFor, previewSettlementVoucher; the import, the booking, the bank link, the duplicate answer and the sync are part 3"
 src/lib/collections/stages.ts,lib,api,198,invoicing,invoicing.api.20,todo,in part by invoicing.api.15 and .16 (services/api/src/api/invoices/collections_stages.py: the action rules without START_CASE_ACTIONS and WEB_ONLY_CASE_ACTIONS); the web copy apps/web/src/lib/collections/stages.ts is whole
 src/lib/collections/start-step.ts,lib,api,26,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
 src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,todo,
