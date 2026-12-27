@@ -44,7 +44,7 @@ A build that stops prints the event and the tool's own refusal. A refusal is oft
 
 ## Add a case
 
-For a new report or feature, add a `judge/test_sim_<name>.py` that reads what the key already knows: call `load_sim_company()` once at the top of the module. When the company lacks the case (a dividend, a periodiseringsfond, a customer loss):
+For a new report or feature, add a `judge/test_sim_<name>.py` that reads what the key already knows: take the company, key and state from `judge/readings.py`. When the company lacks the case (a dividend, a periodiseringsfond, a customer loss):
 
 1. Add an event type in `generate.py`, and create it at a date a real company would.
 2. Add what it posts in `answer_key.py`. Every event must balance, and the rule comes from the `swedish-*` skill, never from the product's code.
