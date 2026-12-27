@@ -13,7 +13,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.invoices import clear_settled as _clear_settled
 from api.invoices import contrast_check as _contrast_check
 from api.invoices import customer_share as _customer_share
@@ -949,10 +948,10 @@ async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -
   """The `vat_invoice_deferral_shares(p_company_id)` RPC (db_objects: invoicing, python_service): the verifikat whose
   interim lines the momsdeklaration reads as the sale a customer invoice deferred (29xx) or accrued (17xx) with moms
   (crm#1919), one row per verifikat and revenue account: `journal_entry_id` (UUID), `target_account`, `share` (the part of
-  its 29xx lines) and `accrued_share` (of its 17xx lines), both Decimal to 12 decimals. Stub (PLAN 4.10) for vat.tests.01
-  (get_vat_declaration_totals)."""
+  its 29xx lines) and `accrued_share` (of its 17xx lines), both Decimal to 12 decimals."""
+  from api.invoices.vat_deferral_shares import vat_invoice_deferral_shares as impl
 
-  raise PortStub("function:vat_invoice_deferral_shares")
+  return await impl(session, company_id)
 
 
 async def get_payout_recognition(session: AsyncSession, company_id: Any, request: Mapping[str, Any], paid_amount: Any, payment_date: str) -> dict[str, Any]:
