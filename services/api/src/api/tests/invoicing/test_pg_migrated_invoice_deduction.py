@@ -1,6 +1,6 @@
-"""Port of tests/pg/migrated-invoice-deduction.pg.test.ts: the reclassification voucher's one live row per invoice and
-apply_migrated_invoice_deduction, over a migrated invoice of 8 000 net + 2 000 moms = 10 000. The work row is 6 000 + 1 500
-moms, so a 50 % RUT deduction is 3 750 and the buyer's share 6 250."""
+"""Port of tests/pg/migrated-invoice-deduction.pg.test.ts: the reclassification voucher's one live row per invoice,
+apply_migrated_invoice_deduction and revert_migrated_invoice_deduction, over a migrated invoice of 8 000 net + 2 000
+moms = 10 000. The work row is 6 000 + 1 500 moms, so a 50 % RUT deduction is 3 750 and the buyer's share 6 250."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -10,9 +10,21 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+import structlog
+from api.accounts.chart_of_accounts_service import activate_accounts
+from api.accounts.ops import LedgerOperationContext
+from api.bookkeeping.engine import reverse_entry
+from api.bookkeeping.service import MigratedDeductionHeldByRequestError
 from api.invoices import migrated_deduction_rpc
 from api.invoices.migrated_deduction_plan import PlanExpected, PlannedItemDeduction
-from api.invoices.migrated_deduction_rpc import MigratedDeduction, MigratedDeductionResult, MigratedDeductionTrail, apply_migrated_invoice_deduction
+from api.invoices.migrated_deduction_rpc import (
+  MigratedDeduction,
+  MigratedDeductionResult,
+  MigratedDeductionTrail,
+  RevertResult,
+  apply_migrated_invoice_deduction,
+  revert_migrated_invoice_deduction,
+)
 from api.tests.fixtures.pg import Line, Seeded, as_user, insert_posted_journal_entry, insert_user, refused, scalar, seed_company
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, insert_items, invoice_row
 from sqlalchemy import text
@@ -101,7 +113,7 @@ class Case:
       )
     ).all()
 
-  async def hold(self, status: str = "generated") -> None:
+  async def hold(self, status: str = "generated") -> UUID:
     request_id = uuid4()
     await self.session.execute(
       text("""
@@ -114,6 +126,28 @@ class Case:
       text("INSERT INTO rot_rut_payout_request_items (request_id, invoice_id, requested_amount) VALUES (:r, :i, 3750)"),
       {"r": request_id, "i": self.invoice_id},
     )
+    return request_id
+
+  async def cancel(self, request_id: UUID) -> None:
+    await self.session.execute(text("UPDATE rot_rut_payout_requests SET status = 'cancelled' WHERE id = :id"), {"id": request_id})
+
+  async def storno(self, voucher: UUID) -> None:
+    storno = await insert_posted_journal_entry(
+      self.session,
+      self.s,
+      voucher_number=2,
+      voucher_series="C",
+      entry_date=date(2026, 10, 14),
+      description="Makulering: omföring",
+      source_type="storno",
+      source_id=self.invoice_id,
+      reverses_id=voucher,
+      lines=(Line("1510", debit_amount=3750), Line("1513", credit_amount=3750)),
+    )
+    await self.session.execute(text("UPDATE journal_entries SET status = 'reversed', reversed_by_id = :s WHERE id = :v"), {"s": storno, "v": voucher})
+
+  async def revert(self, voucher: UUID, *, check_only: bool = False) -> RevertResult:
+    return await revert_migrated_invoice_deduction(self.session, self.s.company_id, self.invoice_id, voucher, check_only=check_only)
 
 
 async def seed_case(session: AsyncSession, *, paid: int = 0, status: str = "sent", currency: str = "SEK") -> Case:
@@ -301,3 +335,82 @@ class TestApplyMigratedInvoiceDeduction:
     await session.execute(text("SET LOCAL lock_timeout = '7s'"))
     await c.apply(dry_run=True)
     assert await scalar(session, "SELECT current_setting('lock_timeout')") == "7s"
+
+
+class TestRevertMigratedInvoiceDeduction:
+  @pytest.mark.parametrize(("today", "status"), [("2026-09-27", "sent"), ("2026-09-28", "overdue")])
+  async def test_with_nothing_paid_the_invoice_is_sent_on_the_due_date_and_overdue_the_day_after(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, today: str, status: str
+  ) -> None:
+    c = await seed_case(session)
+    voucher = await c.voucher()
+    await c.apply(voucher=voucher)
+    await c.storno(voucher)
+    monkeypatch.setattr(migrated_deduction_rpc, "today_iso_stockholm", lambda: today)
+    assert await c.revert(voucher) == RevertResult(ok=True, reverted=True, status=status, remaining_amount=Decimal(10000))
+
+  async def test_refuses_while_a_begaran_holds_the_invoice_then_reverts_once_the_voucher_is_reversed(self, session: AsyncSession) -> None:
+    c = await seed_case(session, paid=6250)
+    voucher = await c.voucher()
+    await c.apply(voucher=voucher, paid_amount=Decimal(6250))
+
+    assert await c.revert(voucher, check_only=True) == RevertResult(ok=True)
+    request_id = await c.hold()
+    assert await c.revert(voucher, check_only=True) == RevertResult(ok=False, code="HELD_BY_REQUEST")
+    await c.cancel(request_id)
+    # Not reversed yet: the write mode needs the storno to stand.
+    assert await c.revert(voucher) == RevertResult(ok=False, code="VOUCHER_INVALID")
+    assert (await c.invoice())["deduction_total"] == 3750
+
+    await c.storno(voucher)
+    assert await c.revert(voucher) == RevertResult(ok=True, reverted=True, status="partially_paid", remaining_amount=Decimal(3750))
+    invoice = await c.invoice()
+    assert (invoice["status"], invoice["remaining_amount"], invoice["deduction_total"]) == ("partially_paid", 3750, 0)
+    assert (invoice["deduction_personnummer_encrypted"], invoice["deduction_personnummer_last4"], invoice["paid_at"]) == (None, None, None)
+    for item in await c.items():
+      assert (item.deduction_type, item.deduction_amount, item.labor_hours, item.work_type) == (None, 0, None, None)
+    applied, reverted = await c.events()
+    assert applied.payload["action"] == "applied"
+    assert reverted.payload == {
+      "action": "reverted",
+      "journal_entry_id": str(voucher),
+      "deduction_total": 3750,
+      "status_before": "paid",
+      "status_after": "partially_paid",
+      "remaining_before": 0,
+      "remaining_after": 3750,
+    }
+    # Already reverted.
+    assert await c.revert(voucher) == RevertResult(ok=True)
+
+  async def test_an_invoice_paid_in_full_stays_paid_on_its_day(self, session: AsyncSession) -> None:
+    c = await seed_case(session, paid=6250)
+    voucher = await c.voucher()
+    await c.apply(voucher=voucher, paid_amount=Decimal(6250))
+    await c.storno(voucher)
+    await session.execute(text("UPDATE invoices SET paid_amount = 10000 WHERE id = :i"), {"i": c.invoice_id})
+    assert await c.revert(voucher) == RevertResult(ok=True, reverted=True, status="paid", remaining_amount=Decimal(0))
+    assert (await c.invoice())["paid_at"].isoformat() == "2026-09-01T12:00:00+00:00"
+
+  async def test_answers_forbidden_to_a_user_outside_the_company_and_refuses_another_invoices_voucher(self, session: AsyncSession) -> None:
+    c, other = await seed_case(session), await seed_case(session)
+    voucher = await c.voucher()
+    async with as_user(session, await insert_user(session)):
+      assert await c.revert(voucher, check_only=True) == RevertResult(ok=False, code="FORBIDDEN")
+    assert await c.revert(await other.voucher(), check_only=True) == RevertResult(ok=False, code="VOUCHER_INVALID")
+
+  async def test_reverse_entry_refuses_a_held_invoice_and_reverts_a_released_one(self, session: AsyncSession) -> None:
+    c = await seed_case(session)
+    await activate_accounts(LedgerOperationContext(session, c.s.company_id, structlog.get_logger(), c.s.user_id), ["1510", "1513"])
+    voucher = await c.voucher(number=100)
+    await c.apply(voucher=voucher)
+    request_id = await c.hold()
+    with pytest.raises(MigratedDeductionHeldByRequestError):
+      await reverse_entry(session, c.s.company_id, c.s.user_id, str(voucher))
+    assert await scalar(session, "SELECT status FROM journal_entries WHERE id = :v", v=voucher) == "posted"
+
+    await c.cancel(request_id)
+    await reverse_entry(session, c.s.company_id, c.s.user_id, str(voucher))
+    assert await scalar(session, "SELECT status FROM journal_entries WHERE id = :v", v=voucher) == "reversed"
+    invoice = await c.invoice()
+    assert (invoice["deduction_total"], invoice["remaining_amount"]) == (0, 10000)

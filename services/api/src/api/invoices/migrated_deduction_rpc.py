@@ -1,14 +1,17 @@
-"""apply_migrated_invoice_deduction (python_service port of the SQL function of that name): the deduction of a migrated
-invoice, or only its status, written onto the invoice and its work rows in one savepoint, with the InvoiceDeductionMigrated
-event. The invoice row is the lock; every refusal comes before the first write. A database error is an RpcError.
+"""apply_migrated_invoice_deduction and revert_migrated_invoice_deduction (python_service ports of the SQL functions of those
+names): the deduction of a migrated invoice, or only its status, written onto the invoice and its work rows in one savepoint, and
+taken off again once its voucher is reversed, each with the InvoiceDeductionMigrated event. The invoice row is the lock; every
+refusal comes before the first write. A database error is an RpcError.
 """
+
+from __future__ import annotations
 
 import json
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from decimal import Decimal
-from typing import Any, Literal
+from decimal import ROUND_HALF_UP, Decimal
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
 
 from sqlalchemy import text
@@ -18,9 +21,11 @@ from api.common.dates import today_iso_stockholm
 from api.common.db import current_db_context
 from api.customers.rot_rut_outstanding import rot_rut_customer_outstanding
 from api.invoices.complete_invoice_rows import _caller_may_write, _function_timeouts
-from api.invoices.migrated_deduction_plan import PlanExpected, PlannedItemDeduction
 from api.invoices.paid_events import paid_at_from_date
 from api.parties.rpc import as_rpc
+
+if TYPE_CHECKING:  # the planner reads api.salary, which imports the engine that runs this module's revert as a reversal hook
+  from api.invoices.migrated_deduction_plan import PlanExpected, PlannedItemDeduction
 
 # The codes the RPC answers a refusal with.
 type MigratedDeductionRefusal = Literal[
@@ -139,6 +144,18 @@ async def _live_voucher(session: AsyncSession, company_id: Any, invoice_id: Any,
   )
 
 
+async def _held_by_request(session: AsyncSession, company_id: Any, invoice_id: Any) -> bool:
+  """A begäran made here that is neither cancelled nor rejected holds the invoice."""
+  return await _exists(
+    session,
+    """
+      SELECT 1 FROM rot_rut_payout_request_items i JOIN rot_rut_payout_requests r ON r.id = i.request_id
+       WHERE i.invoice_id = CAST(:i AS uuid) AND r.company_id = CAST(:c AS uuid) AND r.status NOT IN ('cancelled', 'rejected')
+    """,
+    {"i": str(invoice_id), "c": str(company_id)},
+  )
+
+
 @as_rpc
 async def apply_migrated_invoice_deduction(
   session: AsyncSession,
@@ -253,15 +270,7 @@ async def _deduction_refusal(
   if (invoice.currency or "SEK").upper() != "SEK":
     return "CURRENCY"
   params = {"i": str(invoice.id)}
-  held = await _exists(
-    session,
-    """
-      SELECT 1 FROM rot_rut_payout_request_items i JOIN rot_rut_payout_requests r ON r.id = i.request_id
-       WHERE i.invoice_id = CAST(:i AS uuid) AND r.company_id = CAST(:c AS uuid) AND r.status NOT IN ('cancelled', 'rejected')
-    """,
-    {**params, "c": str(company_id)},
-  )
-  if held:
+  if await _held_by_request(session, company_id, invoice.id):
     return "HELD_BY_REQUEST"
   if await _exists(session, "SELECT 1 FROM invoice_items WHERE invoice_id = CAST(:i AS uuid) AND deduction_type IS NOT NULL", params):
     return "ALREADY_HAS_DEDUCTION"
@@ -320,6 +329,13 @@ async def _write_deduction(
   )
 
 
+def _actor(session: AsyncSession) -> str:
+  """Session callers cannot name another actor."""
+  ctx = current_db_context(session)
+  user_id = ctx.user_id if ctx is not None else None
+  return json.dumps({"type": "user", "id": str(user_id)} if user_id is not None else {"type": "system", "id": "migrated-deduction"})
+
+
 async def _record(
   session: AsyncSession,
   company_id: Any,
@@ -330,10 +346,6 @@ async def _record(
   remaining: Decimal,
   trail: MigratedDeductionTrail,
 ) -> None:
-  # Session callers cannot name another actor.
-  ctx = current_db_context(session)
-  user_id = ctx.user_id if ctx is not None else None
-  actor = {"type": "user", "id": str(user_id)} if user_id is not None else {"type": "system", "id": "migrated-deduction"}
   consent = (
     await session.execute(
       text("SELECT id FROM provider_consents WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(:c AS uuid)"),
@@ -368,6 +380,122 @@ async def _record(
       "remaining_before": invoice.remaining_amount,
       "remaining_after": remaining,
       "work_rows": len(deduction.items) if deduction else None,
-      "actor": json.dumps(actor),
+      "actor": _actor(session),
     },
   )
+
+
+type RevertRefusal = Literal["FORBIDDEN", "VOUCHER_INVALID", "INVOICE_NOT_FOUND", "HELD_BY_REQUEST"]
+
+
+@dataclass(frozen=True, slots=True)
+class RevertResult:
+  """`reverted` False: a check only, never applied, or already reverted. `code` when refused."""
+
+  ok: bool
+  code: RevertRefusal | None = None
+  reverted: bool = False
+  status: str | None = None
+  remaining_amount: Decimal | None = None
+
+
+@as_rpc
+async def revert_migrated_invoice_deduction(
+  session: AsyncSession, company_id: Any, invoice_id: Any, journal_entry_id: Any, *, check_only: bool = False
+) -> RevertResult:
+  """The deduction is the buyer's again: taken off the invoice and its rows, with the full open amount and a status derived from
+  what was paid. The voucher must be reversed; `check_only` asks the same questions while it is still posted and writes nothing."""
+  async with _function_timeouts(session, "2s"):
+    return await _revert(session, company_id, invoice_id, journal_entry_id, check_only)
+
+
+async def _revert(session: AsyncSession, company_id: Any, invoice_id: Any, journal_entry_id: Any, check_only: bool) -> RevertResult:
+  if not await _caller_may_write(session, company_id):
+    return RevertResult(ok=False, code="FORBIDDEN")
+
+  ids = {"i": str(invoice_id), "c": str(company_id)}
+  voucher = {**ids, "je": str(journal_entry_id), "status": "posted" if check_only else "reversed"}
+  is_the_voucher = await _exists(
+    session,
+    """
+      SELECT 1 FROM journal_entries
+       WHERE id = CAST(:je AS uuid) AND company_id = CAST(:c AS uuid) AND source_type = 'rot_rut_reclassification'
+         AND source_id = CAST(:i AS uuid) AND status = :status
+    """,
+    voucher,
+  )
+  if not is_the_voucher:
+    return RevertResult(ok=False, code="VOUCHER_INVALID")
+
+  invoice = (await session.execute(text("SELECT * FROM invoices WHERE id = CAST(:i AS uuid) AND company_id = CAST(:c AS uuid) FOR UPDATE"), ids)).one_or_none()
+  if invoice is None:
+    return RevertResult(ok=False, code="INVOICE_NOT_FOUND")
+  if not invoice.deduction_total:
+    return RevertResult(ok=True)
+  if (invoice.deduction_reclaimed_total or 0) > 0 or await _held_by_request(session, company_id, invoice_id):
+    return RevertResult(ok=False, code="HELD_BY_REQUEST")
+  moved = (
+    await session.execute(
+      text("""
+        SELECT COALESCE(sum(debit_amount) FILTER (WHERE account_number = '1513'), 0)
+          FROM journal_entry_lines WHERE journal_entry_id = CAST(:je AS uuid)
+      """),
+      {"je": str(journal_entry_id)},
+    )
+  ).scalar_one()
+  if moved != invoice.deduction_total:
+    return RevertResult(ok=False, code="VOUCHER_INVALID")
+  if check_only:
+    return RevertResult(ok=True)
+
+  paid = invoice.paid_amount or Decimal(0)
+  remaining = max(Decimal(0), (invoice.total - paid).quantize(Decimal("0.01"), ROUND_HALF_UP))
+  if paid > 0:
+    status = "partially_paid" if remaining > 0 else "paid"
+  elif invoice.due_date is not None and invoice.due_date.isoformat() < today_iso_stockholm():
+    status = "overdue"
+  else:
+    status = "sent"
+
+  await session.execute(
+    text("""
+      UPDATE invoice_items
+         SET deduction_type = NULL, deduction_amount = 0, labor_hours = NULL, work_type = NULL,
+             housing_designation = NULL, apartment_number = NULL, brf_org_number = NULL
+       WHERE invoice_id = CAST(:i AS uuid) AND deduction_type IS NOT NULL
+    """),
+    {"i": ids["i"]},
+  )
+  await session.execute(
+    text("""
+      UPDATE invoices
+         SET deduction_total = 0, deduction_personnummer_encrypted = NULL, deduction_personnummer_last4 = NULL,
+             remaining_amount = :remaining, status = CAST(:status AS text),
+             paid_at = CASE WHEN CAST(:status AS text) = 'paid' THEN paid_at END
+       WHERE id = CAST(:i AS uuid) AND company_id = CAST(:c AS uuid)
+    """),
+    {**ids, "remaining": remaining, "status": status},
+  )
+  await session.execute(
+    text("""
+      INSERT INTO processing_history (company_id, correlation_id, aggregate_type, aggregate_id, event_type, payload,
+                                      payload_schema_version, actor, occurred_at)
+      VALUES (CAST(:c AS uuid), gen_random_uuid(), 'Invoice', CAST(:i AS uuid), 'InvoiceDeductionMigrated',
+        jsonb_build_object(
+          'action', 'reverted', 'journal_entry_id', CAST(:je AS uuid), 'deduction_total', CAST(:total AS numeric),
+          'status_before', CAST(:status_before AS text), 'status_after', CAST(:status_after AS text),
+          'remaining_before', CAST(:remaining_before AS numeric), 'remaining_after', CAST(:remaining_after AS numeric)),
+        1, CAST(:actor AS jsonb), clock_timestamp())
+    """),
+    {
+      **ids,
+      "je": str(journal_entry_id),
+      "total": invoice.deduction_total,
+      "status_before": invoice.status,
+      "status_after": status,
+      "remaining_before": invoice.remaining_amount,
+      "remaining_after": remaining,
+      "actor": _actor(session),
+    },
+  )
+  return RevertResult(ok=True, reverted=True, status=status, remaining_amount=remaining)

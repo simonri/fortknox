@@ -3452,14 +3452,14 @@ src/lib/invoices/__tests__/match-log-awaited.test.ts,test,invoicing,2,50,done,ca
 src/lib/invoices/__tests__/match-log.test.ts,test,invoicing,3,40,done,cases 3/3 (test_match_log.py; the refused insert is a real CHECK violation)
 src/lib/invoices/__tests__/match-payment-plan.test.ts,test,invoicing,29,395,done,delta b0b481b9d..f55bc8614: +254/-4; cases 29/29 (test_api07_libs.py); ported early by invoicing.delta.08
 src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,test,invoicing,14,339,done,services/api/src/api/tests/invoicing/test_migrated_deduction_apply.py; cases 14/14
-src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,test,invoicing,17,310,todo,
-src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,test,invoicing,10,120,todo,
+src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,test,invoicing,17,310,done,services/api/src/api/tests/invoicing/test_migrated_deduction_plan.py; cases 17/17
+src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,test,invoicing,10,120,done,services/api/src/api/tests/invoicing/test_migrated_deduction_reversal.py; cases 10/10
 src/lib/invoices/__tests__/next-number-preview.test.ts,test,invoicing,6,62,done,cases 6/6 (apps/web/src/lib/invoices/next-number-preview.test.ts)
 src/lib/invoices/__tests__/ocr-keys.test.ts,test,invoicing,18,141,done,delta b0b481b9d..f55bc8614: +81/-16; cases 18/18 (test_payment_guard_libs.py); at head by invoicing.delta.08
 src/lib/invoices/__tests__/ocr-reference.test.ts,test,invoicing,13,130,done,delta b0b481b9d..f55bc8614: +70/-0; cases 13/13 (test_document_helper_libs.py; also web: apps/web/src/lib/invoices/ocr-reference.test.ts)
-src/lib/invoices/__tests__/open-invoice-search.test.ts,test,invoicing,20,341,todo,
-src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,test,invoicing,3,72,todo,
-src/lib/invoices/__tests__/overdue.test.ts,test,invoicing,26,294,todo,
+src/lib/invoices/__tests__/open-invoice-search.test.ts,test,invoicing,20,341,done,"cases 20/20: apps/web/src/lib/invoices/open-invoice-search.test.ts (13), the query cases in services/api/src/api/tests/banking/test_transactions_page_reads.py TestPickers (the reads by ids are POST bodies, so the slices of 100 became one read each)"
+src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,test,invoicing,3,72,done,"cases 3/3: apps/web/src/lib/invoices/open-rot-rut-payout-requests.test.ts (2), the query case in services/api/src/api/tests/banking/test_transactions_page_reads.py TestPickers"
+src/lib/invoices/__tests__/overdue.test.ts,test,invoicing,26,294,done,services/api/src/api/tests/invoicing/test_overdue.py; cases 26/26; the predicate cases also in apps/web/src/lib/invoices/overdue.test.ts
 src/lib/invoices/__tests__/paid-at-issue.test.ts,test,invoicing,8,49,done,cases 8/8 (test_paid_at_issue.py); ported early by invoicing.delta.02
 src/lib/invoices/__tests__/paid-at.test.ts,test,invoicing,2,27,done,cases 2/2 (test_api07_early_lib_tests.py)
 src/lib/invoices/__tests__/paid-events.test.ts,test,invoicing,6,127,done,cases 6/6 (test_api07_early_lib_tests.py)
@@ -5361,7 +5361,7 @@ tests/pg/match-batch-preview-parity.pg.test.ts,pg_test,reconciliation,14,435,don
 tests/pg/mcp-oauth-refresh-idempotent-replay.pg.test.ts,pg_test,mcp,12,324,todo,
 tests/pg/mcp-oauth-rotation-grace.pg.test.ts,pg_test,mcp,10,270,todo,
 tests/pg/mcp-tasks.pg.test.ts,pg_test,mcp,4,109,todo,
-tests/pg/migrated-invoice-deduction.pg.test.ts,pg_test,invoicing,14,528,todo,"partly ported by invoicing.api.24: services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py, cases 11/14 (left: storno and re-apply, and revert_migrated_invoice_deduction with invoicing.api.25)"
+tests/pg/migrated-invoice-deduction.pg.test.ts,pg_test,invoicing,14,528,done,services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py; cases 14/14
 tests/pg/migration-reset-onboarded-backfill.pg.test.ts,pg_test,import_export,5,204,todo,
 tests/pg/mileage-trips.pg.test.ts,pg_test,purchasing,11,173,done,"services/api/src/api/tests/purchasing/test_pg_mileage_trips.py; cases 11/11 (the kept triggers and CHECK; the two RLS cases on company_scope and on POST /mileage/trips, PLAN 4.1 step 4)"
 tests/pg/multi-user-paywall.pg.test.ts,pg_test,platform,16,312,done,"services/api/src/api/tests/integrity/test_pg_multi_user_paywall.py; cases 16/16 (2 run: trial seeding of multi_user by the kept seed_trial_capability_grants trigger, the byrå team grant written by the kept trg_seed_byra_team_multi_user trigger (first half of the byrå auto-grant case); 15 needs_stub, the byrå case's second half among them: api.companies.service.company_multi_user_ok/company_multi_user_state/resolve_active_company_gated)"

@@ -8203,14 +8203,14 @@ src/lib/invoices/__tests__/match-log-awaited.test.ts,test,api,50,invoicing,invoi
 src/lib/invoices/__tests__/match-log.test.ts,test,api,40,invoicing,invoicing.delta.09,done,services/api/src/api/tests/invoicing/test_match_log.py
 src/lib/invoices/__tests__/match-payment-plan.test.ts,test,api,395,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +254/-4; services/api/src/api/tests/invoicing/test_api07_libs.py; ported early by invoicing.delta.08
 src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,test,api,339,invoicing,invoicing.api.24,done,services/api/src/api/tests/invoicing/test_migrated_deduction_apply.py; cases 14/14
-src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,test,api,310,invoicing,invoicing.api.25,todo,
-src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,test,api,120,invoicing,invoicing.api.25,todo,
+src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,test,api,310,invoicing,invoicing.api.25,done,services/api/src/api/tests/invoicing/test_migrated_deduction_plan.py; cases 17/17
+src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,test,api,120,invoicing,invoicing.api.25,done,services/api/src/api/tests/invoicing/test_migrated_deduction_reversal.py; cases 10/10
 src/lib/invoices/__tests__/next-number-preview.test.ts,test,api,62,invoicing,invoicing.api.25,done,apps/web/src/lib/invoices/next-number-preview.test.ts; ported early by invoicing.delta.01
 src/lib/invoices/__tests__/ocr-keys.test.ts,test,api,141,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +81/-16; services/api/src/api/tests/invoicing/test_payment_guard_libs.py; at head by invoicing.delta.08
 src/lib/invoices/__tests__/ocr-reference.test.ts,test,api,130,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +70/-0; services/api/src/api/tests/invoicing/test_document_helper_libs.py
-src/lib/invoices/__tests__/open-invoice-search.test.ts,test,api,341,invoicing,invoicing.api.25,todo,
-src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,test,api,72,invoicing,invoicing.api.25,todo,
-src/lib/invoices/__tests__/overdue.test.ts,test,api,294,invoicing,invoicing.api.25,todo,
+src/lib/invoices/__tests__/open-invoice-search.test.ts,test,api,341,invoicing,invoicing.api.25,done,"cases 20/20: apps/web/src/lib/invoices/open-invoice-search.test.ts (13), the query cases in services/api/src/api/tests/banking/test_transactions_page_reads.py TestPickers (the reads by ids are POST bodies, so the slices of 100 became one read each)"
+src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,test,api,72,invoicing,invoicing.api.25,done,"cases 3/3: apps/web/src/lib/invoices/open-rot-rut-payout-requests.test.ts (2), the query case in services/api/src/api/tests/banking/test_transactions_page_reads.py TestPickers"
+src/lib/invoices/__tests__/overdue.test.ts,test,api,294,invoicing,invoicing.api.25,done,services/api/src/api/tests/invoicing/test_overdue.py; cases 26/26; the predicate cases also in apps/web/src/lib/invoices/overdue.test.ts
 src/lib/invoices/__tests__/paid-at-issue.test.ts,test,api,49,invoicing,invoicing.api.25,done,services/api/src/api/tests/invoicing/test_paid_at_issue.py; ported early by invoicing.delta.02
 src/lib/invoices/__tests__/paid-at.test.ts,test,api,27,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
 src/lib/invoices/__tests__/paid-events.test.ts,test,api,127,invoicing,invoicing.api.07,done,services/api/src/api/tests/invoicing/test_api07_early_lib_tests.py
@@ -8514,14 +8514,14 @@ src/lib/invoices/list-variant.tsx,lib,web,30,invoicing,invoicing.web.07,done,del
 src/lib/invoices/match-log.ts,lib,api,60,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +21/-5; services/api/src/api/invoices/match_log.py (ported early by invoicing.api.02; service re-export); at head by invoicing.delta.09
 src/lib/invoices/match-payment-plan.ts,lib,api,297,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +215/-51; services/api/src/api/invoices/match_payment_plan.py; brought to head early by invoicing.delta.08
 src/lib/invoices/migrated-deduction-apply.ts,lib,api,250,invoicing,invoicing.api.24,done,"services/api/src/api/invoices/migrated_deduction_apply.py, the RPC in migrated_deduction_rpc.py, the plan types it reads in migrated_deduction_plan.py"
-src/lib/invoices/migrated-deduction-plan.ts,lib,api,382,invoicing,invoicing.api.25,todo,plan types ported by invoicing.api.24 in services/api/src/api/invoices/migrated_deduction_plan.py (left: planMigratedDeduction)
-src/lib/invoices/migrated-deduction-reversal.ts,lib,api,93,invoicing,invoicing.api.25,todo,
+src/lib/invoices/migrated-deduction-plan.ts,lib,api,382,invoicing,invoicing.api.25,done,services/api/src/api/invoices/migrated_deduction_plan.py
+src/lib/invoices/migrated-deduction-reversal.ts,lib,api,93,invoicing,invoicing.api.25,done,"services/api/src/api/invoices/migrated_deduction_reversal.py, over revert_migrated_invoice_deduction in migrated_deduction_rpc.py"
 src/lib/invoices/next-number-preview.ts,lib,api,79,invoicing,invoicing.api.25,done,apps/web/src/lib/invoices/next-number-preview.ts (browser only); ported early by invoicing.delta.01
 src/lib/invoices/ocr-keys.ts,lib,api,168,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +91/-16; services/api/src/api/invoices/ocr_keys.py (ported early by invoicing.api.01; luhn via api.payment_files.service stubs); brought to head early by invoicing.delta.08
 src/lib/invoices/ocr-reference.ts,lib,api,116,invoicing,invoicing.api.07,done,"delta b0b481b9d..f55bc8614: +79/-3; services/api/src/api/invoices/payment_rows.py invoice_prints_bankgiro/plusgiro, invoice_shows_ocr_reference (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/ocr-reference.ts (verbatim, invoicing.web.04, with its TS tests as vitest); the web copy apps/web/src/lib/invoices/ocr-reference.ts is at head by invoicing.delta.05 (left: the Python half); at head by invoicing.delta.09"
-src/lib/invoices/open-invoice-search.ts,lib,api,448,invoicing,invoicing.api.25,todo,
-src/lib/invoices/open-rot-rut-payout-requests.ts,lib,api,56,invoicing,invoicing.api.25,todo,
-src/lib/invoices/overdue.ts,lib,api,151,invoicing,invoicing.api.25,todo,
+src/lib/invoices/open-invoice-search.ts,lib,api,448,invoicing,invoicing.api.25,done,"apps/web/src/lib/invoices/open-invoice-search.ts (browser only), its queries GET /transactions/open-invoices and /open-supplier-invoices, POST /transactions/invoices-for-paste and /paid-(supplier-)invoice-ids in services/api/src/api/transactions/page_reads.py; ported early by banking.delta.04 and banking.delta.05"
+src/lib/invoices/open-rot-rut-payout-requests.ts,lib,api,56,invoicing,invoicing.api.25,done,"apps/web/src/lib/invoices/open-rot-rut-payout-requests.ts (browser only), its query GET /transactions/open-rot-rut-payout-requests in services/api/src/api/transactions/page_reads.py; ported early by banking.delta.04"
+src/lib/invoices/overdue.ts,lib,api,151,invoicing,invoicing.api.25,done,services/api/src/api/invoices/overdue.py; also web: apps/web/src/lib/invoices/overdue.ts (the row predicates)
 src/lib/invoices/paid-at-issue-accounts.ts,lib,api,90,invoicing,invoicing.api.25,done,"services/api/src/api/invoices/paid_at_issue_accounts.py (ported early by invoicing.delta.03 and invoicing.delta.05; resolvePaymentAccount is the webshops stub api.webshop_orders.booking_lines.resolve_payment_account, with its TS body)"
 src/lib/invoices/paid-at-issue.ts,lib,api,95,invoicing,invoicing.api.25,done,services/api/src/api/invoices/paid_at_issue.py; ported early by invoicing.delta.02
 src/lib/invoices/paid-at.ts,lib,api,12,invoicing,invoicing.api.07,done,services/api/src/api/invoices/paid_events.py paid_at_from_date (ported early by invoicing.api.01)
@@ -11963,7 +11963,7 @@ tests/pg/match-batch-preview-parity.pg.test.ts,pg_test,api,435,reconciliation,re
 tests/pg/mcp-oauth-refresh-idempotent-replay.pg.test.ts,pg_test,api,324,mcp,mcp.tests.02,todo,
 tests/pg/mcp-oauth-rotation-grace.pg.test.ts,pg_test,api,270,mcp,mcp.tests.01,todo,
 tests/pg/mcp-tasks.pg.test.ts,pg_test,api,109,mcp,mcp.tests.01,todo,
-tests/pg/migrated-invoice-deduction.pg.test.ts,pg_test,api,528,invoicing,invoicing.tests.05,todo,"partly ported by invoicing.api.24: services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py, cases 11/14 (left: storno and re-apply, and revert_migrated_invoice_deduction with invoicing.api.25)"
+tests/pg/migrated-invoice-deduction.pg.test.ts,pg_test,api,528,invoicing,invoicing.tests.05,done,services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py; cases 14/14
 tests/pg/migration-reset-onboarded-backfill.pg.test.ts,pg_test,api,204,import_export,import_export.tests.01,todo,
 tests/pg/mileage-trips.pg.test.ts,pg_test,api,173,purchasing,purchasing.tests.03,done,"services/api/src/api/tests/purchasing/test_pg_mileage_trips.py; cases 11/11 (the kept triggers and CHECK; the two RLS cases on company_scope and on POST /mileage/trips, PLAN 4.1 step 4)"
 tests/pg/multi-user-paywall.pg.test.ts,pg_test,api,312,platform,platform.tests.02,done,"services/api/src/api/tests/integrity/test_pg_multi_user_paywall.py; cases 16/16 (2 run: trial seeding of multi_user by the kept seed_trial_capability_grants trigger, the byrå team grant written by the kept trg_seed_byra_team_multi_user trigger (first half of the byrå auto-grant case); 15 needs_stub, the byrå case's second half among them: api.companies.service.company_multi_user_ok/company_multi_user_state/resolve_active_company_gated)"

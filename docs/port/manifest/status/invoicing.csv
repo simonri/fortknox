@@ -1969,10 +1969,28 @@ files,src/lib/invoices/__tests__/link-credit-note.test.ts,done,services/api/src/
 tests,src/lib/invoices/__tests__/link-credit-note.test.ts,done,services/api/src/api/tests/invoicing/test_link_credit_note.py; cases 43/43
 files,src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,done,services/api/src/api/tests/invoicing/test_migrated_deduction_apply.py; cases 14/14
 tests,src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,done,services/api/src/api/tests/invoicing/test_migrated_deduction_apply.py; cases 14/14
-files,tests/pg/migrated-invoice-deduction.pg.test.ts,todo,"partly ported by invoicing.api.24: services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py, cases 11/14 (left: storno and re-apply, and revert_migrated_invoice_deduction with invoicing.api.25)"
-tests,tests/pg/migrated-invoice-deduction.pg.test.ts,todo,"partly ported by invoicing.api.24: services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py, cases 11/14 (left: storno and re-apply, and revert_migrated_invoice_deduction with invoicing.api.25)"
-files,src/lib/invoices/migrated-deduction-plan.ts,todo,plan types ported by invoicing.api.24 in services/api/src/api/invoices/migrated_deduction_plan.py (left: planMigratedDeduction)
+files,tests/pg/migrated-invoice-deduction.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py; cases 14/14
+tests,tests/pg/migrated-invoice-deduction.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py; cases 14/14
+files,src/lib/invoices/migrated-deduction-plan.ts,done,services/api/src/api/invoices/migrated_deduction_plan.py
 db_objects,function:apply_migrated_invoice_deduction,done,services/api/src/api/invoices/migrated_deduction_rpc.py (apply_migrated_invoice_deduction)
 stubs,api.invoices.line_quantity.line_quantity_issue,done,ported by invoicing.api.24
 stubs,api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible,done,ported by invoicing.api.24; its needs_stub markers lifted
 chunks,invoicing.api.24,done,
+files,src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,done,services/api/src/api/tests/invoicing/test_migrated_deduction_plan.py; cases 17/17
+tests,src/lib/invoices/__tests__/migrated-deduction-plan.test.ts,done,services/api/src/api/tests/invoicing/test_migrated_deduction_plan.py; cases 17/17
+files,src/lib/invoices/migrated-deduction-reversal.ts,done,"services/api/src/api/invoices/migrated_deduction_reversal.py, over revert_migrated_invoice_deduction in migrated_deduction_rpc.py"
+files,src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,done,services/api/src/api/tests/invoicing/test_migrated_deduction_reversal.py; cases 10/10
+tests,src/lib/invoices/__tests__/migrated-deduction-reversal.test.ts,done,services/api/src/api/tests/invoicing/test_migrated_deduction_reversal.py; cases 10/10
+files,src/lib/invoices/open-invoice-search.ts,done,"apps/web/src/lib/invoices/open-invoice-search.ts (browser only), its queries GET /transactions/open-invoices and /open-supplier-invoices, POST /transactions/invoices-for-paste and /paid-(supplier-)invoice-ids in services/api/src/api/transactions/page_reads.py; ported early by banking.delta.04 and banking.delta.05"
+files,src/lib/invoices/__tests__/open-invoice-search.test.ts,done,"cases 20/20: apps/web/src/lib/invoices/open-invoice-search.test.ts (13), the query cases in services/api/src/api/tests/banking/test_transactions_page_reads.py TestPickers (the reads by ids are POST bodies, so the slices of 100 became one read each)"
+tests,src/lib/invoices/__tests__/open-invoice-search.test.ts,done,"cases 20/20: apps/web/src/lib/invoices/open-invoice-search.test.ts (13), the query cases in services/api/src/api/tests/banking/test_transactions_page_reads.py TestPickers (the reads by ids are POST bodies, so the slices of 100 became one read each)"
+files,src/lib/invoices/open-rot-rut-payout-requests.ts,done,"apps/web/src/lib/invoices/open-rot-rut-payout-requests.ts (browser only), its query GET /transactions/open-rot-rut-payout-requests in services/api/src/api/transactions/page_reads.py; ported early by banking.delta.04"
+files,src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,done,"cases 3/3: apps/web/src/lib/invoices/open-rot-rut-payout-requests.test.ts (2), the query case in services/api/src/api/tests/banking/test_transactions_page_reads.py TestPickers"
+tests,src/lib/invoices/__tests__/open-rot-rut-payout-requests.test.ts,done,"cases 3/3: apps/web/src/lib/invoices/open-rot-rut-payout-requests.test.ts (2), the query case in services/api/src/api/tests/banking/test_transactions_page_reads.py TestPickers"
+files,src/lib/invoices/overdue.ts,done,services/api/src/api/invoices/overdue.py; also web: apps/web/src/lib/invoices/overdue.ts (the row predicates)
+files,src/lib/invoices/__tests__/overdue.test.ts,done,services/api/src/api/tests/invoicing/test_overdue.py; cases 26/26; the predicate cases also in apps/web/src/lib/invoices/overdue.test.ts
+tests,src/lib/invoices/__tests__/overdue.test.ts,done,services/api/src/api/tests/invoicing/test_overdue.py; cases 26/26; the predicate cases also in apps/web/src/lib/invoices/overdue.test.ts
+db_objects,function:revert_migrated_invoice_deduction,done,services/api/src/api/invoices/migrated_deduction_rpc.py (revert_migrated_invoice_deduction)
+stubs,api.invoices.overdue.OVERDUE_INVOICE_SQL,done,services/api/src/api/invoices/overdue.py
+stubs,api.invoices.migrated_deduction_reversal.assert_migrated_deduction_reversible,done,ported by invoicing.api.25
+stubs,api.invoices.migrated_deduction_reversal.sync_migrated_deduction_after_reversal,done,ported by invoicing.api.25
