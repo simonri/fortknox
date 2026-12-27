@@ -15,7 +15,6 @@ from typing import Any
 
 import structlog
 
-from api.common.port_stub import PortStub
 from api.invoices.collections_adapters.fake import FAKE_COLLECTIONS_FEATURES, FAKE_DELIVERY_FEATURES, FAKE_PROVIDER_PROFILE
 from api.invoices.collections_port import CollectionsRoute
 from api.mcp import service as connect
@@ -51,11 +50,7 @@ def _now_ms() -> float:
 
 
 def connector_config() -> dict[str, str] | None:
-  """getConnectorConfig, or None until mcp ports it: without it no connector key can be configured."""
-  try:
-    return connect.get_connector_config()
-  except PortStub:
-    return None
+  return connect.get_connector_config()
 
 
 def parse_catalogue_entries(entries: Sequence[Mapping[str, Any]]) -> ConnectCatalogue:
