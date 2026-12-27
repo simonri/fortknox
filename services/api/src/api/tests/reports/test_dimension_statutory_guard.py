@@ -67,6 +67,7 @@ STATUTORY_GENERATORS = (
   "reports/full_archive_export.py",
   "reports/continuity_check.py",
   "reports/periodisk_sammanstallning.py",
+  "reports/ink3/engine.py",
   "tax/ink2/engine.py",
   "tax/ne_bilaga/engine.py",
   "bookkeeping/year_end_service.py",

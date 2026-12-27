@@ -9741,12 +9741,12 @@ src/lib/reports/__tests__/credit-note-settlement.test.ts,test,api,151,reports,re
 src/lib/reports/__tests__/cross-surface-agreement.test.ts,test,api,246,reports,reports.api.05,todo,
 src/lib/reports/__tests__/data-status.test.ts,test,api,418,reports,reports.api.04,done,services/api/src/api/tests/reports/test_data_status.py; cases 28/28
 src/lib/reports/__tests__/date-range.test.ts,test,api,60,reports,reports.api.04,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 7/7
-src/lib/reports/__tests__/dimension-cross.test.ts,test,api,322,reports,reports.api.12,todo,
+src/lib/reports/__tests__/dimension-cross.test.ts,test,api,322,reports,reports.api.12,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_dimension_cross.py; cases 10/10
 src/lib/reports/__tests__/dimension-labels.test.ts,test,api,58,reports,reports.api.04,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 6/6
 src/lib/reports/__tests__/dimension-pnl.test.ts,test,api,665,reports,reports.api.04,done,services/api/src/api/tests/reports/test_dimension_pnl.py; cases 15/15
 src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,api,296,reports,reports.api.04,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the lists grow as the rest of the routes and generators land, FOLLOWUPS)"
-src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,test,api,180,reports,reports.api.04,todo,
-src/lib/reports/__tests__/financial-statement-pdf.test.ts,test,api,116,reports,reports.api.04,todo,
+src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,test,api,180,reports,reports.api.04,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 4/4
+src/lib/reports/__tests__/financial-statement-pdf.test.ts,test,api,116,reports,reports.api.04,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 6/6
 src/lib/reports/__tests__/full-archive-export.test.ts,test,api,1538,reports,reports.api.05,todo,
 src/lib/reports/__tests__/general-ledger-rows.test.ts,test,api,231,reports,reports.api.12,todo,
 src/lib/reports/__tests__/general-ledger.test.ts,test,api,1187,reports,reports.api.05,todo,
@@ -9854,13 +9854,13 @@ src/lib/reports/credited-pairs.ts,lib,api,101,reports,reports.api.12,done,ported
 src/lib/reports/data-status.ts,lib,api,365,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/data_status.py
 src/lib/reports/date-range.ts,lib,api,55,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/date_range.py
 src/lib/reports/dimension-cross-request.ts,lib,api,61,reports,reports.api.12,todo,
-src/lib/reports/dimension-cross.ts,lib,api,332,reports,reports.api.12,todo,
+src/lib/reports/dimension-cross.ts,lib,api,332,reports,reports.api.12,done,ported early by reports.api.04: services/api/src/api/reports/dimension_cross.py
 src/lib/reports/dimension-filter.ts,lib,api,118,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/dimension_filter.py
 src/lib/reports/dimension-labels.ts,lib,api,45,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/dimension_labels.py
 src/lib/reports/dimension-pnl-measure.ts,lib,api,34,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
 src/lib/reports/dimension-pnl.ts,lib,api,323,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
 src/lib/reports/eu-trade.ts,lib,api,87,reports,reports.api.12,todo,
-src/lib/reports/filing-report-service.ts,lib,api,673,reports,reports.api.04,todo,partly ported early by reports.api.01: buildSruZip and getPeriodiskSammanstallningCsv (and by reports.api.02 getVatEskdFile) in filing_report_service.py; the rest remains
+src/lib/reports/filing-report-service.ts,lib,api,673,reports,reports.api.04,done,"services/api/src/api/reports/filing_report_service.py (buildSruZip and getPeriodiskSammanstallningCsv ported early by reports.api.01, getVatEskdFile by reports.api.02)"
 src/lib/reports/financial-statement-pdf-template.tsx,lib,api,364,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
 src/lib/reports/financial-statement-pdf.ts,lib,api,155,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/financial_statement_pdf.py
 src/lib/reports/full-archive-export.ts,lib,api,2150,reports,reports.api.05,todo,
@@ -9890,21 +9890,21 @@ src/lib/reports/ink2/sarskild-loneskatt-underlag.ts,lib,api,75,tax,tax.api.04,do
 src/lib/reports/ink2/schablonintakt.ts,lib,api,168,tax,tax.api.04,done,ported early by tax.api.01: services/api/src/api/tax/ink2/schablonintakt.py; parity fixture tax/ink2_declaration
 src/lib/reports/ink2/sru-generator.ts,lib,api,187,tax,tax.api.02,done,ported early by tax.api.01: services/api/src/api/tax/ink2/sru_generator.py; parity fixture tax/ink2_declaration
 src/lib/reports/ink2/types.ts,lib,api,406,tax,tax.api.02,done,ported early by tax.api.01: services/api/src/api/tax/ink2/types.py; parity fixtures tax/ink2_tables and ink2_display_rows
-src/lib/reports/ink3/__tests__/account-mapping.test.ts,test,api,116,reports,reports.api.12,todo,
-src/lib/reports/ink3/__tests__/field-table.test.ts,test,api,182,reports,reports.api.13,todo,
-src/lib/reports/ink3/__tests__/generate.test.ts,test,api,200,reports,reports.api.13,todo,
-src/lib/reports/ink3/__tests__/ink3-engine.test.ts,test,api,290,reports,reports.api.13,todo,
-src/lib/reports/ink3/account-mapping.ts,lib,api,106,reports,reports.api.12,todo,
-src/lib/reports/ink3/bas-ink3r-coupling.json,lib,api,409,reports,reports.api.12,todo,
-src/lib/reports/ink3/field-table-2026P4.json,lib,api,1473,reports,reports.api.13,todo,
-src/lib/reports/ink3/field-table.ts,lib,api,122,reports,reports.api.13,todo,
-src/lib/reports/ink3/ink3-engine.ts,lib,api,599,reports,reports.api.13,todo,
+src/lib/reports/ink3/__tests__/account-mapping.test.ts,test,api,116,reports,reports.api.12,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 7/7
+src/lib/reports/ink3/__tests__/field-table.test.ts,test,api,182,reports,reports.api.13,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 16/16
+src/lib/reports/ink3/__tests__/generate.test.ts,test,api,200,reports,reports.api.13,todo,the 5 generateInk3Underlag cases ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; the PDF case and the 3 of the inputs service remain
+src/lib/reports/ink3/__tests__/ink3-engine.test.ts,test,api,290,reports,reports.api.13,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; cases 23/23
+src/lib/reports/ink3/account-mapping.ts,lib,api,106,reports,reports.api.12,done,ported early by reports.api.04: services/api/src/api/reports/ink3/account_mapping.py
+src/lib/reports/ink3/bas-ink3r-coupling.json,lib,api,409,reports,reports.api.12,done,ported early by reports.api.04: services/api/src/api/reports/ink3/bas_ink3r_coupling.json
+src/lib/reports/ink3/field-table-2026P4.json,lib,api,1473,reports,reports.api.13,done,ported early by reports.api.04: services/api/src/api/reports/ink3/field_table_2026P4.json
+src/lib/reports/ink3/field-table.ts,lib,api,122,reports,reports.api.13,done,ported early by reports.api.04: services/api/src/api/reports/ink3/field_table.py
+src/lib/reports/ink3/ink3-engine.ts,lib,api,599,reports,reports.api.13,done,ported early by reports.api.04: services/api/src/api/reports/ink3/engine.py
 src/lib/reports/ink3/inputs-service.ts,lib,api,64,reports,reports.api.13,todo,
-src/lib/reports/ink3/inputs.ts,lib,api,169,reports,reports.api.13,todo,
-src/lib/reports/ink3/layout.ts,lib,api,88,reports,reports.api.13,todo,
+src/lib/reports/ink3/inputs.ts,lib,api,169,reports,reports.api.13,todo,"loadInk3Inputs ported early by reports.api.04: services/api/src/api/reports/ink3/inputs.py; the request schema, the validation and the save remain"
+src/lib/reports/ink3/layout.ts,lib,api,88,reports,reports.api.13,done,ported early by reports.api.04: services/api/src/api/reports/ink3/layout.py
 src/lib/reports/ink3/pdf-template.tsx,lib,api,226,reports,reports.api.13,todo,
 src/lib/reports/ink3/presentation.ts,lib,api,68,reports,reports.api.13,todo,
-src/lib/reports/ink3/types.ts,lib,api,128,reports,reports.api.13,todo,
+src/lib/reports/ink3/types.ts,lib,api,128,reports,reports.api.13,done,ported early by reports.api.04: services/api/src/api/reports/ink3/types.py
 src/lib/reports/invoice-register-coverage.ts,lib,api,157,reports,reports.api.13,done,ported early by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
 src/lib/reports/journal-register.ts,lib,api,295,reports,reports.api.05,todo,partly ported early by reports.api.01: generateJournalRegister in journal_register.py; generateJournalRegisterPage remains
 src/lib/reports/kassaflodesanalys-layout.ts,lib,api,187,reports,reports.api.13,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_layout.py
