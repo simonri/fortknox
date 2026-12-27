@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.accounts.bas_data.result_accounts import is_arets_resultat_account, is_resultatkonto
 from api.bookkeeping.entry_lines import EntryLinesQuery, fetch_entry_lines, fetch_lines_by_entry_ids
 from api.bookkeeping.period_service import resolve_previous_fiscal_period
-from api.closing import service as closing
+from api.closing import year_end_entries as closing
 from api.common.dates import today_iso_stockholm
 from api.common.invariants.org_number import format_org_number_display
 from api.common.js_error import js_slice

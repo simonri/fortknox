@@ -16,7 +16,7 @@ without a commit id). The rules live in code, so the build identifies them.
 
 from typing import Literal
 
-from api.reports.service import current_app_version
+from api.reports.app_version import current_app_version
 
 type MappingSource = Literal[
   "category",

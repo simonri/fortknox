@@ -28,6 +28,8 @@
       "!services/api/openapi.json",
       "!packages/client/src",
       "!services/api/src/**/templates",
+      "!services/api/src/api/annual_report/ixbrl/taxonomy/generated",
+      "!services/api/src/api/tests/**/snapshots",
       "!apps/web/src/messages/*.json"
     ],
     "maxSize": 2097152

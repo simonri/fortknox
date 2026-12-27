@@ -46,7 +46,6 @@ async def next_year(session: AsyncSession, s: Seeded, year: int, *, linked: bool
   return await period(session, s, f"{year}-01-01", f"{year}-12-31", **columns)
 
 
-@pytest.mark.needs_stub("api.closing.service.propose_loss_carryforward")
 class TestLossCarryforwardProposal:
   async def propose(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, s: Seeded, period_id: UUID) -> Any:
     """2023 carried 90 000 forward, in the register, on its INK2 and on a slutskattebesked."""

@@ -1,6 +1,5 @@
-// Owner-value stub (RULINGS ruling 1) of Accounted's src/lib/bokslut/accruals/manual-items.ts (closing.api.09): the
-// whole file, copied as is for the periodisering page (bookkeeping.delta.02) and pinned to the TS by
-// manual-items.test.ts. Closing replaces it with its port and keeps the value. Row: docs/port/manifest/stubs.csv.
+// Port of Accounted's src/lib/bokslut/accruals/manual-items.ts, which only the web uses: the API's side of an item is
+// POST /bookkeeping/fiscal-periods/{id}/accruals.
 
 /**
  * The manual periodiseringar of a year-end close, the one model both

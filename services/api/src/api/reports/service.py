@@ -10,10 +10,11 @@ from api.common.port_stub import PortStub
 from api.reports.app_releases import record_app_release
 from api.reports.app_version import current_app_version
 from api.reports.ar_reconciliation import generate_ar_reconciliation
+from api.reports.balance_sheet import generate_balance_sheet
 from api.reports.behandlingshistorik import generate_behandlingshistorik, resolve_user_labels_from_profiles
 from api.reports.continuity_check import validate_balance_continuity
 from api.reports.income_statement import generate_income_statement
-from api.reports.kassaflodesanalys import generate_kassaflodesanalys_with_statement
+from api.reports.kassaflodesanalys import generate_kassaflodesanalys, generate_kassaflodesanalys_with_statement
 from api.reports.kpi import calculate_cash_position, calculate_vat_liability
 from api.reports.kpi_aggregates import build_opening_balances, build_trial_balance_rows, fetch_kpi_aggregates
 from api.reports.ledger_as_of import parse_ledger_as_of_date
@@ -33,7 +34,7 @@ from api.reports.vat_declaration import (
   rutor_from_totals,
 )
 from api.reports.vat_eskd_file import build_eskd_file
-from api.reports.vat_manual_filing import build_filed_amounts
+from api.reports.vat_manual_filing import build_filed_amounts, build_manual_filing_rows
 from api.reports.xlsx_export import decimal_column, integer_column, report_to_workbook, text_column
 
 __all__ = [
@@ -45,6 +46,7 @@ __all__ = [
   "VAT_SETTLEMENT_NET_ACCOUNTS",
   "build_eskd_file",
   "build_filed_amounts",
+  "build_manual_filing_rows",
   "build_opening_balances",
   "build_trial_balance_rows",
   "calculate_cash_position",
@@ -57,11 +59,14 @@ __all__ = [
   "fetch_kpi_aggregates",
   "fetch_payments_as_of",
   "generate_ar_reconciliation",
+  "generate_balance_sheet",
   "generate_behandlingshistorik",
   "generate_income_statement",
+  "generate_kassaflodesanalys",
   "generate_kassaflodesanalys_with_statement",
   "generate_supplier_reconciliation",
   "generate_trial_balance",
+  "generate_vacation_liability",
   "get_dashboard_nav_flags",
   "get_opening_balances",
   "integer_column",
@@ -79,6 +84,13 @@ __all__ = [
   "to_salary_journal_row",
   "validate_balance_continuity",
 ]
+
+
+async def generate_vacation_liability(session: AsyncSession, company_id: UUID | str, as_of: str) -> dict[str, Any]:
+  # Its valuation reads the salary module, whose posting imports the engine, which imports this module.
+  from api.reports import vacation_liability
+
+  return await vacation_liability.generate_vacation_liability(session, company_id, as_of)
 
 
 async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:

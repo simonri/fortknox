@@ -1,0 +1,77 @@
+{#- The förenklat årsbokslut (port of src/lib/bokslut/forenklat-arsbokslut/pdf.tsx). Its measures are react-pdf's: a line is 1.1
+    times its font size, `lineHeight: 1.4` without a fontSize of its own is 25.2pt with the text at the top of the line, and
+    every box counts its border and padding in its size. -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "48pt 48pt 64pt 48pt" %}
+{% block head %}<meta name="author" content="{{ company_name }}">{% endblock %}
+{% block style %}
+@page {
+  @bottom-left { content: element(footer); vertical-align: bottom; padding-bottom: 28pt; width: 75%; }
+  @bottom-right { content: "Sida " counter(page) " av " counter(pages); vertical-align: bottom; padding-bottom: 28pt; font-size: 8pt; color: #888; }
+}
+html { font-family: "Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", sans-serif; line-height: 1.1; color: #1a1a1a; }
+div { box-sizing: border-box; }
+.footer { position: running(footer); font-size: 8pt; color: #888; }
+.entity { font-size: 16pt; font-weight: 700; margin-bottom: 4pt; }
+.title { font-size: 12pt; margin-bottom: 2pt; }
+.meta { font-size: 9pt; color: #555; margin-bottom: 2pt; }
+.statement { padding-top: 24pt; }
+.statement-title { font-size: 12pt; font-weight: 700; margin-bottom: 6pt; break-after: avoid; }
+.row { display: flex; break-inside: avoid; }
+.head { border-bottom: 0.8pt solid #1a1a1a; padding-bottom: 3pt; margin-bottom: 2pt; }
+.post { padding: 2pt 0; }
+.rubrik { padding: 8pt 0 2pt; font-weight: 700; break-after: avoid; }
+.summa { padding: 3pt 0; margin-top: 2pt; border-top: 0.5pt solid #999; font-weight: 700; }
+.label { flex: 1; min-width: 0; padding-right: 12pt; }
+.amount { width: 110pt; text-align: right; }
+.head .amount { font-size: 8pt; color: #555; }
+.notes-text { position: relative; top: -7.1pt; line-height: 25.2pt; white-space: pre-wrap; overflow-wrap: anywhere; }
+.signing { break-inside: avoid; }
+.decided { padding-top: 36pt; display: flex; }
+.decided-label { white-space: pre; }
+.decided-line { width: 140pt; border-bottom: 0.6pt solid #1a1a1a; }
+.signatures { padding-top: 24pt; display: flex; flex-wrap: wrap; }
+.signature { width: 50%; padding-right: 24pt; margin-bottom: 28pt; }
+.line { border-bottom: 0.6pt solid #1a1a1a; height: 22pt; margin-bottom: 3pt; }
+.date-line { width: 110pt; height: 18pt; }
+.small { font-size: 8pt; color: #555; }
+{% endblock %}
+{% block body %}
+<div class="footer">{{ company_name }}{% if org_number %} · {{ org_number }}{% endif %}</div>
+<div class="entity">{{ company_name }}</div>
+<div class="title">Förenklat årsbokslut för räkenskapsåret {{ span }}</div>
+{% if org_number %}
+<div class="meta">Organisationsnummer {{ org_number }}</div>
+{% endif %}
+{% for statement in statements %}
+<div class="statement">
+  <div class="statement-title">{{ statement.title }}</div>
+  <div class="row head"><div class="label"></div>{% for head in statement.heads %}<div class="amount">{{ head }}</div>{% endfor %}</div>
+  {% for row in statement.rows %}
+  <div class="row {{ row.kind }}"><div class="label">{{ row.label }}</div>{% for amount in row.amounts %}<div class="amount">{{ amount }}</div>{% endfor %}</div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% if notes %}
+<div class="statement">
+  <div class="statement-title">Tilläggsupplysningar</div>
+  <div class="notes-text">{{ notes }}</div>
+</div>
+{% endif %}
+<div class="signing">
+  <div class="decided"><div class="decided-label">Beslutat </div><div class="decided-line"></div></div>
+  <div class="signatures">
+    {% for signatory in signatories %}
+    <div class="signature">
+      <div class="line"></div>
+      <div>{{ signatory.name }}</div>
+      {% if signatory.role %}
+      <div class="small">{{ signatory.role }}</div>
+      {% endif %}
+      <div class="line date-line"></div>
+      <div class="small">Datum</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

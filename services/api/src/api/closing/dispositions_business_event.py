@@ -1,6 +1,4 @@
-"""The business event of a bokslutsdisposition (port of src/lib/bokslut/dispositions-business-event.ts, ahead of
-closing.api.11, which owns it).
-"""
+"""The business event of a bokslutsdisposition (port of src/lib/bokslut/dispositions-business-event.ts)."""
 
 from decimal import Decimal
 from typing import Any

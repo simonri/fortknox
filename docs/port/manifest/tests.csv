@@ -156,14 +156,14 @@ src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/delete-route.test.ts,test,
 src/app/api/bookkeeping/fiscal-periods/[id]/__tests__/route.test.ts,test,bookkeeping,30,708,done,services/api/src/api/tests/bookkeeping/test_fiscal_period_routes.py; cases 30/30 against real rows (the redate cases run since bookkeeping.delta.26)
 src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.engine-input.test.ts,test,bookkeeping,4,254,done,"services/api/src/api/tests/bookkeeping/test_accruals_route_engine_input.py; cases 4/4, the shadow and strict ones through the posting port since bookkeeping.api.18; the staged approval part of the business terms case is a run of its own, needs_stub api.agent.commit_scope.run_in_operation_commit"
 src/app/api/bookkeeping/fiscal-periods/[id]/accruals/__tests__/route.test.ts,test,bookkeeping,9,297,done,services/api/src/api/tests/bookkeeping/test_year_end_routes.py; cases 9/9 (the pin's employee_detail assertion on the preview)
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/__tests__/export-read-holds.test.ts,test,bookkeeping,7,201,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 0/7; 7 needs_stub(api.sie.service.with_sie_period_read, api.closing.service.create_arsredovisning_version, get_arsredovisning_pdf_file): the SIE read lease around the live exports and version freezes; every case has a counterpart (the pin's uuid ids and generateIxbrlDocument mock are closing-internal)"
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance/__tests__/route.test.ts,test,bookkeeping,8,170,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 4/8; 4 needs_stub(api.closing.service.compliance_update_schema, update_arsredovisning_compliance): the schema refusal and the profile writes; every case has a counterpart; ids are the pin's uuids"
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/__tests__/route.test.ts,test,bookkeeping,10,180,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 4/10; 6 needs_stub(api.closing.service.get_arsredovisning_ixbrl_file, validate_arsredovisning_ixbrl): the generated document and its validation; every case has a counterpart, including the pin's non-uuid 404 before any read or lease"
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative/__tests__/route.test.ts,test,bookkeeping,21,340,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 5/21; 16 needs_stub(api.closing.service.narrative_update_schema, update_arsredovisning_narrative): the narrative schema and its writes, incl. the pin's flerarsoversikt_tkr cases (the PGRST204 column fallback pins the save's result only); every case has a counterpart"
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId]/__tests__/route.test.ts,test,bookkeeping,19,365,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 3/19; 16 needs_stub(api.closing.service.signature_transition_schema, record_arsredovisning_signature, remove_arsredovisning_signatory): the signing and removal rules, incl. the pin's BankID-track and revisor pateckning cases; every case has a counterpart"
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/__tests__/route.test.ts,test,bookkeeping,5,105,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 1/5; 4 needs_stub(api.closing.service.signatory_create_schema, add_arsredovisning_signatory): the roster rules; every case has a counterpart, plus a route test for the created slot; ids are the pin's uuids"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/__tests__/export-read-holds.test.ts,test,bookkeeping,7,201,done,services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 4/7; 3 needs_stub(api.sie.service.with_sie_period_read): the SIE read lease around the live exports; every case has a counterpart (the pin's uuid ids and generateIxbrlDocument mock are closing-internal)
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/compliance/__tests__/route.test.ts,test,bookkeeping,8,170,done,services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 8/8; every case has a counterpart; ids are the pin's uuids
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/ixbrl/__tests__/route.test.ts,test,bookkeeping,10,180,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 7/10; 3 needs_stub(api.sie.service.with_sie_period_read, api.closing.service.run_preflight_checks): the generated document and its validation; every case has a counterpart, including the pin's non-uuid 404 before any read or lease"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/narrative/__tests__/route.test.ts,test,bookkeeping,21,340,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 21/21, incl. the pin's flerarsoversikt_tkr cases (the PGRST204 column fallback pins the save's result only); every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/[signatureId]/__tests__/route.test.ts,test,bookkeeping,19,365,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 19/19, incl. the pin's BankID-track and revisor pateckning cases; every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/__tests__/route.test.ts,test,bookkeeping,5,105,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 5/5; every case has a counterpart, plus a route test for the created slot; ids are the pin's uuids"
 src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/signatures/from-roles/__tests__/route.test.ts,test,bookkeeping,3,69,done,services/api/src/api/tests/bookkeeping/test_bokslut_routes.py; cases 3/3
-src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions/__tests__/route.test.ts,test,bookkeeping,8,204,done,"services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 3/8; 5 needs_stub(api.closing.service.version_create_schema, create_arsredovisning_version): the freeze rules; every case has a counterpart"
+src/app/api/bookkeeping/fiscal-periods/[id]/arsredovisning/versions/__tests__/route.test.ts,test,bookkeeping,8,204,done,services/api/src/api/tests/bookkeeping/test_arsredovisning_routes.py; cases 8/8; every case has a counterpart
 src/app/api/bookkeeping/fiscal-periods/[id]/bokslut-readiness/__tests__/route.test.ts,test,bookkeeping,4,93,done,services/api/src/api/tests/bookkeeping/test_year_end_routes.py TestBokslutReadiness; cases 4/4 (replaces the Fortknox-only readiness case)
 src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/__tests__/route.engine-input.test.ts,test,bookkeeping,4,270,done,"services/api/src/api/tests/bookkeeping/test_dispositioner_route_engine_input.py; cases 4/4, the shadow and strict ones through the posting port since bookkeeping.api.18; the staged approval part of the business terms case is a run of its own, needs_stub api.agent.commit_scope.run_in_operation_commit"
 src/app/api/bookkeeping/fiscal-periods/[id]/bokslutsdispositioner/__tests__/route.test.ts,test,bookkeeping,32,919,done,services/api/src/api/tests/bookkeeping/test_dispositioner_routes.py; cases 32/32 (the commit_deferred_tax lock refusal as PERIOD_LOCKED runs since bookkeeping.delta.20); the builder's per-kind functions are their TS bodies on the mocked readers; every case has a counterpart
@@ -253,7 +253,7 @@ src/app/api/company/[id]/delete/__tests__/route.test.ts,test,tenancy,24,672,done
 src/app/api/company/[id]/migration-reset/__tests__/route.test.ts,test,tenancy,10,242,done,services/api/src/api/tests/tenancy/test_company_routes.py; cases 10/10
 src/app/api/company/[id]/migration-reset/archive/__tests__/route.test.ts,test,tenancy,13,289,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 13/13
 src/app/api/company/accounting-framework/__tests__/route.test.ts,test,tenancy,2,67,done,services/api/src/api/tests/tenancy/test_accounting_framework_route.py; cases 2/2 (+1: the company_fallback year) (ported early by tenancy.delta.03)
-src/app/api/company/accounting-policies/__tests__/route.test.ts,test,tenancy,6,104,done,"services/api/src/api/tests/tenancy/test_company_policy_routes.py TestAccountingPolicies; cases 6/6 (2 needs_stub closing's setDevelopmentModel, the 422 behind the pin of structured-errors.ts)"
+src/app/api/company/accounting-policies/__tests__/route.test.ts,test,tenancy,6,104,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestAccountingPolicies; cases 6/6 (the 422 behind the pin of structured-errors.ts)
 src/app/api/company/check-org-number/__tests__/route.test.ts,test,tenancy,10,183,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 10/10
 src/app/api/company/current/__tests__/route.test.ts,test,tenancy,20,372,done,services/api/src/api/tests/tenancy/test_company_routes.py at f55bc8614 by tenancy.delta.01; cases 20/20 (2 behind_pin until platform's structured-errors delta registers the ACCOUNTING_FRAMEWORK_* codes)
 src/app/api/company/members/[id]/__tests__/route.test.ts,test,tenancy,19,290,done,"services/api/src/api/tests/tenancy/test_member_routes.py (new at the pin, tenancy.delta.01); cases 18/19 (n/a: the read without the source column, which always exists here)"
@@ -351,10 +351,10 @@ src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_c
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,79,done,"cases 3/3 services/api/src/api/tests/purchasing/test_invoice_inbox_sweep_cron.py (at f55bc8614, purchasing.delta.02)"
 src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,100,done,"cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py (at f55bc8614, purchasing.delta.02)"
 src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,webshops,9,185,todo,
-src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,21,804,todo,
-src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,test,skatteverket,21,463,todo,
-src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,test,skatteverket,14,449,todo,
-src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,24,728,todo,
+src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,21,804,done,cases 20/21 (test_agi_kvittenser_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
+src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,test,skatteverket,21,463,done,cases 20/21 (test_ombud_sync_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
+src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,test,skatteverket,14,449,done,cases 13/14 (test_skattekonto_sync_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
+src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,24,728,done,cases 23/24 (test_vat_kvittenser_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 src/app/api/extensions/stripe/callback/__tests__/route.test.ts,test,webshops,16,401,todo,
 src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,test,webshops,11,233,todo,
 src/app/api/extensions/tic/budget/cron/__tests__/route.test.ts,test,company_lookup,4,99,todo,
@@ -694,10 +694,10 @@ src/app/api/signera/__tests__/routes.test.ts,test,corporate,15,303,todo,
 src/app/api/signing/__tests__/member-routes.test.ts,test,corporate,5,126,todo,
 src/app/api/signing/availability/__tests__/route.test.ts,test,corporate,3,45,todo,
 src/app/api/signing-requests/__tests__/routes.test.ts,test,corporate,16,273,todo,
-src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,skatteverket,29,564,todo,
-src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,todo,
-src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,skatteverket,1,80,todo,
-src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,28,740,todo,
+src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,skatteverket,29,564,done,cases 29/29 (test_tax_payment_status_route.py)
+src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,done,cases 5/5 (test_tax_payment_mark_paid_route.py)
+src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,skatteverket,1,80,done,cases 1/1 (test_tax_payment_file_route.py)
+src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.test.ts,test,skatteverket,28,740,done,cases 28/28 (test_tax_payment_file_route.py)
 src/app/api/skills/__tests__/routes.test.ts,test,agent,43,322,todo,
 src/app/api/skills/usage/__tests__/route.test.ts,test,agent,2,45,todo,
 src/app/api/storage/__tests__/route.test.ts,test,platform,23,500,done,delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; cases 23/23 (+2 Fortknox cases: the raw-key filename fallback and any upstream send failure as 502)
@@ -1174,7 +1174,7 @@ src/components/settings/__tests__/settings-menu-paths-in-code.test.ts,test,tenan
 src/components/settings/__tests__/settings-menu-paths.test.ts,test,tenancy,1,58,done,"delta new at f55bc8614; apps/web/src/components/settings/settings-menu-paths.test.ts (vitest); cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture"
 src/components/settings/__tests__/template-form-dimensions.test.ts,test,tenancy,7,121,done,delta new at f55bc8614; apps/web/src/components/settings/template-form-dimensions.test.ts (vitest); cases 7/7
 src/components/settings/__tests__/template-ratio-input.test.ts,test,tenancy,3,39,done,delta new at f55bc8614; apps/web/src/components/settings/template-ratio-input.test.ts (vitest; the anchor in the double-quoted source); cases 3/3
-src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,skatteverket,5,82,todo,
+src/components/skatteverket/__tests__/ombud-appoint.test.ts,test,skatteverket,5,82,done,cases 5/5 (apps/web/src/components/skatteverket/ombud-appoint.test.ts)
 src/components/skills/__tests__/create-item.test.ts,test,agent,4,63,todo,
 src/components/skills/__tests__/dark-mode-grounds.test.ts,test,agent,3,55,todo,
 src/components/skills/__tests__/knowledge-folders-own-items.test.ts,test,agent,13,180,todo,
@@ -1757,97 +1757,97 @@ src/extensions/general/shopify/__tests__/order-contact-route.test.ts,test,websho
 src/extensions/general/shopify/__tests__/order-contact.test.ts,test,webshops,7,169,todo,
 src/extensions/general/shopify/__tests__/order-sync.test.ts,test,webshops,68,1044,todo,
 src/extensions/general/shopify/__tests__/settings-actions.test.ts,test,webshops,11,86,todo,
-src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,skatteverket,5,521,todo,
-src/extensions/general/skatteverket/__tests__/agi-kontrollrapport.test.ts,test,skatteverket,6,121,todo,
-src/extensions/general/skatteverket/__tests__/agi-kvittens-history.test.ts,test,skatteverket,5,71,todo,
-src/extensions/general/skatteverket/__tests__/agi-kvittens-reconcile.test.ts,test,skatteverket,24,570,todo,
-src/extensions/general/skatteverket/__tests__/agi-kvittenser-not-signed.test.ts,test,skatteverket,3,103,todo,
-src/extensions/general/skatteverket/__tests__/agi-kvittenser-route.test.ts,test,skatteverket,12,322,todo,
-src/extensions/general/skatteverket/__tests__/agi-step-routes.test.ts,test,skatteverket,14,320,todo,
-src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,test,skatteverket,17,297,todo,
-src/extensions/general/skatteverket/__tests__/agi-submit.test.ts,test,skatteverket,13,276,todo,
-src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,test,skatteverket,16,441,todo,
-src/extensions/general/skatteverket/__tests__/api-client-connector.test.ts,test,skatteverket,19,428,todo,
-src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,test,skatteverket,5,168,todo,
-src/extensions/general/skatteverket/__tests__/api-client.test.ts,test,skatteverket,49,891,todo,
-src/extensions/general/skatteverket/__tests__/audit.test.ts,test,skatteverket,7,142,todo,
-src/extensions/general/skatteverket/__tests__/authorize-connector.test.ts,test,skatteverket,14,369,todo,
-src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,test,skatteverket,2,110,todo,
-src/extensions/general/skatteverket/__tests__/commit-services.test.ts,test,skatteverket,24,436,todo,
-src/extensions/general/skatteverket/__tests__/connection-store.test.ts,test,skatteverket,29,426,todo,
-src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,test,skatteverket,13,208,todo,
-src/extensions/general/skatteverket/__tests__/core-actions.test.ts,test,skatteverket,11,155,todo,
-src/extensions/general/skatteverket/__tests__/cron-error-slot.test.ts,test,skatteverket,3,30,todo,
-src/extensions/general/skatteverket/__tests__/declaration-completeness-gate.test.ts,test,skatteverket,4,151,todo,
-src/extensions/general/skatteverket/__tests__/declaration-lock-audit.test.ts,test,skatteverket,2,131,todo,
-src/extensions/general/skatteverket/__tests__/declaration-prep.test.ts,test,skatteverket,22,345,todo,
-src/extensions/general/skatteverket/__tests__/declaration-signing-route.test.ts,test,skatteverket,5,85,todo,
-src/extensions/general/skatteverket/__tests__/declaration-status.test.ts,test,skatteverket,22,420,todo,
-src/extensions/general/skatteverket/__tests__/declaration-view-routes.test.ts,test,skatteverket,5,113,todo,
-src/extensions/general/skatteverket/__tests__/deeplink-route.test.ts,test,skatteverket,27,488,todo,
-src/extensions/general/skatteverket/__tests__/error-map.test.ts,test,skatteverket,4,30,todo,
-src/extensions/general/skatteverket/__tests__/grant-probe.test.ts,test,skatteverket,38,600,todo,
-src/extensions/general/skatteverket/__tests__/kvittens-notification.test.ts,test,skatteverket,9,210,todo,
-src/extensions/general/skatteverket/__tests__/mappers.test.ts,test,skatteverket,16,200,todo,
-src/extensions/general/skatteverket/__tests__/oauth-callback.test.ts,test,skatteverket,46,1008,todo,
-src/extensions/general/skatteverket/__tests__/oauth-connector.test.ts,test,skatteverket,5,134,todo,
-src/extensions/general/skatteverket/__tests__/oauth-direct.test.ts,test,skatteverket,5,93,todo,
-src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,test,skatteverket,4,53,todo,
-src/extensions/general/skatteverket/__tests__/ombud-announcement.test.ts,test,skatteverket,2,21,todo,
-src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,test,skatteverket,23,391,todo,
-src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,test,skatteverket,6,281,todo,
-src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,test,skatteverket,11,242,todo,
-src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,test,skatteverket,28,426,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,test,skatteverket,16,276,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.test.ts,test,skatteverket,12,201,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-booking-batch.test.ts,test,skatteverket,71,1966,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.test.ts,test,skatteverket,5,316,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-booking.test.ts,test,skatteverket,42,723,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,test,skatteverket,7,117,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,test,skatteverket,8,103,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,skatteverket,9,180,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-direct.test.ts,test,skatteverket,21,344,todo,
+src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,skatteverket,5,521,done,cases 5/5 (test_agi_correction_flow.py)
+src/extensions/general/skatteverket/__tests__/agi-kontrollrapport.test.ts,test,skatteverket,6,121,done,cases 6/6 (test_agi_kontrollrapport.py)
+src/extensions/general/skatteverket/__tests__/agi-kvittens-history.test.ts,test,skatteverket,5,71,done,cases 5/5 (test_agi_kvittens_history.py)
+src/extensions/general/skatteverket/__tests__/agi-kvittens-reconcile.test.ts,test,skatteverket,24,570,done,cases 24/24 (test_agi_kvittens_reconcile.py)
+src/extensions/general/skatteverket/__tests__/agi-kvittenser-not-signed.test.ts,test,skatteverket,3,103,done,cases 3/3 (test_agi_kvittenser_not_signed.py)
+src/extensions/general/skatteverket/__tests__/agi-kvittenser-route.test.ts,test,skatteverket,12,322,done,cases 12/12 (test_agi_kvittenser_route.py)
+src/extensions/general/skatteverket/__tests__/agi-step-routes.test.ts,test,skatteverket,14,320,done,cases 14/14 (test_agi_step_routes.py)
+src/extensions/general/skatteverket/__tests__/agi-submission-status.test.ts,test,skatteverket,17,297,done,cases 17/17 (test_agi_submission_status.py; the 400 case in test_agi_step_routes.py)
+src/extensions/general/skatteverket/__tests__/agi-submit.test.ts,test,skatteverket,13,276,done,cases 13/13 (test_agi_submit.py)
+src/extensions/general/skatteverket/__tests__/agi-tax-settlement.test.ts,test,skatteverket,16,441,done,cases 16/16 (test_agi_tax_settlement.py)
+src/extensions/general/skatteverket/__tests__/api-client-connector.test.ts,test,skatteverket,19,428,done,cases 19/19 (test_api_client_connector.py)
+src/extensions/general/skatteverket/__tests__/api-client-diagnostics.test.ts,test,skatteverket,5,168,done,cases 5/5 (test_api_client_diagnostics.py)
+src/extensions/general/skatteverket/__tests__/api-client.test.ts,test,skatteverket,49,891,done,cases 49/49 (test_api_client.py)
+src/extensions/general/skatteverket/__tests__/audit.test.ts,test,skatteverket,7,142,done,cases 6/7 (test_audit.py); dropped 1 (retry without auth_mode while the column is missing: Fortknox migrates before it deploys)
+src/extensions/general/skatteverket/__tests__/authorize-connector.test.ts,test,skatteverket,14,369,done,cases 14/14 (test_connect_routes.py)
+src/extensions/general/skatteverket/__tests__/capability-gate.test.ts,test,skatteverket,2,110,done,cases 2/2 (test_route_gates.py)
+src/extensions/general/skatteverket/__tests__/commit-services.test.ts,test,skatteverket,24,436,done,cases 24/24 (test_commit_services.py)
+src/extensions/general/skatteverket/__tests__/connection-store.test.ts,test,skatteverket,29,426,done,cases 28/29 (test_connection_store.py); dropped 1 (proof read before auth_mode exists: Fortknox migrates before it deploys)
+src/extensions/general/skatteverket/__tests__/connector-mode.test.ts,test,skatteverket,13,208,done,cases 13/13 (test_connector_mode.py)
+src/extensions/general/skatteverket/__tests__/core-actions.test.ts,test,skatteverket,11,155,done,cases 11/11 (test_core_actions.py)
+src/extensions/general/skatteverket/__tests__/cron-error-slot.test.ts,test,skatteverket,3,30,done,cases 3/3 (test_cron_error_slot.py)
+src/extensions/general/skatteverket/__tests__/declaration-completeness-gate.test.ts,test,skatteverket,4,151,done,cases 4/4 (test_declaration_routes.py)
+src/extensions/general/skatteverket/__tests__/declaration-lock-audit.test.ts,test,skatteverket,2,131,done,cases 2/2 (test_declaration_routes.py)
+src/extensions/general/skatteverket/__tests__/declaration-prep.test.ts,test,skatteverket,22,345,done,cases 22/22 (test_declaration_prep.py)
+src/extensions/general/skatteverket/__tests__/declaration-signing-route.test.ts,test,skatteverket,5,85,done,cases 5/5 (test_declaration_routes.py)
+src/extensions/general/skatteverket/__tests__/declaration-status.test.ts,test,skatteverket,22,420,done,cases 23/23 (test_declaration_status.py)
+src/extensions/general/skatteverket/__tests__/declaration-view-routes.test.ts,test,skatteverket,5,113,done,cases 5/5 (test_declaration_routes.py)
+src/extensions/general/skatteverket/__tests__/deeplink-route.test.ts,test,skatteverket,27,488,done,cases 28/28 (test_system_connection_routes.py)
+src/extensions/general/skatteverket/__tests__/error-map.test.ts,test,skatteverket,4,30,done,cases 4/4 (test_error_map.py)
+src/extensions/general/skatteverket/__tests__/grant-probe.test.ts,test,skatteverket,38,600,done,cases 38/38 (test_grant_probe.py)
+src/extensions/general/skatteverket/__tests__/kvittens-notification.test.ts,test,skatteverket,9,210,done,cases 9/9 (test_kvittens_notification.py)
+src/extensions/general/skatteverket/__tests__/mappers.test.ts,test,skatteverket,16,200,done,cases 16/16 (test_mappers.py)
+src/extensions/general/skatteverket/__tests__/oauth-callback.test.ts,test,skatteverket,46,1008,done,"cases 45/46; no counterpart: a success when after() is unavailable (the refresh is a job buffered on the request, enqueue_job cannot fail there) (test_oauth_callback.py)"
+src/extensions/general/skatteverket/__tests__/oauth-connector.test.ts,test,skatteverket,5,134,done,cases 5/5 (test_oauth.py)
+src/extensions/general/skatteverket/__tests__/oauth-direct.test.ts,test,skatteverket,5,93,done,cases 5/5 (test_oauth.py)
+src/extensions/general/skatteverket/__tests__/oauth-scopes.test.ts,test,skatteverket,4,53,done,cases 4/4 (test_oauth.py)
+src/extensions/general/skatteverket/__tests__/ombud-announcement.test.ts,test,skatteverket,2,21,done,cases 2/2 (test_system_connection_routes.py)
+src/extensions/general/skatteverket/__tests__/ombud-client.test.ts,test,skatteverket,23,391,done,cases 23/23 (test_ombud_client.py)
+src/extensions/general/skatteverket/__tests__/payload-logging.test.ts,test,skatteverket,6,281,done,cases 7/7 (test_declaration_routes.py and test_agi_step_routes.py)
+src/extensions/general/skatteverket/__tests__/post-connect-refresh.test.ts,test,skatteverket,11,242,done,cases 11/11 (test_post_connect_refresh.py)
+src/extensions/general/skatteverket/__tests__/resolve-auth.test.ts,test,skatteverket,28,426,done,cases 28/28 (test_resolve_auth.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-batch-route.test.ts,test,skatteverket,16,276,done,cases 16/16 (test_skattekonto_booking_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-bokfor-route.test.ts,test,skatteverket,12,201,done,cases 12/12 (test_skattekonto_booking_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-booking-batch.test.ts,test,skatteverket,71,1966,done,"cases 71/71 (test_skattekonto_booking.py, test_skattekonto_rules.py, test_skattekonto_ledger_guard.py, test_skattekonto_summarised_verifikat.py)"
+src/extensions/general/skatteverket/__tests__/skattekonto-booking.engine-input.test.ts,test,skatteverket,5,316,done,cases 5/5 (test_skattekonto_booking_engine_input.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-booking.test.ts,test,skatteverket,42,723,done,cases 42/42 (test_skattekonto_rules.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,test,skatteverket,7,117,done,cases 7/7 (test_skattekonto_buckets.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,test,skatteverket,8,103,done,cases 8/8 (test_skattekonto_client.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,skatteverket,9,180,done,cases 9/9 (test_skattekonto_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-direct.test.ts,test,skatteverket,21,344,done,cases 21/21 (test_skattekonto_direct.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,tax,8,169,done,"services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8 ('binds user_id to the authenticated user' is needs_stub on import_export's import_skattekonto_file, the door that records the caller); ported early by the tax gate"
-src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,skatteverket,12,292,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,test,skatteverket,8,126,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,test,skatteverket,1,55,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,test,skatteverket,3,81,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-mappers.test.ts,test,skatteverket,7,159,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-agi.test.ts,test,skatteverket,15,321,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-combined.test.ts,test,skatteverket,34,645,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-group.test.ts,test,skatteverket,12,317,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-many-candidates.test.ts,test,skatteverket,3,100,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-one-to-one.test.ts,test,skatteverket,6,139,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-settled.test.ts,test,skatteverket,7,223,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match-twins.test.ts,test,skatteverket,22,428,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-match.test.ts,test,skatteverket,26,480,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-proposals-failed-read.test.ts,test,skatteverket,2,78,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-proposals.test.ts,test,skatteverket,3,77,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-rot-rut-set-off.test.ts,test,skatteverket,8,262,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-summarised-verifikat.test.ts,test,skatteverket,11,616,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-sync-expired-owner.test.ts,test,skatteverket,2,88,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-sync-invalid-rows.test.ts,test,skatteverket,6,382,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-sync-many-rows.test.ts,test,skatteverket,3,174,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-sync-repeated-key.test.ts,test,skatteverket,4,212,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-sync-takeover.test.ts,test,skatteverket,10,349,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-sync-unavailable.test.ts,test,skatteverket,7,151,todo,
-src/extensions/general/skatteverket/__tests__/skattekonto-sync-withdrawn-upcoming.test.ts,test,skatteverket,6,190,todo,
+src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,skatteverket,12,292,done,cases 13/13 (test_skattekonto_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,test,skatteverket,8,126,done,cases 8/8 (test_skattekonto_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,test,skatteverket,1,55,done,cases 1/1 (test_skattekonto_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-list-opening-balance.test.ts,test,skatteverket,3,81,done,cases 3/3 (test_skattekonto_routes.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-mappers.test.ts,test,skatteverket,7,159,done,cases 7/7 (test_skattekonto_sync_rows.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-agi.test.ts,test,skatteverket,15,321,done,cases 15/15 (test_skattekonto_match.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-combined.test.ts,test,skatteverket,34,645,done,cases 34/34 (test_skattekonto_match_combined.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-group.test.ts,test,skatteverket,12,317,done,cases 13/13 (test_skattekonto_match_group.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-many-candidates.test.ts,test,skatteverket,3,100,done,cases 3/3 (test_skattekonto_match_group.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-one-to-one.test.ts,test,skatteverket,6,139,done,cases 6/6 (test_skattekonto_match.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-settled.test.ts,test,skatteverket,7,223,done,cases 7/7 (test_skattekonto_match.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match-twins.test.ts,test,skatteverket,22,428,done,cases 22/22 (test_skattekonto_match_twins.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-match.test.ts,test,skatteverket,26,480,done,cases 26/26 (test_skattekonto_match.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-proposals-failed-read.test.ts,test,skatteverket,2,78,done,cases 2/2 (test_skattekonto_proposals.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-proposals.test.ts,test,skatteverket,3,77,done,cases 3/3 (test_skattekonto_proposals.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-rot-rut-set-off.test.ts,test,skatteverket,8,262,done,cases 8/8 (test_skattekonto_rot_rut_set_off.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-summarised-verifikat.test.ts,test,skatteverket,11,616,done,cases 11/11 (test_skattekonto_summarised_verifikat.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-sync-expired-owner.test.ts,test,skatteverket,2,88,done,cases 2/2 (test_skattekonto_sync.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-sync-invalid-rows.test.ts,test,skatteverket,6,382,done,cases 6/6 (test_skattekonto_sync_rows.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-sync-many-rows.test.ts,test,skatteverket,3,174,done,cases 3/3 (test_skattekonto_sync_rows.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-sync-repeated-key.test.ts,test,skatteverket,4,212,done,cases 4/4 (test_skattekonto_sync_rows.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-sync-takeover.test.ts,test,skatteverket,10,349,done,cases 10/10 (test_skattekonto_sync_rows.py and test_skattekonto_sync.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-sync-unavailable.test.ts,test,skatteverket,7,151,done,cases 7/7 (test_skattekonto_sync.py)
+src/extensions/general/skatteverket/__tests__/skattekonto-sync-withdrawn-upcoming.test.ts,test,skatteverket,6,190,done,cases 6/6 (test_skattekonto_sync.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-transactions.pg.test.ts,pg_test,tax,8,200,done,services/api/src/api/tests/tax/test_pg_skattekonto_transactions.py; cases 8/8; ported early by the tax gate
-src/extensions/general/skatteverket/__tests__/skv-no-answer-fixture.ts,test,skatteverket,0,17,todo,
-src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,test,skatteverket,3,113,todo,
-src/extensions/general/skatteverket/__tests__/status-route.test.ts,test,skatteverket,10,180,todo,
-src/extensions/general/skatteverket/__tests__/system-auth-private-key-jwt.test.ts,test,skatteverket,2,53,todo,
-src/extensions/general/skatteverket/__tests__/system-auth-transport.test.ts,test,skatteverket,7,169,todo,
-src/extensions/general/skatteverket/__tests__/system-auth.test.ts,test,skatteverket,11,158,todo,
-src/extensions/general/skatteverket/__tests__/system-connection-route.test.ts,test,skatteverket,8,194,todo,
-src/extensions/general/skatteverket/__tests__/token-store-reconsent.test.ts,test,skatteverket,5,91,todo,
-src/extensions/general/skatteverket/__tests__/token-store.test.ts,test,skatteverket,2,85,todo,
-src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,test,skatteverket,20,541,todo,
-src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,test,skatteverket,0,34,todo,
-src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,test,skatteverket,13,353,todo,
-src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,skatteverket,23,297,todo,
-src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,skatteverket,10,284,todo,
-src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,test,skatteverket,1,130,todo,
+src/extensions/general/skatteverket/__tests__/skv-no-answer-fixture.ts,test,skatteverket,0,17,done,services/api/src/api/tests/skatteverket/doors.py no_answers; cases 0/0 (a fixture)
+src/extensions/general/skatteverket/__tests__/skv-unreachable.test.ts,test,skatteverket,3,113,done,cases 3/3 and both it.each tables (test_skv_unreachable.py)
+src/extensions/general/skatteverket/__tests__/status-route.test.ts,test,skatteverket,10,180,done,cases 10/10 (test_connect_routes.py)
+src/extensions/general/skatteverket/__tests__/system-auth-private-key-jwt.test.ts,test,skatteverket,2,53,done,cases 2/2 (test_system_auth.py)
+src/extensions/general/skatteverket/__tests__/system-auth-transport.test.ts,test,skatteverket,7,169,done,cases 7/7 (test_system_auth.py)
+src/extensions/general/skatteverket/__tests__/system-auth.test.ts,test,skatteverket,11,158,done,cases 11/11 (test_system_auth.py)
+src/extensions/general/skatteverket/__tests__/system-connection-route.test.ts,test,skatteverket,8,194,done,cases 8/8 (test_system_connection_routes.py)
+src/extensions/general/skatteverket/__tests__/token-store-reconsent.test.ts,test,skatteverket,5,91,done,cases 5/5 (test_token_store.py)
+src/extensions/general/skatteverket/__tests__/token-store.test.ts,test,skatteverket,2,85,done,cases 2/2 (test_token_store.py)
+src/extensions/general/skatteverket/__tests__/transport-audit.test.ts,test,skatteverket,20,541,done,cases 20/20 (test_transport_audit.py)
+src/extensions/general/skatteverket/__tests__/vat-declaration-fixture.ts,test,skatteverket,0,34,done,"services/api/src/api/tests/skatteverket/doors.py COMPLETE, INCOMPLETE and rutor; cases 0/0 (a fixture)"
+src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,test,skatteverket,13,353,done,"cases 13/13: 10 run, 3 needs_stub on reports (calculate_vat_declaration, build_vat_settlement_proposal, build_eskd_file, build_manual_filing_rows) (test_vat_filed_amounts_parity.py)"
+src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,skatteverket,23,297,done,cases 22/23 (test_vat_refusal.py); the unreadable body case has no counterpart: the transport hands over a response whose body is already read
+src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,skatteverket,10,284,done,cases 11/11 (test_vat_submit.py)
+src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,test,skatteverket,1,130,done,cases 3/3 (test_route_gates.py)
 src/extensions/general/stripe/__tests__/connect-routes.test.ts,test,webshops,17,439,todo,
 src/extensions/general/stripe/__tests__/feed-import-source.test.ts,test,webshops,2,16,todo,
 src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,test,webshops,2,115,todo,
@@ -2213,166 +2213,166 @@ src/lib/bank-sync/__tests__/post-sync-sweep.test.ts,test,banking,4,66,done,cases
 src/lib/bank-sync/__tests__/sync-hold-message.test.ts,test,banking,8,72,done,banking.api.13: services/api/src/api/tests/banking/test_sync_hold_message.py and vitest apps/web/src/lib/bank-sync/sync-hold-message.test.ts; cases 8/8
 src/lib/bankgiro/__tests__/account-number.test.ts,test,purchasing,16,241,done,at f55bc8614: services/api/src/api/tests/purchasing/test_bankgiro.py; cases 16/16 (123/123 with the generated range cases); also web: apps/web/src/lib/bankgiro/account-number.test.ts; parity over every 4-digit clearing
 src/lib/bankgiro/__tests__/luhn.test.ts,test,purchasing,45,249,done,"at f55bc8614: services/api/src/api/tests/purchasing/test_bankgiro.py; cases 45/45; also web: apps/web/src/lib/bankgiro/luhn.test.ts (vitest, 45/45)"
-src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,todo,
-src/lib/bokslut/__tests__/asset-service.test.ts,test,closing,32,723,todo,
-src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,closing,3,62,todo,
-src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,closing,11,118,todo,
-src/lib/bokslut/__tests__/checklist.test.ts,test,closing,11,217,todo,
-src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,closing,11,154,todo,
-src/lib/bokslut/__tests__/development-fund.test.ts,test,closing,16,286,todo,
-src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,test,closing,1,111,todo,
-src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,test,closing,23,560,todo,
-src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,test,closing,23,480,todo,
-src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,test,closing,25,295,todo,
-src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,test,closing,7,60,todo,
-src/lib/bokslut/__tests__/framework-for-year.test.ts,test,closing,4,50,todo,
-src/lib/bokslut/__tests__/income-tax-accounts.test.ts,test,closing,2,23,todo,
-src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,test,closing,7,326,todo,
-src/lib/bokslut/__tests__/ne-declaration-inputs.test.ts,test,closing,7,139,todo,
-src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,test,closing,11,364,todo,
-src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,test,closing,12,123,todo,
-src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,test,closing,42,749,todo,
-src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,test,closing,18,148,todo,
-src/lib/bokslut/__tests__/readiness-aggregator.test.ts,test,closing,25,753,todo,
-src/lib/bokslut/__tests__/result-before-tax.test.ts,test,closing,6,93,todo,
-src/lib/bokslut/__tests__/rounding.test.ts,test,closing,6,65,todo,
-src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,test,closing,9,272,todo,
-src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,test,closing,9,154,todo,
-src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,closing,15,385,todo,
-src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,closing,10,267,todo,
-src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,closing,10,172,todo,
-src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,closing,6,79,todo,
-src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,test,closing,20,496,todo,
-src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,test,closing,24,706,todo,
-src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,test,closing,19,133,todo,
-src/lib/bokslut/accruals/__tests__/manual-items.test.ts,test,closing,7,108,todo,
-src/lib/bokslut/accruals/__tests__/materiality.test.ts,test,closing,6,77,todo,
-src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,test,closing,22,427,todo,
-src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,test,closing,4,118,todo,
-src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,test,closing,2,106,todo,
-src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,test,closing,3,54,todo,
-src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,test,closing,9,318,todo,
-src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,test,closing,99,2463,todo,
-src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,closing,9,274,todo,
-src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,test,closing,20,335,todo,
-src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,closing,14,242,todo,
-src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,test,closing,12,193,todo,
-src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,closing,10,107,todo,
-src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,test,closing,16,218,todo,
-src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,test,closing,44,803,todo,
-src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,test,closing,4,23,todo,
-src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,test,closing,12,183,todo,
-src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,test,closing,22,371,todo,
-src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,test,closing,5,212,todo,
-src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,test,closing,23,413,todo,
-src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,test,closing,3,125,todo,
-src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,test,closing,38,468,todo,
-src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,test,closing,68,909,todo,
-src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,test,closing,3,96,todo,
-src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,test,closing,33,560,todo,
-src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,test,closing,6,137,todo,
-src/lib/bokslut/arsredovisning/__tests__/ledger-fixed-asset-notes.test.ts,test,closing,26,313,todo,
-src/lib/bokslut/arsredovisning/__tests__/model-k3.test.ts,test,closing,9,171,todo,
-src/lib/bokslut/arsredovisning/__tests__/model-metrics.test.ts,test,closing,4,80,todo,
-src/lib/bokslut/arsredovisning/__tests__/narrative-flerarsoversikt-tkr.test.ts,test,closing,8,153,todo,
-src/lib/bokslut/arsredovisning/__tests__/narrative-service.test.ts,test,closing,19,385,todo,
-src/lib/bokslut/arsredovisning/__tests__/note-overrides.test.ts,test,closing,5,57,todo,
-src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,test,closing,8,153,todo,
-src/lib/bokslut/arsredovisning/__tests__/parent-company-identifier.test.ts,test,closing,4,37,todo,
-src/lib/bokslut/arsredovisning/__tests__/pdf-format.test.ts,test,closing,7,54,todo,
-src/lib/bokslut/arsredovisning/__tests__/profile-service.test.ts,test,closing,8,196,todo,
-src/lib/bokslut/arsredovisning/__tests__/register-disclosures.test.ts,test,closing,5,64,todo,
-src/lib/bokslut/arsredovisning/__tests__/registered-office-fill.test.ts,test,closing,7,72,todo,
-src/lib/bokslut/arsredovisning/__tests__/signature-evidence.test.ts,test,closing,4,68,todo,
-src/lib/bokslut/arsredovisning/__tests__/signature-pages.test.ts,test,closing,15,256,todo,
-src/lib/bokslut/arsredovisning/__tests__/signing-track.test.ts,test,closing,7,67,todo,
-src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,test,closing,3,67,todo,
-src/lib/bokslut/arsredovisning/__tests__/statement-rows.test.ts,test,closing,19,354,todo,
-src/lib/bokslut/arsredovisning/__tests__/version-ixbrl.test.ts,test,closing,11,233,todo,
-src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,test,closing,3,108,todo,
-src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,test,closing,7,183,todo,
-src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,test,closing,27,325,todo,
-src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,test,closing,22,322,todo,
-src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,test,closing,4,84,todo,
-src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,test,closing,3,19,todo,
-src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,test,closing,20,300,todo,
-src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,closing,15,217,todo,
-src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,closing,9,259,todo,
+src/lib/bokslut/__tests__/accrual-detector.test.ts,test,closing,11,157,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
+src/lib/bokslut/__tests__/asset-service.test.ts,test,closing,32,723,done,services/api/src/api/tests/closing/test_pg_asset_service.py; cases 32/32
+src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,test,closing,3,62,done,"services/api/src/api/tests/closing/test_pg_readiness.py (named, none, failed read) and tests/banking/test_pg_bank_rows_booked_twice.py; cases 3/3"
+src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,test,closing,11,118,done,services/api/src/api/tests/closing/test_bolagsskatt.py; cases 11/11
+src/lib/bokslut/__tests__/checklist.test.ts,test,closing,11,217,done,services/api/src/api/tests/closing/test_pg_checklist.py; cases 11/11
+src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,closing,11,154,done,services/api/src/api/tests/closing/test_depreciation_engine.py (TestComputeAnnualDepreciation); cases 11/11
+src/lib/bokslut/__tests__/development-fund.test.ts,test,closing,16,286,done,services/api/src/api/tests/closing/test_pg_development_fund.py; cases 16/16
+src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,test,closing,1,111,done,services/api/src/api/tests/closing/test_dispositions_preview_equals_booked.py; cases 1/1
+src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,test,closing,23,560,done,services/api/src/api/tests/closing/test_pg_dispositions_proposal.py; cases 23/23
+src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,test,closing,23,480,done,services/api/src/api/tests/closing/test_pg_ef_declaration_preview.py; cases 23/23; 1 waits on api.reports.service.load_booked_tax_adjustments
+src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,test,closing,25,295,done,services/api/src/api/tests/closing/test_ef_periodiseringsfond_and_expansionsfond.py; cases 25/25
+src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,test,closing,7,60,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
+src/lib/bokslut/__tests__/framework-for-year.test.ts,test,closing,4,50,done,services/api/src/api/tests/closing/test_pg_framework_for_year.py; cases 4/4
+src/lib/bokslut/__tests__/income-tax-accounts.test.ts,test,closing,2,23,done,cases 2/2 (tests/closing/test_year_result.py)
+src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,test,closing,7,326,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7
+src/lib/bokslut/__tests__/ne-declaration-inputs.test.ts,test,closing,7,139,done,services/api/src/api/tests/closing/test_pg_ne_declaration_inputs_service.py; cases 7/7
+src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,test,closing,11,364,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 11/11
+src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,test,closing,12,123,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 12/12
+src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,test,closing,42,749,done,services/api/src/api/tests/closing/test_periodiseringsfond.py; cases 42/42
+src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,test,closing,18,148,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
+src/lib/bokslut/__tests__/readiness-aggregator.test.ts,test,closing,25,753,done,services/api/src/api/tests/closing/test_pg_readiness.py; cases 25/25
+src/lib/bokslut/__tests__/result-before-tax.test.ts,test,closing,6,93,done,cases 6/6 (tests/closing/test_year_result.py)
+src/lib/bokslut/__tests__/rounding.test.ts,test,closing,6,65,done,services/api/src/api/tests/closing/test_rounding.py; cases 6/6
+src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,test,closing,9,272,done,services/api/src/api/tests/closing/test_pg_sarskild_loneskatt.py; cases 9/9 (16/16 with the it.each rows)
+src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,test,closing,9,154,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 9/9; the 6 about the detection wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,closing,15,385,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 15/15; needs_stub, wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,closing,10,267,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,closing,10,172,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,closing,6,79,done,"cases 6/6 (tests/closing/test_zeroed_tax.py; all 6 also in apps/web/src/lib/bokslut/zeroed-tax.test.ts, the message catalogues' 2 only there)"
+src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,test,closing,20,496,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
+src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,test,closing,24,706,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
+src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,test,closing,19,133,done,cases 19/19 (tests/closing/test_closing_date_range_parser.py)
+src/lib/bokslut/accruals/__tests__/manual-items.test.ts,test,closing,7,108,done,cases 7/7 (apps/web/src/lib/bokslut/accruals/manual-items.test.ts)
+src/lib/bokslut/accruals/__tests__/materiality.test.ts,test,closing,6,77,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
+src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,test,closing,22,427,done,cases 22/22 (tests/annual_report/test_anlaggningstillgangar_note.py)
+src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,test,closing,4,118,done,"cases 0/4; 4 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_flerarsoversikt_tkr.py)"
+src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,test,closing,2,106,done,"cases 0/2; 2 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,test,closing,3,54,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance, api.reports.service.generate_balance_sheet), written and not run yet; one more case holds the model without its iXBRL input against the snapshot (tests/annual_report/test_pg_annual_report_ledger.py)"
+src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,test,closing,9,318,done,cases 9/9 (tests/annual_report/test_arsredovisning_k3_pdf.py)
+src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,test,closing,99,2463,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
+src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,test,closing,9,274,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
+src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,test,closing,20,335,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
+src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,test,closing,14,242,done,cases 16/16 (services/api/src/api/tests/annual_report/test_pg_balance_file_year.py)
+src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,test,closing,12,193,done,cases 12/12 (services/api/src/api/tests/annual_report/test_pg_bankid_signing.py)
+src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,test,closing,10,107,done,cases 10/10 (tests/annual_report/test_annual_report_capabilities.py; 12 with the parametrized ones)
+src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,test,closing,16,218,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
+src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,test,closing,44,803,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
+src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,test,closing,4,23,done,cases 4/4 (tests/annual_report/test_datering.py; ported early by closing.api.01)
+src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,test,closing,12,183,done,cases 15/15 (services/api/src/api/tests/annual_report/test_pg_disposition_text.py; the editor's four also apps/web/src/lib/bokslut/arsredovisning/disposition-text.test.ts)
+src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,test,closing,22,371,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
+src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,test,closing,5,212,done,cases 5/5 (services/api/src/api/tests/annual_report/test_equity_specification_pdf.py)
+src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,test,closing,23,413,done,cases 23/23 (services/api/src/api/tests/annual_report/test_equity_specification.py)
+src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,test,closing,3,125,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
+src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,test,closing,38,468,done,cases 38/38 (services/api/src/api/tests/annual_report/test_in_year_opening.py)
+src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,test,closing,68,909,done,cases 68/68 (services/api/src/api/tests/annual_report/test_k2_fixed_asset_note.py)
+src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,test,closing,3,96,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_k2_management_loans_note.py)"
+src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,test,closing,33,560,done,cases 33/33 (tests/annual_report/test_k3_noter_builder.py; 35 with the parametrized ones)
+src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,test,closing,6,137,done,cases 6/6 (services/api/src/api/tests/annual_report/test_k3_presentation.py)
+src/lib/bokslut/arsredovisning/__tests__/ledger-fixed-asset-notes.test.ts,test,closing,26,313,done,cases 26/26 (services/api/src/api/tests/annual_report/test_ledger_fixed_asset_notes.py)
+src/lib/bokslut/arsredovisning/__tests__/model-k3.test.ts,test,closing,9,171,done,cases 9/9 (tests/annual_report/test_model.py)
+src/lib/bokslut/arsredovisning/__tests__/model-metrics.test.ts,test,closing,4,80,done,cases 4/4 (tests/annual_report/test_model.py)
+src/lib/bokslut/arsredovisning/__tests__/narrative-flerarsoversikt-tkr.test.ts,test,closing,8,153,done,cases 4/8 (tests/annual_report/test_pg_narrative_and_profile.py); 4 on a database without the column do not apply: a release migrates first
+src/lib/bokslut/arsredovisning/__tests__/narrative-service.test.ts,test,closing,19,385,done,cases 13/19 (tests/annual_report/test_pg_narrative_and_profile.py); 5 on a database without the newer columns and 1 on a write that reports neither row nor error do not apply
+src/lib/bokslut/arsredovisning/__tests__/note-overrides.test.ts,test,closing,5,57,done,cases 5/5 (tests/annual_report/test_note_overrides.py)
+src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,test,closing,8,153,done,"cases 0/8; 8 needs_stub(api.reports.service.generate_trial_balance, api.corporate.service.load_share_capital_reconciliation), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+src/lib/bokslut/arsredovisning/__tests__/parent-company-identifier.test.ts,test,closing,4,37,done,cases 4/4 (tests/annual_report/test_parent_company_identifier.py)
+src/lib/bokslut/arsredovisning/__tests__/pdf-format.test.ts,test,closing,7,54,done,cases 7/7 (tests/annual_report/test_pdf_format.py; ported early by closing.api.01)
+src/lib/bokslut/arsredovisning/__tests__/profile-service.test.ts,test,closing,8,196,done,cases 7/8 (tests/annual_report/test_pg_narrative_and_profile.py); 1 on a write that reports neither row nor error does not apply
+src/lib/bokslut/arsredovisning/__tests__/register-disclosures.test.ts,test,closing,5,64,done,cases 5/5 (services/api/src/api/tests/annual_report/test_register_disclosures.py)
+src/lib/bokslut/arsredovisning/__tests__/registered-office-fill.test.ts,test,closing,7,72,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/registered-office-fill.test.ts)
+src/lib/bokslut/arsredovisning/__tests__/signature-evidence.test.ts,test,closing,4,68,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/signature-evidence.test.ts; that the signature route takes the reference: services/api/src/api/tests/annual_report/test_signature_pages.py)
+src/lib/bokslut/arsredovisning/__tests__/signature-pages.test.ts,test,closing,15,256,done,cases 15/15 (services/api/src/api/tests/annual_report/test_signature_pages.py)
+src/lib/bokslut/arsredovisning/__tests__/signing-track.test.ts,test,closing,7,67,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/signing-track.test.ts)
+src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,test,closing,3,67,done,cases 3/3 (tests/annual_report/test_soliditet.py)
+src/lib/bokslut/arsredovisning/__tests__/statement-rows.test.ts,test,closing,19,354,done,"cases 19/19 (tests/annual_report/test_statement_rows.py); the filed rows are read from printed_rows, renderStatementRows is closing.api.13"
+src/lib/bokslut/arsredovisning/__tests__/version-ixbrl.test.ts,test,closing,11,233,done,cases 11/11 (tests/annual_report/test_pg_signature_service.py)
+src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,test,closing,3,108,done,cases 3/3 (tests/annual_report/test_pg_file_service.py TestThePateckningOnALockedVersion)
+src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,test,closing,7,183,done,cases 7/7 (tests/annual_report/test_pg_version_service.py)
+src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,test,closing,27,325,done,cases 27/27 (apps/web/src/lib/bokslut/arsredovisning/workflow-steps.test.ts; ported early by closing.web.01)
+src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,test,closing,22,322,done,cases 22/22 (services/api/src/api/tests/annual_report/test_disclosures.py)
+src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,test,closing,4,84,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.test.ts)
+src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,test,closing,3,19,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)
+src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,test,closing,20,300,done,"cases 20/20 (services/api/src/api/tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart; 17 by closing.api.03 and closing.api.04)"
+src/lib/bokslut/assets/__tests__/asset-delete.test.ts,test,closing,15,217,done,"services/api/src/api/tests/closing/test_pg_asset_service.py (TestDeleteBlock, TestDeleteNeverPostedAsset); cases 15/15"
+src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,test,closing,9,259,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py and test_pg_asset_disposal_service.py (previewAssetDisposal); cases 9/9
 src/lib/bokslut/assets/__tests__/asset-disposal.pg.test.ts,pg_test,assets,2,163,done,services/api/src/api/tests/assets/test_pg_asset_disposal.py; cases 2/2
-src/lib/bokslut/assets/__tests__/asset-own-development.test.ts,test,closing,4,101,todo,
-src/lib/bokslut/assets/__tests__/asset-service.engine-input.test.ts,test,closing,5,266,todo,
-src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,test,closing,5,99,todo,
-src/lib/bokslut/assets/__tests__/building-tax.test.ts,test,closing,8,141,todo,
-src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,test,closing,3,115,todo,
-src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,test,closing,17,213,todo,
-src/lib/bokslut/assets/__tests__/component-disposal.test.ts,test,closing,2,113,todo,
-src/lib/bokslut/assets/__tests__/component-service.test.ts,test,closing,7,219,todo,
-src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,test,closing,4,270,todo,
-src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,closing,17,363,todo,
-src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,closing,2,69,todo,
-src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,closing,7,236,todo,
-src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,test,closing,27,462,todo,
-src/lib/bokslut/assets/__tests__/identification.test.ts,test,closing,9,101,todo,
-src/lib/bokslut/assets/__tests__/jamkning.test.ts,test,closing,8,116,todo,
-src/lib/bokslut/assets/__tests__/k2-account-guard.test.ts,test,closing,13,187,todo,
-src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,test,closing,1,30,todo,
-src/lib/bokslut/assets/__tests__/k3-components.test.ts,test,closing,27,424,todo,
-src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,test,closing,29,495,todo,
-src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,test,closing,6,88,todo,
-src/lib/bokslut/assets/__tests__/transition-split.test.ts,test,closing,5,110,todo,
-src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,test,closing,21,508,todo,
-src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,test,closing,7,84,todo,
-src/lib/bokslut/brf/__tests__/key-ratios.test.ts,test,closing,9,151,todo,
-src/lib/bokslut/forenklat-arsbokslut/__tests__/account-mapping.test.ts,test,closing,10,161,todo,
-src/lib/bokslut/forenklat-arsbokslut/__tests__/engine.test.ts,test,closing,17,255,todo,
-src/lib/bokslut/forenklat-arsbokslut/__tests__/inputs-service.test.ts,test,closing,6,120,todo,
-src/lib/bokslut/forenklat-arsbokslut/__tests__/service.test.ts,test,closing,10,239,todo,
-src/lib/bokslut/ixbrl/__tests__/bolagsverket-file-checks.test.ts,test,closing,28,381,todo,
-src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,test,closing,12,373,todo,
-src/lib/bokslut/ixbrl/__tests__/depreciation-principles.test.ts,test,closing,10,160,todo,
-src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,test,closing,4,88,todo,
-src/lib/bokslut/ixbrl/__tests__/equity-table.test.ts,test,closing,7,202,todo,
-src/lib/bokslut/ixbrl/__tests__/fixed-asset-note.test.ts,test,closing,19,389,todo,
-src/lib/bokslut/ixbrl/__tests__/fixtures.ts,test,closing,0,509,todo,
-src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,test,closing,15,298,todo,
-src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,test,closing,6,132,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,test,closing,4,65,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-br-sections.test.ts,test,closing,11,220,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-document.test.ts,test,closing,24,270,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-equity-table.test.ts,test,closing,22,648,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,test,closing,8,153,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,test,closing,6,148,todo,
-src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,test,closing,44,789,todo,
-src/lib/bokslut/ixbrl/__tests__/k3-adapters.test.ts,test,closing,12,234,todo,
-src/lib/bokslut/ixbrl/__tests__/k3-document.test.ts,test,closing,27,271,todo,
-src/lib/bokslut/ixbrl/__tests__/k3-golden-exempel.test.ts,test,closing,8,115,todo,
-src/lib/bokslut/ixbrl/__tests__/k3-preflight.test.ts,test,closing,15,141,todo,
-src/lib/bokslut/ixbrl/__tests__/k3-release.test.ts,test,closing,1,19,todo,
-src/lib/bokslut/ixbrl/__tests__/note-body-sign.test.ts,test,closing,2,41,todo,
-src/lib/bokslut/ixbrl/__tests__/preflight-rules.test.ts,test,closing,21,197,todo,
-src/lib/bokslut/ixbrl/__tests__/print-model.test.ts,test,closing,18,219,todo,
-src/lib/bokslut/ixbrl/__tests__/revisorspateckning.test.ts,test,closing,15,218,todo,
-src/lib/bokslut/ixbrl/__tests__/testbank-e2e.manual.test.ts,test,closing,2,79,todo,
-src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,test,closing,5,52,todo,
-src/lib/bokslut/ixbrl/taxonomy/__tests__/k3-registry.test.ts,test,closing,12,154,todo,
-src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,test,closing,11,112,todo,
-src/lib/bokslut/ixbrl/validate/__tests__/arelle-client.test.ts,test,closing,4,66,todo,
-src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,test,closing,7,174,todo,
-src/lib/bokslut/k3-transition/__tests__/transition.test.ts,test,closing,5,77,todo,
-src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,test,closing,5,121,todo,
-src/lib/bokslut/leasing/__tests__/posting.test.ts,test,closing,2,59,todo,
-src/lib/bokslut/leasing/__tests__/register.test.ts,test,closing,6,124,todo,
-src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,test,closing,21,227,todo,
-src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,test,closing,3,85,todo,
-src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,test,closing,13,271,todo,
-src/lib/bokslut/pagaende-arbeten/__tests__/calculator.test.ts,test,closing,11,146,todo,
-src/lib/bokslut/pagaende-arbeten/__tests__/methods.test.ts,test,closing,3,48,todo,
-src/lib/bokslut/pagaende-arbeten/__tests__/posting.test.ts,test,closing,8,158,todo,
-src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,test,closing,18,267,todo,
-src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,test,closing,2,72,todo,
-src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,test,closing,14,276,todo,
-src/lib/bokslut/stock-count/__tests__/valuation.test.ts,test,closing,8,93,todo,
-src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,closing,17,241,todo,
+src/lib/bokslut/assets/__tests__/asset-own-development.test.ts,test,closing,4,101,done,services/api/src/api/tests/closing/test_pg_asset_service.py (TestOwnDevelopmentMark); cases 4/4
+src/lib/bokslut/assets/__tests__/asset-service.engine-input.test.ts,test,closing,5,266,done,"services/api/src/api/tests/closing/test_pg_asset_disposal_service.py; cases 5/5 (the staged-operation case waits for run_in_operation_commit, needs_stub)"
+src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,test,closing,5,99,done,cases 5/5 (services/api/src/api/tests/closing/test_pg_building_tax_service.py)
+src/lib/bokslut/assets/__tests__/building-tax.test.ts,test,closing,8,141,done,cases 8/8 (services/api/src/api/tests/closing/test_building_tax.py)
+src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,test,closing,3,115,done,cases 3/3 (services/api/src/api/tests/closing/test_asset_carrying_amount.py)
+src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,test,closing,17,213,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
+src/lib/bokslut/assets/__tests__/component-disposal.test.ts,test,closing,2,113,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py (TestDisposalOfAComponentAsset); cases 2/2
+src/lib/bokslut/assets/__tests__/component-service.test.ts,test,closing,7,219,done,services/api/src/api/tests/closing/test_pg_asset_components_service.py; cases 7/7
+src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,test,closing,4,270,done,services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestEngineInput); cases 4/4
+src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,test,closing,17,363,done,services/api/src/api/tests/closing/test_depreciation_engine.py; cases 17/17 (the it.each over its 7 rows)
+src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,test,closing,2,69,done,cases 2/2: services/api/src/api/tests/closing/test_pg_depreciation_postings.py (proposeAnnualPostings sums every prior year) and test_pg_asset_chart_accounts.py (closing.api.03); no row cap to pass on Postgres
+src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,test,closing,7,236,done,"services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestCommitAnnualPostings, against the real engine and register); cases 7/7"
+src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,test,closing,27,462,done,"services/api/src/api/tests/closing/test_depreciation_engine.py and test_pg_depreciation_postings.py (the proposals); cases 26/27, the unparseable acquisition date does not apply (assets.acquisition_date is a DATE)"
+src/lib/bokslut/assets/__tests__/identification.test.ts,test,closing,9,101,done,services/api/src/api/tests/closing/test_pg_asset_identification.py; cases 9/9
+src/lib/bokslut/assets/__tests__/jamkning.test.ts,test,closing,8,116,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py; cases 8/8
+src/lib/bokslut/assets/__tests__/k2-account-guard.test.ts,test,closing,13,187,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 13/13
+src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,test,closing,1,30,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 1/1
+src/lib/bokslut/assets/__tests__/k3-components.test.ts,test,closing,27,424,done,services/api/src/api/tests/closing/test_asset_rules.py (validateComponents) and test_depreciation_engine.py (the engine); cases 27/27
+src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,test,closing,29,495,done,"services/api/src/api/tests/closing/test_depreciation_engine.py, test_asset_rules.py, test_pg_asset_service.py and test_asset_disposal_plan.py; cases 29/29"
+src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,test,closing,6,88,done,ported early by closing.api.08: services/api/src/api/tests/closing/test_pg_asset_register_tie_out.py; cases 6/6
+src/lib/bokslut/assets/__tests__/transition-split.test.ts,test,closing,5,110,done,services/api/src/api/tests/closing/test_asset_transition_split_rows.py; cases 5/5
+src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,test,closing,21,508,done,services/api/src/api/tests/closing/test_asset_value_adjustments.py and test_pg_asset_value_adjustments.py; cases 21/21
+src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,test,closing,7,84,done,services/api/src/api/tests/annual_report/test_brf_chapter_38.py; cases 7/7
+src/lib/bokslut/brf/__tests__/key-ratios.test.ts,test,closing,9,151,done,services/api/src/api/tests/annual_report/test_brf_key_ratios.py; cases 9/9
+src/lib/bokslut/forenklat-arsbokslut/__tests__/account-mapping.test.ts,test,closing,10,161,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_account_mapping.py; cases 10/10
+src/lib/bokslut/forenklat-arsbokslut/__tests__/engine.test.ts,test,closing,17,255,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_engine.py; cases 17/17
+src/lib/bokslut/forenklat-arsbokslut/__tests__/inputs-service.test.ts,test,closing,6,120,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs.py; cases 6/6
+src/lib/bokslut/forenklat-arsbokslut/__tests__/service.test.ts,test,closing,10,239,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut.py; cases 10/10
+src/lib/bokslut/ixbrl/__tests__/bolagsverket-file-checks.test.ts,test,closing,28,381,done,services/api/src/api/tests/annual_report/test_ixbrl_bolagsverket_file_checks.py; cases 28/28
+src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,test,closing,12,373,done,services/api/src/api/tests/annual_report/test_pg_ixbrl_build_input.py; cases 12/12
+src/lib/bokslut/ixbrl/__tests__/depreciation-principles.test.ts,test,closing,10,160,done,services/api/src/api/tests/annual_report/test_ixbrl_depreciation_principles.py; cases 10/10
+src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,test,closing,4,88,done,services/api/src/api/tests/annual_report/test_ixbrl_document_consistency.py; cases 4/4
+src/lib/bokslut/ixbrl/__tests__/equity-table.test.ts,test,closing,7,202,done,services/api/src/api/tests/annual_report/test_ixbrl_equity_table.py; cases 7/7
+src/lib/bokslut/ixbrl/__tests__/fixed-asset-note.test.ts,test,closing,19,389,done,services/api/src/api/tests/annual_report/test_ixbrl_fixed_asset_note.py; cases 19/19
+src/lib/bokslut/ixbrl/__tests__/fixtures.ts,test,closing,0,509,done,"services/api/src/api/tests/annual_report/ixbrl_inputs.py and trial_balance_years.py; cases 0/0 (fixtures, no tests; the complete note is checked against its books by test_ixbrl_inputs.py); ported early by closing.api.05, completed by closing.api.06"
+src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,test,closing,15,298,done,services/api/src/api/tests/annual_report/test_ixbrl_flerarsoversikt_tkr.py; cases 15/15
+src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,test,closing,6,132,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 6/6
+src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,test,closing,4,65,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_andra_langfristiga_fordringar.py; cases 4/4
+src/lib/bokslut/ixbrl/__tests__/k2-br-sections.test.ts,test,closing,11,220,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_br_sections.py; cases 11/11; the characterization case is test_ixbrl_snapshots.py::test_a_balance_in_every_k2_br_range
+src/lib/bokslut/ixbrl/__tests__/k2-document.test.ts,test,closing,24,270,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_document.py; cases 24/24
+src/lib/bokslut/ixbrl/__tests__/k2-equity-table.test.ts,test,closing,22,648,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_equity_table.py; cases 22/22
+src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,test,closing,8,153,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_ekonomisk_forening.py; cases 8/8
+src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,test,closing,6,148,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_financial_rows.py; cases 6/6
+src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,test,closing,44,789,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper.py; cases 45/45
+src/lib/bokslut/ixbrl/__tests__/k3-adapters.test.ts,test,closing,12,234,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_adapters.py; cases 12/12
+src/lib/bokslut/ixbrl/__tests__/k3-document.test.ts,test,closing,27,271,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_document.py; cases 27/27; the golden file is test_ixbrl_snapshots.py::test_the_whole_k3_document
+src/lib/bokslut/ixbrl/__tests__/k3-golden-exempel.test.ts,test,closing,8,115,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 8/8
+src/lib/bokslut/ixbrl/__tests__/k3-preflight.test.ts,test,closing,15,141,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_preflight.py; cases 15/15
+src/lib/bokslut/ixbrl/__tests__/k3-release.test.ts,test,closing,1,19,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_release.py; cases 1/1 (four rows)
+src/lib/bokslut/ixbrl/__tests__/note-body-sign.test.ts,test,closing,2,41,done,services/api/src/api/tests/annual_report/test_ixbrl_note_body_sign.py; cases 2/2
+src/lib/bokslut/ixbrl/__tests__/preflight-rules.test.ts,test,closing,21,197,done,services/api/src/api/tests/annual_report/test_ixbrl_preflight_rules.py; cases 21/21
+src/lib/bokslut/ixbrl/__tests__/print-model.test.ts,test,closing,18,219,done,services/api/src/api/tests/annual_report/test_ixbrl_print_model.py; cases 18/18
+src/lib/bokslut/ixbrl/__tests__/revisorspateckning.test.ts,test,closing,15,218,done,services/api/src/api/tests/annual_report/test_ixbrl_revisorspateckning.py; cases 15/15
+src/lib/bokslut/ixbrl/__tests__/testbank-e2e.manual.test.ts,test,closing,2,79,done,"services/api/src/api/tests/annual_report/test_ixbrl_testbank_e2e.py; cases 2/2; manual as in Accounted, runs only with BOLAGSVERKET_TESTBANK_E2E=1"
+src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,test,closing,5,52,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
+src/lib/bokslut/ixbrl/taxonomy/__tests__/k3-registry.test.ts,test,closing,12,154,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 12/12
+src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,test,closing,11,112,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 11/11
+src/lib/bokslut/ixbrl/validate/__tests__/arelle-client.test.ts,test,closing,4,66,done,services/api/src/api/tests/annual_report/test_ixbrl_arelle_client.py; cases 4/4
+src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,test,closing,7,174,done,"cases 7/7 (tests/closing/test_pg_k3_transition_service.py, plus start, update, delete and commit)"
+src/lib/bokslut/k3-transition/__tests__/transition.test.ts,test,closing,5,77,done,cases 5/5 (tests/closing/test_k3_transition_rules.py)
+src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,test,closing,5,121,done,cases 5/5 (tests/closing/test_finance_lease_schedule.py)
+src/lib/bokslut/leasing/__tests__/posting.test.ts,test,closing,2,59,done,cases 2/2 (tests/closing/test_pg_finance_lease_register.py)
+src/lib/bokslut/leasing/__tests__/register.test.ts,test,closing,6,124,done,"cases 6/6 (tests/closing/test_pg_finance_lease_register.py, plus the register reads and writes)"
+src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,test,closing,21,227,done,cases 21/21 (tests/closing/test_loss_carryforward_calculator.py)
+src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,test,closing,3,85,done,cases 3/3 (tests/closing/test_pg_loss_carryforward_register.py)
+src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,test,closing,13,271,done,cases 12/13 (tests/closing/test_pg_loss_carryforward_register.py); dropped: 'fails open while the table does not exist yet' (Fortknox migrates before the code is live)
+src/lib/bokslut/pagaende-arbeten/__tests__/calculator.test.ts,test,closing,11,146,done,cases 11/11 (tests/closing/test_contract_revenue_calculator.py)
+src/lib/bokslut/pagaende-arbeten/__tests__/methods.test.ts,test,closing,3,48,done,cases 3/3 (tests/closing/test_contract_revenue_methods.py; the behandlingshistorik case is needs_stub on reports' audit_row_to_event)
+src/lib/bokslut/pagaende-arbeten/__tests__/posting.test.ts,test,closing,8,158,done,cases 8/8 (tests/closing/test_pg_contract_revenue_posting.py)
+src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,test,closing,18,267,done,cases 18/18 (tests/closing/test_pg_contract_revenue_register.py; the fixed map and inference rows of one case are needs_stub on reports' resolve_revenue_declaration_box)
+src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,test,closing,2,72,done,cases 2/2 (tests/closing/test_pg_stock_count.py; without the gateway's URL limit)
+src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,test,closing,14,276,done,cases 14/14 (tests/closing/test_pg_stock_count.py)
+src/lib/bokslut/stock-count/__tests__/valuation.test.ts,test,closing,8,93,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
+src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,closing,17,241,done,"cases 17/17 (tests/closing/test_deferred_tax.py, tests/closing/test_pg_deferred_tax_service.py)"
 src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,corporate,2,40,todo,
 src/lib/bolaget/__tests__/briefing.test.ts,test,corporate,4,71,todo,
 src/lib/bolaget/__tests__/derived.test.ts,test,corporate,17,272,todo,
@@ -2869,7 +2869,7 @@ src/lib/core/bookkeeping/__tests__/period-locks-for-dates.test.ts,test,bookkeepi
 src/lib/core/bookkeeping/__tests__/period-service.test.ts,test,bookkeeping,61,1495,done,"delta b0b481b9d..f55bc8614: +399/-166; services/api/src/api/tests/bookkeeping/test_period_service.py and test_create_next_period.py; cases 61/61, against the database (it.each rows as parametrize); period_service.py brought to the pin where they reach it (SIE hold in close and klarmarkera, audit row reported at error level, Swedish year name, chain healing); the service-role assertion is the row itself (one DB role, no RLS); the anchor cases upstream moved to bank-row-open-read.pg.test.ts stay; bookkeeping.delta.24 part 2"
 src/lib/core/bookkeeping/__tests__/posted-line-input.test.ts,test,bookkeeping,4,58,done,services/api/src/api/tests/bookkeeping/test_posted_line_input.py; cases 4/4
 src/lib/core/bookkeeping/__tests__/previous-fiscal-period.test.ts,test,bookkeeping,5,102,done,delta b0b481b9d..f55bc8614: +102/-0; services/api/src/api/tests/bookkeeping/test_previous_fiscal_period.py; cases 5/5; pick_previous_fiscal_period and resolve_previous_fiscal_period ported early from period-service.ts; bookkeeping.delta.24 part 2
-src/lib/core/bookkeeping/__tests__/previous-year-doors.test.ts,test,bookkeeping,8,141,done,"delta b0b481b9d..f55bc8614: +141/-0; services/api/src/api/tests/bookkeeping/test_previous_year_doors.py; cases 8/8, all needs_stub on the doors of closing, import_export and reports (checked green against throwaway doors); bookkeeping.delta.24 part 2"
+src/lib/core/bookkeeping/__tests__/previous-year-doors.test.ts,test,bookkeeping,8,141,done,"delta b0b481b9d..f55bc8614: +141/-0; services/api/src/api/tests/bookkeeping/test_previous_year_doors.py; cases 8/8, needs_stub on the doors of import_export and reports (checked green against throwaway doors); bookkeeping.delta.24 part 2"
 src/lib/core/bookkeeping/__tests__/prior-result-guard.test.ts,test,bookkeeping,26,235,done,services/api/src/api/tests/bookkeeping/test_prior_result.py; cases 26/26; ported early by bookkeeping.api.01
 src/lib/core/bookkeeping/__tests__/recordate-entry.pg.test.ts,pg_test,platform,2,183,done,"services/api/src/api/tests/integrity/test_pg_correction_chains.py; cases 2/2 (the period-lock case runs; the cross-year rebooking is needs_stub api.bookkeeping.service.commit_journal_entry); the api.bookkeeping.service needs_stub markers (commit_journal_entry, next_voucher_number, the typed error classes) were dropped when bookkeeping.api.01 ported them early, so those cases run"
 src/lib/core/bookkeeping/__tests__/recordate-entry.test.ts,test,bookkeeping,7,235,done,"delta b0b481b9d..f55bc8614: +31/-4; services/api/src/api/tests/bookkeeping/test_recordate_entry.py; cases 7/7 (target status from real periods and the company lock date, not a mocked resolvePeriodStatusForDate); no test change: upstream only re-mocks the commit, the storno target and the relinks, which are real here; bookkeeping.delta.24 part 2"
@@ -4499,27 +4499,27 @@ src/lib/signing/__tests__/subjects.test.ts,test,corporate,4,28,todo,
 src/lib/signing/__tests__/tokens.test.ts,test,corporate,8,62,todo,
 src/lib/signing/__tests__/verify.test.ts,test,corporate,5,90,todo,
 src/lib/signing/__tests__/visible-data.test.ts,test,corporate,12,136,todo,
-src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,skatteverket,14,143,todo,
-src/lib/skatteverket/__tests__/connection-state.test.ts,test,skatteverket,4,58,todo,
-src/lib/skatteverket/__tests__/format.test.ts,test,skatteverket,5,30,todo,
-src/lib/skatteverket/__tests__/interest-period.test.ts,test,skatteverket,8,94,todo,
-src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,skatteverket,13,195,todo,
-src/lib/skatteverket/__tests__/ombud-access.test.ts,test,skatteverket,5,74,todo,
-src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,skatteverket,15,154,todo,
-src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,test,skatteverket,10,78,todo,
-src/lib/skatteverket/__tests__/popup-origin.test.ts,test,skatteverket,6,40,todo,
-src/lib/skatteverket/__tests__/session-lifetime.test.ts,test,skatteverket,7,66,todo,
-src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.test.ts,test,skatteverket,4,170,todo,
-src/lib/skatteverket/__tests__/skattekonto-account-service.test.ts,test,skatteverket,12,243,todo,
-src/lib/skatteverket/__tests__/skattekonto-account.test.ts,test,skatteverket,11,123,todo,
-src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,skatteverket,7,128,todo,
-src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,skatteverket,11,154,todo,
-src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,skatteverket,46,656,todo,
-src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,skatteverket,15,117,todo,
-src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,skatteverket,10,117,todo,
-src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,skatteverket,5,79,todo,
-src/lib/skatteverket/__tests__/sync-order.test.ts,test,skatteverket,3,33,todo,
-src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,skatteverket,4,89,todo,
+src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,skatteverket,14,143,done,cases 14/14 (apps/web bank-counterpart.test.ts)
+src/lib/skatteverket/__tests__/connection-state.test.ts,test,skatteverket,4,58,done,cases 4/4 (test_connection_state.py)
+src/lib/skatteverket/__tests__/format.test.ts,test,skatteverket,5,30,done,cases 5/5 (test_format.py)
+src/lib/skatteverket/__tests__/interest-period.test.ts,test,skatteverket,8,94,done,"cases 8/8 (apps/web interest-period.test.ts, tax.web.01)"
+src/lib/skatteverket/__tests__/manual-verifikat-prefill.test.ts,test,skatteverket,13,195,done,"cases 13/13 (apps/web manual-verifikat-prefill.test.ts, tax.web.01)"
+src/lib/skatteverket/__tests__/ombud-access.test.ts,test,skatteverket,5,74,done,cases 5/5 (test_ombud_access.py)
+src/lib/skatteverket/__tests__/ombud-appointment.test.ts,test,skatteverket,15,154,done,cases 15/15 (test_ombud_appointment.py); web copy 15/15 by skatteverket.web.01 (apps/web/src/lib/skatteverket/ombud-appointment.test.ts)
+src/lib/skatteverket/__tests__/ombud-verify-retry.test.ts,test,skatteverket,10,78,done,"cases 10/10, ported early by skatteverket.web.01: server half 3 (services/api/src/api/tests/skatteverket/test_ombud_verify_retry.py), page half 7 (apps/web/src/lib/skatteverket/ombud-verify-retry.test.ts)"
+src/lib/skatteverket/__tests__/popup-origin.test.ts,test,skatteverket,6,40,done,cases 6/6 (apps/web popup-origin.test.ts)
+src/lib/skatteverket/__tests__/session-lifetime.test.ts,test,skatteverket,7,66,done,cases 7/7 (test_session_lifetime.py)
+src/lib/skatteverket/__tests__/skattekonto-account-service.engine-input.test.ts,test,skatteverket,4,170,done,cases 4/4 (test_skattekonto_account_service_engine_input.py)
+src/lib/skatteverket/__tests__/skattekonto-account-service.test.ts,test,skatteverket,12,243,done,cases 12/12 (test_skattekonto_account_service.py)
+src/lib/skatteverket/__tests__/skattekonto-account.test.ts,test,skatteverket,11,123,done,cases 10/11 (test_skattekonto_account.py on the real books; the two form cases also in apps/web/src/lib/skatteverket/skattekonto-account.test.ts); the unknown SQL function before its migration has no counterpart
+src/lib/skatteverket/__tests__/skattekonto-cancelled-entries.test.ts,test,skatteverket,7,128,done,cases 7/7 (test_skattekonto_cancelled_entries.py)
+src/lib/skatteverket/__tests__/skattekonto-dedup.test.ts,test,skatteverket,11,154,done,cases 11/11 (test_skattekonto_dedup.py)
+src/lib/skatteverket/__tests__/skattekonto-link.test.ts,test,skatteverket,46,656,done,cases 46/46 (test_skattekonto_link.py)
+src/lib/skatteverket/__tests__/skattekonto-ocr.test.ts,test,skatteverket,15,117,done,cases 15/15 (test_skattekonto_ocr.py)
+src/lib/skatteverket/__tests__/skattekonto-open-rows.test.ts,test,skatteverket,10,117,done,cases 10/10 (test_skattekonto_open_rows.py on real rows); web copy 4/4 of the row reading (apps/web/src/lib/skatteverket/skattekonto-open-rows.test.ts)
+src/lib/skatteverket/__tests__/skattekonto-twin-probe.test.ts,test,skatteverket,5,79,done,"cases 5/5 (apps/web/src/lib/skatteverket/skattekonto-twin-probe.test.ts), by tax.web.01"
+src/lib/skatteverket/__tests__/sync-order.test.ts,test,skatteverket,3,33,done,cases 3/3 (test_sync_order.py)
+src/lib/skatteverket/handlers/__tests__/tax-row-follows-correction.test.ts,test,skatteverket,4,89,done,cases 4/4 (test_handlers.py)
 src/lib/stripe/__tests__/billing-invoice-inbox.test.ts,test,billing,20,369,todo,
 src/lib/stripe/__tests__/company-subscription.test.ts,test,billing,12,118,todo,
 src/lib/stripe/__tests__/customer-identity.test.ts,test,billing,33,362,todo,
@@ -4988,11 +4988,11 @@ tests/pg/agent-identities.pg.test.ts,pg_test,agent,10,628,todo,
 tests/pg/agent-quota-caller-guard.pg.test.ts,pg_test,agent,4,128,todo,
 tests/pg/agent-reason.pg.test.ts,pg_test,agent,6,126,todo,
 tests/pg/agent-telemetry-rollup.pg.test.ts,pg_test,agent,7,239,todo,
-tests/pg/agi-kvittenser.pg.test.ts,pg_test,skatteverket,9,220,todo,
+tests/pg/agi-kvittenser.pg.test.ts,pg_test,skatteverket,9,220,done,"services/api/src/api/tests/integrity/test_pg_agi_kvittenser.py; cases 9/9 (reads through company_scope; a member's UPDATE and DELETE meet the append-only trigger, one role has no missing privilege; the backfill verbatim)"
 tests/pg/ai-usage-events.pg.test.ts,pg_test,platform,3,45,done,services/api/src/api/tests/integrity/test_pg_ai_usage_events.py; cases 2/3 (2 run; the grant-only case dropped under PLAN 4.1 step 4)
 tests/pg/allowlist-team-role-auto-join.pg.test.ts,pg_test,tenancy,12,267,done,"services/api/src/api/tests/integrity/test_pg_allowlist_team_role_auto_join.py; cases 12/12 (the 7 account-side cases are needs_stub on channels' api.notifications.service.join_byra_teams_on_confirmed_email, Accounted's auth.users triggers; the allowlist trigger and CHECK run; the cockpit's RLS refusals are the /clients/signup-access routes, which never write team_role)"
-tests/pg/annual-report-auditor-pateckning.pg.test.ts,pg_test,closing,5,210,todo,
-tests/pg/annual-report-versions.pg.test.ts,pg_test,closing,17,781,todo,
+tests/pg/annual-report-auditor-pateckning.pg.test.ts,pg_test,closing,5,210,done,services/api/src/api/tests/annual_report/test_pg_auditor_pateckning.py; cases 5/5 (the member session as company_scope)
+tests/pg/annual-report-versions.pg.test.ts,pg_test,closing,17,781,done,"services/api/src/api/tests/annual_report/test_pg_version_enforcement.py; cases 17/17 (the two version functions as api.annual_report.version_service; RLS and role cases as company_scope and the services' own checks; the authenticated-role half of 'trusted service boundary' has no counterpart, PLAN 4.1 step 4)"
 tests/pg/anon-definer-functions.pg.test.ts,pg_test,platform,7,284,done,"services/api/src/api/tests/integrity/test_pg_anon_definer_functions.py; cases 2/7 (5 grant/anon cases dropped, PLAN 4.1 step 4)"
 tests/pg/anon-definer-trigger-functions.pg.test.ts,pg_test,platform,4,193,done,"services/api/src/api/tests/integrity/test_pg_anon_definer_trigger_functions.py; cases 1/4 (3 role/grant cases dropped, PLAN 4.1 step 4)"
 tests/pg/api-key-allowlist-atomic.pg.test.ts,pg_test,auth,13,342,done,"services/api/src/api/tests/auth/test_pg_api_key_allowlist_atomic.py; cases 11/13 (through api.api_keys.service; dropped: the EXECUTE-grant and SECURITY DEFINER/search_path cases, no roles and no SQL function left under PLAN 4.1 step 4/5)"
@@ -5015,9 +5015,9 @@ tests/pg/arkiv-graph.pg.test.ts,pg_test,arkiv,1,30,todo,
 tests/pg/arkiv-lint.pg.test.ts,pg_test,arkiv,6,141,todo,
 tests/pg/arkiv-routing.pg.test.ts,pg_test,arkiv,3,78,todo,
 tests/pg/arkiv-usage.pg.test.ts,pg_test,arkiv,1,32,todo,
-tests/pg/arsredovisning-bankid-signing.pg.test.ts,pg_test,closing,4,191,todo,
-tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,pg_test,closing,2,146,todo,
-tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,todo,
+tests/pg/arsredovisning-bankid-signing.pg.test.ts,pg_test,closing,4,191,done,services/api/src/api/tests/annual_report/test_pg_bankid_slot_evidence.py; cases 4/4
+tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,pg_test,closing,2,146,done,services/api/src/api/tests/annual_report/test_pg_narrative_overlapping_saves.py; cases 2/2 (two committing sessions in a scratch database)
+tests/pg/arsredovisning-submissions.pg.test.ts,pg_test,closing,13,326,done,services/api/src/api/tests/annual_report/test_pg_submissions.py; cases 13/13 (RLS cases as company_scope; no DELETE policy as no code deletes one)
 tests/pg/articles.pg.test.ts,pg_test,parties,12,297,done,"delta b0b481b9d..f55bc8614: +110/-3; cases 11/12; services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGenerateArticleNumber..TestArticlesTriggers; dropped 1: the RLS isolation case (no RLS, PLAN 4.1 step 4; the company scope is pinned by tests/tenancy/test_cross_tenant.py GET/PATCH/DELETE /articles/{id}); at the pin (parties.delta.03 part 1)"
 tests/pg/asset-components.pg.test.ts,pg_test,assets,20,555,done,services/api/src/api/tests/assets/test_pg_asset_components.py; cases 20/20 (+4 company-scope cases for the RLS policies)
 tests/pg/asset-depreciation-atomic.pg.test.ts,pg_test,assets,27,767,done,assets.delta.01 b0b481b9d..f55bc8614: +28/-2; services/api/src/api/tests/assets/test_pg_asset_depreciation_atomic.py; cases 27/27
@@ -5071,7 +5071,7 @@ tests/pg/behandlingshistorik-sources.pg.test.ts,pg_test,platform,12,562,done,"se
 tests/pg/bfl-retention-expiry.pg.test.ts,pg_test,bookkeeping,5,160,done,services/api/src/api/tests/integrity/test_pg_bfl_retention_expiry.py; cases 5/5
 tests/pg/bind-booked-bank-rows.pg.test.ts,pg_test,banking,4,238,dropped,cases 0/4: replays the one-time cleanup migration 20261125120000; Fortknox starts fresh and guard_cash_transaction_binding never lets such a row exist (the salary.tests.02 precedent)
 tests/pg/bokio-supplier-completion.pg.test.ts,pg_test,parties,1,14,done,"cases 1/1; services/api/src/api/tests/parties/test_bokio_supplier_completion_pg.py TestBokioSupplierCompletionScript (needs_stub on api.supplier_invoices.service.complete_bokio_supplier_invoice and import_export's provider-migration RPCs; the anon-privilege and RLS visibility asserts dropped, PLAN 4.1 step 4); the claim lease rules also run now in TestClaimBokioSupplierCompletion (7 tests)"
-tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,todo,
+tests/pg/bokslut-checklist-items.pg.test.ts,pg_test,closing,5,113,done,services/api/src/api/tests/closing/test_pg_checklist_items.py; cases 5/5 (RLS cases as company_scope and set_checklist_item)
 tests/pg/bolaget-registers.pg.test.ts,pg_test,corporate,22,533,todo,
 tests/pg/booking-links-other-account-row.pg.test.ts,pg_test,platform,3,170,done,"services/api/src/api/tests/integrity/test_pg_booking_links_other_account_row.py; cases 3/3, all needs_stub (reconciliation.api.05, banking.delta.17)"
 tests/pg/booking-precedents.pg.test.ts,pg_test,platform,13,409,done,services/api/src/api/tests/integrity/test_pg_booking_precedents.py; cases 12/13; grants case dropped (PLAN 4.1 step 4)
@@ -5119,7 +5119,7 @@ tests/pg/categorize-calibration-samples.pg.test.ts,pg_test,agent,6,112,todo,
 tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_oss_country.py; cases 6/6
 tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
 tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,todo,
-tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,todo,
+tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,done,services/api/src/api/tests/integrity/test_pg_closing_entry_detach.py; cases 8/8 (each case builds its own rows)
 tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py; cases 13/13 (4 needs_stub on collection_attention_case_ids)
 tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 2 needs_stub (invoicing, agent.api.13), 1 dropped (grants)"
 tests/pg/collection-connections.pg.test.ts,pg_test,platform,10,353,done,services/api/src/api/tests/integrity/test_pg_collection_connections.py; cases 10/10
@@ -5195,7 +5195,7 @@ tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,296,d
 tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done,"services/api/src/api/tests/integrity/test_pg_derived_ib_untransferred_result.py; cases 14/14, all needs_stub (import_export, closing)"
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
-tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,"services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10, 4 needs_stub (closing)"
+tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10
 tests/pg/digital-mailboxes.pg.test.ts,pg_test,channels,6,152,todo,
 tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,done,"services/api/src/api/tests/ledger/test_pg_dimension_cross.py; cases 10/10 (2 run, 8 needs_stub)"
 tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS); ledger.delta.02: upstream comment wording only (founder- to operator-approved), nothing in the port quotes it"
@@ -5248,7 +5248,7 @@ tests/pg/fiscal-period-tax-adjustments.pg.test.ts,pg_test,bookkeeping,8,193,done
 tests/pg/fiscal-year-law.pg.test.ts,pg_test,platform,10,150,done,services/api/src/api/tests/integrity/test_pg_fiscal_year_law.py; cases 10/10
 tests/pg/fiscal-year-reopen.pg.test.ts,pg_test,platform,13,453,done,services/api/src/api/tests/integrity/test_pg_fiscal_year_reopen.py; cases 13/13 (1 run in part: the anon EXECUTE grant half dropped)
 tests/pg/foreign-row-match-dialog.pg.test.ts,pg_test,reconciliation,1,145,done,services/api/src/api/tests/reconciliation/test_pg_foreign_row_match_dialog.py; cases 1/1
-tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,pg_test,closing,6,152,todo,
+tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,pg_test,closing,6,152,done,"services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs_table.py; cases 6/6 (RLS cases as company_scope, the own-name check and the writer role trigger; no DELETE grant as no code deletes the row)"
 tests/pg/fortnox-invoice-on-another-card.pg.test.ts,pg_test,invoicing,1,26,todo,
 tests/pg/fortnox-reused-supplier-number.pg.test.ts,pg_test,parties,1,26,done,cases 1/1; services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py TestReusedSupplierNumber (needs_stub: import_export's provider migration RPCs)
 tests/pg/fortnox-supplier-number-repair.pg.test.ts,pg_test,parties,7,588,done,"cases 6/7; services/api/src/api/tests/parties/test_fortnox_supplier_numbers_pg.py TestRepairFortnoxSupplierInvoiceNumbers (needs_stub: purchasing's repair and revert RPCs; 1 dropped: the service_role EXECUTE grants, PLAN 4.1 step 4)"
@@ -5366,7 +5366,7 @@ tests/pg/migration-reset-onboarded-backfill.pg.test.ts,pg_test,import_export,5,2
 tests/pg/mileage-trips.pg.test.ts,pg_test,purchasing,11,173,done,"services/api/src/api/tests/purchasing/test_pg_mileage_trips.py; cases 11/11 (the kept triggers and CHECK; the two RLS cases on company_scope and on POST /mileage/trips, PLAN 4.1 step 4)"
 tests/pg/multi-user-paywall.pg.test.ts,pg_test,platform,16,312,done,"services/api/src/api/tests/integrity/test_pg_multi_user_paywall.py; cases 16/16 (2 run: trial seeding of multi_user by the kept seed_trial_capability_grants trigger, the byrå team grant written by the kept trg_seed_byra_team_multi_user trigger (first half of the byrå auto-grant case); 15 needs_stub, the byrå case's second half among them: api.companies.service.company_multi_user_ok/company_multi_user_state/resolve_active_company_gated)"
 tests/pg/named-bank-row-gate.pg.test.ts,pg_test,banking,9,269,done,services/api/src/api/tests/banking/test_pg_named_bank_row_gate.py; cases 9/9
-tests/pg/ne-declaration-inputs.pg.test.ts,pg_test,platform,9,170,done,"services/api/src/api/tests/integrity/test_pg_ne_declaration_inputs.py; cases 8/9 (7 run, 1 split): reads through the CompanyScoped hook (a stranger in the scope of their own company), the member upsert, the viewer refused by the kept aa_enforce_company_writer_role (42501), the viewer's move (no row in the scope of the target company, CrossTenantWriteError on a flush in the row's; a bulk UPDATE there is not refused, pinned plus FOLLOWUPS tenancy), period_key, fiscal_period_fkey, inputs_check, editable after close, audit with the company; the someone-else's-name half of the third case is needs_stub on api.closing.ne_declaration_inputs.save_ne_declaration_inputs (closing.api.12 carries updated_by = auth.uid()); 'no DELETE grant or policy' dropped under PLAN 4.1 step 4 (no client role)"
+tests/pg/ne-declaration-inputs.pg.test.ts,pg_test,platform,9,170,done,"services/api/src/api/tests/integrity/test_pg_ne_declaration_inputs.py; cases 8/9 (7 run, 1 split): reads through the CompanyScoped hook (a stranger in the scope of their own company), the member upsert, the viewer refused by the kept aa_enforce_company_writer_role (42501), the viewer's move (no row in the scope of the target company, CrossTenantWriteError on a flush in the row's; a bulk UPDATE there is not refused, pinned plus FOLLOWUPS tenancy), period_key, fiscal_period_fkey, inputs_check, editable after close, audit with the company; the someone-else's-name half of the third case runs against api.closing.ne_declaration_inputs.save_ne_declaration_inputs since closing.api.12 (updated_by = auth.uid()); 'no DELETE grant or policy' dropped under PLAN 4.1 step 4 (no client role)"
 tests/pg/normalize-iban.pg.test.ts,pg_test,platform,3,54,done,"services/api/src/api/tests/integrity/test_pg_normalize_iban.py; cases 3/3, all run: the kept normalize_iban, no other public function spells the expression by hand (pg_proc scan), and the twin plan through the python_service plan_cash_account_twins (api.cash_accounts.service)"
 tests/pg/notice-dismissals.pg.test.ts,pg_test,agent,7,193,todo,
 tests/pg/null-safe-tenant-guards.pg.test.ts,pg_test,platform,3,76,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/integrity/test_pg_null_safe_tenant_guards.py at the pin (the change is a comment: the audit reference left the docstring, which never carried it); cases 3/3 (3 run)"
@@ -5440,7 +5440,7 @@ tests/pg/posting-parity-sql-producers.pg.test.ts,pg_test,platform,4,1298,done,"s
 tests/pg/posting-parity-supplier-invoices.pg.test.ts,pg_test,purchasing,4,976,done,services/api/src/api/tests/purchasing/test_pg_posting_parity_supplier_invoices.py; cases 4/4 (11 flows; amounts through trim_scale; agent's commit scope and commitPendingOperation stood in while stubs; the conversion's missing link basis pinned as UNSTAMPED_BY_CONVERT until agent.api.20); dropped: the PostgREST shim grammar check
 tests/pg/posting-parity-supplier-payments.pg.test.ts,pg_test,purchasing,4,1504,done,"services/api/src/api/tests/purchasing/test_pg_posting_parity_supplier_payments.py; cases 4/4, over 9 of the 17 flows and 5 of the 9 doors while stubs: the 5 mark-paid flows wait for invoicing.api.27 (settle-supplier-payment) and the 3 book-direct flows for agent.api.20, each coming in by itself when its stub closes; the v1 doors stood in by the functions their routes call (public_api.api.08, .10); the bank match event's missing amount and link basis pinned as BANK_MATCH_HANDS_NO_POSTING until invoicing.api.22; dropped: the PostgREST shim grammar check"
 tests/pg/posting-parity-tax-assets.pg.test.ts,pg_test,assets,4,818,done,"services/api/src/api/tests/assets/test_pg_posting_parity_tax_assets.py; cases 4/4 ported, all needs_stub: every flow books through a door still a stub (reports.api.09 book_vat_settlement, skatteverket.api.04/07 skattekonto, closing.api.04 assets, agent.api.24 commit scope); proven green and red once with stand-in doors over the real posting port, engine and asset RPCs"
-tests/pg/posting-parity-year-end.pg.test.ts,pg_test,closing,6,1344,todo,
+tests/pg/posting-parity-year-end.pg.test.ts,pg_test,closing,6,1344,done,"services/api/src/api/tests/closing/test_pg_posting_parity_year_end.py; cases 6/6 (14 runs: the failure cases as one test per seed); the two wizard routes, the cut-off, the close and the repair run for real; agent's commit scope and commitPendingOperation, reports' trial balance and tax adjustments stood in only while stubs; dropped: the PostgREST shim grammar check"
 tests/pg/posting-parity.pg.test.ts,pg_test,platform,3,474,done,"services/api/src/api/tests/integrity/test_pg_posting_parity.py; cases 3/3 ported plus an ingest-flow half, all needs_stub on categorize_transaction, the ingest delta, the posting-mode stub and the engine's bank_booking_context amount (FOLLOWUPS)"
 tests/pg/prior-opening-balances-summaries.pg.test.ts,pg_test,import_export,4,340,todo,
 tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,done,services/api/src/api/tests/integrity/test_pg_processing_event_types.py; cases 4/4 (5 run)
@@ -5559,11 +5559,11 @@ tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,tax,2,34,done,service
 tests/pg/skattekonto-rules-penalty-first.pg.test.ts,pg_test,tax,4,72,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPenaltyAheadOfTheTaxRules; cases 4/4
 tests/pg/skattekonto-rules-rot-rut-kvittning.pg.test.ts,pg_test,tax,6,85,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestRotRutKvittning; cases 6/6
 tests/pg/skattekonto-rules-slutlig-skatt.pg.test.ts,pg_test,tax,5,82,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestSlutligSkatt; cases 5/5
-tests/pg/skatteverket-audit-system-calls.pg.test.ts,pg_test,skatteverket,5,82,todo,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 2/5; dropped 1 (RLS read: no RLS, PLAN 4.1 step 4); the other 2 call get_company_migration_reset_eligibility (python_service, import_export) and move with its port"
-tests/pg/skatteverket-company-connections.pg.test.ts,pg_test,skatteverket,5,140,todo,
-tests/pg/skatteverket-ombud-ownership-proof.pg.test.ts,pg_test,skatteverket,8,272,todo,
-tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,pg_test,skatteverket,12,362,todo,
-tests/pg/skatteverket-tokens-per-company.pg.test.ts,pg_test,skatteverket,2,47,todo,
+tests/pg/skatteverket-audit-system-calls.pg.test.ts,pg_test,skatteverket,5,82,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 5/5 (3 run, the RLS read through company_scope; the 2 migration-reset cases needs_stub api.migration_providers.service.get_company_migration_reset_eligibility, import_export)"
+tests/pg/skatteverket-company-connections.pg.test.ts,pg_test,skatteverket,5,140,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_company_connections.py; cases 5/5 (RLS enabled is CompanyScoped, the reads go through company_scope; service-role-only writes: a source scan that only connection_store.py writes the table)"
+tests/pg/skatteverket-ombud-ownership-proof.pg.test.ts,pg_test,skatteverket,8,272,done,services/api/src/api/tests/skatteverket/test_pg_ombud_ownership_proof.py; cases 8/8
+tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,pg_test,skatteverket,12,362,done,"services/api/src/api/tests/skatteverket/test_pg_tokens_own_row_writes.py; cases 12/12 (the 8 RLS cases go through the connect flow and /disconnect, the only member paths to the table, plus a scan that only token_store.py writes it, never moves a row to another user, and is called by the listed modules alone; DECISIONS 2026-12-26)"
+tests/pg/skatteverket-tokens-per-company.pg.test.ts,pg_test,skatteverket,2,47,done,services/api/src/api/tests/integrity/test_pg_skatteverket_tokens_per_company.py; cases 2/2
 tests/pg/sql-posting-business-events.pg.test.ts,pg_test,platform,8,660,done,"services/api/src/api/tests/integrity/test_pg_sql_posting_business_events.py; cases 7/8 (dropped 1: the helper's grants case, PLAN 4.1 step 4; the event-id cases and the IB replacement needs_stub)"
 tests/pg/sql-posting-paths-actor.pg.test.ts,pg_test,platform,5,281,done,"services/api/src/api/tests/integrity/test_pg_sql_posting_paths_actor.py; cases 5/5 (1 split: grants and comment half dropped, PLAN 4.1 step 4)"
 tests/pg/stockholm-today.pg.test.ts,pg_test,platform,4,83,done,"services/api/src/api/tests/integrity/test_pg_stockholm_today.py; cases 4/4 (1 split: grants half dropped, PLAN 4.1 step 4)"
@@ -5601,7 +5601,7 @@ tests/pg/targeted-fk-indexes.pg.test.ts,pg_test,platform,4,224,done,"delta b0b48
 tests/pg/tax-account-source-type.pg.test.ts,pg_test,tax,6,106,done,services/api/src/api/tests/tax/test_pg_tax_account_source_type.py; cases 6/6 (the race on two committed connections to a scratch database)
 tests/pg/tax-assessment-notices.pg.test.ts,pg_test,agent,5,111,todo,
 tests/pg/tax-depreciation-elections.pg.test.ts,pg_test,assets,7,192,done,services/api/src/api/tests/assets/test_pg_tax_depreciation_elections.py; cases 7/7
-tests/pg/tax-loss-carryforwards.pg.test.ts,pg_test,tax,11,236,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py; cases 10/11; dropped: 'is never deleted by a member: no DELETE grant or policy' (PLAN 4.1 step 4); the own-name half of one is needs_stub (closing's save_loss_carryforward)
+tests/pg/tax-loss-carryforwards.pg.test.ts,pg_test,tax,11,236,done,services/api/src/api/tests/integrity/test_pg_tax_loss_carryforwards.py; cases 10/11; dropped: 'is never deleted by a member: no DELETE grant or policy' (PLAN 4.1 step 4)
 tests/pg/team-member-company-access.pg.test.ts,pg_test,tenancy,16,304,done,"services/api/src/api/tests/integrity/test_pg_team_member_company_access.py; cases 15/16 (dropped 1: the EXECUTE grant from a user session, no client database role)"
 tests/pg/teams-kind-deterministic-attachment.pg.test.ts,pg_test,documents,14,345,done,"services/api/src/api/tests/integrity/test_pg_teams_kind_deterministic_attachment.py; cases 13/14 (ensure_user_team through api.teams.service.ensure_user_team); dropped 1 (a plain member cannot rename: RLS, PLAN 4.1 step 4; no team rename service)"
 tests/pg/transaction-assistant-reads.pg.test.ts,pg_test,banking,6,94,done,"cases 6/6 (services/api/src/api/tests/banking/test_pg_transaction_assistant_reads.py; the RLS SELECT and WITH CHECK cases run under company_scope, the cross-company write refused by CrossTenantWriteError; DECISIONS banking.tests.02)"
@@ -5636,7 +5636,7 @@ tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,reconciliation,7,391,do
 tests/pg/vat-settlement-live-unique.pg.test.ts,pg_test,vat,4,95,done,cases 4/4 (test_pg_vat_settlement_live_unique.py; the race on a scratch database; reports' vat_settlement_source_id stood in for while a stub)
 tests/pg/vat-skattekonto-counter-entries.pg.test.ts,pg_test,tax,9,337,done,"services/api/src/api/tests/vat/test_pg_vat_skattekonto_counter_entries.py; cases 9/9 (the ACL case is the one-door half, its grants have no counterpart)"
 tests/pg/vat-totals-carried-entries.pg.test.ts,pg_test,vat,9,352,done,cases 9/9 (test_pg_vat_totals_carried_entries.py; every answer compared with Accounted's SQL as pg_temp twins)
-tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,todo,
+tests/pg/vat-totals-closing-entry.pg.test.ts,pg_test,closing,6,282,done,services/api/src/api/tests/vat/test_pg_vat_totals_closing_entry.py; cases 6/6 (compared with Accounted's SQL through vat/twins.py)
 tests/pg/vat-totals-shape-pass.pg.test.ts,pg_test,vat,2,161,done,cases 2/2 (test_pg_vat_totals_shape_pass.py; +1 keyset paging and membership of get_vat_ruta_source_lines; the 20261015030000 bodies as pg_temp functions)
 tests/pg/vector-function-grants.pg.test.ts,pg_test,platform,3,46,dropped,"cases 0/3; grants on two functions dropped from the port (PLAN 4.1 step 4; db_objects function:match_documents, function:match_booking_templates dropped)"
 tests/pg/vendor-logos.pg.test.ts,pg_test,platform,4,90,done,"services/api/src/api/tests/integrity/test_pg_vendor_logos.py; cases 2/4 (dropped 2: member and anon grants, PLAN 4.1 step 4)"
@@ -5658,15 +5658,15 @@ tests/pg/woocommerce-connections.pg.test.ts,pg_test,webshops,12,372,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,todo,
 tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 1/16 (matcher case runs on proxy_matches; dropped: the 10 white-label verdict cases and the 2 guard wiring tests with their subject production-white-label-backend.ts, DECISIONS 2026-11-16 tenancy.api.04 and tenancy gate; the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
 tests/schema/no-phantom-columns.test.ts,test,platform,25,765,replaced,"delta b0b481b9d..f55bc8614: +99/-5; cases 0/25: Supabase-only scanner and parser cases, the new one replaying a migration's unnamed UNIQUE drop (schema-guard.ts replaced by platform.knowledge.02)"
-tests/sim/agi.sim.test.ts,test,closing,4,90,todo,
-tests/sim/answer-key.test.ts,test,closing,10,127,todo,
-tests/sim/arsredovisning.sim.test.ts,test,closing,4,84,todo,
-tests/sim/bolagsskatt.sim.test.ts,test,closing,3,60,todo,
-tests/sim/books.sim.test.ts,test,closing,7,116,todo,
-tests/sim/fixed-asset-note.sim.test.ts,test,closing,1,44,todo,
-tests/sim/ink2.sim.test.ts,test,closing,5,65,todo,
-tests/sim/invoice-header.sim.test.ts,test,closing,2,76,todo,
-tests/sim/moms.sim.test.ts,test,closing,4,41,todo,
+tests/sim/agi.sim.test.ts,test,closing,4,90,done,"services/api/src/api/tests/sim/judge/test_sim_agi.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case but the avgifter report proven green and red over a stand-in answering the key"
+tests/sim/answer-key.test.ts,test,closing,10,127,done,ported early by closing.script.02; services/api/src/api/tests/sim/test_answer_key.py; cases 10/10
+tests/sim/arsredovisning.sim.test.ts,test,closing,4,84,done,"services/api/src/api/tests/sim/judge/test_sim_arsredovisning.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+tests/sim/bolagsskatt.sim.test.ts,test,closing,3,60,done,"services/api/src/api/tests/sim/judge/test_sim_bolagsskatt.py; cases 3/3; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+tests/sim/books.sim.test.ts,test,closing,7,116,done,"services/api/src/api/tests/sim/judge/test_sim_books.py; cases 8/8 (the manifest counts 7: it misses the it.skipIf); the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key; reports' two reconciliations are stubs too"
+tests/sim/fixed-asset-note.sim.test.ts,test,closing,1,44,done,"services/api/src/api/tests/sim/judge/test_sim_fixed_asset_note.py; cases 1/1; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+tests/sim/ink2.sim.test.ts,test,closing,5,65,done,"services/api/src/api/tests/sim/judge/test_sim_ink2.py; cases 5/5; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+tests/sim/invoice-header.sim.test.ts,test,closing,2,76,done,"services/api/src/api/tests/sim/judge/test_sim_invoice_header.py; cases 2/2; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over invoices and verifikat seeded in a scratch database"
+tests/sim/moms.sim.test.ts,test,closing,4,41,done,"services/api/src/api/tests/sim/judge/test_sim_moms.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
 tests/tool-pg/audit-actor-header.tool.test.ts,tool_test,tooling,4,150,replaced,
 tests/tool-pg/audit-trace-header.tool.test.ts,tool_test,tooling,3,119,replaced,
 tests/tool-pg/byra-tasks.tool.test.ts,tool_test,tooling,3,196,replaced,

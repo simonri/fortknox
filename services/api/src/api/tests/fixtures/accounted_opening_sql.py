@@ -1,6 +1,5 @@
-"""Accounted's own SQL behind the trial balance, standing in for the ports closing and import_export still owe:
-compute_prior_opening_balances, year_end_chain_entry_ids and result_closing_entry_ids run from the pinned schema dump as
-pg_temp functions, created on first use in the test's session."""
+"""Accounted's own SQL behind the trial balance, standing in for the port import_export still owes: compute_prior_opening_balances
+runs from the pinned schema dump as a pg_temp function, created on first use in the test's session."""
 
 import json
 import re
@@ -10,8 +9,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api.bookkeeping import trial_balance_aggregates
-from api.closing import service as closing_service
 from api.migration_providers import service as migration_service
 from api.tests.parties.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
@@ -23,8 +20,6 @@ _FUNCTIONS = (
   "result_closing_account",
   "prior_opening_balance_lines",
   "compute_prior_opening_balances",
-  "result_closing_entry_ids",
-  "year_end_chain_entry_ids",
 )
 
 
@@ -56,23 +51,6 @@ async def compute_prior_opening_balances(
   return [dict(row) for row in rows.mappings()]
 
 
-async def _entry_ids(session: AsyncSession, function: str, company_id: Any, fiscal_period_id: Any) -> list[Any]:
-  await _create(session)
-  answer = await session.execute(text(f"SELECT pg_temp.{function}(CAST(:c AS uuid), CAST(:p AS uuid))"), {"c": str(company_id), "p": str(fiscal_period_id)})
-  return answer.scalar_one() or []
-
-
-async def year_end_chain_entry_ids(session: AsyncSession, company_id: Any, fiscal_period_id: Any) -> list[Any]:
-  return await _entry_ids(session, "year_end_chain_entry_ids", company_id, fiscal_period_id)
-
-
-async def result_closing_entry_ids(session: AsyncSession, company_id: Any, fiscal_period_id: Any) -> list[Any]:
-  return await _entry_ids(session, "result_closing_entry_ids", company_id, fiscal_period_id)
-
-
 def use_accounted_opening_sql(monkeypatch: pytest.MonkeyPatch) -> None:
-  """Each while its owner's stub raises."""
+  """While its owner's stub raises."""
   fake_if_stubbed(monkeypatch, migration_service, "compute_prior_opening_balances", compute_prior_opening_balances)
-  for name, twin in (("year_end_chain_entry_ids", year_end_chain_entry_ids), ("result_closing_entry_ids", result_closing_entry_ids)):
-    fake_if_stubbed(monkeypatch, closing_service, name, twin)
-    monkeypatch.setattr(trial_balance_aggregates, name, getattr(closing_service, name))

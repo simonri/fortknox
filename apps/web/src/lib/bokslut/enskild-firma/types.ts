@@ -1,6 +1,5 @@
-// Owner-value copy of Accounted's src/lib/bokslut/enskild-firma/types.ts (closing.api.05): the whole file, copied
-// for EfDeclarationSection (bookkeeping.web.02, at f55bc8614 by bookkeeping.delta.08). EF_NE_BOOKED_ROWS is pinned by
-// types.test.ts. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// Accounted's src/lib/bokslut/enskild-firma/types.ts for EfDeclarationSection. The API's half is
+// api/closing/enskild_firma/types.py; EF_NE_BOOKED_ROWS is pinned by types.test.ts.
 
 /**
  * EF tax mechanisms are declaration-only: they NEVER produce journal

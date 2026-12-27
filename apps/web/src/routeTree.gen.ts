@@ -122,6 +122,8 @@ import { Route as AppSalaryEmployeesIndexRouteImport } from './routes/_app/salar
 import { Route as AppSalaryEmployeesIdRouteImport } from './routes/_app/salary/employees/$id'
 import { Route as AppSalesOrdersIdIndexRouteImport } from './routes/_app/sales-orders/$id/index'
 import { Route as AppSalesOrdersIdEditRouteImport } from './routes/_app/sales-orders/$id/edit'
+import { Route as ExtensionsExtSkatteverketAuthorizeRouteImport } from './routes/extensions/ext/skatteverket/authorize'
+import { Route as ExtensionsExtSkatteverketCallbackRouteImport } from './routes/extensions/ext/skatteverket/callback'
 import { Route as AppSalaryRunsIdIndexRouteImport } from './routes/_app/salary/runs/$id/index'
 import { Route as AppSalaryRunsIdEmployeesEmployeeIdRouteImport } from './routes/_app/salary/runs/$id/employees/$employeeId'
 
@@ -702,6 +704,18 @@ const AppSalesOrdersIdEditRoute = AppSalesOrdersIdEditRouteImport.update({
   path: '/sales-orders/$id/edit',
   getParentRoute: () => AppRoute,
 } as any)
+const ExtensionsExtSkatteverketAuthorizeRoute =
+  ExtensionsExtSkatteverketAuthorizeRouteImport.update({
+    id: '/extensions/ext/skatteverket/authorize',
+    path: '/extensions/ext/skatteverket/authorize',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ExtensionsExtSkatteverketCallbackRoute =
+  ExtensionsExtSkatteverketCallbackRouteImport.update({
+    id: '/extensions/ext/skatteverket/callback',
+    path: '/extensions/ext/skatteverket/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppSalaryRunsIdIndexRoute = AppSalaryRunsIdIndexRouteImport.update({
   id: '/salary/runs/$id/',
   path: '/salary/runs/$id/',
@@ -822,6 +836,8 @@ export interface FileRoutesByFullPath {
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
   '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
+  '/extensions/ext/skatteverket/authorize': typeof ExtensionsExtSkatteverketAuthorizeRoute
+  '/extensions/ext/skatteverket/callback': typeof ExtensionsExtSkatteverketCallbackRoute
   '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id/': typeof AppInvoicesIdIndexRoute
@@ -937,6 +953,8 @@ export interface FileRoutesByTo {
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
   '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
+  '/extensions/ext/skatteverket/authorize': typeof ExtensionsExtSkatteverketAuthorizeRoute
+  '/extensions/ext/skatteverket/callback': typeof ExtensionsExtSkatteverketCallbackRoute
   '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
   '/extensions/$sector': typeof AppExtensionsSectorIndexRoute
   '/invoices/$id': typeof AppInvoicesIdIndexRoute
@@ -1055,6 +1073,8 @@ export interface FileRoutesById {
   '/_app/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/_app/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
   '/_app/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
+  '/extensions/ext/skatteverket/authorize': typeof ExtensionsExtSkatteverketAuthorizeRoute
+  '/extensions/ext/skatteverket/callback': typeof ExtensionsExtSkatteverketCallbackRoute
   '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
   '/_app/extensions/$sector/': typeof AppExtensionsSectorIndexRoute
   '/_app/invoices/$id/': typeof AppInvoicesIdIndexRoute
@@ -1173,6 +1193,8 @@ export interface FileRouteTypes {
     | '/invoices/$id/edit'
     | '/salary/employees/$id'
     | '/sales-orders/$id/edit'
+    | '/extensions/ext/skatteverket/authorize'
+    | '/extensions/ext/skatteverket/callback'
     | '/bookkeeping/year-end/'
     | '/extensions/$sector/'
     | '/invoices/$id/'
@@ -1288,6 +1310,8 @@ export interface FileRouteTypes {
     | '/invoices/$id/edit'
     | '/salary/employees/$id'
     | '/sales-orders/$id/edit'
+    | '/extensions/ext/skatteverket/authorize'
+    | '/extensions/ext/skatteverket/callback'
     | '/bookkeeping/year-end'
     | '/extensions/$sector'
     | '/invoices/$id'
@@ -1405,6 +1429,8 @@ export interface FileRouteTypes {
     | '/_app/invoices/$id/edit'
     | '/_app/salary/employees/$id'
     | '/_app/sales-orders/$id/edit'
+    | '/extensions/ext/skatteverket/authorize'
+    | '/extensions/ext/skatteverket/callback'
     | '/_app/bookkeeping/year-end/'
     | '/_app/extensions/$sector/'
     | '/_app/invoices/$id/'
@@ -1436,6 +1462,8 @@ export interface RootRouteChildren {
   PayslipTokenRoute: typeof PayslipTokenRoute
   AttestListaTokenRoute: typeof AttestListaTokenRoute
   ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
+  ExtensionsExtSkatteverketAuthorizeRoute: typeof ExtensionsExtSkatteverketAuthorizeRoute
+  ExtensionsExtSkatteverketCallbackRoute: typeof ExtensionsExtSkatteverketCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -2231,6 +2259,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalesOrdersIdEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/extensions/ext/skatteverket/authorize': {
+      id: '/extensions/ext/skatteverket/authorize'
+      path: '/extensions/ext/skatteverket/authorize'
+      fullPath: '/extensions/ext/skatteverket/authorize'
+      preLoaderRoute: typeof ExtensionsExtSkatteverketAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extensions/ext/skatteverket/callback': {
+      id: '/extensions/ext/skatteverket/callback'
+      path: '/extensions/ext/skatteverket/callback'
+      fullPath: '/extensions/ext/skatteverket/callback'
+      preLoaderRoute: typeof ExtensionsExtSkatteverketCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/salary/runs/$id/': {
       id: '/_app/salary/runs/$id/'
       path: '/salary/runs/$id'
@@ -2481,6 +2523,10 @@ const rootRouteChildren: RootRouteChildren = {
   PayslipTokenRoute: PayslipTokenRoute,
   AttestListaTokenRoute: AttestListaTokenRoute,
   ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
+  ExtensionsExtSkatteverketAuthorizeRoute:
+    ExtensionsExtSkatteverketAuthorizeRoute,
+  ExtensionsExtSkatteverketCallbackRoute:
+    ExtensionsExtSkatteverketCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.closing import service as closing
+from api.closing import year_end_entries as closing
 from api.common.db_error import db_error
 from api.reports import trial_balance
 from api.reports.opening_balances import AccountSums, add_activity

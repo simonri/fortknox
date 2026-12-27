@@ -296,7 +296,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/company/[id]/migration-reset/archive,GET,src/app/api/company/[id]/migration-reset/archive/route.ts,tenancy,,route_context,,168,done,"services/api/src/api/companies/endpoints.py (GET /company/{id}/migration-reset/archive) at f55bc8614 by tenancy.delta.01: streamed, no size limit; stream_full_archive is a reports stub"
 /api/company/[id]/migration-reset,GET POST,src/app/api/company/[id]/migration-reset/route.ts,tenancy,,route_context,,128,done,services/api/src/api/companies/endpoints.py (GET/POST /company/{id}/migration-reset) at f55bc8614 by tenancy.delta.01: httpOnly cookie options
 /api/company/accounting-framework,GET,src/app/api/company/accounting-framework/route.ts,tenancy,,route_context,,31,done,"services/api/src/api/companies/endpoints.py (GET /company/accounting-framework), ported early by tenancy.delta.03"
-/api/company/accounting-policies,GET PATCH,src/app/api/company/accounting-policies/route.ts,tenancy,,route_context,,46,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /company/accounting-policies); closing's development-model.ts is a stub (stubs/tenancy.csv)
+/api/company/accounting-policies,GET PATCH,src/app/api/company/accounting-policies/route.ts,tenancy,,route_context,,46,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /company/accounting-policies)
 /api/company/check-org-number,POST,src/app/api/company/check-org-number/route.ts,tenancy,,custom,,100,done,"services/api/src/api/companies/endpoints.py (POST /company/check-org-number) at f55bc8614 by tenancy.delta.01: body schema (CheckOrgNumberBodySchema value stub), role and created_at, oldest copy first (order_company_copies)"
 /api/company/current,GET PATCH,src/app/api/company/current/route.ts,tenancy,,route_context,,236,done,services/api/src/api/companies/endpoints.py (GET/PATCH /company/current) at f55bc8614 by tenancy.delta.01: the framework of one rakenskapsar through services/api/src/api/companies/accounting_framework_change.py over set_fiscal_period_framework (api/bookkeeping/fiscal_period_frameworks.py)
 /api/company/members/[id],DELETE PATCH,src/app/api/company/members/[id]/route.ts,tenancy,,route_context,,212,done,"services/api/src/api/companies/members_endpoints.py (PATCH/DELETE /company/members/{id}) at f55bc8614 by tenancy.delta.01: owner-only role change (member_roles.py), shared gate"
@@ -385,10 +385,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/invoice-inbox/sweep/cron,GET,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,purchasing,,custom,,32,done,"actor supplier_invoices.inbox_sweep (services/api/src/api/supplier_invoices/jobs.py): crons are Dramatiq actors (PLAN 4.5); skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
 /api/extensions/invoice-inbox/underlag-reconcile/cron,GET,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,purchasing,,custom,,37,done,"actor supplier_invoices.underlag_reconcile; skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
 /api/extensions/shopify/orders/cron,GET,src/app/api/extensions/shopify/orders/cron/route.ts,webshops,,custom,,25,todo,
-/api/extensions/skatteverket/agi/kvittenser/cron,GET,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,skatteverket,,custom,,322,todo,
-/api/extensions/skatteverket/ombud/sync/cron,GET,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,skatteverket,,custom,,324,todo,
-/api/extensions/skatteverket/skattekonto/sync/cron,GET,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,skatteverket,,custom,,455,todo,
-/api/extensions/skatteverket/vat/kvittenser/cron,GET,src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts,skatteverket,,custom,,445,todo,
+/api/extensions/skatteverket/agi/kvittenser/cron,GET,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,skatteverket,,custom,,322,done,"actor skatteverket.agi_kvittenser (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/skatteverket/ombud/sync/cron,GET,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,skatteverket,,custom,,324,done,"actor skatteverket.ombud_sync (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/skatteverket/skattekonto/sync/cron,GET,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,skatteverket,,custom,,455,done,"actor skatteverket.skattekonto_sync (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/skatteverket/vat/kvittenser/cron,GET,src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts,skatteverket,,custom,,445,done,"actor skatteverket.vat_kvittenser (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/stripe/callback,GET,src/app/api/extensions/stripe/callback/route.ts,webshops,,custom,,69,todo,
 /api/extensions/stripe/transactions/cron,GET,src/app/api/extensions/stripe/transactions/cron/route.ts,webshops,,custom,,37,todo,
 /api/extensions/tic/budget/cron,GET,src/app/api/extensions/tic/budget/cron/route.ts,company_lookup,,custom,,60,todo,
@@ -816,9 +816,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/signing-requests/[id],GET,src/app/api/signing-requests/[id]/route.ts,corporate,,route_context,,35,todo,
 /api/signing-requests/[id]/signers/[signerId]/remind,POST,src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,corporate,,route_context,,25,todo,
 /api/signing-requests,GET POST,src/app/api/signing-requests/route.ts,corporate,,route_context,,105,todo,
-/api/skatteverket/tax-payments/[period]/mark-paid,POST,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,skatteverket,,route_context,,54,todo,
-/api/skatteverket/tax-payments/[period]/payment-file,GET,src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,skatteverket,,route_context,,310,todo,
-/api/skatteverket/tax-payments/[period],GET,src/app/api/skatteverket/tax-payments/[period]/route.ts,skatteverket,,route_context,,157,todo,
+/api/skatteverket/tax-payments/[period]/mark-paid,POST,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,skatteverket,,route_context,,54,done,POST /skatteverket/tax-payments/{period}/mark-paid
+/api/skatteverket/tax-payments/[period]/payment-file,GET,src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,skatteverket,,route_context,,310,done,GET /skatteverket/tax-payments/{period}/payment-file
+/api/skatteverket/tax-payments/[period],GET,src/app/api/skatteverket/tax-payments/[period]/route.ts,skatteverket,,route_context,,157,done,GET /skatteverket/tax-payments/{period}
 /api/skills/[id],DELETE PATCH,src/app/api/skills/[id]/route.ts,agent,,route_context,,73,todo,
 /api/skills,GET POST,src/app/api/skills/route.ts,agent,,route_context,,59,todo,
 /api/skills/usage,GET,src/app/api/skills/usage/route.ts,agent,,route_context,,8,todo,

@@ -481,3 +481,11 @@ tests,src/lib/reports/ink3/__tests__/ink3-engine.test.ts,done,ported early by re
 files,src/lib/reports/ink3/__tests__/generate.test.ts,todo,the 5 generateInk3Underlag cases ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; the PDF case and the 3 of the inputs service remain
 tests,src/lib/reports/ink3/__tests__/generate.test.ts,todo,the 5 generateInk3Underlag cases ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; the PDF case and the 3 of the inputs service remain
 chunks,reports.api.04,done,"all 10 file rows closed, over two parts"
+stubs,api.reports.service.generate_kassaflodesanalys,done,ported: services/api/src/api/reports/kassaflodesanalys.py
+stubs,api.reports.cash_flow_tax.CashFlowTaxAllocationError,done,ported: services/api/src/api/reports/cash_flow_tax.py
+stubs,api.reports.income_definitions,done,ported: services/api/src/api/reports/income_definitions.py
+stubs,api.reports.service.generate_balance_sheet,done,ported: services/api/src/api/reports/balance_sheet.py
+stubs,api.reports.behandlingshistorik.audit_row_to_event,done,ported: services/api/src/api/reports/behandlingshistorik_audit.py
+stubs,api.reports.vat_revenue_accounts.resolve_revenue_declaration_box,done,ported: services/api/src/api/reports/vat_revenue_accounts.py
+stubs,api.reports.vat_revenue_accounts.RUTA_05_EXCLUDED_ACCOUNTS,done,ported: services/api/src/api/reports/vat_revenue_accounts.py
+stubs,api.reports.service.build_manual_filing_rows,done,ported: services/api/src/api/reports/vat_manual_filing.py

@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/k3-transition/transition-service.ts for the year-end cards
-// (bookkeeping.web.10). Closing owns the file and replaces this copy with its port. Row:
-// docs/port/manifest/stubs/bookkeeping.csv.
+// The types of Accounted's src/lib/bokslut/k3-transition/transition-service.ts, as api.closing.k3_transition answers them
+// (the K3 transition card).
 
 import type { TransitionSplitCandidate } from "@/lib/bokslut/assets/transition-split-service";
 import type { DeferredTaxItem } from "@/lib/bokslut/tax-provision/deferred-tax-service";

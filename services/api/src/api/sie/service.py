@@ -11,7 +11,7 @@ from api.common.port_stub import PortStub
 
 
 async def with_sie_period_read[T](
-  session: AsyncSession, company_id: UUID, purpose: Literal["report_export", "sie_export"], fn: Callable[[], Awaitable[T]]
+  session: AsyncSession, company_id: UUID, purpose: Literal["report_export", "sie_export", "vat_submission"], fn: Callable[[], Awaitable[T]]
 ) -> T:
   """Run `fn` under a ledger read lease: refused with 409 while the company has an unfinished SIE import, and the
   lease is checked to still hold before the result is returned (begin/finish_sie_period_read)."""
@@ -404,3 +404,27 @@ async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID 
   stated and its continuation import did not book, `{import_id, filename, lines, total_debit, total_credit}`, or None.
   Stub (PLAN 4.10), needed by bookkeeping.api.13."""
   raise PortStub("src/lib/import/opening-balance/sie-file.ts:readSIEFileOpeningBalance")
+
+
+async def read_sie_job_source(session: AsyncSession, job: Any) -> str:
+  """src/lib/import/sie-jobs.ts readSIEJobSource: the text of the job's archived file (company_id, file_storage_path,
+  file_hash), checked against its hash. Stub (PLAN 4.10), needed by closing.api.02 (balance-file-year)."""
+  raise PortStub("src/lib/import/sie-jobs.ts:readSIEJobSource")
+
+
+def parse_sie_file(content: str) -> dict[str, Any]:
+  """src/lib/import/sie-parser.ts parseSIEFile: the ParsedSIEFile, keyed as its JSON (header, accounts, openingBalances,
+  closingBalances, resultBalances, vouchers, stats, ...). Stub (PLAN 4.10), needed by closing.api.02."""
+  raise PortStub("src/lib/import/sie-parser.ts:parseSIEFile")
+
+
+def get_effective_opening_balances(parsed: Any) -> dict[str, Any]:
+  """src/lib/import/sie-parser.ts getEffectiveOpeningBalances: {balances, derivedFromPriorYearUB}. Stub (PLAN 4.10),
+  needed by closing.api.02."""
+  raise PortStub("src/lib/import/sie-parser.ts:getEffectiveOpeningBalances")
+
+
+def apply_sie_fiscal_year(parsed: Any, period: Any) -> None:
+  """src/lib/import/sie-jobs.ts applySIEFiscalYear: give a file without #RAR the year the import gave it. Stub (PLAN
+  4.10), needed by closing.api.02."""
+  raise PortStub("src/lib/import/sie-jobs.ts:applySIEFiscalYear")

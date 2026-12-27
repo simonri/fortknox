@@ -65,7 +65,8 @@ class OperationContext:
 @dataclass(frozen=True, slots=True)
 class OperationOutcome:
   """lib/operations/types.ts OperationOutcome: ok with `data` (or a dry-run `preview`) and optional `warnings`, or a
-  failure carrying either a thrown `error` or a registry `code` with `details` and an optional Swedish message."""
+  failure carrying either a thrown `error` or a registry `code` with `details` and an optional message in Swedish and
+  English."""
 
   ok: bool
   data: Any = None

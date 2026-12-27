@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.bas_data.result_accounts import is_arets_resultat_account
 from api.bookkeeping.period_service import resolve_previous_fiscal_period
-from api.closing import service as closing
+from api.closing import year_end_entries as closing
 from api.money import round_ore
 from api.reports import kassaflodesanalys_statement as statement
 from api.reports.cash_flow_evidence import CashFlowEntryScope, fetch_voucher_movements
@@ -113,6 +113,12 @@ async def _previous_year(
   except Exception as error:
     log.warning("previous-year kassaflödesanalys unavailable", companyId=str(company_id), fiscalPeriodId=current["id"], error=str(error))
     return None, "unavailable"
+
+
+async def generate_kassaflodesanalys(session: AsyncSession, company_id: UUID | str, fiscal_period_id: UUID | str) -> dict[str, Any]:
+  """generateKassaflodesanalys: the summary sections, the shape the K3 årsredovisning reads. Raises CashFlowTaxAllocationError when
+  income tax cannot be told from other taxes."""
+  return await generate_kassaflodesanalys_with_statement(session, company_id, fiscal_period_id)
 
 
 async def generate_kassaflodesanalys_with_statement(

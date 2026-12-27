@@ -6,12 +6,19 @@ Nettoomsättning per ÅRL (kostnadsslagsindelad RR, K2 and K3) is BAS 3000-3799;
 it rounds. Account numbers are strings and compare lexicographically."""
 
 from collections.abc import Sequence
+from typing import NamedTuple
 
-type AccountRange = tuple[str, str]
 
-NETTOOMSATTNING_RANGES: tuple[AccountRange, ...] = (("3000", "3799"),)
-AKTIVERAT_ARBETE_RANGES: tuple[AccountRange, ...] = (("3800", "3899"),)
-OVRIGA_RORELSEINTAKTER_RANGES: tuple[AccountRange, ...] = (("3900", "3999"),)
+class AccountRange(NamedTuple):
+  """An inclusive BAS range."""
+
+  start: str
+  end: str
+
+
+NETTOOMSATTNING_RANGES: tuple[AccountRange, ...] = (AccountRange("3000", "3799"),)
+AKTIVERAT_ARBETE_RANGES: tuple[AccountRange, ...] = (AccountRange("3800", "3899"),)
+OVRIGA_RORELSEINTAKTER_RANGES: tuple[AccountRange, ...] = (AccountRange("3900", "3999"),)
 
 # net_result's name on the page, the PDF and the xlsx: the figure leaves out every bokslut entry, so it is not the
 # årsredovisning's "Årets resultat".

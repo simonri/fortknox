@@ -1,8 +1,20 @@
 /**
- * Type-only web copy of Accounted's src/lib/skatteverket/ombud-appointment.ts (skatteverket.api.07), for the
- * settings Skatteverket panel (SkatteverketConnectPanel, tenancy.delta.05), which reads the appointment the
- * system-connection route returns. skatteverket ports the module (ombudAppointment, ombudCheckOutcome) at this path.
- * Row: docs/port/manifest/stubs/tenancy.csv.
+ * Accounted's src/lib/skatteverket/ombud-appointment.ts for the browser: the check on the return from signing reads
+ * the connection row here. The API's copy is api.skatteverket.ombud_appointment; both run the same cases.
+ */
+/**
+ * Where a company's appointment of the app as its ombud at Skatteverket
+ * stands, in the states every surface shows: the settings card, the Hem chip,
+ * the Kom igång step and the toasts after signing. Pure, so the extension
+ * (which owns the connection row) and core's pages read it the same way.
+ *
+ * Nothing calls back when a company signs at Skatteverket, and Skatteverket
+ * can take from minutes to hours before its ombudsregister lists the grant.
+ * Until then the register has nothing for the company, which the connection
+ * row records as 'denied'. That is a wait, not a failure: only a grant that
+ * counted on this opt-in and no longer does is one, marked 'withdrawn' by
+ * recordProbeResult in the skatteverket extension's connection-store
+ * (Skatteverket withdrew it, or the org-number claim rule holds it back).
  */
 
 export type OmbudRole = "lasombud" | "moms_ombud";
@@ -34,8 +46,76 @@ export type OmbudAppointment =
       predatesOptIn: boolean;
     };
 
+/** The columns of a skatteverket_company_connections row the state is read from. */
+export interface OmbudConnectionFacts {
+  status: string;
+  lasombud_status: string;
+  moms_ombud_status: string;
+  last_probe_detail?: Record<string, unknown> | null;
+}
+
+const ROLES: readonly OmbudRole[] = ["lasombud", "moms_ombud"];
+
+function storedReason(
+  connection: OmbudConnectionFacts,
+  role: OmbudRole,
+): unknown {
+  const detail = connection.last_probe_detail?.[role];
+  return detail && typeof detail === "object"
+    ? (detail as { reason?: unknown }).reason
+    : undefined;
+}
+
+export function ombudAppointment(
+  connection: OmbudConnectionFacts | null,
+): OmbudAppointment {
+  if (!connection || connection.status === "revoked")
+    return { state: "none", predatesOptIn: false };
+  const roleState = (role: OmbudRole): OmbudRoleState => {
+    const status =
+      role === "lasombud"
+        ? connection.lasombud_status
+        : connection.moms_ombud_status;
+    if (status === "granted") return "granted";
+    if (storedReason(connection, role) === "withdrawn") return "withdrawn";
+    if (status === "error") return "error";
+    return "not_included";
+  };
+  const roles = {
+    lasombud: roleState("lasombud"),
+    moms_ombud: roleState("moms_ombud"),
+  };
+  const predatesOptIn = ROLES.some(
+    (role) => storedReason(connection, role) === "predates_opt_in",
+  );
+  const states = ROLES.map((role) => roles[role]);
+  if (states.includes("granted"))
+    return { state: "appointed", roles, predatesOptIn };
+  if (states.includes("withdrawn"))
+    return { state: "withdrawn", roles, predatesOptIn };
+  return predatesOptIn
+    ? { state: "none", predatesOptIn }
+    : { state: "waiting", predatesOptIn: false };
+}
+
 /**
  * What the check on the return from signing through the deep link tells the
- * person, in the words the card uses.
+ * person, in the words the card uses. läsombud decides 'granted': the
+ * background reads run on it. Anything short of it is a wait: the link's
+ * opt-in cleared any withdrawal, and an older grant that predates the opt-in
+ * only means the new signature is not listed yet. Skatteverket takes minutes
+ * to over an hour to register it, never a failure: the hourly ombud sync
+ * picks it up. (A company that appointed the app some other way finds out
+ * from the appoint button itself, which asks the register before it hands
+ * out a link.)
  */
 export type OmbudCheckOutcome = "granted" | "waiting";
+
+export function ombudCheckOutcome(
+  connection: OmbudConnectionFacts | null,
+): OmbudCheckOutcome {
+  const appointment = ombudAppointment(connection);
+  return "roles" in appointment && appointment.roles.lasombud === "granted"
+    ? "granted"
+    : "waiting";
+}

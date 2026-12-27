@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.entry_lines import EntryLinesQuery
 from api.bookkeeping.trial_balance_aggregates import get_trial_balance_aggregates
-from api.closing import service as closing
+from api.closing import year_end_entries as closing
 from api.common.db_error import db_error
 from api.money import round_ore
 from api.reports.opening_balances import AccountSums, add_activity, get_opening_balances

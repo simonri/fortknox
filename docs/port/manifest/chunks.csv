@@ -166,16 +166,16 @@ salary.web.01,salary,web,3,10,3875,src/app/(dashboard)/salary/employees/[id]/pag
 salary.web.02,salary,web,3,7,3960,src/components/salary/AGIPanel.tsx,src/components/salary/NewEmployeeDialog.tsx,done,"all 7 file rows closed, each ported early by salary.web.01; no test files in the chunk"
 salary.web.03,salary,web,3,11,4291,src/components/salary/OpeningBalancesPanel.tsx,src/components/salary/run/RunJournalPreview.tsx,done,"all 11 file rows closed, each ported early by salary.web.01; no test files in the chunk"
 salary.web.04,salary,web,3,3,266,src/components/salary/run/RunKpiCards.tsx,src/components/salary/run/types.ts,done,"all 3 file rows closed, each ported early by salary.web.01; no test files in the chunk"
-closing.api.01,closing,api,4,9,3221,src/lib/bokslut/accruals/accrual-detector.ts,src/lib/bokslut/arsredovisning/asset-note-figures.ts,todo,
-closing.api.02,closing,api,4,8,4291,src/lib/bokslut/arsredovisning/build-data.ts,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,todo,
-closing.api.03,closing,api,4,15,3965,src/lib/bokslut/arsredovisning/model.ts,src/lib/bokslut/assets/asset-api.ts,todo,
-closing.api.04,closing,api,4,9,4946,src/lib/bokslut/assets/asset-service.ts,src/lib/bokslut/checklist.ts,todo,
-closing.api.05,closing,api,4,11,2923,src/lib/bokslut/dispositions-proposal-builder.ts,src/lib/bokslut/ixbrl/document/xml.ts,todo,
-closing.api.06,closing,api,4,2,1589,src/lib/bokslut/ixbrl/k2-mapper.ts,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,todo,
-closing.api.07,closing,api,4,1,13601,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,todo,
-closing.api.08,closing,api,4,14,3038,src/lib/bokslut/ixbrl/taxonomy/registry.ts,src/lib/bokslut/types.ts,todo,
-closing.script.01,closing,script,4,2,441,scripts/repair-result-appropriation.ts,scripts/validate-ixbrl.mjs,todo,
-closing.web.01,closing,web,4,2,1886,src/components/bokslut/AnnualReportStudio.tsx,src/components/bokslut/DigitalInlamning.tsx,todo,
+closing.api.01,closing,api,4,9,3221,src/lib/bokslut/accruals/accrual-detector.ts,src/lib/bokslut/arsredovisning/asset-note-figures.ts,done,all file rows closed; the 7 cases over buildCanonicalAnnualReport are needs_stub until closing.api.03
+closing.api.02,closing,api,4,8,4291,src/lib/bokslut/arsredovisning/build-data.ts,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,done,"all file rows closed; the live iXBRL cases are needs_stub until closing.api.03, .05, .08 and .12"
+closing.api.03,closing,api,4,15,3965,src/lib/bokslut/arsredovisning/model.ts,src/lib/bokslut/assets/asset-api.ts,done,"all file rows closed; the live iXBRL and ledger cases of the annual report tests are needs_stub until closing.api.05, reports and corporate"
+closing.api.04,closing,api,4,9,4946,src/lib/bokslut/assets/asset-service.ts,src/lib/bokslut/checklist.ts,done,all rows closed
+closing.api.05,closing,api,4,11,2923,src/lib/bokslut/dispositions-proposal-builder.ts,src/lib/bokslut/ixbrl/document/xml.ts,done,all file rows closed
+closing.api.06,closing,api,4,2,1589,src/lib/bokslut/ixbrl/k2-mapper.ts,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,done,all file rows closed
+closing.api.07,closing,api,4,1,13601,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,done,ported early by closing.api.05
+closing.api.08,closing,api,4,14,3038,src/lib/bokslut/ixbrl/taxonomy/registry.ts,src/lib/bokslut/types.ts,done,all file rows closed; 21 cases about the tax adjustment detection are needs_stub until reports.api.14
+closing.script.01,closing,script,4,2,441,scripts/repair-result-appropriation.ts,scripts/validate-ixbrl.mjs,done,both scripts; no original tests
+closing.web.01,closing,web,4,2,1886,src/components/bokslut/AnnualReportStudio.tsx,src/components/bokslut/DigitalInlamning.tsx,done,both components; the Bolagsverket routes they call are company_lookup's
 reports.api.01,reports,api,4,41,3650,src/app/api/kpi/preferences/route.ts,src/app/api/reports/statement-reconciliation/route.ts,done,"67 of 67 file rows closed (61 ported, 6 dropped upstream), over two parts and a fix round; the libs behind the routes ported early, the SIE export, the periodisk sammanställning, the kassaflödesanalys and the momsdeklaration off the ledger included; behandlingshistorik.ts, full-archive-export.ts and the SRU and NE declarations are stubs of their own chunks"
 reports.api.02,reports,api,4,28,3577,src/app/api/reports/supplier-ledger/pdf/route.ts,src/lib/reports/balansrapport.ts,done,"all file rows closed, over two parts"
 reports.api.03,reports,api,4,7,5434,src/lib/reports/behandlingshistorik-pdf-template.tsx,src/lib/reports/cash-flow-tax.ts,done,"all 13 file rows closed, over three parts"
@@ -190,14 +190,14 @@ reports.web.02,reports,web,4,26,3628,src/components/dashboard/HemSkeletons.tsx,s
 reports.web.03,reports,web,4,15,3464,src/components/reports/BehandlingshistorikView.tsx,src/components/reports/SemesterskuldView.tsx,todo,
 reports.web.04,reports,web,4,20,7286,src/components/reports/SkatteverketPanel.tsx,src/components/reports/useRecentReports.ts,todo,
 reports.web.05,reports,web,4,1,3898,src/components/reports/views/index.tsx,src/components/reports/views/index.tsx,dropped,every file deleted upstream at f55bc8614
-skatteverket.api.01,skatteverket,api,4,10,2448,src/app/api/connect/skv/api/[...path]/route.ts,src/app/api/skatteverket/tax-payments/[period]/route.ts,todo,
-skatteverket.api.02,skatteverket,api,4,1,3393,src/extensions/general/skatteverket/index.ts,src/extensions/general/skatteverket/index.ts,todo,
-skatteverket.api.03,skatteverket,api,4,9,3735,src/extensions/general/skatteverket/lib/agi-client.ts,src/extensions/general/skatteverket/lib/core-actions.ts,todo,
-skatteverket.api.04,skatteverket,api,4,13,4316,src/extensions/general/skatteverket/lib/declaration-prep.ts,src/extensions/general/skatteverket/lib/skattekonto-client.ts,todo,
-skatteverket.api.05,skatteverket,api,4,13,4280,src/extensions/general/skatteverket/lib/skattekonto-match.ts,src/lib/skatteverket/extension-actions.ts,todo,
-skatteverket.api.06,skatteverket,api,4,11,1823,src/lib/skatteverket/format.ts,src/lib/skatteverket/sync-order.ts,todo,
-skatteverket.script.01,skatteverket,script,4,2,344,scripts/skv-cert-to-env.sh,scripts/smoke-skv-ombud.ts,todo,
-skatteverket.web.01,skatteverket,web,4,1,244,src/components/skatteverket/ombud-appoint.ts,src/components/skatteverket/ombud-appoint.ts,todo,
+skatteverket.api.01,skatteverket,api,4,10,2448,src/app/api/connect/skv/api/[...path]/route.ts,src/app/api/skatteverket/tax-payments/[period]/route.ts,done,"all 21 file rows closed (6 dropped: deleted upstream); the libs its routes run on ported early, see their rows"
+skatteverket.api.02,skatteverket,api,4,1,3393,src/extensions/general/skatteverket/index.ts,src/extensions/general/skatteverket/index.ts,done,"all 28 file rows closed; the libs its routes run on ported early, see their rows"
+skatteverket.api.03,skatteverket,api,4,9,3735,src/extensions/general/skatteverket/lib/agi-client.ts,src/extensions/general/skatteverket/lib/core-actions.ts,done,all 21 file rows closed; the nine libs were ported early by skatteverket.api.01 and .02
+skatteverket.api.04,skatteverket,api,4,13,4316,src/extensions/general/skatteverket/lib/declaration-prep.ts,src/extensions/general/skatteverket/lib/skattekonto-client.ts,done,all 34 file rows closed; the 13 libs were ported early by skatteverket.api.01 and .02
+skatteverket.api.05,skatteverket,api,4,13,4280,src/extensions/general/skatteverket/lib/skattekonto-match.ts,src/lib/skatteverket/extension-actions.ts,done,all file rows closed; the lib rows its routes run on were ported early by skatteverket.api.01 and .02
+skatteverket.api.06,skatteverket,api,4,11,1823,src/lib/skatteverket/format.ts,src/lib/skatteverket/sync-order.ts,done,all 22 file rows closed; most libs were ported early by skatteverket.api.01 and .02 or (web only) tax.web.01
+skatteverket.script.01,skatteverket,script,4,2,344,scripts/skv-cert-to-env.sh,scripts/smoke-skv-ombud.ts,done,both file rows closed
+skatteverket.web.01,skatteverket,web,4,1,244,src/components/skatteverket/ombud-appoint.ts,src/components/skatteverket/ombud-appoint.ts,done,both file rows closed; the page half of ombud-verify-retry and the web copy of ombud-appointment came with it
 tax.api.01,tax,api,4,18,3155,src/app/api/calendar/feed/[token]/route.ts,src/lib/reports/ink2/ink2-engine.ts,done,
 tax.api.02,tax,api,4,10,3862,src/lib/reports/ink2/official-ink2r-coupling.json,src/lib/tax/deadline-config.ts,done,
 tax.api.03,tax,api,4,3,1719,src/lib/tax/deadline-generator.ts,src/lib/tax/swedish-holidays.ts,done,
@@ -323,7 +323,7 @@ bookkeeping.tests.01,bookkeeping,tests,1,16,3312,tests/pg/accrual-schedules.pg.t
 bookkeeping.tests.02,bookkeeping,tests,1,6,3620,tests/pg/journal-posted-cancel-gate.pg.test.ts,tests/pg/underlag-attach-period-lock.pg.test.ts,done,"6 of 6 file rows closed (underlag-attach-period-lock ported earlier); cases 88/88: 45 run (cancel-gate 25, underlag 5, trial-balance 15), 43 needs_stub (link_invoice_to_voucher, link_supplier_invoice_to_voucher, match_batch_allocate, build_batch_allocation_preview, result_closing_entry_ids) plus 5 runnable twins"
 bookkeeping.tests.03,bookkeeping,tests,1,4,1098,tests/pg/verifikat-without-documents-rpc.pg.test.ts,tests/pg/voucher-series-standard-default.pg.test.ts,done,"4 of 4 file rows closed; cases 31/31 run (verifikat_without_documents 8, voucher-delete-registers 13, voucher-series-labels 7, voucher-series-standard-default 3); verifikat_without_documents RPC ported early"
 channels.tests.01,channels,tests,5,6,983,tests/pg/check-email-exists.pg.test.ts,tests/pg/whatsapp-channel.pg.test.ts,todo,
-closing.tests.01,closing,tests,4,5,1770,tests/pg/annual-report-versions.pg.test.ts,tests/pg/vat-totals-closing-entry.pg.test.ts,todo,
+closing.tests.01,closing,tests,4,5,1770,tests/pg/annual-report-versions.pg.test.ts,tests/pg/vat-totals-closing-entry.pg.test.ts,done,5 pg suites
 documents.tests.01,documents,tests,1,12,3695,tests/pg/account-reconciliation-attachments.pg.test.ts,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage RLS); pg tests 100/124 cases (11 needs_stub on the bookkeeping/banking surfaces, 2 on reconciliation's insert); new stubs: reconciliation insert_attachment_row, bookkeeping verifikat_without_documents, banking transactions_without_documents, agent NEEDS_DOC_SOURCE_TYPES (value)"
 import_export.tests.01,import_export,tests,5,9,3960,tests/pg/company-migration-reset.pg.test.ts,tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,todo,
 import_export.tests.02,import_export,tests,5,7,1136,tests/pg/replace-period-opening-balance-link.pg.test.ts,tests/pg/sie-rpc-statement-timeout.pg.test.ts,todo,
@@ -343,7 +343,7 @@ purchasing.tests.02,purchasing,tests,3,1,846,tests/pg/supplier-payment-batches.p
 reconciliation.tests.01,reconciliation,tests,2,8,3047,tests/pg/account-reconciliations.pg.test.ts,tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,done,"8 of 8 file rows closed (get_account_gl_lines_for_matching ported early by reconciliation.api.01); cases 65/65: 52 run whole, 4 run in part (their preview halves needs_stub build_batch_allocation_preview), 9 needs_stub (promote_psd2_cash_account 4, vat 5); the match_batch_allocate RPC is ported (its stub closed)"
 reports.tests.01,reports,tests,4,3,1797,tests/pg/kpi-report-aggregates-rpc.pg.test.ts,tests/pg/ledger-usage-stats-rpc.pg.test.ts,todo,
 salary.tests.01,salary,tests,3,9,1862,tests/pg/employee-vacation-balances.pg.test.ts,tests/pg/salary-settings-p1.pg.test.ts,done,"all 9 file rows closed (pg tests ported into services/api/src/api/tests/integrity/); 69/74 cases, 5 dropped (4 RLS/policy-existence, 1 migration backfill replay); 3 policy rows closed by the tenancy-gate cases"
-skatteverket.tests.01,skatteverket,tests,4,3,269,tests/pg/skatteverket-audit-system-calls.pg.test.ts,tests/pg/skatteverket-tokens-per-company.pg.test.ts,todo,
+skatteverket.tests.01,skatteverket,tests,4,3,269,tests/pg/skatteverket-audit-system-calls.pg.test.ts,tests/pg/skatteverket-tokens-per-company.pg.test.ts,done,all 3 file rows closed
 tax.tests.01,tax,tests,4,3,539,tests/pg/payroll-rates-calendar.pg.test.ts,tests/pg/vat-skattekonto-counter-entries.pg.test.ts,done,
 tenancy.tests.01,tenancy,tests,0,6,1056,tests/pg/byra-client-company-creation.pg.test.ts,tests/pg/resolve-active-company-rpc.pg.test.ts,done,"all 6 rows closed; 44/48 cases ported (4 dropped: role EXECUTE grants, PLAN 4.1 step 4); new stub api.supplier_invoices.service.claim_custom_domain (purchasing)"
 vat.tests.01,vat,tests,4,2,789,tests/pg/committed-at-preservation.pg.test.ts,tests/pg/vat-declaration-totals-rpc.pg.test.ts,done,both files closed; get_vat_declaration_totals ported with them
@@ -445,17 +445,17 @@ salary.api.11,salary,api,3,32,3481,src/app/api/salary/employees/[id]/benefits/fa
 salary.api.12,salary,api,3,20,3088,src/lib/salary/payment/instruction-bank.ts,src/lib/salary/vacation-balance.ts,done,all rows closed (parts 1-2)
 salary.api.13,salary,api,3,9,2531,src/lib/salary/vacation-days-pay.ts,src/lib/salary/variable-vacation-pay.ts,done,all rows closed (parts 1-2)
 salary.web.05,salary,web,3,11,2276,src/components/salary/HourlyTotalHours.tsx,src/components/salary/run/RunFoldSection.tsx,done,"all 11 file rows closed (6 ported early by salary.delta.01 and .03, part 1: 3, part 2: 2; ForaReportDialog and RunFoldSection compared to f55bc8614 again, no difference); no test files in the chunk"
-closing.api.09,closing,api,4,15,3430,src/lib/bokslut/accruals/manual-items.ts,src/lib/bokslut/arsredovisning/equity-specification.ts,todo,
-closing.api.10,closing,api,4,18,3460,src/lib/bokslut/arsredovisning/in-year-opening.ts,src/lib/bokslut/assets/carrying-amount.ts,todo,
-closing.api.11,closing,api,4,19,3431,src/lib/bokslut/assets/component-depreciation.ts,src/lib/bokslut/dispositions-business-event.ts,todo,
-closing.api.12,closing,api,4,20,3398,src/lib/bokslut/enskild-firma/declaration-inputs.ts,src/lib/bokslut/ixbrl/document/revisorspateckning-section.ts,todo,
-closing.api.13,closing,api,4,6,1865,src/lib/bokslut/ixbrl/document/sections.ts,src/lib/bokslut/ixbrl/revisorspateckning.ts,todo,
-closing.api.14,closing,api,4,1,25445,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,todo,
-closing.api.15,closing,api,4,17,3200,src/lib/bokslut/ixbrl/thousand-kronor.ts,src/lib/bokslut/pagaende-arbeten/posting.ts,todo,
-closing.api.16,closing,api,4,16,2499,src/lib/bokslut/pagaende-arbeten/register.ts,src/lib/bokslut/zeroed-tax.ts,todo,
-closing.script.02,closing,script,4,1,135,scripts/sim/build.ts,scripts/sim/build.ts,todo,
-closing.web.02,closing,web,4,8,3347,src/components/bokslut/ArsredovisningBankIdSigning.tsx,src/components/bokslut/StockCountRegister.tsx,todo,
-closing.knowledge.01,closing,knowledge,4,9,1764,tests/sim/answer-key.ts,tests/sim/setup.ts,todo,
+closing.api.09,closing,api,4,15,3430,src/lib/bokslut/accruals/manual-items.ts,src/lib/bokslut/arsredovisning/equity-specification.ts,done,15 files and 10 tests (114/114 cases)
+closing.api.10,closing,api,4,18,3460,src/lib/bokslut/arsredovisning/in-year-opening.ts,src/lib/bokslut/assets/carrying-amount.ts,done,18 files and 15 tests (242/242 cases)
+closing.api.11,closing,api,4,19,3431,src/lib/bokslut/assets/component-depreciation.ts,src/lib/bokslut/dispositions-business-event.ts,done,19 files and 10 tests (100/100 cases)
+closing.api.12,closing,api,4,20,3398,src/lib/bokslut/enskild-firma/declaration-inputs.ts,src/lib/bokslut/ixbrl/document/revisorspateckning-section.ts,done,20 files and 11 tests (135/135 cases)
+closing.api.13,closing,api,4,6,1865,src/lib/bokslut/ixbrl/document/sections.ts,src/lib/bokslut/ixbrl/revisorspateckning.ts,done,6 files and 4 tests (43/43 cases)
+closing.api.14,closing,api,4,1,25445,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,done,ported early by closing.api.05
+closing.api.15,closing,api,4,17,3200,src/lib/bokslut/ixbrl/thousand-kronor.ts,src/lib/bokslut/pagaende-arbeten/posting.ts,done,
+closing.api.16,closing,api,4,16,2499,src/lib/bokslut/pagaende-arbeten/register.ts,src/lib/bokslut/zeroed-tax.ts,done,
+closing.script.02,closing,script,4,1,135,scripts/sim/build.ts,scripts/sim/build.ts,done,the script and the harness it runs (8 rows of closing.knowledge.01); the chunk itself has no original tests
+closing.web.02,closing,web,4,8,3347,src/components/bokslut/ArsredovisningBankIdSigning.tsx,src/components/bokslut/StockCountRegister.tsx,done,no original tests
+closing.knowledge.01,closing,knowledge,4,9,1764,tests/sim/answer-key.ts,tests/sim/setup.ts,done,10/10 rows (8 with closing.script.02); also writes .claude/skills/sim-company/SKILL.md; no stubs
 reports.api.10,reports,api,4,37,3323,src/app/api/budgets/[id]/copy-actuals/route.ts,src/lib/forecast/adapters/recurring.ts,todo,
 reports.api.11,reports,api,4,14,3467,src/lib/forecast/adapters/salary.ts,src/lib/measures/registry.ts,todo,
 reports.api.12,reports,api,4,15,2273,src/lib/measures/types.ts,src/lib/reports/ink3/bas-ink3r-coupling.json,todo,
@@ -466,7 +466,7 @@ reports.script.01,reports,script,4,1,1275,scripts/reconcile-reports.ts,scripts/r
 reports.web.06,reports,web,4,17,3418,src/app/(dashboard)/budget/loading.tsx,src/components/dashboard/StepItems.tsx,todo,
 reports.web.07,reports,web,4,16,3013,src/components/dashboard/SuggestionCards.tsx,src/components/reports/Ink2FilingHelp.tsx,todo,
 reports.web.08,reports,web,4,11,2209,src/components/reports/LikviditetsprognosView.tsx,src/components/reports/report-view-shared.tsx,todo,
-skatteverket.api.07,skatteverket,api,4,16,2096,src/extensions/general/skatteverket/lib/agi-kontrollrapport.ts,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,
+skatteverket.api.07,skatteverket,api,4,16,2096,src/extensions/general/skatteverket/lib/agi-kontrollrapport.ts,src/lib/skatteverket/skattekonto-twin-probe.ts,done,"all 33 file rows closed; most libs were ported early by skatteverket.api.01 and .02, the twin probe by tax.web.01 (web only)"
 tax.api.04,tax,api,4,19,2696,src/lib/deadlines/agi-filed.ts,src/lib/tax/ku-signal.ts,done,"32 of 32 file rows closed, the 19 lib files among them"
 tax.web.03,tax,web,4,3,373,src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,src/components/skattekonto/use-skattekonto-account.ts,done,
 vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/reverse-charge-box.ts,done,all rows closed in 2 parts; voucher-vat-impact.ts and its tests (vat.api.03) ported early
@@ -542,7 +542,7 @@ bookkeeping.tests.05,bookkeeping,tests,1,10,3172,tests/pg/fiscal-period-close-lo
 bookkeeping.tests.06,bookkeeping,tests,1,8,2906,tests/pg/journal-entry-verified-principal.pg.test.ts,tests/pg/redate-fiscal-period-ink3.pg.test.ts,done,8 of 8 file rows closed (5 by part 1; 2 by part 2; 1 early by bookkeeping.delta.26); cases 60/63 (part 1: 47/49; part 2: 11/12; delta.26: 2/2); dropped: 3 cases on SQL grants
 bookkeeping.tests.07,bookkeeping,tests,1,8,2298,tests/pg/redate-fiscal-period.pg.test.ts,tests/pg/voucher-vat-impact-shapes.pg.test.ts,done,8 of 8 file rows closed (4 by part 1; 3 by part 2; 1 early by bookkeeping.delta.26); cases 58/62 (part 1: 22/25; part 2: 11/11; delta.26: 25/26); dropped: 4 cases on SQL grants
 channels.tests.02,channels,tests,5,2,231,tests/pg/digital-mailboxes.pg.test.ts,tests/pg/payment-failed-notification.pg.test.ts,todo,
-closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckning.pg.test.ts,tests/sim/moms.sim.test.ts,todo,
+closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckning.pg.test.ts,tests/sim/moms.sim.test.ts,done,13/13 rows; no stubs
 corporate.tests.01,corporate,tests,5,8,2499,tests/pg/bolaget-registers.pg.test.ts,tests/pg/signing-requests.pg.test.ts,todo,
 documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-registers-again.pg.test.ts,tests/pg/underlag-on-booking-doors.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage buckets and RLS); part 1: 8 files, part 2: 4; new stubs api.invoices.service.book_customer_bank_match and book_supplier_bank_match, api.agent.service.book_inbox_item_directly"
 events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,done,"4/4 files closed; cases 41/48 ported (7 dropped: client database roles, RLS and grants, PLAN 4.1 step 4)"
@@ -575,7 +575,7 @@ reconciliation.tests.03,reconciliation,tests,2,1,331,tests/pg/match-batch-alloca
 reports.tests.02,reports,tests,4,3,2824,tests/pg/ledger-account-days.pg.test.ts,tests/pg/vat-declaration-ledger-days.pg.test.ts,todo,
 salary.tests.02,salary,tests,3,12,3420,tests/pg/employee-pay-basis-audit.pg.test.ts,tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,done,"all 12 file rows closed; cases 90/94 (3 signing or behandlingshistorik cases needs_stub), 4 dropped: 3 one-time backfill replays, 1 EXECUTE grants case"
 salary.tests.03,salary,tests,3,5,653,tests/pg/salary-payment-file-versions.pg.test.ts,tests/pg/vacation-year-basis-default.pg.test.ts,done,all 5 file rows closed; cases 25/25
-skatteverket.tests.02,skatteverket,tests,4,3,854,tests/pg/agi-kvittenser.pg.test.ts,tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,todo,
+skatteverket.tests.02,skatteverket,tests,4,3,854,tests/pg/agi-kvittenser.pg.test.ts,tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,done,all 3 file rows closed
 tax.tests.02,tax,tests,4,13,2848,tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,tests/pg/tax-loss-carryforwards.pg.test.ts,done,13 of 13 file rows closed
 tenancy.tests.02,tenancy,tests,0,15,3200,tests/pg/allowlist-team-role-auto-join.pg.test.ts,tests/pg/oauth-client-registrations-per-user.pg.test.ts,done,15/15 files closed (part 1: 7
 tenancy.tests.03,tenancy,tests,0,3,895,tests/pg/oauth-partner-client-secrets.pg.test.ts,tests/pg/team-member-company-access.pg.test.ts,done,3/3 files closed

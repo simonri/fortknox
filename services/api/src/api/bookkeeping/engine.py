@@ -1506,6 +1506,13 @@ async def _load_entry_for_cancel(session: AsyncSession, company_id: UUID | str, 
     return None if header is None else await _with_lines(session, header)
 
 
+async def cancel_failed_draft(session: AsyncSession, entry_id: str) -> None:
+  """The cleanup a producer does when the commit of its own draft was refused (`.update({ status: 'cancelled' })` with a
+  CAS on draft): the draft never took a number and no event is emitted. A failure is not reported, as in the TS: the
+  refusal that led here is."""
+  await _set_status(session, entry_id, "cancelled", " AND status = 'draft'")
+
+
 async def cancel_draft_entry(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, entry_id: str) -> Entry:
   """cancelDraftEntry: the engine's single writer for leaving the draft state without committing. A draft becomes
   cancelled (journal_entry.cancelled, once); an already-cancelled entry comes back unchanged with no write and no
