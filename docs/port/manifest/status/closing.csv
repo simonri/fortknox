@@ -768,5 +768,5 @@ files,src/components/bokslut/StepRail.tsx,done,apps/web/src/components/bokslut/S
 stubs,web:apps/web/src/components/bokslut/StepRail.tsx,done,ported by closing.web.02
 files,src/components/bokslut/StockCountRegister.tsx,done,"apps/web/src/components/bokslut/StockCountRegister.tsx (apiFetch for the inventory-counts routes, openApiFile for the PDF and the signed copy; fetchSigningAvailability is a corporate stub); no original test; Fortknox tests in StockCountRegister.test.tsx"
 stubs,web:apps/web/src/components/bokslut/StockCountRegister.tsx,done,ported by closing.web.02
-stubs,web:source-pin suites waiting on closing.web.02,done,StockCountRegister.tsx is at the pin (its three widened scrollers); -settings-salary-yearend-layout.test.ts still waits for its other owners
+stubs,web:source-pin suites waiting on closing.web.02,done,StockCountRegister.tsx is at the pin; -settings-salary-yearend-layout.test.ts runs and passes (9 tests)
 chunks,closing.web.02,done,no original tests
