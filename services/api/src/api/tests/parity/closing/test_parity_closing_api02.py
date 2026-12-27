@@ -88,7 +88,7 @@ def _plant(monkeypatch: pytest.MonkeyPatch, books: Row) -> None:
       row = dict.fromkeys(names) | {"fiscal_period_id": str(period_id), "framework": company["accounting_framework"], "source": "company_fallback"}
     return FiscalPeriodFramework(**{name: row[name] for name in names})
 
-  def trial_balance(_session: Any, _company_id: Any, period_id: str, *, closing_entry: str) -> Row:
+  def trial_balance(_session: Any, _company_id: Any, period_id: str, *, closing_entry: str, chart: Any) -> Row:
     pair = books["trial_balances"][period_id]
     if pair is None:
       raise RuntimeError("no trial balance")
@@ -121,6 +121,7 @@ def _plant(monkeypatch: pytest.MonkeyPatch, books: Row) -> None:
   _answer(monkeypatch, "api.annual_report.build_data.get_narrative", lambda _session, _company_id, period_id: narratives.get(str(period_id)))
   _answer(monkeypatch, "api.annual_report.build_data.get_fiscal_period_framework", framework_of)
   _answer(monkeypatch, "api.companies.accounting_framework.get_fiscal_period_framework", framework_of)
+  _answer(monkeypatch, "api.reports.service.fetch_trial_balance_chart", lambda *_: [])
   _answer(monkeypatch, "api.reports.service.generate_trial_balance", trial_balance)
   _answer(monkeypatch, "api.reports.service.generate_kassaflodesanalys", cash_flow)
   _answer(monkeypatch, "api.closing.service.list_assets", lambda *_: books["assets"])

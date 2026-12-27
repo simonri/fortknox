@@ -39,17 +39,16 @@ export async function reconcile(scenario: Row) {
       voucher_number: 9001,
       source_type: "manual",
     });
-    scenario.extra.forEach(
-      ([account, debit, credit]: [string, number, number], n: number) =>
-        tables.journal_entry_lines.push({
-          ...tables.journal_entry_lines[0],
-          id: `jl-x${n}`,
-          journal_entry_id: "je-extra",
-          account_number: account,
-          debit_amount: debit,
-          credit_amount: credit,
-        }),
-    );
+    for (const [n, [account, debit, credit]] of scenario.extra.entries()) {
+      tables.journal_entry_lines.push({
+        ...tables.journal_entry_lines[0],
+        id: `jl-x${n}`,
+        journal_entry_id: "je-extra",
+        account_number: account,
+        debit_amount: debit,
+        credit_amount: credit,
+      });
+    }
   }
   const db = createLedgerFakeDb({ companyId: BOOKS_COMPANY_ID, tables });
   return reconcileStatements(db.supabase, BOOKS_COMPANY_ID, scenario.period);
