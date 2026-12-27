@@ -14493,6 +14493,44 @@ export type PayoutOreRoundingResponses = {
   200: unknown;
 };
 
+export type PayoutRecognitionData = {
+  body?: never;
+  path: {
+    /**
+     * Request Id
+     */
+    request_id: string;
+  };
+  query: {
+    /**
+     * Paid Amount
+     */
+    paid_amount: string;
+    /**
+     * Payment Date
+     */
+    payment_date: string;
+  };
+  url: "/rot-rut/payout-requests/{request_id}/recognition";
+};
+
+export type PayoutRecognitionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PayoutRecognitionError =
+  PayoutRecognitionErrors[keyof PayoutRecognitionErrors];
+
+export type PayoutRecognitionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ReclaimRefusedShareData = {
   body?: never;
   path: {

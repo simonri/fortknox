@@ -23029,6 +23029,70 @@
         }
       }
     },
+    "/rot-rut/payout-requests/{request_id}/recognition": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The sale and VAT a ROT/RUT payout would book",
+        "description": "Fortknox-only read (invoicing.api.26): getPayoutRecognition, which RotRutPayoutMatchDialog ran over supabase-js to\npreview the f\u00f6rs\u00e4ljning and moms a kontantmetoden payout books instead of 1513 ({recognition: {amount, lines, invoices} |\nnull}). A split per invoice that is unknown answers the settle's own ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN.",
+        "operationId": "payout_recognition",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "paid_amount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Paid Amount"
+            }
+          },
+          {
+            "name": "payment_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Payment Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/rot-rut/payout-requests/{request_id}/reclaim": {
       "post": {
         "tags": [

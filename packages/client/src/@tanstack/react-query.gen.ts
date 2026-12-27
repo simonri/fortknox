@@ -539,6 +539,7 @@ import {
   patchRule,
   patchSignupAccess,
   payoutOreRounding,
+  payoutRecognition,
   paySalaryViaBank,
   periodStatus,
   pipeline,
@@ -1610,6 +1611,8 @@ import type {
   PatchSignupAccessData,
   PayoutOreRoundingData,
   PayoutOreRoundingError,
+  PayoutRecognitionData,
+  PayoutRecognitionError,
   PaySalaryViaBankData,
   PaySalaryViaBankError,
   PeriodStatusData,
@@ -21028,6 +21031,38 @@ export const payoutOreRoundingOptions = (
       return data;
     },
     queryKey: payoutOreRoundingQueryKey(options),
+  });
+
+export const payoutRecognitionQueryKey = (
+  options: Options<PayoutRecognitionData>,
+) => createQueryKey("payoutRecognition", options);
+
+/**
+ * The sale and VAT a ROT/RUT payout would book
+ *
+ * Fortknox-only read (invoicing.api.26): getPayoutRecognition, which RotRutPayoutMatchDialog ran over supabase-js to
+ * preview the försäljning and moms a kontantmetoden payout books instead of 1513 ({recognition: {amount, lines, invoices} |
+ * null}). A split per invoice that is unknown answers the settle's own ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN.
+ */
+export const payoutRecognitionOptions = (
+  options: Options<PayoutRecognitionData>,
+) =>
+  queryOptions<
+    unknown,
+    PayoutRecognitionError,
+    unknown,
+    ReturnType<typeof payoutRecognitionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await payoutRecognition({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: payoutRecognitionQueryKey(options),
   });
 
 /**

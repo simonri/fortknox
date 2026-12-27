@@ -957,19 +957,29 @@ async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -
 
 
 async def get_payout_recognition(session: AsyncSession, company_id: Any, request: Mapping[str, Any], paid_amount: Any, payment_date: str) -> dict[str, Any]:
-  """src/lib/invoices/rot-rut-payout-recognition.ts getPayoutRecognition: under kontantmetoden, the part of a rot/rut payout paid on
-  invoices whose deduction share was never booked: {ok: True, recognition: {amount, lines, invoices} | None}, {ok: False, code, details}
-  when Skatteverket's split per invoice is unknown, or {ok: False, error}. Stub (PLAN 4.10) for skatteverket.api.02 (a set-off on the
-  skattekonto)."""
-  from api.common.port_stub import PortStub
+  """src/lib/invoices/rot-rut-payout-recognition.ts getPayoutRecognition (api.invoices.rot_rut_payout_recognition): under
+  kontantmetoden, the part of a rot/rut payout paid on invoices whose deduction share was never booked: {ok: True, recognition:
+  {amount, lines, invoices} | None}, {ok: False, code, details} when Skatteverket's split per invoice is unknown, or {ok: False,
+  error} for a failed read."""
+  from api.invoices.rot_rut_payout_recognition import get_payout_recognition as impl
 
-  raise PortStub("src/lib/invoices/rot-rut-payout-recognition.ts:getPayoutRecognition")
+  try:
+    async with session.begin_nested():
+      result = await impl(session, company_id, request, paid_amount, payment_date)
+  except Exception as e:
+    return {"ok": False, "error": e}
+  if result.code is not None:
+    return {"ok": False, "code": result.code, "details": result.details}
+  recognition = result.recognition
+  if recognition is None:
+    return {"ok": True, "recognition": None}
+  return {"ok": True, "recognition": {"amount": recognition.amount, "lines": recognition.lines, "invoices": recognition.invoices}}
 
 
 async def attach_rot_rut_payout_voucher(session: AsyncSession, company_id: Any, request_id: str, journal_entry_id: str, amount: Any) -> dict[str, Any]:
-  """src/lib/invoices/rot-rut-settle.ts attachRotRutPayoutVoucher: settle a begäran with a payout verifikat booked outside the settle flow
-  (a set-off on the skattekonto): {ok: True, request, fullyPaid}, {ok: False, kind: 'code', code} or {ok: False, kind: 'error', error}.
-  Stub (PLAN 4.10) for skatteverket.api.02."""
-  from api.common.port_stub import PortStub
+  """src/lib/invoices/rot-rut-settle.ts attachRotRutPayoutVoucher (api.invoices.rot_rut_settle): settle a begäran with a payout
+  verifikat booked outside the settle flow (a set-off on the skattekonto): {ok: True, request, fullyPaid}, {ok: False, kind:
+  'code', code} or {ok: False, kind: 'error', error}."""
+  from api.invoices.rot_rut_settle import attach_rot_rut_payout_voucher as impl
 
-  raise PortStub("src/lib/invoices/rot-rut-settle.ts:attachRotRutPayoutVoucher")
+  return await impl(session, company_id, {"requestId": request_id, "journalEntryId": journal_entry_id, "amount": amount})

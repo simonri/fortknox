@@ -7,22 +7,31 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines, build_invoice_registration_lines
 from api.bookkeeping.rot_rut_entries import build_rot_rut_payout_lines
 from api.invoices import rot_rut_payout_recognition
+from api.invoices import service as invoices
 from api.invoices.rot_rut_payout_recognition import DeductionShareBooked, PayoutRecognition, get_deduction_share_booked_by_payout, get_payout_recognition
 from api.models.user import User
+from api.skatteverket.skattekonto_booking import bokfor_skattekonto_transaction
+from api.tests.banking.conftest import replica
 from api.tests.invoicing.conftest import insert_invoice, upsert_settings
 from api.tests.invoicing.test_rot_rut_payout_request_routes import REQUEST_ID, insert_request
-from api.tests.ledger.conftest import insert_entry, insert_period
+from api.tests.ledger.conftest import anonymous, insert_entry, insert_period
+from api.tests.tenancy.conftest import make_company
+from fastapi import FastAPI
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
 TWO_STEP_PAYMENT = [("1930", 8750, 0), ("3001", 0, 7000), ("2611", 0, 1750)]
 PAYMENT_WITH_1513 = [("1930", 8750, 0), ("1513", 3750, 0), ("3001", 0, 10000), ("2611", 0, 2500)]
+RECOGNITION_URL = f"/rot-rut/payout-requests/{REQUEST_ID}/recognition"
+PAYOUT = {"paid_amount": "3750", "payment_date": "2026-10-10"}
 
 
 class Books:
@@ -272,3 +281,119 @@ class TestGetDeductionShareBookedByPayout:
     await books.withdraw()
     await books.next_year()
     assert await books.booked_share(invoice_id, credit_date="2027-02-01") == DeductionShareBooked()
+
+
+class TestServiceGetPayoutRecognition:
+  """api.invoices.service.get_payout_recognition: the TS result shape the skattekonto reads."""
+
+  async def ask(self, books: Books, paid: int = 3750, requested: int = 3750) -> dict[str, Any]:
+    return await invoices.get_payout_recognition(books.session, books.company, {"id": REQUEST_ID, "requested_total": requested}, paid, "2026-10-10")
+
+  async def test_the_recognised_amount_lines_and_invoices(self, books: Books) -> None:
+    await books.open()
+    invoice_id, _ = await books.invoice()
+    result = await self.ask(books)
+    assert result["ok"]
+    assert result["recognition"]["amount"] == 3750
+    assert result["recognition"]["invoices"] == [{"invoiceId": str(invoice_id), "paid": 3750}]
+    assert net(result["recognition"]["lines"]) == {"3001": 3000, "2611": 750}
+
+  async def test_no_recognition_when_the_payout_clears_1513(self, books: Books) -> None:
+    await books.open()
+    await books.invoice(payment=PAYMENT_WITH_1513)
+    assert await self.ask(books) == {"ok": True, "recognition": None}
+
+  async def test_an_unknown_split_is_a_code(self, books: Books) -> None:
+    await books.open(requested=7500)
+    await books.invoice("1042")
+    await books.invoice("1043")
+    assert await self.ask(books, 5000, 7500) == {
+      "ok": False,
+      "code": "ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN",
+      "details": {"request_id": str(REQUEST_ID), "reason": "per_invoice_amounts_unknown"},
+    }
+
+  async def test_a_failed_read_is_an_error_and_leaves_the_transaction_usable(self, books: Books) -> None:
+    await books.open()
+    await books.invoice()
+    result = await invoices.get_payout_recognition(books.session, books.company, {"id": REQUEST_ID, "requested_total": 3750}, 3750, "not-a-date")
+    assert (result["ok"], isinstance(result["error"], DBAPIError)) == (False, True)
+    assert (await self.ask(books))["ok"]
+
+
+class TestSkattekontoSetOff:
+  """The set-off end to end, invoicing's recognition and settlement unpatched."""
+
+  async def test_a_kvittning_is_suggested_and_booked_as_the_payout_and_settles_the_begaran(self, books: Books) -> None:
+    await books.open()
+    await books.invoice()
+    await books.session.execute(text("UPDATE rot_rut_payout_requests SET status = 'submitted' WHERE id = :r"), {"r": REQUEST_ID})
+    row_id = uuid4()
+    await books.session.execute(
+      text("""
+        INSERT INTO skattekonto_transactions (id, company_id, dedup_key, status, transaktionsdatum, transaktionstext, belopp_skatteverket)
+        VALUES (:id, :c, 'kvittning', 'booked', '2026-10-12', 'Kvittning av utbetalning för rot- och rutarbeten', 3750)
+      """),
+      {"id": row_id, "c": books.company},
+    )
+    entry = await bokfor_skattekonto_transaction(books.session, books.company, books.user.id, str(row_id))
+    lines = await books.session.execute(
+      text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = CAST(:id AS uuid)"),
+      {"id": str(entry["id"])},
+    )
+    assert net(lines.mappings().all()) == {"1630": -3750, "3001": 3000, "2611": 750}
+    request = await books.session.execute(
+      text("SELECT status, settlement_journal_entry_id::text FROM rot_rut_payout_requests WHERE id = :r"), {"r": REQUEST_ID}
+    )
+    assert tuple(request.one()) == ("paid", str(entry["id"]))
+
+
+class TestPayoutRecognitionRoute:
+  """GET /rot-rut/payout-requests/{id}/recognition: the read RotRutPayoutMatchDialog ran over supabase-js."""
+
+  async def test_returns_401_when_not_authenticated(self, app: FastAPI, books: Books) -> None:
+    assert (await anonymous(app, "GET", f"{RECOGNITION_URL}?paid_amount=3750&payment_date=2026-10-10")).status_code == 401
+
+  async def test_returns_the_sale_and_moms_the_settle_books(self, client: httpx.AsyncClient, books: Books) -> None:
+    await books.open()
+    invoice_id, _ = await books.invoice()
+    res = await client.get(RECOGNITION_URL, params=PAYOUT)
+    assert res.status_code == 200
+    recognition = res.json()["data"]["recognition"]
+    assert (recognition["amount"], recognition["invoices"]) == (3750, [{"invoiceId": str(invoice_id), "paid": 3750}])
+    assert {line["account_number"]: line["credit_amount"] for line in recognition["lines"]} == {"3001": 3000, "2611": 750}
+
+  async def test_returns_no_recognition_under_faktureringsmetoden(self, client: httpx.AsyncClient, books: Books) -> None:
+    await books.open(method="accrual")
+    await books.invoice()
+    res = await client.get(RECOGNITION_URL, params=PAYOUT)
+    assert (res.status_code, res.json()) == (200, {"data": {"recognition": None}})
+
+  async def test_refuses_an_unknown_split_with_the_settles_code(self, client: httpx.AsyncClient, books: Books) -> None:
+    await books.open(requested=7500)
+    await books.invoice("1042")
+    await books.invoice("1043")
+    res = await client.get(RECOGNITION_URL, params={**PAYOUT, "paid_amount": "5000"})
+    assert res.status_code == 400
+    error = res.json()["error"]
+    assert (error["code"], error["details"]["reason"]) == ("ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN", "per_invoice_amounts_unknown")
+
+  @pytest.mark.parametrize(("field", "value"), [("paid_amount", "abc"), ("paid_amount", "NaN"), ("payment_date", "2026-02-31")])
+  async def test_returns_400_for_a_bad_amount_or_date(self, client: httpx.AsyncClient, books: Books, field: str, value: str) -> None:
+    await books.open()
+    res = await client.get(RECOGNITION_URL, params={**PAYOUT, field: value})
+    assert (res.status_code, res.json()["error"]["code"]) == (400, "VALIDATION_ERROR")
+    assert list(res.json()["error"]["details"]["fields"]) == [field]
+
+  @pytest.mark.parametrize("request_id", ["not-a-uuid", "71111111-1111-4111-8111-111111111111"])
+  async def test_returns_404_for_an_unknown_begaran(self, client: httpx.AsyncClient, books: Books, request_id: str) -> None:
+    await books.open()
+    res = await client.get(f"/rot-rut/payout-requests/{request_id}/recognition", params=PAYOUT)
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "ROT_RUT_REQUEST_NOT_FOUND")
+
+  async def test_does_not_read_another_companys_begaran(self, client: httpx.AsyncClient, books: Books, other_user: User) -> None:
+    await books.open()
+    other = await make_company(books.session, other_user)
+    async with replica(books.session):
+      await books.session.execute(text("UPDATE rot_rut_payout_requests SET company_id = :c WHERE id = :r"), {"c": other, "r": REQUEST_ID})
+    assert (await client.get(RECOGNITION_URL, params=PAYOUT)).status_code == 404

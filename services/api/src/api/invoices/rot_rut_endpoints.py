@@ -6,6 +6,7 @@ invoices router and mounted minus /api:
   POST  /rot-rut/payout-file                      generate the begäran XML (HUS or grön teknik), record the request, archive the file
   GET   /rot-rut/payout-requests                  request history (all statuses), newest first, with per-invoice items
   PATCH /rot-rut/payout-requests/{id}             advance the begäran lifecycle (submitted, Skatteverkets beslut)
+  GET   /rot-rut/payout-requests/{id}/recognition the sale and moms a kontantmetoden payout would book (preview)
   POST  /rot-rut/payout-requests/{id}/settle      book Skatteverkets utbetalning (Debit 19xx / Credit 1513)
 
 """
@@ -31,6 +32,7 @@ from api.common.api_schemas.invoices import (
   RotRutSettleSchema,
 )
 from api.common.errors import error_response, error_response_from_code
+from api.common.invariants.iso_date import ISO_DATE_MESSAGE, is_sane_date_string
 from api.common.invariants.uuid import is_uuid
 from api.common.js_error import UNDEFINED
 from api.common.route_context import RouteContext, with_route_context
@@ -45,6 +47,7 @@ from api.invoices.rot_rut_rules import is_deduction_type
 from api.invoices.rot_rut_service import archive_rot_rut_payout_file, create_rot_rut_payout_request, list_gron_teknik_candidates, list_rot_rut_candidates
 from api.invoices.rot_rut_settle import settle_rot_rut_payout_request
 from api.invoices.rows import select_one
+from api.invoices.service import get_payout_recognition
 
 # Forward-only lifecycle: reactivating a cancelled/rejected begäran is impossible from the API (and double-guarded by
 # the enforce_rot_rut_request_reactivation trigger); a retry after avslag is a NEW file.
@@ -363,33 +366,72 @@ async def list_link_voucher_candidates(ctx: RouteContext, request_id: str) -> Re
   return _json({"data": data})
 
 
+def _finite_decimal(value: str) -> Decimal | None:
+  try:
+    parsed = Decimal(value)
+  except InvalidOperation:
+    return None
+  return parsed if parsed.is_finite() else None
+
+
+async def _requested_total(ctx: RouteContext, request_id: str) -> dict[str, Any] | None:
+  """The active company's begäran as the payout previews read it (id, requested_total); None when it has none by that id."""
+  if not is_uuid(request_id):
+    return None
+  return await select_one(
+    ctx.session,
+    "SELECT id, requested_total FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = CAST(CAST(:id AS text) AS uuid)",
+    {"c": str(ctx.company_id), "id": request_id},
+  )
+
+
 @router.get("/rot-rut/payout-requests/{request_id}/ore-rounding", summary="The öre rounding a ROT/RUT payout would book", response_model=None)
 @with_route_context("rot_rut.requests.ore_rounding")
 async def payout_ore_rounding(ctx: RouteContext, request_id: str, paid_amount: str) -> Response:
   """Fortknox-only read (invoicing gate): getPayoutOreRounding, which RotRutPayoutMatchDialog ran over supabase-js to
   preview the öresavrundning of a payout settling a begäran in full ({rounding, invoiceCount}). The begäran's
   requested_total is read here, scoped to the active company."""
-  try:
-    paid = Decimal(paid_amount)
-  except InvalidOperation:
-    paid = Decimal("NaN")
-  if not paid.is_finite():
+  paid = _finite_decimal(paid_amount)
+  if paid is None:
     return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"fields": {"paid_amount": ["Expected number"]}})
-  if not is_uuid(request_id):
-    return error_response_from_code("ROT_RUT_REQUEST_NOT_FOUND", ctx.log, request_id=ctx.request_id)
   try:
     async with ctx.session.begin_nested():
-      payout_request = await select_one(
-        ctx.session,
-        "SELECT id, requested_total FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = CAST(CAST(:id AS text) AS uuid)",
-        {"c": str(ctx.company_id), "id": request_id},
-      )
+      payout_request = await _requested_total(ctx, request_id)
       if payout_request is None:
         return error_response_from_code("ROT_RUT_REQUEST_NOT_FOUND", ctx.log, request_id=ctx.request_id)
       data = await get_payout_ore_rounding(ctx.session, ctx.company_id, payout_request, paid)
   except DBAPIError as e:
     return error_response(e, ctx.log, request_id=ctx.request_id)
   return _json({"data": data})
+
+
+@router.get("/rot-rut/payout-requests/{request_id}/recognition", summary="The sale and VAT a ROT/RUT payout would book", response_model=None)
+@with_route_context("rot_rut.requests.recognition")
+async def payout_recognition(ctx: RouteContext, request_id: str, paid_amount: str, payment_date: str) -> Response:
+  """Fortknox-only read (invoicing.api.26): getPayoutRecognition, which RotRutPayoutMatchDialog ran over supabase-js to
+  preview the försäljning and moms a kontantmetoden payout books instead of 1513 ({recognition: {amount, lines, invoices} |
+  null}). A split per invoice that is unknown answers the settle's own ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN."""
+  paid = _finite_decimal(paid_amount)
+  fields: dict[str, list[str]] = {}
+  if paid is None:
+    fields["paid_amount"] = ["Expected number"]
+  if not is_sane_date_string(payment_date):
+    fields["payment_date"] = [ISO_DATE_MESSAGE]
+  if fields:
+    return error_response_from_code("VALIDATION_ERROR", ctx.log, request_id=ctx.request_id, details={"fields": fields})
+  try:
+    async with ctx.session.begin_nested():
+      payout_request = await _requested_total(ctx, request_id)
+  except DBAPIError as e:
+    return error_response(e, ctx.log, request_id=ctx.request_id)
+  if payout_request is None:
+    return error_response_from_code("ROT_RUT_REQUEST_NOT_FOUND", ctx.log, request_id=ctx.request_id)
+  result = await get_payout_recognition(ctx.session, ctx.company_id, payout_request, paid, payment_date)
+  if result["ok"]:
+    return _json({"data": {"recognition": result["recognition"]}})
+  if "code" in result:
+    return error_response_from_code(result["code"], ctx.log, request_id=ctx.request_id, details=result["details"])
+  return error_response(result["error"], ctx.log, request_id=ctx.request_id)
 
 
 @router.post("/rot-rut/payout-requests/{request_id}/link-voucher", summary="Link a ROT/RUT payout request to an existing verifikat", response_model=None)

@@ -2036,4 +2036,7 @@ stubs,api.invoices.rollouts,done,services/api/src/api/invoices/rollouts.py; invo
 stubs,api.invoices.send_order.SEND_ORDER_WAYS,done,services/api/src/api/invoices/send_order.py; invoicing.api.26
 stubs,"web:apps/web/src/lib/invoices/send-order.ts SEND_ORDER_WAYS,parseSendWay",done,"the whole file, verbatim, since invoicing.delta.05"
 stubs,web:apps/web/src/lib/invoices/send-order.ts hasOrderToChoose,done,"the whole file, verbatim, since invoicing.delta.05"
-chunks,invoicing.api.26,done,15 of 15 files and their tests closed (parts 1 and 2)
+chunks,invoicing.api.26,done,"15 of 15 files and their tests closed (parts 1 and 2); the two getPayoutRecognition stubs closed by the fix round"
+stubs,api.invoices.service.get_payout_recognition,done,"services/api/src/api/invoices/service.py over api.invoices.rot_rut_payout_recognition; invoicing.api.26 fix; test_rot_rut_payout_recognition.py TestServiceGetPayoutRecognition and TestSkattekontoSetOff"
+stubs,api.invoices.service.attach_rot_rut_payout_voucher,done,"services/api/src/api/invoices/service.py over api.invoices.rot_rut_settle (ported by invoicing.delta.11); invoicing.api.26 fix; TestSkattekontoSetOff books the set-off end to end"
+stubs,web:apps/web/src/lib/invoices/rot-rut-payout-recognition.ts:getPayoutRecognition,done,"over the new Fortknox-only GET /rot-rut/payout-requests/{id}/recognition (services/api/src/api/invoices/rot_rut_endpoints.py; TestPayoutRecognitionRoute and rot-rut-payout-recognition.test.ts); invoicing.api.26 fix"

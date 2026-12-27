@@ -547,7 +547,7 @@ async def attach_rot_rut_payout_voucher(session: AsyncSession, company_id: Any, 
   if not _is_settleable(request):
     return {"ok": False, "kind": "code", "code": "ROT_RUT_SETTLE_INVALID_STATE"}
 
-  amount = round_ore_double(params["amount"])
+  amount = round_ore_double(_num(params["amount"]))
   fully_paid = amount >= _num(request["requested_total"])
   updated, error = await _attach_settlement_voucher(session, company_id, request, str(params["journalEntryId"]), amount, fully_paid)
   if error is not None:
