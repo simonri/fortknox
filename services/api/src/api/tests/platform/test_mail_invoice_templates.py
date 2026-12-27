@@ -7,7 +7,6 @@ needs purchasing's luhn.ts generateOcrReference carry needs_stub until purchasin
 
 import re
 
-from api.invoices.seller_registered_office import seller_registered_office
 from api.mailer.invoice_templates import (
   EditableTexts,
   InvoiceEmailCopyOf,
@@ -837,21 +836,14 @@ def _ab(**overrides: object) -> dict:
 
 
 class TestEmailFootersPrintSate:
-  """crm#1604. The e-mail describe of src/lib/invoices/__tests__/seller-registered-office.test.ts (invoicing.api.26,
-  whose säte helper platform.delta.04 ported early): run here with the footer it covers; the owner ports the rest."""
+  """crm#1604. The e-mail describe of src/lib/invoices/__tests__/seller-registered-office.test.ts (run here with
+  the footer it covers; the helper's and the PDF footer's are tests/invoicing/test_seller_registered_office.py)."""
 
   sate_invoice = make_invoice(id="inv-1", invoice_number="1001", status="sent", currency="SEK", subtotal=1000, vat_rate=25, vat_amount=250, total=1250)
 
   @staticmethod
   def _customer(language: str) -> dict:
     return make_customer(name="Kund AB", customer_type="swedish_business", email="kund@example.se", language=language)
-
-  def test_seller_registered_office_is_the_stored_sate_of_a_legal_person_never_the_postal_town(self) -> None:
-    assert seller_registered_office(_ab(registered_office="  Stockholm ")) == "Stockholm"
-    assert seller_registered_office(_ab(entity_type="ekonomisk_forening")) == "Stockholm"
-    assert seller_registered_office(_ab(registered_office=None)) is None
-    assert seller_registered_office(_ab(registered_office="   ")) is None
-    assert seller_registered_office(_ab(entity_type="enskild_firma")) is None
 
   def test_adds_the_sate_to_the_html_and_plain_text_invoice_email(self) -> None:
     mail = data(inv=self.sate_invoice, customer=self._customer("sv"), comp=_ab())

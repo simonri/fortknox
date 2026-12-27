@@ -431,6 +431,9 @@ class Settings(BaseSettings):
   # Autogiro's rollout (api.invoices.autogiro_flag): comma-separated company ids as written, `*` for every company; empty is
   # nobody.
   AUTOGIRO_COMPANY_IDS: str = ""
+  # The send order on Utskick (api.invoices.rollouts): comma-separated user ids, `*` for every user; empty is nobody. A
+  # company with a saved order sees it either way.
+  INVOICE_SEND_ORDER_USER_IDS: str = ""
   # Collections (api.invoices.collections_flags): the kill switch for new work, the companies it is open to (comma-separated
   # ids as written, `*` for every company), the daily batch and delivery through the provider. On for 1 or true; unset, off.
   COLLECTIONS_ENABLED: str = ""

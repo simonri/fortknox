@@ -1,5 +1,4 @@
-"""Port of src/lib/invoices/__tests__/rot-rut-payout-recognition.test.ts, the getPayoutRecognition cases (10 of 16; the
-getDeductionShareBookedByPayout cases come with the kreditfaktura chunk): kontantmetodens second step at the payout (ML
+"""Port of src/lib/invoices/__tests__/rot-rut-payout-recognition.test.ts (16): kontantmetodens second step at the payout (ML
 2023:200 7 kap. 16 §; Skatteverket, "Så fungerar rotavdraget"), over real invoices, payments and verifikat."""
 
 from collections import defaultdict
@@ -12,7 +11,7 @@ import pytest
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines, build_invoice_registration_lines
 from api.bookkeeping.rot_rut_entries import build_rot_rut_payout_lines
 from api.invoices import rot_rut_payout_recognition
-from api.invoices.rot_rut_payout_recognition import PayoutRecognition, get_payout_recognition
+from api.invoices.rot_rut_payout_recognition import DeductionShareBooked, PayoutRecognition, get_deduction_share_booked_by_payout, get_payout_recognition
 from api.models.user import User
 from api.tests.invoicing.conftest import insert_invoice, upsert_settings
 from api.tests.invoicing.test_rot_rut_payout_request_routes import REQUEST_ID, insert_request
@@ -38,9 +37,10 @@ class Books:
     self.period = await insert_period(self.session, self.company, self.user.id, start=date(2026, 1, 1), end=date(2026, 12, 31))
     await insert_request(self.session, self.company, self.user, requested_total=requested)
 
-  async def entry(self, lines: Any, **columns: Any) -> UUID:
-    assert self.period is not None
-    entry, _ = await insert_entry(self.session, self.company, self.user.id, self.period, lines, entry_date=date(2026, 9, 20), **columns)
+  async def entry(self, lines: Any, *, entry_date: date = date(2026, 9, 20), period: UUID | None = None, **columns: Any) -> UUID:
+    period = period or self.period
+    assert period is not None
+    entry, _ = await insert_entry(self.session, self.company, self.user.id, period, lines, entry_date=entry_date, **columns)
     return entry
 
   async def invoice(self, number: str = "1042", *, payment: Any = TWO_STEP_PAYMENT, decided: int | None = None, **columns: Any) -> tuple[UUID, UUID]:
@@ -70,6 +70,25 @@ class Books:
 
   async def recognise(self, paid: int = 3750, payment_date: str = "2026-10-10", requested: int = 3750) -> Any:
     return await get_payout_recognition(self.session, self.company, {"id": REQUEST_ID, "requested_total": requested}, paid, payment_date)
+
+  async def next_year(self) -> UUID:
+    return await insert_period(self.session, self.company, self.user.id, start=date(2027, 1, 1), end=date(2027, 12, 31))
+
+  async def withdraw(self) -> None:
+    """The invoice is in no begäran."""
+    await self.session.execute(text("DELETE FROM rot_rut_payout_request_items WHERE request_id = :r"), {"r": REQUEST_ID})
+
+  async def pay_out(self, status: str, paid: int, *, entry_date: date = date(2026, 10, 10), period: UUID | None = None) -> None:
+    """Skatteverket's payout of `paid` booked, and the begäran settled with it."""
+    entry = await self.entry([("1930", paid, 0), ("3001", 0, paid)], entry_date=entry_date, period=period, source_type="rot_rut_payout", voucher_number=90)
+    await self.session.execute(
+      text("UPDATE rot_rut_payout_requests SET status = :s, decided_total = :d, settlement_journal_entry_id = :je WHERE id = :r"),
+      {"s": status, "d": paid, "je": entry, "r": REQUEST_ID},
+    )
+
+  async def booked_share(self, invoice_id: UUID, journal_entry_id: UUID | None = None, credit_date: str = "2026-10-20") -> Any:
+    invoice = {"id": str(invoice_id), "journal_entry_id": journal_entry_id and str(journal_entry_id)}
+    return await get_deduction_share_booked_by_payout(self.session, self.company, invoice, credit_date)
 
 
 @pytest.fixture
@@ -194,3 +213,62 @@ class TestGetPayoutRecognition:
     )["lines"]
     assert "1513" not in {line["account_number"] for line in payout}
     assert net([*payment, *payout]) == accrual == {"1930": -12500, "3001": 10000, "2611": 2500}
+
+
+class TestGetDeductionShareBookedByPayout:
+  """The kreditfaktura question."""
+
+  async def test_0_paid_under_the_two_steps_and_no_payout_booked_the_begaran_pending_or_none(self, books: Books) -> None:
+    await books.open()
+    invoice_id, _ = await books.invoice()
+    await books.session.execute(text("UPDATE rot_rut_payout_requests SET status = 'submitted' WHERE id = :r"), {"r": REQUEST_ID})
+    assert await books.booked_share(invoice_id) == DeductionShareBooked(booked_sek=Decimal(0))
+    await books.withdraw()
+    assert await books.booked_share(invoice_id) == DeductionShareBooked(booked_sek=Decimal(0))
+
+  async def test_the_whole_share_once_a_payout_paid_the_begaran_in_full(self, books: Books) -> None:
+    await books.open()
+    invoice_id, _ = await books.invoice(decided=3750)
+    await books.pay_out("paid", 3750)
+    assert await books.booked_share(invoice_id) == DeductionShareBooked(booked_sek=Decimal(3750))
+
+  async def test_a_partial_payout_is_what_skatteverket_paid_on_the_invoice_never_the_whole_share(self, books: Books) -> None:
+    await books.open()
+    invoice_id, _ = await books.invoice()
+    await books.pay_out("partially_paid", 3000)
+    assert await books.booked_share(invoice_id) == DeductionShareBooked(booked_sek=Decimal(3000))
+
+  async def test_a_partial_payout_over_two_invoices_is_the_besluts_amount_on_this_one(self, books: Books) -> None:
+    await books.open(requested=7500)
+    invoice_id, _ = await books.invoice(decided=1250)
+    await books.invoice("1043", decided=3750)
+    await books.pay_out("partially_paid", 5000)
+    assert await books.booked_share(invoice_id) == DeductionShareBooked(booked_sek=Decimal(1250))
+
+  async def test_refuses_a_partial_beslut_over_several_invoices_that_names_no_per_invoice_amounts(self, books: Books) -> None:
+    await books.open(requested=7500)
+    invoice_id, _ = await books.invoice()
+    await books.invoice("1043")
+    await books.pay_out("partially_paid", 5000)
+    assert (await books.booked_share(invoice_id)).code == "ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN"
+
+  async def test_none_when_the_payment_carried_1513_or_the_invoice_has_its_own_verifikat(self, books: Books) -> None:
+    await books.open()
+    on_receivable, _ = await books.invoice(payment=PAYMENT_WITH_1513)
+    assert await books.booked_share(on_receivable) == DeductionShareBooked()
+    two_step, entry = await books.invoice("1043")
+    assert (await books.booked_share(two_step)).booked_sek == 0
+    assert await books.booked_share(two_step, entry) == DeductionShareBooked()
+
+  async def test_none_when_the_payment_is_in_an_earlier_rakenskapsar_than_its_payout(self, books: Books) -> None:
+    await books.open()
+    invoice_id, _ = await books.invoice()
+    await books.pay_out("paid", 3750, entry_date=date(2027, 1, 12), period=await books.next_year())
+    assert await books.booked_share(invoice_id, credit_date="2027-02-01") == DeductionShareBooked()
+
+  async def test_none_when_the_payment_is_in_an_earlier_rakenskapsar_than_the_credit_and_no_payout(self, books: Books) -> None:
+    await books.open()
+    invoice_id, _ = await books.invoice()
+    await books.withdraw()
+    await books.next_year()
+    assert await books.booked_share(invoice_id, credit_date="2027-02-01") == DeductionShareBooked()

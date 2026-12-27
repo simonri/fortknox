@@ -1192,7 +1192,7 @@ files,src/app/api/invoices/[id]/mark-paid/__tests__/carried.test.ts,done,service
 tests,src/app/api/invoices/[id]/mark-paid/__tests__/carried.test.ts,done,cases 8/8 (test_mark_paid_carried.py)
 files,src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,done,services/api/src/api/tests/invoicing/test_mark_paid_sale_first.py
 tests,src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,done,cases 4/4 (test_mark_paid_sale_first.py; plus 4 over the ledger)
-files,src/lib/invoices/sale-first.ts,done,services/api/src/api/invoices/sale_first.py (the test file stays open for invoicing.api.26); ported early by invoicing.delta.03
+files,src/lib/invoices/sale-first.ts,done,services/api/src/api/invoices/sale_first.py; ported early by invoicing.delta.03
 files,src/lib/invoices/refund-credit-note.ts,done,services/api/src/api/invoices/refund_credit_note.py; ported early by invoicing.delta.03
 files,src/lib/invoices/credit-note-refund-plan.ts,done,services/api/src/api/invoices/credit_note_refund_plan.py; ported early by invoicing.delta.03
 files,src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,done,services/api/src/api/tests/invoicing/test_credit_note_refund_libs.py; ported early by invoicing.delta.03
@@ -1223,7 +1223,7 @@ tests,src/lib/invoices/__tests__/voucher-label.test.ts,done,cases 5/5 (test_delt
 files,src/lib/invoices/paid-at-issue-accounts.ts,done,"services/api/src/api/invoices/paid_at_issue_accounts.py (ported early by invoicing.delta.03 and invoicing.delta.05; resolvePaymentAccount is the webshops stub api.webshop_orders.booking_lines.resolve_payment_account, with its TS body)"
 files,src/lib/invoices/invoice-attachments.ts,done,services/api/src/api/invoices/invoice_attachments.py; ported early by invoicing.api.15 (part of it by invoicing.delta.03 and .delta.16)
 files,src/lib/invoices/credit-invoice.ts,done,"services/api/src/api/invoices/credit_invoice.py; creditInvoice by invoicing.api.23, the rest early by invoicing.delta.03 and invoicing.delta.05"
-files,src/lib/invoices/rot-rut-payout-recognition.ts,done,ported early by invoicing.delta.03 and invoicing.delta.05: services/api/src/api/invoices/rot_rut_payout_recognition.py
+files,src/lib/invoices/rot-rut-payout-recognition.ts,done,ported early by invoicing.delta.03 and invoicing.delta.05: services/api/src/api/invoices/rot_rut_payout_recognition.py; also web: apps/web/src/lib/invoices/rot-rut-payout-recognition.ts
 files,src/lib/invoices/invoice-attachment-limits.ts,done,"services/api/src/api/invoices/invoice_attachment_limits.py (the send limits the API reads); apps/web/src/lib/invoices/invoice-attachment-limits.ts (all of it: the per-file limit, attachmentsEditable and the picked-file checks have only browser callers)"
 files,src/lib/invoices/peppol-lines.ts,done,services/api/src/api/invoices/peppol_lines.py (ported early by invoicing.delta.03)
 files,src/lib/invoices/__tests__/peppol-lines.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_bis_billing.py TestPeppolLines
@@ -1238,8 +1238,8 @@ tests,src/app/api/invoices/recurring/cron/__tests__/route-held-runs.test.ts,done
 chunks,invoicing.delta.04,done,"13/13 rows closed at the pin f55bc8614 (3 parts), with their routes and tests; the reminder cron and its test are deleted upstream"
 files,src/lib/invoices/gron-teknik-file.ts,done,ported early by invoicing.delta.05: services/api/src/api/invoices/gron_teknik_file.py; parity tests/parity/invoicing/gron_teknik_file.expected.json.gz
 files,src/lib/invoices/self-billed-amounts.ts,done,ported early by invoicing.delta.05: services/api/src/api/invoices/self_billed_amounts.py; parity tests/parity/invoicing/self_billed_sale_draft.expected.json.gz
-files,src/lib/invoices/__tests__/rot-rut-payout-recognition.test.ts,todo,partly ported by invoicing.delta.05: services/api/src/api/tests/invoicing/test_rot_rut_payout_recognition.py (left: the getDeductionShareBookedByPayout cases)
-tests,src/lib/invoices/__tests__/rot-rut-payout-recognition.test.ts,todo,cases 10/16 (test_rot_rut_payout_recognition.py; left: the getDeductionShareBookedByPayout cases)
+files,src/lib/invoices/__tests__/rot-rut-payout-recognition.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_recognition.py; cases 16/16
+tests,src/lib/invoices/__tests__/rot-rut-payout-recognition.test.ts,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_recognition.py; cases 16/16
 files,src/components/invoices/InvoicePartiesNotice.tsx,done,apps/web/src/components/invoices/InvoicePartiesNotice.tsx (ported early by invoicing.delta.05)
 files,src/lib/invoices/editor/__tests__/channel-send-order.test.ts,done,apps/web/src/lib/invoices/editor/channel-send-order.test.ts; cases 7/7 (ported early by invoicing.delta.05); checked against head by invoicing.delta.14 part 1
 tests,src/lib/invoices/editor/__tests__/channel-send-order.test.ts,done,apps/web/src/lib/invoices/editor/channel-send-order.test.ts; cases 7/7 (ported early by invoicing.delta.05)
@@ -1260,13 +1260,13 @@ tests,src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,done,s
 files,src/lib/invoices/delivery-address.ts,done,services/api/src/api/invoices/delivery_address.py; apps/web/src/lib/invoices/delivery-address.ts is the browser copy (deliveryAddressFormValues only there)
 files,src/lib/invoices/line-quantity.ts,done,services/api/src/api/invoices/line_quantity.py; also web: apps/web/src/lib/invoices/line-quantity.ts (invoicing.delta.05)
 files,src/lib/invoices/fine-print.ts,done,services/api/src/api/invoices/fine_print.py (ported early by invoicing.delta.09); also web: apps/web/src/lib/invoices/fine-print.ts (invoicing.delta.05)
-files,src/lib/invoices/send-order.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.ts, the browser copy (left: the Python half)"
+files,src/lib/invoices/send-order.ts,done,"apps/web/src/lib/invoices/send-order.ts, verbatim (all but SEND_ORDER_WAYS runs only in the browser); SEND_ORDER_WAYS is services/api/src/api/invoices/send_order.py"
 files,src/lib/invoices/__tests__/line-quantity.test.ts,done,services/api/src/api/tests/invoicing/test_line_quantity.py; cases 4/4; also web: apps/web/src/lib/invoices/line-quantity.test.ts
 tests,src/lib/invoices/__tests__/line-quantity.test.ts,done,services/api/src/api/tests/invoicing/test_line_quantity.py; cases 4/4; also web: apps/web/src/lib/invoices/line-quantity.test.ts
 files,src/lib/invoices/__tests__/fine-print.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_fine_print.py (ported early by invoicing.delta.09); also web: apps/web/src/lib/invoices/fine-print.test.ts
 tests,src/lib/invoices/__tests__/fine-print.test.ts,done,cases 3/3 (test_pdf_template_fine_print.py TestInvoiceFinePrint; also web 3/3)
-files,src/lib/invoices/__tests__/send-order.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
-tests,src/lib/invoices/__tests__/send-order.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
+files,src/lib/invoices/__tests__/send-order.test.ts,done,"apps/web/src/lib/invoices/send-order.test.ts (21) and services/api/src/api/tests/invoicing/test_send_order.py (2, the settings schema); cases 23/23"
+tests,src/lib/invoices/__tests__/send-order.test.ts,done,"apps/web/src/lib/invoices/send-order.test.ts (21) and services/api/src/api/tests/invoicing/test_send_order.py (2, the settings schema); cases 23/23"
 files,src/components/invoices/link-voucher-amount.ts,done,apps/web/src/components/invoices/link-voucher-amount.ts (ported early by invoicing.delta.05)
 files,src/components/invoices/__tests__/link-voucher-amount.test.ts,done,apps/web/src/components/invoices/link-voucher-amount.test.ts; cases 12/12 (ported early by invoicing.delta.05)
 tests,src/components/invoices/__tests__/link-voucher-amount.test.ts,done,apps/web/src/components/invoices/link-voucher-amount.test.ts; cases 12/12 (ported early by invoicing.delta.05)
@@ -1349,7 +1349,7 @@ files,src/lib/invoices/__tests__/self-billed-sale-amounts.test.ts,done,services/
 tests,src/lib/invoices/__tests__/self-billed-sale-amounts.test.ts,done,cases 3/3 (test_self_billed_sale_amounts.py; a real customer row); invoicing.delta.11
 files,src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_paid_at_issue.py at f55bc8614; invoicing.delta.11
 tests,src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,done,"cases 5/5 (test_settle_invoice_payment_paid_at_issue.py, 9 runs; the engine posts and the verifikat is read back); invoicing.delta.11"
-files,src/lib/invoices/rot-rut-beslut-file.ts,todo,"beslutFileIsForCompany ported early by invoicing.delta.11 part 2 (services/api/src/api/invoices/rot_rut_beslut_import.py), the schema is RotRutBeslutFileSchema in api/common/api_schemas/invoices.py; left: readBeslutFile and the web copy"
+files,src/lib/invoices/rot-rut-beslut-file.ts,done,"apps/web/src/lib/invoices/rot-rut-beslut-file.ts, verbatim (readBeslutFile runs only in the browser: MatchAllocationDialog); on the server the schema is RotRutBeslutFileSchema in services/api/src/api/common/api_schemas/invoices.py and beslutFileIsForCompany is services/api/src/api/invoices/rot_rut_beslut_import.py; ported early by banking.delta.05 and invoicing.delta.11"
 stubs,api.invoices.service.beslut_file_is_for_company,done,services/api/src/api/invoices/rot_rut_beslut_import.py beslut_file_is_for_company; invoicing.delta.11 part 2
 files,src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,done,services/api/src/api/tests/invoicing/test_settle_invoice_payment_sale_first.py at f55bc8614; invoicing.delta.11
 tests,src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,done,"cases 16/16 (test_settle_invoice_payment_sale_first.py; the Bokför step, period lock and engine run for real, the öre cases give Bokför's answers from a rounded sale); invoicing.delta.11"
@@ -2020,3 +2020,20 @@ tests,src/lib/invoices/__tests__/refund-credit-note.test.ts,done,"cases 27/27 (t
 tests,src/lib/invoices/__tests__/register-booked-invoice.test.ts,done,cases 48/48 (test_register_booked_invoice.py)
 stubs,api.invoices.register_booked_rules,done,ported by invoicing.api.26
 stubs,api.invoices.register_booked_invoice_mode.REGISTER_BOOKED_INVOICE_MODE,done,ported by invoicing.api.26
+files,src/lib/invoices/seller-registered-office.ts,done,services/api/src/api/invoices/seller_registered_office.py; ported early by platform.delta.04; parity tests/parity/platform/seller_registered_office.expected.json.gz
+files,src/lib/invoices/send-order-rollout.ts,done,services/api/src/api/invoices/rollouts.py (FORTKNOX_INVOICE_SEND_ORDER_USER_IDS)
+files,src/lib/invoices/__tests__/rot-rut-beslut-file.test.ts,done,apps/web/src/lib/invoices/rot-rut-beslut-file.test.ts; cases 6/6 (ported early by banking.delta.05)
+tests,src/lib/invoices/__tests__/rot-rut-beslut-file.test.ts,done,apps/web/src/lib/invoices/rot-rut-beslut-file.test.ts; cases 6/6 (ported early by banking.delta.05)
+files,src/lib/invoices/__tests__/sale-first.test.ts,done,services/api/src/api/tests/invoicing/test_sale_first.py; cases 38/38
+tests,src/lib/invoices/__tests__/sale-first.test.ts,done,services/api/src/api/tests/invoicing/test_sale_first.py; cases 38/38
+files,src/lib/invoices/__tests__/self-billed-amounts.test.ts,done,services/api/src/api/tests/invoicing/test_self_billed_amounts.py; cases 4/4
+tests,src/lib/invoices/__tests__/self-billed-amounts.test.ts,done,services/api/src/api/tests/invoicing/test_self_billed_amounts.py; cases 4/4
+files,src/lib/invoices/__tests__/seller-registered-office.test.ts,done,services/api/src/api/tests/invoicing/test_seller_registered_office.py (8) and services/api/src/api/tests/platform/test_mail_invoice_templates.py TestEmailFootersPrintSate (4); cases 12/12
+tests,src/lib/invoices/__tests__/seller-registered-office.test.ts,done,services/api/src/api/tests/invoicing/test_seller_registered_office.py (8) and services/api/src/api/tests/platform/test_mail_invoice_templates.py TestEmailFootersPrintSate (4); cases 12/12
+files,src/lib/invoices/__tests__/send-order-rollout.test.ts,done,services/api/src/api/tests/invoicing/test_send_order.py; cases 4/4
+tests,src/lib/invoices/__tests__/send-order-rollout.test.ts,done,services/api/src/api/tests/invoicing/test_send_order.py; cases 4/4
+stubs,api.invoices.rollouts,done,services/api/src/api/invoices/rollouts.py; invoicing.api.26
+stubs,api.invoices.send_order.SEND_ORDER_WAYS,done,services/api/src/api/invoices/send_order.py; invoicing.api.26
+stubs,"web:apps/web/src/lib/invoices/send-order.ts SEND_ORDER_WAYS,parseSendWay",done,"the whole file, verbatim, since invoicing.delta.05"
+stubs,web:apps/web/src/lib/invoices/send-order.ts hasOrderToChoose,done,"the whole file, verbatim, since invoicing.delta.05"
+chunks,invoicing.api.26,done,15 of 15 files and their tests closed (parts 1 and 2)

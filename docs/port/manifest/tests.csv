@@ -3534,7 +3534,7 @@ src/lib/invoices/__tests__/replace-invoice-items.test.ts,test,invoicing,12,304,d
 src/lib/invoices/__tests__/resend-eligibility.test.ts,test,invoicing,5,32,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 5/5; ported early by invoicing.api.15
 src/lib/invoices/__tests__/resend-invoice.test.ts,test,invoicing,11,227,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 11/11; ported early by invoicing.api.15
 src/lib/invoices/__tests__/rot-rut-archive-file.test.ts,test,invoicing,3,61,done,cases 3/3 (test_rot_rut_archive_file.py; the document archived for real); invoicing.delta.11
-src/lib/invoices/__tests__/rot-rut-beslut-file.test.ts,test,invoicing,6,58,todo,
+src/lib/invoices/__tests__/rot-rut-beslut-file.test.ts,test,invoicing,6,58,done,apps/web/src/lib/invoices/rot-rut-beslut-file.test.ts; cases 6/6 (ported early by banking.delta.05)
 src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts,test,invoicing,18,506,done,cases 18/18 (test_rot_rut_beslut_import.py; apply_rot_rut_beslut runs for real; the two grön teknik sums are one parametrized test); invoicing.delta.11
 src/lib/invoices/__tests__/rot-rut-file.test.ts,test,invoicing,54,932,done,cases 54/54 (test_rot_rut_file.py; the last case parametrized over its two invoices); invoicing.delta.11
 src/lib/invoices/__tests__/rot-rut-gron-teknik-listing.test.ts,test,invoicing,14,295,done,"cases 14/14 (test_rot_rut_gron_teknik_listing.py; the listings over real rows, the paging over 1 001 SQL-built invoices); invoicing.delta.11"
@@ -3544,20 +3544,20 @@ src/lib/invoices/__tests__/rot-rut-list-status.test.ts,test,invoicing,17,167,don
 src/lib/invoices/__tests__/rot-rut-match-transaction.test.ts,test,invoicing,7,179,done,cases 7/7 (test_rot_rut_match_transaction.py; the verifikat that book the row are database rows); invoicing.delta.11
 src/lib/invoices/__tests__/rot-rut-overview.test.ts,test,invoicing,3,30,done,delta b0b481b9d..f55bc8614: +17/-19; cases 3/3 (test_rot_rut_payout_matching.py TestReadyTileOf and the web copy); brought to head early by invoicing.delta.02
 src/lib/invoices/__tests__/rot-rut-payout-matching.test.ts,test,invoicing,15,140,done,cases 15/15 (test_rot_rut_payout_matching.py)
-src/lib/invoices/__tests__/rot-rut-payout-recognition.test.ts,test,invoicing,16,328,todo,cases 10/16 (test_rot_rut_payout_recognition.py; left: the getDeductionShareBookedByPayout cases)
+src/lib/invoices/__tests__/rot-rut-payout-recognition.test.ts,test,invoicing,16,328,done,services/api/src/api/tests/invoicing/test_rot_rut_payout_recognition.py; cases 16/16
 src/lib/invoices/__tests__/rot-rut-payout-set-matching.test.ts,test,invoicing,12,134,done,cases 12/12 (test_rot_rut_payout_matching.py)
 src/lib/invoices/__tests__/rot-rut-receivable.test.ts,test,invoicing,13,196,done,cases 13/13 (test_rot_rut_receivable.py)
 src/lib/invoices/__tests__/rot-rut-reclaim-reversal.test.ts,test,invoicing,3,65,done,cases 3/3 (test_rot_rut_reclaim_reversal.py; the RPC's queued answers run for real)
 src/lib/invoices/__tests__/rot-rut-reclaim.test.ts,test,invoicing,23,391,done,"cases 23/23 (test_rot_rut_reclaim.py; apply_rot_rut_reclaim_invoice runs for real, the reclaim entry recorded as the TS mocked it, with its posting context); invoicing.delta.11"
 src/lib/invoices/__tests__/rot-rut-service.test.ts,test,invoicing,15,350,done,"cases 15/15 (test_rot_rut_service.py; real invoices, items and begäran rows; the 'queued' status is outside the CHECK, so that case rewrites the read)"
 src/lib/invoices/__tests__/rot-rut-settle.test.ts,test,invoicing,29,810,done,"cases 29/29 (test_rot_rut_settle.py; voucher writers, match log, hint sweep and öre rounding faked, request/item/bank rows real); invoicing.delta.11"
-src/lib/invoices/__tests__/sale-first.test.ts,test,invoicing,38,595,todo,
-src/lib/invoices/__tests__/self-billed-amounts.test.ts,test,invoicing,4,64,todo,
+src/lib/invoices/__tests__/sale-first.test.ts,test,invoicing,38,595,done,services/api/src/api/tests/invoicing/test_sale_first.py; cases 38/38
+src/lib/invoices/__tests__/self-billed-amounts.test.ts,test,invoicing,4,64,done,services/api/src/api/tests/invoicing/test_self_billed_amounts.py; cases 4/4
 src/lib/invoices/__tests__/self-billed-sale-amounts.test.ts,test,invoicing,3,89,done,cases 3/3 (test_self_billed_sale_amounts.py; a real customer row); invoicing.delta.11
-src/lib/invoices/__tests__/seller-registered-office.test.ts,test,invoicing,12,149,todo,
+src/lib/invoices/__tests__/seller-registered-office.test.ts,test,invoicing,12,149,done,services/api/src/api/tests/invoicing/test_seller_registered_office.py (8) and services/api/src/api/tests/platform/test_mail_invoice_templates.py TestEmailFootersPrintSate (4); cases 12/12
 src/lib/invoices/__tests__/seller-vat-number.test.ts,test,invoicing,3,46,done,cases 3/3 (test_seller_vat_number.py); invoicing.delta.11
-src/lib/invoices/__tests__/send-order-rollout.test.ts,test,invoicing,4,27,todo,
-src/lib/invoices/__tests__/send-order.test.ts,test,invoicing,23,193,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
+src/lib/invoices/__tests__/send-order-rollout.test.ts,test,invoicing,4,27,done,services/api/src/api/tests/invoicing/test_send_order.py; cases 4/4
+src/lib/invoices/__tests__/send-order.test.ts,test,invoicing,23,193,done,"apps/web/src/lib/invoices/send-order.test.ts (21) and services/api/src/api/tests/invoicing/test_send_order.py (2, the settings schema); cases 23/23"
 src/lib/invoices/__tests__/settle-invoice-payment-paid-at-issue.test.ts,test,invoicing,5,196,done,"cases 5/5 (test_settle_invoice_payment_paid_at_issue.py, 9 runs; the engine posts and the verifikat is read back); invoicing.delta.11"
 src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,test,invoicing,16,523,done,"cases 16/16 (test_settle_invoice_payment_sale_first.py; the Bokför step, period lock and engine run for real, the öre cases give Bokför's answers from a rounded sale); invoicing.delta.11"
 src/lib/invoices/__tests__/settle-invoice-payment.engine-input.test.ts,test,invoicing,5,406,done,"cases 5/5 (test_settle_invoice_payment_engine_input.py; the engine recorded, invoices, payment rows and business_events real); invoicing.delta.12"
