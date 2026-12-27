@@ -91,7 +91,7 @@ type FakeStep = Literal["reminder", "collection", "invoice"]
 type FakeConnectionStep = Literal["awaiting_terms", "awaiting_signature", "active", "disconnected"]
 
 _ZERO = Decimal(0)
-_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,11 +136,11 @@ class CaseHandle:
   invoice_ref: str
 
 
-def _iso(ms: int) -> str:
-  return iso_string(_EPOCH + timedelta(milliseconds=ms))
+def iso_from_ms(ms: int) -> str:
+  return iso_string(EPOCH + timedelta(milliseconds=ms))
 
 
-def _to_base36(value: int) -> str:
+def to_base36(value: int) -> str:
   digits, rest = "", abs(value)
   while rest:
     rest, digit = divmod(rest, 36)
@@ -148,7 +148,7 @@ def _to_base36(value: int) -> str:
   return ("-" if value < 0 else "") + (digits or "0")
 
 
-def _from_base36(text: str) -> int | None:
+def from_base36(text: str) -> int | None:
   """parseInt(text, 36): the leading base-36 digits, None for NaN."""
   match = _INT36.match(text)
   return int(match.group(), 36) if match else None
@@ -168,9 +168,9 @@ def encode_fake_case_ref(handle: CaseHandle) -> str:
     [
       _HANDLE_PREFIX,
       _STEP_CODES[handle.step],
-      _to_base36(handle.opened_at // 1000),
-      _to_base36(_ore(handle.claim_amount)),
-      _to_base36(_ore(handle.claim_remaining)),
+      to_base36(handle.opened_at // 1000),
+      to_base36(_ore(handle.claim_amount)),
+      to_base36(_ore(handle.claim_remaining)),
       handle.invoice_ref,
     ]
   )
@@ -181,7 +181,7 @@ def decode_fake_case_ref(case_ref: str) -> CaseHandle | None:
   if len(parts) < 6 or parts[0] != _HANDLE_PREFIX:
     return None
   step = next((s for s, code in _STEP_CODES.items() if code == parts[1]), None)
-  opened, claim, remaining = (_from_base36(p) for p in parts[2:5])
+  opened, claim, remaining = (from_base36(p) for p in parts[2:5])
   if step is None or opened is None or claim is None or remaining is None:
     return None
   return CaseHandle(step, opened * 1000, from_double(claim / 100), from_double(remaining / 100), ".".join(parts[5:]))
@@ -258,8 +258,8 @@ class _CaseState:
     self.last_event_at = max(self.last_event_at, at)
     self.events.append(
       {
-        "eventRef": f"fake:{_to_base36(at // 1000)}:{len(self.events) + 1}",
-        "occurredAt": _iso(at),
+        "eventRef": f"fake:{to_base36(at // 1000)}:{len(self.events) + 1}",
+        "occurredAt": iso_from_ms(at),
         "kind": kind,
         "direction": "to_debtor" if kind == "letter" else "internal",
         "label": label,
@@ -399,7 +399,7 @@ def fake_case_at(case_ref: str, handle: CaseHandle, overlay: Sequence[OverlayEnt
     "collectedPayments": [],
     "reportedPayments": list(state.payments.values()),
     "documents": [],
-    "updatedAt": _iso(min(now, state.last_event_at)),
+    "updatedAt": iso_from_ms(min(now, state.last_event_at)),
     "raw": {"fake": True},
   }
 
@@ -449,7 +449,7 @@ class FakeCollectionsAdapter:
     self._store = _process_store if store is None else store
 
   def _now(self) -> int:
-    return (self._clock() - _EPOCH) // timedelta(milliseconds=1)
+    return (self._clock() - EPOCH) // timedelta(milliseconds=1)
 
   def _connection(self, ctx: CollectionsCallContext, **patch: Any) -> Answer:
     """The connection as its stored step says (active for a handle this process has not seen), then the patch."""
@@ -459,7 +459,7 @@ class FakeCollectionsAdapter:
       "connectionHandle": ctx.connection_handle,
       "signers": [],
       "settings": None,
-      "updatedAt": _iso(self._now()),
+      "updatedAt": iso_from_ms(self._now()),
       **patch,
     }
 
@@ -550,7 +550,7 @@ class FakeCollectionsAdapter:
         CaseHandle(request["startStep"], self._now(), _amount(invoice["claimAmount"]), _amount(invoice["claimRemaining"]), invoice["ref"])
       )
       self._store.opened[request["idempotencyKey"]] = case_ref
-    return {"acceptedAt": _iso(self._case_handle(case_ref).opened_at), "case": self._read_case(case_ref)}
+    return {"acceptedAt": iso_from_ms(self._case_handle(case_ref).opened_at), "case": self._read_case(case_ref)}
 
   async def get_case(self, ctx: CollectionsCallContext, request: Input) -> Answer:
     validate_fake_request("getCase", request)

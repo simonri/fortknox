@@ -1,8 +1,6 @@
-"""Leveransadress per invoice, crm#1547 (lib/invoices/delivery-address.ts, invoicing.api.23).
-
-Typed stub: only the wire schema lib/api/schemas.ts reads at the f55bc8614 pin and the normalisation its transform
-runs, ported early by platform.delta.03 (stubs/platform.csv), and deliveryAddressLines, which the invoice PDF prints
-(invoicing.delta.10).
+"""Leveransadress per invoice, crm#1547 (lib/invoices/delivery-address.ts): the wire schema every write door reads, the
+normalisation its transform runs, and the lines the invoice PDF prints. The invoice editor's form values are the browser's
+alone: apps/web/src/lib/invoices/delivery-address.ts.
 """
 
 from collections.abc import Callable

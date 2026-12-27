@@ -101,7 +101,7 @@ def _paths(value: Any, at: tuple[str | int, ...] = ()) -> list[tuple[str | int, 
   return out
 
 
-def _with(body: Any, path: tuple[str | int, ...], change: Any, *, drop: bool = False) -> Any:
+def with_value(body: Any, path: tuple[str | int, ...], change: Any, *, drop: bool = False) -> Any:
   changed = copy.deepcopy(body)
   target = changed
   for key in path[:-1]:
@@ -113,13 +113,13 @@ def _with(body: Any, path: tuple[str | int, ...], change: Any, *, drop: bool = F
   return changed
 
 
-def _grid(rng: random.Random, body: Any, per_path: int) -> list[Any]:
+def grid(rng: random.Random, body: Any, per_path: int) -> list[Any]:
   cases = [body, None, [], "x"]
   if isinstance(body, dict):
     cases += [{}, {**body, "unknownKey": 1}]
   for path in _paths(body):
-    cases.append(_with(body, path, None, drop=True))
-    cases += [_with(body, path, value) for value in (None, "", *rng.sample(REPLACEMENTS, per_path))]
+    cases.append(with_value(body, path, None, drop=True))
+    cases += [with_value(body, path, value) for value in (None, "", *rng.sample(REPLACEMENTS, per_path))]
   return cases
 
 
@@ -140,13 +140,13 @@ def _open_case_refinements(body: dict[str, Any]) -> list[Any]:
   ):
     case = body
     for path, value in changes.items():
-      case = _with(case, tuple(path.split(".")), value)
+      case = with_value(case, tuple(path.split(".")), value)
     cases.append(case)
   return cases
 
 
 def _contract_cases(rng: random.Random, fixtures: dict[str, Any]) -> list[list[Any]]:
-  cases = [[op, side, body] for op, both in fixtures.items() for side in ("request", "response") for body in _grid(rng, both[side], 6)]
+  cases = [[op, side, body] for op, both in fixtures.items() for side in ("request", "response") for body in grid(rng, both[side], 6)]
   cases += [["openCase", "request", body] for body in _open_case_refinements(fixtures["openCase"]["request"])]
   kyc = ("invoicesAbroad", "pep", "sanctions")
   onboard = fixtures["onboard"]["request"]
@@ -163,7 +163,7 @@ def _contract_cases(rng: random.Random, fixtures: dict[str, Any]) -> list[list[A
 
 
 def _form_cases(rng: random.Random) -> list[list[Any]]:
-  cases = [[name, body] for name, form in FORMS.items() for body in _grid(rng, form, 14)]
+  cases = [[name, body] for name, form in FORMS.items() for body in grid(rng, form, 14)]
   cases += [["settings", {key: value}] for key, value in FORMS["settings"].items()]
   cases += [["settings", {"lateInterest": None}], ["settings", {"reminderFeeTermsSince": None}], ["settings", {"unknownKey": 1}]]
   cases += [
@@ -281,11 +281,11 @@ def _walk_cases(rng: random.Random, open_case: dict[str, Any]) -> list[list[Any]
   return cases
 
 
-def record(name: str, export: str, cases: list[list[Any]]) -> Any:
+def record(name: str, export: str, cases: list[list[Any]], oracle: str = ORACLE) -> Any:
   with tempfile.TemporaryDirectory() as tmp:
     fixture = Path(tmp) / "cases.json"
     fixture.write_text(json.dumps({"cases": [{"args": args} for args in cases]}, ensure_ascii=False))
-    text = subprocess.run(["node", str(RUN), ORACLE, export, str(fixture)], check=True, capture_output=True, text=True).stdout
+    text = subprocess.run(["node", str(RUN), oracle, export, str(fixture)], check=True, capture_output=True, text=True).stdout
   (OUT / f"{name}.expected.json.gz").write_bytes(gzip.compress(text.encode(), mtime=0))
   print(f"{name}: {len(cases)} cases")
   return json.loads(text)["cases"]

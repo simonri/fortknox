@@ -343,6 +343,16 @@ class CollectionsInvoice(ZodModel):
   reference: Annotated[ZString, max_len(100)] | None
 
 
+def check_invoice(invoice: CollectionsInvoice, ctx: RefineCtx) -> None:
+  """checkInvoice: the refinements a handover and a delivery share, on the body's `invoice`."""
+  if invoice.dueDate < invoice.issueDate:
+    ctx.add("dueDate is before issueDate", ["invoice", "dueDate"])
+  if invoice.claimVatAmount > invoice.claimAmount:
+    ctx.add("claimVatAmount exceeds claimAmount", ["invoice", "claimVatAmount"])
+  if invoice.claimRemaining > invoice.claimAmount:
+    ctx.add("claimRemaining exceeds claimAmount", ["invoice", "claimRemaining"])
+
+
 class CollectionsLateInterest(ZodModel):
   """A contractual late interest rate. Sent only when the debtor agreed to it before the invoice was issued; null leaves the
   statutory rate to the provider. Never for a private debtor."""
@@ -387,12 +397,7 @@ class CollectionsOpenCaseRequest(ZodModel):
   def _handover(self) -> "CollectionsOpenCaseRequest":
     ctx = RefineCtx()
     invoice, debtor, interest = self.invoice, self.debtor, self.lateInterest
-    if invoice.dueDate < invoice.issueDate:
-      ctx.add("dueDate is before issueDate", ["invoice", "dueDate"])
-    if invoice.claimVatAmount > invoice.claimAmount:
-      ctx.add("claimVatAmount exceeds claimAmount", ["invoice", "claimVatAmount"])
-    if invoice.claimRemaining > invoice.claimAmount:
-      ctx.add("claimRemaining exceeds claimAmount", ["invoice", "claimRemaining"])
+    check_invoice(invoice, ctx)
     if debtor.address.countryCode == "SE" and debtor.kind == "business" and debtor.orgNumber is None:
       ctx.add("a business debtor in SE needs orgNumber", ["debtor", "orgNumber"])
     if interest is not None:
@@ -715,19 +720,19 @@ COLLECTIONS_OPERATIONS: dict[CollectionsOperation, CollectionsOperationDef] = {
 COLLECTIONS_START_OPERATIONS: tuple[CollectionsOperation, ...] = ("onboard", "acceptTerms", "startSignature", "openCase")
 
 
-def _on_the_wire(value: Any) -> Any:
+def on_the_wire(value: Any) -> Any:
   """The JSON numbers of a body whose amounts are Decimal."""
   if isinstance(value, Decimal):
     return to_double(value)
   if isinstance(value, Mapping):
-    return {k: _on_the_wire(v) for k, v in value.items()}
+    return {k: on_the_wire(v) for k, v in value.items()}
   if isinstance(value, list | tuple):
-    return [_on_the_wire(v) for v in value]
+    return [on_the_wire(v) for v in value]
   return value
 
 
 def safe_parse_collections(operation: CollectionsOperation, side: Literal["request", "response"], body: Any) -> SafeParseResult[Any]:
   """`COLLECTIONS_OPERATIONS[operation][side].safeParse(body)`: the parsed body as a mapping with the wire's keys (unknown keys
   stripped, amounts as Decimal), or the contract's issues."""
-  result = safe_parse(COLLECTIONS_OPERATIONS[operation][side], _on_the_wire(body))
+  result = safe_parse(COLLECTIONS_OPERATIONS[operation][side], on_the_wire(body))
   return SafeParseResult(success=True, data=zod_output(result.data)) if result.success else result

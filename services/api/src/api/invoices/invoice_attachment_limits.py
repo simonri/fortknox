@@ -1,5 +1,6 @@
-"""src/lib/invoices/invoice-attachment-limits.ts, the server's constants (ported early by invoicing.delta.03). The
-per-file limit and the picked-file checks come with invoicing.api.23."""
+"""src/lib/invoices/invoice-attachment-limits.ts, the server's constants (ported early by invoicing.delta.03). The per-file
+limit, the picked-file checks and which send step offers the files are the browser's alone:
+apps/web/src/lib/invoices/invoice-attachment-limits.ts."""
 
 from typing import Final
 
