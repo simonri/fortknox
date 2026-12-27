@@ -64,6 +64,8 @@ async def post_all(books: Books, entries: Sequence[tuple[str, str, Sequence[Line
     {"rows": json.dumps(lines)},
   )
   await books.session.execute(text("SET LOCAL session_replication_role = origin"))
+  # Without statistics the reads over so many new rows are planned for a handful: seconds each.
+  await books.session.execute(text("ANALYZE fiscal_periods, journal_entries, journal_entry_lines"))
   await books.session.execute(text("DELETE FROM ledger_account_days_companies WHERE company_id = :c"), {"c": books.company_id})
   return list(ids)
 
