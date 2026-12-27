@@ -57,9 +57,7 @@ async def export(books: Books, form: BooksForm = "aktiebolag", variant: Variant 
   return await sie_export.generate_sie_export(books.session, books.company_id, {"fiscal_period_id": ids["fp-2025"], **options})
 
 
-@pytest.mark.parametrize(
-  ("form", "variant", "exclude"), list(product(("aktiebolag", "enskild_firma"), get_args(Variant.__value__), (False, True)))
-)
+@pytest.mark.parametrize(("form", "variant", "exclude"), list(product(("aktiebolag", "enskild_firma"), get_args(Variant.__value__), (False, True))))
 async def test_the_file_is_accounteds(books: Books, form: BooksForm, variant: Variant, exclude: bool) -> None:
   file = await export(books, form, variant, exclude=exclude)
   assert re.search(r"^#(IB|UB|RES) -1 ", file, re.M)

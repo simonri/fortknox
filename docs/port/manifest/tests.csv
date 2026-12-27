@@ -4231,7 +4231,7 @@ src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,done,ported 
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
 src/lib/reports/__tests__/report-data.test.ts,test,reports,18,267,todo,
 src/lib/reports/__tests__/report-drilldown.test.ts,test,reports,11,118,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
-src/lib/reports/__tests__/report-query-counts.test.ts,test,reports,2,95,todo,
+src/lib/reports/__tests__/report-query-counts.test.ts,test,reports,2,95,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads; the årsredovisning's single chart read and read total wait for closing (FOLLOWUPS)
 src/lib/reports/__tests__/report-range-preset.test.ts,test,reports,10,100,todo,
 src/lib/reports/__tests__/report-search.test.ts,test,reports,7,61,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
 src/lib/reports/__tests__/reskontra-payments.test.ts,test,reports,8,102,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8
@@ -4240,15 +4240,15 @@ src/lib/reports/__tests__/reskontra-population-reads.test.ts,test,reports,5,56,t
 src/lib/reports/__tests__/resolve-user-labels.test.ts,test,reports,3,59,done,services/api/src/api/tests/reports/test_resolve_user_labels.py; cases 3/3
 src/lib/reports/__tests__/resultatrapport.test.ts,test,reports,27,736,done,"services/api/src/api/tests/reports/test_resultatrapport.py; cases 27/27, booked as verifikat"
 src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,test,reports,6,53,todo,
-src/lib/reports/__tests__/salary-journal.test.ts,test,reports,8,154,todo,
+src/lib/reports/__tests__/salary-journal.test.ts,test,reports,8,154,done,"services/api/src/api/tests/reports/test_salary_journal.py; cases 8/8, the journal over stored salary runs"
 src/lib/reports/__tests__/semesterskuld-pdf.test.ts,test,reports,2,81,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2
-src/lib/reports/__tests__/sie-export-prior-year.test.ts,test,reports,3,101,todo,
-src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,test,reports,6,262,todo,
-src/lib/reports/__tests__/sie-export.test.ts,test,reports,39,1319,todo,
-src/lib/reports/__tests__/sign-reclassification-scope.test.ts,test,reports,5,109,todo,
-src/lib/reports/__tests__/sign-reclassification.test.ts,test,reports,15,138,todo,
-src/lib/reports/__tests__/source-lines.test.ts,test,reports,8,146,todo,
-src/lib/reports/__tests__/statement-reconciliation.test.ts,test,reports,9,283,todo,
+src/lib/reports/__tests__/sie-export-prior-year.test.ts,test,reports,3,101,done,"services/api/src/api/tests/reports/test_sie_export_prior_year.py; cases 3/3 (14 runs), the files byte for byte against Accounted's snapshot"
+src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,test,reports,6,262,done,"services/api/src/api/tests/reports/test_sie_export_result_through_8999.py; cases 7/7, booked as verifikat"
+src/lib/reports/__tests__/sie-export.test.ts,test,reports,39,1319,done,"services/api/src/api/tests/reports/test_sie_export.py; cases 39/39, booked as verifikat"
+src/lib/reports/__tests__/sign-reclassification-scope.test.ts,test,reports,5,109,done,"services/api/src/api/tests/reports/test_sign_reclassification.py; cases 5/5, balansräkningen over a year booked as verifikat"
+src/lib/reports/__tests__/sign-reclassification.test.ts,test,reports,15,138,done,services/api/src/api/tests/reports/test_sign_reclassification.py; cases 15/15
+src/lib/reports/__tests__/source-lines.test.ts,test,reports,8,146,done,apps/web/src/lib/reports/source-lines.test.ts; cases 8/8
+src/lib/reports/__tests__/statement-reconciliation.test.ts,test,reports,9,283,done,"services/api/src/api/tests/reports/test_statement_reconciliation.py; cases 9/9, booked as verifikat; ideell_forening for the form without a declaration (the companies CHECK has no handelsbolag)"
 src/lib/reports/__tests__/supplier-ledger.test.ts,test,reports,13,372,todo,
 src/lib/reports/__tests__/supplier-reconciliation.test.ts,test,reports,14,243,todo,
 src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,test,reports,2,79,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 2/2

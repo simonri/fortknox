@@ -1,5 +1,5 @@
-// The shapes of Accounted's src/lib/reports/statement-reconciliation.ts the browser reads (owner-value copy, RULINGS
-// 1, brought in by bookkeeping.web.11 for StatementReconciliationPanel); reports (reports.api.07) owns the file.
+// The shapes of Accounted's src/lib/reports/statement-reconciliation.ts the browser reads; the comparison itself is
+// api.reports.statement_reconciliation.
 
 export type ReconciliationFamily = "ledger" | "statutory" | "operational";
 

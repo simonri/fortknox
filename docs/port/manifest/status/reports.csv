@@ -568,3 +568,27 @@ files,src/lib/reports/__tests__/resultatrapport.test.ts,done,"services/api/src/a
 tests,src/lib/reports/__tests__/resultatrapport.test.ts,done,"services/api/src/api/tests/reports/test_resultatrapport.py; cases 27/27, booked as verifikat"
 files,src/lib/reports/__tests__/report-budget-columns.test.ts,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
 tests,src/lib/reports/__tests__/report-budget-columns.test.ts,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
+files,src/lib/reports/sign-reclassification.ts,done,ported early by tax.api.01: services/api/src/api/reports/sign_reclassification.py
+files,src/lib/reports/source-lines.ts,done,apps/web/src/lib/reports/source-lines.ts (the browser's row expansion alone runs the loader; the API's lines are typed by their routes in reports/*_endpoints.py)
+files,src/lib/reports/__tests__/source-lines.test.ts,done,apps/web/src/lib/reports/source-lines.test.ts; cases 8/8
+tests,src/lib/reports/__tests__/source-lines.test.ts,done,apps/web/src/lib/reports/source-lines.test.ts; cases 8/8
+files,src/lib/reports/__tests__/sign-reclassification.test.ts,done,services/api/src/api/tests/reports/test_sign_reclassification.py; cases 15/15
+tests,src/lib/reports/__tests__/sign-reclassification.test.ts,done,services/api/src/api/tests/reports/test_sign_reclassification.py; cases 15/15
+files,src/lib/reports/__tests__/sign-reclassification-scope.test.ts,done,"services/api/src/api/tests/reports/test_sign_reclassification.py; cases 5/5, balansräkningen over a year booked as verifikat"
+tests,src/lib/reports/__tests__/sign-reclassification-scope.test.ts,done,"services/api/src/api/tests/reports/test_sign_reclassification.py; cases 5/5, balansräkningen over a year booked as verifikat"
+files,src/lib/reports/__tests__/salary-journal.test.ts,done,"services/api/src/api/tests/reports/test_salary_journal.py; cases 8/8, the journal over stored salary runs"
+tests,src/lib/reports/__tests__/salary-journal.test.ts,done,"services/api/src/api/tests/reports/test_salary_journal.py; cases 8/8, the journal over stored salary runs"
+files,src/lib/reports/__tests__/statement-reconciliation.test.ts,done,"services/api/src/api/tests/reports/test_statement_reconciliation.py; cases 9/9, booked as verifikat; ideell_forening for the form without a declaration (the companies CHECK has no handelsbolag)"
+tests,src/lib/reports/__tests__/statement-reconciliation.test.ts,done,"services/api/src/api/tests/reports/test_statement_reconciliation.py; cases 9/9, booked as verifikat; ideell_forening for the form without a declaration (the companies CHECK has no handelsbolag)"
+files,src/lib/reports/__tests__/sie-export.test.ts,done,"services/api/src/api/tests/reports/test_sie_export.py; cases 39/39, booked as verifikat"
+tests,src/lib/reports/__tests__/sie-export.test.ts,done,"services/api/src/api/tests/reports/test_sie_export.py; cases 39/39, booked as verifikat"
+files,src/lib/reports/__tests__/sie-export-prior-year.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_prior_year.py; cases 3/3 (14 runs), the files byte for byte against Accounted's snapshot"
+tests,src/lib/reports/__tests__/sie-export-prior-year.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_prior_year.py; cases 3/3 (14 runs), the files byte for byte against Accounted's snapshot"
+files,src/lib/reports/__tests__/__snapshots__/sie-export-prior-year.test.ts.snap,done,"services/api/src/api/tests/reports/sie_export_prior_year.snap, unchanged"
+files,src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_result_through_8999.py; cases 7/7, booked as verifikat"
+tests,src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_result_through_8999.py; cases 7/7, booked as verifikat"
+files,src/lib/reports/__tests__/report-query-counts.test.ts,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads; the årsredovisning's single chart read and read total wait for closing (FOLLOWUPS)
+tests,src/lib/reports/__tests__/report-query-counts.test.ts,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads; the årsredovisning's single chart read and read total wait for closing (FOLLOWUPS)
+stubs,api.reports.sign_reclassification,done,real since tax.api.01; its tests by reports.api.07: services/api/src/api/tests/reports/test_sign_reclassification.py
+stubs,web:apps/web/src/lib/reports/statement-reconciliation.ts,done,the types are the whole browser half; the comparison is services/api/src/api/reports/statement_reconciliation.py
+stubs,web:apps/web/src/components/bookkeeping/year-end/StatementReconciliationPanel.tsx statement-reconciliation route,done,ported by reports.api.01: services/api/src/api/reports/register_endpoints.py

@@ -13,25 +13,25 @@
  * target for `/bookkeeping/[id]`.
  */
 export type ReportSourceLine = {
-  journal_entry_id: string
-  voucher_number: number
-  voucher_series: string
-  date: string
-  description: string
-  debit: number
-  credit: number
+  journal_entry_id: string;
+  voucher_number: number;
+  voucher_series: string;
+  date: string;
+  description: string;
+  debit: number;
+  credit: number;
   /** SIE dim → code tags on the line; omitted when untagged. */
-  dimensions?: Record<string, string>
-}
+  dimensions?: Record<string, string>;
+};
 
 /**
  * Lazy-fetcher signature for client-side expansion. The component calls this
  * the first time the user expands a row.
  */
 export type ReportSourceFetcher = () => Promise<{
-  lines: ReportSourceLine[]
-  next_cursor?: string | null
-}>
+  lines: ReportSourceLine[];
+  next_cursor?: string | null;
+}>;
 
 /**
  * Response envelope for the lazy-fetch endpoints. The page-level reports
@@ -39,23 +39,23 @@ export type ReportSourceFetcher = () => Promise<{
  * entries on a trial balance.
  */
 export type ReportSourceResponse = {
-  account_number?: string
-  account_name?: string
-  ruta?: string
-  customer_id?: string
-  supplier_id?: string
-  lines: ReportSourceLine[]
-  next_cursor: string | null
-}
+  account_number?: string;
+  account_name?: string;
+  ruta?: string;
+  customer_id?: string;
+  supplier_id?: string;
+  lines: ReportSourceLine[];
+  next_cursor: string | null;
+};
 
 /**
  * Loader state passed to subscribers. Mirrors the React hook output so the
  * pure (node-testable) loader can drive the same semantics as the hook.
  */
 export interface SourceLoaderState {
-  lines: ReportSourceLine[] | null
-  loading: boolean
-  error: string | null
+  lines: ReportSourceLine[] | null;
+  loading: boolean;
+  error: string | null;
 }
 
 /**
@@ -68,28 +68,28 @@ export interface SourceLoaderState {
  */
 export function createSourceLoader(
   fetcher: ReportSourceFetcher,
-  onChange: (state: SourceLoaderState) => void
+  onChange: (state: SourceLoaderState) => void,
 ) {
-  let state: SourceLoaderState = { lines: null, loading: false, error: null }
+  let state: SourceLoaderState = { lines: null, loading: false, error: null };
 
   const emit = (next: Partial<SourceLoaderState>) => {
-    state = { ...state, ...next }
-    onChange(state)
-  }
+    state = { ...state, ...next };
+    onChange(state);
+  };
 
   return {
     getState: () => state,
     load: async () => {
-      if (state.lines !== null || state.loading) return
-      emit({ loading: true, error: null })
+      if (state.lines !== null || state.loading) return;
+      emit({ loading: true, error: null });
       try {
-        const result = await fetcher()
-        emit({ lines: result.lines, loading: false })
+        const result = await fetcher();
+        emit({ lines: result.lines, loading: false });
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : 'Kunde inte hämta verifikat'
-        emit({ error: message, loading: false })
+          err instanceof Error ? err.message : "Kunde inte hämta verifikat";
+        emit({ error: message, loading: false });
       }
     },
-  }
+  };
 }
