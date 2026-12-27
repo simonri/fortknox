@@ -5549,7 +5549,7 @@ tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,import_export,4,45,todo,
 tests/pg/sie-sandbox-cleanup.pg.test.ts,pg_test,onboarding,8,156,todo,
 tests/pg/sie-undo-actor.pg.test.ts,pg_test,import_export,7,283,todo,
 tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,import_export,8,318,todo,
-tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,invoicing,2,176,todo,
+tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,invoicing,2,176,done,services/api/src/api/tests/invoicing/test_pg_sie_undo_releases_invoice_links.py; cases 2/2 (needs_stub: import_export's SIE job RPCs)
 tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,import_export,4,220,todo,
 tests/pg/signing-pending-types.pg.test.ts,pg_test,corporate,2,30,todo,
 tests/pg/signing-requests.pg.test.ts,pg_test,corporate,35,947,todo,
@@ -5629,7 +5629,7 @@ tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,reports,6,475,todo,
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,vat,12,507,done,"cases 12/12 (test_pg_declaration_totals.py; +7; every answer compared with Accounted's SQL as pg_temp twins, day summaries built and not built)"
 tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,vat,4,115,done,cases 4/4 (test_pg_vat_eu_trade_fiscal_years.py; RLS reads on company_scope; the refused member writes as a stranger's writes reaching no row; the writes through tax's record_eu_trade_checks)
 tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,vat,4,124,done,cases 4/4 (test_pg_vat_filing_record_unique.py; the race on a scratch database; the migration's one-time duplicate cleanup is its outcome: a dismissed record does not block the live one)
-tests/pg/vat-invoice-deferral.pg.test.ts,pg_test,invoicing,28,1220,todo,
+tests/pg/vat-invoice-deferral.pg.test.ts,pg_test,invoicing,28,1220,done,"services/api/src/api/tests/invoicing/test_pg_vat_invoice_deferral.py; cases 28/28 (plus a member-only read); reports' loadVatDeclarationLedger, rutorFromTotals and fetchDynamicVatAccounts stood in while stubs, the real ones run once ported; every period read is compared with Accounted's own SQL"
 tests/pg/vat-momsredovisning-marks.pg.test.ts,pg_test,vat,5,215,done,"cases 5/5 (test_pg_vat_momsredovisning_marks.py; RLS reads on company_scope; the 42501 role grants have no counterpart, PLAN 4.1 step 4)"
 tests/pg/vat-net-shape-sales-base.pg.test.ts,pg_test,vat,5,167,done,cases 17/17 (test_pg_vat_net_shape_sales_base.py; every answer compared with Accounted's SQL as pg_temp twins)
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,reconciliation,7,391,done,delta b0b481b9d..f55bc8614: +47/-14; services/api/src/api/tests/reconciliation/test_pg_vat_ruta_drilldown_reconcile.py; cases 7/7 (6 needs_stub api.vat.service.get_vat_ruta_source_lines / get_vat_declaration_totals and bookkeeping's record_kontantmetod_cutoff_link; the grants case keeps its one-signature half)

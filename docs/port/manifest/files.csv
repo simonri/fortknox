@@ -12174,7 +12174,7 @@ tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,api,45,import_export,impor
 tests/pg/sie-sandbox-cleanup.pg.test.ts,pg_test,api,156,onboarding,onboarding.tests.01,todo,
 tests/pg/sie-undo-actor.pg.test.ts,pg_test,api,283,import_export,import_export.tests.04,todo,
 tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,api,318,import_export,import_export.tests.04,todo,
-tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,api,176,invoicing,invoicing.tests.06,todo,
+tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,api,176,invoicing,invoicing.tests.06,done,services/api/src/api/tests/invoicing/test_pg_sie_undo_releases_invoice_links.py; cases 2/2 (needs_stub: import_export's SIE job RPCs)
 tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,api,220,import_export,import_export.tests.04,todo,
 tests/pg/sie-writer-fixture.ts,doc,knowledge,27,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/sie_writer.py sie_writer_entries (the batch/ordinal preparation; write_sie_job_entries is import_export's python_service); checked by services/api/src/api/tests/platform/test_test_helpers.py
 tests/pg/signing-pending-types.pg.test.ts,pg_test,api,30,corporate,corporate.tests.01,todo,
@@ -12280,7 +12280,7 @@ tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,api,475,reports,reports.
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,api,507,vat,vat.tests.01,done,services/api/src/api/tests/vat/test_pg_declaration_totals.py
 tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,api,115,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_eu_trade_fiscal_years.py
 tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,api,124,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_filing_record_unique.py
-tests/pg/vat-invoice-deferral.pg.test.ts,pg_test,api,1220,invoicing,invoicing.tests.06,todo,
+tests/pg/vat-invoice-deferral.pg.test.ts,pg_test,api,1220,invoicing,invoicing.tests.06,done,"services/api/src/api/tests/invoicing/test_pg_vat_invoice_deferral.py; cases 28/28 (plus a member-only read); reports' loadVatDeclarationLedger, rutorFromTotals and fetchDynamicVatAccounts stood in while stubs, the real ones run once ported; every period read is compared with Accounted's own SQL"
 tests/pg/vat-momsredovisning-marks.pg.test.ts,pg_test,api,215,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_momsredovisning_marks.py
 tests/pg/vat-net-shape-sales-base.pg.test.ts,pg_test,api,167,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_net_shape_sales_base.py
 tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,pg_test,api,391,reconciliation,reconciliation.tests.01,done,delta b0b481b9d..f55bc8614: +47/-14; services/api/src/api/tests/reconciliation/test_pg_vat_ruta_drilldown_reconcile.py; cases 7/7 (6 needs_stub api.vat.service.get_vat_ruta_source_lines / get_vat_declaration_totals and bookkeeping's record_kontantmetod_cutoff_link; the grants case keeps its one-signature half)

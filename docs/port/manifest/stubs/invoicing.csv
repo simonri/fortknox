@@ -144,3 +144,4 @@ api.public_v1.invoice_columns.INVOICE_PDF_COLUMNS,public_api,invoicing.api.27,"s
 web:apps/web/src/lib/webshop-orders/country-rule-checks.ts,webshops,invoicing.web.10,"src/lib/webshop-orders/country-rule-checks.ts:CountryRuleProblem,CountryRuleProblemCode (types only, verbatim; CountryAccountRulesForm)"
 web:apps/web/src/components/reminders/InvoiceListReminders.tsx POST /notices/dismiss,agent,invoicing.web.10,src/app/api/notices/dismiss/route.ts:POST (agent.api.01; until it lands the dismissed offer shows again on the next visit)
 api.sie.register_runs.undo_register_import,import_export,invoicing.tests.04,"supabase/migrations/20261027130000_invoicer_company_role.sql:undo_register_import (python_service; called from src/lib/import/register-runs.ts; import_export.api.08)"
+api.sie.service.replace_sie_import_job,import_export,invoicing.tests.06,"function:replace_sie_import_job (RPC, db_objects import_export/python_service; tests/pg/sie-undo-releases-invoice-links)"
