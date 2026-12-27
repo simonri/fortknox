@@ -531,7 +531,6 @@ class TestHelarsmomsFollowsTheRakenskapsar:
     declaration = await declare(empty, (("3001", -21600), ("2610", -9768), ("2641", "7048.45")), period=("yearly", 2026, 1))
     assert filled(declaration) == r(_05=21600, _10=9768, _48="7048.45", _49="2719.55")
 
-  @pytest.mark.needs_stub("api.reports.vat_settlement.build_vat_settlement_proposal")
   async def test_no_momsredovisning_for_a_year_without_a_period(self, books: Books) -> None:
     await years(books, EXTENDED)
     with pytest.raises(Exception, match="No räkenskapsår ends in") as refusal:

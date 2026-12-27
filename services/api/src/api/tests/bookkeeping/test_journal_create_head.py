@@ -1,9 +1,7 @@
 """Ports of POST /bookkeeping/journal-entries' tests added or changed at f55bc8614 (bookkeeping.delta.04):
 
 - journal-entries/__tests__/route.voucher-warnings.test.ts (6): booking-time voucher warnings.
-- journal-entries/__tests__/route.vat-settlement.test.ts (10): a reviewed momsredovisning. The gate and the race
-  answer are reports.api.09's (lib/reports/vat-settlement-booking.ts, a PortStub): the cases that reach them are
-  needs_stub on it; the 401, the 400 schema refusal and the two cases that never reach the gate run.
+- journal-entries/__tests__/route.vat-settlement.test.ts (10): a reviewed momsredovisning.
 - route.test.ts's new POST case (a verifikat in a locked year answers 400 PERIOD_LOCKED) and its new missing_underlag
   cases (one RPC call and one page read; the scope, page and sort passed through).
 """
@@ -23,14 +21,12 @@ from api.tests.bookkeeping.engine_fakes import fake_engine_owner_stubs
 from api.tests.bookkeeping.journal_fixtures import Calls, entry, ledger, replace
 from api.tests.bookkeeping.test_journal_list_routes import COST, URL, body, ids
 from api.tests.fixtures.pg import Seeded
+from api.tests.vat.conftest import accounted_sql as accounted_sql
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-GATE = "api.reports.vat_settlement_booking.gate_reviewed_vat_settlement"
-RACE_LOST = "api.reports.vat_settlement_booking.reviewed_vat_settlement_race_lost"
 
 
 @pytest.fixture(autouse=True)
@@ -177,6 +173,7 @@ async def vat_settlement(session: AsyncSession, s: Seeded, *, number: int, sourc
   return await entry(session, s, number=number, entry_date="2026-09-30", source_type="vat_settlement", source_id=source_id, lines=COST)  # type: ignore[arg-type]
 
 
+@pytest.mark.usefixtures("accounted_sql")
 class TestReviewedVatSettlement:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     gate = replace(monkeypatch, vat_settlement_booking, "gate_reviewed_vat_settlement")
@@ -194,7 +191,6 @@ class TestReviewedVatSettlement:
     assert gate.args == []
     assert calls.args == []
 
-  @pytest.mark.needs_stub(GATE)
   async def test_books_the_reviewed_lines_keyed_on_the_period_and_the_engine_never_sees_the_period_field(
     self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -208,7 +204,6 @@ class TestReviewedVatSettlement:
     assert sent["lines"] == reviewed(s)["lines"]
     assert "vat_settlement_period" not in sent
 
-  @pytest.mark.needs_stub(GATE)
   async def test_409_vat_settlement_already_booked_naming_the_posted_settlement_writing_nothing(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -220,7 +215,6 @@ class TestReviewedVatSettlement:
     assert res.json()["error"]["details"]["journal_entry_id"] == str(old)
     assert calls.args == []
 
-  @pytest.mark.needs_stub(GATE)
   async def test_refuses_a_draft_of_an_already_settled_period_too(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -230,7 +224,6 @@ class TestReviewedVatSettlement:
     assert res.status_code == 409
     assert calls.args == []
 
-  @pytest.mark.needs_stub(RACE_LOST)
   async def test_409_naming_the_winner_when_a_concurrent_booking_of_the_period_took_the_key_first(
     self, client: httpx.AsyncClient, s: Seeded, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -249,7 +242,6 @@ class TestReviewedVatSettlement:
     assert res.json()["error"]["code"] == "VAT_SETTLEMENT_ALREADY_BOOKED"
     assert res.json()["error"]["details"]["voucher_number"] == 7
 
-  @pytest.mark.needs_stub(GATE)
   async def test_passes_a_helarsmoms_period_s_rakenskapsar_to_the_proposal(self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = spy(monkeypatch, engine, "create_journal_entry")
     period = {"period_type": "yearly", "year": 2026, "period": 1, "fiscal_period_id": str(s.fiscal_period_id)}
@@ -257,7 +249,6 @@ class TestReviewedVatSettlement:
     assert res.status_code == 200
     assert calls.args[0][3]["source_id"] == vat_settlement_booking.vat_settlement_source_id(str(s.company_id), {"start": "2026-01-01", "end": "2026-12-31"})
 
-  @pytest.mark.needs_stub(GATE)
   async def test_404_fiscal_period_not_found_for_a_rakenskapsar_that_is_not_the_company_s_writing_nothing(
     self, client: httpx.AsyncClient, s: Seeded, monkeypatch: pytest.MonkeyPatch
   ) -> None:

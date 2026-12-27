@@ -36,7 +36,9 @@ async def create_accounted_sql(session: AsyncSession, names: Sequence[str]) -> N
   for name in names:
     found = re.search(rf"CREATE FUNCTION public\.{name}\(.*?\$\$;", schema, re.S)
     assert found is not None, name
-    statement = re.sub(rf"\bpublic\.({'|'.join(names)})\(", r"pg_temp.\1(", found[0])
+    # OR REPLACE: the VAT twins (tests/vat/twins.py) carry ledger_account_days_ready too.
+    created = found[0].replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION", 1)
+    statement = re.sub(rf"\bpublic\.({'|'.join(names)})\(", r"pg_temp.\1(", created)
     await connection.exec_driver_sql(statement)
 
 
