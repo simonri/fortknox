@@ -716,8 +716,8 @@ files,src/components/dashboard/HemNotices.tsx,done,apps/web/src/components/dashb
 files,src/components/dashboard/__tests__/__snapshots__/nav-v3.test.ts.snap,done,apps/web/src/components/dashboard/__snapshots__/nav-v3.test.ts.snap (verbatim)
 files,src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,done,apps/web/src/components/dashboard/nav-favorites-wiring.test.ts (sources compared without quotes and whitespace; the layout is DashboardShell); cases 9/9
 tests,src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,done,apps/web/src/components/dashboard/nav-favorites-wiring.test.ts (sources compared without quotes and whitespace; the layout is DashboardShell); cases 9/9
-files,src/components/dashboard/__tests__/row-overflow.test.ts,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03 and KvittojaktenButton for reports.web.02); cases 3/3"
-tests,src/components/dashboard/__tests__/row-overflow.test.ts,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03 and KvittojaktenButton for reports.web.02); cases 3/3"
+files,src/components/dashboard/__tests__/row-overflow.test.ts,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03); cases 3/3"
+tests,src/components/dashboard/__tests__/row-overflow.test.ts,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03); cases 3/3"
 files,src/components/dashboard/__tests__/shell-widths.test.ts,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
 tests,src/components/dashboard/__tests__/shell-widths.test.ts,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
 files,src/components/dashboard/NavLink.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/NavLink.tsx
@@ -771,3 +771,6 @@ stubs,web:apps/web/src/components/dashboard/SandboxBanner.tsx,done,ported whole 
 stubs,web:apps/web/src/components/dashboard/SystemNoticeBanner.tsx,done,ported whole by reports.web.02
 stubs,web:apps/web/src/components/dashboard/system-notice.ts,done,ported whole by reports.web.02
 stubs,web:apps/web/src/components/dashboard/HomeDomainSignpost.tsx,done,ported whole by reports.web.02
+stubs,web:row-overflow KvittojaktenButton case,done,"reports.web.02 closed, the case runs"
+stubs,web:source-pin suites waiting on reports.web.02,done,"reports.web.02 closed; fab-clearance's MainContainer case runs"
+chunks,reports.web.02,done,
