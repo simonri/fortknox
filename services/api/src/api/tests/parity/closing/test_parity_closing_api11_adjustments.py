@@ -94,7 +94,7 @@ def test_the_development_fund(monkeypatch: pytest.MonkeyPatch) -> None:
 
   monkeypatch.setattr(development_fund, "resolve_accounting_framework", framework)
   monkeypatch.setattr(reports, "generate_trial_balance", trial_balance)
-  monkeypatch.setattr(repository, "fiscal_period", period)
+  monkeypatch.setattr(repository, "fiscal_period_or_raise", period)
   monkeypatch.setattr(repository, "development_policy", policy)
   monkeypatch.setattr(development_fund, "list_assets", assets)
   monkeypatch.setattr(development_fund, "propose_annual_postings", due)
@@ -103,7 +103,7 @@ def test_the_development_fund(monkeypatch: pytest.MonkeyPatch) -> None:
   def built(given: Row) -> Any:
     nonlocal case
     case = given
-    return _snake(asyncio.run(development_fund.build_development_fund_proposal(None, UUID(int=0), "fy", given["form"])))  # type: ignore[arg-type]
+    return _snake(asyncio.run(development_fund.build_development_fund_proposal(None, UUID(int=0), str(UUID(int=1)), given["form"])))  # type: ignore[arg-type]
 
   results = _check("development_fund", built)
   answers = [result for result in results if result]
