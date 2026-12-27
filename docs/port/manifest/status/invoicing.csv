@@ -1193,7 +1193,7 @@ tests,src/app/api/invoices/[id]/mark-paid/__tests__/carried.test.ts,done,cases 8
 files,src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,done,services/api/src/api/tests/invoicing/test_mark_paid_sale_first.py
 tests,src/app/api/invoices/[id]/mark-paid/__tests__/sale-first.test.ts,done,cases 4/4 (test_mark_paid_sale_first.py; plus 4 over the ledger)
 files,src/lib/invoices/sale-first.ts,done,services/api/src/api/invoices/sale_first.py (the test file stays open for invoicing.api.26); ported early by invoicing.delta.03
-files,src/lib/invoices/refund-credit-note.ts,done,services/api/src/api/invoices/refund_credit_note.py (the test file stays open for invoicing.api.26); ported early by invoicing.delta.03
+files,src/lib/invoices/refund-credit-note.ts,done,services/api/src/api/invoices/refund_credit_note.py; ported early by invoicing.delta.03
 files,src/lib/invoices/credit-note-refund-plan.ts,done,services/api/src/api/invoices/credit_note_refund_plan.py; ported early by invoicing.delta.03
 files,src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,done,services/api/src/api/tests/invoicing/test_credit_note_refund_libs.py; ported early by invoicing.delta.03
 tests,src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,done,cases 18/18 (test_credit_note_refund_libs.py)
@@ -1318,7 +1318,7 @@ files,src/lib/invoices/__tests__/pdf-fonts-custom.test.ts,done,services/api/src/
 tests,src/lib/invoices/__tests__/pdf-fonts-custom.test.ts,done,"cases 4/4 (test_pdf_fonts_custom.py; WeasyPrint subsets the font per document, no glyph cache to warm)"
 files,src/lib/invoices/__tests__/pdf-template-article-number.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_article_number.py
 tests,src/lib/invoices/__tests__/pdf-template-article-number.test.ts,done,cases 7/7 (test_pdf_template_article_number.py)
-files,src/lib/invoices/register-booked-rules.ts,todo,in part: rateGivingBack ported early by invoicing.delta.09 in services/api/src/api/invoices/register_booked_rules.py for the registration linker; the rest is invoicing.api.26
+files,src/lib/invoices/register-booked-rules.ts,done,services/api/src/api/invoices/register_booked_rules.py
 files,src/lib/invoices/__tests__/pdf-template-fine-print.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_fine_print.py
 tests,src/lib/invoices/__tests__/pdf-template-fine-print.test.ts,done,cases 7/7 (test_pdf_template_fine_print.py)
 files,src/lib/invoices/__tests__/pdf-template-incl-vat.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_incl_vat.py
@@ -2012,3 +2012,11 @@ env,PEPPOL_DAILY_REPORT_RECIPIENTS,done,"FORTKNOX_PEPPOL_DAILY_REPORT_RECIPIENTS
 stubs,api.invoices.peppol_reading.peppol_reader,done,ported by invoicing.api.25
 stubs,web:apps/web/src/lib/invoices/postal-address.ts,done,"verbatim web copy of the whole file, adopted by invoicing.api.25"
 chunks,invoicing.api.25,done,
+files,src/lib/invoices/register-booked-invoice-mode.ts,done,services/api/src/api/invoices/register_booked_invoice_mode.py
+files,src/lib/invoices/register-booked-invoice.ts,done,services/api/src/api/invoices/register_booked_invoice.py; parity services/api/src/api/tests/parity/invoicing/test_parity_register_booked_invoice.py
+files,src/lib/invoices/__tests__/refund-credit-note.test.ts,done,services/api/src/api/tests/invoicing/test_refund_credit_note.py; cases 27/27
+files,src/lib/invoices/__tests__/register-booked-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_register_booked_invoice.py; cases 48/48
+tests,src/lib/invoices/__tests__/refund-credit-note.test.ts,done,"cases 27/27 (test_refund_credit_note.py; the engine, the period lock and the payment row run for real)"
+tests,src/lib/invoices/__tests__/register-booked-invoice.test.ts,done,cases 48/48 (test_register_booked_invoice.py)
+stubs,api.invoices.register_booked_rules,done,ported by invoicing.api.26
+stubs,api.invoices.register_booked_invoice_mode.REGISTER_BOOKED_INVOICE_MODE,done,ported by invoicing.api.26

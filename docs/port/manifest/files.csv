@@ -8275,8 +8275,8 @@ src/lib/invoices/__tests__/recurring-run-date.test.ts,test,api,131,invoicing,inv
 src/lib/invoices/__tests__/recurring-schedule-claim.test.ts,test,api,153,invoicing,invoicing.api.25,done,cases 11/11 (services/api/src/api/tests/invoicing/test_recurring_schedule_claim.py)
 src/lib/invoices/__tests__/recurring-schedule-service.test.ts,test,api,2090,invoicing,invoicing.api.10,done,services/api/src/api/tests/invoicing/test_recurring_schedule_service.py at f55bc8614; invoicing.delta.11
 src/lib/invoices/__tests__/reference-in-text.test.ts,test,api,98,invoicing,invoicing.delta.11,done,services/api/src/api/tests/invoicing/test_reference_in_text.py at f55bc8614; invoicing.delta.11
-src/lib/invoices/__tests__/refund-credit-note.test.ts,test,api,598,invoicing,invoicing.api.26,todo,
-src/lib/invoices/__tests__/register-booked-invoice.test.ts,test,api,1098,invoicing,invoicing.api.26,todo,
+src/lib/invoices/__tests__/refund-credit-note.test.ts,test,api,598,invoicing,invoicing.api.26,done,services/api/src/api/tests/invoicing/test_refund_credit_note.py; cases 27/27
+src/lib/invoices/__tests__/register-booked-invoice.test.ts,test,api,1098,invoicing,invoicing.api.26,done,services/api/src/api/tests/invoicing/test_register_booked_invoice.py; cases 48/48
 src/lib/invoices/__tests__/reminder-days.pg.test.ts,pg_test,api,80,invoicing,invoicing.api.02,done,services/api/src/api/tests/invoicing/test_pg_invoice_schema.py at f55bc8614; invoicing.delta.11
 src/lib/invoices/__tests__/reminders-enabled.test.ts,test,api,28,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_invoice_reminders.py at f55bc8614; invoicing.delta.11
 src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,api,65,invoicing,invoicing.api.11,done,services/api/src/api/tests/invoicing/test_render_invoice_pdf.py at f55bc8614; invoicing.delta.11
@@ -8577,10 +8577,10 @@ src/lib/invoices/recurring-schedule-claim.ts,lib,api,177,invoicing,invoicing.api
 src/lib/invoices/recurring-schedule-items.ts,lib,api,117,invoicing,invoicing.api.10,done,delta b0b481b9d..f55bc8614: +61/-9; services/api/src/api/invoices/recurring_schedule_items.py (ported early by invoicing.api.02); ported early by invoicing.delta.03; insertRecurringScheduleItems' retry without article_id is not ported (code and schema ship together)
 src/lib/invoices/recurring-schedule-run.ts,lib,api,264,invoicing,invoicing.api.25,done,services/api/src/api/invoices/recurring_schedule_run.py; ported early by invoicing.delta.04
 src/lib/invoices/recurring-schedule-service.ts,lib,api,1139,invoicing,invoicing.api.10,done,"delta b0b481b9d..f55bc8614: +468/-167; services/api/src/api/invoices/recurring_schedule_service.py (ported early by invoicing.api.02); at head, ported early by invoicing.delta.04; its new test cases are invoicing.delta.11; checked against head by invoicing.delta.16"
-src/lib/invoices/refund-credit-note.ts,lib,api,534,invoicing,invoicing.api.26,done,services/api/src/api/invoices/refund_credit_note.py (the test file stays open for invoicing.api.26); ported early by invoicing.delta.03
-src/lib/invoices/register-booked-invoice-mode.ts,lib,api,35,invoicing,invoicing.api.26,todo,
-src/lib/invoices/register-booked-invoice.ts,lib,api,1021,invoicing,invoicing.api.26,todo,
-src/lib/invoices/register-booked-rules.ts,lib,api,145,invoicing,invoicing.api.26,todo,in part: rateGivingBack ported early by invoicing.delta.09 in services/api/src/api/invoices/register_booked_rules.py for the registration linker; the rest is invoicing.api.26
+src/lib/invoices/refund-credit-note.ts,lib,api,534,invoicing,invoicing.api.26,done,services/api/src/api/invoices/refund_credit_note.py; ported early by invoicing.delta.03
+src/lib/invoices/register-booked-invoice-mode.ts,lib,api,35,invoicing,invoicing.api.26,done,services/api/src/api/invoices/register_booked_invoice_mode.py
+src/lib/invoices/register-booked-invoice.ts,lib,api,1021,invoicing,invoicing.api.26,done,services/api/src/api/invoices/register_booked_invoice.py; parity services/api/src/api/tests/parity/invoicing/test_parity_register_booked_invoice.py
+src/lib/invoices/register-booked-rules.ts,lib,api,145,invoicing,invoicing.api.26,done,services/api/src/api/invoices/register_booked_rules.py
 src/lib/invoices/reminders-enabled.ts,lib,api,66,invoicing,invoicing.api.11,done,"delta b0b481b9d..f55bc8614: +42/-35; services/api/src/api/invoices/reminders_enabled.py (ported early by invoicing.api.02); also web: apps/web/src/lib/invoices/reminders-enabled.ts (REMINDERS_SENDING_ENABLED by tenancy.web.01, remindersActiveFor by invoicing.web.01); the switch reads FORTKNOX_REMINDERS_SENDING_ENABLED (API setting and web build variable) by invoicing.delta.17 part 1"
 src/lib/invoices/render-invoice-pdf.ts,lib,api,154,invoicing,invoicing.api.11,done,services/api/src/api/invoices/render_invoice_pdf.py (ported early by invoicing.api.01); at head by invoicing.delta.10: renderInvoiceDocument is pdf_template.lay_out_invoice_document
 src/lib/invoices/replace-invoice-items.ts,lib,api,146,invoicing,invoicing.api.11,done,services/api/src/api/invoices/drafts.py replace_invoice_items (ported early by invoicing.api.01)

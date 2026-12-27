@@ -3524,8 +3524,8 @@ src/lib/invoices/__tests__/recurring-run-date.test.ts,test,invoicing,19,131,done
 src/lib/invoices/__tests__/recurring-schedule-claim.test.ts,test,invoicing,11,153,done,cases 11/11 (services/api/src/api/tests/invoicing/test_recurring_schedule_claim.py)
 src/lib/invoices/__tests__/recurring-schedule-service.test.ts,test,invoicing,94,2090,done,"cases 94/94 at f55bc8614 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email and capability faked as the TS mocked them; the recording runs commit savepoints and database refusals are real SQLSTATEs from a trigger. The it.each row PGRST002, PostgREST's schema cache, has no counterpart); invoicing.delta.11"
 src/lib/invoices/__tests__/reference-in-text.test.ts,test,invoicing,12,98,done,cases 12/12 (test_reference_in_text.py); invoicing.delta.11
-src/lib/invoices/__tests__/refund-credit-note.test.ts,test,invoicing,27,598,todo,
-src/lib/invoices/__tests__/register-booked-invoice.test.ts,test,invoicing,48,1098,todo,
+src/lib/invoices/__tests__/refund-credit-note.test.ts,test,invoicing,27,598,done,"cases 27/27 (test_refund_credit_note.py; the engine, the period lock and the payment row run for real)"
+src/lib/invoices/__tests__/register-booked-invoice.test.ts,test,invoicing,48,1098,done,cases 48/48 (test_register_booked_invoice.py)
 src/lib/invoices/__tests__/reminder-days.pg.test.ts,pg_test,invoicing,4,80,done,cases 4/4 (test_pg_invoice_schema.py TestReminderDayConstraints; the it.each runs its 4 rows); invoicing.delta.11
 src/lib/invoices/__tests__/reminders-enabled.test.ts,test,invoicing,2,28,done,"cases 2/2 (test_invoice_reminders.py TestRemindersActiveFor, a missing value counts as off); invoicing.delta.11"
 src/lib/invoices/__tests__/render-invoice-pdf-callers.test.ts,test,invoicing,2,65,done,"cases 2/2 (test_render_invoice_pdf.py TestInvoicePdfRenderEntryPoint over the ported render sites; stored-invoice-pdf.ts, case-document.ts, the v1 send and pending-operations/commit.ts join RENDER_SITES with their chunks, FOLLOWUPS); invoicing.delta.11"

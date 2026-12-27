@@ -1,10 +1,6 @@
 """src/lib/invoices/register-booked-rules.ts: the rules for registering an invoice its verifikat already booked, shared by
 the kundreskontra (register-booked-invoice.ts) and the leverantörsreskontra (api.supplier_invoices.register_booked): the
-same amounts and dates from the old system's reskontra, and the same check of the verifikat the agent named.
-
-Behaving stub for purchasing.api.10 (the TS body) with rateGivingBack (ported early by invoicing.delta.09 for the
-registration linker); invoicing.api.26 owns the file.
-"""
+same amounts and dates from the old system's reskontra, and the same check of the verifikat the agent named."""
 
 from collections.abc import Mapping, Sequence
 from typing import Annotated, Any, Literal, TypedDict
