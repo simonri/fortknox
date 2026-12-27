@@ -6,8 +6,7 @@
 // Port of Accounted's src/app/(dashboard)/bookkeeping/year-end/arsredovisning/page.tsx; year-end/loading.tsx is its
 // pendingComponent. Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api), next/navigation's router
 // and search params are useAppRouter and the router-state useSearchParams, next/link is the router's Link, next-intl is
-// use-intl. The PDF links are fetched files (lib/bookkeeping/api-file, DECISIONS). StepRail and K3DisclosureEditor are
-// closing's (stubs until closing.web.02 part 2, RULINGS 14).
+// use-intl. The PDF links are fetched files (lib/bookkeeping/api-file, DECISIONS).
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";

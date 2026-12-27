@@ -454,7 +454,7 @@ closing.api.14,closing,api,4,1,25445,src/lib/bokslut/ixbrl/taxonomy/generated/k3
 closing.api.15,closing,api,4,17,3200,src/lib/bokslut/ixbrl/thousand-kronor.ts,src/lib/bokslut/pagaende-arbeten/posting.ts,done,
 closing.api.16,closing,api,4,16,2499,src/lib/bokslut/pagaende-arbeten/register.ts,src/lib/bokslut/zeroed-tax.ts,done,
 closing.script.02,closing,script,4,1,135,scripts/sim/build.ts,scripts/sim/build.ts,done,the script and the harness it runs (8 rows of closing.knowledge.01); the chunk itself has no original tests
-closing.web.02,closing,web,4,8,3347,src/components/bokslut/ArsredovisningBankIdSigning.tsx,src/components/bokslut/StockCountRegister.tsx,todo,
+closing.web.02,closing,web,4,8,3347,src/components/bokslut/ArsredovisningBankIdSigning.tsx,src/components/bokslut/StockCountRegister.tsx,done,no original tests
 closing.knowledge.01,closing,knowledge,4,9,1764,tests/sim/answer-key.ts,tests/sim/setup.ts,todo,
 reports.api.10,reports,api,4,37,3323,src/app/api/budgets/[id]/copy-actuals/route.ts,src/lib/forecast/adapters/recurring.ts,todo,
 reports.api.11,reports,api,4,14,3467,src/lib/forecast/adapters/salary.ts,src/lib/measures/registry.ts,todo,

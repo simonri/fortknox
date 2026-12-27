@@ -760,3 +760,13 @@ files,src/components/bokslut/ContractRevenueRegister.tsx,done,apps/web/src/compo
 stubs,web:apps/web/src/components/bokslut/ContractRevenueRegister.tsx,done,ported by closing.web.02
 files,src/components/bokslut/FinanceLeaseRegister.tsx,done,apps/web/src/components/bokslut/FinanceLeaseRegister.tsx (apiFetch for the finance-leases routes); no original test; Fortknox tests in FinanceLeaseRegister.test.tsx
 stubs,web:apps/web/src/components/bokslut/FinanceLeaseRegister.tsx,done,ported by closing.web.02
+files,src/components/bokslut/ForenklatArsbokslutView.tsx,done,"apps/web/src/components/bokslut/ForenklatArsbokslutView.tsx (apiFetch for its route, openApiFile for the PDF; the response's types in lib/bokslut/forenklat-arsbokslut/types.ts); no original test; Fortknox tests in ForenklatArsbokslutView.test.tsx"
+stubs,web:apps/web/src/components/bokslut/ForenklatArsbokslutView.tsx,done,ported by closing.web.02
+files,src/components/bokslut/K3DisclosureEditor.tsx,done,apps/web/src/components/bokslut/K3DisclosureEditor.tsx (apiFetch for the narrative route; the EquitySpecification types in lib/bokslut/arsredovisning/equity-specification.ts); no original test; Fortknox tests in K3DisclosureEditor.test.tsx
+stubs,web:apps/web/src/components/bokslut/K3DisclosureEditor.tsx,done,ported by closing.web.02
+files,src/components/bokslut/StepRail.tsx,done,apps/web/src/components/bokslut/StepRail.tsx; no original test; Fortknox tests in StepRail.test.tsx
+stubs,web:apps/web/src/components/bokslut/StepRail.tsx,done,ported by closing.web.02
+files,src/components/bokslut/StockCountRegister.tsx,done,"apps/web/src/components/bokslut/StockCountRegister.tsx (apiFetch for the inventory-counts routes, openApiFile for the PDF and the signed copy; fetchSigningAvailability is a corporate stub); no original test; Fortknox tests in StockCountRegister.test.tsx"
+stubs,web:apps/web/src/components/bokslut/StockCountRegister.tsx,done,ported by closing.web.02
+stubs,web:source-pin suites waiting on closing.web.02,done,StockCountRegister.tsx is at the pin (its three widened scrollers); -settings-salary-yearend-layout.test.ts still waits for its other owners
+chunks,closing.web.02,done,no original tests

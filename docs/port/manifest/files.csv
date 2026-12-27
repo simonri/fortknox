@@ -2786,11 +2786,11 @@ src/components/bokslut/ArsredovisningBankIdSigning.tsx,component,web,474,closing
 src/components/bokslut/ContractRevenueRegister.tsx,component,web,596,closing,closing.web.02,done,apps/web/src/components/bokslut/ContractRevenueRegister.tsx (apiFetch for the contract-revenue routes); no original test; Fortknox tests in ContractRevenueRegister.test.tsx
 src/components/bokslut/DigitalInlamning.tsx,component,web,1078,closing,closing.web.01,done,apps/web/src/components/bokslut/DigitalInlamning.tsx (apiFetch for every route; the iXBRL preview and download are fetched files); no original test; Fortknox tests in DigitalInlamning.test.tsx and DigitalInlamning.coming-soon.test.tsx
 src/components/bokslut/FinanceLeaseRegister.tsx,component,web,502,closing,closing.web.02,done,apps/web/src/components/bokslut/FinanceLeaseRegister.tsx (apiFetch for the finance-leases routes); no original test; Fortknox tests in FinanceLeaseRegister.test.tsx
-src/components/bokslut/ForenklatArsbokslutView.tsx,component,web,475,closing,closing.web.02,todo,
-src/components/bokslut/K3DisclosureEditor.tsx,component,web,292,closing,closing.web.02,todo,
-src/components/bokslut/StepRail.tsx,component,web,117,closing,closing.web.02,todo,
+src/components/bokslut/ForenklatArsbokslutView.tsx,component,web,475,closing,closing.web.02,done,"apps/web/src/components/bokslut/ForenklatArsbokslutView.tsx (apiFetch for its route, openApiFile for the PDF; the response's types in lib/bokslut/forenklat-arsbokslut/types.ts); no original test; Fortknox tests in ForenklatArsbokslutView.test.tsx"
+src/components/bokslut/K3DisclosureEditor.tsx,component,web,292,closing,closing.web.02,done,apps/web/src/components/bokslut/K3DisclosureEditor.tsx (apiFetch for the narrative route; the EquitySpecification types in lib/bokslut/arsredovisning/equity-specification.ts); no original test; Fortknox tests in K3DisclosureEditor.test.tsx
+src/components/bokslut/StepRail.tsx,component,web,117,closing,closing.web.02,done,apps/web/src/components/bokslut/StepRail.tsx; no original test; Fortknox tests in StepRail.test.tsx
 src/components/bokslut/StepSectionHeader.tsx,component,web,36,closing,closing.web.02,done,apps/web/src/components/bokslut/StepSectionHeader.tsx; ported early by closing.web.01
-src/components/bokslut/StockCountRegister.tsx,component,web,855,closing,closing.web.02,todo,
+src/components/bokslut/StockCountRegister.tsx,component,web,855,closing,closing.web.02,done,"apps/web/src/components/bokslut/StockCountRegister.tsx (apiFetch for the inventory-counts routes, openApiFile for the PDF and the signed copy; fetchSigningAvailability is a corporate stub); no original test; Fortknox tests in StockCountRegister.test.tsx"
 src/components/bolaget/BoardAndSignatories.tsx,component,web,539,corporate,corporate.web.01,todo,
 src/components/bolaget/BolagetHeader.tsx,component,web,75,corporate,corporate.web.01,todo,
 src/components/bolaget/BolagetOverview.tsx,component,web,222,corporate,corporate.web.01,todo,

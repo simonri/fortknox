@@ -1,5 +1,5 @@
 // Stub of Accounted's src/components/signing/signing-client.ts (corporate.web.05): the sender's calls the årsredovisning's
-// BankID signing makes (closing.web.02). Each call rejects with a PortStub, which its callers read as a failed request
+// BankID signing and the stock count make (closing.web.02). Each call rejects with a PortStub, which its callers read as a failed request
 // (no requests, no members); SigningClientError and signingErrorBody are the original values. Corporate replaces it with
 // its port. Row: docs/port/manifest/stubs/closing.csv.
 
@@ -74,6 +74,17 @@ export async function cancelSigningRequest(
   _signingRequestId: string,
 ): Promise<{ signing_request_id: string; cancelled: true }> {
   throw stub("cancelSigningRequest");
+}
+
+export interface SigningAvailabilityView {
+  offered: boolean;
+  available: boolean;
+  arsredovisning: boolean;
+}
+
+/** What the active company may do with BankID signing (GET /api/signing/availability). */
+export async function fetchSigningAvailability(): Promise<SigningAvailabilityView> {
+  throw stub("fetchSigningAvailability");
 }
 
 /** The members of the active company (GET /api/company/members), as the signer picker needs them. */

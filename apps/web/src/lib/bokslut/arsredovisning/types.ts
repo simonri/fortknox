@@ -1,6 +1,6 @@
 // Types-only stub of Accounted's src/lib/bokslut/arsredovisning/types.ts (closing.api.03): the whole file is types,
 // copied for the årsredovisning page (bookkeeping.web.02, brought to the pin by bookkeeping.delta.01), except the
-// types it imports from closing's equity-specification and fixed-asset-note modules and reports' kassaflodesanalys, which
+// types it imports from closing's fixed-asset-note module and reports' kassaflodesanalys, which
 // are loosened here. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
 
 import type {
@@ -8,11 +8,11 @@ import type {
   DisclosureEvaluation,
 } from "./disclosures/types";
 import type { EquityMovementKind } from "./equity-kinds";
+import type { EquitySpecification } from "./equity-specification";
 import type { AuditorOpinion } from "./workflow-schemas";
 
-// Stub: Accounted imports these from ./equity-specification and ./k2-fixed-asset-note. The page reads only EquitySpecification.current and passes the
-// rest through to K3DisclosureEditor, so they are loosened; K3FirstYearStatus is copied.
-type EquitySpecification = Record<string, unknown> & { current: unknown };
+// Stub: Accounted imports FixedAssetNoteTable from ./k2-fixed-asset-note. The page passes it through, so it is
+// loosened; K3FirstYearStatus is copied.
 type K3FirstYearStatus = "not_first" | "new_company" | "after_k2" | "unknown";
 type FixedAssetNoteTable = Record<string, unknown>;
 
