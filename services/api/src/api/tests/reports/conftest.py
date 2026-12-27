@@ -13,8 +13,10 @@ import httpx
 import pypdfium2
 import pytest
 import pytest_asyncio
+from api.closing import service as closing_service
 from api.common.route_context import request_user
 from api.models.user import User
+from api.reports import service as report_service
 from api.sie import service as sie_service
 from api.tests.fixtures.accounted_opening_sql import use_accounted_opening_sql
 from api.tests.fixtures.pg import insert_fiscal_period
@@ -233,6 +235,20 @@ async def company(books: Books, accounted_sql: None) -> Books:
       await books.insert(table, **{**REQUIRED.get(table, {}), **extra, **row})
   await books.session.flush()
   return books
+
+
+@pytest.fixture
+def no_tax_adjustments(monkeypatch: pytest.MonkeyPatch) -> None:
+  """No skattemässiga justeringar (INK2S, the NE-bilaga's R13-R16): as Accounted's closed-year tests, which are about the books."""
+
+  async def snapshot(*_: Any) -> dict[str, Any]:
+    return {"nonDeductibleExpenses": 0, "nonTaxableIncome": 0}
+
+  async def booked(*_: Any) -> dict[str, Any]:
+    return {"nonDeductibleExpenses": 0, "nonTaxableIncome": 0, "items": []}
+
+  monkeypatch.setattr(closing_service, "load_tax_adjustment_snapshot", snapshot)
+  monkeypatch.setattr(report_service, "load_booked_tax_adjustments", booked)
 
 
 @pytest.fixture(autouse=True)

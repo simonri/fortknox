@@ -6,9 +6,15 @@ every result account into 2099, and the balance sheet still ties out. A new stat
 a wrong mode shows as a wrong number."""
 
 from decimal import Decimal
+from typing import TYPE_CHECKING
+from uuid import UUID
 
 from api.money import round_ore
 from api.reports.trial_balance import TrialBalanceRow
+from sqlalchemy import text
+
+if TYPE_CHECKING:
+  from api.tests.reports.conftest import Books
 
 _ZERO = Decimal(0)
 
@@ -81,3 +87,30 @@ def balances_to_zero(rows: list[TrialBalanceRow]) -> Decimal:
 
 def rows_for_mode(mode: str) -> list[TrialBalanceRow]:
   return {"exclude-final": PRE_CLOSING_ROWS, "exclude-all-year-end": EX_YEAR_END_ROWS}.get(mode, CLOSED_ROWS)
+
+
+async def book_closed_year(books: "Books", entity_type: str = "aktiebolag") -> UUID:
+  """The same year as real verifikat, so generate_trial_balance itself answers the three views: the year's bookings, the
+  dispositions and the tax as year_end entries, and the closing verifikat the period points at."""
+  company = {"c": books.company_id, "e": entity_type}
+  await books.session.execute(text("UPDATE companies SET entity_type = :e WHERE id = :c"), company)
+  await books.settings(entity_type=entity_type, address_line1="Testgatan 1", postal_code="11122", city="Stockholm", email="test@example.com")
+  for row in PRE_CLOSING_ROWS:
+    await books.insert_chart(row["account_number"], row["account_name"])
+  period_id = await books.insert("fiscal_periods", name="2025", period_start="2025-01-01", period_end="2025-12-31")
+
+  def lines(rows: list[TrialBalanceRow], sign: int = 1) -> list[tuple[str, Decimal, Decimal]]:
+    amounts = [(row["account_number"], sign * (row["closing_debit"] - row["closing_credit"])) for row in rows]
+    return [(account, max(amount, _ZERO), max(-amount, _ZERO)) for account, amount in amounts if amount]
+
+  bokslut = {"8811", "2125", "8910", "2512"}
+  await books.verifikat("2025-06-30", *lines([r for r in PRE_CLOSING_ROWS if r["account_number"] not in bokslut]), fiscal_period_id=period_id)
+  await books.verifikat(
+    "2025-12-31", *lines([r for r in PRE_CLOSING_ROWS if r["account_number"] in bokslut]), fiscal_period_id=period_id, source_type="year_end"
+  )
+  result = [r for r in PRE_CLOSING_ROWS if r["account_number"] >= "3"]
+  closing = await books.verifikat("2025-12-31", *lines(result, -1), ("2099", _ZERO, Decimal(NET_RESULT)), fiscal_period_id=period_id, source_type="year_end")
+  await books.session.execute(
+    text("UPDATE fiscal_periods SET closing_entry_id = :e, is_closed = true, closed_at = now() WHERE id = :p"), {"e": closing, "p": period_id}
+  )
+  return UUID(period_id)

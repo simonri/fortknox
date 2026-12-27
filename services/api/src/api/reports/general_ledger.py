@@ -48,8 +48,8 @@ async def generate_general_ledger(
   total_credit, lines: [{journal_entry_id, source_type, voucher_series, voucher_number, date, description, debit, credit,
   balance, dimensions?}]}], period} of a fiscal period; empty for an unknown one.
 
-  The lines come in one statement, so they are one state of the ledger. The opening balance entry is apart from them. A dimension filter scopes the opening balances to the object's own IB lines
-  (#3313); one that resets annually opens at zero. Lines before `from_date` roll into the opening balance, so the running
+  The lines come in one statement, so they are one state of the ledger. The opening balance entry is apart from them. A dimension
+  filter scopes the opening balances to the object's own IB lines (#3313); one that resets annually opens at zero. Lines before `from_date` roll into the opening balance, so the running
   balance at the range start is the full year's. Accounts with a balance into the range but no lines in it are included."""
   dimensions = dict(dimensions) if dimensions else None
   period = await _period(session, company_id, period_id)

@@ -1,6 +1,7 @@
 """The generators against Node (record_reports_api01.py, companyReports): one company over two räkenskapsår, written to the
 database here and to Accounted's fake ledger there: reskontror as they stood on a past day, balans- and resultatrapport, the IB/UB continuity,
-the dimension matrices, huvudboken (whole, as the view reads it and a page at a time), grundboken, resultaträkningen, kassaflödesanalysen, the SIE file, the momsdeklaration and the periodisk sammanställning."""
+the dimension matrices, huvudboken (whole, as the view reads it and a page at a time), grundboken, resultaträkningen,
+kassaflödesanalysen, the SIE file, the momsdeklaration and the periodisk sammanställning."""
 
 import functools
 import re
