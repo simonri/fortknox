@@ -11525,7 +11525,7 @@ scripts/self-host/acl-manifest.sql,script,script,67,tooling,,replaced,
 scripts/self-host/backup.sh,script,script,204,tooling,,replaced,
 scripts/self-host/restore.sh,script,script,262,tooling,,replaced,
 scripts/self-host/smoke-boot.sh,script,script,147,tooling,,replaced,
-scripts/sim/build.ts,script,script,135,closing,closing.script.02,todo,
+scripts/sim/build.ts,script,script,135,closing,closing.script.02,done,services/api/src/api/cli/closing/sim_build.py: `api.cli closing sim-build`; a real build stops at the first MCP tool until mcp.api.04 fills api.mcp.service.execute_gnubok_tool
 scripts/skills-admin.ts,script,script,112,agent,agent.script.01,todo,
 scripts/skv-cert-to-env.sh,script,script,148,skatteverket,skatteverket.script.01,todo,
 scripts/smoke-ai-provider.ts,script,script,215,agent,agent.script.01,todo,
@@ -12313,22 +12313,22 @@ tests/reskontra-rpc-port.ts,doc,knowledge,416,platform,platform.knowledge.10,rep
 tests/schema/no-phantom-columns.test.ts,test,api,765,platform,platform.tests.03,replaced,"delta b0b481b9d..f55bc8614: +99/-5 (one new case, 'retracts an unnamed unique constraint dropped by its generated name', of the migration-replay parser); its 25 cases test schema-guard.ts (replaced by platform.knowledge.02): the Supabase query-chain scanner and the migration-replay parser; SQLAlchemy models, real-Postgres tests and the schema_diff gate cover phantom columns, and the full-archive contract case goes with tests/pg/full-archive-coverage.pg.test.ts (PLAN 6.1)"
 tests/schema/schema-guard.ts,doc,knowledge,1734,platform,platform.knowledge.02,replaced,"delta b0b481b9d..f55bc8614: +94/-10 (default unique/pkey constraint names for unnamed constraints, the spread column helpers, the inbox document-hold import: all scanner/replay internals, so the replacement holds at the pin); a TS-AST + migration-replay phantom-column detector for Supabase query builders, needed because createQueuedMockSupabase let any column resolve (a test helper, not doc/knowledge); Fortknox queries go through SQLAlchemy models (attribute errors at import), every DB test runs on real Postgres, and the schema_diff gate (PLAN 4.1) checks models against the baseline. Raw text() SQL is the remaining gap, logged in docs/port/FOLLOWUPS.md. Its companion tests/schema/no-phantom-columns.test.ts (platform.tests) loses its subject"
 tests/sim/agi.sim.test.ts,test,api,90,closing,closing.tests.02,todo,
-tests/sim/answer-key.test.ts,test,api,127,closing,closing.knowledge.01,todo,
-tests/sim/answer-key.ts,doc,knowledge,571,closing,closing.knowledge.01,todo,
+tests/sim/answer-key.test.ts,test,api,127,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/test_answer_key.py; cases 10/10
+tests/sim/answer-key.ts,doc,knowledge,571,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/answer_key.py; golden parity (sim_company)
 tests/sim/arsredovisning.sim.test.ts,test,api,84,closing,closing.tests.02,todo,
 tests/sim/bolagsskatt.sim.test.ts,test,api,60,closing,closing.tests.02,todo,
 tests/sim/books.sim.test.ts,test,api,116,closing,closing.tests.02,todo,
-tests/sim/build.ts,doc,knowledge,491,closing,closing.knowledge.01,todo,
-tests/sim/clock.ts,doc,knowledge,28,closing,closing.knowledge.01,todo,
+tests/sim/build.ts,doc,knowledge,491,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/build.py
+tests/sim/clock.ts,doc,knowledge,28,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/clock.py
 tests/sim/company.ts,doc,knowledge,28,closing,closing.knowledge.01,todo,
-tests/sim/doors.ts,doc,knowledge,54,closing,closing.knowledge.01,todo,
+tests/sim/doors.ts,doc,knowledge,54,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/doors.py
 tests/sim/fixed-asset-note.sim.test.ts,test,api,44,closing,closing.tests.02,todo,
-tests/sim/fixtures/tax-tables.json,doc,knowledge,1,closing,closing.knowledge.01,todo,
-tests/sim/generate.ts,doc,knowledge,527,closing,closing.knowledge.01,todo,
+tests/sim/fixtures/tax-tables.json,doc,knowledge,1,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/fixtures/tax-tables.json (same data)
+tests/sim/generate.ts,doc,knowledge,527,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/generate.py; golden parity (sim_company)
 tests/sim/ink2.sim.test.ts,test,api,65,closing,closing.tests.02,todo,
 tests/sim/invoice-header.sim.test.ts,test,api,76,closing,closing.tests.02,todo,
 tests/sim/moms.sim.test.ts,test,api,41,closing,closing.tests.02,todo,
-tests/sim/network.ts,doc,knowledge,54,closing,closing.knowledge.01,todo,
+tests/sim/network.ts,doc,knowledge,54,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/network.py
 tests/sim/setup.ts,doc,knowledge,10,closing,closing.knowledge.01,todo,
 tests/sru-validators.ts,doc,knowledge,56,platform,platform.knowledge.10,done,"services/api/src/api/tests/fixtures/sru_validators.py (validate_ink2_blanketter_sru, validate_ne_blanketter_sru, SruValidation; the JS m-flag line start, which also follows a bare CR, U+2028 or U+2029, kept); 0 original test cases, checked by services/api/src/api/tests/platform/test_test_helpers.py TestSruValidators"
 tests/stdio-bridge.ts,doc,knowledge,113,platform,platform.knowledge.10,done,"apps/web/src/test/stdio-bridge.ts (startStdioBridge, StdioBridge, ForwardedRequest; the NodeJS.ProcessEnv cast for Next's required NODE_ENV dropped); 0 original test cases, checked by apps/web/src/test/stdio-bridge.test.ts against a stand-in bridge; the gnubok-mcp/accounted-mcp user-agent tests (mcp.package.01) use it"

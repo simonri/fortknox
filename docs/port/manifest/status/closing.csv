@@ -743,3 +743,14 @@ stubs,api.closing.deferred_tax.build_deferred_tax_proposal,done,implemented by c
 stubs,web:apps/web/src/lib/bokslut/tax-provision/deferred-tax-service.ts,done,"confirmed by closing.api.16: the same types as the TS at the pin, kept as the web copy of closing's port"
 stubs,web:apps/web/src/lib/bokslut/zeroed-tax.ts,done,"confirmed by closing.api.16: the same code as the TS at the pin, kept as the web copy of closing's port"
 chunks,closing.api.16,done,
+files,scripts/sim/build.ts,done,services/api/src/api/cli/closing/sim_build.py: `api.cli closing sim-build`; a real build stops at the first MCP tool until mcp.api.04 fills api.mcp.service.execute_gnubok_tool
+files,tests/sim/generate.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/generate.py; golden parity (sim_company)
+files,tests/sim/answer-key.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/answer_key.py; golden parity (sim_company)
+files,tests/sim/fixtures/tax-tables.json,done,ported early by closing.script.02; services/api/src/api/tests/sim/fixtures/tax-tables.json (same data)
+files,tests/sim/network.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/network.py
+files,tests/sim/clock.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/clock.py
+files,tests/sim/doors.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/doors.py
+files,tests/sim/build.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/build.py
+files,tests/sim/answer-key.test.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/test_answer_key.py; cases 10/10
+tests,tests/sim/answer-key.test.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/test_answer_key.py; cases 10/10
+chunks,closing.script.02,done,the script and the harness it runs (8 rows of closing.knowledge.01); the chunk itself has no original tests

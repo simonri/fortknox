@@ -186,8 +186,8 @@ class TestBuildSimCompany:
     assert years[2025] == (58_800, 80_600, years[2026][2])
 
   async def test_stops_after_the_day_it_is_told(self, sessions: Sessions, owner: UUID, tools: ToolStandIn) -> None:
-    state = await build(sessions, owner, plan_with(RENT, CLOUD), until="2024-02-08")
-    assert (state.events, state.until) == (1, "2024-02-08")
+    state = await build(sessions, owner, plan_with(RENT, CLOUD), until="2024-02-01")
+    assert (state.events, state.until) == (1, "2024-02-01")
     assert {day for day, _, _ in await posted(sessions, state)} == {date(2024, 2, 1)}
 
   async def test_a_refusal_names_the_event_and_the_reason(self, sessions: Sessions, owner: UUID, tools: ToolStandIn) -> None:
@@ -246,6 +246,9 @@ class TestNetwork:
       table = await fetch_tax_table_rates(2024, 30, 1)
     assert table["source"] == "api"
     assert next(rate["taxAmount"] for rate in table["rates"] if rate["incomeFrom"] <= 42_000 <= rate["incomeTo"]) == 8_968
+    percents = [rate["taxPercent"] for rate in table["rates"] if rate["kind"] == "percent"]
+    assert percents
+    assert max(percents) < 100
 
   async def test_calls_every_vat_number_valid(self) -> None:
     with sim_network():

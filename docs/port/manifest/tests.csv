@@ -5659,7 +5659,7 @@ tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,todo,
 tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 1/16 (matcher case runs on proxy_matches; dropped: the 10 white-label verdict cases and the 2 guard wiring tests with their subject production-white-label-backend.ts, DECISIONS 2026-11-16 tenancy.api.04 and tenancy gate; the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
 tests/schema/no-phantom-columns.test.ts,test,platform,25,765,replaced,"delta b0b481b9d..f55bc8614: +99/-5; cases 0/25: Supabase-only scanner and parser cases, the new one replaying a migration's unnamed UNIQUE drop (schema-guard.ts replaced by platform.knowledge.02)"
 tests/sim/agi.sim.test.ts,test,closing,4,90,todo,
-tests/sim/answer-key.test.ts,test,closing,10,127,todo,
+tests/sim/answer-key.test.ts,test,closing,10,127,done,ported early by closing.script.02; services/api/src/api/tests/sim/test_answer_key.py; cases 10/10
 tests/sim/arsredovisning.sim.test.ts,test,closing,4,84,todo,
 tests/sim/bolagsskatt.sim.test.ts,test,closing,3,60,todo,
 tests/sim/books.sim.test.ts,test,closing,7,116,todo,
