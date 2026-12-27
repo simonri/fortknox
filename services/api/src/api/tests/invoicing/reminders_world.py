@@ -8,10 +8,12 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from api.invoices.collections_rows import Row, read_rows
+from api.invoices.collections_rows import Row, insert_row, read_rows
+from api.invoices.reminders_batch import REMINDER_BATCH_TYPE
 from api.invoices.reminders_dispatch import DispatchReminderOutcome, ReminderSender, dispatch_reminder
 from api.invoices.reminders_fake_channel import FakeReminderChannel
 from api.mailer.service import EmailAttachment
+from api.models.agent import PendingOperation
 from api.tests.invoicing.collections_world import insert_delivered, seed_bank
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, upsert_settings
 from sqlalchemy import text
@@ -20,6 +22,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # Noon in Stockholm.
 NOW = datetime(2026, 12, 17, 11, tzinfo=UTC)
 PDF = EmailAttachment(filename="Faktura F-1042.pdf", content=b"%PDF-1.7", content_type="application/pdf")
+
+INVOICE: dict[str, Any] = {
+  "status": "sent",
+  "invoice_date": date(2026, 11, 2),
+  "due_date": date(2026, 12, 2),
+  "subtotal": Decimal(1000),
+  "vat_amount": Decimal(250),
+  "total": Decimal(1250),
+  "remaining_amount": Decimal(1250),
+}
 
 
 @dataclass
@@ -56,6 +68,24 @@ class ReminderWorld:
       **values,
     }
     await self.session.execute(text(f"INSERT INTO invoice_reminders ({', '.join(row)}) VALUES ({', '.join(f':{k}' for k in row)})"), dict(row))
+
+  async def another(self, number: str | None, *, delivered: bool = True, **columns: Any) -> UUID:
+    """One more invoice like the world's, delivered unless said otherwise."""
+    values = {**INVOICE, "customer_id": self.customer, **columns}
+    invoice = await insert_invoice(self.session, self.company, self.user, invoice_number=number, **values)
+    if delivered:
+      await insert_delivered(self.session, self.company, self.user, str(invoice))
+    return invoice
+
+  async def operation(self, **values: Any) -> str:
+    """A reminder batch on record, waiting with nothing in it unless said otherwise."""
+    row: dict[str, Any] = {"company_id": self.company, "status": "pending", "params": {}, "preview_data": {}, "created_at": NOW - timedelta(days=1), **values}
+    return (await insert_row(self.session, PendingOperation, {**row, "user_id": self.user, "operation_type": REMINDER_BATCH_TYPE, "title": "Påminnelser"}))[
+      "id"
+    ]
+
+  async def operations(self) -> list[Row]:
+    return await read_rows(self.session, "SELECT * FROM pending_operations WHERE operation_type = :t ORDER BY created_at", t=REMINDER_BATCH_TYPE)
 
   async def reminders(self) -> list[Row]:
     return await read_rows(self.session, "SELECT * FROM invoice_reminders WHERE company_id = :c ORDER BY reminder_level", c=self.company)
@@ -96,6 +126,19 @@ class ReminderWorld:
     return await dispatch_reminder(self.session, **values)
 
 
+class Logged:
+  """A logger that keeps its lines: (level, message, fields)."""
+
+  def __init__(self) -> None:
+    self.lines: list[tuple[str, str, dict[str, Any]]] = []
+
+  def __getattr__(self, level: str) -> Any:
+    return lambda message, **fields: self.lines.append((level, message, fields))
+
+  def said(self, level: str) -> list[str]:
+    return [message for at, message, _ in self.lines if at == level]
+
+
 async def create_reminder_world(session: AsyncSession, company: UUID, user: UUID) -> ReminderWorld:
   # The stamp is the clock's; these tests run on a day of their own.
   await session.execute(text("ALTER TABLE company_settings DISABLE TRIGGER company_settings_stamp_reminders_enabled_at"))
@@ -114,19 +157,6 @@ async def create_reminder_world(session: AsyncSession, company: UUID, user: UUID
   )
   _, bank = await seed_bank(session, company, user, NOW - timedelta(hours=1))
   customer = await insert_customer(session, company, user, "Kund AB", email="kund@example.se", invoice_email_cc_addresses=["ekonomi@kund.se"])
-  invoice = await insert_invoice(
-    session,
-    company,
-    user,
-    status="sent",
-    invoice_number="F-1042",
-    customer_id=customer,
-    invoice_date=date(2026, 11, 2),
-    due_date=date(2026, 12, 2),
-    subtotal=Decimal(1000),
-    vat_amount=Decimal(250),
-    total=Decimal(1250),
-    remaining_amount=Decimal(1250),
-  )
+  invoice = await insert_invoice(session, company, user, invoice_number="F-1042", customer_id=customer, **INVOICE)
   await insert_delivered(session, company, user, str(invoice))
   return ReminderWorld(session, company, user, invoice, customer, bank)

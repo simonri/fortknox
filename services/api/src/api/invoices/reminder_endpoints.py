@@ -10,7 +10,7 @@ GET /api/reminders/batch/cron is api.invoices.jobs' reminders_batch.
 """
 
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import Request
 from starlette.responses import Response
@@ -34,6 +34,7 @@ from api.invoices import (
 )
 from api.invoices.endpoints import _json, router
 from api.invoices.reminders_facts import ReminderInvoiceNotFoundError
+from api.invoices.reminders_policy import ReminderLevel
 from api.invoices.reminders_preview import NoInvoiceToPreviewError
 from api.mailer.service import get_email_service
 from api.onboarding import service as onboarding_service
@@ -131,7 +132,7 @@ async def get_reminder_preview(request: Request, ctx: RouteContext) -> Response:
     return e.response
   try:
     preview = await reminders_preview.render_reminder_preview(
-      ctx.session, ctx.company_id, invoice_id=query.invoice_id, level=int(query.level) if query.level else None, now=datetime.now(UTC)
+      ctx.session, ctx.company_id, invoice_id=query.invoice_id, level=cast(ReminderLevel, int(query.level)) if query.level else None, now=datetime.now(UTC)
     )
   except NoInvoiceToPreviewError:
     return error_response_from_code("REMINDER_NO_INVOICE_TO_PREVIEW", ctx.log, request_id=ctx.request_id)

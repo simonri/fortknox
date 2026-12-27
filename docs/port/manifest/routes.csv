@@ -632,9 +632,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reconciliation/bank/unmatched-entries,GET,src/app/api/reconciliation/bank/unmatched-entries/route.ts,reconciliation,,route_context,,254,done,GET /reconciliation/bank/unmatched-entries (services/api/src/api/reconciliation/bank_endpoints.py)
 /api/reminders/automatic,GET POST,src/app/api/reminders/automatic/route.ts,invoicing,,route_context,,44,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
 /api/reminders/batch/cron,GET,src/app/api/reminders/batch/cron/route.ts,invoicing,,custom,,47,replaced,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
-/api/reminders/ladder,GET,src/app/api/reminders/ladder/route.ts,invoicing,,route_context,,31,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
-/api/reminders/overview,GET,src/app/api/reminders/overview/route.ts,invoicing,,route_context,,36,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
-/api/reminders/preview,GET,src/app/api/reminders/preview/route.ts,invoicing,,route_context,,36,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+/api/reminders/ladder,GET,src/app/api/reminders/ladder/route.ts,invoicing,,route_context,,31,done,services/api/src/api/invoices/reminder_endpoints.py
+/api/reminders/overview,GET,src/app/api/reminders/overview/route.ts,invoicing,,route_context,,36,done,services/api/src/api/invoices/reminder_endpoints.py
+/api/reminders/preview,GET,src/app/api/reminders/preview/route.ts,invoicing,,route_context,,36,done,services/api/src/api/invoices/reminder_endpoints.py
 /api/reminders/send,POST,src/app/api/reminders/send/route.ts,invoicing,,route_context,,75,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
 /api/reports/ar-ledger/customer/[customerId]/invoices,GET,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,reports,,route_context,,177,todo,
 /api/reports/ar-ledger/pdf,GET,src/app/api/reports/ar-ledger/pdf/route.ts,reports,,route_context,,100,todo,

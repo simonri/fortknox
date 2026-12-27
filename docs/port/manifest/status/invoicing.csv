@@ -1574,23 +1574,23 @@ files,src/app/api/reminders/automatic/route.ts,done,services/api/src/api/invoice
 routes,src/app/api/reminders/automatic/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
 files,src/app/api/reminders/automatic/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
 tests,src/app/api/reminders/automatic/__tests__/route.test.ts,done,"cases 6/6 (TestAutomatic, TestTheDoor)"
-files,src/app/api/reminders/ladder/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
-routes,src/app/api/reminders/ladder/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+files,src/app/api/reminders/ladder/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py
+routes,src/app/api/reminders/ladder/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py
 files,src/app/api/reminders/ladder/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
 tests,src/app/api/reminders/ladder/__tests__/route.test.ts,done,"cases 4/4 (TestLadder, TestTheDoor)"
-files,src/app/api/reminders/overview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
-routes,src/app/api/reminders/overview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+files,src/app/api/reminders/overview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py
+routes,src/app/api/reminders/overview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py
 files,src/app/api/reminders/overview/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
 tests,src/app/api/reminders/overview/__tests__/route.test.ts,done,"cases 4/4 (TestOverview, TestTheDoor)"
-files,src/app/api/reminders/preview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
-routes,src/app/api/reminders/preview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.28)
+files,src/app/api/reminders/preview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py
+routes,src/app/api/reminders/preview/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py
 files,src/app/api/reminders/preview/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
 tests,src/app/api/reminders/preview/__tests__/route.test.ts,done,"cases 4/4 (TestPreview, TestTheDoor)"
 files,src/app/api/reminders/send/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
 routes,src/app/api/reminders/send/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
 files,src/app/api/reminders/send/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
 tests,src/app/api/reminders/send/__tests__/route.test.ts,done,"cases 4/4 (TestSend, TestTheDoor)"
-files,src/app/api/reminders/batch/cron/route.ts,done,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py), over the library's stub (invoicing.api.28)"
+files,src/app/api/reminders/batch/cron/route.ts,done,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
 routes,src/app/api/reminders/batch/cron/route.ts,replaced,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
 stubs,api.worker.cron_placeholders.invoices_reminders_batch,done,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
 files,src/app/api/reminders/batch/cron/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_reminder_routes.py
@@ -2096,3 +2096,26 @@ stubs,api.invoices.reminders_email_channel.create_email_reminder_channel,done,se
 stubs,api.invoices.reminders_facts.ReminderInvoiceNotFoundError,done,services/api/src/api/invoices/reminders_facts.py
 stubs,api.invoices.voucher_open_invoice_warning.open_invoice_voucher_warning,done,services/api/src/api/invoices/voucher_open_invoice_warning.py
 chunks,invoicing.api.27,done,"35 of 35 files closed (parts 1 and 2); policy.ts and templates.ts of invoicing.api.28 ported early"
+files,src/lib/reminders/gather.ts,done,services/api/src/api/invoices/reminders_gather.py
+files,src/lib/reminders/invoice-ladder.ts,done,services/api/src/api/invoices/reminders_invoice_ladder.py
+files,src/lib/reminders/overview.ts,done,services/api/src/api/invoices/reminders_overview.py
+files,src/lib/reminders/pending-batch.ts,done,services/api/src/api/invoices/reminders_pending_batch.py
+files,src/lib/reminders/preview.ts,done,services/api/src/api/invoices/reminders_preview.py
+files,src/lib/reminders/__tests__/gather.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_gather.py; cases 29/29
+tests,src/lib/reminders/__tests__/gather.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_gather.py; cases 29/29
+files,src/lib/reminders/__tests__/invoice-ladder.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_invoice_ladder.py; cases 6/6
+tests,src/lib/reminders/__tests__/invoice-ladder.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_invoice_ladder.py; cases 6/6
+files,src/lib/reminders/__tests__/overview.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_overview.py; cases 9/9
+tests,src/lib/reminders/__tests__/overview.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_overview.py; cases 9/9
+files,src/lib/reminders/__tests__/pending-batch.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_pending_batch.py; cases 4/4
+tests,src/lib/reminders/__tests__/pending-batch.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_pending_batch.py; cases 4/4
+files,src/lib/reminders/__tests__/preview.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_preview.py; cases 6/6
+tests,src/lib/reminders/__tests__/preview.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_preview.py; cases 6/6
+db_objects,function:list_reminder_batch_companies,done,services/api/src/api/invoices/reminders_gather.py _batch_companies
+db_objects,function:list_reminder_candidate_invoices,done,services/api/src/api/invoices/reminders_gather.py _candidate_invoice_ids
+db_objects,function:sweep_interrupted_invoice_reminders,done,services/api/src/api/invoices/reminders_gather.py _sweep_interrupted_reminders
+stubs,api.invoices.reminders_gather.run_reminder_batch_cron,done,services/api/src/api/invoices/reminders_gather.py
+stubs,api.invoices.reminders_invoice_ladder.load_invoice_reminder_ladder,done,services/api/src/api/invoices/reminders_invoice_ladder.py
+stubs,api.invoices.reminders_overview.load_reminder_summary,done,services/api/src/api/invoices/reminders_overview.py
+stubs,api.invoices.reminders_overview.load_reminder_overview,done,services/api/src/api/invoices/reminders_overview.py
+stubs,api.invoices.reminders_preview.render_reminder_preview,done,services/api/src/api/invoices/reminders_preview.py

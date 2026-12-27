@@ -7,7 +7,6 @@ from uuid import UUID
 
 import httpx
 import pytest
-from api.common.port_stub import PortStub
 from api.invoices import (
   jobs,
   reminder_endpoints,
@@ -288,6 +287,10 @@ class TestTheBatchCron:
     assert before + 200_000 - 1 <= deadline <= int(jobs.now_utc().timestamp() * 1000) + 200_000 + 1
     assert jobs.REMINDERS_TIME_LIMIT_MS == 300_000
 
-  async def test_a_run_that_fails_is_recorded_as_failed(self) -> None:
-    with pytest.raises(PortStub):
+  async def test_a_run_that_fails_is_recorded_as_failed(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def run(**_: Any) -> dict[str, Any]:
+      raise RuntimeError("boom")
+
+    monkeypatch.setattr(jobs, "run_reminder_batch_cron", run)
+    with pytest.raises(RuntimeError, match="boom"):
       await jobs.run_reminders_batch()

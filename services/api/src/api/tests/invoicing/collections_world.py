@@ -359,7 +359,7 @@ async def resolve_daily_batch_owner(session: AsyncSession, company_id: Any, pref
 
 
 def get_risk_level(operation_type: str) -> str:
-  assert operation_type == "collections_daily_batch"
+  assert operation_type in ("collections_daily_batch", "reminder_daily_batch")
   return "high"
 
 
