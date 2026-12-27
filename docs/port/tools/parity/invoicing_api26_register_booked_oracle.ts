@@ -9,11 +9,11 @@ import {
   type BookedInvoiceVoucherLine,
   deriveInvoiceVatFromVoucher,
   planBookedInvoiceRegistration,
+  type RegisterBookedInvoiceInput,
+  RegisterBookedInvoiceInputSchema,
   receivableForeignCurrency,
   receivableInCurrency,
   receivableNetDebit,
-  type RegisterBookedInvoiceInput,
-  RegisterBookedInvoiceInputSchema,
 } from "@/lib/invoices/register-booked-invoice";
 
 interface Books {
