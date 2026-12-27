@@ -617,8 +617,8 @@ files,src/lib/reports/__tests__/vat-filing-gate.test.ts,done,services/api/src/ap
 tests,src/lib/reports/__tests__/vat-filing-gate.test.ts,done,services/api/src/api/tests/reports/test_vat_filing_gate.py; cases 32/32; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 files,src/lib/reports/__tests__/vat-invoice-deferral.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
 tests,src/lib/reports/__tests__/vat-invoice-deferral.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
-files,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9 (the momsredovisning proposal needs_stub build_vat_settlement_proposal, reports.api.09)"
-tests,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9 (the momsredovisning proposal needs_stub build_vat_settlement_proposal, reports.api.09)"
+files,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9"
+tests,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9"
 files,src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 6/6
 tests,src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 6/6
 stubs,api.reports.vat_filing_gate,done,reports.api.08: services/api/src/api/reports/vat_filing_gate.py
@@ -632,3 +632,22 @@ stubs,"api.reports.vat_declaration (RUTA_49_TERMS, is_moms_account, vat_ruta_con
 stubs,web:apps/web/src/lib/reports/vat-filing-gate.ts,done,the two exports are the f55bc8614 text; the rest of the web's gate comes with VatChecksCard's web chunk
 stubs,"web:apps/web/src/lib/reports/vat-declaration.ts VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS",done,"the two lists are what the f55bc8614 file derives, off the same VAT_ACCOUNT_TABLE"
 chunks,reports.api.08,done,"all file rows closed, over three parts"
+files,src/lib/reports/vat-settlement.ts,done,services/api/src/api/reports/vat_settlement.py; parity: reports/test_db_parity_vat_settlement.py (446 proposals of 160 generated ledgers)
+files,src/lib/reports/vat-settlement-booking.ts,done,services/api/src/api/reports/vat_settlement_booking.py; its reads in reports/repository.py; fingerprint and source_id in the same parity
+files,src/lib/reports/vat-settlement-match.ts,done,ported early by reports.api.09: services/api/src/api/reports/vat_settlement_match.py; its own test is reports.api.15
+files,src/lib/reports/__tests__/vat-revenue-accounts.test.ts,done,services/api/src/api/tests/reports/test_vat_revenue_accounts.py; cases 21/21
+tests,src/lib/reports/__tests__/vat-revenue-accounts.test.ts,done,services/api/src/api/tests/reports/test_vat_revenue_accounts.py; cases 21/21
+files,src/lib/reports/__tests__/vat-settlement.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement.py; cases 25/25
+tests,src/lib/reports/__tests__/vat-settlement.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement.py; cases 25/25
+files,src/lib/reports/__tests__/vat-settlement-booking.engine-input.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_booking.py (TestEngineInput); cases 4/4
+tests,src/lib/reports/__tests__/vat-settlement-booking.engine-input.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_booking.py (TestEngineInput); cases 4/4
+files,src/lib/reports/__tests__/vat-settlement-booking.engine-input.json,done,"services/api/src/api/tests/reports/vat_settlement_booking.engine-input.json, verbatim"
+stubs,api.reports.vat_settlement_booking.book_vat_settlement,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_booking.py
+stubs,api.reports.vat_settlement_booking.gate_reviewed_vat_settlement,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_booking.py
+stubs,api.reports.vat_settlement_booking.reviewed_vat_settlement_race_lost,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_booking.py
+stubs,api.reports.vat_settlement_booking.vat_settlement_source_id,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_booking.py
+stubs,api.reports.vat_settlement.build_vat_settlement_proposal,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement.py
+stubs,api.reports.vat_settlement.find_posted_vat_settlement,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement.py
+stubs,api.reports.vat_settlement.vat_period_holding,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement.py
+stubs,api.reports.vat_settlement_match.settlements_dated,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_match.py
+stubs,api.reports.vat_settlement_match.settles_period,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_match.py

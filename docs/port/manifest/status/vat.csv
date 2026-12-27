@@ -193,7 +193,7 @@ tests,tests/pg/vat-momsredovisning-marks.pg.test.ts,done,"cases 5/5 (test_pg_vat
 files,tests/pg/vat-net-shape-sales-base.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_net_shape_sales_base.py
 tests,tests/pg/vat-net-shape-sales-base.pg.test.ts,done,cases 17/17 (test_pg_vat_net_shape_sales_base.py; every answer compared with Accounted's SQL as pg_temp twins)
 files,tests/pg/vat-settlement-live-unique.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_settlement_live_unique.py
-tests,tests/pg/vat-settlement-live-unique.pg.test.ts,done,cases 4/4 (test_pg_vat_settlement_live_unique.py; the race on a scratch database; reports' vat_settlement_source_id stood in for while a stub)
+tests,tests/pg/vat-settlement-live-unique.pg.test.ts,done,cases 4/4 (test_pg_vat_settlement_live_unique.py; the race on a scratch database)
 files,tests/pg/vat-totals-carried-entries.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_totals_carried_entries.py
 tests,tests/pg/vat-totals-carried-entries.pg.test.ts,done,cases 9/9 (test_pg_vat_totals_carried_entries.py; every answer compared with Accounted's SQL as pg_temp twins)
 files,tests/pg/vat-totals-shape-pass.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_totals_shape_pass.py
