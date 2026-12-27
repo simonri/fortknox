@@ -1567,7 +1567,7 @@ files,src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,done,servi
 tests,src/app/api/invoices/[id]/customer-loss/__tests__/route.test.ts,done,cases 9/9 (the TS mocked the services too)
 files,src/app/api/invoices/[id]/digital-mailbox/send/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_customer_loss_and_mailbox_routes.py
 tests,src/app/api/invoices/[id]/digital-mailbox/send/__tests__/route.test.ts,done,cases 6/6 (the TS mocked the service too); sendingNotActiveRefusal's sentences are channels' (api.notifications.digital_mailboxes)
-files,src/lib/collections/start-step.ts,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
+files,src/lib/collections/start-step.ts,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route); also web: apps/web/src/lib/collections/start-step.ts with its 3 cases"
 files,src/lib/collections/__tests__/start-step.test.ts,done,services/api/src/api/tests/invoicing/test_collections_start_and_stages.py
 tests,src/lib/collections/__tests__/start-step.test.ts,done,cases 3/3
 files,src/app/api/reminders/automatic/route.ts,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
@@ -2161,3 +2161,15 @@ stubs,web:apps/web/src/components/collections/BulkHandoverDialog.tsx,done,ported
 stubs,web:apps/web/src/components/collections/case-client.ts,done,ported by invoicing.web.08 (the real module replaces the stub)
 stubs,web:apps/web/src/components/collections/collections-client.ts,done,ported by invoicing.web.08 (the real module replaces the stub)
 stubs,web:apps/web/src/components/collections/collections-client.ts useCollectionsSettings,done,ported by invoicing.web.08 (the real module replaces the stub)
+files,src/components/collections/CollectionCaseCard.tsx,done,"apps/web/src/components/collections/CollectionCaseCard.tsx; no original tests, 5 cases in collections-web08-case.test.tsx"
+files,src/components/collections/ConnectionSettingsPanel.tsx,done,"apps/web/src/components/collections/ConnectionSettingsPanel.tsx; no original tests, 4 cases in collections-web08-case.test.tsx"
+files,src/components/collections/ConnectionStatusPanel.tsx,done,"apps/web/src/components/collections/ConnectionStatusPanel.tsx; no original tests, 4 cases in collections-web08-case.test.tsx"
+files,src/components/collections/CustomerCollectionsExclusion.tsx,done,"apps/web/src/components/collections/CustomerCollectionsExclusion.tsx; no original tests, 2 cases in collections-web08-case.test.tsx"
+files,src/components/collections/HandoverBatchDialog.tsx,done,"apps/web/src/components/collections/HandoverBatchDialog.tsx; no original tests, 3 cases in collections-web08-case.test.tsx; its two mounts are /pending (agent.web.01) and AttGoraSection (reports.web.01), its items route agent.api.15"
+files,src/components/collections/OverdueCollectionBanner.tsx,done,"apps/web/src/components/collections/OverdueCollectionBanner.tsx; no original tests, 3 cases in collections-web08-case.test.tsx"
+stubs,web:apps/web/src/components/collections/CollectionCaseCard.tsx,done,ported by invoicing.web.08 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/ConnectionSettingsPanel.tsx,done,ported by invoicing.web.08 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/ConnectionStatusPanel.tsx,done,ported by invoicing.web.08 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/CustomerCollectionsExclusion.tsx,done,ported by invoicing.web.08 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/OverdueCollectionBanner.tsx,done,ported by invoicing.web.08 (the real module replaces the stub)
+chunks,invoicing.web.08,done,"13/13 file rows and 3/3 page rows closed; Accounted has no test of these files (0/0): 41 Fortknox-only vitest cases (12 in -invoice-money-pages.test.tsx, 8 in collections-web08.test.tsx, 21 in collections-web08-case.test.tsx); ten collections and invoicing web stubs closed"

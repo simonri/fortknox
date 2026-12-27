@@ -2944,12 +2944,12 @@ src/components/byra/TaskRuleDialog.tsx,component,web,344,tenancy,tenancy.web.08,
 src/components/collections/ActivationStepper.tsx,component,web,372,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/ActivationStepper.tsx; no original tests, 3 cases in collections-web08.test.tsx"
 src/components/collections/BankCheckResult.tsx,component,web,132,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/BankCheckResult.tsx; no original tests, 3 cases in collections-web08.test.tsx"
 src/components/collections/BulkHandoverDialog.tsx,component,web,212,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/BulkHandoverDialog.tsx; no original tests, 2 cases in collections-web08.test.tsx"
-src/components/collections/CollectionCaseCard.tsx,component,web,485,invoicing,invoicing.web.08,todo,
-src/components/collections/ConnectionSettingsPanel.tsx,component,web,360,invoicing,invoicing.web.08,todo,
-src/components/collections/ConnectionStatusPanel.tsx,component,web,184,invoicing,invoicing.web.08,todo,
-src/components/collections/CustomerCollectionsExclusion.tsx,component,web,77,invoicing,invoicing.web.08,todo,
-src/components/collections/HandoverBatchDialog.tsx,component,web,351,invoicing,invoicing.web.08,todo,
-src/components/collections/OverdueCollectionBanner.tsx,component,web,143,invoicing,invoicing.web.08,todo,
+src/components/collections/CollectionCaseCard.tsx,component,web,485,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/CollectionCaseCard.tsx; no original tests, 5 cases in collections-web08-case.test.tsx"
+src/components/collections/ConnectionSettingsPanel.tsx,component,web,360,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/ConnectionSettingsPanel.tsx; no original tests, 4 cases in collections-web08-case.test.tsx"
+src/components/collections/ConnectionStatusPanel.tsx,component,web,184,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/ConnectionStatusPanel.tsx; no original tests, 4 cases in collections-web08-case.test.tsx"
+src/components/collections/CustomerCollectionsExclusion.tsx,component,web,77,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/CustomerCollectionsExclusion.tsx; no original tests, 2 cases in collections-web08-case.test.tsx"
+src/components/collections/HandoverBatchDialog.tsx,component,web,351,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/HandoverBatchDialog.tsx; no original tests, 3 cases in collections-web08-case.test.tsx; its two mounts are /pending (agent.web.01) and AttGoraSection (reports.web.01), its items route agent.api.15"
+src/components/collections/OverdueCollectionBanner.tsx,component,web,143,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/OverdueCollectionBanner.tsx; no original tests, 3 cases in collections-web08-case.test.tsx"
 src/components/collections/SendToCollectionDialog.tsx,component,web,355,invoicing,invoicing.web.09,todo,
 src/components/collections/SettlementDetailSheet.tsx,component,web,436,invoicing,invoicing.web.09,done,apps/web/src/components/collections/SettlementDetailSheet.tsx; ported early by invoicing.web.08
 src/components/collections/__tests__/collections-client.test.ts,test,web,10,invoicing,invoicing.web.09,done,apps/web/src/components/collections/collections-client.test.ts; cases 1/1; ported early by invoicing.web.08
@@ -6791,7 +6791,7 @@ src/lib/collections/settlements-ui.ts,lib,api,230,invoicing,invoicing.api.19,don
 src/lib/collections/settlements-view.ts,lib,api,497,invoicing,invoicing.api.19,done,services/api/src/api/invoices/collections_settlements_view.py; also web: apps/web/src/lib/collections/settlements-types.ts (its types)
 src/lib/collections/settlements.ts,lib,api,1320,invoicing,invoicing.api.19,done,"services/api/src/api/invoices/collections_settlements.py; a booking is one transaction, docs/port/DECISIONS.md"
 src/lib/collections/stages.ts,lib,api,198,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_stages.py (the action rules); how a stage reads: apps/web/src/lib/collections/stages.ts
-src/lib/collections/start-step.ts,lib,api,26,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route)"
+src/lib/collections/start-step.ts,lib,api,26,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_start_step.py (early, for the case route); also web: apps/web/src/lib/collections/start-step.ts with its 3 cases"
 src/lib/collections/sweep-hook.ts,lib,api,39,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_sweep_hook.py; after() is the invoices.collection_sweep job (jobs.py sweep_imported_rows)
 src/lib/collections/sync.ts,lib,api,601,invoicing,invoicing.api.20,done,"services/api/src/api/invoices/collections_sync.py; opens its own sessions, one per part, connection and case; the sweep, its upkeep and the reconcile commit after each case"
 src/lib/collections/underlag.ts,lib,api,91,invoicing,invoicing.api.20,done,services/api/src/api/invoices/collections_underlag.py (ported early by invoicing.api.17)
