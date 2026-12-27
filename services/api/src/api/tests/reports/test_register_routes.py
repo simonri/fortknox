@@ -2,7 +2,6 @@
 over a real ledger and real salary runs where the TS mocked the generators, and the doors without a test of their own there:
 journal-register/xlsx and monthly-breakdown."""
 
-from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 from io import BytesIO
@@ -17,7 +16,7 @@ from api.common.dates import stockholm_year_month
 from api.reports import dimension_labels, general_ledger, monthly_breakdown, register_endpoints, salary_journal, statement_reconciliation
 from api.tax.ink2 import engine as ink2_engine
 from api.tax.ne_bilaga import engine as ne_engine
-from api.tests.reports.conftest import Books, rebuild_summaries
+from api.tests.reports.conftest import AddSalary, Books, rebuild_summaries
 from openpyxl import load_workbook
 from sqlalchemy import text
 
@@ -148,42 +147,6 @@ class TestJournalRegisterXlsx:
     }
     assert 'filename="grundbok-testbolaget-ab-20261231.xlsx"' in res.headers["content-disposition"]
     assert ledger_leases == ["report_export"]
-
-
-type AddSalary = Callable[..., Awaitable[str]]
-
-
-@pytest.fixture
-def add_salary(books: Books) -> AddSalary:
-  """One employee's row on the booked run of a month; an employee is made the first time a name is seen."""
-  employees: dict[str, str] = {}
-  runs: dict[tuple[int, int], str] = {}
-
-  async def add(name: str, gross: int, *, year: int = 2026, month: int = 8, status: str = "booked", employee: dict[str, Any] | None = None, **row: Any) -> str:
-    first, last = name.split()
-    if name not in employees:
-      stored = {"first_name": first, "last_name": last, "personnummer": name, "personnummer_last4": "1234", "employment_start": "2020-01-01"}
-      employees[name] = await books.insert("employees", **{**stored, "employment_type": "employee", **(employee or {})})
-    if (year, month) not in runs:
-      runs[year, month] = await books.insert("salary_runs", period_year=year, period_month=month, payment_date=f"{year}-{month:02d}-25", status=status)
-    figures = {
-      "gross_salary": gross,
-      "tax_withheld": 100,
-      "net_salary": gross - 100,
-      "avgifter_amount": 10,
-      "vacation_accrual": 5,
-      "vacation_accrual_avgifter": 1,
-    }
-    stored = {"employment_degree": 100, "monthly_salary": gross, "salary_type": "monthly", "personnel_category": "tjansteman"}
-    await books.insert(
-      "salary_run_employees",
-      salary_run_id=runs[year, month],
-      employee_id=employees[name],
-      **{**stored, **figures, **row},
-    )
-    return employees[name]
-
-  return add
 
 
 @pytest.fixture

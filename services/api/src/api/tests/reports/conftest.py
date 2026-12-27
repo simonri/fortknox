@@ -2,7 +2,7 @@
 the triggers, where Accounted's tests queued a mocked Supabase client."""
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
@@ -83,8 +83,8 @@ class Books:
     await self.session.execute(text("SET LOCAL session_replication_role = origin"))
     return str(row.get("id"))
 
-  async def verifikat(self, entry_date: str, *lines: tuple[str, Any, Any], dimensions: dict[str, str] | None = None, **columns: Any) -> str:
-    """A posted verifikat: its lines are (account, debit, credit). The ledger summaries follow through their trigger."""
+  async def verifikat(self, entry_date: str, *lines: tuple[Any, ...], dimensions: dict[str, str] | None = None, **columns: Any) -> str:
+    """A posted verifikat: its lines are (account, debit, credit), or with a dict of more columns last."""
     self._voucher += 1
     entry_id = await self.insert(
       "journal_entries",
@@ -99,16 +99,9 @@ class Books:
         **columns,
       },
     )
-    for account, debit, credit in lines:
-      await self.insert(
-        "journal_entry_lines",
-        journal_entry_id=entry_id,
-        account_number=account,
-        debit_amount=debit,
-        credit_amount=credit,
-        currency="SEK",
-        dimensions=dimensions or {},
-      )
+    for account, debit, credit, *more in lines:
+      stated = {"debit_amount": debit, "credit_amount": credit, "currency": "SEK", "dimensions": dimensions or {}}
+      await self.insert("journal_entry_lines", journal_entry_id=entry_id, account_number=account, **{**stated, **(more[0] if more else {})})
     # The summaries were built by triggers the rows went past: read the journal lines instead.
     await self.session.execute(text("DELETE FROM ledger_account_days_companies WHERE company_id = :c"), {"c": self.company_id})
     return entry_id
@@ -212,6 +205,42 @@ async def books(session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPat
   made = Books(session, company_id, user.id, await insert_fiscal_period(session, user.id, company_id))
   await made.settings()
   return made
+
+
+type AddSalary = Callable[..., Awaitable[str]]
+
+
+@pytest.fixture
+def add_salary(books: Books) -> AddSalary:
+  """One employee's row on the booked run of a month; an employee is made the first time a name is seen."""
+  employees: dict[str, str] = {}
+  runs: dict[tuple[int, int], str] = {}
+
+  async def add(name: str, gross: int, *, year: int = 2026, month: int = 8, status: str = "booked", employee: dict[str, Any] | None = None, **row: Any) -> str:
+    first, last = name.split()
+    if name not in employees:
+      stored = {"first_name": first, "last_name": last, "personnummer": name, "personnummer_last4": "1234", "employment_start": "2020-01-01"}
+      employees[name] = await books.insert("employees", **{**stored, "employment_type": "employee", **(employee or {})})
+    if (year, month) not in runs:
+      runs[year, month] = await books.insert("salary_runs", period_year=year, period_month=month, payment_date=f"{year}-{month:02d}-25", status=status)
+    figures = {
+      "gross_salary": gross,
+      "tax_withheld": 100,
+      "net_salary": gross - 100,
+      "avgifter_amount": 10,
+      "vacation_accrual": 5,
+      "vacation_accrual_avgifter": 1,
+    }
+    stored = {"employment_degree": 100, "monthly_salary": gross, "salary_type": "monthly", "personnel_category": "tjansteman"}
+    await books.insert(
+      "salary_run_employees",
+      salary_run_id=runs[year, month],
+      employee_id=employees[name],
+      **{**stored, **figures, **row},
+    )
+    return employees[name]
+
+  return add
 
 
 @pytest_asyncio.fixture
