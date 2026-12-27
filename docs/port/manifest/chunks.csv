@@ -427,7 +427,7 @@ invoicing.api.21,invoicing,api,3,9,2997,src/lib/invoices/autogiro/import-report.
 invoicing.api.22,invoicing,api,3,13,3302,src/lib/invoices/book-customer-bank-match.ts,src/lib/invoices/counterparty-setoff/reversal.ts,done,
 invoicing.api.23,invoicing,api,3,22,3429,src/lib/invoices/counterparty-setoff/state.ts,src/lib/invoices/invoice-attachment-limits.ts,done,
 invoicing.api.24,invoicing,api,3,16,3381,src/lib/invoices/invoice-attachments.ts,src/lib/invoices/migrated-deduction-apply.ts,done,
-invoicing.api.25,invoicing,api,3,22,3347,src/lib/invoices/migrated-deduction-plan.ts,src/lib/invoices/recurring-schedule-run.ts,todo,
+invoicing.api.25,invoicing,api,3,22,3347,src/lib/invoices/migrated-deduction-plan.ts,src/lib/invoices/recurring-schedule-run.ts,done,
 invoicing.api.26,invoicing,api,3,15,3350,src/lib/invoices/refund-credit-note.ts,src/lib/invoices/send-order.ts,todo,
 invoicing.api.27,invoicing,api,3,21,3454,src/lib/invoices/settle-supplier-payment.ts,src/lib/reminders/facts.ts,todo,
 invoicing.api.28,invoicing,api,3,9,1848,src/lib/reminders/gather.ts,src/lib/reminders/withdraw.ts,todo,

@@ -3495,9 +3495,9 @@ src/lib/invoices/__tests__/pdf-template-zones.test.ts,test,invoicing,25,520,done
 src/lib/invoices/__tests__/pdf-tree.ts,test,invoicing,0,79,replaced,helper (0 cases); see the files row
 src/lib/invoices/__tests__/peppol-access.test.ts,test,invoicing,18,221,done,"cases 18/18 (test_peppol_libs.py; real peppol_access and peppol_deliveries rows; the two failed-count cases are one test, a refused statement here always carries a message)"
 src/lib/invoices/__tests__/peppol-arrival.test.ts,test,invoicing,3,139,done,cases 3/3 (test_peppol_arrival.py; real arrivals and arrival_outputs rows)
-src/lib/invoices/__tests__/peppol-attention.test.ts,test,invoicing,8,56,todo,
+src/lib/invoices/__tests__/peppol-attention.test.ts,test,invoicing,8,56,done,cases 8/8 (services/api/src/api/tests/invoicing/test_peppol_attention.py; also apps/web/src/lib/invoices/peppol-attention.test.ts)
 src/lib/invoices/__tests__/peppol-bis-billing.test.ts,test,invoicing,51,1051,done,cases 51/51 (test_peppol_bis_billing.py; the crm#1343 case builds the line with the builder's own two helpers; byte-exact XML pinned by tests/parity/invoicing peppol_bis_billing)
-src/lib/invoices/__tests__/peppol-daily-report.test.ts,test,invoicing,9,242,todo,
+src/lib/invoices/__tests__/peppol-daily-report.test.ts,test,invoicing,9,242,done,cases 9/9 (services/api/src/api/tests/invoicing/test_peppol_daily_report.py); the mail against Node in tests/parity/invoicing/test_parity_peppol_daily_report.py
 src/lib/invoices/__tests__/peppol-delivery-sync.test.ts,test,invoicing,10,209,done,cases 10/10 (test_peppol_delivery_sync.py; it.each as parametrize; the lifecycle RPCs spied)
 src/lib/invoices/__tests__/peppol-delivery.test.ts,test,invoicing,4,101,done,"cases 4/4 (test_peppol_libs.py, test_peppol_delivery_preview.py; 7 with the it.each rows)"
 src/lib/invoices/__tests__/peppol-document.test.ts,test,invoicing,3,120,done,cases 3/3 (test_peppol_document_libs.py)
@@ -3514,14 +3514,14 @@ src/lib/invoices/__tests__/peppol-registration.test.ts,test,invoicing,46,873,don
 src/lib/invoices/__tests__/peppol-send-service.test.ts,test,invoicing,4,43,done,cases 4/4 (test_peppol_send_service.py; it.each as parametrize; plus 6 port-only readiness and dry-run cases)
 src/lib/invoices/__tests__/peppol-transport-error-copies.test.ts,test,invoicing,4,127,done,"cases 4/4 (test_peppol_transport_error_copies.py; Python holds one copy of the module, so the class identity the mark restores is what is checked)"
 src/lib/invoices/__tests__/peppol-transport.test.ts,test,invoicing,5,87,done,cases 5/5 (test_peppol_libs.py)
-src/lib/invoices/__tests__/postal-address.test.ts,test,invoicing,16,180,todo,
+src/lib/invoices/__tests__/postal-address.test.ts,test,invoicing,16,180,done,cases 16/16 (services/api/src/api/tests/invoicing/test_postal_address.py); the browser copy's own cases in apps/web/src/lib/invoices/postal-address.test.ts
 src/lib/invoices/__tests__/posting-account.test.ts,test,invoicing,5,38,done,cases 5/5 (test_posting_account.py; 4 also as vitest on the web copy)
 src/lib/invoices/__tests__/quote-invoicing-progress.test.ts,test,invoicing,3,43,done,cases 3/3 (test_invoicing_libs.py; also as vitest on the web copy)
 src/lib/invoices/__tests__/quote-partial-invoice.test.ts,test,invoicing,15,289,done,cases 15/15 (test_quote_partial_invoice.py); ported early by invoicing.delta.03
 src/lib/invoices/__tests__/quote-status.test.ts,test,invoicing,7,79,done,delta b0b481b9d..f55bc8614: +55/-1; cases 7/7 (test_invoicing_libs.py; parity: tests/parity/invoicing); ported early by invoicing.delta.03
 src/lib/invoices/__tests__/recurring-placeholders.test.ts,test,invoicing,10,94,done,cases 10/10 (test_recurring_libs.py; the web copy's keys and period check as vitest)
 src/lib/invoices/__tests__/recurring-run-date.test.ts,test,invoicing,19,131,done,delta b0b481b9d..f55bc8614: +53/-0; cases 19/19 (test_recurring_libs.py; also as vitest on the web copy)
-src/lib/invoices/__tests__/recurring-schedule-claim.test.ts,test,invoicing,11,153,todo,
+src/lib/invoices/__tests__/recurring-schedule-claim.test.ts,test,invoicing,11,153,done,cases 11/11 (services/api/src/api/tests/invoicing/test_recurring_schedule_claim.py)
 src/lib/invoices/__tests__/recurring-schedule-service.test.ts,test,invoicing,94,2090,done,"cases 94/94 at f55bc8614 (test_recurring_schedule_service.py; real schedule, invoice and delivery rows; the render, payment link, email and capability faked as the TS mocked them; the recording runs commit savepoints and database refusals are real SQLSTATEs from a trigger. The it.each row PGRST002, PostgREST's schema cache, has no counterpart); invoicing.delta.11"
 src/lib/invoices/__tests__/reference-in-text.test.ts,test,invoicing,12,98,done,cases 12/12 (test_reference_in_text.py); invoicing.delta.11
 src/lib/invoices/__tests__/refund-credit-note.test.ts,test,invoicing,27,598,todo,
@@ -5300,7 +5300,7 @@ tests/pg/invoice-inbox-kind-hint.pg.test.ts,pg_test,purchasing,3,50,done,service
 tests/pg/invoice-inbox-processing-status.pg.test.ts,pg_test,purchasing,3,52,done,services/api/src/api/tests/purchasing/test_pg_invoice_inbox_items_constraints.py (TestStagedUploadStatus); cases 3/3
 tests/pg/invoice-inbox-shared-voucher.pg.test.ts,pg_test,purchasing,4,98,done,services/api/src/api/tests/purchasing/test_pg_invoice_inbox_items_constraints.py (TestSharedVoucher); cases 4/4
 tests/pg/invoice-number-series.pg.test.ts,pg_test,invoicing,21,433,todo,
-tests/pg/invoice-payment-row-invariant.pg.test.ts,pg_test,invoicing,3,102,todo,
+tests/pg/invoice-payment-row-invariant.pg.test.ts,pg_test,invoicing,3,102,done,"cases 2/3 (services/api/src/api/tests/invoicing/test_payment_row_invariant.py; ported early by invoicing.api.25). The third read the SQL function's EXECUTE grants: the check is Python, there is no function to grant"
 tests/pg/invoice-payments-manual-rows.pg.test.ts,pg_test,invoicing,3,141,done,delta b0b481b9d..f55bc8614: +1/-10; cases 3/3 (services/api/src/api/tests/invoicing/test_pg_invoice_guards.py TestInvoicePaymentsWithoutABankTransaction; the RLS delete through company_scope); at head by invoicing.delta.18 part 2
 tests/pg/invoice-reminders-engine.pg.test.ts,pg_test,invoicing,15,242,todo,
 tests/pg/invoice-reminders-outcome-and-grants.pg.test.ts,pg_test,invoicing,10,294,todo,

@@ -1330,8 +1330,8 @@ files,src/lib/invoices/__tests__/pdf-template-quantity.test.ts,done,services/api
 tests,src/lib/invoices/__tests__/pdf-template-quantity.test.ts,done,cases 9/9 (test_pdf_template_quantity.py)
 files,src/lib/invoices/__tests__/pdf-template-your-reference.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_your_reference.py
 tests,src/lib/invoices/__tests__/pdf-template-your-reference.test.ts,done,cases 3/3 (test_pdf_template_your_reference.py)
-files,src/lib/invoices/postal-address.ts,todo,"partly ported by invoicing.delta.10: services/api/src/api/invoices/postal_address.py, whole (left: the browser copy)"
-files,src/lib/invoices/__tests__/postal-address.test.ts,todo,"the Python half ported by invoicing.delta.10: services/api/src/api/tests/invoicing/test_postal_address.py, 16/16 (left: the browser copy)"
+files,src/lib/invoices/postal-address.ts,done,services/api/src/api/invoices/postal_address.py (ported early by invoicing.delta.10); also web: apps/web/src/lib/invoices/postal-address.ts (parties.delta.01)
+files,src/lib/invoices/__tests__/postal-address.test.ts,done,cases 16/16 (services/api/src/api/tests/invoicing/test_postal_address.py); the browser copy's own cases in apps/web/src/lib/invoices/postal-address.test.ts
 files,src/lib/invoices/__tests__/peppol-transport-error-copies.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_transport_error_copies.py
 tests,src/lib/invoices/__tests__/peppol-transport-error-copies.test.ts,done,"cases 4/4 (test_peppol_transport_error_copies.py; Python holds one copy of the module, so the class identity the mark restores is what is checked)"
 files,src/lib/invoices/__tests__/posting-account.test.ts,done,services/api/src/api/tests/invoicing/test_posting_account.py; also web: apps/web/src/lib/invoices/posting-account.test.ts
@@ -1994,3 +1994,21 @@ db_objects,function:revert_migrated_invoice_deduction,done,services/api/src/api/
 stubs,api.invoices.overdue.OVERDUE_INVOICE_SQL,done,services/api/src/api/invoices/overdue.py
 stubs,api.invoices.migrated_deduction_reversal.assert_migrated_deduction_reversible,done,ported by invoicing.api.25
 stubs,api.invoices.migrated_deduction_reversal.sync_migrated_deduction_after_reversal,done,ported by invoicing.api.25
+files,src/lib/invoices/payment-row-invariant.ts,done,services/api/src/api/invoices/payment_row_invariant.py (check_invoice_payment_row_invariant with its RPC; import_export.api.01's invariants cron calls it)
+files,src/lib/invoices/peppol-attention.ts,done,services/api/src/api/invoices/peppol_attention.py; also web: apps/web/src/lib/invoices/peppol-attention.ts
+files,src/lib/invoices/peppol-daily-report.ts,done,services/api/src/api/invoices/peppol_daily_report.py; the cron route is peppol.api.02's
+files,src/lib/invoices/peppol-reading.ts,done,services/api/src/api/invoices/peppol_reading.py; the value copied in early by purchasing.delta.06
+files,src/lib/invoices/__tests__/peppol-attention.test.ts,done,cases 8/8 (services/api/src/api/tests/invoicing/test_peppol_attention.py; also apps/web/src/lib/invoices/peppol-attention.test.ts)
+tests,src/lib/invoices/__tests__/peppol-attention.test.ts,done,cases 8/8 (services/api/src/api/tests/invoicing/test_peppol_attention.py; also apps/web/src/lib/invoices/peppol-attention.test.ts)
+files,src/lib/invoices/__tests__/peppol-daily-report.test.ts,done,cases 9/9 (services/api/src/api/tests/invoicing/test_peppol_daily_report.py); the mail against Node in tests/parity/invoicing/test_parity_peppol_daily_report.py
+tests,src/lib/invoices/__tests__/peppol-daily-report.test.ts,done,cases 9/9 (services/api/src/api/tests/invoicing/test_peppol_daily_report.py); the mail against Node in tests/parity/invoicing/test_parity_peppol_daily_report.py
+tests,src/lib/invoices/__tests__/postal-address.test.ts,done,cases 16/16 (services/api/src/api/tests/invoicing/test_postal_address.py); the browser copy's own cases in apps/web/src/lib/invoices/postal-address.test.ts
+files,src/lib/invoices/__tests__/recurring-schedule-claim.test.ts,done,cases 11/11 (services/api/src/api/tests/invoicing/test_recurring_schedule_claim.py)
+tests,src/lib/invoices/__tests__/recurring-schedule-claim.test.ts,done,cases 11/11 (services/api/src/api/tests/invoicing/test_recurring_schedule_claim.py)
+files,tests/pg/invoice-payment-row-invariant.pg.test.ts,done,"cases 2/3 (services/api/src/api/tests/invoicing/test_payment_row_invariant.py; ported early by invoicing.api.25). The third read the SQL function's EXECUTE grants: the check is Python, there is no function to grant"
+tests,tests/pg/invoice-payment-row-invariant.pg.test.ts,done,"cases 2/3 (services/api/src/api/tests/invoicing/test_payment_row_invariant.py; ported early by invoicing.api.25). The third read the SQL function's EXECUTE grants: the check is Python, there is no function to grant"
+db_objects,function:check_invoice_payment_row_invariant,done,services/api/src/api/invoices/payment_row_invariant.py
+env,PEPPOL_DAILY_REPORT_RECIPIENTS,done,"FORTKNOX_PEPPOL_DAILY_REPORT_RECIPIENTS (services/api/src/api/settings.py), read by api.invoices.peppol_daily_report"
+stubs,api.invoices.peppol_reading.peppol_reader,done,ported by invoicing.api.25
+stubs,web:apps/web/src/lib/invoices/postal-address.ts,done,"verbatim web copy of the whole file, adopted by invoicing.api.25"
+chunks,invoicing.api.25,done,

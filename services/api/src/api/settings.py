@@ -50,6 +50,9 @@ class Settings(BaseSettings):
   # falls back to PEPPOL_ALERT_RECIPIENTS, then SUPPORT_RECIPIENT_EMAIL.
   OPS_ALERT_RECIPIENTS: str = ""
   PEPPOL_ALERT_RECIPIENTS: str = ""
+  # Who gets the morning mail with the last 24 hours of Peppol traffic (api.invoices.peppol_daily_report), comma
+  # separated; empty means no report.
+  PEPPOL_DAILY_REPORT_RECIPIENTS: str = ""
   # Content Security Policy origins (lib/security/csp.ts cspOriginsFromEnv): the WebSocket origin when it is not
   # API_BASE_URL with http(s) made ws(s), and the Turnstile site key (Accounted's NEXT_PUBLIC_SUPABASE_WS_URL and
   # NEXT_PUBLIC_TURNSTILE_SITE_KEY).
