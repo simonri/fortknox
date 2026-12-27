@@ -2173,3 +2173,17 @@ stubs,web:apps/web/src/components/collections/ConnectionStatusPanel.tsx,done,por
 stubs,web:apps/web/src/components/collections/CustomerCollectionsExclusion.tsx,done,ported by invoicing.web.08 (the real module replaces the stub)
 stubs,web:apps/web/src/components/collections/OverdueCollectionBanner.tsx,done,ported by invoicing.web.08 (the real module replaces the stub)
 chunks,invoicing.web.08,done,"13/13 file rows and 3/3 page rows closed; Accounted has no test of these files (0/0): 41 Fortknox-only vitest cases (12 in -invoice-money-pages.test.tsx, 8 in collections-web08.test.tsx, 21 in collections-web08-case.test.tsx); ten collections and invoicing web stubs closed"
+files,src/components/collections/SendToCollectionDialog.tsx,done,"apps/web/src/components/collections/SendToCollectionDialog.tsx; no original tests, 5 cases in collections-web09.test.tsx"
+files,src/components/collections/collections-run-client.ts,done,"apps/web/src/components/collections/collections-run-client.ts over the Fortknox-only GET /collections/pending-run (api/invoices/collections_pending_run.py, 3 cases in test_collections_pending_run.py); no original tests, 2 cases in collections-web09.test.tsx"
+files,src/components/collections/settlements-toast-action.tsx,done,"apps/web/src/components/collections/settlements-toast-action.tsx; no original tests, 1 case in collections-web09.test.tsx"
+files,src/components/customer-loss/CustomerLossDialog.tsx,done,"apps/web/src/components/customer-loss/CustomerLossDialog.tsx; no original tests, 4 cases in customer-loss.test.tsx"
+files,src/components/customer-loss/CustomerLossNote.tsx,done,"apps/web/src/components/customer-loss/CustomerLossNote.tsx; no original tests, 1 case in customer-loss.test.tsx"
+files,src/components/customer-loss/RecoveredLossDialog.tsx,done,"apps/web/src/components/customer-loss/RecoveredLossDialog.tsx; no original tests, 1 case in customer-loss.test.tsx"
+files,src/components/customer-loss/use-customer-loss.ts,done,"apps/web/src/components/customer-loss/use-customer-loss.ts (row of part 2, ported with part 1's dialogs, which post through it); no original tests, 1 case in customer-loss.test.tsx"
+stubs,web:apps/web/src/components/collections/settlements-toast-action.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/SendToCollectionDialog.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/collections-run-client.ts,done,ported by invoicing.web.09 (the real module replaces the stub)
+stubs,web:apps/web/src/components/customer-loss/use-customer-loss.ts,done,ported by invoicing.web.09 (the real module replaces the stub)
+stubs,web:apps/web/src/components/customer-loss/CustomerLossNote.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
+stubs,web:apps/web/src/components/customer-loss/CustomerLossDialog.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
+stubs,web:apps/web/src/components/customer-loss/RecoveredLossDialog.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)

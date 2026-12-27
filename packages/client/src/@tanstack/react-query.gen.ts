@@ -342,6 +342,7 @@ import {
   getPaidAtIssueAccounts,
   getPaymentAccount,
   getPaymentBatch,
+  getPendingCollectionsRun,
   getPeppol,
   getPreferences,
   getPublicFeed,
@@ -1334,6 +1335,7 @@ import type {
   GetPaymentAccountData,
   GetPaymentBatchData,
   GetPaymentBatchError,
+  GetPendingCollectionsRunData,
   GetPeppolData,
   GetPreferencesData,
   GetPublicFeedData,
@@ -18836,6 +18838,36 @@ export const listCandidatesOptions = (options?: Options<ListCandidatesData>) =>
       return data;
     },
     queryKey: listCandidatesQueryKey(options),
+  });
+
+export const getPendingCollectionsRunQueryKey = (
+  options?: Options<GetPendingCollectionsRunData>,
+) => createQueryKey("getPendingCollectionsRun", options);
+
+/**
+ * Get the pending daily collections run
+ *
+ * The run waiting for approval with the invoices taken out of it, or null.
+ */
+export const getPendingCollectionsRunOptions = (
+  options?: Options<GetPendingCollectionsRunData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPendingCollectionsRunQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPendingCollectionsRun({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPendingCollectionsRunQueryKey(options),
   });
 
 export const listSettlementsQueryKey = (

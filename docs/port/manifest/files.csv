@@ -2950,15 +2950,15 @@ src/components/collections/ConnectionStatusPanel.tsx,component,web,184,invoicing
 src/components/collections/CustomerCollectionsExclusion.tsx,component,web,77,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/CustomerCollectionsExclusion.tsx; no original tests, 2 cases in collections-web08-case.test.tsx"
 src/components/collections/HandoverBatchDialog.tsx,component,web,351,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/HandoverBatchDialog.tsx; no original tests, 3 cases in collections-web08-case.test.tsx; its two mounts are /pending (agent.web.01) and AttGoraSection (reports.web.01), its items route agent.api.15"
 src/components/collections/OverdueCollectionBanner.tsx,component,web,143,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/OverdueCollectionBanner.tsx; no original tests, 3 cases in collections-web08-case.test.tsx"
-src/components/collections/SendToCollectionDialog.tsx,component,web,355,invoicing,invoicing.web.09,todo,
+src/components/collections/SendToCollectionDialog.tsx,component,web,355,invoicing,invoicing.web.09,done,"apps/web/src/components/collections/SendToCollectionDialog.tsx; no original tests, 5 cases in collections-web09.test.tsx"
 src/components/collections/SettlementDetailSheet.tsx,component,web,436,invoicing,invoicing.web.09,done,apps/web/src/components/collections/SettlementDetailSheet.tsx; ported early by invoicing.web.08
 src/components/collections/__tests__/collections-client.test.ts,test,web,10,invoicing,invoicing.web.09,done,apps/web/src/components/collections/collections-client.test.ts; cases 1/1; ported early by invoicing.web.08
 src/components/collections/case-client.ts,component,web,188,invoicing,invoicing.web.09,done,apps/web/src/components/collections/case-client.ts; ported early by invoicing.web.08
 src/components/collections/check-text.ts,component,web,31,invoicing,invoicing.web.09,done,apps/web/src/components/collections/check-text.ts; ported early by invoicing.web.08
 src/components/collections/collections-client.ts,component,web,155,invoicing,invoicing.web.09,done,apps/web/src/components/collections/collections-client.ts; ported early by invoicing.web.08
-src/components/collections/collections-run-client.ts,component,web,54,invoicing,invoicing.web.09,todo,
+src/components/collections/collections-run-client.ts,component,web,54,invoicing,invoicing.web.09,done,"apps/web/src/components/collections/collections-run-client.ts over the Fortknox-only GET /collections/pending-run (api/invoices/collections_pending_run.py, 3 cases in test_collections_pending_run.py); no original tests, 2 cases in collections-web09.test.tsx"
 src/components/collections/settlements-client.ts,component,web,29,invoicing,invoicing.web.09,done,apps/web/src/components/collections/settlements-client.ts; ported early by invoicing.web.08
-src/components/collections/settlements-toast-action.tsx,component,web,22,invoicing,invoicing.web.09,todo,
+src/components/collections/settlements-toast-action.tsx,component,web,22,invoicing,invoicing.web.09,done,"apps/web/src/components/collections/settlements-toast-action.tsx; no original tests, 1 case in collections-web09.test.tsx"
 src/components/commitments/CommitmentDialogs.tsx,component,web,515,corporate,corporate.web.03,todo,
 src/components/commitments/CommitmentsRegister.tsx,component,web,501,corporate,corporate.web.03,todo,
 src/components/common/CommandPalette.tsx,component,web,420,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +249/-151; apps/web/src/components/common/CommandPalette.tsx (pages from components/common/palette-pages.ts over reports' nav-v3 stub, so actions only until reports.web.07; tested in apps/web/src/components/shell/DashboardShell.test.tsx)"
@@ -2983,10 +2983,10 @@ src/components/context-graph/ContextGraph.tsx,component,web,260,agent,agent.web.
 src/components/context-graph/GraphStage.tsx,component,web,622,agent,agent.web.06,todo,
 src/components/context-graph/__tests__/node-text.test.ts,test,web,370,agent,agent.web.07,todo,
 src/components/context-graph/node-text.ts,component,web,252,agent,agent.web.07,todo,
-src/components/customer-loss/CustomerLossDialog.tsx,component,web,284,invoicing,invoicing.web.09,todo,
-src/components/customer-loss/CustomerLossNote.tsx,component,web,41,invoicing,invoicing.web.09,todo,
-src/components/customer-loss/RecoveredLossDialog.tsx,component,web,128,invoicing,invoicing.web.09,todo,
-src/components/customer-loss/use-customer-loss.ts,component,web,80,invoicing,invoicing.web.09,todo,
+src/components/customer-loss/CustomerLossDialog.tsx,component,web,284,invoicing,invoicing.web.09,done,"apps/web/src/components/customer-loss/CustomerLossDialog.tsx; no original tests, 4 cases in customer-loss.test.tsx"
+src/components/customer-loss/CustomerLossNote.tsx,component,web,41,invoicing,invoicing.web.09,done,"apps/web/src/components/customer-loss/CustomerLossNote.tsx; no original tests, 1 case in customer-loss.test.tsx"
+src/components/customer-loss/RecoveredLossDialog.tsx,component,web,128,invoicing,invoicing.web.09,done,"apps/web/src/components/customer-loss/RecoveredLossDialog.tsx; no original tests, 1 case in customer-loss.test.tsx"
+src/components/customer-loss/use-customer-loss.ts,component,web,80,invoicing,invoicing.web.09,done,"apps/web/src/components/customer-loss/use-customer-loss.ts (row of part 2, ported with part 1's dialogs, which post through it); no original tests, 1 case in customer-loss.test.tsx"
 src/components/customers/CustomerCombobox.tsx,component,web,375,parties,parties.web.02,done,"delta b0b481b9d..f55bc8614: +59/-157; apps/web/src/components/customers/CustomerCombobox.tsx (its hosts import it when they land); at the pin: useComboboxNavigation, useAnchoredDropdown, kind=supplier; 6 vitest cases in CustomerCombobox.test.tsx"
 src/components/customers/CustomerForm.tsx,component,web,792,parties,parties.web.02,done,delta b0b481b9d..f55bc8614: +161/-38; apps/web/src/components/customers/CustomerForm.tsx (POST /vat/validate is vat's: until it lands the VIES check shows the failed-check toast); at the pin; useSendOrderWays is invoicing's stub; tested in apps/web/src/components/parties/parties-components.test.tsx
 src/components/customers/CustomerMergeDialog.tsx,component,web,158,parties,parties.web.04,done,apps/web/src/components/customers/CustomerMergeDialog.tsx; ported early by parties.delta.01

@@ -12814,6 +12814,20 @@ export type ListCandidatesResponses = {
   200: unknown;
 };
 
+export type GetPendingCollectionsRunData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/collections/pending-run";
+};
+
+export type GetPendingCollectionsRunResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListSettlementsData = {
   body?: never;
   path?: never;

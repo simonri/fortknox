@@ -3,6 +3,7 @@ invoices router:
 
   GET  /collections/availability                Where the collections entry points stand
   GET  /collections/candidates                  The overdue invoices that can go to collection
+  GET  /collections/pending-run                 The pending daily run (Fortknox-only: the browser read it through supabase-js)
   GET  /collections/settlements                 The payouts and the collected payments
   GET  /collections/settlements/{id}            One payout with its lines
   POST /collections/settlements/{id}/book       Book a payout, with a person's accounts for its open lines
@@ -24,7 +25,15 @@ from api.common.errors import error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import OMIT, ZInt, ZodModel, ZString, gte, max_len, min_len, trim
-from api.invoices import collected_payments, collections, collections_candidates, collections_rebook, collections_settlements, collections_settlements_view
+from api.invoices import (
+  collected_payments,
+  collections,
+  collections_candidates,
+  collections_pending_run,
+  collections_rebook,
+  collections_settlements,
+  collections_settlements_view,
+)
 from api.invoices.endpoints import _is_zod_uuid, _json, router
 
 NO_STORE = {"Cache-Control": "no-store"}
@@ -111,6 +120,13 @@ async def list_candidates(request: Request, ctx: RouteContext) -> Response:
     include_ineligible=query.all == "1",
   )
   return _json({"data": {"candidates": candidates}}, headers=NO_STORE)
+
+
+@router.get("/collections/pending-run", summary="Get the pending daily collections run", response_model=None)
+@with_route_context("collections.pending_run.get")
+async def get_pending_collections_run(request: Request, ctx: RouteContext) -> Response:
+  """The run waiting for approval with the invoices taken out of it, or null."""
+  return _json({"data": await collections_pending_run.load_pending_collections_run(ctx.session, ctx.company_id)}, headers=NO_STORE)
 
 
 @router.get("/collections/settlements", summary="List the collection payouts", response_model=None)

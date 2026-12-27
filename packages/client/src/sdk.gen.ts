@@ -871,6 +871,8 @@ import type {
   GetPaymentBatchData,
   GetPaymentBatchErrors,
   GetPaymentBatchResponses,
+  GetPendingCollectionsRunData,
+  GetPendingCollectionsRunResponses,
   GetPeppolData,
   GetPeppolResponses,
   GetPreferencesData,
@@ -13169,6 +13171,24 @@ export const listCandidates = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/collections/candidates",
+    ...options,
+  });
+
+/**
+ * Get the pending daily collections run
+ *
+ * The run waiting for approval with the invoices taken out of it, or null.
+ */
+export const getPendingCollectionsRun = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPendingCollectionsRunData, ThrowOnError>,
+): RequestResult<GetPendingCollectionsRunResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPendingCollectionsRunResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/pending-run",
     ...options,
   });
 

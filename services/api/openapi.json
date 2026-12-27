@@ -20298,6 +20298,31 @@
         ]
       }
     },
+    "/collections/pending-run": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Get the pending daily collections run",
+        "description": "The run waiting for approval with the invoices taken out of it, or null.",
+        "operationId": "get_pending_collections_run",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/collections/settlements": {
       "get": {
         "tags": [

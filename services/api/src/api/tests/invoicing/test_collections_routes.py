@@ -65,7 +65,7 @@ def code(res: httpx.Response) -> str:
   return str(res.json()["error"]["code"])
 
 
-GETS = ["/collections/availability", "/collections/candidates", "/collections/settlements", f"/collections/settlements/{ID}"]
+GETS = ["/collections/availability", "/collections/candidates", "/collections/pending-run", "/collections/settlements", f"/collections/settlements/{ID}"]
 WRITES = [
   f"/collections/settlements/{ID}/book",
   f"/collections/settlements/{ID}/duplicate",
