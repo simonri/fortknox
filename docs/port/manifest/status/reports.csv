@@ -524,3 +524,6 @@ files,src/lib/reports/__tests__/closed-year-statements.test.ts,done,"services/ap
 tests,src/lib/reports/__tests__/closed-year-statements.test.ts,done,"services/api/src/api/tests/reports/test_closed_year_statements.py; cases 7/7, on the year booked as verifikat"
 files,src/lib/reports/__tests__/cross-surface-agreement.test.ts,done,"services/api/src/api/tests/reports/test_cross_surface_agreement.py; cases 10/10, on the year booked as verifikat"
 tests,src/lib/reports/__tests__/cross-surface-agreement.test.ts,done,"services/api/src/api/tests/reports/test_cross_surface_agreement.py; cases 10/10, on the year booked as verifikat"
+files,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)"
+tests,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)"
+chunks,reports.api.05,done,"all file rows closed, over three parts"

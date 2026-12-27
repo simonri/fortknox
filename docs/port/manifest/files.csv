@@ -9757,7 +9757,7 @@ src/lib/reports/__tests__/income-statement.test.ts,test,api,541,reports,reports.
 src/lib/reports/__tests__/invoice-register-coverage.test.ts,test,api,246,reports,reports.api.13,todo,
 src/lib/reports/__tests__/journal-register.test.ts,test,api,389,reports,reports.api.05,done,"services/api/src/api/tests/reports/test_journal_register.py; cases 10/10, on real verifikat; plus Node parity in test_db_parity_company_reports.py"
 src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,test,api,327,reports,reports.api.06,todo,
-src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,test,api,146,reports,reports.api.05,todo,
+src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,test,api,146,reports,reports.api.05,done,services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)
 src/lib/reports/__tests__/kassaflodesanalys-statement.test.ts,test,api,408,reports,reports.api.14,todo,
 src/lib/reports/__tests__/kassaflodesanalys-tax.test.ts,test,api,340,reports,reports.api.06,todo,
 src/lib/reports/__tests__/kassaflodesanalys.test.ts,test,api,457,reports,reports.api.06,todo,

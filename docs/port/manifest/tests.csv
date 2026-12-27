@@ -4211,7 +4211,7 @@ src/lib/reports/__tests__/income-statement.test.ts,test,reports,22,541,done,serv
 src/lib/reports/__tests__/invoice-register-coverage.test.ts,test,reports,15,246,todo,
 src/lib/reports/__tests__/journal-register.test.ts,test,reports,10,389,done,"services/api/src/api/tests/reports/test_journal_register.py; cases 10/10, on real verifikat; plus Node parity in test_db_parity_company_reports.py"
 src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,test,reports,9,327,todo,
-src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,test,reports,3,146,todo,
+src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,test,reports,3,146,done,services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)
 src/lib/reports/__tests__/kassaflodesanalys-statement.test.ts,test,reports,13,408,todo,
 src/lib/reports/__tests__/kassaflodesanalys-tax.test.ts,test,reports,18,340,todo,
 src/lib/reports/__tests__/kassaflodesanalys.test.ts,test,reports,11,457,todo,
