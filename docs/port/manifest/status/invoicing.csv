@@ -1890,8 +1890,8 @@ files,src/lib/invoices/batch-cash-single-supplier.ts,done,"services/api/src/api/
 chunks,invoicing.api.21,done,
 files,src/lib/invoices/book-customer-bank-match.ts,done,"services/api/src/api/invoices/book_customer_bank_match.py; ported early by banking.delta.02, the posting port wired by invoicing.api.22"
 files,src/lib/invoices/book-supplier-bank-match.ts,done,"services/api/src/api/invoices/book_supplier_bank_match.py; ported early by banking.delta.02 and .03, the posting port wired by invoicing.api.22"
-files,src/lib/invoices/__tests__/book-customer-bank-match.test.ts,done,"services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port)"
-tests,src/lib/invoices/__tests__/book-customer-bank-match.test.ts,done,"services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port)"
+files,src/lib/invoices/__tests__/book-customer-bank-match.test.ts,done,"services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port and 5 for the undo of öre amounts)"
+tests,src/lib/invoices/__tests__/book-customer-bank-match.test.ts,done,"services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port and 5 for the undo of öre amounts)"
 files,src/lib/invoices/__tests__/book-supplier-bank-match.booked-row.test.ts,done,"services/api/src/api/tests/invoicing/test_book_supplier_bank_match_booked_row.py; cases 17/17"
 tests,src/lib/invoices/__tests__/book-supplier-bank-match.booked-row.test.ts,done,"services/api/src/api/tests/invoicing/test_book_supplier_bank_match_booked_row.py; cases 17/17"
 files,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.test.ts,done,"services/api/src/api/tests/invoicing/test_book_supplier_bank_match_engine_input.py; cases 5/5"

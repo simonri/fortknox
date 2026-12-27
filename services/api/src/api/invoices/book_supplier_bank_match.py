@@ -53,20 +53,15 @@ from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceMatchConfirmed, event
 from api.invoices import service as invoices
+from api.invoices.apply_invoice_payment import db_number
 from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.invoices.supplier_invoice_payment_row import record_supplier_invoice_payment_row
-from api.money import from_double, to_double
+from api.money import to_double
 from api.supplier_invoices import registration_first
 from api.transactions import inbox_underlag
 from api.transactions.is_booked import bank_row_refusal_code, decide_bank_row_rebooking
 
 _RACED = "Automatiskt makulerad: dubblettbokning förhindrad av samtidighetsskydd"
-
-
-def _db_number(value: Any) -> Any:
-  """A plan amount as the numeric PostgREST wrote: a JS number's own digits (a double's shortest round-trip form), not
-  its binary expansion."""
-  return from_double(value) if isinstance(value, float) else value
 
 
 def _refusal(code: str, details: Mapping[str, Any] | None = None, error: Any = None) -> dict[str, Any]:
@@ -383,8 +378,8 @@ async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any
         """,
         {
           "status": invoice["status"],
-          "remaining": _db_number(invoice["remaining_amount"]),
-          "paid": _db_number(invoice["paid_amount"]),
+          "remaining": db_number(invoice["remaining_amount"]),
+          "paid": db_number(invoice["paid_amount"]),
           "paid_at": invoice.get("paid_at"),
           "prior": invoice.get("payment_journal_entry_id"),
           "tx": invoice.get("transaction_id"),
@@ -428,8 +423,8 @@ async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any
     """,
     {
       "status": new_status,
-      "remaining": _db_number(new_remaining),
-      "paid": _db_number(new_paid_amount),
+      "remaining": db_number(new_remaining),
+      "paid": db_number(new_paid_amount),
       "paid_at": paid_at,
       "je": payment_entry_id,
       "tx": transaction_id,

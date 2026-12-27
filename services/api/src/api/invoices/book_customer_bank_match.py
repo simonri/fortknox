@@ -55,7 +55,7 @@ from api.events.types import InvoiceMatchConfirmed, event
 from api.invoices import sale_first
 from api.invoices import service as invoices
 from api.invoices.already_explained_guard import guard_duplicate_payment_voucher, record_duplicate_candidate_override
-from api.invoices.apply_invoice_payment import paid_lines_ore_left
+from api.invoices.apply_invoice_payment import db_number, paid_lines_ore_left
 from api.invoices.customer_loss_doubtful import release_doubtful_reserve_after_change
 from api.invoices.match_payment_plan import plan_transaction_invoice_match
 from api.invoices.matchable_statuses import MATCHABLE_INVOICE_STATUSES
@@ -502,8 +502,8 @@ async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[st
         {
           "status": invoice["status"],
           "paid_at": invoice.get("paid_at"),
-          "paid": invoice["paid_amount"],
-          "remaining": invoice["remaining_amount"],
+          "paid": db_number(invoice["paid_amount"]),
+          "remaining": db_number(invoice["remaining_amount"]),
           "id": invoice_id,
           "c": company_id,
           "new_status": new_status,

@@ -25,6 +25,12 @@ ROT_RUT_RECEIVABLE_ACCOUNT = "1513"
 """BAS 1513, Kundfordringar delad faktura: Skatteverket's ROT/RUT share."""
 
 
+def db_number(value: Any) -> Any:
+  """An invoice amount as the numeric PostgREST wrote: a JS number's own digits (a double's shortest round-trip form), not
+  its binary expansion."""
+  return from_double(value) if isinstance(value, float) else value
+
+
 def _d(value: Any) -> float:
   return to_double(value) if value is not None else 0.0
 

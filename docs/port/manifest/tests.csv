@@ -3344,7 +3344,7 @@ src/lib/invoices/__tests__/bank-payment-qr.test.ts,test,invoicing,42,390,done,de
 src/lib/invoices/__tests__/batch-allocation-preview.test.ts,test,invoicing,29,568,done,delta b0b481b9d..f55bc8614: +350/-16; cases 29/29 (test_batch_allocation_preview.py)
 src/lib/invoices/__tests__/batch-cash-method-guard.test.ts,test,invoicing,7,140,done,delta b0b481b9d..f55bc8614: +32/-3; cases 7/7 (test_batch_cash_method_guard.py)
 src/lib/invoices/__tests__/batch-cash-method-lines.test.ts,test,invoicing,4,162,done,cases 4/4 (test_batch_cash_method_lines.py)
-src/lib/invoices/__tests__/book-customer-bank-match.test.ts,test,invoicing,21,420,done,services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port)
+src/lib/invoices/__tests__/book-customer-bank-match.test.ts,test,invoicing,21,420,done,services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port and 5 for the undo of öre amounts)
 src/lib/invoices/__tests__/book-invoice-deferred.test.ts,test,invoicing,12,305,done,delta b0b481b9d..f55bc8614: +140/-2; cases 12/12 (test_book_invoice_deferred.py)
 src/lib/invoices/__tests__/book-service-warnings.test.ts,test,invoicing,2,31,done,cases 2/2 (test_book_service_warnings.py)
 src/lib/invoices/__tests__/book-supplier-bank-match.booked-row.test.ts,test,invoicing,17,419,done,services/api/src/api/tests/invoicing/test_book_supplier_bank_match_booked_row.py; cases 17/17

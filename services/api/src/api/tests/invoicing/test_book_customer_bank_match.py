@@ -11,6 +11,7 @@ gate's read and the claim. TestThePostingPort is Fortknox's own: the TS pinned t
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -178,12 +179,28 @@ class TestAMatchThatStopsAfterTheVerifikatPosted:
     assert (row["invoice_id"], row["journal_entry_id"], row["is_business"]) == (None, None, None)
     assert w.cancelled() == [w.payment_entry]
 
-  async def test_on_a_23505_payment_row_undoes_the_invoice_and_the_claim_and_cancels_the_verifikat(self, w: World) -> None:
-    async with refuse(w.session, "invoice_payments", "INSERT", "duplicate", "23505"):
+  @pytest.mark.parametrize(
+    ("errcode", "code"), [("23505", "MATCH_INVOICE_DUPLICATE_PAYMENT"), ("XX000", "MATCH_INVOICE_RECORD_PAYMENT_FAILED")], ids=["duplicate", "failed"]
+  )
+  @pytest.mark.parametrize(
+    ("status", "paid", "remaining"),
+    # 100.10 and 1399.90 have no exact double: the undo must write back the amounts, not their binary expansions.
+    [("sent", Decimal("0"), Decimal("1500")), ("partially_paid", Decimal("100.10"), Decimal("1399.90")), ("sent", None, Decimal("1500"))],
+    ids=["unpaid", "ore", "null_paid"],
+  )
+  async def test_on_a_23505_payment_row_undoes_the_invoice_and_the_claim_and_cancels_the_verifikat(
+    self, w: World, errcode: str, code: str, status: str, paid: Decimal | None, remaining: Decimal
+  ) -> None:
+    async with replica(w.session):
+      await w.session.execute(
+        text("UPDATE invoices SET status = :s, paid_amount = :p, remaining_amount = :r WHERE id = :i"), {"s": status, "p": paid, "r": remaining, "i": w.invoice}
+      )
+    await w.set_row(amount=remaining)
+    async with refuse(w.session, "invoice_payments", "INSERT", "refused", errcode):
       outcome = await w.book()
-    assert (outcome["ok"], outcome["code"]) == (False, "MATCH_INVOICE_DUPLICATE_PAYMENT")
+    assert (outcome["ok"], outcome["code"]) == (False, code)
     invoice = await w.invoice_row()
-    assert (invoice["status"], invoice["paid_at"], invoice["paid_amount"], invoice["remaining_amount"]) == ("sent", None, 0, 1500)
+    assert (invoice["status"], invoice["paid_at"], invoice["paid_amount"], invoice["remaining_amount"]) == (status, None, paid, remaining)
     row = await w.row()
     assert (row["invoice_id"], row["journal_entry_id"]) == (None, None)
     assert w.cancelled() == [w.payment_entry]
