@@ -770,3 +770,6 @@ files,src/components/bokslut/StockCountRegister.tsx,done,"apps/web/src/component
 stubs,web:apps/web/src/components/bokslut/StockCountRegister.tsx,done,ported by closing.web.02
 stubs,web:source-pin suites waiting on closing.web.02,done,StockCountRegister.tsx is at the pin; -settings-salary-yearend-layout.test.ts runs and passes (9 tests)
 chunks,closing.web.02,done,no original tests
+files,tests/sim/company.ts,done,services/api/src/api/tests/sim/company.py; tested by tests/sim/test_company.py
+files,tests/sim/setup.ts,done,services/api/src/api/tests/sim/setup.py and tests/sim/judge/conftest.py (the opt-in `sim` vitest project; uv run task test_sim)
+chunks,closing.knowledge.01,done,10/10 rows (8 with closing.script.02); also writes .claude/skills/sim-company/SKILL.md; no stubs

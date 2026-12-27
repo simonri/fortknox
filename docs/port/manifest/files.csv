@@ -12320,7 +12320,7 @@ tests/sim/bolagsskatt.sim.test.ts,test,api,60,closing,closing.tests.02,todo,
 tests/sim/books.sim.test.ts,test,api,116,closing,closing.tests.02,todo,
 tests/sim/build.ts,doc,knowledge,491,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/build.py
 tests/sim/clock.ts,doc,knowledge,28,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/clock.py
-tests/sim/company.ts,doc,knowledge,28,closing,closing.knowledge.01,todo,
+tests/sim/company.ts,doc,knowledge,28,closing,closing.knowledge.01,done,services/api/src/api/tests/sim/company.py; tested by tests/sim/test_company.py
 tests/sim/doors.ts,doc,knowledge,54,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/doors.py
 tests/sim/fixed-asset-note.sim.test.ts,test,api,44,closing,closing.tests.02,todo,
 tests/sim/fixtures/tax-tables.json,doc,knowledge,1,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/fixtures/tax-tables.json (same data)
@@ -12329,7 +12329,7 @@ tests/sim/ink2.sim.test.ts,test,api,65,closing,closing.tests.02,todo,
 tests/sim/invoice-header.sim.test.ts,test,api,76,closing,closing.tests.02,todo,
 tests/sim/moms.sim.test.ts,test,api,41,closing,closing.tests.02,todo,
 tests/sim/network.ts,doc,knowledge,54,closing,closing.knowledge.01,done,ported early by closing.script.02; services/api/src/api/tests/sim/network.py
-tests/sim/setup.ts,doc,knowledge,10,closing,closing.knowledge.01,todo,
+tests/sim/setup.ts,doc,knowledge,10,closing,closing.knowledge.01,done,services/api/src/api/tests/sim/setup.py and tests/sim/judge/conftest.py (the opt-in `sim` vitest project; uv run task test_sim)
 tests/sru-validators.ts,doc,knowledge,56,platform,platform.knowledge.10,done,"services/api/src/api/tests/fixtures/sru_validators.py (validate_ink2_blanketter_sru, validate_ne_blanketter_sru, SruValidation; the JS m-flag line start, which also follows a bare CR, U+2028 or U+2029, kept); 0 original test cases, checked by services/api/src/api/tests/platform/test_test_helpers.py TestSruValidators"
 tests/stdio-bridge.ts,doc,knowledge,113,platform,platform.knowledge.10,done,"apps/web/src/test/stdio-bridge.ts (startStdioBridge, StdioBridge, ForwardedRequest; the NodeJS.ProcessEnv cast for Next's required NODE_ENV dropped); 0 original test cases, checked by apps/web/src/test/stdio-bridge.test.ts against a stand-in bridge; the gnubok-mcp/accounted-mcp user-agent tests (mcp.package.01) use it"
 tests/stubs/server-only.ts,doc,knowledge,14,platform,platform.knowledge.02,dropped,vitest alias for Next.js's build-time server-only guard; the TanStack/Vite web app has no server-only package and the server code is Python
@@ -12528,7 +12528,7 @@ public/sw.template.js,asset,web,19,web_shell,web_shell.web.01,done,"delta b0b481
 .claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md,skill,package,85,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/mixed-verksamhet/references/holdingbolag-avdragsratt.md (verbatim copy)
 .claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md,skill,package,116,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/mixed-verksamhet/references/jamkning-mechanics.md (verbatim copy)
 .claude/skills/modifier/single-shareholder-ab-fmb/SKILL.md,skill,package,78,dev_knowledge,dev_knowledge.package.04,done,.claude/skills/modifier/single-shareholder-ab-fmb/SKILL.md (verbatim copy at f55bc8614; agent_atom_registry seed already at head in migrations/baseline/0006_platform_schema_01_seed.sql)
-.claude/skills/sim-company/SKILL.md,skill,package,52,dev_knowledge,dev_knowledge.package.11,dropped,"drives Accounted's tests/sim harness (npm run sim:build, tool-pg, vitest), owned by closing and not ported; re-homes to closing.knowledge.01, which writes the Fortknox-layout skill with the harness (DECISIONS, FOLLOWUPS)"
+.claude/skills/sim-company/SKILL.md,skill,package,52,dev_knowledge,dev_knowledge.package.11,done,written for the Fortknox layout by closing.knowledge.01 with the harness it drives; .claude/skills/sim-company/SKILL.md
 .claude/skills/swedish-accounting-compliance/SKILL.md,skill,package,99,dev_knowledge,dev_knowledge.package.05,done,".claude/skills/swedish-accounting-compliance/SKILL.md (copied at f55bc8614; Accounted -> Fortknox, rättelse RPC line -> Fortknox api.bookkeeping; agent_atom_registry seed already carries the head body (migrations/baseline/0006_platform_schema_01_seed.sql))"
 .claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md,skill,package,246,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-accounting-compliance/references/bas-kontoplan.md (verbatim copy)
 .claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md,skill,package,241,dev_knowledge,dev_knowledge.package.05,done,.claude/skills/swedish-accounting-compliance/references/bfl-bfnar.md (verbatim copy)

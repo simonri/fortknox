@@ -79,6 +79,7 @@ worker_clean = { cmd = "./worker.sh clean", help = "force kill all workers" }
 db_migrate = { cmd = "python db.py upgrade" }
 db_new_migration = { cmd = "alembic revision --autogenerate -m 'migrate'" }
 test = { cmd = "FORTKNOX_ENV=testing python -m pytest . -n auto --maxprocesses=15 --cov=src --cov-report=term-missing" }
+test_sim = { cmd = "SIM_TESTS=1 FORTKNOX_ENV=testing python -m pytest src/api/tests/sim/judge", help = "moms, AGI, INK2 and the årsredovisning against the simulated company sim-build built" }
 lint = { cmd = "ruff format . && ruff check --fix .", help = "run linters with autofix" }
 
 [build-system]
