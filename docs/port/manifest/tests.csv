@@ -4277,7 +4277,7 @@ src/lib/reports/__tests__/vat-settlement-account-drift.test.ts,test,reports,26,4
 src/lib/reports/__tests__/vat-settlement-booking.engine-input.test.ts,test,reports,4,263,done,services/api/src/api/tests/reports/test_vat_settlement_booking.py (TestEngineInput); cases 4/4
 src/lib/reports/__tests__/vat-settlement-match.test.ts,test,reports,75,1560,todo,
 src/lib/reports/__tests__/vat-settlement.test.ts,test,reports,25,529,done,services/api/src/api/tests/reports/test_vat_settlement.py; cases 25/25
-src/lib/reports/__tests__/xlsx-export.test.ts,test,reports,19,304,todo,
+src/lib/reports/__tests__/xlsx-export.test.ts,test,reports,19,304,done,services/api/src/api/tests/reports/test_xlsx_export.py; cases 19/19
 src/lib/reports/__tests__/year-end-entry-ids.test.ts,test,reports,4,45,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 4/4, on real verifikat"
 src/lib/reports/__tests__/zip-writer.test.ts,test,reports,10,143,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_zip_writer.py; cases 10/10; bytes against Node in tests/parity/reports/test_parity_archive.py
 src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,test,tax,52,1142,done,services/api/src/api/tests/tax/test_ink2_declaration.py; cases 52/52

@@ -1440,6 +1440,17 @@ export async function workbook(
   };
 }
 
+/** The text of a register's CSV export. */
+export const workbookCsv = async (columns: Row[], rows: unknown[][]) => {
+  const spec = {
+    name: "Register",
+    columns: columns as never,
+    rows,
+    mapRow: (r: unknown) => r as never,
+  };
+  return (await reportToWorkbook([spec], { bookType: "csv" })).toString("utf8");
+};
+
 export const filenames = (slug: string, company: string, day: string) => ({
   xlsx: xlsxFilename(slug, company, day),
   csv: exportFilename(slug, company, day, "csv"),

@@ -299,6 +299,13 @@ class TestFiles:
       widths = [round(sheet.column_dimensions[get_column_letter(n + 1)].width) for n in range(len(columns))]
       assert widths == case.result["widths"], columns
 
+  def test_the_csv_of_a_register(self) -> None:
+    for case in load_parity("reports/workbook_csv.expected.json.gz").cases:
+      columns, rows = case.args
+      rows = [[None if value is UNDEFINED else value for value in row] for row in rows]
+      spec = {"name": "Register", "columns": columns, "rows": rows, "map_row": lambda row: row}
+      assert asyncio.run(xlsx_export.report_to_workbook([spec], book_type="csv")).decode() == case.result, case.args
+
   def test_the_names_of_the_files(self, parity_fixture: Load, assert_parity: Assert) -> None:
     def names(slug: str, company: str, day: str) -> dict[str, str]:
       return {"xlsx": xlsx_export.xlsx_filename(slug, company, day), "csv": xlsx_export.export_filename(slug, company, day, "csv")}

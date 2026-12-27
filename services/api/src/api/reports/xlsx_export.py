@@ -5,6 +5,7 @@ columns are sized to their content. openpyxl is imported when a workbook is buil
 helpers here are reached from every route.
 """
 
+import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, date, datetime
@@ -14,6 +15,7 @@ from typing import Any, Literal
 
 from api.common.js_json import js_number
 from api.common.pdf.number_text import js_date_parse_ms
+from api.money import js_math_round
 
 ColumnFormat = Literal["text", "currency", "decimal", "date", "integer", "percent"]
 
@@ -37,8 +39,9 @@ def _is_number(value: Any) -> bool:
   return isinstance(value, int | float | Decimal) and not isinstance(value, bool)
 
 
-def _fixed(value: Any, places: int) -> str:
-  return f"{Decimal(str(value)).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP):,f}"
+def _to_fixed(value: Any) -> Decimal:
+  """toFixed(2): the double's own value, half away from zero."""
+  return Decimal(float(value)).quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
 def _general(value: Any) -> str:
@@ -54,15 +57,30 @@ def _display_length(value: Any, column_format: str | None) -> int:
   if not _is_number(value):
     return len("true" if value is True else "false" if value is False else str(value))
   if column_format == "currency":
-    return len(_fixed(value, 2)) + 3
+    return len(f"{_to_fixed(value):,f}") + 3
   if column_format == "decimal":
-    return len(_fixed(value, 2))
+    return len(f"{_to_fixed(value):,f}")
   if column_format == "integer":
     # As the TS: a negative number's sign counts twice.
-    return len(_fixed(value, 0)) + (value < 0)
+    return len(f"{int(js_math_round(float(value))):,}") + (value < 0)
   if column_format == "percent":
-    return len(f"{Decimal(str(value)) * 100:.2f}") + 1
+    return len(f"{_to_fixed(float(value) * 100):f}") + 1
   return len(_general(value))
+
+
+def _csv_number(value: Any, column_format: str | None) -> str:
+  """A number as SheetJS formats it, on doubles: the fraction is rounded apart from the whole (1.005 is 1.00)."""
+  number = float(value)
+  if column_format == "percent":
+    return f"{js_math_round(number * 100 * 100) / 100:.2f}%"
+  if column_format not in ("currency", "decimal", "integer"):
+    return _general(value)
+  sign, size = "-" if number < 0 else "", abs(number)
+  if column_format == "integer":
+    return f"{sign}{int(js_math_round(size)):,}"
+  whole = math.floor(size)
+  carry, fraction = divmod(int(js_math_round((size - whole) * 100)), 100)
+  return f"{sign}{whole + carry:,}.{fraction:02d}" + ("  kr" if column_format == "currency" else "")
 
 
 def _csv_text(value: Any, column_format: str | None) -> str:
@@ -73,22 +91,16 @@ def _csv_text(value: Any, column_format: str | None) -> str:
     return "TRUE" if value else "FALSE"
   if isinstance(value, date):
     return f"{value.month}/{value.day}/{value.year % 100:02d}"
-  if not _is_number(value):
-    return str(value)
-  if column_format == "currency":
-    return f"{_fixed(value, 2)}  kr"
-  if column_format == "decimal":
-    return _fixed(value, 2)
-  if column_format == "integer":
-    return _fixed(value, 0)
-  return f"{Decimal(str(value)) * 100:.2f}%" if column_format == "percent" else _general(value)
+  return _csv_number(value, column_format) if _is_number(value) else str(value)
 
 
 def _csv(header: Sequence[str], columns: Sequence[Mapping[str, Any]], body: Sequence[Sequence[Any]]) -> bytes:
   def field(text: str) -> str:
-    return '"' + text.replace('"', '""') + '"' if re.search(r'[",\n\r]', text) else text
+    return '"' + text.replace('"', '""') + '"' if re.search(r'[",\n]', text) else text
 
-  lines = [",".join(map(field, header))]
+  first, *others = map(field, header)
+  # A file that starts with a bare ID reads as SYLK in Excel, so SheetJS quotes it.
+  lines = [",".join(['"ID"' if first == "ID" else first, *others])]
   lines += [",".join(field(_csv_text(v, c.get("format"))) for v, c in zip(row, columns, strict=True)) for row in body]
   return (UTF8_BOM + "\n".join(lines)).encode()
 

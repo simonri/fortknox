@@ -15,6 +15,7 @@
 | dimension_pnl_measure             | pnlMeasure                    | dimension_pnl.dimension_pnl_measure                     |
 | salary_journal                    | salaryJournal                 | salary_journal                                          |
 | workbook, filenames               | workbook, filenames           | xlsx_export                                             |
+| workbook_csv                      | workbookCsv                   | xlsx_export, bookType csv                               |
 | vat_figures                       | vatFigures                    | vat_revenue_accounts, vat_declaration                   |
 | period_dates                      | periodDates                   | vat_declaration.resolve_period_dates                    |
 | ps_csv                            | psCsv                         | periodisk_sammanstallning_csv                           |
@@ -291,6 +292,7 @@ def cases() -> dict[str, tuple[str, list[list[Any]]]]:
     "dimension_pnl_measure": ("pnlMeasure", [[pnl_report(rng.randint(1, 4), budget=n % 4 != 0), m] for n in range(20) for m in measures]),
     "salary_journal": ("salaryJournal", [[salary_case()] for _ in range(80)]),
     "workbook": ("workbook", [workbook_case() for _ in range(60)]),
+    "workbook_csv": ("workbookCsv", [workbook_csv_case(n) for n in range(300)]),
     "filenames": ("filenames", [["resultatrapport", name, day] for name in names for day in ("2026-01-01_2026-12-31", "2026-06-30")]),
     "vat_figures": ("vatFigures", [vat_case() for _ in range(150)]),
     "period_dates": ("periodDates", resolved),
@@ -315,6 +317,29 @@ def ledger_rows_case(n: int) -> list[Any]:
   sides = [f"{column}_{way}" for column in ("date", "voucher", "debit", "credit") for way in ("asc", "desc")]
   searches = ["", "", "  ", "hyra", "HYRA ", "å", "a 71", "B-1", "A209", "12 500 kr", "45,50", "1930", "0", "2026-02", "2026-02-01", "2026-13", "1,01", "5%", "l7", "ss"]
   return [rows, draw.choice([*sides, None, "balance_asc"]), draw.choice(searches)]
+
+
+def workbook_csv_case(n: int) -> list[Any]:
+  """A register export's sheet: the values SheetJS formats, quotes and leaves blank."""
+  draw = random.Random(f"workbook csv {n}")
+  texts = ["Kund AB", "Räksmörgås, Söder", 'Citat "x"', "a\nb", "a\rb", "a\r\nb", "ID", "0123", "=1+1", "", " kant ", "1;2", "TRUE", "日本"]
+  numbers = [0, 1, -1, 0.1, 0.005, -0.004, 1.005, 2.675, 999.995, 1234.5, -1234.56, 1234567.891, -0.5, 0.5, 2.5, 100000000]
+  headers = ["ID", "Konto", "Belopp, kr", 'Ett "namn"', "Antal"]
+  columns = [
+    {"header": draw.choice(headers), "format": draw.choice(["text", "text", "currency", "decimal", "date", "integer", "percent"])}
+    for _ in range(draw.randint(1, 5))
+  ]
+
+  def value(column_format: str) -> Any:
+    if draw.random() < 0.15:
+      return draw.choice([None, UNDEFINED])
+    if column_format == "date":
+      return {"$date": f"{draw.choice([1999, 2009, 2026])}-{draw.randint(1, 12):02d}-{draw.randint(1, 28):02d}T00:00:00.000Z"}
+    if column_format == "text":
+      return draw.choice([*texts, *texts, True, False, 42, 0.255])
+    return draw.choice(numbers)
+
+  return [columns, [[value(column["format"]) for column in columns] for _ in range(draw.randint(0, 6))]]
 
 
 def suppliers_case() -> list[dict[str, Any]]:

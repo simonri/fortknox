@@ -184,7 +184,7 @@ reports.api.05,reports,api,4,7,4249,src/lib/reports/full-archive-export.ts,src/l
 reports.api.06,reports,api,4,14,4015,src/lib/reports/kassaflodesanalys.ts,src/lib/reports/periodisk-sammanstallning.ts,done,"all file rows closed, over three parts"
 reports.api.07,reports,api,4,16,4230,src/lib/reports/rc-basis-gaps.ts,src/lib/reports/systemdokumentation-types.ts,done,"all file rows closed, over three parts"
 reports.api.08,reports,api,4,8,4568,src/lib/reports/systemdokumentation.ts,src/lib/reports/vat-filing-gate.ts,done,"all file rows closed, over three parts"
-reports.api.09,reports,api,4,5,2052,src/lib/reports/vat-manual-filing.ts,src/lib/reports/xlsx-export.ts,todo,
+reports.api.09,reports,api,4,5,2052,src/lib/reports/vat-manual-filing.ts,src/lib/reports/xlsx-export.ts,done,
 reports.web.01,reports,web,4,17,3699,src/app/(dashboard)/kpi/loading.tsx,src/components/dashboard/HemNotices.tsx,todo,
 reports.web.02,reports,web,4,26,3628,src/components/dashboard/HemSkeletons.tsx,src/components/kpi/save-preferences.ts,todo,
 reports.web.03,reports,web,4,15,3464,src/components/reports/BehandlingshistorikView.tsx,src/components/reports/SemesterskuldView.tsx,todo,

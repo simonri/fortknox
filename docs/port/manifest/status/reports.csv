@@ -651,3 +651,6 @@ stubs,api.reports.vat_settlement.find_posted_vat_settlement,done,ported by repor
 stubs,api.reports.vat_settlement.vat_period_holding,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement.py
 stubs,api.reports.vat_settlement_match.settlements_dated,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_match.py
 stubs,api.reports.vat_settlement_match.settles_period,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_match.py
+files,src/lib/reports/__tests__/xlsx-export.test.ts,done,services/api/src/api/tests/reports/test_xlsx_export.py; cases 19/19
+tests,src/lib/reports/__tests__/xlsx-export.test.ts,done,services/api/src/api/tests/reports/test_xlsx_export.py; cases 19/19
+chunks,reports.api.09,done,
