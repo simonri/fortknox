@@ -68,13 +68,13 @@ url,file,module,lines,status,notes
 /invoices/[id]/credit,src/app/(dashboard)/invoices/[id]/credit/page.tsx,invoicing,17,done,"delta b0b481b9d..f55bc8614: +4/-0; apps/web/src/routes/_app/invoices/$id/credit.tsx (a read-only member is sent to the invoice); no original tests, 2 cases in routes/_app/invoices/-invoice-routes.test.tsx"
 /invoices/[id]/edit,src/app/(dashboard)/invoices/[id]/edit/page.tsx,invoicing,117,done,"delta b0b481b9d..f55bc8614: +39/-7; apps/web/src/routes/_app/invoices/$id/edit.tsx (the supabase-js read is GET /invoices/{id}, lib/invoices/detail-reads, whose 404 is .single()'s PGRST116; not found and load failed are said in the page); no original tests, 5 cases in routes/_app/invoices/-invoice-routes.test.tsx"
 /invoices/[id],src/app/(dashboard)/invoices/[id]/page.tsx,invoicing,4236,done,"delta b0b481b9d..f55bc8614: +2139/-1052; apps/web/src/routes/_app/invoices/$id/index.tsx at head; the supabase-js reads are Fortknox-only routes in services/api/src/api/invoices/detail_reads.py (undone_credit_note, quote_invoices, registration_voucher, response_note), cancel is the real route; collections, customer loss, reminder, attachment, underlag, quote part, refund and uncredit parts are neutral stubs (stubs/invoicing.csv); no original tests, 8 cases in routes/_app/invoices/-invoice-routes.test.tsx"
-/invoices/autogiro,src/app/(dashboard)/invoices/autogiro/page.tsx,invoicing,245,todo,
-/invoices/late-payment-interest,src/app/(dashboard)/invoices/late-payment-interest/page.tsx,invoicing,241,todo,
+/invoices/autogiro,src/app/(dashboard)/invoices/autogiro/page.tsx,invoicing,245,done,"apps/web/src/routes/_app/invoices/autogiro.tsx; no original tests, 4 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
+/invoices/late-payment-interest,src/app/(dashboard)/invoices/late-payment-interest/page.tsx,invoicing,241,done,"apps/web/src/routes/_app/invoices/late-payment-interest.tsx; no original tests, 3 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
 /invoices/new,src/app/(dashboard)/invoices/new/page.tsx,invoicing,24,done,apps/web/src/routes/_app/invoices/new.tsx
 /invoices,src/app/(dashboard)/invoices/page.tsx,invoicing,1689,done,delta b0b481b9d..f55bc8614: +801/-420; apps/web/src/routes/_app/invoices/index.tsx
 /invoices/recurring,src/app/(dashboard)/invoices/recurring/page.tsx,invoicing,471,done,delta b0b481b9d..f55bc8614: +140/-27; apps/web/src/routes/_app/invoices/recurring.tsx
 /invoices/rot-rut,src/app/(dashboard)/invoices/rot-rut/page.tsx,invoicing,759,done,delta b0b481b9d..f55bc8614: +147/-90; apps/web/src/routes/_app/invoices/rot-rut.tsx
-/invoices/settlements,src/app/(dashboard)/invoices/settlements/page.tsx,invoicing,381,todo,
+/invoices/settlements,src/app/(dashboard)/invoices/settlements/page.tsx,invoicing,381,done,"apps/web/src/routes/_app/invoices/settlements.tsx; no original tests, 5 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
 /kassa,src/app/(dashboard)/kassa/page.tsx,webshops,398,todo,
 /kpi,src/app/(dashboard)/kpi/page.tsx,reports,314,todo,
 /mileage,src/app/(dashboard)/mileage/page.tsx,purchasing,1159,done,apps/web/src/routes/_app/mileage.tsx at f55bc8614 (purchasing.delta.01); the CSV export link fetches through openApiFile (bearer-token API on another origin); web copy lib/mileage/counter-accounts.ts; vitest -purchasing-web01-pages.test.tsx

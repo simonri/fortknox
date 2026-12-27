@@ -134,15 +134,15 @@ src/app/(dashboard)/invoices/[id]/edit/loading.tsx,layout,web,6,invoicing,invoic
 src/app/(dashboard)/invoices/[id]/edit/page.tsx,page,web,117,invoicing,invoicing.web.01,done,"delta b0b481b9d..f55bc8614: +39/-7; apps/web/src/routes/_app/invoices/$id/edit.tsx (the supabase-js read is GET /invoices/{id}, lib/invoices/detail-reads, whose 404 is .single()'s PGRST116; not found and load failed are said in the page); no original tests, 5 cases in routes/_app/invoices/-invoice-routes.test.tsx"
 src/app/(dashboard)/invoices/[id]/loading.tsx,layout,web,6,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/$id/index.tsx (pendingComponent DetailPageSkeleton cards=3)
 src/app/(dashboard)/invoices/[id]/page.tsx,page,web,4236,invoicing,invoicing.web.01,done,"delta b0b481b9d..f55bc8614: +2139/-1052; apps/web/src/routes/_app/invoices/$id/index.tsx at head; the supabase-js reads are Fortknox-only routes in services/api/src/api/invoices/detail_reads.py (undone_credit_note, quote_invoices, registration_voucher, response_note), cancel is the real route; collections, customer loss, reminder, attachment, underlag, quote part, refund and uncredit parts are neutral stubs (stubs/invoicing.csv); no original tests, 8 cases in routes/_app/invoices/-invoice-routes.test.tsx"
-src/app/(dashboard)/invoices/autogiro/page.tsx,page,web,245,invoicing,invoicing.web.08,todo,
-src/app/(dashboard)/invoices/late-payment-interest/page.tsx,page,web,241,invoicing,invoicing.web.08,todo,
+src/app/(dashboard)/invoices/autogiro/page.tsx,page,web,245,invoicing,invoicing.web.08,done,"apps/web/src/routes/_app/invoices/autogiro.tsx; no original tests, 4 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
+src/app/(dashboard)/invoices/late-payment-interest/page.tsx,page,web,241,invoicing,invoicing.web.08,done,"apps/web/src/routes/_app/invoices/late-payment-interest.tsx; no original tests, 3 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
 src/app/(dashboard)/invoices/loading.tsx,layout,web,5,invoicing,invoicing.web.01,done,delta b0b481b9d..f55bc8614: +2/-35; ListPageSkeleton is the pendingComponent of apps/web/src/routes/_app/invoices/index.tsx and quotes/index.tsx (InvoicesLoading removed); covered by -invoice-list-routes.test.tsx and -detail-loading-states.test.ts
 src/app/(dashboard)/invoices/new/loading.tsx,layout,web,6,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/new.tsx (pendingComponent InvoiceEditorShellSkeleton)
 src/app/(dashboard)/invoices/new/page.tsx,page,web,24,invoicing,invoicing.web.01,done,apps/web/src/routes/_app/invoices/new.tsx (searchParams from the raw query string; NewInvoiceEditor is a web.06 stub)
 src/app/(dashboard)/invoices/page.tsx,page,web,1689,invoicing,invoicing.web.02,done,"delta b0b481b9d..f55bc8614: +801/-420; apps/web/src/components/invoices/InvoicesPage.tsx, mounted by apps/web/src/routes/_app/invoices/index.tsx and quotes/index.tsx; at the pin f55bc8614: the supabase-js reads are the Fortknox-only GET /invoices/list-rows (columns, kind, fiscal year, pages), /invoices/deduction-facts, /invoices/register-facts and /invoices/collection-cases (services/api/src/api/invoices/list_reads.py) through lib/invoices/list-reads.ts; InvoiceListReminders (web.10) and BulkHandoverDialog (web.08) are neutral stubs"
 src/app/(dashboard)/invoices/recurring/page.tsx,page,web,471,invoicing,invoicing.web.02,done,delta b0b481b9d..f55bc8614: +140/-27; apps/web/src/routes/_app/invoices/recurring.tsx at the pin f55bc8614
 src/app/(dashboard)/invoices/rot-rut/page.tsx,page,web,759,invoicing,invoicing.web.02,done,delta b0b481b9d..f55bc8614: +147/-90; apps/web/src/routes/_app/invoices/rot-rut.tsx at the pin f55bc8614 (MigratedDeductionPointer behind arcim-migration)
-src/app/(dashboard)/invoices/settlements/page.tsx,page,web,381,invoicing,invoicing.web.08,todo,
+src/app/(dashboard)/invoices/settlements/page.tsx,page,web,381,invoicing,invoicing.web.08,done,"apps/web/src/routes/_app/invoices/settlements.tsx; no original tests, 5 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
 src/app/(dashboard)/kassa/loading.tsx,layout,web,5,agent,agent.web.01,todo,"renamed upstream from src/app/(dashboard)/agent-knowledge/loading.tsx (b0b481b9d..f55bc8614, similarity 100%)"
 src/app/(dashboard)/kassa/page.tsx,page,web,398,webshops,webshops.web.02,todo,
 src/app/(dashboard)/kpi/loading.tsx,layout,web,23,reports,reports.web.01,todo,
@@ -2941,9 +2941,9 @@ src/components/byra/ByraKpiView.tsx,component,web,384,tenancy,tenancy.web.01,don
 src/components/byra/ByraTasksView.tsx,component,web,371,tenancy,tenancy.web.08,done,"apps/web/src/components/byra/ByraTasksView.tsx (router.refresh() invalidates the tasks query; view and person replaced through the router; EmptyByraClients at the pin spelled locally; lucide icons, toolbar sizes as sm/icon-sm)"
 src/components/byra/TaskRow.tsx,component,web,149,tenancy,tenancy.web.08,done,apps/web/src/components/byra/TaskRow.tsx (ROW_CHECKBOX_HIT_AREA_CLASS spelled locally; lucide icons)
 src/components/byra/TaskRuleDialog.tsx,component,web,344,tenancy,tenancy.web.08,done,"apps/web/src/components/byra/TaskRuleDialog.tsx (holdEscapeWhileUnsaved and useEditedSinceOpen spelled locally, size=form as sm:max-w-[560px]); POST/PATCH /byra/tasks/rules"
-src/components/collections/ActivationStepper.tsx,component,web,372,invoicing,invoicing.web.08,todo,
-src/components/collections/BankCheckResult.tsx,component,web,132,invoicing,invoicing.web.08,todo,
-src/components/collections/BulkHandoverDialog.tsx,component,web,212,invoicing,invoicing.web.08,todo,
+src/components/collections/ActivationStepper.tsx,component,web,372,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/ActivationStepper.tsx; no original tests, 3 cases in collections-web08.test.tsx"
+src/components/collections/BankCheckResult.tsx,component,web,132,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/BankCheckResult.tsx; no original tests, 3 cases in collections-web08.test.tsx"
+src/components/collections/BulkHandoverDialog.tsx,component,web,212,invoicing,invoicing.web.08,done,"apps/web/src/components/collections/BulkHandoverDialog.tsx; no original tests, 2 cases in collections-web08.test.tsx"
 src/components/collections/CollectionCaseCard.tsx,component,web,485,invoicing,invoicing.web.08,todo,
 src/components/collections/ConnectionSettingsPanel.tsx,component,web,360,invoicing,invoicing.web.08,todo,
 src/components/collections/ConnectionStatusPanel.tsx,component,web,184,invoicing,invoicing.web.08,todo,
@@ -2951,13 +2951,13 @@ src/components/collections/CustomerCollectionsExclusion.tsx,component,web,77,inv
 src/components/collections/HandoverBatchDialog.tsx,component,web,351,invoicing,invoicing.web.08,todo,
 src/components/collections/OverdueCollectionBanner.tsx,component,web,143,invoicing,invoicing.web.08,todo,
 src/components/collections/SendToCollectionDialog.tsx,component,web,355,invoicing,invoicing.web.09,todo,
-src/components/collections/SettlementDetailSheet.tsx,component,web,436,invoicing,invoicing.web.09,todo,
-src/components/collections/__tests__/collections-client.test.ts,test,web,10,invoicing,invoicing.web.09,todo,
-src/components/collections/case-client.ts,component,web,188,invoicing,invoicing.web.09,todo,
-src/components/collections/check-text.ts,component,web,31,invoicing,invoicing.web.09,todo,
-src/components/collections/collections-client.ts,component,web,155,invoicing,invoicing.web.09,todo,
+src/components/collections/SettlementDetailSheet.tsx,component,web,436,invoicing,invoicing.web.09,done,apps/web/src/components/collections/SettlementDetailSheet.tsx; ported early by invoicing.web.08
+src/components/collections/__tests__/collections-client.test.ts,test,web,10,invoicing,invoicing.web.09,done,apps/web/src/components/collections/collections-client.test.ts; cases 1/1; ported early by invoicing.web.08
+src/components/collections/case-client.ts,component,web,188,invoicing,invoicing.web.09,done,apps/web/src/components/collections/case-client.ts; ported early by invoicing.web.08
+src/components/collections/check-text.ts,component,web,31,invoicing,invoicing.web.09,done,apps/web/src/components/collections/check-text.ts; ported early by invoicing.web.08
+src/components/collections/collections-client.ts,component,web,155,invoicing,invoicing.web.09,done,apps/web/src/components/collections/collections-client.ts; ported early by invoicing.web.08
 src/components/collections/collections-run-client.ts,component,web,54,invoicing,invoicing.web.09,todo,
-src/components/collections/settlements-client.ts,component,web,29,invoicing,invoicing.web.09,todo,
+src/components/collections/settlements-client.ts,component,web,29,invoicing,invoicing.web.09,done,apps/web/src/components/collections/settlements-client.ts; ported early by invoicing.web.08
 src/components/collections/settlements-toast-action.tsx,component,web,22,invoicing,invoicing.web.09,todo,
 src/components/commitments/CommitmentDialogs.tsx,component,web,515,corporate,corporate.web.03,todo,
 src/components/commitments/CommitmentsRegister.tsx,component,web,501,corporate,corporate.web.03,todo,
@@ -3232,7 +3232,7 @@ src/components/inkorg/use-undo-removal.tsx,component,web,66,documents,documents.
 src/components/invoices/ArticleCombobox.tsx,component,web,251,invoicing,invoicing.web.03,done,delta b0b481b9d..f55bc8614: +36/-68; apps/web/src/components/invoices/ArticleCombobox.tsx
 src/components/invoices/AutoGrowTextarea.tsx,component,web,51,invoicing,invoicing.web.03,done,apps/web/src/components/invoices/AutoGrowTextarea.tsx
 src/components/invoices/BankDetailsSetupForm.tsx,component,web,322,invoicing,invoicing.web.03,done,delta b0b481b9d..f55bc8614: +17/-34; apps/web/src/components/invoices/BankDetailsSetupForm.tsx (PUT /settings through useSaveSettings; lib/bankgiro/luhn.ts is purchasing's web stub)
-src/components/invoices/CreateLateInterestInvoicesDialog.tsx,component,web,154,invoicing,invoicing.web.09,todo,
+src/components/invoices/CreateLateInterestInvoicesDialog.tsx,component,web,154,invoicing,invoicing.web.09,done,apps/web/src/components/invoices/CreateLateInterestInvoicesDialog.tsx; ported early by invoicing.web.08
 src/components/invoices/FirstInvoiceLogoPrompt.tsx,component,web,71,invoicing,invoicing.web.03,done,delta b0b481b9d..f55bc8614: +23/-19; apps/web/src/components/invoices/FirstInvoiceLogoPrompt.tsx
 src/components/invoices/InvoiceArchivePicker.tsx,component,web,367,invoicing,invoicing.web.09,todo,
 src/components/invoices/InvoiceAttachmentsSection.tsx,component,web,432,invoicing,invoicing.web.09,todo,
@@ -3259,18 +3259,18 @@ src/components/invoices/__tests__/line-vat-rates.test.ts,test,web,249,invoicing,
 src/components/invoices/__tests__/link-voucher-amount.test.ts,test,web,101,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/link-voucher-amount.test.ts; cases 12/12 (ported early by invoicing.delta.05)
 src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,test,web,44,invoicing,invoicing.web.03,done,services/api/src/api/tests/invoicing/test_new_invoice_copy_source.py (the copy-source read is GET /invoices/{id}: DECISIONS invoicing.web.03)
 src/components/invoices/__tests__/pdf-canvas-preview.test.ts,test,web,111,invoicing,invoicing.delta.06,done,apps/web/src/components/invoices/pdf-canvas-preview.test.ts; cases 11/11 (connect-src read from apps/web/scripts/write-serve-config.mjs)
-src/components/invoices/autogiro/AutogiroAgreementSection.tsx,component,web,141,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/AutogiroDebitsSection.tsx,component,web,154,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/AutogiroDueSection.tsx,component,web,131,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/AutogiroFilesSection.tsx,component,web,158,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/AutogiroMandatesSection.tsx,component,web,229,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/AutogiroReportUpload.tsx,component,web,396,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/AutogiroSection.tsx,component,web,36,invoicing,invoicing.web.10,todo,
+src/components/invoices/autogiro/AutogiroAgreementSection.tsx,component,web,141,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroAgreementSection.tsx; ported early by invoicing.web.08
+src/components/invoices/autogiro/AutogiroDebitsSection.tsx,component,web,154,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroDebitsSection.tsx; ported early by invoicing.web.08
+src/components/invoices/autogiro/AutogiroDueSection.tsx,component,web,131,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroDueSection.tsx; ported early by invoicing.web.08
+src/components/invoices/autogiro/AutogiroFilesSection.tsx,component,web,158,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroFilesSection.tsx; ported early by invoicing.web.08
+src/components/invoices/autogiro/AutogiroMandatesSection.tsx,component,web,229,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroMandatesSection.tsx; ported early by invoicing.web.08
+src/components/invoices/autogiro/AutogiroReportUpload.tsx,component,web,396,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroReportUpload.tsx; ported early by invoicing.web.08
+src/components/invoices/autogiro/AutogiroSection.tsx,component,web,36,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroSection.tsx; ported early by invoicing.web.08
 src/components/invoices/autogiro/CustomerAutogiroSection.tsx,component,web,155,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/client.ts,component,web,58,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/labels.ts,component,web,85,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/types.ts,component,web,102,invoicing,invoicing.web.10,todo,
-src/components/invoices/autogiro/use-cancel-mandate.ts,component,web,62,invoicing,invoicing.web.10,todo,
+src/components/invoices/autogiro/client.ts,component,web,58,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/client.ts; ported early by invoicing.web.08
+src/components/invoices/autogiro/labels.ts,component,web,85,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/labels.ts; ported early by invoicing.web.08
+src/components/invoices/autogiro/types.ts,component,web,102,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/types.ts; ported early by invoicing.web.08
+src/components/invoices/autogiro/use-cancel-mandate.ts,component,web,62,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/use-cancel-mandate.ts; ported early by invoicing.web.08
 src/components/invoices/editor/CreditNoteEditor.tsx,component,web,674,invoicing,invoicing.web.06,done,"delta b0b481b9d..f55bc8614: +127/-79; apps/web/src/components/invoices/editor/CreditNoteEditor.tsx (ported at the pin b0b481b9d; the original's read is GET /invoices/{id}, proposeCreditNoteSendLines the Fortknox-only POST /invoices/editor/credit-note-voucher-preview read through useCreditNoteSendLines; DECISIONS invoicing.web.06); brought to head early by invoicing.delta.05"
 src/components/invoices/editor/DetailsChips.tsx,component,web,79,invoicing,invoicing.web.06,done,delta b0b481b9d..f55bc8614: +3/-3; apps/web/src/components/invoices/editor/DetailsChips.tsx (ported early by invoicing.web.04); brought to head early by invoicing.delta.05
 src/components/invoices/editor/EditorEmailPreview.tsx,component,web,202,invoicing,invoicing.web.06,done,delta b0b481b9d..f55bc8614: +7/-7; apps/web/src/components/invoices/editor/EditorEmailPreview.tsx (ported early by invoicing.web.04); brought to head early by invoicing.delta.05
@@ -6674,7 +6674,7 @@ src/lib/clients/client-number.ts,lib,api,24,tenancy,tenancy.api.05,done,services
 src/lib/clients/fetch-client-overview.ts,lib,api,339,tenancy,tenancy.api.03,done,"delta b0b481b9d..f55bc8614: +100/-45; services/api/src/api/teams/byra.py at the pin: the membership read raises, effectiveOrgNumber (api.companies.org_number, ported early from tenancy.api.06), the open inbox items' documents (inbox-item-state.ts as SQL) and the open-deadline rule (FOLLOWUPS for the owners' helpers)"
 src/lib/collections/__tests__/activation-copy.test.ts,test,api,34,invoicing,invoicing.api.15,done,apps/web/src/lib/collections/activation-copy.test.ts; cases 2/2
 src/lib/collections/__tests__/activation-defaults.test.ts,test,api,82,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 10/10
-src/lib/collections/__tests__/activation-form.test.ts,test,api,171,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14
+src/lib/collections/__tests__/activation-form.test.ts,test,api,171,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14; also web: apps/web/src/lib/collections/activation-form.test.ts (the 10 cases of the rules the browser uses)
 src/lib/collections/__tests__/amount-text.test.ts,test,api,44,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py TestAmountText; cases 5/5
 src/lib/collections/__tests__/autopilot-decision-backlog.test.ts,test,api,87,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/test_collections_autopilot.py TestGatherDailyBatch.test_lists_every_case_of_a_backlog_awaiting_a_decision_with_its_invoice
 src/lib/collections/__tests__/autopilot.test.ts,test,api,462,invoicing,invoicing.api.16,done,services/api/src/api/tests/invoicing/test_collections_autopilot.py
@@ -6735,13 +6735,13 @@ src/lib/collections/__tests__/start-step.test.ts,test,api,23,invoicing,invoicing
 src/lib/collections/__tests__/sync.test.ts,test,api,462,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_sync.py; cases 21/21
 src/lib/collections/__tests__/underlag.test.ts,test,api,74,invoicing,invoicing.api.20,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
 src/lib/collections/__tests__/voucher-text.test.ts,test,api,26,invoicing,invoicing.api.20,done,apps/web/src/lib/collections/voucher-text.test.ts; cases 3/3
-src/lib/collections/activation-form.ts,lib,api,439,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_activation_form.py (the schemas reached through collections.py's accessors); parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py
+src/lib/collections/activation-form.ts,lib,api,439,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_activation_form.py (the schemas reached through collections.py's accessors); parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py; also web: apps/web/src/lib/collections/activation-form.ts
 src/lib/collections/adapters/connector.ts,lib,api,93,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_adapters/connector.py over api.mcp.service.call_connector_operation (mcp stub) and api/mcp/connect_collections_contract.py (owner values)
 src/lib/collections/adapters/fake.ts,lib,api,683,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_adapters/fake.py; parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py
 src/lib/collections/adapters/index.ts,lib,api,25,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_adapters/__init__.py
 src/lib/collections/amount-text.ts,lib,api,17,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_amount_text.py
 src/lib/collections/autopilot.ts,lib,api,604,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_autopilot.py
-src/lib/collections/availability.ts,lib,api,167,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_availability.py
+src/lib/collections/availability.ts,lib,api,167,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_availability.py; also web: apps/web/src/lib/collections/connection-types.ts
 src/lib/collections/bank-check.ts,lib,api,348,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_bank_check.py
 src/lib/collections/bank-sweep.ts,lib,api,584,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_bank_sweep.py
 src/lib/collections/batch-commit.ts,lib,api,281,invoicing,invoicing.api.16,done,services/api/src/api/invoices/collections_batch_commit.py
@@ -6759,8 +6759,8 @@ src/lib/collections/case.ts,lib,api,697,invoicing,invoicing.api.17,done,services
 src/lib/collections/catalogue.ts,lib,api,133,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_catalogue.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/collected-payment-record.ts,lib,api,92,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_collected_payment_record.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/collected-payments.ts,lib,api,659,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collected_payments.py; the recovery of a written-off invoice calls customer_loss.record_recovered_loss, a stub until invoicing.api.20"
-src/lib/collections/connection-service.ts,lib,api,834,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_connection_service.py, reached through collections.py"
-src/lib/collections/connection.ts,lib,api,312,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_connection.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
+src/lib/collections/connection-service.ts,lib,api,834,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_connection_service.py, reached through collections.py; also web: apps/web/src/lib/collections/connection-types.ts"
+src/lib/collections/connection.ts,lib,api,312,invoicing,invoicing.api.17,done,"services/api/src/api/invoices/collections_connection.py; ported early by invoicing.api.16, its test rows stay with its own chunk; also web: apps/web/src/lib/collections/connection-types.ts"
 src/lib/collections/customer-exclusion.ts,lib,api,24,invoicing,invoicing.api.17,done,apps/web/src/lib/collections/customer-exclusion.ts (web only; the path is without /api as apiFetch takes it)
 src/lib/collections/eligibility.ts,lib,api,310,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_eligibility.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 src/lib/collections/errors.ts,lib,api,341,invoicing,invoicing.api.18,done,"services/api/src/api/invoices/collections_errors.py; ported early by invoicing.api.16, its test rows stay with its own chunk; also web: apps/web/src/lib/collections/errors.ts"
@@ -8362,12 +8362,12 @@ src/lib/invoices/autogiro/__tests__/service.test.ts,test,api,273,invoicing,invoi
 src/lib/invoices/autogiro/__tests__/writer.test.ts,test,api,148,invoicing,invoicing.api.21,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 12/12; ported early by invoicing.api.15
 src/lib/invoices/autogiro/codes.ts,lib,api,75,invoicing,invoicing.api.20,done,services/api/src/api/invoices/autogiro_codes.py (describeCode is dict.get); Accounted tests it only through reports.ts (invoicing.api.21)
 src/lib/invoices/autogiro/flag.ts,lib,api,23,invoicing,invoicing.api.20,done,services/api/src/api/invoices/autogiro_flag.py (FORTKNOX_AUTOGIRO_COMPANY_IDS); ported early by invoicing.api.15
-src/lib/invoices/autogiro/import-report.ts,lib,api,813,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_report.py; the writers carry the tables' INSERT/UPDATE policies
+src/lib/invoices/autogiro/import-report.ts,lib,api,813,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_report.py; the writers carry the tables' INSERT/UPDATE policies; also web: apps/web/src/lib/invoices/autogiro/types.ts
 src/lib/invoices/autogiro/records.ts,lib,api,173,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_records.py; ported early by invoicing.api.15
 src/lib/invoices/autogiro/reports.ts,lib,api,830,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_report_parsers.py; ported by part 1 because import-report.ts reads every report with it
 src/lib/invoices/autogiro/rules.ts,lib,api,57,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_rules.py; ported early by invoicing.api.15
 src/lib/invoices/autogiro/seal.ts,lib,api,110,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_seal.py; ported early by invoicing.api.15
-src/lib/invoices/autogiro/service.ts,lib,api,647,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_service.py; the writers carry the four tables' INSERT/UPDATE policies; ported early by invoicing.api.15
+src/lib/invoices/autogiro/service.ts,lib,api,647,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_service.py; the writers carry the four tables' INSERT/UPDATE policies; ported early by invoicing.api.15; also web: apps/web/src/lib/invoices/autogiro/types.ts
 src/lib/invoices/autogiro/writer.ts,lib,api,160,invoicing,invoicing.api.21,done,services/api/src/api/invoices/autogiro_writer.py; ported early by invoicing.api.15
 src/lib/invoices/bank-open-invoices.ts,lib,api,17,invoicing,invoicing.api.21,done,ported early by banking.delta.18: services/api/src/api/invoices/bank_open_invoices.py
 src/lib/invoices/bank-payment-qr.ts,lib,api,239,invoicing,invoicing.api.03,done,"delta b0b481b9d..f55bc8614: +68/-32; services/api/src/api/invoices/bank_payment_qr.py over api/invoices/qr_code.py (node-qrcode's create ported; ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/bank-payment-qr.ts (verbatim, invoicing.web.04, with its TS tests as vitest); the web copy apps/web/src/lib/invoices/bank-payment-qr.ts is at head by invoicing.delta.05; ported early by invoicing.delta.07"
@@ -8503,9 +8503,9 @@ src/lib/invoices/is-editable-draft.ts,lib,api,31,invoicing,invoicing.api.06,done
 src/lib/invoices/issuance-custom-lines.ts,lib,api,82,invoicing,invoicing.api.06,done,"delta b0b481b9d..f55bc8614: +3/-4; services/api/src/api/invoices/service.py parse_custom_issuance_lines (ported early by invoicing.api.01); judges the balance through line_balance, at head by invoicing.delta.15"
 src/lib/invoices/issue-and-book-invoice.ts,lib,api,732,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +279/-32; services/api/src/api/invoices/issue_and_book.py (ported early by invoicing.api.01); at head by invoicing.delta.03 (the test file stays open); checked against head by invoicing.delta.15
 src/lib/invoices/issue-credit-note.ts,lib,api,534,invoicing,invoicing.api.06,done,delta b0b481b9d..f55bc8614: +275/-18; services/api/src/api/invoices/issue_credit_note.py (ported early by invoicing.api.01); at head by invoicing.delta.03 (the test file stays open)
-src/lib/invoices/late-interest-chargeable.ts,lib,api,28,invoicing,invoicing.api.24,done,services/api/src/api/invoices/late_payment_interest_report.py (is_late_interest_chargeable); ported early by invoicing.api.15
+src/lib/invoices/late-interest-chargeable.ts,lib,api,28,invoicing,invoicing.api.24,done,services/api/src/api/invoices/late_payment_interest_report.py (is_late_interest_chargeable); ported early by invoicing.api.15; also web: apps/web/src/lib/invoices/late-interest-chargeable.ts
 src/lib/invoices/late-interest-invoices.ts,lib,api,361,invoicing,invoicing.api.24,done,services/api/src/api/invoices/late_interest_invoices.py; ported early by invoicing.api.15
-src/lib/invoices/late-payment-interest-report.ts,lib,api,303,invoicing,invoicing.api.24,done,services/api/src/api/invoices/late_payment_interest_report.py; ported early by invoicing.api.15
+src/lib/invoices/late-payment-interest-report.ts,lib,api,303,invoicing,invoicing.api.24,done,services/api/src/api/invoices/late_payment_interest_report.py; ported early by invoicing.api.15; also web: apps/web/src/lib/invoices/late-payment-interest-report.ts (types)
 src/lib/invoices/late-payment-interest.ts,lib,api,223,invoicing,invoicing.api.07,done,delta b0b481b9d..f55bc8614: +139/-71; services/api/src/api/invoices/late_payment_interest.py (parity late_payment_interest); brought to head early by invoicing.delta.09
 src/lib/invoices/line-quantity.ts,lib,api,39,invoicing,invoicing.api.24,done,services/api/src/api/invoices/line_quantity.py; also web: apps/web/src/lib/invoices/line-quantity.ts (invoicing.delta.05)
 src/lib/invoices/link-credit-note.ts,lib,api,589,invoicing,invoicing.api.24,done,services/api/src/api/invoices/link_credit_note.py

@@ -1458,8 +1458,8 @@ files,src/lib/invoices/__tests__/resend-invoice.test.ts,done,services/api/src/ap
 tests,src/lib/invoices/__tests__/resend-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_resend_invoice.py; cases 11/11; ported early by invoicing.api.15
 files,src/lib/invoices/__tests__/uncredit-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 26/26; ported early by invoicing.api.15
 tests,src/lib/invoices/__tests__/uncredit-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 26/26; ported early by invoicing.api.15
-files,src/lib/invoices/late-payment-interest-report.ts,done,services/api/src/api/invoices/late_payment_interest_report.py; ported early by invoicing.api.15
-files,src/lib/invoices/late-interest-chargeable.ts,done,services/api/src/api/invoices/late_payment_interest_report.py (is_late_interest_chargeable); ported early by invoicing.api.15
+files,src/lib/invoices/late-payment-interest-report.ts,done,services/api/src/api/invoices/late_payment_interest_report.py; ported early by invoicing.api.15; also web: apps/web/src/lib/invoices/late-payment-interest-report.ts (types)
+files,src/lib/invoices/late-interest-chargeable.ts,done,services/api/src/api/invoices/late_payment_interest_report.py (is_late_interest_chargeable); ported early by invoicing.api.15; also web: apps/web/src/lib/invoices/late-interest-chargeable.ts
 files,src/lib/invoices/late-interest-invoices.ts,done,services/api/src/api/invoices/late_interest_invoices.py; ported early by invoicing.api.15
 files,src/lib/invoices/__tests__/late-payment-interest-report.test.ts,done,services/api/src/api/tests/invoicing/test_late_payment_interest_report.py; cases 16/16; ported early by invoicing.api.15
 tests,src/lib/invoices/__tests__/late-payment-interest-report.test.ts,done,services/api/src/api/tests/invoicing/test_late_payment_interest_report.py; cases 16/16; ported early by invoicing.api.15
@@ -1474,7 +1474,7 @@ files,src/lib/invoices/autogiro/records.ts,done,services/api/src/api/invoices/au
 files,src/lib/invoices/autogiro/rules.ts,done,services/api/src/api/invoices/autogiro_rules.py; ported early by invoicing.api.15
 files,src/lib/invoices/autogiro/writer.ts,done,services/api/src/api/invoices/autogiro_writer.py; ported early by invoicing.api.15
 files,src/lib/invoices/autogiro/seal.ts,done,services/api/src/api/invoices/autogiro_seal.py; ported early by invoicing.api.15
-files,src/lib/invoices/autogiro/service.ts,done,services/api/src/api/invoices/autogiro_service.py; the writers carry the four tables' INSERT/UPDATE policies; ported early by invoicing.api.15
+files,src/lib/invoices/autogiro/service.ts,done,services/api/src/api/invoices/autogiro_service.py; the writers carry the four tables' INSERT/UPDATE policies; ported early by invoicing.api.15; also web: apps/web/src/lib/invoices/autogiro/types.ts
 files,src/lib/invoices/autogiro/__tests__/autogiro-fixture.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py (the numbers; the report records are autogiro_report_records.py since invoicing.api.21); ported early by invoicing.api.15
 files,src/lib/invoices/autogiro/__tests__/rules.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 8/8; ported early by invoicing.api.15
 tests,src/lib/invoices/autogiro/__tests__/rules.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_files.py; cases 8/8; ported early by invoicing.api.15
@@ -1601,7 +1601,7 @@ files,src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,done,se
 tests,src/app/api/invoices/late-payment-interest/__tests__/route.test.ts,done,"cases 4/4 (TestReportRoute, over the real report)"
 stubs,api.vat.service.is_eu_vat_area_country,done,"ported by vat.api.01, exported from api.vat.service"
 stubs,api.vat.document_vat,done,vat.api.02 owns the module since the vat merge
-files,src/lib/collections/activation-form.ts,done,services/api/src/api/invoices/collections_activation_form.py (the schemas reached through collections.py's accessors); parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py
+files,src/lib/collections/activation-form.ts,done,services/api/src/api/invoices/collections_activation_form.py (the schemas reached through collections.py's accessors); parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py; also web: apps/web/src/lib/collections/activation-form.ts
 files,src/lib/collections/amount-text.ts,done,services/api/src/api/invoices/collections_amount_text.py
 files,src/lib/collections/adapters/connector.ts,done,services/api/src/api/invoices/collections_adapters/connector.py over api.mcp.service.call_connector_operation (mcp stub) and api/mcp/connect_collections_contract.py (owner values)
 files,src/lib/collections/adapters/fake.ts,done,services/api/src/api/invoices/collections_adapters/fake.py; parity services/api/src/api/tests/parity/invoicing/test_parity_collections_adapters.py
@@ -1612,7 +1612,7 @@ files,src/lib/collections/__tests__/activation-copy.test.ts,done,apps/web/src/li
 tests,src/lib/collections/__tests__/activation-copy.test.ts,done,apps/web/src/lib/collections/activation-copy.test.ts; cases 2/2
 files,src/lib/collections/__tests__/activation-defaults.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 10/10
 tests,src/lib/collections/__tests__/activation-defaults.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 10/10
-files,src/lib/collections/__tests__/activation-form.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14
+files,src/lib/collections/__tests__/activation-form.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14; also web: apps/web/src/lib/collections/activation-form.test.ts (the 10 cases of the rules the browser uses)
 tests,src/lib/collections/__tests__/activation-form.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py; cases 14/14
 files,src/lib/collections/__tests__/amount-text.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py TestAmountText; cases 5/5
 tests,src/lib/collections/__tests__/amount-text.test.ts,done,services/api/src/api/tests/invoicing/test_collections_activation_form.py TestAmountText; cases 5/5
@@ -1638,7 +1638,7 @@ files,src/lib/collections/__tests__/forwarding.test.ts,done,services/api/src/api
 files,src/lib/collections/__tests__/settlements-view.test.ts,done,services/api/src/api/tests/invoicing/test_collections_settlements_view.py; cases 13/13
 files,src/lib/collections/__tests__/sync.test.ts,done,services/api/src/api/tests/invoicing/test_collections_sync.py; cases 21/21
 files,src/lib/collections/autopilot.ts,done,services/api/src/api/invoices/collections_autopilot.py
-files,src/lib/collections/availability.ts,done,services/api/src/api/invoices/collections_availability.py
+files,src/lib/collections/availability.ts,done,services/api/src/api/invoices/collections_availability.py; also web: apps/web/src/lib/collections/connection-types.ts
 files,src/lib/collections/bank-check.ts,done,services/api/src/api/invoices/collections_bank_check.py
 files,src/lib/collections/bank-sweep.ts,done,services/api/src/api/invoices/collections_bank_sweep.py
 tests,src/lib/collections/__tests__/autopilot.test.ts,done,services/api/src/api/tests/invoicing/test_collections_autopilot.py; cases 28/28
@@ -1649,7 +1649,7 @@ files,src/lib/collections/__tests__/bank-check.test.ts,done,services/api/src/api
 tests,src/lib/collections/__tests__/bank-check.test.ts,done,services/api/src/api/tests/invoicing/test_collections_bank_check.py; cases 15/15
 tests,src/lib/collections/__tests__/bank-sweep.test.ts,done,services/api/src/api/tests/invoicing/test_collections_bank_sweep.py; cases 12/12
 files,src/lib/collections/case.ts,done,services/api/src/api/invoices/collections_case.py; ported early by invoicing.api.16; also web: apps/web/src/lib/collections/case.ts (the view types)
-files,src/lib/collections/connection.ts,done,"services/api/src/api/invoices/collections_connection.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
+files,src/lib/collections/connection.ts,done,"services/api/src/api/invoices/collections_connection.py; ported early by invoicing.api.16, its test rows stay with its own chunk; also web: apps/web/src/lib/collections/connection-types.ts"
 files,src/lib/collections/catalogue.ts,done,"services/api/src/api/invoices/collections_catalogue.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/flags.ts,done,"services/api/src/api/invoices/collections_flags.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
 files,src/lib/collections/provider-mark.ts,done,"services/api/src/api/invoices/collections_provider_mark.py; ported early by invoicing.api.16, its test rows stay with its own chunk"
@@ -1727,7 +1727,7 @@ stubs,api.invoices.service.link_supplier_invoice_to_voucher amount,done,"api.inv
 files,src/lib/collections/collected-payments.ts,done,"services/api/src/api/invoices/collected_payments.py; the recovery of a written-off invoice calls customer_loss.record_recovered_loss, a stub until invoicing.api.20"
 files,src/lib/collections/__tests__/collected-payments.test.ts,done,services/api/src/api/tests/invoicing/test_collected_payments.py; cases 35/35 (plus 3 of its own)
 tests,src/lib/collections/__tests__/collected-payments.test.ts,done,services/api/src/api/tests/invoicing/test_collected_payments.py; cases 35/35 (plus 3 of its own)
-files,src/lib/collections/connection-service.ts,done,"services/api/src/api/invoices/collections_connection_service.py, reached through collections.py"
+files,src/lib/collections/connection-service.ts,done,"services/api/src/api/invoices/collections_connection_service.py, reached through collections.py; also web: apps/web/src/lib/collections/connection-types.ts"
 files,src/lib/collections/__tests__/connection-service.test.ts,done,services/api/src/api/tests/invoicing/test_collections_connection_service.py; cases 32/32 (plus 3 of its own)
 tests,src/lib/collections/__tests__/connection-service.test.ts,done,services/api/src/api/tests/invoicing/test_collections_connection_service.py; cases 32/32 (plus 3 of its own)
 files,src/lib/collections/payment-record.tsx,done,services/api/src/api/invoices/collections_payment_record.py and templates/payment_record.html (ported early by invoicing.api.17); PDF text parity tests/parity/invoicing/test_parity_collections_payment_record.py
@@ -1876,7 +1876,7 @@ stubs,api.invoices.customer_loss.build_customer_loss_view,done,services/api/src/
 stubs,api.invoices.customer_loss_reversal.assert_customer_loss_reversible,done,services/api/src/api/invoices/customer_loss_reversal.py
 stubs,api.invoices.customer_loss_reversal.sync_customer_loss_after_reversal,done,services/api/src/api/invoices/customer_loss_reversal.py
 chunks,invoicing.api.20,done,
-files,src/lib/invoices/autogiro/import-report.ts,done,services/api/src/api/invoices/autogiro_report.py; the writers carry the tables' INSERT/UPDATE policies
+files,src/lib/invoices/autogiro/import-report.ts,done,services/api/src/api/invoices/autogiro_report.py; the writers carry the tables' INSERT/UPDATE policies; also web: apps/web/src/lib/invoices/autogiro/types.ts
 files,src/lib/invoices/autogiro/reports.ts,done,services/api/src/api/invoices/autogiro_report_parsers.py; ported by part 1 because import-report.ts reads every report with it
 files,src/lib/invoices/autogiro/__tests__/import-report.test.ts,done,"services/api/src/api/tests/invoicing/test_autogiro_report.py; cases 14/14 (plus 6 added: retry and refund, Avvisade betalningar, the register, linking and answer limits, write policies)"
 tests,src/lib/invoices/autogiro/__tests__/import-report.test.ts,done,"services/api/src/api/tests/invoicing/test_autogiro_report.py; cases 14/14 (plus 6 added: retry and refund, Avvisade betalningar, the register, linking and answer limits, write policies)"
@@ -2128,3 +2128,36 @@ tests,src/lib/reminders/__tests__/withdraw.test.ts,done,cases 3/3
 stubs,api.invoices.service.withdraw_pending_reminder_batches,done,services/api/src/api/invoices/reminders_withdraw.py
 stubs,web:apps/web/src/lib/reminders/overview.ts,done,apps/web/src/lib/reminders/overview.ts: the full answer types
 chunks,invoicing.api.28,done,18 of 18 files closed (parts 1 and 2)
+files,src/app/(dashboard)/invoices/autogiro/page.tsx,done,"apps/web/src/routes/_app/invoices/autogiro.tsx; no original tests, 4 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
+pages,src/app/(dashboard)/invoices/autogiro/page.tsx,done,"apps/web/src/routes/_app/invoices/autogiro.tsx; no original tests, 4 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
+files,src/app/(dashboard)/invoices/late-payment-interest/page.tsx,done,"apps/web/src/routes/_app/invoices/late-payment-interest.tsx; no original tests, 3 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
+pages,src/app/(dashboard)/invoices/late-payment-interest/page.tsx,done,"apps/web/src/routes/_app/invoices/late-payment-interest.tsx; no original tests, 3 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
+files,src/app/(dashboard)/invoices/settlements/page.tsx,done,"apps/web/src/routes/_app/invoices/settlements.tsx; no original tests, 5 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
+pages,src/app/(dashboard)/invoices/settlements/page.tsx,done,"apps/web/src/routes/_app/invoices/settlements.tsx; no original tests, 5 cases in routes/_app/invoices/-invoice-money-pages.test.tsx"
+files,src/components/collections/ActivationStepper.tsx,done,"apps/web/src/components/collections/ActivationStepper.tsx; no original tests, 3 cases in collections-web08.test.tsx"
+files,src/components/collections/BankCheckResult.tsx,done,"apps/web/src/components/collections/BankCheckResult.tsx; no original tests, 3 cases in collections-web08.test.tsx"
+files,src/components/collections/BulkHandoverDialog.tsx,done,"apps/web/src/components/collections/BulkHandoverDialog.tsx; no original tests, 2 cases in collections-web08.test.tsx"
+files,src/components/collections/case-client.ts,done,apps/web/src/components/collections/case-client.ts; ported early by invoicing.web.08
+files,src/components/collections/check-text.ts,done,apps/web/src/components/collections/check-text.ts; ported early by invoicing.web.08
+files,src/components/collections/collections-client.ts,done,apps/web/src/components/collections/collections-client.ts; ported early by invoicing.web.08
+files,src/components/collections/settlements-client.ts,done,apps/web/src/components/collections/settlements-client.ts; ported early by invoicing.web.08
+files,src/components/collections/SettlementDetailSheet.tsx,done,apps/web/src/components/collections/SettlementDetailSheet.tsx; ported early by invoicing.web.08
+files,src/components/invoices/CreateLateInterestInvoicesDialog.tsx,done,apps/web/src/components/invoices/CreateLateInterestInvoicesDialog.tsx; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/AutogiroAgreementSection.tsx,done,apps/web/src/components/invoices/autogiro/AutogiroAgreementSection.tsx; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/AutogiroDebitsSection.tsx,done,apps/web/src/components/invoices/autogiro/AutogiroDebitsSection.tsx; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/AutogiroDueSection.tsx,done,apps/web/src/components/invoices/autogiro/AutogiroDueSection.tsx; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/AutogiroFilesSection.tsx,done,apps/web/src/components/invoices/autogiro/AutogiroFilesSection.tsx; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/AutogiroMandatesSection.tsx,done,apps/web/src/components/invoices/autogiro/AutogiroMandatesSection.tsx; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/AutogiroReportUpload.tsx,done,apps/web/src/components/invoices/autogiro/AutogiroReportUpload.tsx; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/AutogiroSection.tsx,done,apps/web/src/components/invoices/autogiro/AutogiroSection.tsx; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/client.ts,done,apps/web/src/components/invoices/autogiro/client.ts; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/labels.ts,done,apps/web/src/components/invoices/autogiro/labels.ts; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/types.ts,done,apps/web/src/components/invoices/autogiro/types.ts; ported early by invoicing.web.08
+files,src/components/invoices/autogiro/use-cancel-mandate.ts,done,apps/web/src/components/invoices/autogiro/use-cancel-mandate.ts; ported early by invoicing.web.08
+files,src/components/collections/__tests__/collections-client.test.ts,done,apps/web/src/components/collections/collections-client.test.ts; cases 1/1; ported early by invoicing.web.08
+tests,src/components/collections/__tests__/collections-client.test.ts,done,apps/web/src/components/collections/collections-client.test.ts; cases 1/1; ported early by invoicing.web.08
+stubs,web:apps/web/src/components/collections/ActivationStepper.tsx,done,ported by invoicing.web.08 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/BulkHandoverDialog.tsx,done,ported by invoicing.web.08 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/case-client.ts,done,ported by invoicing.web.08 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/collections-client.ts,done,ported by invoicing.web.08 (the real module replaces the stub)
+stubs,web:apps/web/src/components/collections/collections-client.ts useCollectionsSettings,done,ported by invoicing.web.08 (the real module replaces the stub)

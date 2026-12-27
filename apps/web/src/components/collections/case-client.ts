@@ -1,24 +1,34 @@
-import { useCallback, useMemo } from "react";
+"use client";
+
+// Port of Accounted's src/components/collections/case-client.ts (invoicing.web.09, ported early by invoicing.web.08).
+
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import {
   capitalizeFirst,
   type Locale,
   providerWords,
 } from "@/components/collections/collections-client";
+import type { CollectionCaseView } from "@/lib/collections/case";
+import type { CaseActionBody } from "@/lib/collections/case-card";
+import { reloadUntilReported } from "@/lib/collections/case-reload";
 import type { CollectionsStartState } from "@/lib/collections/flags";
-import type { EntryCase } from "@/lib/collections/invoice-entry";
+import type { OpenCaseBody } from "@/lib/collections/handover-dialog";
+import type {
+  CaseEscalationCheckView,
+  CollectionReadinessView,
+} from "@/lib/collections/invoice-collection";
 import type { WithdrawFeeInfo } from "@/lib/collections/stages";
-import { markPortStub } from "@/lib/port-stub";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 
 /**
- * Accounted's src/components/collections/case-client.ts, in part (invoicing.delta.01): the types the invoice page reads
- * and useCaseWords are real. useInvoiceCollection is a stub until invoicing.web.09 ports the file over
- * GET /invoices/{id}/collection (invoicing.api.15): it answers "cannot be read", Accounted's own neutral state, in
- * which the page shows nothing about collections.
+ * Browser side of an invoice's collection case: what GET
+ * /api/invoices/[id]/collection answers, the provider's name in a sentence,
+ * and the two writes (hand over, act on the case).
  */
 
-/** The fields of lib/collections/case.ts CollectionCaseView the invoice page reads. */
-export type CollectionCaseView = EntryCase;
+export type { CollectionCaseView };
 
 export interface InvoiceCollectionAvailability {
   start: CollectionsStartState;
@@ -46,6 +56,8 @@ export interface InvoiceCollectionData {
   case: CollectionCaseView | null;
   /** An open case: whether withdrawing it may cost a fee now. */
   withdrawFee: WithdrawFeeInfo | null;
+  readiness: CollectionReadinessView | null;
+  escalation: CaseEscalationCheckView | null;
 }
 
 /** t() for the collections namespace with the provider's words filled in. */
@@ -61,21 +73,177 @@ export function useCaseWords(name: string | null | undefined) {
   return { t, tp, locale, words };
 }
 
-const NOT_READ: {
-  data: InvoiceCollectionData | null;
-  reload: () => Promise<void>;
-  setCase: (next: CollectionCaseView) => void;
-  reloadAfterPayment: () => Promise<void>;
-} = {
-  data: null,
-  reload: async () => {},
-  setCase: () => {},
-  reloadAfterPayment: async () => {},
-};
+/** GET the invoice's collection data; null when it cannot be read (collections is supplementary on the page). */
+async function fetchInvoiceCollection(
+  invoiceId: string,
+): Promise<InvoiceCollectionData | null> {
+  try {
+    const res = await apiFetch(
+      `/invoices/${encodeURIComponent(invoiceId)}/collection`,
+      { cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    return ((await res.json()) as { data: InvoiceCollectionData }).data;
+  } catch {
+    return null;
+  }
+}
 
-export function useInvoiceCollection(_invoiceId: string, _enabled: boolean) {
-  markPortStub(
-    "src/components/collections/case-client.ts:useInvoiceCollection",
+/**
+ * The invoice's collection data, loaded when `enabled` (a customer invoice
+ * of our own). Opening the page refreshes an open case from the provider
+ * (the route throttles it to once a minute).
+ */
+export function useInvoiceCollection(invoiceId: string, enabled: boolean) {
+  const [data, setData] = useState<InvoiceCollectionData | null>(null);
+  const reload = useCallback(async () => {
+    if (!enabled) return;
+    const next = await fetchInvoiceCollection(invoiceId);
+    if (next) setData(next);
+  }, [enabled, invoiceId]);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    void fetchInvoiceCollection(invoiceId).then((next) => {
+      if (!cancelled && next) setData(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, invoiceId]);
+  // A write answers with the case only: read the rest again (the withdraw fee window, the chips).
+  const setCase = useCallback(
+    (next: CollectionCaseView) => {
+      setData((current) => (current ? { ...current, case: next } : current));
+      void reload();
+    },
+    [reload],
   );
-  return NOT_READ;
+  // A payment or credit note was booked: read again until its report to the
+  // provider has gone out, so the card's amounts follow without a page reload.
+  const reloadAfterPayment = useCallback(async () => {
+    if (!enabled) return;
+    await reloadUntilReported(() => fetchInvoiceCollection(invoiceId), setData);
+  }, [enabled, invoiceId]);
+  return { data, reload, setCase, reloadAfterPayment };
+}
+
+/** GET with ?readiness=1: the checks a dialog shows when it opens. Throws when it cannot be read. */
+async function fetchDialogChecks(
+  invoiceId: string,
+): Promise<InvoiceCollectionData> {
+  const res = await apiFetch(
+    `/invoices/${encodeURIComponent(invoiceId)}/collection?readiness=1`,
+    { cache: "no-store" },
+  );
+  if (!res.ok) throw new Error(String(res.status));
+  return ((await res.json()) as { data: InvoiceCollectionData }).data;
+}
+
+/** The handover dialog's readiness: the checklist, the claim and the bank check. */
+export async function fetchCollectionReadiness(
+  invoiceId: string,
+): Promise<CollectionReadinessView | null> {
+  return (await fetchDialogChecks(invoiceId)).readiness;
+}
+
+/**
+ * The click-time check before an escalation of an open case (approve the
+ * next step, "it is not paid"): null when it could not be read, the commit
+ * checks anyway.
+ */
+export async function fetchCaseEscalation(
+  invoiceId: string,
+): Promise<CaseEscalationCheckView | null> {
+  try {
+    return (await fetchDialogChecks(invoiceId)).escalation;
+  } catch {
+    return null;
+  }
+}
+
+export type CaseWriteResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; message: string; code: string | null };
+
+async function post<T>(
+  path: string,
+  body: unknown,
+  locale: Locale,
+): Promise<CaseWriteResult<T>> {
+  try {
+    const res = await apiFetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = (await res.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+    if (res.ok) return { ok: true, data: (json?.data ?? null) as T };
+    const error = json?.error as { code?: string } | string | undefined;
+    return {
+      ok: false,
+      message: getErrorMessage(json, { statusCode: res.status, locale }),
+      code: typeof error === "object" && error?.code ? error.code : null,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: getErrorMessage(error, { locale }),
+      code: null,
+    };
+  }
+}
+
+export function postOpenCase(
+  invoiceId: string,
+  body: OpenCaseBody,
+  locale: Locale,
+) {
+  return post<{ case: CollectionCaseView; registered: boolean }>(
+    `/invoices/${encodeURIComponent(invoiceId)}/collection`,
+    body,
+    locale,
+  );
+}
+
+export function postCaseAction(
+  invoiceId: string,
+  body: CaseActionBody,
+  locale: Locale,
+) {
+  return post<{ case: CollectionCaseView }>(
+    `/invoices/${encodeURIComponent(invoiceId)}/collection/actions`,
+    body,
+    locale,
+  );
+}
+
+/** A bank row the sweep found pays something else, not this invoice. */
+export function postPossiblePaymentDismiss(
+  invoiceId: string,
+  hitId: string,
+  locale: Locale,
+) {
+  return post<{ case: CollectionCaseView }>(
+    `/invoices/${encodeURIComponent(invoiceId)}/collection/possible-payments`,
+    { hit_id: hitId, action: "dismiss" },
+    locale,
+  );
+}
+
+/** Try a failed payment report again, or mark a failed or partly ignored one as handled. */
+export function postForwardAction(
+  invoiceId: string,
+  forwardId: string,
+  action: "retry" | "resolve",
+  locale: Locale,
+) {
+  return post<{ case: CollectionCaseView }>(
+    `/invoices/${encodeURIComponent(invoiceId)}/collection/forwards`,
+    { forward_id: forwardId, action },
+    locale,
+  );
 }

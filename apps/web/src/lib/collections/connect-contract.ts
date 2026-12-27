@@ -59,3 +59,61 @@ export type CollectionsDecisionKind =
   | "dispute"
   | "debtor_says_paid"
   | "other";
+
+/** Where the company's connection to the provider is. */
+export type CollectionsConnectionState =
+  | "connecting"
+  | "needs_setup"
+  | "active"
+  | "disconnected";
+
+export type CollectionsConnectionSubStatus =
+  | "not_started"
+  | "awaiting_terms"
+  | "awaiting_signature"
+  | "awaiting_kyc"
+  | "in_review"
+  | "rejected"
+  | "disabled";
+
+/** providerProfileSchema's shape. */
+export interface ProviderProfile {
+  /** Stable opaque slug; the installation stores it on its connection. */
+  ref: string;
+  /** The name the installation shows for the provider. */
+  displayName: string;
+  legalName: string;
+  orgNumber: string | null;
+  country: string;
+  termsUrl: string | null;
+  /** The terms version shown BEFORE onboarding; the consent records it. */
+  termsVersion: string | null;
+  privacyUrl: string | null;
+  /** The provider's data processing or data sharing terms, if any. */
+  dpaUrl: string | null;
+  dpaVersion: string | null;
+  /** The provider's own portal; null hides the link. */
+  portalUrl: string | null;
+  supportUrl: string | null;
+  /** Term and notice period, in Swedish, shown at activation. */
+  termsSummarySv: string | null;
+  /** Who keeps which fees, and the fees on direct payments, in Swedish. */
+  feeSummarySv: string | null;
+}
+
+/** collectionsFeaturesSchema's shape. */
+export interface CollectionsFeatures {
+  /** Where a handover may start. */
+  startSteps: Array<"reminder" | "collection">;
+  /** Days after handover during which a withdrawal costs nothing; null = unknown, so the installation always warns. */
+  withdrawFreeDays: number | null;
+  currencies: string[];
+  debtorCountries: string[];
+  /** Whether private persons may be debtors. */
+  privateDebtors: boolean;
+  minimumAmount: number | null;
+  /** Whether the settlement document is a valid VAT invoice for the fees the provider withholds. */
+  settlementIsVatInvoice: boolean;
+  /** Whether the provider supports the call behind `approve_step`; while false the capability must not be offered. */
+  stepApprovalAction: boolean;
+}

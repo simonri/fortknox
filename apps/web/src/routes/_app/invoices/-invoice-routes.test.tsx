@@ -203,6 +203,8 @@ function respondWith(
       });
     if (path.endsWith("/peppol/deliveries"))
       return json({ data: [], transport: { available: false }, access: null });
+    // No collections on the invoice: the page shows nothing about them.
+    if (path === `/invoices/${INVOICE_ID}/collection`) return json(null, 404);
     for (const [suffix, rows] of Object.entries(reads))
       if (path.endsWith(suffix)) return json({ data: rows });
     return json({ data: [] });
