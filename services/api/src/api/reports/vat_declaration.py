@@ -18,18 +18,11 @@ from api.common.invariants.uuid import is_uuid
 from api.common.refusal import coded_refusal
 from api.money import ORE_ROUNDING_ACCOUNT, multiply_ore, round_ore
 from api.reports.period_dates import calculate_period_dates, fiscal_period_for_vat_year
-from api.reports.vat_accounts import VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
+from api.reports.vat_accounts import ACCOUNT_RUTA, VAT_ACCOUNTS, VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
 from api.reports.vat_filing_gate import rc_basis_totals_by_rate
 from api.reports.vat_revenue_accounts import DynamicVatAccounts, fetch_dynamic_vat_accounts, is_unclassified_revenue_account
-from api.vat.moms_box_mapping import VAT_ACCOUNT_TABLE
 
 _ZERO = Decimal(0)
-
-# The declared rows of VAT_ACCOUNT_TABLE by ruta field. Reverse-charge purchase bases are read from the cost account the
-# entry posted to, not from the supplier's classification.
-ACCOUNT_RUTA: dict[str, dict[str, str]] = {
-  account: {"box": f"ruta{row['box']}", "side": row["side"]} for account, row in VAT_ACCOUNT_TABLE.items() if row.get("declared") is not False
-}
 
 RUTOR = tuple(
   f"ruta{box}"
@@ -237,6 +230,13 @@ async def load_vat_declaration_ledger(session: AsyncSession, company_id: UUID | 
   measured = [*dynamic["accounts"], *dynamic["unconfiguredRevenueAccounts"], *dynamic["unconfiguredVatAccounts"]]
   ledger = await fetch_vat_account_totals(session, company_id, start, end, measured)
   return {**ledger, "dynamic_vat_accounts": dynamic, "rutor": rutor_from_totals(ledger["totals"], dynamic)}
+
+
+def vat_clearing_accounts(dynamic_vat_accounts: Mapping[str, Any]) -> list[str]:
+  """vatClearingAccounts: every 26xx account a ruta of the declaration reads, which a momsredovisning clears: the BAS ones and
+  those the company gave a momsruta of its own (a Fortnox chart's 2617)."""
+  own = (account for account in dynamic_vat_accounts["mappingByAccount"] if account.startswith("26"))
+  return sorted({*VAT_OUTPUT_ACCOUNTS, *VAT_INPUT_ACCOUNTS, *own})
 
 
 def _rc_input_totals(totals: Mapping[str, Mapping[str, Decimal]]) -> dict[str, dict[str, Decimal]]:

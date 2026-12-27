@@ -1,9 +1,6 @@
 """Port of src/lib/bookkeeping/__tests__/vat-entries.test.ts (42 cases; an `it.each` is one case, as the manifest
 counts it): api.bookkeeping.vat_entries.
 
-The basis rate of an account of the company's chart (cost_account_rc_basis_rate) also reads reports' momskod definitions,
-PortStubs until they land: those cases are needs_stub.
-
 TestCostAccountReportsRcBasis is not in the TS file at f55bc8614: the function stays for the ledger account override
 (see api.bookkeeping.vat_entries).
 """
@@ -25,11 +22,6 @@ from api.bookkeeping.vat_entries import (
 )
 from api.money import js_math_round
 from api.reports import vat_filing_gate, vat_revenue_accounts
-from api.tests.fixtures.pg import seed_company
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
-
-BASIS_RATE = "api.reports.vat_filing_gate.rc_basis_account_rate"
 
 
 class TestGetVatRate:
@@ -193,7 +185,6 @@ def basis_rate(account: str, chart_code: dict[str, Any] | None) -> float | None:
   return vat_entries.cost_account_rc_basis_rate(account, chart_code)
 
 
-@pytest.mark.needs_stub(BASIS_RATE)
 class TestCostAccountRcBasisRate:
   def test_reads_an_account_the_chart_holds_no_momskod_for_as_unconfigured_never_as_a_44xx_45xx_range(self) -> None:
     # crm#1096
@@ -231,8 +222,8 @@ class TestCostAccountRcBasisRate:
       assert basis_rate("4056", code(treatment)) == 0.25
       assert basis_rate("5420", code(treatment, 0.12)) == 0.12
 
-  @pytest.mark.asyncio
-  async def test_is_the_per_rate_bucketing_of_the_momsdeklaration_account_by_account(self, session: AsyncSession) -> None:
+  def test_is_the_per_rate_bucketing_of_the_momsdeklaration_account_by_account(self) -> None:
+    # Classified without a table: chart_of_accounts refuses some of these momskoder on their class.
     chart_rows: list[dict[str, Any]] = [
       {"account_number": number, "account_name": name, "account_class": class_, "default_vat_rate": rate, "default_vat_treatment": treatment}
       for number, name, class_, rate, treatment in (
@@ -245,20 +236,7 @@ class TestCostAccountRcBasisRate:
         ("4512", "Trepartshandel", 4, Decimal(0), "triangulation_eu_goods"),
       )
     ]
-    s = await seed_company(session)
-    for row in chart_rows:
-      await session.execute(
-        text("""
-          INSERT INTO chart_of_accounts (company_id, user_id, account_number, account_name, account_class, account_group, account_type, normal_balance,
-                                         default_vat_rate, default_vat_treatment)
-          VALUES (:company, :user, :account_number, :account_name, :account_class, left(:account_number, 2), 'expense', 'debit',
-                  :default_vat_rate, :default_vat_treatment)
-          ON CONFLICT (company_id, account_number)
-          DO UPDATE SET default_vat_rate = EXCLUDED.default_vat_rate, default_vat_treatment = EXCLUDED.default_vat_treatment
-        """),
-        {"company": s.company_id, "user": s.user_id, **row},
-      )
-    declaration = await vat_revenue_accounts.fetch_dynamic_vat_accounts(session, s.company_id)
+    declaration = vat_revenue_accounts.classify_vat_accounts([{**row, "vat_box": None} for row in chart_rows])
     chart = vat_entries.chart_vat_treatments_of(chart_rows)
     for account in [*(row["account_number"] for row in chart_rows), "4531", "4536", "4416", "4598", "6990"]:
       bucketed = (

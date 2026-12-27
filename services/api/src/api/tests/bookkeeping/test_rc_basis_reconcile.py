@@ -5,8 +5,7 @@ a reverse-charge momskod (4056 as EU goods, 6540 as EU services) reports ruta 20
 it put the purchase in the declaration twice, and fiktiv moms at another sats than the account's broke the per-rate
 identity the filing gate checks.
 
-The first two cases are split: the settled lines run here, the momsdeklaration over the verifikat (rutorFromTotals,
-runVatDeclarationChecks, withRcBasisGapFindings) waits for reports.
+The first two cases are split: the settled lines, and the momsdeklaration over the verifikat.
 """
 
 from decimal import Decimal
@@ -96,9 +95,6 @@ def pattern() -> dict[str, Any]:
   }
 
 
-DECLARATION = "api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts"
-
-
 async def declare(session: AsyncSession, result: Any, codes: dict[str, str | tuple[str, float]]) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
   """The momsdeklaration and its filing gate over one verifikat, with the chart read by the declaration's own loader: the
   rutor, the aggregate checks, and the per-rate evidence the per-verifikat finding is tiered by."""
@@ -133,7 +129,6 @@ class TestReconcileRcBasisWithCostLines:
     assert_balances(after)
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub(DECLARATION)
   async def test_the_declaration_counts_the_purchase_once(self, session: AsyncSession) -> None:
     codes: dict[str, str | tuple[str, float]] = {"4056": "reverse_charge_eu_goods"}
     before = rc_category("4056")
@@ -149,7 +144,6 @@ class TestReconcileRcBasisWithCostLines:
     assert by_rate == {"r25": 1000, "r12": 0, "r6": 0}
 
   @pytest.mark.asyncio
-  @pytest.mark.needs_stub(DECLARATION)
   async def test_the_declaration_buckets_the_basis_at_the_accounts_momssats(self, session: AsyncSession) -> None:
     codes: dict[str, str | tuple[str, float]] = {"6540": ("reverse_charge_eu_services", 0.12)}
     rutor, checks, by_rate = await declare(session, reconcile_rc_basis_with_cost_lines(rc_category("6540"), chart_of(codes)), codes)

@@ -1,7 +1,7 @@
-"""Records runVatDeclarationChecks (reports.api.08) against Node (reports_vat_checks_oracle.ts):
+"""Records runVatDeclarationChecks and withRcBasisGapFindings (reports.api.08) against Node (reports_vat_checks_oracle.ts):
 
   docs/port/tools/parity/setup.sh                                # once: the Accounted copy and its node_modules
-  python3 -I docs/port/tools/parity/record_reports_vat_checks.py # writes vat_checks.expected.json.gz
+  python3 -I docs/port/tools/parity/record_reports_vat_checks.py # writes vat_checks and vat_gate.expected.json.gz
 
 Every case comes from a seeded generator, so a re-record against the same Accounted commit reproduces the file.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parents[3] / "services/api/src/api/tests/parity/reports/vat_checks.expected.json.gz"
+OUT = HERE.parents[3] / "services/api/src/api/tests/parity/reports"
 rng = random.Random(20261227)
 
 RUTOR = [f"ruta{n:02d}" for n in (5, 6, 7, 8, 10, 11, 12, *range(20, 25), 30, 31, 32, *range(35, 43), 48, 49, 50, 60, 61, 62)]
@@ -91,11 +91,44 @@ def case() -> list[Any]:
   return [rutor, totals if rng.random() < 0.6 else rng.choice([None, {}]), context()]
 
 
-def main() -> None:
+def gate_case() -> list[Any]:
+  """A period of reverse charge: each momssats with its basis whole, a little or much short, credited, or on an account of the
+  company's own, at a momssats or at none."""
+  rutor = dict.fromkeys(RUTOR, 0.0)
+  totals: dict[str, dict[str, float]] = {}
+  rates: dict[str, float] = {}
+  for rate, ruta, suffix in zip(RATES, REVERSE_CHARGE[1], "567", strict=True):
+    if rng.random() < 0.4:
+      continue
+    basis = rng.choice([1, 1, 1, -1]) * rng.randint(100, 40_000_000) / 100
+    rutor[ruta] = round(basis * rate, 2)
+    booked = round(basis - rng.choice([0, 0, 0, 0.3, -0.3, 0.5, 0.51, -0.6, basis * 0.003, basis]), 2)
+    static = rng.choice([("442", "ruta24"), ("451", "ruta20"), ("453", "ruta21")])
+    account, box = (f"{static[0]}{suffix}", static[1])
+    if rng.random() < 0.3:
+      account, box = rng.choice([("4056", "ruta20"), ("6540", "ruta21"), ("4531", "ruta22")])
+      if account in totals:
+        continue
+      rates[account] = rng.choice([rate, rate, rate, 0.12, 0])
+    credited = rng.choice([0, 0, 100, 12.34])
+    totals[account] = {"debit": round(booked + credited, 2), "credit": credited}
+    rutor[box] = round(rutor[box] + booked, 2)
+  rutor["ruta48"] = round(sum(rutor[ruta] for ruta in REVERSE_CHARGE[1]), 2)
+  own = {"explicit": sorted(rates), "rates": {a: r for a, r in rates.items() if r}, "boxes": rng.sample(["2617", "2615", "2627", "3041", "2644"], 2)}
+  scan = rng.choice([{"status": "pending"}, {"status": "unavailable"}, *({"status": "scanned", "gapCount": n} for n in (0, 1, 1, 2, 3, 13))])
+  return [rutor, totals, own, scan, rng.random() < 0.85]
+
+
+def record(function: str, cases: list[list[Any]], name: str) -> None:
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / "cases.json"
-    inputs.write_text(json.dumps({"cases": [{"args": case()} for _ in range(900)]}, ensure_ascii=False))
-    subprocess.run(["node", str(HERE / "run.mjs"), "parity:reports_vat_checks_oracle.ts", "vatChecks", str(inputs), "--out", str(OUT)], check=True)
+    inputs.write_text(json.dumps({"cases": [{"args": case} for case in cases]}, ensure_ascii=False))
+    subprocess.run(["node", str(HERE / "run.mjs"), "parity:reports_vat_checks_oracle.ts", function, str(inputs), "--out", str(OUT / name)], check=True)
+
+
+def main() -> None:
+  record("vatChecks", [case() for _ in range(900)], "vat_checks.expected.json.gz")
+  record("vatGate", [gate_case() for _ in range(500)], "vat_gate.expected.json.gz")
 
 
 if __name__ == "__main__":

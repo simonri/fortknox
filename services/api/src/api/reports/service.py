@@ -24,9 +24,8 @@ from api.reports.reskontra_payments import PaymentsAsOf, fetch_credited_after, f
 from api.reports.salary_journal import salary_journal_totals, to_salary_journal_row
 from api.reports.supplier_reconciliation import generate_supplier_reconciliation
 from api.reports.trial_balance import fetch_trial_balance_chart, generate_trial_balance
-from api.reports.vat_accounts import VAT_ACCOUNTS, VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
+from api.reports.vat_accounts import ACCOUNT_RUTA, VAT_ACCOUNTS, VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
 from api.reports.vat_declaration import (
-  ACCOUNT_RUTA,
   compute_vat_declaration,
   customer_loss_vat_adjustment,
   load_vat_declaration_ledger,

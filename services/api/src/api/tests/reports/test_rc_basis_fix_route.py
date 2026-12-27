@@ -257,7 +257,6 @@ PARTLY_REPORTED = (debit("4056", 600), debit("6540", 400), *fiktiv_moms("2614", 
 WITHOUT_RATE = (debit("4056", 1000), *fiktiv_moms("2614", 250), credit("1930", 1000))
 
 
-@pytest.mark.needs_stub("api.reports.vat_filing_gate.with_rc_basis_gap_findings")
 @pytest.mark.parametrize(
   ("lines", "rate", "findings", "message"),
   [
