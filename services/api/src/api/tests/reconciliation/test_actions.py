@@ -7,7 +7,6 @@ cash_accounts lookup, the dry run's batched row and verifikat reads, the bank ro
 rows in the database. "Never sends a malformed id" is asserted on the reads' parameters; the read-error cases raise the
 TS's PostgREST error from the read.
 
-The dry run's skattekonto amounts need skatteverket's evaluate_skattekonto_link and its siblings (needs_stub).
 """
 
 from decimal import Decimal
@@ -40,8 +39,6 @@ E2 = "55555555-5555-4555-8555-555555555555"
 R3 = "77777777-7777-4777-8777-777777777777"
 SETTLEMENT_ID = "66666666-6666-4666-8666-666666666666"
 TYPO = "ecb5d7ef-e0d1-4da6-ab18-5651c2c8ec9b"
-
-DRY_RUN_AMOUNTS = pytest.mark.needs_stub("api.skatteverket.service.evaluate_skattekonto_link")
 
 
 class Mocks:
@@ -286,7 +283,6 @@ class TestMatchPairs:
     ]
     assert len(mocks.emit.calls) == 1
 
-  @DRY_RUN_AMOUNTS
   async def test_dry_run_resolves_proposals_into_pairs_without_writing(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     e1 = await posted(session, tenant, 7, Line("1630", debit_amount=5000), Line("1930", credit_amount=5000))
     await skv_row(session, tenant, R1, 5000)
@@ -794,7 +790,6 @@ class TestMatchPairsDryRunFacts:
       {"pair": {"external_ids": [r2], "journal_entry_ids": [e2]}, "code": "ENTRY_NOT_FOUND", "message": f"Verifikationen {e2} är inte bokförd."},
     ]
 
-  @DRY_RUN_AMOUNTS
   async def test_skips_a_skattekonto_group_as_a_whole_when_one_row_cannot_be_linked(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     e1 = await posted(session, tenant, 21)
     e2 = await posted(session, tenant, 22)
@@ -918,7 +913,6 @@ class TestMatchPairsAllowRemainder:
     assert mocks.link.calls[0][1] == {"account": "1630"}
     assert result.applied == [{"external_id": R1, "journal_entry_id": E1, "via": "line"}]
 
-  @DRY_RUN_AMOUNTS
   async def test_dry_run_refuses_the_pair_at_stage_time_naming_allow_remainder(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     e1 = await posted(session, tenant, 1, *SUMMARISED)
     await three_rows(session, tenant)
@@ -931,7 +925,6 @@ class TestMatchPairsAllowRemainder:
     assert await linked_skv_rows(session, tenant) == 0
     assert mocks.link_group.calls == []
 
-  @DRY_RUN_AMOUNTS
   async def test_dry_run_with_allow_remainder_previews_the_remainder_and_writes_nothing(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     e1 = await posted(session, tenant, 1, *SUMMARISED)
     await three_rows(session, tenant)
@@ -944,7 +937,6 @@ class TestMatchPairsAllowRemainder:
     assert mocks.link_group.calls == []
     assert mocks.emit.calls == []
 
-  @DRY_RUN_AMOUNTS
   async def test_dry_run_counts_the_rows_already_linked_and_a_second_pair_sees_the_first(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     e1 = await posted(session, tenant, 1, *SUMMARISED)
     await skv_row(session, tenant, R3, 100000, journal_entry_id=e1)
@@ -959,7 +951,6 @@ class TestMatchPairsAllowRemainder:
       (R2, "partial", Decimal("17499.75")),
     ]
 
-  @DRY_RUN_AMOUNTS
   async def test_dry_run_guard_rails_hold_with_the_flag(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     """No 1630 line; a kommande row."""
     no_line = await posted(session, tenant, 1, Line("2510", debit_amount=5000), Line("1930", credit_amount=5000))
@@ -975,7 +966,6 @@ class TestMatchPairsAllowRemainder:
     assert upcoming.applied == []
     assert (upcoming.skipped[0]["code"], upcoming.skipped[0]["message"]) == ("PAIR_NOT_CLOSED", "En kommande händelse kan inte kopplas ännu.")
 
-  @DRY_RUN_AMOUNTS
   @pytest.mark.parametrize("allow_remainder", [False, True])
   async def test_dry_run_a_row_the_verifikat_books_nothing_for_on_its_side_is_wrong_direction(
     self, session: AsyncSession, tenant: Seeded, mocks: Mocks, allow_remainder: bool
@@ -996,7 +986,6 @@ class TestMatchPairsAllowRemainder:
     assert result.applied == []
     assert [s["code"] for s in result.skipped] == ["WRONG_DIRECTION"]
 
-  @DRY_RUN_AMOUNTS
   async def test_dry_run_a_verifikat_held_by_other_rows_names_the_rows_that_hold_it(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     e1 = await posted(session, tenant, 1, Line("2710", debit_amount=12225), Line("1630", credit_amount=12225))
     held_1 = await skv_row(session, tenant, "a0000000-0000-4000-8000-000000000001", -4521, journal_entry_id=e1)
@@ -1019,7 +1008,6 @@ class TestMatchPairsAllowRemainder:
     result = await match(session, tenant, "skattekonto", {"pairs": [pair]})
     assert result.skipped == [{"pair": pair, "code": "ALREADY_LINKED", "message": "redan kopplat", "linked_external_ids": ["held-1"]}]
 
-  @DRY_RUN_AMOUNTS
   async def test_an_exact_pair_previews_how_it_settles_and_no_remainder(self, session: AsyncSession, tenant: Seeded, mocks: Mocks) -> None:
     e1 = await posted(session, tenant, 1, Line("2710", debit_amount=12225), Line("1630", credit_amount=12225))
     await skv_row(session, tenant, R1, -4521)

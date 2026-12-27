@@ -5,8 +5,8 @@ policy; here the membership and the settings row are real rows.
 
 The hand-writer ratchet scans the Python tree: Fortknox's list differs from Accounted's because its SQL RPCs that
 advanced the number counters (invoices, quotes, delivery notes, sales orders, articles) and the legal-form correction
-are Python services here, and the sandbox seed, the salary settings route, the automatic reminders and the skattekonto
-account are not ported yet (their owners add themselves when they land).
+are Python services here, and the sandbox seed, the salary settings route and the automatic reminders are not ported
+yet (their owners add themselves when they land).
 """
 
 import os
@@ -96,13 +96,15 @@ HAND_WRITERS: dict[str, str] = {
   "companies/entity_type_change.py": "the correct_company_entity_type RPC: writes the form on both copies behind its owner-only gate, books empty",
   "invoices/numbering.py": "the invoice, quote and delivery-note number RPCs: advance their counters under the row lock",
   "sales_orders/numbering.py": "the sales-order number RPC: advances its counter under the row lock",
+  "skatteverket/skattekonto_account.py": "derives a missing value from the books, no person asking",
   "articles/service.py": "the generate_article_number RPC: advances its counter under the row lock",
 }
 
 _API = Path(__file__).resolve().parents[2]
 _RAW_WRITE = re.compile(r"\b(?:UPDATE|INSERT\s+INTO|DELETE\s+FROM)\s+(?:public\.)?company_settings\b")
 _TABLE = re.compile(r"\bCompanySettings\b|table\(\s*\"company_settings\"")
-_CORE_WRITE = re.compile(r"\b(?:update|insert|delete)\(")
+# A write naming another model is not one: a repository may read the settings beside a table it writes.
+_CORE_WRITE = re.compile(r"\b(?:update|insert|delete)\((?!(?!CompanySettings\b)[A-Z]\w*)")
 
 
 def _hand_writers() -> list[str]:
