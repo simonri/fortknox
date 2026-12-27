@@ -556,7 +556,6 @@ class TestPutSettings:
 # lib/api/schemas.ts gained (platform.delta.03): behind_pin on that row until its chunk closes.
 
 SCHEMA_AT_PIN = behind_pin("files", "src/lib/api/schemas.ts", "UpdateSettingsSchema's fields at the pin (platform.delta.03)")
-needs_withdraw = pytest.mark.needs_stub("api.invoices.service.withdraw_pending_reminder_batches")
 
 
 async def pending_reminder_batch(session: AsyncSession, user: User, company_id: UUID) -> UUID:
@@ -579,7 +578,6 @@ class TestTurningRemindersOff:
   """accounted#104: a pending reminder batch can no longer be approved once reminders are off; it used to wait in Att
   göra for the next cron sweep."""
 
-  @needs_withdraw
   async def test_withdraws_the_companys_pending_reminder_batch_as_the_cron_would(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:

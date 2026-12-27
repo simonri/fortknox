@@ -7,6 +7,7 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 import dataclasses
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Literal, TypedDict, cast, get_args
 from uuid import UUID
 
@@ -937,12 +938,11 @@ def beslut_file_is_for_company(beslut: Any, company_org_number: str | None) -> b
   return impl(beslut, company_org_number)
 
 
-async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: UUID | str, now: Any) -> int:
-  """src/lib/reminders/withdraw.ts withdrawPendingReminderBatches: reject the company's pending reminder_daily_batch
-  operations as superseded (reminders turned off); the number withdrawn, raising on a failed write. Stub (PLAN 4.10)
-  for tenancy.delta.02 (PUT /settings)."""
+async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: UUID, now: datetime) -> int:
+  """src/lib/reminders/withdraw.ts withdrawPendingReminderBatches (api.invoices.reminders_withdraw)."""
+  from api.invoices.reminders_withdraw import withdraw_pending_reminder_batches as impl
 
-  raise PortStub("src/lib/reminders/withdraw.ts:withdrawPendingReminderBatches")
+  return await impl(session, company_id, now)
 
 
 async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
@@ -951,7 +951,6 @@ async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -
   (crm#1919), one row per verifikat and revenue account: `journal_entry_id` (UUID), `target_account`, `share` (the part of
   its 29xx lines) and `accrued_share` (of its 17xx lines), both Decimal to 12 decimals. Stub (PLAN 4.10) for vat.tests.01
   (get_vat_declaration_totals)."""
-  from api.common.port_stub import PortStub
 
   raise PortStub("function:vat_invoice_deferral_shares")
 

@@ -4169,8 +4169,8 @@ src/lib/reminders/__tests__/pending-batch.test.ts,test,invoicing,4,54,done,servi
 src/lib/reminders/__tests__/policy.test.ts,test,invoicing,16,187,done,services/api/src/api/tests/invoicing/test_reminders_policy.py; ported early by invoicing.api.27; cases 16/16
 src/lib/reminders/__tests__/preview.test.ts,test,invoicing,6,140,done,services/api/src/api/tests/invoicing/test_reminders_preview.py; cases 6/6
 src/lib/reminders/__tests__/templates.test.ts,test,invoicing,16,171,done,services/api/src/api/tests/invoicing/test_reminders_templates.py; ported early by invoicing.api.27; cases 16/16
-src/lib/reminders/__tests__/turn-on.test.ts,test,invoicing,25,172,todo,
-src/lib/reminders/__tests__/withdraw.test.ts,test,invoicing,3,37,todo,
+src/lib/reminders/__tests__/turn-on.test.ts,test,invoicing,25,172,done,cases 25/25
+src/lib/reminders/__tests__/withdraw.test.ts,test,invoicing,3,37,done,cases 3/3
 src/lib/reports/__tests__/app-releases.test.ts,test,reports,9,128,todo,
 src/lib/reports/__tests__/ar-ledger.test.ts,test,reports,48,1185,todo,
 src/lib/reports/__tests__/ar-reconciliation.test.ts,test,reports,27,485,todo,

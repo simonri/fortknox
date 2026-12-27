@@ -42,6 +42,7 @@ from api.invoices.reminders_email_channel import create_email_reminder_channel
 from api.invoices.reminders_enabled import reminders_sending_enabled
 from api.invoices.reminders_facts import load_reminder_context
 from api.invoices.reminders_policy import REMINDER_LEVELS, decide_reminder, reminder_schedule, sends_automatically
+from api.invoices.reminders_withdraw import withdrawn_batch
 from api.logging import Logger
 from api.mailer.service import get_email_service
 from api.models.agent import PendingOperation
@@ -329,18 +330,11 @@ async def _count_unseen_failures(session: AsyncSession, company_id: UUID, exclud
   return cast(Row, row)["unseen"]
 
 
-def _withdrawn(now: datetime, reason: str) -> dict[str, Any]:
-  return {
-    "status": "rejected",
-    "resolved_at": now,
-    "rejection_category": "superseded",
-    "result_data": {"auto_rejected": True, "reason": reason},
-  }
-
-
 async def _withdraw_list_only_batch(session: AsyncSession, operation_id: str, now: datetime) -> None:
   """A waiting batch that only lists goes when a batch with reminders is staged: nobody judged it."""
-  await update_rows(session, PendingOperation, _withdrawn(now, "superseded"), PendingOperation.id == UUID(operation_id), PendingOperation.status == "pending")
+  await update_rows(
+    session, PendingOperation, withdrawn_batch(now, "superseded"), PendingOperation.id == UUID(operation_id), PendingOperation.status == "pending"
+  )
 
 
 # ── The cron ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -528,7 +522,7 @@ async def _withdraw_batches_of_companies_turned_off(session: AsyncSession, now: 
   withdrawn = await update_rows(
     session,
     PendingOperation,
-    _withdrawn(now, "reminders_off"),
+    withdrawn_batch(now, "reminders_off"),
     PendingOperation.id.in_([UUID(row["id"]) for row in off]),
     PendingOperation.status == "pending",
   )

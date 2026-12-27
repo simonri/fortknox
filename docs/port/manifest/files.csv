@@ -9693,11 +9693,11 @@ src/lib/reminders/__tests__/pending-batch.test.ts,test,api,54,invoicing,invoicin
 src/lib/reminders/__tests__/policy.test.ts,test,api,187,invoicing,invoicing.api.28,done,services/api/src/api/tests/invoicing/test_reminders_policy.py; ported early by invoicing.api.27; cases 16/16
 src/lib/reminders/__tests__/preview.test.ts,test,api,140,invoicing,invoicing.api.28,done,services/api/src/api/tests/invoicing/test_reminders_preview.py; cases 6/6
 src/lib/reminders/__tests__/templates.test.ts,test,api,171,invoicing,invoicing.api.28,done,services/api/src/api/tests/invoicing/test_reminders_templates.py; ported early by invoicing.api.27; cases 16/16
-src/lib/reminders/__tests__/turn-on.test.ts,test,api,172,invoicing,invoicing.api.28,todo,
-src/lib/reminders/__tests__/withdraw.test.ts,test,api,37,invoicing,invoicing.api.28,todo,
+src/lib/reminders/__tests__/turn-on.test.ts,test,api,172,invoicing,invoicing.api.28,done,apps/web/src/lib/reminders/turn-on.test.ts; cases 25/25
+src/lib/reminders/__tests__/withdraw.test.ts,test,api,37,invoicing,invoicing.api.28,done,services/api/src/api/tests/invoicing/test_reminders_withdraw.py; cases 3/3
 src/lib/reminders/answer-limits.ts,lib,api,7,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminder_answer.py REMINDER_ANSWER_NOTE_MAX; also web: apps/web/src/lib/reminders/answer-limits.ts; ported early by invoicing.delta.02
 src/lib/reminders/answer.ts,lib,api,229,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminder_answer.py; ported early by invoicing.delta.02
-src/lib/reminders/automatic.ts,lib,api,139,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminders_automatic.py
+src/lib/reminders/automatic.ts,lib,api,139,invoicing,invoicing.api.27,done,"services/api/src/api/invoices/reminders_automatic.py; also web: apps/web/src/lib/reminders/automatic.ts (in part, invoicing.api.28)"
 src/lib/reminders/bank.ts,lib,api,31,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminders_bank.py
 src/lib/reminders/batch-commit.ts,lib,api,159,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminders_batch_commit.py; called by the pending-operations commit (agent.api.12)
 src/lib/reminders/batch-dialog.ts,lib,api,249,invoicing,invoicing.api.27,done,web only (its importers are pages and components): apps/web/src/lib/reminders/batch-dialog.ts
@@ -9705,17 +9705,17 @@ src/lib/reminders/batch.ts,lib,api,136,invoicing,invoicing.api.27,done,"services
 src/lib/reminders/channel.ts,lib,api,63,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminders_channel.py
 src/lib/reminders/channels/email.ts,lib,api,45,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminders_email_channel.py
 src/lib/reminders/channels/fake.ts,lib,api,28,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminders_fake_channel.py
-src/lib/reminders/dispatch.ts,lib,api,360,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminders_dispatch.py
+src/lib/reminders/dispatch.ts,lib,api,360,invoicing,invoicing.api.27,done,"services/api/src/api/invoices/reminders_dispatch.py; also web: apps/web/src/lib/reminders/dispatch.ts (in part, invoicing.api.28)"
 src/lib/reminders/facts.ts,lib,api,155,invoicing,invoicing.api.27,done,services/api/src/api/invoices/reminders_facts.py
 src/lib/reminders/gather.ts,lib,api,648,invoicing,invoicing.api.28,done,services/api/src/api/invoices/reminders_gather.py
 src/lib/reminders/invoice-ladder.ts,lib,api,56,invoicing,invoicing.api.28,done,services/api/src/api/invoices/reminders_invoice_ladder.py
-src/lib/reminders/overview.ts,lib,api,219,invoicing,invoicing.api.28,done,services/api/src/api/invoices/reminders_overview.py
+src/lib/reminders/overview.ts,lib,api,219,invoicing,invoicing.api.28,done,"services/api/src/api/invoices/reminders_overview.py; also web: apps/web/src/lib/reminders/overview.ts (in part, invoicing.api.28)"
 src/lib/reminders/pending-batch.ts,lib,api,50,invoicing,invoicing.api.28,done,services/api/src/api/invoices/reminders_pending_batch.py
-src/lib/reminders/policy.ts,lib,api,218,invoicing,invoicing.api.28,done,services/api/src/api/invoices/reminders_policy.py; ported early by invoicing.api.27
+src/lib/reminders/policy.ts,lib,api,218,invoicing,invoicing.api.28,done,"services/api/src/api/invoices/reminders_policy.py; ported early by invoicing.api.27; also web: apps/web/src/lib/reminders/policy.ts (in part, invoicing.api.28)"
 src/lib/reminders/preview.ts,lib,api,109,invoicing,invoicing.api.28,done,services/api/src/api/invoices/reminders_preview.py
 src/lib/reminders/templates.ts,lib,api,322,invoicing,invoicing.api.28,done,services/api/src/api/invoices/reminders_templates.py; ported early by invoicing.api.27
-src/lib/reminders/turn-on.ts,lib,api,195,invoicing,invoicing.api.28,todo,
-src/lib/reminders/withdraw.ts,lib,api,31,invoicing,invoicing.api.28,todo,
+src/lib/reminders/turn-on.ts,lib,api,195,invoicing,invoicing.api.28,done,apps/web/src/lib/reminders/turn-on.ts (verbatim; only the browser uses it)
+src/lib/reminders/withdraw.ts,lib,api,31,invoicing,invoicing.api.28,done,services/api/src/api/invoices/reminders_withdraw.py
 src/lib/reports/__tests__/__snapshots__/sie-export-prior-year.test.ts.snap,test,api,0,reports,reports.api.07,todo,
 src/lib/reports/__tests__/app-releases.test.ts,test,api,128,reports,reports.api.02,todo,
 src/lib/reports/__tests__/ar-ledger.test.ts,test,api,1185,reports,reports.api.02,todo,

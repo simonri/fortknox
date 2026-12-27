@@ -2059,7 +2059,7 @@ stubs,api.invoices.supplier_voucher_unlink.unlink_supplier_invoice_from_voucher,
 stubs,api.invoices.supplier_invoice_payment_row.record_supplier_invoice_payment_row,done,services/api/src/api/invoices/supplier_invoice_payment_row.py; the copy is the port
 stubs,web:apps/web/src/lib/invoices/status-display.ts,done,"the copy is the port (web only), read against f55bc8614"
 files,src/lib/invoices/voucher-open-invoice-warning.ts,done,services/api/src/api/invoices/voucher_open_invoice_warning.py
-files,src/lib/reminders/automatic.ts,done,services/api/src/api/invoices/reminders_automatic.py
+files,src/lib/reminders/automatic.ts,done,"services/api/src/api/invoices/reminders_automatic.py; also web: apps/web/src/lib/reminders/automatic.ts (in part, invoicing.api.28)"
 files,src/lib/reminders/bank.ts,done,services/api/src/api/invoices/reminders_bank.py
 files,src/lib/reminders/batch.ts,done,"services/api/src/api/invoices/reminders_batch.py; also web: apps/web/src/lib/reminders/batch.ts (types and constants, no schema)"
 files,src/lib/reminders/batch-commit.ts,done,services/api/src/api/invoices/reminders_batch_commit.py; called by the pending-operations commit (agent.api.12)
@@ -2067,9 +2067,9 @@ files,src/lib/reminders/batch-dialog.ts,done,web only (its importers are pages a
 files,src/lib/reminders/channel.ts,done,services/api/src/api/invoices/reminders_channel.py
 files,src/lib/reminders/channels/email.ts,done,services/api/src/api/invoices/reminders_email_channel.py
 files,src/lib/reminders/channels/fake.ts,done,services/api/src/api/invoices/reminders_fake_channel.py
-files,src/lib/reminders/dispatch.ts,done,services/api/src/api/invoices/reminders_dispatch.py
+files,src/lib/reminders/dispatch.ts,done,"services/api/src/api/invoices/reminders_dispatch.py; also web: apps/web/src/lib/reminders/dispatch.ts (in part, invoicing.api.28)"
 files,src/lib/reminders/facts.ts,done,services/api/src/api/invoices/reminders_facts.py
-files,src/lib/reminders/policy.ts,done,services/api/src/api/invoices/reminders_policy.py; ported early by invoicing.api.27
+files,src/lib/reminders/policy.ts,done,"services/api/src/api/invoices/reminders_policy.py; ported early by invoicing.api.27; also web: apps/web/src/lib/reminders/policy.ts (in part, invoicing.api.28)"
 files,src/lib/reminders/templates.ts,done,services/api/src/api/invoices/reminders_templates.py; ported early by invoicing.api.27
 files,src/lib/invoices/__tests__/voucher-open-invoice-warning.test.ts,done,services/api/src/api/tests/invoicing/test_voucher_open_invoice_warning.py; cases 6/6
 tests,src/lib/invoices/__tests__/voucher-open-invoice-warning.test.ts,done,services/api/src/api/tests/invoicing/test_voucher_open_invoice_warning.py; cases 6/6
@@ -2098,7 +2098,7 @@ stubs,api.invoices.voucher_open_invoice_warning.open_invoice_voucher_warning,don
 chunks,invoicing.api.27,done,"35 of 35 files closed (parts 1 and 2); policy.ts and templates.ts of invoicing.api.28 ported early"
 files,src/lib/reminders/gather.ts,done,services/api/src/api/invoices/reminders_gather.py
 files,src/lib/reminders/invoice-ladder.ts,done,services/api/src/api/invoices/reminders_invoice_ladder.py
-files,src/lib/reminders/overview.ts,done,services/api/src/api/invoices/reminders_overview.py
+files,src/lib/reminders/overview.ts,done,"services/api/src/api/invoices/reminders_overview.py; also web: apps/web/src/lib/reminders/overview.ts (in part, invoicing.api.28)"
 files,src/lib/reminders/pending-batch.ts,done,services/api/src/api/invoices/reminders_pending_batch.py
 files,src/lib/reminders/preview.ts,done,services/api/src/api/invoices/reminders_preview.py
 files,src/lib/reminders/__tests__/gather.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_gather.py; cases 29/29
@@ -2119,3 +2119,12 @@ stubs,api.invoices.reminders_invoice_ladder.load_invoice_reminder_ladder,done,se
 stubs,api.invoices.reminders_overview.load_reminder_summary,done,services/api/src/api/invoices/reminders_overview.py
 stubs,api.invoices.reminders_overview.load_reminder_overview,done,services/api/src/api/invoices/reminders_overview.py
 stubs,api.invoices.reminders_preview.render_reminder_preview,done,services/api/src/api/invoices/reminders_preview.py
+files,src/lib/reminders/turn-on.ts,done,apps/web/src/lib/reminders/turn-on.ts (verbatim; only the browser uses it)
+files,src/lib/reminders/__tests__/turn-on.test.ts,done,apps/web/src/lib/reminders/turn-on.test.ts; cases 25/25
+tests,src/lib/reminders/__tests__/turn-on.test.ts,done,cases 25/25
+files,src/lib/reminders/withdraw.ts,done,services/api/src/api/invoices/reminders_withdraw.py
+files,src/lib/reminders/__tests__/withdraw.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_withdraw.py; cases 3/3
+tests,src/lib/reminders/__tests__/withdraw.test.ts,done,cases 3/3
+stubs,api.invoices.service.withdraw_pending_reminder_batches,done,services/api/src/api/invoices/reminders_withdraw.py
+stubs,web:apps/web/src/lib/reminders/overview.ts,done,apps/web/src/lib/reminders/overview.ts: the full answer types
+chunks,invoicing.api.28,done,18 of 18 files closed (parts 1 and 2)
