@@ -92,12 +92,12 @@ async def _one(session: AsyncSession, sql: str, params: dict[str, Any]) -> Any:
 
 
 @asynccontextmanager
-async def _function_timeouts(session: AsyncSession) -> AsyncIterator[None]:
-  """The function-level `SET statement_timeout = '8s'` / `SET lock_timeout = '1s'`: set transaction-locally for the
+async def _function_timeouts(session: AsyncSession, lock_timeout: str = "1s") -> AsyncIterator[None]:
+  """The function-level `SET statement_timeout = '8s'` / `SET lock_timeout = '1s'` (`lock_timeout`): set transaction-locally for the
   body and the caller's values restored on the way out (a failure rolls back the RPC's savepoint, which reverts them
   too). A second writer on a locked invoice fails after 1 s instead of queueing without bound."""
   previous = (await session.execute(text("SELECT current_setting('statement_timeout') AS st, current_setting('lock_timeout') AS lt"))).one()
-  await session.execute(text("SELECT set_config('statement_timeout', '8s', true), set_config('lock_timeout', '1s', true)"))
+  await session.execute(text("SELECT set_config('statement_timeout', '8s', true), set_config('lock_timeout', :lock, true)"), {"lock": lock_timeout})
   yield
   await session.execute(
     text("SELECT set_config('statement_timeout', :st, true), set_config('lock_timeout', :lt, true)"), {"st": previous.st, "lt": previous.lt}

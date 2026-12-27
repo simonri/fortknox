@@ -31,7 +31,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 # The payment hook hands a correction's storno to payment-sync with {requirePaymentRow: true}.
-INVOICE_VERIFIKAT = pytest.mark.needs_stub("api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible")
 SALARY_RUN = pytest.mark.needs_stub("api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible")
 
 
@@ -251,21 +250,18 @@ class TestASupplierInvoiceRegistrationVerifikat:
 
 
 class TestACustomerInvoiceVerifikat:
-  @INVOICE_VERIFIKAT
   @BOTH
   @pytest.mark.parametrize("status", ["sent", "paid"])
   async def test_generic_storno_of_an_issued_invoices_is_refused(self, reg: Register, record_id: str, status: str, how: str) -> None:
     await reg.invoice(record_id, status=status, voucher=await reg.book(how, "invoice_created", record_id))
     await reg.assert_refused("IssuedInvoiceStornoError", "INVOICE_STORNO_ISSUED")
 
-  @INVOICE_VERIFIKAT
   @BOTH
   @pytest.mark.parametrize("status", ["credited", "written_off"])
   async def test_generic_storno_of_a_withdrawn_invoices_is_refused(self, reg: Register, record_id: str, status: str, how: str) -> None:
     await reg.invoice(record_id, status=status, voucher=await reg.book(how, "invoice_created", record_id))
     await reg.assert_refused("WithdrawnInvoiceStornoError", "INVOICE_STORNO_WITHDRAWN")
 
-  @INVOICE_VERIFIKAT
   @BOTH
   async def test_generic_storno_of_a_draft_invoices_passes_and_the_invoice_is_not_written(self, reg: Register, record_id: str, how: str) -> None:
     """Postgres refuses a draft that names a verifikat (invoices_draft_has_no_verifikat): only the source_id does."""
