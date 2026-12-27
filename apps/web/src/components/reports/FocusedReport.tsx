@@ -183,7 +183,7 @@ const BokslutsbilagorView = dynamic(
 );
 const SystemdokumentationView = dynamic(
   () =>
-    import("./report-view-stubs").then((module) => ({
+    import("./SystemdokumentationView").then((module) => ({
       default: module.SystemdokumentationView,
     })),
   { loading: ReportBodyLoading },

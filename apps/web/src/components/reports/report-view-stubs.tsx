@@ -52,8 +52,6 @@ export const ARLedgerView = (_props: Period) =>
 export const DimensionPnlView = (
   _props: Ranged & { budgetId?: string | null },
 ) => stub("lazy-views/DimensionPnlView.tsx:default");
-export const SystemdokumentationView = (_props: Period) =>
-  stub("SystemdokumentationView.tsx:SystemdokumentationView");
 
 // reports.web.07
 export const INK3UnderlagView = (_props: Period) =>
