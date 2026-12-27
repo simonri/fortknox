@@ -2782,10 +2782,10 @@ src/components/billing/TrialExpiredDialog.tsx,component,web,86,billing,billing.w
 src/components/billing/UpgradeNote.tsx,component,web,54,billing,billing.web.01,todo,
 src/components/billing/__tests__/trial-end-copy.test.ts,test,web,59,billing,billing.web.01,todo,
 src/components/bokslut/AnnualReportStudio.tsx,component,web,808,closing,closing.web.01,done,apps/web/src/components/bokslut/AnnualReportStudio.tsx (apiFetch for the compliance and versions routes; a version PDF is a fetched file); no original test; Fortknox tests in AnnualReportStudio.test.tsx
-src/components/bokslut/ArsredovisningBankIdSigning.tsx,component,web,474,closing,closing.web.02,todo,
-src/components/bokslut/ContractRevenueRegister.tsx,component,web,596,closing,closing.web.02,todo,
+src/components/bokslut/ArsredovisningBankIdSigning.tsx,component,web,474,closing,closing.web.02,done,"apps/web/src/components/bokslut/ArsredovisningBankIdSigning.tsx; the signing client, request card and link field are corporate stubs; no original test; Fortknox tests in ArsredovisningBankIdSigning.test.tsx"
+src/components/bokslut/ContractRevenueRegister.tsx,component,web,596,closing,closing.web.02,done,apps/web/src/components/bokslut/ContractRevenueRegister.tsx (apiFetch for the contract-revenue routes); no original test; Fortknox tests in ContractRevenueRegister.test.tsx
 src/components/bokslut/DigitalInlamning.tsx,component,web,1078,closing,closing.web.01,done,apps/web/src/components/bokslut/DigitalInlamning.tsx (apiFetch for every route; the iXBRL preview and download are fetched files); no original test; Fortknox tests in DigitalInlamning.test.tsx and DigitalInlamning.coming-soon.test.tsx
-src/components/bokslut/FinanceLeaseRegister.tsx,component,web,502,closing,closing.web.02,todo,
+src/components/bokslut/FinanceLeaseRegister.tsx,component,web,502,closing,closing.web.02,done,apps/web/src/components/bokslut/FinanceLeaseRegister.tsx (apiFetch for the finance-leases routes); no original test; Fortknox tests in FinanceLeaseRegister.test.tsx
 src/components/bokslut/ForenklatArsbokslutView.tsx,component,web,475,closing,closing.web.02,todo,
 src/components/bokslut/K3DisclosureEditor.tsx,component,web,292,closing,closing.web.02,todo,
 src/components/bokslut/StepRail.tsx,component,web,117,closing,closing.web.02,todo,
@@ -5955,7 +5955,7 @@ src/lib/bokslut/leasing/__tests__/register.test.ts,test,api,124,closing,closing.
 src/lib/bokslut/leasing/finance-lease.ts,lib,api,306,closing,closing.api.15,done,services/api/src/api/closing/finance_lease_schedule.py; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py
 src/lib/bokslut/leasing/posting.ts,lib,api,73,closing,closing.api.15,done,services/api/src/api/closing/finance_lease_posting.py
 src/lib/bokslut/leasing/register.ts,lib,api,285,closing,closing.api.15,done,"services/api/src/api/closing/finance_lease.py, finance_lease_repository.py, settings_repository.py (the opt-in)"
-src/lib/bokslut/leasing/schemas.ts,lib,api,53,closing,closing.api.15,done,services/api/src/api/closing/finance_lease.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
+src/lib/bokslut/leasing/schemas.ts,lib,api,53,closing,closing.api.15,done,services/api/src/api/closing/finance_lease.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; also web: apps/web/src/lib/bokslut/leasing/schemas.ts (FINANCE_LEASE_DEFAULT_ACCOUNTS)
 src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,test,api,227,closing,closing.api.15,done,cases 21/21 (tests/closing/test_loss_carryforward_calculator.py)
 src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,test,api,85,closing,closing.api.15,done,cases 3/3 (tests/closing/test_pg_loss_carryforward_register.py)
 src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,test,api,271,closing,closing.api.15,done,cases 12/13 (tests/closing/test_pg_loss_carryforward_register.py); dropped: 'fails open while the table does not exist yet' (Fortknox migrates before the code is live)
@@ -5973,7 +5973,7 @@ src/lib/bokslut/pagaende-arbeten/methods.ts,lib,api,21,closing,closing.api.15,do
 src/lib/bokslut/pagaende-arbeten/posting.ts,lib,api,201,closing,closing.api.15,done,services/api/src/api/closing/contract_revenue_posting.py
 src/lib/bokslut/pagaende-arbeten/register.ts,lib,api,391,closing,closing.api.16,done,"services/api/src/api/closing/contract_revenue.py, contract_revenue_repository.py"
 src/lib/bokslut/pagaende-arbeten/schemas.ts,lib,api,35,closing,closing.api.16,done,services/api/src/api/closing/contract_revenue.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
-src/lib/bokslut/pagaende-arbeten/types.ts,lib,api,54,closing,closing.api.16,done,services/api/src/api/closing/contract_revenue.py (rows and preview as dicts)
+src/lib/bokslut/pagaende-arbeten/types.ts,lib,api,54,closing,closing.api.16,done,services/api/src/api/closing/contract_revenue.py (rows and preview as dicts); also web: apps/web/src/lib/bokslut/pagaende-arbeten/types.ts
 src/lib/bokslut/readiness-aggregator.ts,lib,api,497,closing,closing.api.08,done,services/api/src/api/closing/readiness.py
 src/lib/bokslut/reserves/overavskrivningar-calculator.ts,lib,api,453,closing,closing.api.08,done,services/api/src/api/closing/overavskrivningar.py; parity tests/parity/closing/test_parity_closing_api08_overavskrivningar.py
 src/lib/bokslut/reserves/overavskrivningar-service.ts,lib,api,113,closing,closing.api.08,done,services/api/src/api/closing/overavskrivningar.py; parity tests/parity/closing/test_parity_closing_api08_overavskrivningar.py
