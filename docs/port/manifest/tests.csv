@@ -4231,7 +4231,7 @@ src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,done,ported 
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
 src/lib/reports/__tests__/report-data.test.ts,test,reports,18,267,todo,
 src/lib/reports/__tests__/report-drilldown.test.ts,test,reports,11,118,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
-src/lib/reports/__tests__/report-query-counts.test.ts,test,reports,2,95,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads; the årsredovisning's single chart read and read total wait for closing (FOLLOWUPS)
+src/lib/reports/__tests__/report-query-counts.test.ts,test,reports,2,95,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads: the årsredovisning's one chart read
 src/lib/reports/__tests__/report-range-preset.test.ts,test,reports,10,100,todo,
 src/lib/reports/__tests__/report-search.test.ts,test,reports,7,61,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
 src/lib/reports/__tests__/reskontra-payments.test.ts,test,reports,8,102,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8

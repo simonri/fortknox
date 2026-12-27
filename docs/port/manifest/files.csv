@@ -9777,7 +9777,7 @@ src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,api,510,reports,reports.api
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,api,242,reports,reports.api.07,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
 src/lib/reports/__tests__/report-data.test.ts,test,api,267,reports,reports.api.14,todo,
 src/lib/reports/__tests__/report-drilldown.test.ts,test,api,118,reports,reports.api.07,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
-src/lib/reports/__tests__/report-query-counts.test.ts,test,api,95,reports,reports.api.07,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads; the årsredovisning's single chart read and read total wait for closing (FOLLOWUPS)
+src/lib/reports/__tests__/report-query-counts.test.ts,test,api,95,reports,reports.api.07,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads: the årsredovisning's one chart read
 src/lib/reports/__tests__/report-range-preset.test.ts,test,api,100,reports,reports.api.14,todo,
 src/lib/reports/__tests__/report-search.test.ts,test,api,61,reports,reports.api.04,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
 src/lib/reports/__tests__/reskontra-payments.test.ts,test,api,102,reports,reports.api.07,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8
@@ -9954,7 +9954,7 @@ src/lib/reports/sru/__tests__/envelope.test.ts,test,api,73,tax,tax.api.04,done,s
 src/lib/reports/sru/envelope.ts,lib,api,90,tax,tax.api.04,done,ported early by tax.api.01: services/api/src/api/tax/sru/envelope.py; parity fixture tax/ink2_declaration
 src/lib/reports/sru/format.ts,lib,api,25,tax,tax.api.02,done,ported early by tax.api.01: services/api/src/api/tax/sru/format.py; parity fixture tax/ink2_sru_stamps
 src/lib/reports/sru-encoding.ts,lib,api,21,tax,tax.api.02,done,services/api/src/api/tax/sru/encoding.py; parity fixture tax/ne_sru_encoding
-src/lib/reports/statement-reconciliation.ts,lib,api,228,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/statement_reconciliation.py
+src/lib/reports/statement-reconciliation.ts,lib,api,228,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/statement_reconciliation.py; parity: reports/test_db_parity_statement_reconciliation.py
 src/lib/reports/supplier-ledger-invoices.ts,lib,api,72,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_invoices.py
 src/lib/reports/supplier-ledger.ts,lib,api,201,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger.py
 src/lib/reports/supplier-reconciliation.ts,lib,api,79,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py

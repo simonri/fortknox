@@ -229,7 +229,7 @@ files,src/lib/reports/kpi-report.ts,done,ported early by reports.api.01: service
 files,src/lib/reports/kpi.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi.py
 files,src/lib/reports/monthly-breakdown.ts,done,ported early by reports.api.01: services/api/src/api/reports/monthly_breakdown.py
 files,src/lib/reports/salary-journal.ts,done,ported early by reports.api.01: services/api/src/api/reports/salary_journal.py
-files,src/lib/reports/statement-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/statement_reconciliation.py
+files,src/lib/reports/statement-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/statement_reconciliation.py; parity: reports/test_db_parity_statement_reconciliation.py
 files,src/lib/reports/supplier-ledger-invoices.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_invoices.py
 files,src/lib/reports/supplier-ledger.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger.py
 files,src/lib/reports/supplier-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py
@@ -587,8 +587,8 @@ tests,src/lib/reports/__tests__/sie-export-prior-year.test.ts,done,"services/api
 files,src/lib/reports/__tests__/__snapshots__/sie-export-prior-year.test.ts.snap,done,"services/api/src/api/tests/reports/sie_export_prior_year.snap, unchanged"
 files,src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_result_through_8999.py; cases 7/7, booked as verifikat"
 tests,src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_result_through_8999.py; cases 7/7, booked as verifikat"
-files,src/lib/reports/__tests__/report-query-counts.test.ts,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads; the årsredovisning's single chart read and read total wait for closing (FOLLOWUPS)
-tests,src/lib/reports/__tests__/report-query-counts.test.ts,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads; the årsredovisning's single chart read and read total wait for closing (FOLLOWUPS)
+files,src/lib/reports/__tests__/report-query-counts.test.ts,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads: the årsredovisning's one chart read, 6 aggregates and a total of 59 (Accounted's 49 counts an RPC as one read)
+tests,src/lib/reports/__tests__/report-query-counts.test.ts,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads: the årsredovisning's one chart read, 6 aggregates and a total of 59 (Accounted's 49 counts an RPC as one read)
 stubs,api.reports.sign_reclassification,done,real since tax.api.01; its tests by reports.api.07: services/api/src/api/tests/reports/test_sign_reclassification.py
 stubs,web:apps/web/src/lib/reports/statement-reconciliation.ts,done,the types are the whole browser half; the comparison is services/api/src/api/reports/statement_reconciliation.py
 stubs,web:apps/web/src/components/bookkeeping/year-end/StatementReconciliationPanel.tsx statement-reconciliation route,done,ported by reports.api.01: services/api/src/api/reports/register_endpoints.py

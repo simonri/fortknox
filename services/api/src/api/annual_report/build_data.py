@@ -147,28 +147,29 @@ def _k3_disclosure_answers(narrative: Mapping[str, Any]) -> DisclosureAnswers:
   return {**answers, _EVENTS_AFTER_REQUIREMENT: {"applies": True, "text": legacy}}
 
 
-async def _trial_balance_pair(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> TrialBalancePair:
+async def _trial_balance_pair(session: AsyncSession, company_id: UUID, fiscal_period_id: str, chart: list[dict[str, Any]]) -> TrialBalancePair:
   """`exclude-final` keeps booked depreciation, appropriations and tax: only the result-closing entry is left out, also when the
   previous system booked it and it arrived by SIE import."""
-  full = await reports.generate_trial_balance(session, company_id, fiscal_period_id, closing_entry="include")
-  pre_closing = await reports.generate_trial_balance(session, company_id, fiscal_period_id, closing_entry="exclude-final")
+  full = await reports.generate_trial_balance(session, company_id, fiscal_period_id, closing_entry="include", chart=chart)
+  pre_closing = await reports.generate_trial_balance(session, company_id, fiscal_period_id, closing_entry="exclude-final", chart=chart)
   return TrialBalancePair(full["rows"], pre_closing["rows"])
 
 
 async def _load_trial_balances(
   session: AsyncSession, company_id: UUID, period: FiscalYear, comparison: FiscalYear | None, earlier_years: Sequence[FiscalYear]
 ) -> _TrialBalances:
-  """Every trial balance once per year and variant. An earlier year that cannot be built never blocks the document (a partial SIE
+  """Every trial balance once per year and variant, on one read of the chart. An earlier year that cannot be built never blocks the document (a partial SIE
   import can leave it without IB continuity). One that came in as an SIE balance file holds only its ingående balans in the books:
   its figures are read from the file (balance_file_year.py), and a file that cannot be read blocks, because the books alone would
   give that year's opening as its close."""
-  current = await _trial_balance_pair(session, company_id, period.id)
+  chart = await reports.fetch_trial_balance_chart(session, company_id)
+  current = await _trial_balance_pair(session, company_id, period.id, chart)
   years = {year.id: year for year in ([comparison] if comparison else []) + list(earlier_years)}
   pairs: dict[str, TrialBalancePair | None] = {}
   for year in years.values():
     try:
       async with session.begin_nested():
-        pairs[year.id] = await _trial_balance_pair(session, company_id, year.id)
+        pairs[year.id] = await _trial_balance_pair(session, company_id, year.id, chart)
     except Exception:
       pairs[year.id] = None
 

@@ -38,12 +38,13 @@ def reads(session: AsyncSession) -> Iterator[Reads]:
   event.remove(engine, "after_cursor_execute", record)
 
 
-async def test_one_arsredovisning_builds_each_trial_balance_once(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-  """The PDF model and the iXBRL input together."""
+async def test_one_arsredovisning_builds_each_trial_balance_once(session: AsyncSession, reads: Reads, monkeypatch: pytest.MonkeyPatch) -> None:
+  """The PDF model and the iXBRL input together, on one read of the chart."""
   trial_balance = AsyncMock(wraps=reports.generate_trial_balance)
   monkeypatch.setattr(reports, "generate_trial_balance", trial_balance)
   company = await seed_report_books(session, report_books("aktiebolag"))
   session.expire_all()
+  reads.clear()
   model = await closing.build_canonical_annual_report(
     session, company.company_id, str(company.ids["fp-2025"]), generated_at="2026-02-01T10:00:00.000Z", today_iso="2026-02-01"
   )
@@ -51,6 +52,10 @@ async def test_one_arsredovisning_builds_each_trial_balance_once(session: AsyncS
   built = sorted((str(call.args[2]), call.kwargs["closing_entry"]) for call in trial_balance.await_args_list)
   years = [str(company.ids[year]) for year in ("fp-2023", "fp-2024", "fp-2025")]
   assert built == sorted((year, mode) for year in years for mode in ("include", "exclude-final"))
+  assert sum("chart_of_accounts" in statement for statement, _ in reads) == 1
+  assert sum("SELECT b.bucket" in statement for statement, _ in reads) == 6
+  # Accounted's 49 counts a trial balance's RPC as one read; here it is the SQL of the function, three reads or four.
+  assert len(reads) == 59
 
 
 @pytest.mark.parametrize("prior_year_vouchers", [0, 2_500])

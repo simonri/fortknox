@@ -23,7 +23,7 @@ from api.reports.opening_balances import get_opening_balances
 from api.reports.reskontra_payments import PaymentsAsOf, fetch_credited_after, fetch_payments_as_of, outstanding_as_of, resolve_outstanding_as_of
 from api.reports.salary_journal import salary_journal_totals, to_salary_journal_row
 from api.reports.supplier_reconciliation import generate_supplier_reconciliation
-from api.reports.trial_balance import generate_trial_balance
+from api.reports.trial_balance import fetch_trial_balance_chart, generate_trial_balance
 from api.reports.vat_accounts import VAT_ACCOUNTS, VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
 from api.reports.vat_declaration import (
   ACCOUNT_RUTA,
@@ -58,6 +58,7 @@ __all__ = [
   "fetch_credited_after",
   "fetch_kpi_aggregates",
   "fetch_payments_as_of",
+  "fetch_trial_balance_chart",
   "generate_ar_reconciliation",
   "generate_balance_sheet",
   "generate_behandlingshistorik",
