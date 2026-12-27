@@ -9799,8 +9799,8 @@ src/lib/reports/__tests__/supplier-ledger.test.ts,test,api,372,reports,reports.a
 src/lib/reports/__tests__/supplier-reconciliation.test.ts,test,api,243,reports,reports.api.07,done,"services/api/src/api/tests/reports/test_supplier_reconciliation.py; cases 14/14, booked as verifikat"
 src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,test,api,79,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 2/2
 src/lib/reports/__tests__/systemdokumentation.test.ts,test,api,432,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 20/20
-src/lib/reports/__tests__/trial-balance-reuse.test.ts,test,api,58,reports,reports.api.08,todo,
-src/lib/reports/__tests__/trial-balance-rpc.test.ts,test,api,563,reports,reports.api.08,todo,
+src/lib/reports/__tests__/trial-balance-reuse.test.ts,test,api,58,reports,reports.api.08,done,services/api/src/api/tests/reports/test_trial_balance.py; cases 5/5; the chart still in flight has no counterpart: one session reads in turn
+src/lib/reports/__tests__/trial-balance-rpc.test.ts,test,api,563,reports,reports.api.08,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 18/18, on real verifikat; the read count and arguments of the RPC as the one call of get_trial_balance_aggregates"
 src/lib/reports/__tests__/vacation-liability-opening.test.ts,test,api,285,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 7/7
 src/lib/reports/__tests__/vacation-liability-window.test.ts,test,api,249,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
 src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,test,api,171,reports,reports.api.14,todo,
@@ -9825,7 +9825,7 @@ src/lib/reports/__tests__/vat-settlement-booking.engine-input.test.ts,test,api,2
 src/lib/reports/__tests__/vat-settlement-match.test.ts,test,api,1560,reports,reports.api.15,todo,
 src/lib/reports/__tests__/vat-settlement.test.ts,test,api,529,reports,reports.api.09,todo,
 src/lib/reports/__tests__/xlsx-export.test.ts,test,api,304,reports,reports.api.09,todo,
-src/lib/reports/__tests__/year-end-entry-ids.test.ts,test,api,45,reports,reports.api.08,todo,
+src/lib/reports/__tests__/year-end-entry-ids.test.ts,test,api,45,reports,reports.api.08,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 4/4, on real verifikat"
 src/lib/reports/__tests__/zip-writer.test.ts,test,api,143,reports,reports.api.15,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_zip_writer.py; cases 10/10; bytes against Node in tests/parity/reports/test_parity_archive.py
 src/lib/reports/app-releases.ts,lib,api,90,reports,reports.api.02,done,services/api/src/api/reports/app_releases.py
 src/lib/reports/app-version.ts,lib,api,10,reports,reports.api.02,done,services/api/src/api/reports/app_version.py
