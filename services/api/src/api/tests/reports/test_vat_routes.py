@@ -10,6 +10,7 @@ import pytest
 import pytest_asyncio
 from api.models.user import User
 from api.reports import rc_basis_gaps, vat_declaration
+from api.reports.vat_declaration_checks import run_vat_declaration_checks
 from api.tests.reports.conftest import Books, pdf_text
 from api.vat import filed_period_changes, filing_record_store, kontantmetod_cutoff_vat_facts, rc_basis_supplier_default
 from sqlalchemy import text
@@ -111,11 +112,8 @@ class TestVatDeclaration:
     assert (data["rutor"]["ruta30"], data["rutor"]["ruta48"]) == (50000, 60000)
     assert data["rcInputAccountTotals"]["2645"] == {"debit": 0, "credit": 0}
 
-  @pytest.mark.needs_stub("api.reports.vat_declaration_checks.run_vat_declaration_checks")
   async def test_the_response_alone_gives_the_client_its_checks(self, client: httpx.AsyncClient, q3: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     """The checks of the three TS cases above."""
-    from api.reports.vat_declaration_checks import run_vat_declaration_checks
-
     ordinary = (await client.get(VAT, params=Q3)).json()["data"]
     assert run_vat_declaration_checks(ordinary["rutor"], ordinary["rcInputAccountTotals"]) == []
     await q3.verifikat("2026-01-10", ("4535", 200000, 0), ("2614", 0, 50000), ("2641", 60000, 0), ("1930", 0, 210000))
@@ -125,10 +123,10 @@ class TestVatDeclaration:
     assert mismatch["status"] == "WARNING"
     assert "50 000 kr saknas" in " ".join(mismatch["message"].split())
     # Ruta 48 alone is silent: ordinary input VAT hides the missing calculated one.
-    assert run_vat_declaration_checks(masked["rutor"], {}) == []
+    assert run_vat_declaration_checks(masked["rutor"]) == []
     replace(monkeypatch, kontantmetod_cutoff_vat_facts, "fetch_kontantmetod_cutoff_vat_facts", CUTOFF_FACTS)
     cutoff = (await client.get(VAT, params={**Q3, "period": "4"})).json()["data"]
-    checks = run_vat_declaration_checks(cutoff["rutor"], cutoff["rcInputAccountTotals"], {"kontantmetodCutoff": cutoff["kontantmetodCutoff"]})  # type: ignore[call-arg]
+    checks = run_vat_declaration_checks(cutoff["rutor"], cutoff["rcInputAccountTotals"], {"kontantmetodCutoff": cutoff["kontantmetodCutoff"]})
     assert [(check["code"], check["status"]) for check in checks] == [("KONTANTMETOD_CUTOFF_INCOMPLETE", "WARNING")]
 
   async def test_returns_the_generation_failed_envelope_when_the_read_fails(

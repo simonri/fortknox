@@ -2,7 +2,7 @@
 rcBasisAccountRate, RC_BASIS_ACCOUNTS_BY_RATE and rcBasisTotalsByRate are real; withRcBasisGapFindings is a stub (PLAN 4.10),
 needed by bookkeeping.api.15 (test_rc_basis_reconcile.py)."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -51,3 +51,8 @@ def with_rc_basis_gap_findings(checks: Sequence[Mapping[str, Any]], gap_scan: Ma
   """withRcBasisGapFindings: the checks with the per-verifikat basis finding added, an ERROR when the per-rate evidence
   ({rutor, rcBasisByRate}) does not hold, a WARNING when it does."""
   raise PortStub("src/lib/reports/vat-filing-gate.ts:withRcBasisGapFindings")
+
+
+def is_filing_blocked(checks: Iterable[Mapping[str, Any]]) -> bool:
+  """isFilingBlocked, the single send gate: whatever claims "all clear" or enables filing reads it over the same findings."""
+  return any(check["status"] == "ERROR" for check in checks)

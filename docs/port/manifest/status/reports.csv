@@ -265,7 +265,7 @@ files,src/lib/reports/cash-flow-evidence.ts,done,ported early by reports.api.01:
 files,src/lib/reports/vat-revenue-accounts.ts,done,ported early by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
 files,src/lib/reports/period-dates.ts,done,ported early by reports.api.01: services/api/src/api/reports/period_dates.py
 files,src/lib/reports/vat-declaration.ts,todo,"partly ported early by reports.api.01: the declaration off the ledger, in services/api/src/api/reports/vat_declaration.py; vatClearingAccounts and rcInputTotalsFromDeclaration remain"
-files,src/lib/reports/vat-filing-gate.ts,todo,partly ported early by reports.api.01: rcBasisTotalsByRate in services/api/src/api/reports/vat_filing_gate.py; the rest remains (withRcBasisGapFindings is a stub)
+files,src/lib/reports/vat-filing-gate.ts,todo,partly ported early by reports.api.01: rcBasisTotalsByRate in services/api/src/api/reports/vat_filing_gate.py; isFilingBlocked by part 2 of reports.api.08; the rest remains (withRcBasisGapFindings is a stub)
 stubs,api.reports.sie_export.generate_sie_export,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
 stubs,api.reports.sie_export.encode_sie_to_cp437,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
 stubs,api.reports.periodisk_sammanstallning.generate_periodisk_sammanstallning,done,ported by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
@@ -603,3 +603,9 @@ files,src/lib/reports/__tests__/year-end-entry-ids.test.ts,done,"services/api/sr
 tests,src/lib/reports/__tests__/trial-balance-rpc.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 18/18, on real verifikat; the read count and arguments of the RPC as the one call of get_trial_balance_aggregates"
 tests,src/lib/reports/__tests__/trial-balance-reuse.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 5/5; the chart still in flight has no counterpart: one session reads in turn"
 tests,src/lib/reports/__tests__/year-end-entry-ids.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 4/4, on real verifikat"
+files,src/lib/reports/vat-declaration-checks.ts,done,services/api/src/api/reports/vat_declaration_checks.py; the web's findings (VatChecksCard and VatDeclarationView) come with their web chunk
+files,src/lib/reports/__tests__/vat-declaration-checks.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
+tests,src/lib/reports/__tests__/vat-declaration-checks.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
+stubs,api.reports.vat_declaration_checks.run_vat_declaration_checks,done,ported by reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
+stubs,api.reports.vat_declaration_checks.VAT_DECLARATION_CHECK_CODES,done,reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
+stubs,api.reports.vat_declaration_checks.self_assessed_vat_without_any_input_vat,done,reports.api.08: services/api/src/api/reports/vat_declaration_checks.py

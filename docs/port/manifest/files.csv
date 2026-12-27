@@ -9807,7 +9807,7 @@ src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,test,api,171,repor
 src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,test,api,163,reports,reports.api.14,todo,
 src/lib/reports/__tests__/vat-close-check-sanity.test.ts,test,api,130,reports,reports.api.14,todo,
 src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,test,api,163,reports,reports.api.14,todo,
-src/lib/reports/__tests__/vat-declaration-checks.test.ts,test,api,1059,reports,reports.api.08,todo,
+src/lib/reports/__tests__/vat-declaration-checks.test.ts,test,api,1059,reports,reports.api.08,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,test,api,242,reports,reports.api.08,todo,
 src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,test,api,40,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
 src/lib/reports/__tests__/vat-declaration.test.ts,test,api,2087,reports,reports.api.08,todo,
@@ -9966,11 +9966,11 @@ src/lib/reports/tax-adjustments.ts,lib,api,440,reports,reports.api.14,todo,
 src/lib/reports/trial-balance.ts,lib,api,450,reports,reports.api.08,done,ported early by reports.api.01: services/api/src/api/reports/trial_balance.py
 src/lib/reports/vacation-liability.ts,lib,api,568,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vacation_liability.py
 src/lib/reports/vat-close-check.ts,lib,api,1703,reports,reports.api.14,todo,
-src/lib/reports/vat-declaration-checks.ts,lib,api,962,reports,reports.api.08,todo,
+src/lib/reports/vat-declaration-checks.ts,lib,api,962,reports,reports.api.08,done,services/api/src/api/reports/vat_declaration_checks.py; the web's findings (VatChecksCard and VatDeclarationView) come with their web chunk
 src/lib/reports/vat-declaration-pdf-template.tsx,lib,api,206,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vat_declaration_pdf.py
 src/lib/reports/vat-declaration.ts,lib,api,1187,reports,reports.api.08,todo,"partly ported early by reports.api.01: the declaration off the ledger, in services/api/src/api/reports/vat_declaration.py; vatClearingAccounts and rcInputTotalsFromDeclaration remain"
 src/lib/reports/vat-eskd-file.ts,lib,api,143,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
-src/lib/reports/vat-filing-gate.ts,lib,api,391,reports,reports.api.08,todo,partly ported early by reports.api.01: rcBasisTotalsByRate in services/api/src/api/reports/vat_filing_gate.py; the rest remains (withRcBasisGapFindings is a stub)
+src/lib/reports/vat-filing-gate.ts,lib,api,391,reports,reports.api.08,todo,partly ported early by reports.api.01: rcBasisTotalsByRate in services/api/src/api/reports/vat_filing_gate.py; isFilingBlocked by part 2 of reports.api.08; the rest remains (withRcBasisGapFindings is a stub)
 src/lib/reports/vat-manual-filing.ts,lib,api,111,reports,reports.api.09,done,ported early by reports.api.02: services/api/src/api/reports/vat_manual_filing.py
 src/lib/reports/vat-period-args.ts,lib,api,62,mcp,mcp.api.05,todo,"renamed upstream from src/extensions/general/mcp-server/vat-period-args.ts (b0b481b9d..f55bc8614, similarity 94%)"
 src/lib/reports/vat-period-comparison.ts,lib,api,204,reports,reports.api.15,todo,

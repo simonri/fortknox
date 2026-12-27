@@ -4261,7 +4261,7 @@ src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,test,reports,5,171
 src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,test,reports,5,163,todo,
 src/lib/reports/__tests__/vat-close-check-sanity.test.ts,test,reports,2,130,todo,
 src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,test,reports,3,163,todo,
-src/lib/reports/__tests__/vat-declaration-checks.test.ts,test,reports,76,1059,todo,
+src/lib/reports/__tests__/vat-declaration-checks.test.ts,test,reports,76,1059,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,test,reports,12,242,todo,
 src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,test,reports,1,40,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
 src/lib/reports/__tests__/vat-declaration.test.ts,test,reports,112,2087,todo,
