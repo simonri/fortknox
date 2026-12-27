@@ -301,7 +301,7 @@ class TestTheVoucherIsLocked:
       staged = await scalar(
         b.session,
         "INSERT INTO pending_operations (user_id, company_id, operation_type, title) "
-        "VALUES (:u, :c, 'record_customer_loss', 'Bokför kundförlust') RETURNING id",
+        + "VALUES (:u, :c, 'record_customer_loss', 'Bokför kundförlust') RETURNING id",
         u=b.s.user_id,
         c=b.s.company_id,
       )
