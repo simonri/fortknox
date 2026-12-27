@@ -40,6 +40,7 @@ import {
   generateFullArchive,
 } from "@/lib/reports/full-archive-export";
 import {
+  type GeneralLedgerCursor,
   generateGeneralLedger,
   generateGeneralLedgerAccountPage,
   generateGeneralLedgerArrangedPage,
@@ -223,7 +224,9 @@ function ledger(
             (l) =>
               l.journal_entry_id === e.id &&
               holds(l.dimensions, args.p_dimensions) &&
-              !(args.p_account_from && l.account_number < args.p_account_from) &&
+              !(
+                args.p_account_from && l.account_number < args.p_account_from
+              ) &&
               !(args.p_account_to && l.account_number > args.p_account_to),
           )
           .map(({ id: line_id, line_description: _, ...l }) => ({
@@ -1010,7 +1013,7 @@ export async function companyReports() {
   };
   const pagesOf1930 = async () => {
     const pages = [];
-    let after;
+    let after: GeneralLedgerCursor | undefined;
     do {
       const page = await generateGeneralLedgerAccountPage(
         supabase,
@@ -1330,7 +1333,11 @@ export async function cashFlow(
 // ── Pure parts ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The rows' own positions, in every arrangement: a sort and a search can only move and drop them. */
-export const arrangeRows = (rows: Row[], sort: string | null, search: string) => {
+export const arrangeRows = (
+  rows: Row[],
+  sort: string | null,
+  search: string,
+) => {
   const at = rows.map((row, position) => ({ ...row, position }));
   const { rows: made, matched } = arrangeLedgerRows(at as never[], {
     sort: parseLedgerRowSort(sort),
