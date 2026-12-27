@@ -20,6 +20,7 @@ goes on (each PostgREST call was a transaction of its own).
 import dataclasses
 import json
 from collections.abc import Awaitable, Callable, Mapping
+from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -887,19 +888,21 @@ async def commit_supplier_invoice_voucher_link(session: AsyncSession, company_id
 async def commit_counterparty_setoff(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, input_: Mapping[str, Any]) -> dict[str, Any]:
   """commitCounterpartySetoff: book_counterparty_setoff, the kvittning verifikat (Dr 244x / Cr 151x) with both invoices'
   remaining amounts, a payment row on each side and the counterparty_setoffs row. A dry run never reaches this door."""
-  from api.invoices.counterparty_setoff_rpc import book_counterparty_setoff
+  from api.parties.setoff_rpc import book_counterparty_setoff
 
+  events = input_.get("business_events") or {"ids": None, "mode": None}
   return await book_counterparty_setoff(
     session,
-    company_id,
-    input_["setoff_id"],
-    input_["invoice_id"],
-    input_["supplier_invoice_id"],
+    UUID(str(company_id)),
+    UUID(str(input_["setoff_id"])),
+    UUID(str(input_["invoice_id"])),
+    UUID(str(input_["supplier_invoice_id"])),
     input_["amount"],
-    input_["setoff_date"],
+    date.fromisoformat(input_["setoff_date"]),
     input_.get("note"),
-    user_id,
-    business_events=input_.get("business_events"),
+    UUID(str(user_id)),
+    event_ids=events["ids"],
+    event_mode=events["mode"],
   )
 
 

@@ -1,0 +1,88 @@
+{#- Kvittningsavräkning (port of src/lib/invoices/counterparty-setoff/note-pdf.tsx SetoffNotePDF): the underlag of a set-off
+verifikat. Swedish in both locales. -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "40pt 40pt 56pt 40pt" %}
+{% block style %}
+html { color: #000; font-size: 9pt; }
+@page { @bottom-left { content: element(footer); vertical-align: top; } }
+.footer { position: running(footer); width: 515pt; font-size: 7pt; color: #888; border-top: 0.5pt solid #d4d4d4; padding-top: 5pt; }
+.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16pt; padding-bottom: 10pt; border-bottom: 1pt solid #d4d4d4; }
+.title { font-size: 17pt; font-weight: 700; color: #1a1a1a; margin-bottom: 3pt; }
+.meta { font-size: 9pt; color: #666; }
+.company-info { text-align: right; }
+.company-name { font-size: 10.5pt; font-weight: 700; margin-bottom: 2pt; }
+.section { font-size: 10.5pt; font-weight: 700; color: #1a1a1a; margin-top: 12pt; margin-bottom: 4pt; padding-bottom: 2pt; border-bottom: 1pt solid #1a1a1a; }
+.party { display: flex; margin-bottom: 2pt; }
+.party-label { width: 110pt; color: #555; }
+.party-value { flex: 1; color: #1a1a1a; }
+.row { display: flex; padding: 3pt 0; border-bottom: 0.4pt solid #e4e4e4; page-break-inside: avoid; }
+.row.head { border-bottom: 0.8pt solid #999; font-size: 7pt; font-weight: 700; text-transform: uppercase; }
+.row.total { padding: 3.5pt 0; margin-top: 1pt; border-top: 1pt solid #1a1a1a; border-bottom: none; font-weight: 700; }
+.row > div { color: #1a1a1a; padding-right: 6pt; box-sizing: border-box; }
+.row.head > div { color: #555; }
+.name { flex: 1; }
+.short { width: 60pt; }
+.date { width: 66pt; }
+.row > .amount { width: 74pt; padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.note { font-size: 9pt; color: #333; margin-top: 4pt; }
+{% endblock %}
+{% block body %}
+{% set invoice = note.invoice %}
+{% set supplier_invoice = note.supplier_invoice %}
+{% set invoice_number = invoice.number or "" %}
+<div class="footer">Kvittning av ömsesidiga fordringar mellan parterna. Fakturorna och deras verifikat finns i bokföringen. Genererad {{ note.generated_at }}.</div>
+<div class="header">
+  <div>
+    <div class="title">Kvittningsavräkning</div>
+    <div class="meta">Kvittningsdag {{ note.setoff_date }}{% if note.voucher_label %} · Verifikat {{ note.voucher_label }}{% endif %}</div>
+  </div>
+  <div class="company-info">
+    {% if note.company_name %}<div class="company-name">{{ note.company_name }}</div>{% endif %}
+    {% if note.company_org_number %}<div class="meta">Org.nr: {{ note.company_org_number }}</div>{% endif %}
+  </div>
+</div>
+
+<div class="section">Parter</div>
+{% for label, name, org_number in [("Vi", note.company_name, note.company_org_number), ("Motpart", note.counterparty_name, note.counterparty_org_number)] %}
+<div class="party"><div class="party-label">{{ label }}</div><div class="party-value">{{ name or "" }}{% if org_number %}, org.nr {{ org_number }}{% endif %}</div></div>
+{% endfor %}
+
+<div class="section">Kvittade fakturor (SEK)</div>
+<div class="row head">
+  <div class="name">Faktura</div><div class="date">Datum</div><div class="amount">Belopp</div><div class="amount">Kvar före</div><div class="amount">Kvittat</div><div class="amount">Kvar efter</div>
+</div>
+{% for label, item, settled in [("Kundfaktura " ~ invoice_number ~ " (vår fordran)", invoice, invoice_settled), ("Leverantörsfaktura " ~ supplier_label ~ " (vår skuld)", supplier_invoice, note.amount)] %}
+<div class="row">
+  <div class="name">{{ label }}</div>
+  <div class="date">{{ item.invoice_date }}</div>
+  <div class="amount">{{ money(item.total) }}</div>
+  <div class="amount">{{ money(item.remaining_before) }}</div>
+  <div class="amount">{{ money(settled) }}</div>
+  <div class="amount">{{ money(item.remaining_after) }}</div>
+</div>
+{% endfor %}
+<div class="note">{{ net_sentence }}</div>
+{% if ore != 0 %}
+<div class="note">Kundfakturan är reglerad i sin helhet: öresavrundningen på {{ money(ore | abs) }} kr bokförs på konto {{ ore_account }}.</div>
+{% endif %}
+{% if issue_ore != 0 %}
+<div class="note">Fakturans eget verifikat bokförde redan {{ money(issue_ore | abs) }} kr öresavrundning på konto {{ ore_account }}, så kvittningen krediterar kundfordran med {{ money(receivable_credit) }} kr.</div>
+{% endif %}
+
+{% if note.receivable_account and note.payable_account %}
+<div class="section">Kontering{% if note.voucher_label %}, verifikat {{ note.voucher_label }}{% endif %}</div>
+<div class="row head"><div class="short">Konto</div><div class="name">Text</div><div class="amount">Debet</div><div class="amount">Kredit</div></div>
+<div class="row"><div class="short">{{ note.payable_account }}</div><div class="name">Leverantörsfaktura {{ supplier_label }}</div><div class="amount">{{ money(note.amount) }}</div><div class="amount"></div></div>
+<div class="row"><div class="short">{{ note.receivable_account }}</div><div class="name">Kundfaktura {{ invoice_number }}</div><div class="amount"></div><div class="amount">{{ money(receivable_credit) }}</div></div>
+{% if ore != 0 %}
+<div class="row"><div class="short">{{ ore_account }}</div><div class="name">Öresavrundning</div><div class="amount">{% if ore > 0 %}{{ money(ore) }}{% endif %}</div><div class="amount">{% if ore < 0 %}{{ money(-ore) }}{% endif %}</div></div>
+{% endif %}
+<div class="row total"><div class="short"></div><div class="name">Summa</div><div class="amount">{{ money(debit_sum) }}</div><div class="amount">{{ money(credit_sum) }}</div></div>
+<div class="note">Momsen påverkas inte: den bokfördes när fakturorna registrerades.</div>
+{% endif %}
+
+{% if note.note %}
+<div class="section">Grund för kvittningen</div>
+<div class="note">{{ note.note }}</div>
+{% endif %}
+{% endblock %}
