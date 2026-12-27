@@ -5,6 +5,8 @@ when `user_id` is omitted, the transaction's `app.current_user_id()` (the reques
 
 - `user_company_ids` / `is_company_member`: the companies a user is a current member of (archived companies excluded),
   never as an invoicer: that role starts from nothing and is given back only what invoicing reads (20261027130000).
+- `invoicer_company_ids`: the companies a user is an invoicer of, for the reads that role is given back
+  (`api.companies.scoping.company_scope`).
 - `user_is_company_admin`: owner or admin of the company (the admin-only write policies).
 - `caller_can_write_company`: a member who is neither a viewer nor an invoicer (enforce_company_writer_role's
   predicate).
@@ -35,6 +37,17 @@ async def user_company_ids(session: AsyncSession, user_id: UUID | None = None) -
     text(f"""
       SELECT cm.company_id FROM company_members cm JOIN companies c ON c.id = cm.company_id
       WHERE cm.user_id = {_CALLER} AND cm.role <> 'invoicer' AND c.archived_at IS NULL
+    """),
+    _params(user_id),
+  )
+  return list(rows.scalars().all())
+
+
+async def invoicer_company_ids(session: AsyncSession, user_id: UUID | None = None) -> list[UUID]:
+  rows = await session.execute(
+    text(f"""
+      SELECT cm.company_id FROM company_members cm JOIN companies c ON c.id = cm.company_id
+      WHERE cm.user_id = {_CALLER} AND cm.role = 'invoicer' AND c.archived_at IS NULL
     """),
     _params(user_id),
   )
