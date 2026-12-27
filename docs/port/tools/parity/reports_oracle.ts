@@ -20,14 +20,14 @@ import {
   type FakeEntry,
 } from "@/lib/measures/__tests__/fake-ledger";
 import { generateARLedger } from "@/lib/reports/ar-ledger";
-import { generateBalansrapport } from "@/lib/reports/balansrapport";
-import { class8GroupOf, splitClass8 } from "@/lib/reports/class-8-groups";
-import { validateBalanceContinuity } from "@/lib/reports/continuity-check";
 import {
   ArchiveFolder,
   collectBytes,
   deflatedJsonArray,
 } from "@/lib/reports/archive-folder";
+import { generateBalansrapport } from "@/lib/reports/balansrapport";
+import { class8GroupOf, splitClass8 } from "@/lib/reports/class-8-groups";
+import { validateBalanceContinuity } from "@/lib/reports/continuity-check";
 import { parseReportDateRange } from "@/lib/reports/date-range";
 import { generateDimensionCross } from "@/lib/reports/dimension-cross";
 import { generateDimensionPnl } from "@/lib/reports/dimension-pnl";
@@ -36,8 +36,8 @@ import {
   dimensionPnlMeasure,
 } from "@/lib/reports/dimension-pnl-measure";
 import {
-  generateFullArchive,
   type FullArchiveOptions,
+  generateFullArchive,
 } from "@/lib/reports/full-archive-export";
 import { buildIncomeStatementFromRows } from "@/lib/reports/income-statement";
 import { generateKassaflodesanalysWithStatement } from "@/lib/reports/kassaflodesanalys";
@@ -65,7 +65,6 @@ import {
   salaryJournalTotals,
   toSalaryJournalRow,
 } from "@/lib/reports/salary-journal";
-import { writeZip } from "@/lib/reports/zip-writer";
 import { encodeSIEToCP437, generateSIEExport } from "@/lib/reports/sie-export";
 import { generateSupplierLedger } from "@/lib/reports/supplier-ledger";
 import {
@@ -80,6 +79,7 @@ import {
   reportToWorkbook,
   xlsxFilename,
 } from "@/lib/reports/xlsx-export";
+import { writeZip } from "@/lib/reports/zip-writer";
 
 type Row = Record<string, any>;
 type Line = [
@@ -964,7 +964,10 @@ function unzipped(zip: ArrayBuffer): [string, Buffer][] {
     const extra = name + bytes.readUInt16LE(at + 26);
     const data = extra + bytes.readUInt16LE(at + 28);
     const end = data + bytes.readUInt32LE(at + 18);
-    files.push([bytes.toString("utf8", name, extra), bytes.subarray(data, end)]);
+    files.push([
+      bytes.toString("utf8", name, extra),
+      bytes.subarray(data, end),
+    ]);
     at = end;
   }
   return files;
@@ -986,9 +989,10 @@ export async function fullArchive(
     { fiscalPeriods: PERIODS, chart: CHART, entries },
     {
       ...Object.fromEntries(
-        Object.entries({ ...REGISTERS, ...tables }).map(
-          ([t, r]) => [t, owned(r)],
-        ),
+        Object.entries({ ...REGISTERS, ...tables }).map(([t, r]) => [
+          t,
+          owned(r),
+        ]),
       ),
       document_attachments: owned(tables.document_attachments ?? []).map(
         (d) => ({
@@ -1059,7 +1063,9 @@ export async function jsonText(array: unknown[]) {
   const folder = ArchiveFolder.root();
   folder.file(
     "a.json",
-    await deflatedJsonArray(async (push) => array.forEach((v) => push(v))),
+    await deflatedJsonArray(async (push) => {
+      for (const value of array) push(value);
+    }),
   );
   return unzipped(await collectBytes(folder.zip()))[0][1].toString("utf8");
 }
