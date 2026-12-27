@@ -15,7 +15,7 @@ producers went through the port. A flow's setup is not part of its dump. With PO
 and every verifikat a door wrote has exactly one event. A failed event or link write still posts under shadow; under
 strict each door stops before a voucher number is drawn, and no gap is left.
 
-Doors another module has not ported yet (`Flow.needs`: invoicing's settle-supplier-payment, agent's inbox-book-direct) are
+Doors another module has not ported yet (`Flow.needs`: agent's inbox-book-direct) are
 left out while they are stubs: the flow's setup runs, the voucher numbers its door drew in the fixture are skipped, and the
 fixture's rows for its records are not compared. Each comes in by itself once its owner lands.
 

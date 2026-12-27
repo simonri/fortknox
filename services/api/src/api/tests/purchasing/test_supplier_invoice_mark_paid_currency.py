@@ -31,8 +31,6 @@ __all__ = ["pay"]
 
 pytestmark = pytest.mark.asyncio
 
-# The route plans and books through invoicing's settle-supplier-payment.
-settles = pytest.mark.needs_stub("api.invoices.settle_supplier_payment.plan_supplier_settlement")
 
 # createSupplierInvoicePaymentEntry(session, companyId, userId, invoice, paymentAmount, paymentDate,
 # exchangeRateDifference, supplierName, account); createSupplierInvoiceCashEntry(..., paymentAccount, settledBankSek)
@@ -83,7 +81,6 @@ async def test_returns_404_when_the_invoice_is_not_in_the_company(client: httpx.
   assert res.status_code == 404
 
 
-@settles
 async def test_the_ticket_37_50_usd_clears_361_55_kr_off_2440_the_invoice_and_payment_row_stay_in_usd(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -101,7 +98,6 @@ async def test_the_ticket_37_50_usd_clears_361_55_kr_off_2440_the_invoice_and_pa
   assert (payment["amount"], payment["currency"], payment["exchange_rate_difference"]) == (Decimal("37.5"), "USD", 0)
 
 
-@settles
 async def test_amount_sek_books_the_kursdifferens_and_records_it_on_the_payment_row(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -115,7 +111,6 @@ async def test_amount_sek_books_the_kursdifferens_and_records_it_on_the_payment_
   assert payment["exchange_rate_difference"] == Decimal("-3.45")
 
 
-@settles
 async def test_preview_equals_post_the_dialog_shows_exactly_the_sek_rows_the_post_books(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -145,7 +140,6 @@ async def test_preview_equals_post_the_dialog_shows_exactly_the_sek_rows_the_pos
   assert preview["paid_sek"] == 365
 
 
-@settles
 async def test_amount_sek_on_a_sek_invoice_is_a_400_and_books_nothing(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -158,8 +152,6 @@ async def test_amount_sek_on_a_sek_invoice_is_a_400_and_books_nothing(
   assert pay.payment_calls == []
 
 
-@pytest.mark.needs_stub("api.invoices.settle_supplier_payment.plan_supplier_settlement")
-@settles
 async def test_overpaying_a_foreign_invoice_is_a_400_there_is_no_sek_on_2440_behind_the_excess(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -175,7 +167,6 @@ async def test_overpaying_a_foreign_invoice_is_a_400_there_is_no_sek_on_2440_beh
   assert row is not None and (row["status"], row["remaining_amount"]) == ("approved", Decimal("37.5"))
 
 
-@settles
 async def test_an_ambiguous_ledger_is_refused_with_409_before_any_voucher_is_posted(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -195,7 +186,6 @@ async def test_an_ambiguous_ledger_is_refused_with_409_before_any_voucher_is_pos
   assert row is not None and row["status"] == "approved"
 
 
-@settles
 async def test_edited_rows_are_sek_already_posted_as_given_no_ledger_read(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -223,7 +213,6 @@ async def test_edited_rows_are_sek_already_posted_as_given_no_ledger_read(
   assert pay.payment_calls == []
 
 
-@settles
 async def test_kontantmetoden_amount_sek_pins_the_cash_entry_to_the_sek_that_left_the_account(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:

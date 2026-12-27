@@ -51,6 +51,7 @@ from api.events.bus import event_bus
 from api.events.types import SupplierInvoicePaid, SupplierInvoiceRegistered, event
 from api.expenses import claims_service
 from api.expenses.payer import owner_fallback_name, resolve_expense_liability_account
+from api.invoices.supplier_invoice_payment_row import record_supplier_invoice_payment_row
 from api.logging import Logger
 from api.money import round_ore, sum_ore, to_double
 from api.public_v1 import service as public_v1
@@ -742,29 +743,25 @@ async def create_supplier_invoice(
         {"id": invoice_id, "c": company},
       )
       # Mirror the payment in supplier_invoice_payments so AR/AP and payment-history queries stay consistent.
-      recorded = await insert_rows(
+      recorded = await record_supplier_invoice_payment_row(
         session,
-        "supplier_invoice_payments",
         {
-          "user_id": str(user_id),
-          "company_id": company,
-          "supplier_invoice_id": invoice_id,
-          "payment_date": str(body.get("payment_date") or invoice["invoice_date"]),
-          "amount": total,
-          "currency": invoice["currency"],
-          "exchange_rate_difference": 0,
-          "journal_entry_id": payment_journal_entry_id,
+          "userId": user_id,
+          "companyId": company,
+          "invoice": {"id": invoice_id, "currency": invoice["currency"], "paid_amount": 0},
+          # The out-of-pocket date may differ from the receipt date.
+          "paymentDate": str(body.get("payment_date") or invoice["invoice_date"]),
+          "newPaidAmount": total,
+          "journalEntryId": payment_journal_entry_id,
           "notes": f"Utlägg, betalat privat av {claim['claimant_name']}",
           # Registered as paid privately in the same act that booked the claim.
-          **link_basis_columns("user_created"),
+          "linkBasis": {"basis": "user_created"},
         },
-        returning="id",
       )
-      if recorded.error is not None or recorded.first is None:
+      if not recorded["ok"]:
         # The claim's verifikat is the payment and it stands; the row is what the reversal and the kontantmetod cut-off
         # read, so it must be seen.
-        reason = db_message(recorded.error) if recorded.error is not None else "no_row_returned"
-        log.error("privately paid invoice: payment row not written", error=reason, invoiceId=invoice_id)
+        log.error("privately paid invoice: payment row not written", error=recorded["error"], invoiceId=invoice_id)
     if inbox_item is not None:
       await update_rows(
         session,

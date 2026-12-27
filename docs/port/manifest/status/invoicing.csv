@@ -2040,3 +2040,21 @@ chunks,invoicing.api.26,done,"15 of 15 files and their tests closed (parts 1 and
 stubs,api.invoices.service.get_payout_recognition,done,"services/api/src/api/invoices/service.py over api.invoices.rot_rut_payout_recognition; invoicing.api.26 fix; test_rot_rut_payout_recognition.py TestServiceGetPayoutRecognition and TestSkattekontoSetOff"
 stubs,api.invoices.service.attach_rot_rut_payout_voucher,done,"services/api/src/api/invoices/service.py over api.invoices.rot_rut_settle (ported by invoicing.delta.11); invoicing.api.26 fix; TestSkattekontoSetOff books the set-off end to end"
 stubs,web:apps/web/src/lib/invoices/rot-rut-payout-recognition.ts:getPayoutRecognition,done,"over the new Fortknox-only GET /rot-rut/payout-requests/{id}/recognition (services/api/src/api/invoices/rot_rut_endpoints.py; TestPayoutRecognitionRoute and rot-rut-payout-recognition.test.ts); invoicing.api.26 fix"
+files,src/lib/invoices/settle-supplier-payment.ts,done,services/api/src/api/invoices/settle_supplier_payment.py
+files,src/lib/invoices/stored-invoice-pdf.ts,done,services/api/src/api/invoices/stored_invoice_pdf.py (no TS suite of its own; tests/invoicing/test_stored_invoice_pdf.py); its projection INVOICE_PDF_COLUMNS is a value stub in public_api (api/public_v1/invoice_columns.py)
+files,src/lib/invoices/supplier-invoice-payment-row.ts,done,services/api/src/api/invoices/supplier_invoice_payment_row.py (the record half ported early by banking.delta.03); the privately paid invoice of api/supplier_invoices/create.py writes its row through it
+files,src/lib/invoices/supplier-voucher-unlink.ts,done,services/api/src/api/invoices/supplier_voucher_unlink.py (unlinkablePaymentIds ported early by purchasing.delta.03)
+files,src/lib/invoices/status-display.ts,done,"web only (its importers are pages and components): apps/web/src/lib/invoices/status-display.ts, read against f55bc8614"
+files,src/lib/invoices/__tests__/settle-supplier-payment.test.ts,done,services/api/src/api/tests/invoicing/test_settle_supplier_payment.py; cases 28/28
+tests,src/lib/invoices/__tests__/settle-supplier-payment.test.ts,done,services/api/src/api/tests/invoicing/test_settle_supplier_payment.py; cases 28/28
+files,src/lib/invoices/__tests__/supplier-invoice-payment-row.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_invoice_payment_row.py; cases 5/5
+tests,src/lib/invoices/__tests__/supplier-invoice-payment-row.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_invoice_payment_row.py; cases 5/5
+files,src/lib/invoices/__tests__/supplier-voucher-unlink.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_voucher_unlink.py; cases 8/8
+tests,src/lib/invoices/__tests__/supplier-voucher-unlink.test.ts,done,services/api/src/api/tests/invoicing/test_supplier_voucher_unlink.py; cases 8/8
+files,src/lib/invoices/__tests__/status-display.test.ts,done,apps/web/src/lib/invoices/status-display.test.ts (web only); cases 15/15
+tests,src/lib/invoices/__tests__/status-display.test.ts,done,apps/web/src/lib/invoices/status-display.test.ts (web only); cases 15/15
+stubs,api.invoices.settle_supplier_payment.plan_supplier_settlement,done,services/api/src/api/invoices/settle_supplier_payment.py; the needs_stub marks of tests/purchasing/test_supplier_invoice_mark_paid_*.py are lifted
+stubs,api.invoices.settle_supplier_payment.book_supplier_settlement,done,services/api/src/api/invoices/settle_supplier_payment.py; the needs_stub marks of tests/purchasing/test_supplier_invoice_mark_paid_*.py are lifted
+stubs,api.invoices.supplier_voucher_unlink.unlink_supplier_invoice_from_voucher,done,services/api/src/api/invoices/supplier_voucher_unlink.py over the ported RPC
+stubs,api.invoices.supplier_invoice_payment_row.record_supplier_invoice_payment_row,done,services/api/src/api/invoices/supplier_invoice_payment_row.py; the copy is the port
+stubs,web:apps/web/src/lib/invoices/status-display.ts,done,"the copy is the port (web only), read against f55bc8614"
