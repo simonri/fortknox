@@ -489,3 +489,19 @@ stubs,api.reports.behandlingshistorik.audit_row_to_event,done,ported: services/a
 stubs,api.reports.vat_revenue_accounts.resolve_revenue_declaration_box,done,ported: services/api/src/api/reports/vat_revenue_accounts.py
 stubs,api.reports.vat_revenue_accounts.RUTA_05_EXCLUDED_ACCOUNTS,done,ported: services/api/src/api/reports/vat_revenue_accounts.py
 stubs,api.reports.service.build_manual_filing_rows,done,ported: services/api/src/api/reports/vat_manual_filing.py
+files,src/lib/reports/full-archive-export.ts,done,"services/api/src/api/reports/full_archive_export.py (generate, stream, base data archive, estimate) and archive_tables.py (the table contract)"
+files,src/lib/reports/__tests__/full-archive-export.test.ts,done,"services/api/src/api/tests/reports/test_full_archive_export.py; cases 39/39, on real rows; plus one company's archive file for file against Node (reports/full_archive.expected.json.gz)"
+tests,src/lib/reports/__tests__/full-archive-export.test.ts,done,"services/api/src/api/tests/reports/test_full_archive_export.py; cases 39/39, on real rows; plus one company's archive file for file against Node (reports/full_archive.expected.json.gz)"
+files,src/lib/reports/archive-folder.ts,done,ported early by reports.api.05 (the archive writes through it): services/api/src/api/reports/archive_folder.py
+files,src/lib/reports/zip-writer.ts,done,ported early by reports.api.05 (the archive writes through it): services/api/src/api/reports/zip_writer.py
+files,src/lib/reports/__tests__/archive-folder.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_archive_folder.py; cases 15/15; bytes against Node in tests/parity/reports/test_parity_archive.py
+tests,src/lib/reports/__tests__/archive-folder.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_archive_folder.py; cases 15/15; bytes against Node in tests/parity/reports/test_parity_archive.py
+files,src/lib/reports/__tests__/zip-writer.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_zip_writer.py; cases 10/10; bytes against Node in tests/parity/reports/test_parity_archive.py
+tests,src/lib/reports/__tests__/zip-writer.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_zip_writer.py; cases 10/10; bytes against Node in tests/parity/reports/test_parity_archive.py
+stubs,api.reports.full_archive_export.stream_full_archive,done,ported: services/api/src/api/reports/full_archive_export.py
+stubs,api.reports.full_archive_export.estimate_archive_size,done,ported: services/api/src/api/reports/full_archive_export.py
+stubs,api.reports.full_archive_export.generate_full_archive,done,ported: services/api/src/api/reports/full_archive_export.py
+stubs,api.reports.full_archive_export.MasterDataTableSpec,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
+stubs,api.reports.full_archive_export.MASTER_DATA_DUMP_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
+stubs,api.reports.full_archive_export.ARCHIVE_COVERED_ELSEWHERE_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
+stubs,api.reports.full_archive_export.ARCHIVE_EXCLUDED_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"

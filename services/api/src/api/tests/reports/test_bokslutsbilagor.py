@@ -44,7 +44,13 @@ def file(name: str, digest: str, **removed: Any) -> dict[str, Any]:
 def checklist(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
   item = {"key": "inventory_valued", "group": "vardering", "label_sv": "Varulager", "label_en": "Inventory", "effective_state": "done"}
   items = [{**item, "note": None, "done_by": SIGNER, "done_at": "2027-01-06T08:00:00Z"}]
-  mock = AsyncMock(return_value={"items": items, "summary": {"total": 1, "done": 1, "not_applicable": 0, "open": 0}})
+
+  async def build(*_args: Any, accounts: Any, **_options: Any) -> dict[str, Any]:
+    # As closing's: a read it awaits.
+    mock.read = await accounts
+    return {"items": items, "summary": {"total": 1, "done": 1, "not_applicable": 0, "open": 0}}
+
+  mock = AsyncMock(side_effect=build)
   monkeypatch.setattr(closing, "build_bokslut_checklist", mock)
   return mock
 
@@ -114,8 +120,8 @@ class TestGenerateBokslutsbilagor:
     checklist.assert_awaited_once()
     [call] = checklist.await_args_list
     assert call.args == (year.session, year.company_id, year.user_id, str(year.period_id))
-    assert [a["account_number"] for a in call.kwargs.pop("accounts")] == ["1930", "1510", "2350"]
-    assert call.kwargs == {}
+    assert [a["account_number"] for a in checklist.read] == ["1930", "1510", "2350"]
+    assert set(call.kwargs) == {"accounts"}
 
   async def test_reads_the_reconciliation_for_the_year_each_read_once(self, year: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     listed = spied(monkeypatch, accounts, "list_reconciliation_accounts")
@@ -142,7 +148,7 @@ class TestGenerateBokslutsbilagor:
     await generate_bokslutsbilagor(year.session, year.company_id, str(year.period_id))
     [call] = checklist.await_args_list
     assert call.args == (year.session, year.company_id, "", str(year.period_id))
-    assert (call.kwargs["readiness"], len(call.kwargs["accounts"])) == (None, 3)
+    assert (call.kwargs["readiness"], len(checklist.read)) == (None, 3)
     assert await generate_bokslutsbilagor(year.session, year.company_id, str(uuid4())) is None
 
   async def test_survives_a_failed_snapshot_sign_off_or_attachment_read(self, year: Books, monkeypatch: pytest.MonkeyPatch) -> None:

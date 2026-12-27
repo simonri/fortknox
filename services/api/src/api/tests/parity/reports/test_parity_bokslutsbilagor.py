@@ -37,7 +37,12 @@ async def generate(year: Mapping[str, Any], monkeypatch: pytest.MonkeyPatch) -> 
   answer(monkeypatch, bilagor, "_signoffs_on", None if year["on_day"] is None else by_key(year["on_day"], "account_key"))
   answer(monkeypatch, signoff_store, "get_latest_signoffs", None if year["latest"] is None else by_key(year["latest"], "account_key"))
   answer(monkeypatch, attachments_store, "list_attachment_rows_in_range", year["attachments"])
-  monkeypatch.setattr(bilagor.closing, "build_bokslut_checklist", AsyncMock(return_value=year["checklist"]))
+
+  async def checklist(*_args: Any, accounts: Any, **_options: Any) -> Any:
+    await accounts
+    return year["checklist"]
+
+  monkeypatch.setattr(bilagor.closing, "build_bokslut_checklist", checklist)
 
   async def specifications(_session: Any, _company_id: Any, _snapshot: Any, only: set[str]) -> dict[str, dict[str, Any]]:
     assert only <= set(CLOSING_RECONCILIATION.specification_providers)

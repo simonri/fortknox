@@ -760,7 +760,7 @@ type _Download = Callable[[], Awaitable[tuple[bytes | None, str | None]]]
 
 
 def _found(object_: DocumentObjectDownload) -> tuple[bytes | None, str | None]:
-  return object_.blob, object_.error
+  return object_.data, object_.error
 
 
 def _document_download(storage_path: str, company_id: UUID) -> _Download:

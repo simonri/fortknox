@@ -4175,7 +4175,7 @@ src/lib/reports/__tests__/app-releases.test.ts,test,reports,9,128,done,services/
 src/lib/reports/__tests__/ar-ledger.test.ts,test,reports,48,1185,done,services/api/src/api/tests/reports/test_ar_ledger.py; cases 48/48
 src/lib/reports/__tests__/ar-reconciliation.test.ts,test,reports,27,485,done,services/api/src/api/tests/reports/test_ar_reconciliation.py; cases 27/27
 src/lib/reports/__tests__/archive-csv.test.ts,test,reports,5,151,done,services/api/src/api/tests/reports/test_archive_csv.py; cases 5/5; parity in tests/parity/reports
-src/lib/reports/__tests__/archive-folder.test.ts,test,reports,15,248,todo,
+src/lib/reports/__tests__/archive-folder.test.ts,test,reports,15,248,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_archive_folder.py; cases 15/15; bytes against Node in tests/parity/reports/test_parity_archive.py
 src/lib/reports/__tests__/balance-sheet.test.ts,test,reports,16,397,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
 src/lib/reports/__tests__/balansrapport.test.ts,test,reports,30,806,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
 src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,reports,3,39,done,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 3/3
@@ -4201,7 +4201,7 @@ src/lib/reports/__tests__/dimension-pnl.test.ts,test,reports,15,665,done,service
 src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,reports,10,296,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the route list grows as the rest of the routes land, FOLLOWUPS)"
 src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,test,reports,4,180,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 4/4
 src/lib/reports/__tests__/financial-statement-pdf.test.ts,test,reports,6,116,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 6/6
-src/lib/reports/__tests__/full-archive-export.test.ts,test,reports,39,1538,todo,
+src/lib/reports/__tests__/full-archive-export.test.ts,test,reports,39,1538,done,"services/api/src/api/tests/reports/test_full_archive_export.py; cases 39/39, on real rows; plus one company's archive file for file against Node (reports/full_archive.expected.json.gz)"
 src/lib/reports/__tests__/general-ledger-rows.test.ts,test,reports,21,231,todo,
 src/lib/reports/__tests__/general-ledger.test.ts,test,reports,42,1187,todo,
 src/lib/reports/__tests__/imbalance-diagnosis.test.ts,test,reports,8,165,todo,
@@ -4279,7 +4279,7 @@ src/lib/reports/__tests__/vat-settlement-match.test.ts,test,reports,75,1560,todo
 src/lib/reports/__tests__/vat-settlement.test.ts,test,reports,25,529,todo,
 src/lib/reports/__tests__/xlsx-export.test.ts,test,reports,19,304,todo,
 src/lib/reports/__tests__/year-end-entry-ids.test.ts,test,reports,4,45,todo,
-src/lib/reports/__tests__/zip-writer.test.ts,test,reports,10,143,todo,
+src/lib/reports/__tests__/zip-writer.test.ts,test,reports,10,143,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_zip_writer.py; cases 10/10; bytes against Node in tests/parity/reports/test_parity_archive.py
 src/lib/reports/ink2/__tests__/ink2-declaration.test.ts,test,tax,52,1142,done,services/api/src/api/tests/tax/test_ink2_declaration.py; cases 52/52
 src/lib/reports/ink2/__tests__/ink2-engine.test.ts,test,tax,53,413,done,services/api/src/api/tests/tax/test_ink2_account_mappings.py; cases 53/53
 src/lib/reports/ink2/__tests__/official-coupling.test.ts,test,tax,5,123,done,services/api/src/api/tests/tax/test_ink2_official_coupling.py; cases 5/5

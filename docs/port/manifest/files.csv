@@ -9721,7 +9721,7 @@ src/lib/reports/__tests__/app-releases.test.ts,test,api,128,reports,reports.api.
 src/lib/reports/__tests__/ar-ledger.test.ts,test,api,1185,reports,reports.api.02,done,services/api/src/api/tests/reports/test_ar_ledger.py; cases 48/48
 src/lib/reports/__tests__/ar-reconciliation.test.ts,test,api,485,reports,reports.api.02,done,services/api/src/api/tests/reports/test_ar_reconciliation.py; cases 27/27
 src/lib/reports/__tests__/archive-csv.test.ts,test,api,151,reports,reports.api.02,done,services/api/src/api/tests/reports/test_archive_csv.py; cases 5/5; parity in tests/parity/reports
-src/lib/reports/__tests__/archive-folder.test.ts,test,api,248,reports,reports.api.12,todo,
+src/lib/reports/__tests__/archive-folder.test.ts,test,api,248,reports,reports.api.12,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_archive_folder.py; cases 15/15; bytes against Node in tests/parity/reports/test_parity_archive.py
 src/lib/reports/__tests__/balance-sheet.test.ts,test,api,397,reports,reports.api.02,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
 src/lib/reports/__tests__/balansrapport.test.ts,test,api,806,reports,reports.api.02,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
 src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,test,api,39,reports,reports.api.03,done,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 3/3
@@ -9747,7 +9747,7 @@ src/lib/reports/__tests__/dimension-pnl.test.ts,test,api,665,reports,reports.api
 src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,api,296,reports,reports.api.04,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the route list grows as the rest of the routes land, FOLLOWUPS)"
 src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,test,api,180,reports,reports.api.04,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 4/4
 src/lib/reports/__tests__/financial-statement-pdf.test.ts,test,api,116,reports,reports.api.04,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 6/6
-src/lib/reports/__tests__/full-archive-export.test.ts,test,api,1538,reports,reports.api.05,todo,
+src/lib/reports/__tests__/full-archive-export.test.ts,test,api,1538,reports,reports.api.05,done,"services/api/src/api/tests/reports/test_full_archive_export.py; cases 39/39, on real rows; plus one company's archive file for file against Node (reports/full_archive.expected.json.gz)"
 src/lib/reports/__tests__/general-ledger-rows.test.ts,test,api,231,reports,reports.api.12,todo,
 src/lib/reports/__tests__/general-ledger.test.ts,test,api,1187,reports,reports.api.05,todo,
 src/lib/reports/__tests__/imbalance-diagnosis.test.ts,test,api,165,reports,reports.api.05,todo,
@@ -9826,14 +9826,14 @@ src/lib/reports/__tests__/vat-settlement-match.test.ts,test,api,1560,reports,rep
 src/lib/reports/__tests__/vat-settlement.test.ts,test,api,529,reports,reports.api.09,todo,
 src/lib/reports/__tests__/xlsx-export.test.ts,test,api,304,reports,reports.api.09,todo,
 src/lib/reports/__tests__/year-end-entry-ids.test.ts,test,api,45,reports,reports.api.08,todo,
-src/lib/reports/__tests__/zip-writer.test.ts,test,api,143,reports,reports.api.15,todo,
+src/lib/reports/__tests__/zip-writer.test.ts,test,api,143,reports,reports.api.15,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_zip_writer.py; cases 10/10; bytes against Node in tests/parity/reports/test_parity_archive.py
 src/lib/reports/app-releases.ts,lib,api,90,reports,reports.api.02,done,services/api/src/api/reports/app_releases.py
 src/lib/reports/app-version.ts,lib,api,10,reports,reports.api.02,done,services/api/src/api/reports/app_version.py
 src/lib/reports/ar-ledger-invoices.ts,lib,api,86,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger_invoices.py
 src/lib/reports/ar-ledger.ts,lib,api,315,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger.py
 src/lib/reports/ar-reconciliation.ts,lib,api,106,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/ar_reconciliation.py
 src/lib/reports/archive-csv.ts,lib,api,159,reports,reports.api.02,done,services/api/src/api/reports/archive_csv.py
-src/lib/reports/archive-folder.ts,lib,api,246,reports,reports.api.12,todo,
+src/lib/reports/archive-folder.ts,lib,api,246,reports,reports.api.12,done,ported early by reports.api.05 (the archive writes through it): services/api/src/api/reports/archive_folder.py
 src/lib/reports/archive-readme.ts,lib,api,144,reports,reports.api.02,done,services/api/src/api/reports/archive_readme.py
 src/lib/reports/balance-sheet.ts,lib,api,183,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/balance_sheet.py
 src/lib/reports/balansrapport.ts,lib,api,290,reports,reports.api.02,done,ported early by reports.api.01: services/api/src/api/reports/balansrapport.py
@@ -9863,7 +9863,7 @@ src/lib/reports/eu-trade.ts,lib,api,87,reports,reports.api.12,todo,
 src/lib/reports/filing-report-service.ts,lib,api,673,reports,reports.api.04,done,"services/api/src/api/reports/filing_report_service.py (buildSruZip and getPeriodiskSammanstallningCsv ported early by reports.api.01, getVatEskdFile by reports.api.02)"
 src/lib/reports/financial-statement-pdf-template.tsx,lib,api,364,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
 src/lib/reports/financial-statement-pdf.ts,lib,api,155,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/financial_statement_pdf.py
-src/lib/reports/full-archive-export.ts,lib,api,2150,reports,reports.api.05,todo,
+src/lib/reports/full-archive-export.ts,lib,api,2150,reports,reports.api.05,done,"services/api/src/api/reports/full_archive_export.py (generate, stream, base data archive, estimate) and archive_tables.py (the table contract)"
 src/lib/reports/general-ledger-rows.ts,lib,api,156,reports,reports.api.12,todo,
 src/lib/reports/general-ledger.ts,lib,api,953,reports,reports.api.05,todo,partly ported early by reports.api.01: generateGeneralLedgerOverview and generateGeneralLedger in general_ledger.py
 src/lib/reports/imbalance-diagnosis.ts,lib,api,99,reports,reports.api.05,done,ported early by reports.api.01: services/api/src/api/reports/imbalance_diagnosis.py
@@ -9980,7 +9980,7 @@ src/lib/reports/vat-settlement-booking.ts,lib,api,399,reports,reports.api.09,tod
 src/lib/reports/vat-settlement-match.ts,lib,api,320,reports,reports.api.15,todo,
 src/lib/reports/vat-settlement.ts,lib,api,985,reports,reports.api.09,todo,
 src/lib/reports/xlsx-export.ts,lib,api,308,reports,reports.api.09,done,ported early by reports.api.01: services/api/src/api/reports/xlsx_export.py (openpyxl)
-src/lib/reports/zip-writer.ts,lib,api,255,reports,reports.api.15,todo,
+src/lib/reports/zip-writer.ts,lib,api,255,reports,reports.api.15,done,ported early by reports.api.05 (the archive writes through it): services/api/src/api/reports/zip_writer.py
 src/lib/rules/__tests__/model.test.ts,test,api,119,bookkeeping,bookkeeping.api.12,done,"delta b0b481b9d..f55bc8614: +34/-0; services/api/src/api/tests/bookkeeping/test_rules_model.py; cases 13/13 (the 5 ruleOneClick cases in apps/web/src/lib/rules/model.test.ts, its only consumer; bookkeeping.delta.29)"
 src/lib/rules/__tests__/service.test.ts,test,api,75,bookkeeping,bookkeeping.delta.29,done,"services/api/src/api/tests/bookkeeping/test_rules_service.py; cases 2/4 (the two pre-ladder/always_review 42703 fallback cases have nothing to cover: the baseline has the columns, DECISIONS 2026-11-16 bookkeeping.api.02)"
 src/lib/rules/__tests__/track-record.test.ts,test,api,90,bookkeeping,bookkeeping.api.18,done,services/api/src/api/tests/bookkeeping/test_rule_track_record.py; cases 5/6 (the 42703 no-version-column case has no fallback to cover: the baseline has the column); ported early by bookkeeping.delta.05

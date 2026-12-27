@@ -221,7 +221,9 @@ class TestBokslutsbilagor:
   async def test_without_a_user_the_checklist_skips_the_readiness(self, books: Books, checklist: AsyncMock) -> None:
     report = await bokslutsbilagor.generate_bokslutsbilagor(books.session, books.company_id, str(books.period_id))
     assert report is not None and report["accounts"] == []
-    assert checklist.await_args_list[0].kwargs == {"accounts": [], "readiness": None}
+    [call] = checklist.await_args_list
+    assert await call.kwargs["accounts"] == []
+    assert call.kwargs["readiness"] is None
 
   async def test_renders_the_pdf_with_a_dated_filename(self, client: httpx.AsyncClient, books: Books, checklist: AsyncMock) -> None:
     await signed_books(books)

@@ -36,6 +36,11 @@ _ATTACHMENT_KEYS = ("id", "through_date", "file_name", "mime_type", "size_bytes"
 ResolveUserLabels = Callable[[list[str]], Awaitable[Mapping[str, str]]]
 
 
+async def _already_read(accounts: Sequence[Mapping[str, Any]]) -> Sequence[Mapping[str, Any]]:
+  """The account list as the read the checklist awaits."""
+  return accounts
+
+
 async def generate_bokslutsbilagor(
   session: AsyncSession,
   company_id: UUID | str,
@@ -63,7 +68,7 @@ async def generate_bokslutsbilagor(
   in_range = CLOSING_RECONCILIATION.attachment_rows_in_range
   attachments = await _or_warn(session, "attachment read failed", [], in_range, session, company_id, period["period_start"], balansdag, include_removed=True)
   readiness = {} if user_id else {"readiness": None}
-  checklist = await closing.build_bokslut_checklist(session, company_id, user_id or "", period_id, accounts=accounts, **readiness) or {}
+  checklist = await closing.build_bokslut_checklist(session, company_id, user_id or "", period_id, accounts=_already_read(accounts), **readiness) or {}
   items = checklist.get("items", [])
 
   specifications: Mapping[str, Any] = {}

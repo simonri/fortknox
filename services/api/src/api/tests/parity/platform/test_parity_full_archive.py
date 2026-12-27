@@ -1,7 +1,7 @@
 """src/lib/reports/full-archive-export.ts's table contract against Node (fixture from
 docs/port/tools/parity/record_reports_archive.py): MASTER_DATA_DUMP_TABLES, ARCHIVE_COVERED_ELSEWHERE_TABLES and
-ARCHIVE_EXCLUDED_TABLES, which platform stubs as typed values in api.reports.full_archive_export (RULINGS 2026-11-15
-#1) for the coverage guards in tests/integrity/test_pg_full_archive_coverage.py. Order is compared too."""
+ARCHIVE_EXCLUDED_TABLES, the lists in api.reports.archive_tables that the coverage guards in
+tests/integrity/test_pg_full_archive_coverage.py read. Order is compared too."""
 
 from typing import Any
 

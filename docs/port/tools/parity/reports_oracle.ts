@@ -23,6 +23,11 @@ import { generateARLedger } from "@/lib/reports/ar-ledger";
 import { generateBalansrapport } from "@/lib/reports/balansrapport";
 import { class8GroupOf, splitClass8 } from "@/lib/reports/class-8-groups";
 import { validateBalanceContinuity } from "@/lib/reports/continuity-check";
+import {
+  ArchiveFolder,
+  collectBytes,
+  deflatedJsonArray,
+} from "@/lib/reports/archive-folder";
 import { parseReportDateRange } from "@/lib/reports/date-range";
 import { generateDimensionCross } from "@/lib/reports/dimension-cross";
 import { generateDimensionPnl } from "@/lib/reports/dimension-pnl";
@@ -30,6 +35,10 @@ import {
   type DimensionPnlMeasure,
   dimensionPnlMeasure,
 } from "@/lib/reports/dimension-pnl-measure";
+import {
+  generateFullArchive,
+  type FullArchiveOptions,
+} from "@/lib/reports/full-archive-export";
 import { buildIncomeStatementFromRows } from "@/lib/reports/income-statement";
 import { generateKassaflodesanalysWithStatement } from "@/lib/reports/kassaflodesanalys";
 import {
@@ -56,6 +65,7 @@ import {
   salaryJournalTotals,
   toSalaryJournalRow,
 } from "@/lib/reports/salary-journal";
+import { writeZip } from "@/lib/reports/zip-writer";
 import { encodeSIEToCP437, generateSIEExport } from "@/lib/reports/sie-export";
 import { generateSupplierLedger } from "@/lib/reports/supplier-ledger";
 import {
@@ -812,19 +822,21 @@ function unshared<T>(value: T): T {
   ) as T;
 }
 
+const REGISTERS: Record<string, Row[]> = {
+  chart_of_accounts: CHART,
+  customers: CUSTOMERS,
+  invoices: INVOICES,
+  invoice_payments: PAYMENTS,
+  invoice_write_offs: WRITE_OFFS,
+  suppliers: SUPPLIERS,
+  supplier_invoices: SUPPLIER_INVOICES,
+  dimensions: DIMENSIONS,
+  dimension_values: DIMENSION_VALUES,
+};
+
 export async function companyReports() {
   const entries = books();
-  const tables: Record<string, Row[]> = {
-    chart_of_accounts: CHART,
-    customers: CUSTOMERS,
-    invoices: INVOICES,
-    invoice_payments: PAYMENTS,
-    invoice_write_offs: WRITE_OFFS,
-    suppliers: SUPPLIERS,
-    supplier_invoices: SUPPLIER_INVOICES,
-    dimensions: DIMENSIONS,
-    dimension_values: DIMENSION_VALUES,
-  };
+  const tables = REGISTERS;
   const { supabase, lineRows } = ledger(
     { fiscalPeriods: PERIODS, chart: CHART, entries },
     {
@@ -939,6 +951,117 @@ export async function companyReports() {
     },
     reports,
   });
+}
+
+// ── The full archive ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** A stored ZIP's files in their order: name and bytes, read off the local headers. */
+function unzipped(zip: ArrayBuffer): [string, Buffer][] {
+  const bytes = Buffer.from(zip);
+  const files: [string, Buffer][] = [];
+  for (let at = 0; bytes.readUInt32LE(at) === 0x04034b50; ) {
+    const name = at + 30;
+    const extra = name + bytes.readUInt16LE(at + 26);
+    const data = extra + bytes.readUInt16LE(at + 28);
+    const end = data + bytes.readUInt32LE(at + 18);
+    files.push([bytes.toString("utf8", name, extra), bytes.subarray(data, end)]);
+    at = end;
+  }
+  return files;
+}
+
+/**
+ * companyReports' company with `tables` of its own (documents, attachments, SIE imports), archived. A stored object is its key's
+ * text; a key in `gone` cannot be read. The pärm, the systemdokumentation snapshot, the history and the master data are answered
+ * elsewhere: the fake lacks what they read.
+ */
+export async function fullArchive(
+  tables: Record<string, Row[]>,
+  gone: string[],
+  options: FullArchiveOptions,
+) {
+  const entries = books();
+  const voucher = new Map(entries.map((e) => [e.id, e]));
+  const { supabase } = ledger(
+    { fiscalPeriods: PERIODS, chart: CHART, entries },
+    {
+      ...Object.fromEntries(
+        Object.entries({ ...REGISTERS, ...tables }).map(
+          ([t, r]) => [t, owned(r)],
+        ),
+      ),
+      document_attachments: owned(tables.document_attachments ?? []).map(
+        (d) => ({
+          ...d,
+          journal_entries: d.journal_entry_id
+            ? {
+                voucher_number: voucher.get(d.journal_entry_id)!.voucher_number,
+                voucher_series:
+                  voucher.get(d.journal_entry_id)!.voucher_series ?? "A",
+                entry_date: voucher.get(d.journal_entry_id)!.entry_date,
+              }
+            : null,
+        }),
+      ),
+      companies: [{ id: CO, entity_type: "aktiebolag" }],
+    },
+  );
+  const { rpc } = supabase as { rpc: (name: string, args: Row) => unknown };
+  const none = {
+    order: () => none,
+    range: async () => ({ data: [], error: null }),
+  };
+  Object.assign(supabase, {
+    rpc: (name: string, args: Row) =>
+      name === "export_invoice_delivery_evidence" ? none : rpc(name, args),
+    storage: {
+      from: (bucket: string) => ({
+        download: async (path: string) =>
+          gone.includes(path)
+            ? { data: null, error: { message: "Object not found" } }
+            : { data: new Blob([`${bucket}/${path}`]), error: null },
+      }),
+    },
+  });
+  const files = unzipped(await generateFullArchive(supabase, CO, options));
+  return files
+    .filter(
+      ([name]) =>
+        !/bokslutsbilagor|systemdokumentation|behandlingshistorik|^data\//.test(
+          name,
+        ),
+    )
+    .map(([name, data]) => [
+      name,
+      data
+        .toString("utf8")
+        .replace(/^#GEN \d+/m, "#GEN")
+        .replace(/^Skapad: .*$/m, "Skapad:"),
+    ]);
+}
+
+/** The bytes writeZip makes of the entries, base64, with the ZIP64 thresholds lowered when given. */
+export async function zipBytes(
+  files: [string, string][],
+  date: Date,
+  zip64From?: { uint32: number; uint16: number },
+) {
+  const entries = files.map(([name, data]) => ({
+    name,
+    data: Buffer.from(data, "base64"),
+  }));
+  const zip = await collectBytes(writeZip(entries, { date, zip64From }));
+  return Buffer.from(zip).toString("base64");
+}
+
+/** An array as deflatedJsonArray's parts write it: JSON.stringify(array, null, 2). */
+export async function jsonText(array: unknown[]) {
+  const folder = ArchiveFolder.root();
+  folder.file(
+    "a.json",
+    await deflatedJsonArray(async (push) => array.forEach((v) => push(v))),
+  );
+  return unzipped(await collectBytes(folder.zip()))[0][1].toString("utf8");
 }
 
 // ── Kassaflödesanalys over generated years ────────────────────────────────────────────────────────────────────────
