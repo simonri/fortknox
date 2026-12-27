@@ -182,7 +182,7 @@ reports.api.03,reports,api,4,7,5434,src/lib/reports/behandlingshistorik-pdf-temp
 reports.api.04,reports,api,4,10,2792,src/lib/reports/catalog.ts,src/lib/reports/financial-statement-pdf.ts,done,"all 10 file rows closed, over two parts"
 reports.api.05,reports,api,4,7,4249,src/lib/reports/full-archive-export.ts,src/lib/reports/kassaflodesanalys-pdf-template.tsx,done,"all file rows closed, over three parts"
 reports.api.06,reports,api,4,14,4015,src/lib/reports/kassaflodesanalys.ts,src/lib/reports/periodisk-sammanstallning.ts,done,"all file rows closed, over three parts"
-reports.api.07,reports,api,4,16,4230,src/lib/reports/rc-basis-gaps.ts,src/lib/reports/systemdokumentation-types.ts,todo,
+reports.api.07,reports,api,4,16,4230,src/lib/reports/rc-basis-gaps.ts,src/lib/reports/systemdokumentation-types.ts,done,"all file rows closed, over three parts"
 reports.api.08,reports,api,4,8,4568,src/lib/reports/systemdokumentation.ts,src/lib/reports/vat-filing-gate.ts,todo,
 reports.api.09,reports,api,4,5,2052,src/lib/reports/vat-manual-filing.ts,src/lib/reports/xlsx-export.ts,todo,
 reports.web.01,reports,web,4,17,3699,src/app/(dashboard)/kpi/loading.tsx,src/components/dashboard/HemNotices.tsx,todo,

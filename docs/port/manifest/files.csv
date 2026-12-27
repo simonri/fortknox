@@ -9795,8 +9795,8 @@ src/lib/reports/__tests__/sign-reclassification-scope.test.ts,test,api,109,repor
 src/lib/reports/__tests__/sign-reclassification.test.ts,test,api,138,reports,reports.api.07,done,services/api/src/api/tests/reports/test_sign_reclassification.py; cases 15/15
 src/lib/reports/__tests__/source-lines.test.ts,test,api,146,reports,reports.api.07,done,apps/web/src/lib/reports/source-lines.test.ts; cases 8/8
 src/lib/reports/__tests__/statement-reconciliation.test.ts,test,api,283,reports,reports.api.07,done,"services/api/src/api/tests/reports/test_statement_reconciliation.py; cases 9/9, booked as verifikat; ideell_forening for the form without a declaration (the companies CHECK has no handelsbolag)"
-src/lib/reports/__tests__/supplier-ledger.test.ts,test,api,372,reports,reports.api.07,todo,
-src/lib/reports/__tests__/supplier-reconciliation.test.ts,test,api,243,reports,reports.api.07,todo,
+src/lib/reports/__tests__/supplier-ledger.test.ts,test,api,372,reports,reports.api.07,done,"services/api/src/api/tests/reports/test_supplier_ledger.py; cases 13/13, over stored supplier invoices"
+src/lib/reports/__tests__/supplier-reconciliation.test.ts,test,api,243,reports,reports.api.07,done,"services/api/src/api/tests/reports/test_supplier_reconciliation.py; cases 14/14, booked as verifikat"
 src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,test,api,79,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 2/2
 src/lib/reports/__tests__/systemdokumentation.test.ts,test,api,432,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 20/20
 src/lib/reports/__tests__/trial-balance-reuse.test.ts,test,api,58,reports,reports.api.08,todo,
