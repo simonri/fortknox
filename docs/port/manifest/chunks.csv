@@ -429,7 +429,7 @@ invoicing.api.23,invoicing,api,3,22,3429,src/lib/invoices/counterparty-setoff/st
 invoicing.api.24,invoicing,api,3,16,3381,src/lib/invoices/invoice-attachments.ts,src/lib/invoices/migrated-deduction-apply.ts,done,
 invoicing.api.25,invoicing,api,3,22,3347,src/lib/invoices/migrated-deduction-plan.ts,src/lib/invoices/recurring-schedule-run.ts,done,
 invoicing.api.26,invoicing,api,3,15,3350,src/lib/invoices/refund-credit-note.ts,src/lib/invoices/send-order.ts,done,15 of 15 files and their tests closed (parts 1 and 2); the two getPayoutRecognition stubs closed by the fix round
-invoicing.api.27,invoicing,api,3,21,3454,src/lib/invoices/settle-supplier-payment.ts,src/lib/reminders/facts.ts,todo,
+invoicing.api.27,invoicing,api,3,21,3454,src/lib/invoices/settle-supplier-payment.ts,src/lib/reminders/facts.ts,done,35 of 35 files closed (parts 1 and 2); policy.ts and templates.ts of invoicing.api.28 ported early
 invoicing.api.28,invoicing,api,3,9,1848,src/lib/reminders/gather.ts,src/lib/reminders/withdraw.ts,todo,
 invoicing.web.08,invoicing,web,3,13,3344,src/app/(dashboard)/invoices/autogiro/page.tsx,src/components/collections/OverdueCollectionBanner.tsx,todo,
 invoicing.web.09,invoicing,web,3,19,3451,src/components/collections/SendToCollectionDialog.tsx,src/components/invoices/QuotePartDialog.tsx,todo,

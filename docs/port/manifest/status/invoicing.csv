@@ -2058,3 +2058,41 @@ stubs,api.invoices.settle_supplier_payment.book_supplier_settlement,done,service
 stubs,api.invoices.supplier_voucher_unlink.unlink_supplier_invoice_from_voucher,done,services/api/src/api/invoices/supplier_voucher_unlink.py over the ported RPC
 stubs,api.invoices.supplier_invoice_payment_row.record_supplier_invoice_payment_row,done,services/api/src/api/invoices/supplier_invoice_payment_row.py; the copy is the port
 stubs,web:apps/web/src/lib/invoices/status-display.ts,done,"the copy is the port (web only), read against f55bc8614"
+files,src/lib/invoices/voucher-open-invoice-warning.ts,done,services/api/src/api/invoices/voucher_open_invoice_warning.py
+files,src/lib/reminders/automatic.ts,done,services/api/src/api/invoices/reminders_automatic.py
+files,src/lib/reminders/bank.ts,done,services/api/src/api/invoices/reminders_bank.py
+files,src/lib/reminders/batch.ts,done,"services/api/src/api/invoices/reminders_batch.py; also web: apps/web/src/lib/reminders/batch.ts (types and constants, no schema)"
+files,src/lib/reminders/batch-commit.ts,done,services/api/src/api/invoices/reminders_batch_commit.py; called by the pending-operations commit (agent.api.12)
+files,src/lib/reminders/batch-dialog.ts,done,web only (its importers are pages and components): apps/web/src/lib/reminders/batch-dialog.ts
+files,src/lib/reminders/channel.ts,done,services/api/src/api/invoices/reminders_channel.py
+files,src/lib/reminders/channels/email.ts,done,services/api/src/api/invoices/reminders_email_channel.py
+files,src/lib/reminders/channels/fake.ts,done,services/api/src/api/invoices/reminders_fake_channel.py
+files,src/lib/reminders/dispatch.ts,done,services/api/src/api/invoices/reminders_dispatch.py
+files,src/lib/reminders/facts.ts,done,services/api/src/api/invoices/reminders_facts.py
+files,src/lib/reminders/policy.ts,done,services/api/src/api/invoices/reminders_policy.py; ported early by invoicing.api.27
+files,src/lib/reminders/templates.ts,done,services/api/src/api/invoices/reminders_templates.py; ported early by invoicing.api.27
+files,src/lib/invoices/__tests__/voucher-open-invoice-warning.test.ts,done,services/api/src/api/tests/invoicing/test_voucher_open_invoice_warning.py; cases 6/6
+tests,src/lib/invoices/__tests__/voucher-open-invoice-warning.test.ts,done,services/api/src/api/tests/invoicing/test_voucher_open_invoice_warning.py; cases 6/6
+files,src/lib/reminders/__tests__/automatic.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_automatic.py; cases 9/9
+tests,src/lib/reminders/__tests__/automatic.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_automatic.py; cases 9/9
+files,src/lib/reminders/__tests__/batch-commit.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_batch_commit.py; cases 6/6
+tests,src/lib/reminders/__tests__/batch-commit.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_batch_commit.py; cases 6/6
+files,src/lib/reminders/__tests__/batch-dialog.test.ts,done,apps/web/src/lib/reminders/batch-dialog.test.ts (web only); cases 16/16
+tests,src/lib/reminders/__tests__/batch-dialog.test.ts,done,apps/web/src/lib/reminders/batch-dialog.test.ts (web only); cases 16/16
+files,src/lib/reminders/__tests__/dispatch.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_dispatch.py; cases 19/19
+tests,src/lib/reminders/__tests__/dispatch.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_dispatch.py; cases 19/19
+files,src/lib/reminders/__tests__/email-channel.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_email_channel.py; cases 4/4
+tests,src/lib/reminders/__tests__/email-channel.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_email_channel.py; cases 4/4
+files,src/lib/reminders/__tests__/facts.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_facts.py; cases 9/9
+tests,src/lib/reminders/__tests__/facts.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_facts.py; cases 9/9
+files,src/lib/reminders/__tests__/policy.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_policy.py; ported early by invoicing.api.27; cases 16/16
+tests,src/lib/reminders/__tests__/policy.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_policy.py; ported early by invoicing.api.27; cases 16/16
+files,src/lib/reminders/__tests__/templates.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_templates.py; ported early by invoicing.api.27; cases 16/16
+tests,src/lib/reminders/__tests__/templates.test.ts,done,services/api/src/api/tests/invoicing/test_reminders_templates.py; ported early by invoicing.api.27; cases 16/16
+stubs,api.invoices.reminders_automatic.load_automatic_reminder_state,done,services/api/src/api/invoices/reminders_automatic.py
+stubs,api.invoices.reminders_automatic.set_automatic_reminders,done,services/api/src/api/invoices/reminders_automatic.py
+stubs,api.invoices.reminders_dispatch.dispatch_reminder,done,services/api/src/api/invoices/reminders_dispatch.py
+stubs,api.invoices.reminders_email_channel.create_email_reminder_channel,done,services/api/src/api/invoices/reminders_email_channel.py
+stubs,api.invoices.reminders_facts.ReminderInvoiceNotFoundError,done,services/api/src/api/invoices/reminders_facts.py
+stubs,api.invoices.voucher_open_invoice_warning.open_invoice_voucher_warning,done,services/api/src/api/invoices/voucher_open_invoice_warning.py
+chunks,invoicing.api.27,done,"35 of 35 files closed (parts 1 and 2); policy.ts and templates.ts of invoicing.api.28 ported early"

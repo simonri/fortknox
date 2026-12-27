@@ -3590,7 +3590,7 @@ src/lib/invoices/__tests__/voucher-matching-sale-first.test.ts,test,invoicing,6,
 src/lib/invoices/__tests__/voucher-matching-share.test.ts,test,invoicing,25,506,done,delta b0b481b9d..f55bc8614: new; cases 25/25 (test_voucher_matching_share.py; plus port-only cases; the validator and the RPC judge every case alike)
 src/lib/invoices/__tests__/voucher-matching.pg.test.ts,pg_test,bookkeeping,16,686,done,delta b0b481b9d..f55bc8614 ported (bookkeeping.delta.28 part 3): services/api/src/api/tests/invoicing/test_pg_voucher_matching.py; cases 16/16 (the C2 and sale-verifikat races on a scratch database; the link_supplier_invoice_to_voucher payment-date case needs_stub on purchasing)
 src/lib/invoices/__tests__/voucher-matching.test.ts,test,invoicing,40,1205,done,"delta b0b481b9d..f55bc8614: +362/-25; cases 39/40 (test_voucher_matching.py; the link tests run the real RPC). Dropped: 'maps an empty RPC response to LINK_VOUCHER_DB_ERROR', unreachable: the RPC port always returns a dict"
-src/lib/invoices/__tests__/voucher-open-invoice-warning.test.ts,test,invoicing,6,142,todo,
+src/lib/invoices/__tests__/voucher-open-invoice-warning.test.ts,test,invoicing,6,142,done,services/api/src/api/tests/invoicing/test_voucher_open_invoice_warning.py; cases 6/6
 src/lib/invoices/autogiro/__tests__/autogiro-fixture.ts,test,invoicing,0,46,done,"fixture, no cases: services/api/src/api/tests/invoicing/test_autogiro_files.py (the numbers) and autogiro_report_records.py (the records)"
 src/lib/invoices/autogiro/__tests__/import-report.test.ts,test,invoicing,14,277,done,"services/api/src/api/tests/invoicing/test_autogiro_report.py; cases 14/14 (plus 6 added: retry and refund, Avvisade betalningar, the register, linking and answer limits, write policies)"
 src/lib/invoices/autogiro/__tests__/reports.test.ts,test,invoicing,16,353,done,services/api/src/api/tests/invoicing/test_autogiro_report_parsers.py; cases 16/16
@@ -4156,19 +4156,19 @@ src/lib/reference-data/__tests__/keep-row.test.ts,test,ledger,4,34,done,apps/web
 src/lib/reference-data/__tests__/keys.test.ts,test,ledger,6,68,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/keys.test.ts; cases 6/6
 src/lib/reference-data/__tests__/seed.test.ts,test,ledger,4,49,done,delta b0b481b9d..f55bc8614: +11/-0; apps/web/src/lib/reference-data/seed.test.ts; cases 4/4
 src/lib/reminders/__tests__/answer.test.ts,test,invoicing,10,158,done,"cases 9/10 (test_invoice_reminders.py TestLoadReminderAnswer, TestRecordReminderAnswer). Dropped: 'keeps the answer without the note while the note column is not there yet': the column exists in every Fortknox database; ported early by invoicing.delta.02"
-src/lib/reminders/__tests__/automatic.test.ts,test,invoicing,9,98,todo,
-src/lib/reminders/__tests__/batch-commit.test.ts,test,invoicing,6,133,todo,
-src/lib/reminders/__tests__/batch-dialog.test.ts,test,invoicing,16,214,todo,
-src/lib/reminders/__tests__/dispatch.test.ts,test,invoicing,19,353,todo,
-src/lib/reminders/__tests__/email-channel.test.ts,test,invoicing,4,63,todo,
-src/lib/reminders/__tests__/facts.test.ts,test,invoicing,9,185,todo,
+src/lib/reminders/__tests__/automatic.test.ts,test,invoicing,9,98,done,services/api/src/api/tests/invoicing/test_reminders_automatic.py; cases 9/9
+src/lib/reminders/__tests__/batch-commit.test.ts,test,invoicing,6,133,done,services/api/src/api/tests/invoicing/test_reminders_batch_commit.py; cases 6/6
+src/lib/reminders/__tests__/batch-dialog.test.ts,test,invoicing,16,214,done,apps/web/src/lib/reminders/batch-dialog.test.ts (web only); cases 16/16
+src/lib/reminders/__tests__/dispatch.test.ts,test,invoicing,19,353,done,services/api/src/api/tests/invoicing/test_reminders_dispatch.py; cases 19/19
+src/lib/reminders/__tests__/email-channel.test.ts,test,invoicing,4,63,done,services/api/src/api/tests/invoicing/test_reminders_email_channel.py; cases 4/4
+src/lib/reminders/__tests__/facts.test.ts,test,invoicing,9,185,done,services/api/src/api/tests/invoicing/test_reminders_facts.py; cases 9/9
 src/lib/reminders/__tests__/gather.test.ts,test,invoicing,29,586,todo,
 src/lib/reminders/__tests__/invoice-ladder.test.ts,test,invoicing,6,118,todo,
 src/lib/reminders/__tests__/overview.test.ts,test,invoicing,9,198,todo,
 src/lib/reminders/__tests__/pending-batch.test.ts,test,invoicing,4,54,todo,
-src/lib/reminders/__tests__/policy.test.ts,test,invoicing,16,187,todo,
+src/lib/reminders/__tests__/policy.test.ts,test,invoicing,16,187,done,services/api/src/api/tests/invoicing/test_reminders_policy.py; ported early by invoicing.api.27; cases 16/16
 src/lib/reminders/__tests__/preview.test.ts,test,invoicing,6,140,todo,
-src/lib/reminders/__tests__/templates.test.ts,test,invoicing,16,171,todo,
+src/lib/reminders/__tests__/templates.test.ts,test,invoicing,16,171,done,services/api/src/api/tests/invoicing/test_reminders_templates.py; ported early by invoicing.api.27; cases 16/16
 src/lib/reminders/__tests__/turn-on.test.ts,test,invoicing,25,172,todo,
 src/lib/reminders/__tests__/withdraw.test.ts,test,invoicing,3,37,todo,
 src/lib/reports/__tests__/app-releases.test.ts,test,reports,9,128,todo,
