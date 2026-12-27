@@ -20852,6 +20852,52 @@
         }
       }
     },
+    "/invoices/{invoice_id}/booked-ore": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "The \u00f6resavrundning a credit note's verifikat booked",
+        "description": "`{data: {booked_ore}}` in kronor, 0 when the verifikat booked none; 404 for an invoice outside the company; 500 when\nthe read failed (the dialog then books nothing: guessing 0 would quote the wrong figure).",
+        "operationId": "get_credit_note_booked_ore",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/invoices/{invoice_id}/related": {
       "get": {
         "tags": [

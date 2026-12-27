@@ -8,6 +8,7 @@
  * - fetchInvoicePaymentRows: invoice_payments with `journal_entries(voucher_series, voucher_number)`, oldest first.
  * - fetchInvoicePayoutItems: rot_rut_payout_request_items with `request:rot_rut_payout_requests(...)`.
  * - fetchInvoicePaymentVouchers: lib/invoices/payment-history-gap's fetch, null when the lookup failed.
+ * - fetchCreditNoteBookedOre: the reads of lib/invoices/credit-note-booked-ore, answered by the API's one definition.
  * - fetchInvoiceRelatedDocuments: the deferred related-document reads in one request, each null (or empty) on its own.
  *
  * A network failure or a non-2xx answer resolves with `error` set, as supabase-js resolved (never rejected).
@@ -131,6 +132,13 @@ export async function fetchInvoicePaymentVouchers(
     `${invoicePath(id)}/payment-vouchers`,
   );
   return error ? null : (data ?? []);
+}
+
+/** The öresavrundning a credit note's own verifikat booked, in kronor. */
+export function fetchCreditNoteBookedOre(
+  id: string,
+): Promise<DetailRead<{ booked_ore: number }>> {
+  return dataRead<{ booked_ore: number }>(`${invoicePath(id)}/booked-ore`);
 }
 
 export interface InvoiceRelatedDocuments {

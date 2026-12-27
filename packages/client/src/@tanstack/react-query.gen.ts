@@ -293,6 +293,7 @@ import {
   getConnection,
   getContractRevenue,
   getCounterparts,
+  getCreditNoteBookedOre,
   getCurrentCompany,
   getCustomer,
   getCustomerLoss,
@@ -1255,6 +1256,8 @@ import type {
   GetConnectionError,
   GetContractRevenueData,
   GetCounterpartsData,
+  GetCreditNoteBookedOreData,
+  GetCreditNoteBookedOreError,
   GetCurrentCompanyData,
   GetCustomerData,
   GetCustomerError,
@@ -19220,6 +19223,37 @@ export const listInvoicePaymentVouchersOptions = (
       return data;
     },
     queryKey: listInvoicePaymentVouchersQueryKey(options),
+  });
+
+export const getCreditNoteBookedOreQueryKey = (
+  options: Options<GetCreditNoteBookedOreData>,
+) => createQueryKey("getCreditNoteBookedOre", options);
+
+/**
+ * The öresavrundning a credit note's verifikat booked
+ *
+ * `{data: {booked_ore}}` in kronor, 0 when the verifikat booked none; 404 for an invoice outside the company; 500 when
+ * the read failed (the dialog then books nothing: guessing 0 would quote the wrong figure).
+ */
+export const getCreditNoteBookedOreOptions = (
+  options: Options<GetCreditNoteBookedOreData>,
+) =>
+  queryOptions<
+    unknown,
+    GetCreditNoteBookedOreError,
+    unknown,
+    ReturnType<typeof getCreditNoteBookedOreQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCreditNoteBookedOre({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCreditNoteBookedOreQueryKey(options),
   });
 
 export const getInvoiceRelatedDocumentsQueryKey = (

@@ -10,6 +10,8 @@ import httpx
 import pytest
 from api.invoices import detail_reads
 from api.models.user import User
+from api.tests.bookkeeping.engine_fakes import insert_accounts
+from api.tests.fixtures.pg import Line, Seeded, insert_fiscal_period, insert_posted_journal_entry
 from api.tests.invoicing.conftest import insert_customer, insert_draft_entry, insert_invoice
 from api.tests.ledger.conftest import anonymous
 from api.tests.tenancy.conftest import make_company
@@ -49,6 +51,7 @@ async def _item(session: AsyncSession, invoice: UUID, sort_order: int, descripti
     ("GET", "/invoices/{id}/payments"),
     ("GET", "/invoices/{id}/rot-rut-payout-items"),
     ("GET", "/invoices/{id}/payment-vouchers"),
+    ("GET", "/invoices/{id}/booked-ore"),
     ("GET", "/invoices/{id}/related"),
   ],
 )
@@ -221,6 +224,74 @@ class TestPaymentVouchers:
 
     monkeypatch.setattr(detail_reads, "fetch_invoice_payment_vouchers", failed)
     assert (await client.get(f"/invoices/{invoice}/payment-vouchers")).status_code == 500
+
+
+class TestCreditNoteBookedOre:
+  """GET /invoices/{id}/booked-ore, the refund dialog's read: a credit of 999,75 whose verifikat booked Cr 1510."""
+
+  async def note(self, session: AsyncSession, company: UUID, user: User, receivable: str) -> UUID:
+    await insert_accounts(session, company, user.id, "1510", "2611", "3001", "3740")
+    period = await insert_fiscal_period(session, user.id, company)
+    credited = Decimal(receivable)
+    ore = credited - Decimal("999.75")
+    verifikat = await insert_posted_journal_entry(
+      session,
+      Seeded(user.id, company, period),
+      voucher_number=1,
+      entry_date=date(2026, 9, 10),
+      source_type="credit_note",
+      lines=(
+        Line("3001", debit_amount=Decimal("799.80")),
+        Line("2611", debit_amount=Decimal("199.95")),
+        *([Line("3740", debit_amount=ore)] if ore else []),
+        Line("1510", credit_amount=credited),
+      ),
+    )
+    return await insert_invoice(
+      session,
+      company,
+      user.id,
+      status="sent",
+      invoice_number="K-1",
+      invoice_date=date(2026, 9, 10),
+      journal_entry_id=verifikat,
+      remaining_amount=0,
+      subtotal=Decimal("-799.80"),
+      vat_amount=Decimal("-199.95"),
+      total=Decimal("-999.75"),
+    )
+
+  @pytest.mark.parametrize(("receivable", "booked_ore"), [("1000", 0.25), ("999.75", 0)])
+  async def test_answers_what_the_verifikat_booked(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, receivable: str, booked_ore: float
+  ) -> None:
+    note = await self.note(session, company, user, receivable)
+    response = await client.get(f"/invoices/{note}/booked-ore")
+    assert (response.status_code, response.json()) == (200, {"data": {"booked_ore": booked_ore}})
+
+  async def test_a_credit_note_without_a_verifikat_answers_0(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    note = await insert_invoice(session, company, user.id, status="sent", invoice_number="K-1", total=Decimal("-999.75"))
+    assert (await client.get(f"/invoices/{note}/booked-ore")).json() == {"data": {"booked_ore": 0}}
+
+  async def test_404_for_another_companys_note_and_an_id_that_is_not_a_uuid(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    other = await make_company(session, user, name="Other AB", active=False)
+    note = await insert_invoice(session, other, user.id)
+    for path in (str(note), "not-a-uuid"):
+      response = await client.get(f"/invoices/{path}/booked-ore")
+      assert (response.status_code, response.json()["error"]["code"]) == (404, "INVOICE_NOT_FOUND")
+
+  async def test_a_failed_read_answers_500_never_0(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    note = await self.note(session, company, user, "1000")
+
+    async def boom(*_a: Any, **_k: Any) -> Any:
+      raise detail_reads.DBAPIError("SELECT", None, Exception("connection reset"))
+
+    monkeypatch.setattr(detail_reads, "read_credit_note_booked_ore", boom)
+    assert (await client.get(f"/invoices/{note}/booked-ore")).status_code == 500
 
 
 class TestRelated:

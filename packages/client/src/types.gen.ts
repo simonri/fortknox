@@ -13158,6 +13158,35 @@ export type ListInvoicePaymentVouchersResponses = {
   200: unknown;
 };
 
+export type GetCreditNoteBookedOreData = {
+  body?: never;
+  path: {
+    /**
+     * Invoice Id
+     */
+    invoice_id: string;
+  };
+  query?: never;
+  url: "/invoices/{invoice_id}/booked-ore";
+};
+
+export type GetCreditNoteBookedOreErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetCreditNoteBookedOreError =
+  GetCreditNoteBookedOreErrors[keyof GetCreditNoteBookedOreErrors];
+
+export type GetCreditNoteBookedOreResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetInvoiceRelatedDocumentsData = {
   body?: never;
   path: {

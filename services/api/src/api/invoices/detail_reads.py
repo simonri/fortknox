@@ -7,6 +7,7 @@ PostgREST query handed back, scoped to the active company as the RLS policies sc
   GET  /invoices/{id}/payments                 invoice_payments with `journal_entries(voucher_series, voucher_number)`
   GET  /invoices/{id}/rot-rut-payout-items     rot_rut_payout_request_items with `request:rot_rut_payout_requests(...)`
   GET  /invoices/{id}/payment-vouchers         fetchInvoicePaymentVouchers (posted payment vouchers keyed on the invoice)
+  GET  /invoices/{id}/booked-ore               readCreditNoteBookedOre, for the refund dialog (invoicing.web.10)
   GET  /invoices/{id}/related                  the deferred related-document reads, each null (or empty) on its own failure
 
 A failed read answers 500 with the error; the page treats it as it treated `error`.
@@ -31,6 +32,7 @@ from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
 
 # The routes register on the invoices router (api.py imports this module; the OpenAPI checks read endpoints.py).
+from api.invoices.credit_note_booked_ore import read_credit_note_booked_ore
 from api.invoices.endpoints import router
 from api.invoices.payment_history_gap import fetch_invoice_payment_vouchers
 from api.invoices.rows import select_invoice_columns, select_invoice_with_customer_and_items
@@ -167,6 +169,25 @@ async def list_invoice_payment_vouchers(ctx: RouteContext, invoice_id: str) -> R
   if vouchers is None:
     return _json({"error": "payment voucher lookup failed"}, 500)
   return _json({"data": vouchers})
+
+
+# ── GET /invoices/{id}/booked-ore ────────────────────────────────────────────────────────────────────────────────
+
+
+@router.get("/invoices/{invoice_id}/booked-ore", summary="The öresavrundning a credit note's verifikat booked", response_model=None)
+@with_route_context("invoice.booked_ore.read")
+async def get_credit_note_booked_ore(ctx: RouteContext, invoice_id: str) -> Response:
+  """`{data: {booked_ore}}` in kronor, 0 when the verifikat booked none; 404 for an invoice outside the company; 500 when
+  the read failed (the dialog then books nothing: guessing 0 would quote the wrong figure)."""
+  try:
+    async with ctx.session.begin_nested():
+      note = await select_invoice_columns(ctx.session, invoice_id, ctx.company_id, "total, currency, journal_entry_id")
+      if note is None:
+        return _not_found(ctx)
+      booked_ore = await read_credit_note_booked_ore(ctx.session, ctx.company_id, note)
+  except DBAPIError as e:
+    return _read_failed(e)
+  return _json({"data": {"booked_ore": booked_ore}})
 
 
 # ── GET /invoices/{id}/related ───────────────────────────────────────────────────────────────────────────────────

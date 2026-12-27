@@ -744,6 +744,9 @@ import type {
   GetContractRevenueResponses,
   GetCounterpartsData,
   GetCounterpartsResponses,
+  GetCreditNoteBookedOreData,
+  GetCreditNoteBookedOreErrors,
+  GetCreditNoteBookedOreResponses,
   GetCurrentCompanyData,
   GetCurrentCompanyResponses,
   GetCustomerData,
@@ -13443,6 +13446,29 @@ export const listInvoicePaymentVouchers = <
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/payment-vouchers",
+    ...options,
+  });
+
+/**
+ * The öresavrundning a credit note's verifikat booked
+ *
+ * `{data: {booked_ore}}` in kronor, 0 when the verifikat booked none; 404 for an invoice outside the company; 500 when
+ * the read failed (the dialog then books nothing: guessing 0 would quote the wrong figure).
+ */
+export const getCreditNoteBookedOre = <ThrowOnError extends boolean = false>(
+  options: Options<GetCreditNoteBookedOreData, ThrowOnError>,
+): RequestResult<
+  GetCreditNoteBookedOreResponses,
+  GetCreditNoteBookedOreErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetCreditNoteBookedOreResponses,
+    GetCreditNoteBookedOreErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/booked-ore",
     ...options,
   });
 
