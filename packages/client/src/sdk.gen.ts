@@ -876,6 +876,8 @@ import type {
   GetPaymentBatchResponses,
   GetPendingCollectionsRunData,
   GetPendingCollectionsRunResponses,
+  GetPendingReminderBatchData,
+  GetPendingReminderBatchResponses,
   GetPeppolData,
   GetPeppolResponses,
   GetPreferencesData,
@@ -896,6 +898,8 @@ import type {
   GetRegisterResponses,
   GetReminderActionData,
   GetReminderActionResponses,
+  GetReminderInvoiceImportedData,
+  GetReminderInvoiceImportedResponses,
   GetReminderLadderData,
   GetReminderLadderResponses,
   GetReminderOfferDismissalData,
@@ -14491,6 +14495,27 @@ export const setAutomaticReminders = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Read whether an invoice was imported
+ *
+ * Whether the invoice came from another system, by the same rows the reminder's own facts read: the send dialog warns that such
+ * an invoice may be long paid. An invoice of another company reads as not imported.
+ */
+export const getReminderInvoiceImported = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetReminderInvoiceImportedData, ThrowOnError>,
+): RequestResult<GetReminderInvoiceImportedResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderInvoiceImportedResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/invoice-imported",
+    ...options,
+  });
+
+/**
  * Read an invoice's place on the reminder ladder
  *
  * Whether the daily ladder reminds the invoice by itself, and after which days, so the invoice page promises the schedule
@@ -14544,6 +14569,24 @@ export const getReminderOverview = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/reminders/overview",
+    ...options,
+  });
+
+/**
+ * Read the pending daily reminder batch
+ *
+ * The batch waiting for approval with the items still in it, or null when there is none or it could not be read.
+ */
+export const getPendingReminderBatch = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPendingReminderBatchData, ThrowOnError>,
+): RequestResult<GetPendingReminderBatchResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPendingReminderBatchResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/pending-batch",
     ...options,
   });
 

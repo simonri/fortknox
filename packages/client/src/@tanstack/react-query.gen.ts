@@ -344,6 +344,7 @@ import {
   getPaymentAccount,
   getPaymentBatch,
   getPendingCollectionsRun,
+  getPendingReminderBatch,
   getPeppol,
   getPreferences,
   getPublicFeed,
@@ -352,6 +353,7 @@ import {
   getRecurringSchedule,
   getRegister,
   getReminderAction,
+  getReminderInvoiceImported,
   getReminderLadder,
   getReminderOfferDismissal,
   getReminderOverview,
@@ -1340,6 +1342,7 @@ import type {
   GetPaymentBatchData,
   GetPaymentBatchError,
   GetPendingCollectionsRunData,
+  GetPendingReminderBatchData,
   GetPeppolData,
   GetPreferencesData,
   GetPublicFeedData,
@@ -1352,6 +1355,7 @@ import type {
   GetRecurringScheduleError,
   GetRegisterData,
   GetReminderActionData,
+  GetReminderInvoiceImportedData,
   GetReminderLadderData,
   GetReminderOfferDismissalData,
   GetReminderOverviewData,
@@ -20737,6 +20741,37 @@ export const setAutomaticRemindersMutation = (
   return mutationOptions;
 };
 
+export const getReminderInvoiceImportedQueryKey = (
+  options?: Options<GetReminderInvoiceImportedData>,
+) => createQueryKey("getReminderInvoiceImported", options);
+
+/**
+ * Read whether an invoice was imported
+ *
+ * Whether the invoice came from another system, by the same rows the reminder's own facts read: the send dialog warns that such
+ * an invoice may be long paid. An invoice of another company reads as not imported.
+ */
+export const getReminderInvoiceImportedOptions = (
+  options?: Options<GetReminderInvoiceImportedData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderInvoiceImportedQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderInvoiceImported({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderInvoiceImportedQueryKey(options),
+  });
+
 export const getReminderLadderQueryKey = (
   options?: Options<GetReminderLadderData>,
 ) => createQueryKey("getReminderLadder", options);
@@ -20828,6 +20863,36 @@ export const getReminderOverviewOptions = (
       return data;
     },
     queryKey: getReminderOverviewQueryKey(options),
+  });
+
+export const getPendingReminderBatchQueryKey = (
+  options?: Options<GetPendingReminderBatchData>,
+) => createQueryKey("getPendingReminderBatch", options);
+
+/**
+ * Read the pending daily reminder batch
+ *
+ * The batch waiting for approval with the items still in it, or null when there is none or it could not be read.
+ */
+export const getPendingReminderBatchOptions = (
+  options?: Options<GetPendingReminderBatchData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPendingReminderBatchQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPendingReminderBatch({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPendingReminderBatchQueryKey(options),
   });
 
 export const getReminderPreviewQueryKey = (

@@ -3481,14 +3481,14 @@ src/components/reconciliation/verdict.ts,component,web,31,reconciliation,reconci
 src/components/reminders/AutomaticRemindersControl.tsx,component,web,101,invoicing,invoicing.web.10,done,"apps/web/src/components/reminders/AutomaticRemindersControl.tsx; no original tests, 3 cases in invoice-web10-part2.render.test.tsx; mounted by invoicing.web.11 (TurnOnRemindersSheet, ReminderBatchDialog)"
 src/components/reminders/CustomerRemindersExclusion.tsx,component,web,69,invoicing,invoicing.web.10,done,"apps/web/src/components/reminders/CustomerRemindersExclusion.tsx; no original tests, 3 cases in invoice-web10-part2.render.test.tsx"
 src/components/reminders/InvoiceListReminders.tsx,component,web,115,invoicing,invoicing.web.10,done,"apps/web/src/components/reminders/InvoiceListReminders.tsx; no original tests, 5 cases in invoice-web10-part2.render.test.tsx; the notice_dismissals read is GET /reminders/offer-dismissal"
-src/components/reminders/ReminderBatchDialog.tsx,component,web,364,invoicing,invoicing.web.11,todo,
-src/components/reminders/ReminderMailPreview.tsx,component,web,91,invoicing,invoicing.web.11,todo,
-src/components/reminders/ReminderSendResults.tsx,component,web,97,invoicing,invoicing.web.11,todo,
-src/components/reminders/SendReminderDialog.tsx,component,web,152,invoicing,invoicing.web.11,todo,
-src/components/reminders/TurnOnRemindersSheet.tsx,component,web,475,invoicing,invoicing.web.11,todo,
-src/components/reminders/reminder-batch-client.ts,component,web,37,invoicing,invoicing.web.11,todo,
+src/components/reminders/ReminderBatchDialog.tsx,component,web,364,invoicing,invoicing.web.11,done,apps/web/src/components/reminders/ReminderBatchDialog.tsx; mounted by /pending (agent.web.01) and AttGoraSection (reports.web.01); no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+src/components/reminders/ReminderMailPreview.tsx,component,web,91,invoicing,invoicing.web.11,done,apps/web/src/components/reminders/ReminderMailPreview.tsx; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+src/components/reminders/ReminderSendResults.tsx,component,web,97,invoicing,invoicing.web.11,done,apps/web/src/components/reminders/ReminderSendResults.tsx; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+src/components/reminders/SendReminderDialog.tsx,component,web,152,invoicing,invoicing.web.11,done,apps/web/src/components/reminders/SendReminderDialog.tsx; reads GET /reminders/invoice-imported; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+src/components/reminders/TurnOnRemindersSheet.tsx,component,web,475,invoicing,invoicing.web.11,done,apps/web/src/components/reminders/TurnOnRemindersSheet.tsx; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+src/components/reminders/reminder-batch-client.ts,component,web,37,invoicing,invoicing.web.11,done,apps/web/src/components/reminders/reminder-batch-client.ts; reads GET /reminders/pending-batch; mounted by AttGoraSection (reports.web.01); no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
 src/components/reminders/reminders-client.ts,component,web,147,invoicing,invoicing.web.11,done,apps/web/src/components/reminders/reminders-client.ts; ported early by invoicing.web.10
-src/components/reminders/use-invoice-reminder-ladder.ts,component,web,31,invoicing,invoicing.web.11,todo,
+src/components/reminders/use-invoice-reminder-ladder.ts,component,web,31,invoicing,invoicing.web.11,done,apps/web/src/components/reminders/use-invoice-reminder-ladder.ts; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
 src/components/reports/BehandlingshistorikView.tsx,component,web,194,reports,reports.web.03,todo,
 src/components/reports/BokslutsbilagorView.tsx,component,web,165,reports,reports.web.03,todo,
 src/components/reports/BudgetPicker.tsx,component,web,60,reports,reports.web.07,todo,

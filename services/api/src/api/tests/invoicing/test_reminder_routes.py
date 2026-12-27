@@ -53,7 +53,16 @@ def only_now(recorded: Recorded) -> list[tuple[tuple[Any, ...], dict[str, Any]]]
 
 class TestTheDoor:
   @pytest.mark.parametrize(
-    "path", ["/reminders/automatic", f"/reminders/ladder?invoice_id={A}", "/reminders/offer-dismissal", "/reminders/overview", "/reminders/preview"]
+    "path",
+    [
+      "/reminders/automatic",
+      f"/reminders/invoice-imported?invoice_id={A}",
+      f"/reminders/ladder?invoice_id={A}",
+      "/reminders/offer-dismissal",
+      "/reminders/overview",
+      "/reminders/pending-batch",
+      "/reminders/preview",
+    ],
   )
   async def test_returns_401_when_not_authenticated_on_the_reads(self, app: FastAPI, path: str) -> None:
     assert (await anonymous(app, "GET", path)).status_code == 401

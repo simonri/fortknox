@@ -14289,6 +14289,20 @@ export type SetAutomaticRemindersResponses = {
   200: unknown;
 };
 
+export type GetReminderInvoiceImportedData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reminders/invoice-imported";
+};
+
+export type GetReminderInvoiceImportedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetReminderLadderData = {
   body?: never;
   path?: never;
@@ -14325,6 +14339,20 @@ export type GetReminderOverviewData = {
 };
 
 export type GetReminderOverviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetPendingReminderBatchData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reminders/pending-batch";
+};
+
+export type GetPendingReminderBatchResponses = {
   /**
    * Successful Response
    */

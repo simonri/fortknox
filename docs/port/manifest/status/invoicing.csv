@@ -2213,3 +2213,14 @@ stubs,web:apps/web/src/components/invoices/send-order/use-send-order.ts,done,por
 stubs,web:apps/web/src/components/reminders/CustomerRemindersExclusion.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
 stubs,web:apps/web/src/components/reminders/InvoiceListReminders.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
 chunks,invoicing.web.10,done,"21/21 file rows closed in two parts; cases 12/12 (link-voucher-amount.test.ts); the other files have no Accounted test: Fortknox-only vitest cases in invoice-web10.render.test.tsx and invoice-web10-part2.render.test.tsx (24)"
+files,src/components/reminders/ReminderBatchDialog.tsx,done,apps/web/src/components/reminders/ReminderBatchDialog.tsx; mounted by /pending (agent.web.01) and AttGoraSection (reports.web.01); no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+files,src/components/reminders/ReminderMailPreview.tsx,done,apps/web/src/components/reminders/ReminderMailPreview.tsx; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+files,src/components/reminders/ReminderSendResults.tsx,done,apps/web/src/components/reminders/ReminderSendResults.tsx; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+files,src/components/reminders/SendReminderDialog.tsx,done,apps/web/src/components/reminders/SendReminderDialog.tsx; reads GET /reminders/invoice-imported; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+files,src/components/reminders/TurnOnRemindersSheet.tsx,done,apps/web/src/components/reminders/TurnOnRemindersSheet.tsx; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+files,src/components/reminders/reminder-batch-client.ts,done,apps/web/src/components/reminders/reminder-batch-client.ts; reads GET /reminders/pending-batch; mounted by AttGoraSection (reports.web.01); no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+files,src/components/reminders/use-invoice-reminder-ladder.ts,done,apps/web/src/components/reminders/use-invoice-reminder-ladder.ts; no original tests; Fortknox-only cases in reminders-web11.render.test.tsx
+stubs,web:apps/web/src/components/reminders/SendReminderDialog.tsx,done,ported by invoicing.web.11 (the real module replaces the stub)
+stubs,web:apps/web/src/components/reminders/TurnOnRemindersSheet.tsx,done,ported by invoicing.web.11 (the real module replaces the stub)
+stubs,web:apps/web/src/components/reminders/use-invoice-reminder-ladder.ts,done,ported by invoicing.web.11 (the real module replaces the stub)
+chunks,invoicing.web.11,done,"all file rows closed; cases 8/8 (payment-record.test.ts, ported early by invoicing.api.17); Fortknox-only: 14 vitest cases, 5 pytest cases"

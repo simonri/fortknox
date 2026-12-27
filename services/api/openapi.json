@@ -22689,6 +22689,31 @@
         ]
       }
     },
+    "/reminders/invoice-imported": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Read whether an invoice was imported",
+        "description": "Whether the invoice came from another system, by the same rows the reminder's own facts read: the send dialog warns that such\nan invoice may be long paid. An invoice of another company reads as not imported.",
+        "operationId": "get_reminder_invoice_imported",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/reminders/ladder": {
       "get": {
         "tags": [
@@ -22747,6 +22772,31 @@
         "summary": "Read the reminders overview",
         "description": "Whether reminders can be turned on and are, the ladder's days, how many invoices are overdue, and the ones issued before\nreminders were on that a person may remind once, now. With view=summary only the switches and the count, so a visit to the\ninvoice list costs a handful of queries.",
         "operationId": "get_reminder_overview",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reminders/pending-batch": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Read the pending daily reminder batch",
+        "description": "The batch waiting for approval with the items still in it, or null when there is none or it could not be read.",
+        "operationId": "get_pending_reminder_batch",
         "responses": {
           "200": {
             "description": "Successful Response",

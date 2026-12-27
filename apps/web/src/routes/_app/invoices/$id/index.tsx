@@ -4602,7 +4602,6 @@ function InvoiceDetailPage({ id }: { id: string }) {
       {showReminderItem && company && (
         <SendReminderDialog
           invoiceId={invoice.id}
-          companyId={company.id}
           canWrite={canWrite}
           open={showReminderDialog}
           onOpenChange={setShowReminderDialog}

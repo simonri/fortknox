@@ -1,17 +1,43 @@
-import { markPortStub } from "@/lib/port-stub";
+"use client";
+
+// Port of Accounted's src/components/reminders/use-invoice-reminder-ladder.ts (invoicing.web.11).
+
+import { useEffect, useState } from "react";
+import { useLocale } from "use-intl";
+import {
+  errorLocale,
+  fetchInvoiceReminderLadder,
+} from "@/components/reminders/reminders-client";
 import type { InvoiceReminderLadder } from "@/lib/reminders/invoice-ladder";
 
 /**
- * Stub of Accounted's src/components/reminders/use-invoice-reminder-ladder.ts (invoicing.web.11, over GET
- * /reminders/ladder). It answers null, "not known": the page then promises no schedule.
+ * The invoice's place on the daily ladder (GET /api/reminders/ladder), read
+ * only while the page would otherwise promise the schedule: null until
+ * known, and null on a failed read, so nothing is promised on a guess.
+ * `version` reads it again (after a reminder went out, say).
  */
 export function useInvoiceReminderLadder(
-  _invoiceId: string,
-  _enabled: boolean,
-  _version: number,
+  invoiceId: string,
+  enabled: boolean,
+  version: number,
 ): InvoiceReminderLadder | null {
-  markPortStub(
-    "src/components/reminders/use-invoice-reminder-ladder.ts:useInvoiceReminderLadder",
-  );
-  return null;
+  const locale = errorLocale(useLocale());
+  const [read, setRead] = useState<{
+    key: string;
+    ladder: InvoiceReminderLadder | null;
+  } | null>(null);
+  const key = `${invoiceId}|${version}`;
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    void fetchInvoiceReminderLadder(locale, invoiceId).then((call) => {
+      if (!cancelled) setRead({ key, ladder: call.ok ? call.data : null });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, invoiceId, key, locale]);
+
+  return enabled && read?.key === key ? read.ladder : null;
 }

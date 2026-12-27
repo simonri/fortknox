@@ -1,10 +1,12 @@
 """The payment reminders' routes (ports of src/app/api/reminders/..., invoicing.api.15), registered on the invoices router:
 
   GET, POST /reminders/automatic  Whether the reminders send themselves
+  GET       /reminders/invoice-imported  Whether an invoice came from another system (Fortknox-only, as offer-dismissal)
   GET       /reminders/ladder     An invoice's place on the daily ladder
   GET       /reminders/offer-dismissal  Whether the caller put the list's offer away (Fortknox-only: the browser read it
                                   through supabase-js)
   GET       /reminders/overview   What the turn-on sheet and the invoice list's offer show
+  GET       /reminders/pending-batch  The daily batch waiting for approval (Fortknox-only, as offer-dismissal)
   GET       /reminders/preview    The reminder mail as the customer would get it
   POST      /reminders/send       Remind the picked invoices now
 
@@ -34,8 +36,10 @@ from api.invoices import (
   reminders_overview,
   reminders_preview,
 )
+from api.invoices.collections_readiness import load_invoice_delivery_facts
 from api.invoices.endpoints import _json, router
 from api.invoices.reminders_facts import ReminderInvoiceNotFoundError
+from api.invoices.reminders_pending_batch import read_pending_reminder_batch
 from api.invoices.reminders_policy import ReminderLevel
 from api.invoices.reminders_preview import NoInvoiceToPreviewError
 from api.mailer.service import get_email_service
@@ -46,7 +50,7 @@ class AutomaticRemindersSchema(ZodModel):
   enabled: ZBool
 
 
-class ReminderLadderQuerySchema(ZodModel):
+class ReminderInvoiceQuerySchema(ZodModel):
   invoice_id: Uuid
 
 
@@ -93,13 +97,26 @@ async def set_automatic_reminders(request: Request, ctx: RouteContext) -> Respon
   return _json({"data": outcome["state"]})
 
 
+@router.get("/reminders/invoice-imported", summary="Read whether an invoice was imported", response_model=None)
+@with_route_context("reminders.invoice_imported")
+async def get_reminder_invoice_imported(request: Request, ctx: RouteContext) -> Response:
+  """Whether the invoice came from another system, by the same rows the reminder's own facts read: the send dialog warns that such
+  an invoice may be long paid. An invoice of another company reads as not imported."""
+  try:
+    query = validate_query(request.query_params, ReminderInvoiceQuerySchema, log=ctx.log, operation="reminders.invoice_imported")
+  except ValidationFailed as e:
+    return e.response
+  facts = await load_invoice_delivery_facts(ctx.session, ctx.company_id, query.invoice_id)
+  return _json({"data": {"imported": facts["imported"]}})
+
+
 @router.get("/reminders/ladder", summary="Read an invoice's place on the reminder ladder", response_model=None)
 @with_route_context("reminders.ladder")
 async def get_reminder_ladder(request: Request, ctx: RouteContext) -> Response:
   """Whether the daily ladder reminds the invoice by itself, and after which days, so the invoice page promises the schedule
   only where it holds."""
   try:
-    query = validate_query(request.query_params, ReminderLadderQuerySchema, log=ctx.log, operation="reminders.ladder")
+    query = validate_query(request.query_params, ReminderInvoiceQuerySchema, log=ctx.log, operation="reminders.ladder")
   except ValidationFailed as e:
     return e.response
   try:
@@ -128,6 +145,17 @@ async def get_reminder_overview(request: Request, ctx: RouteContext) -> Response
     return e.response
   load = reminders_overview.load_reminder_summary if query.view == "summary" else reminders_overview.load_reminder_overview
   return _json({"data": await load(ctx.session, ctx.company_id, now=datetime.now(UTC))})
+
+
+@router.get("/reminders/pending-batch", summary="Read the pending daily reminder batch", response_model=None)
+@with_route_context("reminders.pending_batch")
+async def get_pending_reminder_batch(request: Request, ctx: RouteContext) -> Response:
+  """The batch waiting for approval with the items still in it, or null when there is none or it could not be read."""
+  read = await read_pending_reminder_batch(ctx.session, ctx.company_id)
+  if not read["ok"]:
+    ctx.log.warning("pending reminder batch unread", error=read["error"]["message"])
+    return _json({"data": None})
+  return _json({"data": read["batch"]})
 
 
 @router.get("/reminders/preview", summary="Preview a reminder mail", response_model=None)
