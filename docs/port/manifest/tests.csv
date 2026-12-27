@@ -4228,17 +4228,17 @@ src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,test,reports,66,1473
 src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_export,7,182,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
 src/lib/reports/__tests__/public-doc-templates.test.ts,test,reports,3,50,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
-src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,todo,
+src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
 src/lib/reports/__tests__/report-data.test.ts,test,reports,18,267,todo,
-src/lib/reports/__tests__/report-drilldown.test.ts,test,reports,11,118,todo,
+src/lib/reports/__tests__/report-drilldown.test.ts,test,reports,11,118,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
 src/lib/reports/__tests__/report-query-counts.test.ts,test,reports,2,95,todo,
 src/lib/reports/__tests__/report-range-preset.test.ts,test,reports,10,100,todo,
 src/lib/reports/__tests__/report-search.test.ts,test,reports,7,61,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
-src/lib/reports/__tests__/reskontra-payments.test.ts,test,reports,8,102,todo,
-src/lib/reports/__tests__/reskontra-pdf-template.test.ts,test,reports,7,238,todo,
+src/lib/reports/__tests__/reskontra-payments.test.ts,test,reports,8,102,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8
+src/lib/reports/__tests__/reskontra-pdf-template.test.ts,test,reports,7,238,done,services/api/src/api/tests/reports/test_reskontra_pdf.py; cases 7/7; the text against Node in tests/parity/reports/test_parity_operational.py
 src/lib/reports/__tests__/reskontra-population-reads.test.ts,test,reports,5,56,todo,
 src/lib/reports/__tests__/resolve-user-labels.test.ts,test,reports,3,59,done,services/api/src/api/tests/reports/test_resolve_user_labels.py; cases 3/3
-src/lib/reports/__tests__/resultatrapport.test.ts,test,reports,27,736,todo,
+src/lib/reports/__tests__/resultatrapport.test.ts,test,reports,27,736,done,"services/api/src/api/tests/reports/test_resultatrapport.py; cases 27/27, booked as verifikat"
 src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,test,reports,6,53,todo,
 src/lib/reports/__tests__/salary-journal.test.ts,test,reports,8,154,todo,
 src/lib/reports/__tests__/semesterskuld-pdf.test.ts,test,reports,2,81,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2

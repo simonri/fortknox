@@ -1,5 +1,5 @@
 """Records the words the balansrapport, resultatrapport and dimension cross PDFs print, and the owner's personnummer masked in
-report JSON (reports.api.06), against Node (reports_operational_oracle.ts):
+report JSON (reports.api.06), and the kundreskontra and leverantörsreskontra PDFs (reports.api.07), against Node (reports_operational_oracle.ts):
 
   docs/port/tools/parity/setup.sh                                                              # once
   (cd services/api && uv run python -I ../../docs/port/tools/parity/record_reports_operational.py)
@@ -147,9 +147,45 @@ def dimension_cross(n: int) -> dict[str, Any]:
   }
 
 
+def reskontra_cases() -> list[list[Any]]:
+  return [["ReskontraPDF", {**reskontra(n), "company": COMPANIES[n % 3], "generatedAt": STAMP}] for n in range(12)]
+
+
 def pdf_cases() -> list[list[Any]]:
   made = {"BalansrapportPDF": (balansrapport, 12), "ResultatrapportPDF": (resultatrapport, 12), "DimensionCrossPDF": (dimension_cross, 14)}
   return [[kind, {**make(n), "company": COMPANIES[n % 3], "generatedAt": STAMP}] for kind, (make, count) in made.items() for n in range(count)]
+
+
+def reskontra(n: int) -> dict[str, Any]:
+  buckets = ("current", "days_1_30", "days_31_60", "days_61_90", "days_90_plus", "total_outstanding")
+  counterparty, prefix = (("Kund", "Kund"), ("Leverantör", "Leverantörs"))[n % 2]
+  # Every third in kronor alone, every sixth without rows; one runs over several pages.
+  count = 0 if n % 6 == 5 else 60 if n == 7 else rng.randint(1, 6)
+
+  def invoice(i: int) -> dict[str, Any]:
+    currency = "SEK" if n % 3 == 0 else rng.choice(("SEK", "EUR", "USD"))
+    return {
+      "counterparty": rng.choice(("Acme AB", "Å & Ö <Bygg>", "Norr")),
+      "invoice_number": f"F{i:03d}",
+      "invoice_date": "2026-05-01",
+      "due_date": "2026-06-01",
+      "outstanding": kronor(),
+      "outstanding_sek": None if currency == "USD" else kronor(),
+      "currency": currency,
+      "days_overdue": rng.choice((-12, 0, 14, 365)),
+    }
+
+  return {
+    "title": f"{prefix}reskontra",
+    "counterpartyLabel": counterparty,
+    "asOfDate": "2026-06-15",
+    "aging": [{"name": f"Part {i}", **sums(*buckets)} for i in range(count)],
+    "totals": {"name": "Summa", **sums(*buckets)},
+    "unpaidCount": count,
+    "unconvertedFxCount": n % 4 % 3,
+    # The supplier ledger prints none.
+    **({} if n % 4 == 3 and n != 7 else {"invoices": [invoice(i) for i in range(count)]}),
+  }
 
 
 def digits(count: int) -> str:
@@ -192,3 +228,4 @@ def record(export: str, args: list[list[Any]], out: Path, *, pdf: bool = False) 
 if __name__ == "__main__":
   record("renderPdf", pdf_cases(), OUT / "operational_pdf.expected.json.gz", pdf=True)
   record("redact", [mask_case() for _ in range(400)], OUT / "owner_mask.expected.json.gz")
+  record("renderPdf", reskontra_cases(), OUT / "reskontra_pdf.expected.json.gz", pdf=True)

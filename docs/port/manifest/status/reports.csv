@@ -556,3 +556,15 @@ tests,src/lib/reports/__tests__/project-opening-balances.pg.test.ts,done,"servic
 files,src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,done,"services/api/src/api/tests/reports/test_periodisk_sammanstallning.py; cases 66/66, booked as verifikat; the paged read the RPC cases compare with does not exist here, so those run over the journal lines and over the day summaries"
 tests,src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,done,"services/api/src/api/tests/reports/test_periodisk_sammanstallning.py; cases 66/66, booked as verifikat; the paged read the RPC cases compare with does not exist here, so those run over the journal lines and over the day summaries"
 chunks,reports.api.06,done,"all file rows closed, over three parts"
+files,src/lib/reports/report-drilldown.ts,done,apps/web/src/lib/reports/report-drilldown.ts (URL contract between report pages: the browser alone runs it)
+stubs,web:apps/web/src/lib/reports/report-drilldown.ts,done,ported whole by reports.api.07: apps/web/src/lib/reports/report-drilldown.ts
+files,src/lib/reports/__tests__/report-drilldown.test.ts,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
+tests,src/lib/reports/__tests__/report-drilldown.test.ts,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
+files,src/lib/reports/__tests__/reskontra-payments.test.ts,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8
+tests,src/lib/reports/__tests__/reskontra-payments.test.ts,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8
+files,src/lib/reports/__tests__/reskontra-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_reskontra_pdf.py; cases 7/7; the text against Node in tests/parity/reports/test_parity_operational.py
+tests,src/lib/reports/__tests__/reskontra-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_reskontra_pdf.py; cases 7/7; the text against Node in tests/parity/reports/test_parity_operational.py
+files,src/lib/reports/__tests__/resultatrapport.test.ts,done,"services/api/src/api/tests/reports/test_resultatrapport.py; cases 27/27, booked as verifikat"
+tests,src/lib/reports/__tests__/resultatrapport.test.ts,done,"services/api/src/api/tests/reports/test_resultatrapport.py; cases 27/27, booked as verifikat"
+files,src/lib/reports/__tests__/report-budget-columns.test.ts,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
+tests,src/lib/reports/__tests__/report-budget-columns.test.ts,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"

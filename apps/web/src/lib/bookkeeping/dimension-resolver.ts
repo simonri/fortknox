@@ -18,7 +18,7 @@ const DimensionCodeSchema = z
   .min(1)
   .max(40)
   .regex(/^[^"{}]+$/, 'Dimensionskod får inte innehålla ", { eller }');
-const DimensionsBagSchema = z.record(DimensionKeySchema, DimensionCodeSchema);
+export const DimensionsBagSchema = z.record(DimensionKeySchema, DimensionCodeSchema);
 
 export type LineDimensions = Record<string, string>;
 

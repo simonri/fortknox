@@ -1,5 +1,6 @@
 /**
- * Oracle for the operational reports' PDFs and the personnummer mask (reports.api.06, record_reports_operational.py). The PDFs come
+ * Oracle for the operational reports' PDFs and the personnummer mask (reports.api.06, the reskontra by
+ * reports.api.07, record_reports_operational.py). The PDFs come
  * back as base64, whose text the recorder extracts with pypdfium2.
  */
 
@@ -14,14 +15,20 @@ import {
 type Row = Record<string, any>;
 
 export async function renderPdf(
-  kind: "BalansrapportPDF" | "ResultatrapportPDF" | "DimensionCrossPDF",
+  kind:
+    | "BalansrapportPDF"
+    | "ResultatrapportPDF"
+    | "DimensionCrossPDF"
+    | "ReskontraPDF",
   props: Row,
 ): Promise<string> {
   const { renderToBuffer }: typeof ReactPdf = createRequire(
     resolve(process.cwd(), "package.json"),
   )("@react-pdf/renderer");
   const templates: Row = await import(
-    "@/lib/reports/operational-report-pdf-template"
+    kind === "ReskontraPDF"
+      ? "@/lib/reports/reskontra-pdf-template"
+      : "@/lib/reports/operational-report-pdf-template"
   );
   return (await renderToBuffer(templates[kind](props))).toString("base64");
 }

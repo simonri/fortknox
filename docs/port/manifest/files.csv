@@ -9774,17 +9774,17 @@ src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,test,api,1473,report
 src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,api,182,import_export,reports.api.06,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
 src/lib/reports/__tests__/public-doc-templates.test.ts,test,api,50,reports,reports.api.02,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,api,510,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
-src/lib/reports/__tests__/report-budget-columns.test.ts,test,api,242,reports,reports.api.07,todo,
+src/lib/reports/__tests__/report-budget-columns.test.ts,test,api,242,reports,reports.api.07,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
 src/lib/reports/__tests__/report-data.test.ts,test,api,267,reports,reports.api.14,todo,
-src/lib/reports/__tests__/report-drilldown.test.ts,test,api,118,reports,reports.api.07,todo,
+src/lib/reports/__tests__/report-drilldown.test.ts,test,api,118,reports,reports.api.07,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
 src/lib/reports/__tests__/report-query-counts.test.ts,test,api,95,reports,reports.api.07,todo,
 src/lib/reports/__tests__/report-range-preset.test.ts,test,api,100,reports,reports.api.14,todo,
 src/lib/reports/__tests__/report-search.test.ts,test,api,61,reports,reports.api.04,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
-src/lib/reports/__tests__/reskontra-payments.test.ts,test,api,102,reports,reports.api.07,todo,
-src/lib/reports/__tests__/reskontra-pdf-template.test.ts,test,api,238,reports,reports.api.07,todo,
+src/lib/reports/__tests__/reskontra-payments.test.ts,test,api,102,reports,reports.api.07,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8
+src/lib/reports/__tests__/reskontra-pdf-template.test.ts,test,api,238,reports,reports.api.07,done,services/api/src/api/tests/reports/test_reskontra_pdf.py; cases 7/7; the text against Node in tests/parity/reports/test_parity_operational.py
 src/lib/reports/__tests__/reskontra-population-reads.test.ts,test,api,56,reports,reports.api.12,todo,
 src/lib/reports/__tests__/resolve-user-labels.test.ts,test,api,59,reports,reports.api.03,done,services/api/src/api/tests/reports/test_resolve_user_labels.py; cases 3/3
-src/lib/reports/__tests__/resultatrapport.test.ts,test,api,736,reports,reports.api.07,todo,
+src/lib/reports/__tests__/resultatrapport.test.ts,test,api,736,reports,reports.api.07,done,"services/api/src/api/tests/reports/test_resultatrapport.py; cases 27/27, booked as verifikat"
 src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,test,api,53,reports,reports.api.08,todo,
 src/lib/reports/__tests__/salary-journal.test.ts,test,api,154,reports,reports.api.07,todo,
 src/lib/reports/__tests__/semesterskuld-pdf.test.ts,test,api,81,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2
@@ -9938,7 +9938,7 @@ src/lib/reports/periodisk-sammanstallning.ts,lib,api,995,reports,reports.api.06,
 src/lib/reports/rc-basis-gaps.ts,lib,api,452,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py
 src/lib/reports/reconciliation-signoffs.ts,lib,api,42,reports,reports.api.14,todo,
 src/lib/reports/report-data.ts,lib,api,176,reports,reports.api.14,todo,
-src/lib/reports/report-drilldown.ts,lib,api,114,reports,reports.api.07,todo,
+src/lib/reports/report-drilldown.ts,lib,api,114,reports,reports.api.07,done,apps/web/src/lib/reports/report-drilldown.ts (URL contract between report pages: the browser alone runs it)
 src/lib/reports/report-range-preset.ts,lib,api,171,reports,reports.api.14,todo,
 src/lib/reports/reskontra-balance-date.ts,lib,api,24,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_balance_date.py
 src/lib/reports/reskontra-payments.ts,lib,api,195,reports,reports.api.07,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_payments.py
