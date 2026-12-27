@@ -7,9 +7,9 @@ import {
 } from "@/lib/reports/vat-declaration-checks";
 import {
   isFilingBlocked,
+  type RcBasisGapScan,
   rcBasisTotalsByRate,
   withRcBasisGapFindings,
-  type RcBasisGapScan,
 } from "@/lib/reports/vat-filing-gate";
 import type { VatDeclarationRutor } from "@/types";
 

@@ -252,12 +252,12 @@ class TestReadDeferredSaleLines:
     assert rutor_of(moved, part("3001", 1)) == {"ruta05": 16000, "ruta10": 4000}
 
   @pytest.mark.parametrize(
-    ("deferred", "credits", "read"),
+    ("deferred", "interim", "read"),
     [("0.75", ("1.66",), ["1.25"]), ("0.833333333333", ("1500.15", "300.03"), ["1250.12", "250.02"])],
     ids=["exact, not as a double", "at the twelve decimals of the SQL"],
   )
-  def test_rounds_each_part_as_the_sql_does(self, deferred: str, credits: tuple[str, ...], read: list[str]) -> None:
-    lines = read_deferred_sale_lines(INVOICE, [line("2970", 0, credit) for credit in credits], {INVOICE: [part("3001", deferred)]})
+  def test_rounds_each_part_as_the_sql_does(self, deferred: str, interim: tuple[str, ...], read: list[str]) -> None:
+    lines = read_deferred_sale_lines(INVOICE, [line("2970", 0, credit) for credit in interim], {INVOICE: [part("3001", deferred)]})
     assert [of for of in lines if of["account_number"] == "3001"] == [line("3001", 0, credit) for credit in read]
 
   def test_an_accrued_sale_is_read_at_its_accrued_part(self) -> None:
