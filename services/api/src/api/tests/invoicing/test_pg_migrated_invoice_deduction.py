@@ -55,7 +55,7 @@ class Case:
     )
     return replace(base, **overrides)
 
-  async def voucher(self, amount: int = 3750, *, number: int = 1, source_id: UUID | None = None) -> UUID:
+  async def voucher(self, amount: int = 3750, *, number: int = 1, source_id: UUID | None = None, beside: tuple[Line, ...] = ()) -> UUID:
     return await insert_posted_journal_entry(
       self.session,
       self.s,
@@ -65,7 +65,7 @@ class Case:
       description="Omföring av RUT-avdrag, migrerad faktura",
       source_type="rot_rut_reclassification",
       source_id=source_id or self.invoice_id,
-      lines=(Line("1513", debit_amount=amount), Line("1510", credit_amount=amount)),
+      lines=(Line("1513", debit_amount=amount), Line("1510", credit_amount=amount), *beside),
     )
 
   async def apply(
@@ -226,6 +226,9 @@ class TestApplyMigratedInvoiceDeduction:
     other = await seed_case(session)
     assert await c.refusal(voucher=await other.voucher()) == "VOUCHER_INVALID"
     assert await c.refusal(voucher=None) == "VOUCHER_INVALID"
+    more = await seed_case(session)
+    voucher = await more.voucher(beside=(Line("6110", debit_amount=100), Line("1930", credit_amount=100)))
+    assert await more.refusal(voucher=voucher) == "VOUCHER_INVALID"
 
   async def test_refuses_rows_that_are_not_this_invoices_unchanged_work_rows(self, session: AsyncSession) -> None:
     c, other = await seed_case(session), await seed_case(session)

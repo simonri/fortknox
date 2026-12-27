@@ -536,6 +536,8 @@ class TestACreditAlreadyBookedByItsRefund:
     [
       {"status": "overdue", "paid_amount": 0, "remaining_amount": 12500, "paid_at": None},
       {"status": "partially_paid", "paid_amount": 2500, "remaining_amount": 10000},
+      # Marked paid, with an amount still open.
+      {"paid_amount": 12000, "remaining_amount": 500},
     ],
   )
   async def test_refuses_an_original_not_paid_in_full_nothing_went_back(self, world: World, original: Row) -> None:

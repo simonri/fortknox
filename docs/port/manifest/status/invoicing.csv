@@ -1258,11 +1258,11 @@ routes,src/app/api/invoices/paid-at-issue-accounts/route.ts,done,GET /invoices/p
 files,src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_editor_reads.py TestPaidAtIssueAccounts; cases 8/8 (ported early by invoicing.delta.05)
 tests,src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_editor_reads.py TestPaidAtIssueAccounts; cases 8/8 (ported early by invoicing.delta.05)
 files,src/lib/invoices/delivery-address.ts,done,services/api/src/api/invoices/delivery_address.py; apps/web/src/lib/invoices/delivery-address.ts is the browser copy (deliveryAddressFormValues only there)
-files,src/lib/invoices/line-quantity.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.ts, the browser copy (left: the Python half)"
+files,src/lib/invoices/line-quantity.ts,done,services/api/src/api/invoices/line_quantity.py; also web: apps/web/src/lib/invoices/line-quantity.ts (invoicing.delta.05)
 files,src/lib/invoices/fine-print.ts,done,services/api/src/api/invoices/fine_print.py (ported early by invoicing.delta.09); also web: apps/web/src/lib/invoices/fine-print.ts (invoicing.delta.05)
 files,src/lib/invoices/send-order.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.ts, the browser copy (left: the Python half)"
-files,src/lib/invoices/__tests__/line-quantity.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.test.ts, cases 4/4 (left: the Python half)"
-tests,src/lib/invoices/__tests__/line-quantity.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.test.ts, cases 4/4 (left: the Python half)"
+files,src/lib/invoices/__tests__/line-quantity.test.ts,done,services/api/src/api/tests/invoicing/test_line_quantity.py; cases 4/4; also web: apps/web/src/lib/invoices/line-quantity.test.ts
+tests,src/lib/invoices/__tests__/line-quantity.test.ts,done,services/api/src/api/tests/invoicing/test_line_quantity.py; cases 4/4; also web: apps/web/src/lib/invoices/line-quantity.test.ts
 files,src/lib/invoices/__tests__/fine-print.test.ts,done,services/api/src/api/tests/invoicing/test_pdf_template_fine_print.py (ported early by invoicing.delta.09); also web: apps/web/src/lib/invoices/fine-print.test.ts
 tests,src/lib/invoices/__tests__/fine-print.test.ts,done,cases 3/3 (test_pdf_template_fine_print.py TestInvoiceFinePrint; also web 3/3)
 files,src/lib/invoices/__tests__/send-order.test.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.test.ts, cases 21/23 (left: the Python half)"
@@ -1886,17 +1886,17 @@ stubs,api.invoices.autogiro_report.mark_debits_debited,done,implemented by invoi
 files,src/lib/invoices/autogiro/__tests__/reports.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_report_parsers.py; cases 16/16
 tests,src/lib/invoices/autogiro/__tests__/reports.test.ts,done,services/api/src/api/tests/invoicing/test_autogiro_report_parsers.py; cases 16/16
 tests,src/lib/invoices/autogiro/__tests__/autogiro-fixture.ts,done,"fixture, no cases: services/api/src/api/tests/invoicing/test_autogiro_files.py (the numbers) and autogiro_report_records.py (the records)"
-files,src/lib/invoices/batch-cash-single-supplier.ts,done,"services/api/src/api/invoices/batch_cash_single_supplier.py; ported early by banking.delta.15; tests: tests/banking/test_match_batch_single_supplier.py (8/8 of match-batch-single-supplier.test.ts) plus tests/invoicing/test_batch_cash_single_supplier.py (added)"
+files,src/lib/invoices/batch-cash-single-supplier.ts,done,services/api/src/api/invoices/batch_cash_single_supplier.py; ported early by banking.delta.15; tests: tests/banking/test_match_batch_single_supplier.py (8/8 of match-batch-single-supplier.test.ts) plus tests/invoicing/test_batch_cash_single_supplier.py (added)
 chunks,invoicing.api.21,done,
 files,src/lib/invoices/book-customer-bank-match.ts,done,"services/api/src/api/invoices/book_customer_bank_match.py; ported early by banking.delta.02, the posting port wired by invoicing.api.22"
 files,src/lib/invoices/book-supplier-bank-match.ts,done,"services/api/src/api/invoices/book_supplier_bank_match.py; ported early by banking.delta.02 and .03, the posting port wired by invoicing.api.22"
-files,src/lib/invoices/__tests__/book-customer-bank-match.test.ts,done,"services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port and 5 for the undo of öre amounts)"
-tests,src/lib/invoices/__tests__/book-customer-bank-match.test.ts,done,"services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port and 5 for the undo of öre amounts)"
-files,src/lib/invoices/__tests__/book-supplier-bank-match.booked-row.test.ts,done,"services/api/src/api/tests/invoicing/test_book_supplier_bank_match_booked_row.py; cases 17/17"
-tests,src/lib/invoices/__tests__/book-supplier-bank-match.booked-row.test.ts,done,"services/api/src/api/tests/invoicing/test_book_supplier_bank_match_booked_row.py; cases 17/17"
-files,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.test.ts,done,"services/api/src/api/tests/invoicing/test_book_supplier_bank_match_engine_input.py; cases 5/5"
-tests,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.test.ts,done,"services/api/src/api/tests/invoicing/test_book_supplier_bank_match_engine_input.py; cases 5/5"
-files,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.json,done,"services/api/src/api/tests/invoicing/fixtures/book_supplier_bank_match.engine-input.json (verbatim)"
+files,src/lib/invoices/__tests__/book-customer-bank-match.test.ts,done,services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port and 5 for the undo of öre amounts)
+tests,src/lib/invoices/__tests__/book-customer-bank-match.test.ts,done,services/api/src/api/tests/invoicing/test_book_customer_bank_match.py; cases 21/21 (plus 3 for the posting port and 5 for the undo of öre amounts)
+files,src/lib/invoices/__tests__/book-supplier-bank-match.booked-row.test.ts,done,services/api/src/api/tests/invoicing/test_book_supplier_bank_match_booked_row.py; cases 17/17
+tests,src/lib/invoices/__tests__/book-supplier-bank-match.booked-row.test.ts,done,services/api/src/api/tests/invoicing/test_book_supplier_bank_match_booked_row.py; cases 17/17
+files,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.test.ts,done,services/api/src/api/tests/invoicing/test_book_supplier_bank_match_engine_input.py; cases 5/5
+tests,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.test.ts,done,services/api/src/api/tests/invoicing/test_book_supplier_bank_match_engine_input.py; cases 5/5
+files,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.json,done,services/api/src/api/tests/invoicing/fixtures/book_supplier_bank_match.engine-input.json (verbatim)
 files,src/lib/invoices/counterparty-setoff/book.ts,done,services/api/src/api/invoices/counterparty_setoff.py
 files,src/lib/invoices/counterparty-setoff/business-event.ts,done,services/api/src/api/invoices/counterparty_setoff.py counterparty_setoff_business_event
 files,src/lib/invoices/counterparty-setoff/errors.ts,done,services/api/src/api/invoices/counterparty_setoff_errors.py
@@ -1960,3 +1960,19 @@ files,src/lib/invoices/__tests__/invoice-settlement-side.pg.test.ts,done,service
 tests,src/lib/invoices/__tests__/invoice-number-paste.test.ts,done,apps/web/src/lib/invoices/invoice-number-paste.test.ts; cases 27/27; ported early by banking.delta.05
 tests,src/lib/invoices/__tests__/invoice-settlement-side.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_settlement_side.py; cases 14/14 (5 of them it.each); the fallback read is one with the rule in Python
 tests,src/lib/invoices/__tests__/invoice-settlement-side.pg.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_settlement_side.py; cases 3/3 (the SQL function is the Python read)
+files,src/lib/invoices/invoice-verifikat-reversal.ts,done,services/api/src/api/invoices/invoice_verifikat_reversal.py
+files,src/lib/invoices/link-credit-note.ts,done,services/api/src/api/invoices/link_credit_note.py
+files,src/lib/invoices/migrated-deduction-apply.ts,done,"services/api/src/api/invoices/migrated_deduction_apply.py, the RPC in migrated_deduction_rpc.py, the plan types it reads in migrated_deduction_plan.py"
+files,src/lib/invoices/__tests__/invoice-verifikat-reversal.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_verifikat_reversal.py; cases 9/9
+tests,src/lib/invoices/__tests__/invoice-verifikat-reversal.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_verifikat_reversal.py; cases 9/9
+files,src/lib/invoices/__tests__/link-credit-note.test.ts,done,services/api/src/api/tests/invoicing/test_link_credit_note.py; cases 43/43
+tests,src/lib/invoices/__tests__/link-credit-note.test.ts,done,services/api/src/api/tests/invoicing/test_link_credit_note.py; cases 43/43
+files,src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,done,services/api/src/api/tests/invoicing/test_migrated_deduction_apply.py; cases 14/14
+tests,src/lib/invoices/__tests__/migrated-deduction-apply.test.ts,done,services/api/src/api/tests/invoicing/test_migrated_deduction_apply.py; cases 14/14
+files,tests/pg/migrated-invoice-deduction.pg.test.ts,todo,"partly ported by invoicing.api.24: services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py, cases 11/14 (left: storno and re-apply, and revert_migrated_invoice_deduction with invoicing.api.25)"
+tests,tests/pg/migrated-invoice-deduction.pg.test.ts,todo,"partly ported by invoicing.api.24: services/api/src/api/tests/invoicing/test_pg_migrated_invoice_deduction.py, cases 11/14 (left: storno and re-apply, and revert_migrated_invoice_deduction with invoicing.api.25)"
+files,src/lib/invoices/migrated-deduction-plan.ts,todo,plan types ported by invoicing.api.24 in services/api/src/api/invoices/migrated_deduction_plan.py (left: planMigratedDeduction)
+db_objects,function:apply_migrated_invoice_deduction,done,services/api/src/api/invoices/migrated_deduction_rpc.py (apply_migrated_invoice_deduction)
+stubs,api.invoices.line_quantity.line_quantity_issue,done,ported by invoicing.api.24
+stubs,api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible,done,ported by invoicing.api.24; its needs_stub markers lifted
+chunks,invoicing.api.24,done,
