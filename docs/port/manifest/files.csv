@@ -1275,10 +1275,10 @@ src/app/api/parties/[id]/enrich/__tests__/route.test.ts,test,api,358,parties,par
 src/app/api/parties/[id]/enrich/candidates/route.ts,route,api,130,parties,parties.api.01,done,services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}/enrich/candidates)
 src/app/api/parties/[id]/enrich/route.ts,route,api,201,parties,parties.api.01,done,"delta b0b481b9d..f55bc8614: +8/-2; services/api/src/api/parties/register_endpoints.py (POST /parties/{party_id}/enrich); at the pin: is_legal_person_org_number from api.common.invariants (12-digit form looked up, foreign number refused), a refused rename leaves the supplier and customer names"
 src/app/api/parties/[id]/open-items/__tests__/route.test.ts,test,api,70,parties,parties.api.04,done,services/api/src/api/tests/parties/test_party_setoff_routes.py
-src/app/api/parties/[id]/open-items/route.ts,route,api,29,parties,parties.api.04,done,services/api/src/api/parties/setoff_endpoints.py (GET /parties/{id}/open-items; the balance is the api.invoices.counterparty_setoff stub)
+src/app/api/parties/[id]/open-items/route.ts,route,api,29,parties,parties.api.04,done,services/api/src/api/parties/setoff_endpoints.py (GET /parties/{id}/open-items; the balance is api.invoices.counterparty_setoff's)
 src/app/api/parties/[id]/route.ts,route,api,22,parties,parties.api.01,done,delta b0b481b9d..f55bc8614: +9/-4; services/api/src/api/parties/register_endpoints.py (GET /parties/{party_id}); at the pin: ?period=12m
 src/app/api/parties/[id]/setoffs/__tests__/route.test.ts,test,api,133,parties,parties.api.04,done,services/api/src/api/tests/parties/test_party_setoff_routes.py
-src/app/api/parties/[id]/setoffs/route.ts,route,api,63,parties,parties.api.04,done,services/api/src/api/parties/setoff_endpoints.py (POST /parties/{id}/setoffs; the booking is the api.invoices.counterparty_setoff stub)
+src/app/api/parties/[id]/setoffs/route.ts,route,api,63,parties,parties.api.04,done,services/api/src/api/parties/setoff_endpoints.py (POST /parties/{id}/setoffs; the booking is api.invoices.counterparty_setoff's)
 src/app/api/parties/__tests__/counterparts.test.ts,test,api,141,parties,parties.api.01,done,"services/api/src/api/tests/parties/test_party_routes.py (aliases, 4) and services/api/src/api/tests/parties/test_party_register_routes.py (list, resolver run, 6)"
 src/app/api/parties/__tests__/route.test.ts,test,api,272,parties,parties.api.01,done,"services/api/src/api/tests/parties/test_party_routes.py (decide/merge/promote, 12) and services/api/src/api/tests/parties/test_party_register_routes.py (register, dossier, suggest, 9); cases 21/21"
 src/app/api/parties/aliases/__tests__/route.test.ts,test,api,101,parties,parties.delta.02,done,services/api/src/api/tests/parties/test_party_routes.py (TestAliasWriteGate); cases 5/5
@@ -3377,7 +3377,7 @@ src/components/parties/PartyFactsSection.tsx,component,web,224,parties,parties.w
 src/components/parties/RegistryAutofillNote.tsx,component,web,53,parties,parties.web.02,done,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/components/parties/RegistryAutofillNote.tsx; at the pin
 src/components/parties/RegistryFacts.tsx,component,web,59,parties,parties.web.02,done,ported early by parties.web.01: apps/web/src/components/parties/RegistryFacts.tsx
 src/components/parties/ScbPickerDialog.tsx,component,web,169,parties,parties.web.02,done,delta b0b481b9d..f55bc8614: +5/-5; apps/web/src/components/parties/ScbPickerDialog.tsx; at the pin
-src/components/parties/SetoffDialog.tsx,component,web,261,parties,parties.web.04,done,apps/web/src/components/parties/SetoffDialog.tsx; ported early by parties.delta.02; the booking behind POST /parties/{id}/setoffs is invoicing.api.22/.23's stub
+src/components/parties/SetoffDialog.tsx,component,web,261,parties,parties.web.04,done,apps/web/src/components/parties/SetoffDialog.tsx; ported early by parties.delta.02; the booking behind POST /parties/{id}/setoffs is api.invoices.counterparty_setoff's
 src/components/parties/counterparty-client.ts,component,web,58,parties,parties.web.04,done,apps/web/src/components/parties/counterparty-client.ts; ported early by parties.delta.01
 src/components/parties/format.ts,component,web,44,parties,parties.web.02,done,"delta b0b481b9d..f55bc8614: +4/-20; apps/web/src/components/parties/format.ts; at the pin (formatOrgNumberDisplay; rolesLabel, isDuplicateCandidate and hasHardKey gone); tested in apps/web/src/components/parties/parties-components.test.tsx"
 src/components/parties/region-name.ts,component,web,7,parties,parties.web.04,done,apps/web/src/components/parties/region-name.ts; ported early by parties.delta.02
@@ -8392,20 +8392,20 @@ src/lib/invoices/consumer-credit.ts,lib,api,106,invoicing,invoicing.api.22,done,
 src/lib/invoices/contrast-check.ts,lib,api,70,invoicing,invoicing.api.04,done,"delta b0b481b9d..f55bc8614: +0/-10; services/api/src/api/invoices/contrast_check.py (service re-export of get_contrast_ratio); at head (isWcagAACompliant removed), ported early by invoicing.delta.07"
 src/lib/invoices/convert-to-invoice.ts,lib,api,461,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +171/-86; services/api/src/api/invoices/convert_to_invoice.py; ported early by invoicing.delta.03; checked against head by invoicing.delta.14 part 1
 src/lib/invoices/copy-invoice.ts,lib,api,129,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +16/-2; apps/web/src/lib/invoices/copy-invoice.ts (browser only); brought to head early by invoicing.delta.01; checked against head by invoicing.delta.14 part 1
-src/lib/invoices/counterparty-setoff/__tests__/book.test.ts,test,api,345,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/__tests__/open-items-full-sides.test.ts,test,api,135,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/__tests__/open-items.test.ts,test,api,216,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/__tests__/plan.test.ts,test,api,246,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/__tests__/reversal.test.ts,test,api,90,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/book.ts,lib,api,387,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/business-event.ts,lib,api,29,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/errors.ts,lib,api,50,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/ids.ts,lib,api,22,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/note-pdf.tsx,lib,api,269,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/open-items.ts,lib,api,293,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/plan.ts,lib,api,276,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/reversal.ts,lib,api,103,invoicing,invoicing.api.22,todo,
-src/lib/invoices/counterparty-setoff/state.ts,lib,api,317,invoicing,invoicing.api.23,todo,
+src/lib/invoices/counterparty-setoff/__tests__/book.test.ts,test,api,345,invoicing,invoicing.api.22,done,"services/api/src/api/tests/invoicing/test_counterparty_setoff_book.py; cases 11/11 (plus 4: a real double click, the recorded event, the dossier's routes, both missing invoices)"
+src/lib/invoices/counterparty-setoff/__tests__/open-items-full-sides.test.ts,test,api,135,invoicing,invoicing.api.22,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_open_items.py; cases 2/2 (without the gateway's id slices)
+src/lib/invoices/counterparty-setoff/__tests__/open-items.test.ts,test,api,216,invoicing,invoicing.api.22,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_open_items.py; cases 5/5
+src/lib/invoices/counterparty-setoff/__tests__/plan.test.ts,test,api,246,invoicing,invoicing.api.22,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_plan.py; cases 15/15
+src/lib/invoices/counterparty-setoff/__tests__/reversal.test.ts,test,api,90,invoicing,invoicing.api.22,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_reversal.py; cases 7/7 (plus the engine's storno)
+src/lib/invoices/counterparty-setoff/book.ts,lib,api,387,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff.py
+src/lib/invoices/counterparty-setoff/business-event.ts,lib,api,29,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff.py counterparty_setoff_business_event
+src/lib/invoices/counterparty-setoff/errors.ts,lib,api,50,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff_errors.py
+src/lib/invoices/counterparty-setoff/ids.ts,lib,api,22,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff.py setoff_id; parity invoicing/setoff_id
+src/lib/invoices/counterparty-setoff/note-pdf.tsx,lib,api,269,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff_note.py and templates/setoff_note.html; parity invoicing/setoff_note_filename and setoff_note_pdf_text
+src/lib/invoices/counterparty-setoff/open-items.ts,lib,api,293,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff_open_items.py; also web: apps/web/src/lib/invoices/counterparty-setoff/open-items.ts (types)
+src/lib/invoices/counterparty-setoff/plan.ts,lib,api,276,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff_plan.py; also web: apps/web/src/lib/invoices/counterparty-setoff/plan.ts (setoffDefaultAmount)
+src/lib/invoices/counterparty-setoff/reversal.ts,lib,api,103,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff_reversal.py
+src/lib/invoices/counterparty-setoff/state.ts,lib,api,317,invoicing,invoicing.api.23,done,services/api/src/api/invoices/counterparty_setoff_state.py; ported early by invoicing.api.22
 src/lib/invoices/credit-invoice.ts,lib,api,716,invoicing,invoicing.api.23,todo,"partly ported by invoicing.delta.03 and invoicing.delta.05: services/api/src/api/invoices/credit_invoice.py creditNoteRefusal, createCreditNoteDraft and issueCreditNoteDraft (left: creditInvoice)"
 src/lib/invoices/credit-note-booked-ore.ts,lib,api,50,invoicing,invoicing.api.23,done,services/api/src/api/invoices/credit_note_booked_ore.py; ported early by invoicing.delta.03
 src/lib/invoices/credit-note-refund-plan.ts,lib,api,201,invoicing,invoicing.api.23,done,services/api/src/api/invoices/credit_note_refund_plan.py; ported early by invoicing.delta.03

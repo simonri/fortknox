@@ -268,7 +268,10 @@ class TestBooking:
     s = await seed_company(world.session)
     pair = await rounded_pair(world.session, s, "999.75", 1000)
     await set_session_context(world.session, DBContext(user_id=s.user_id, company_id=s.company_id, actor_type="user"))
-    outcome = await replace(world, s=s).book(pair=pair, amount=d(1000), setoff_date="2026-09-30")
+    ours = replace(world, s=s)
+    # The preview knows it too: no second 3740 line.
+    assert (await ours.book(dry_run=True, pair=pair, amount=d(1000))).preview["invoice"]["ore_rounding"] == 0
+    outcome = await ours.book(pair=pair, amount=d(1000), setoff_date="2026-09-30")
     assert outcome.ok, outcome
     [note] = world.notes
     assert (note.amount, note.ore_rounding) == (1000, 0)

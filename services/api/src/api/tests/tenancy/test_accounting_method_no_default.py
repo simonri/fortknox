@@ -44,6 +44,8 @@ CEILINGS: dict[str, int] = {
   "api/salary/vacation_liability_method.py": 1,
   # Reports and UI: describe, never book (the server decides again).
   "api/reconciliation/unexplained/shared.py": 1,
+  # The same ternary in src/lib/customer-loss/state.ts:133, ported as it is.
+  "api/invoices/customer_loss_state.py": 1,
   "web/components/invoices/InvoicesPage.tsx": 1,
   "web/components/invoices/SendInvoiceDialog.tsx": 1,
   # The settings form and the mid-year change guard.

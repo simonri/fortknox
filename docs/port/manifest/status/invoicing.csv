@@ -1897,3 +1897,31 @@ tests,src/lib/invoices/__tests__/book-supplier-bank-match.booked-row.test.ts,don
 files,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.test.ts,done,"services/api/src/api/tests/invoicing/test_book_supplier_bank_match_engine_input.py; cases 5/5"
 tests,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.test.ts,done,"services/api/src/api/tests/invoicing/test_book_supplier_bank_match_engine_input.py; cases 5/5"
 files,src/lib/invoices/__tests__/book-supplier-bank-match.engine-input.json,done,"services/api/src/api/tests/invoicing/fixtures/book_supplier_bank_match.engine-input.json (verbatim)"
+files,src/lib/invoices/counterparty-setoff/book.ts,done,services/api/src/api/invoices/counterparty_setoff.py
+files,src/lib/invoices/counterparty-setoff/business-event.ts,done,services/api/src/api/invoices/counterparty_setoff.py counterparty_setoff_business_event
+files,src/lib/invoices/counterparty-setoff/errors.ts,done,services/api/src/api/invoices/counterparty_setoff_errors.py
+files,src/lib/invoices/counterparty-setoff/ids.ts,done,services/api/src/api/invoices/counterparty_setoff.py setoff_id; parity invoicing/setoff_id
+files,src/lib/invoices/counterparty-setoff/note-pdf.tsx,done,services/api/src/api/invoices/counterparty_setoff_note.py and templates/setoff_note.html; parity invoicing/setoff_note_filename and setoff_note_pdf_text
+files,src/lib/invoices/counterparty-setoff/open-items.ts,done,services/api/src/api/invoices/counterparty_setoff_open_items.py; also web: apps/web/src/lib/invoices/counterparty-setoff/open-items.ts (types)
+files,src/lib/invoices/counterparty-setoff/plan.ts,done,services/api/src/api/invoices/counterparty_setoff_plan.py; also web: apps/web/src/lib/invoices/counterparty-setoff/plan.ts (setoffDefaultAmount)
+files,src/lib/invoices/counterparty-setoff/reversal.ts,done,services/api/src/api/invoices/counterparty_setoff_reversal.py
+files,src/lib/invoices/counterparty-setoff/state.ts,done,services/api/src/api/invoices/counterparty_setoff_state.py; ported early by invoicing.api.22
+files,src/lib/invoices/counterparty-setoff/__tests__/book.test.ts,done,"services/api/src/api/tests/invoicing/test_counterparty_setoff_book.py; cases 11/11 (plus 4: a real double click, the recorded event, the dossier's routes, both missing invoices)"
+tests,src/lib/invoices/counterparty-setoff/__tests__/book.test.ts,done,"services/api/src/api/tests/invoicing/test_counterparty_setoff_book.py; cases 11/11 (plus 4: a real double click, the recorded event, the dossier's routes, both missing invoices)"
+files,src/lib/invoices/counterparty-setoff/__tests__/open-items.test.ts,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_open_items.py; cases 5/5
+tests,src/lib/invoices/counterparty-setoff/__tests__/open-items.test.ts,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_open_items.py; cases 5/5
+files,src/lib/invoices/counterparty-setoff/__tests__/open-items-full-sides.test.ts,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_open_items.py; cases 2/2 (without the gateway's id slices)
+tests,src/lib/invoices/counterparty-setoff/__tests__/open-items-full-sides.test.ts,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_open_items.py; cases 2/2 (without the gateway's id slices)
+files,src/lib/invoices/counterparty-setoff/__tests__/plan.test.ts,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_plan.py; cases 15/15
+tests,src/lib/invoices/counterparty-setoff/__tests__/plan.test.ts,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_plan.py; cases 15/15
+files,src/lib/invoices/counterparty-setoff/__tests__/reversal.test.ts,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_reversal.py; cases 7/7 (plus the engine's storno)
+tests,src/lib/invoices/counterparty-setoff/__tests__/reversal.test.ts,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_reversal.py; cases 7/7 (plus the engine's storno)
+chunks,invoicing.api.22,done,
+stubs,web:apps/web/src/lib/invoices/counterparty-setoff/open-items.ts,done,the web copy stays; its source is ported by invoicing.api.22
+stubs,web:apps/web/src/lib/invoices/counterparty-setoff/plan.ts setoffDefaultAmount,done,the web copy stays; its source is ported by invoicing.api.22
+stubs,api.invoices.counterparty_setoff.load_counterparty_balance,done,implemented by invoicing.api.22
+stubs,api.invoices.counterparty_setoff.resolve_canonical_parties,done,implemented by invoicing.api.22
+stubs,api.invoices.counterparty_setoff.book_counterparty_setoff,done,implemented by invoicing.api.22
+stubs,api.invoices.counterparty_setoff_reversal.assert_counterparty_setoff_reversible,done,implemented by invoicing.api.22
+stubs,api.invoices.counterparty_setoff_reversal.sync_counterparty_setoff_after_reversal,done,implemented by invoicing.api.22
+stubs,api.invoices.counterparty_setoff_rpc.book_counterparty_setoff,done,invoicing.api.22: engine.commit_counterparty_setoff calls api.parties.setoff_rpc.book_counterparty_setoff; the stub module is gone

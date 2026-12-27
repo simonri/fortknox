@@ -116,3 +116,7 @@ async def test_the_engines_storno_gives_both_invoices_back(session: AsyncSession
   assert (await supplier_invoice_state(session, booked.pair.supplier_invoice_id))[1:] == (d(0), d(4504), None)
   assert await scalar(session, "SELECT status FROM counterparty_setoffs WHERE id = :id", id=booked.setoff_id) == "reversed"
   assert str(await scalar(session, "SELECT reversal_journal_entry_id FROM counterparty_setoffs WHERE id = :id", id=booked.setoff_id)) == storno["id"]
+
+  # A reversed set-off holds nothing back, whatever becomes of its invoices.
+  await booked.set_statuses("credited", "credited")
+  await booked.check()
