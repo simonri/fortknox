@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/loss-carryforward/proposal.ts for the year-end cards
-// (bookkeeping.web.10). Closing owns the file and replaces this copy with its port. Row:
-// docs/port/manifest/stubs/bookkeeping.csv.
+// The types of Accounted's src/lib/bokslut/loss-carryforward/proposal.ts that the year-end cards read; the code is
+// services/api/src/api/closing/loss_carryforward_proposal.py.
 
 import type { FiscalPeriodRef, LossCarryforwardView } from "./register";
 import type { LossCarryforwardSource } from "./schemas";

@@ -18,8 +18,8 @@ pages the lines behind one cell.
 
 The two drift cases and the refusal run. The cases that build a company need_stub: build_ledger_tagset_days and its
 cron helpers are reports' (api.reports.ledger_tagset_days). The three report RPCs (api.dimensions.cross_report) are
-ported; they read closing's year_end_chain_entry_ids, a stub here, which owner_fakes stands in for with the SQL's
-year-end chain. Until the build lands, TestTheLinePathsBeforeTheBuild runs cases 3-5 on the two paths a company takes
+ported, over closing's
+year_end_chain_entry_ids. Until the build lands, TestTheLinePathsBeforeTheBuild runs cases 3-5 on the two paths a company takes
 before its build (the ledger_dimension_entries locator and the lines). The owner reads run as the member under
 `as_user` with the TS's companies-table switch in a savepoint
 that is rolled back (Fortknox has no database roles, PLAN 4.1 step 4). Case 5's reads run inside tenancy's

@@ -1,5 +1,5 @@
-// Accounted's src/lib/bokslut/assets/__tests__/jamkning.test.ts (closing's, 8 cases) against the web copy, which it
-// pins until closing.api.04 replaces the copy with its port.
+// Accounted's src/lib/bokslut/assets/__tests__/jamkning.test.ts (closing's, 8 cases) against the web half of the
+// file; the API's is tested in api/tests/closing/test_asset_disposal_plan.py.
 import { describe, expect, it } from "vitest";
 import { assessJamkning, assessJamkningEligibility } from "./jamkning";
 

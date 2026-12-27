@@ -1,0 +1,45 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.closing.service.annual_report_content_hash,closing,closing.api.01,"src/lib/bokslut/arsredovisning/version-service.ts:annualReportContentHash (same module, closing.api.03)"
+api.closing.service.generate_ixbrl_document,closing,closing.api.01,"src/lib/bokslut/ixbrl/document/generate.ts:generateIxbrlDocument (same module, closing.api.12)"
+api.reports.service.generate_kassaflodesanalys,reports,closing.api.02,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalys
+api.reports.cash_flow_tax.CashFlowTaxAllocationError,reports,closing.api.02,src/lib/reports/cash-flow-tax.ts:CashFlowTaxAllocationError (value stub)
+api.reports.income_definitions,reports,closing.api.02,src/lib/reports/income-definitions.ts (value stub; the account ranges)
+api.reports.sign_reclassification,reports,closing.api.02,src/lib/reports/sign-reclassification.ts (value stub)
+api.corporate.service.load_register_note_texts,corporate,closing.api.02,src/lib/commitments/disclosures.ts:loadRegisterNoteTexts
+api.corporate.disposition_sentence,corporate,closing.api.02,src/lib/bolaget/meetings/disposition-sentence.ts (value stub)
+api.sie.service.read_sie_job_source,import_export,closing.api.02,src/lib/import/sie-jobs.ts:readSIEJobSource
+api.sie.service.apply_sie_fiscal_year,import_export,closing.api.02,src/lib/import/sie-jobs.ts:applySIEFiscalYear
+api.sie.service.parse_sie_file,import_export,closing.api.02,src/lib/import/sie-parser.ts:parseSIEFile
+api.sie.service.get_effective_opening_balances,import_export,closing.api.02,src/lib/import/sie-parser.ts:getEffectiveOpeningBalances
+api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,corporate,closing.api.02,src/lib/bolaget/reconcile.ts:ShareCapitalReconciliation and ShareCapitalStatus (value stub; reconcileWithSettings is not ported)
+api.closing.service.build_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput (same module, closing.api.05)"
+api.closing.service.get_version_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/arsredovisning/version-ixbrl.ts:getVersionIxbrlInput (same module, closing.api.03)"
+api.corporate.service.load_share_capital_reconciliation,corporate,closing.api.03,src/lib/bolaget/share-register.ts:loadShareCapitalReconciliation (None without an aktiebok; open only for a company that keeps one)
+api.reports.service.generate_balance_sheet,reports,closing.api.03,src/lib/reports/balance-sheet.ts:generateBalanceSheet
+api.closing.deferred_tax.build_deferred_tax_proposal,closing,closing.api.05,"src/lib/bokslut/tax-provision/deferred-tax-service.ts:buildDeferredTaxProposal (same module, closing.api.16)"
+api.reports.tax_adjustments.detected_tax_adjustment_accounts,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:detectedTaxAdjustmentAccounts
+api.reports.tax_adjustments.resolve_form_for_adjustments,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:resolveFormForAdjustments
+api.reports.tax_adjustments.load_tax_adjustment_trial_balance,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:loadTaxAdjustmentTrialBalance
+api.reports.tax_adjustments.load_persisted_tax_adjustments,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:loadPersistedTaxAdjustments
+api.reports.tax_adjustments.build_tax_adjustment_items,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:buildTaxAdjustmentItems
+api.reports.tax_adjustments.summarize_tax_adjustments,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:summarizeTaxAdjustments
+api.reports.tax_adjustments.MEMBERSHIP_FEE_ACCOUNT,reports,closing.api.08,"src/lib/reports/tax-adjustments.ts:MEMBERSHIP_FEE_ACCOUNT (value stub, RULINGS ruling 1; with the DetectedTaxAdjustmentAccount shape)"
+api.signing.requests.signing_start_refusal,corporate,closing.api.09,src/lib/signing/requests.ts:signingStartRefusal
+api.signing.requests.check_signers,corporate,closing.api.09,src/lib/signing/requests.ts:checkSigners
+api.signing.requests.create_signing_request,corporate,closing.api.09,src/lib/signing/requests.ts:createSigningRequest with SignerInput and CreateSigningRequestInput
+web:apps/web/src/lib/bolaget/meetings/disposition-sentence.ts,corporate,closing.api.09,"src/lib/bolaget/meetings/disposition-sentence.ts (value stub without proposalTextWithoutAmounts, for the årsredovisning editor)"
+api.reports.behandlingshistorik.audit_row_to_event,reports,closing.api.15,src/lib/reports/behandlingshistorik.ts:auditRowToEvent (test_contract_revenue_methods.py)
+api.reports.vat_revenue_accounts.resolve_revenue_declaration_box,reports,closing.api.16,src/lib/reports/vat-revenue-accounts.ts:resolveRevenueDeclarationBox (saving the pågående arbeten settings)
+api.reports.vat_revenue_accounts.RUTA_05_EXCLUDED_ACCOUNTS,reports,closing.api.16,src/lib/reports/vat-revenue-accounts.ts:RUTA_05_EXCLUDED_ACCOUNTS (value)
+api.mcp.service.execute_gnubok_tool,mcp,closing.script.02,src/extensions/general/mcp-server/server.ts:tools (every gnubok_* tool api/tests/sim/build.py calls; tests/sim/test_build.py)
+web:apps/web/src/components/signing/signing-client.ts,corporate,closing.web.02,"src/components/signing/signing-client.ts:listSigningRequests,getSigningRequest,cancelSigningRequest,requestArsredovisningSigning,fetchSigningAvailability,fetchCompanyMemberOptions (reject with PortStub; the callers read that as no requests or members), SigningClientError and signingErrorBody (value stubs)"
+web:apps/web/src/components/signing/signer-fields.ts,corporate,closing.web.02,"src/components/signing/signer-fields.ts:SIGNER_EMAIL_RE (value stub), personalNumberValid (throws)"
+web:apps/web/src/components/signing/CopyLink.tsx,corporate,closing.web.02,src/components/signing/CopyLink.tsx:CopyLink (props kept; rendering throws)
+web:apps/web/src/components/signing/SigningRequestCard.tsx,corporate,closing.web.02,src/components/signing/SigningRequestCard.tsx:SigningRequestCard (props kept; rendering throws)
+web:apps/web/src/lib/signing/types.ts,corporate,closing.web.02,"src/lib/signing/types.ts:SIGNING_DEFAULT_TTL_DAYS,SIGNING_MAX_TTL_DAYS,SIGNING_MESSAGE_MAX (value stubs)"
+web:apps/web/src/lib/signing/requests.ts CreatedSigningRequest,corporate,closing.web.02,"src/lib/signing/requests.ts:CreatedSigningRequest,CreatedSigner (types only)"
+web:apps/web/src/lib/bokslut/arsredovisning/types.ts KassaflodesAnalysisSummary,reports,closing (module gate),"src/lib/reports/kassaflodesanalys.ts:KassaflodesanalysReport (type only, loosened to Record<string, unknown>; the årsredovisning page passes it through)"
+mcp:src/extensions/general/mcp-server/server.ts closing tools,mcp,closing (mcp_tools rows),"the tool definitions in server.ts (mcp.api.04) of gnubok_get_arsredovisning_filing_status, gnubok_list_arsredovisning_versions, gnubok_preview_arsredovisning, gnubok_run_year_end, gnubok_validate_arsredovisning and gnubok_year_end_readiness, over api.closing and api.annual_report"
+agent:src/lib/operations/arsredovisning.ts operations,agent,closing (mcp_tools rows),"the operation registry (agent.api.07) that defines gnubok_add_arsredovisning_signature, gnubok_create_arsredovisning_version, gnubok_list_arsredovisning_signatories, gnubok_request_arsredovisning_signatures, gnubok_update_arsredovisning_compliance, gnubok_update_arsredovisning_narrative and gnubok_validate_arsredovisning_ixbrl"
+agent:src/lib/operations/filing-reports.ts and forenklat-arsbokslut.ts operations,agent,closing (mcp_tools rows),the operation registry (agent.api.08 and agent.api.20) that defines gnubok_get_bokslutsbilagor and gnubok_get_forenklat_arsbokslut
+company_lookup:src/extensions/general/bolagsverket/lib/submission-service.ts,company_lookup,closing (events and db_objects rows),"the bolagsverket submission service (company_lookup.api.01): emits arsredovisning.uploaded, .registered, .forelagd and .status_changed, and writes arsredovisning_submissions (the insert and update policies' tenancy tests)"

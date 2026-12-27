@@ -45,6 +45,12 @@ interface ImportMetaEnv {
   readonly FORTKNOX_CONTRACT_REVENUE_ENABLED?: string;
   readonly FORTKNOX_FINANCE_LEASE_ENABLED?: string;
   readonly FORTKNOX_FX_MONTHLY_REVALUATION_ENABLED?: string;
+  // "true" when a K3 årsredovisning may be locked and filed on paper (Accounted's NEXT_PUBLIC_K3_ARSREDOVISNING_ENABLED;
+  // the API reads its own variable of the same name).
+  readonly FORTKNOX_K3_ARSREDOVISNING_ENABLED?: string;
+  // "true" when digital filing with Bolagsverket is released (Accounted's NEXT_PUBLIC_BOLAGSVERKET_FILING_ENABLED; the
+  // API reads its own variable of the same name).
+  readonly FORTKNOX_BOLAGSVERKET_FILING_ENABLED?: string;
 }
 
 interface ImportMeta {

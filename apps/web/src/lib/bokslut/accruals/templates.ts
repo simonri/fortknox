@@ -1,7 +1,5 @@
-// Owner-value stub (RULINGS ruling 1) of Accounted's src/lib/bokslut/accruals/templates.ts (closing.api.01): the
-// whole file is the template catalogue the periodisering page (bookkeeping.web.02) offers as one-click patterns,
-// copied as is and pinned to the TS by templates.test.ts. Closing replaces it with its port and keeps the value.
-// Row: docs/port/manifest/stubs/bookkeeping.csv.
+// Web copy of Accounted's src/lib/bokslut/accruals/templates.ts, the whole file, pinned to the TS by
+// templates.test.ts; the API's is services/api/src/api/closing/accruals/templates.py.
 
 /**
  * Pre-filled patterns the wizard offers as one-click templates. Each names

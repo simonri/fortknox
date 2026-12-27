@@ -1,19 +1,15 @@
-// Types-only stub of Accounted's src/lib/bokslut/arsredovisning/types.ts (closing.api.03): the whole file is types,
-// copied for the årsredovisning page (bookkeeping.web.02, brought to the pin by bookkeeping.delta.01), except the
-// types it imports from closing's equity, disclosure and fixed-asset-note modules and reports' kassaflodesanalys, which
-// are loosened here. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// Accounted's src/lib/bokslut/arsredovisning/types.ts for the årsredovisning page. The API builds these shapes
+// (api/annual_report/types.py).
 
+import type {
+  DisclosureAnswers,
+  DisclosureEvaluation,
+  K3FirstYearStatus,
+} from "./disclosures/types";
+import type { EquityMovementKind } from "./equity-kinds";
+import type { EquitySpecification } from "./equity-specification";
+import type { FixedAssetNoteTable } from "./k2-fixed-asset-note";
 import type { AuditorOpinion } from "./workflow-schemas";
-
-// Stub: Accounted imports these from ./equity-specification, ./equity-kinds, ./disclosures/types and
-// ./k2-fixed-asset-note (closing, not ported yet). The page reads only EquitySpecification.current and passes the
-// rest through to K3DisclosureEditor, so they are loosened; K3FirstYearStatus is copied.
-type EquitySpecification = Record<string, unknown> & { current: unknown };
-type EquityMovementKind = string;
-type DisclosureAnswers = Readonly<Record<string, unknown>>;
-type DisclosureEvaluation = Record<string, unknown>;
-type K3FirstYearStatus = "not_first" | "new_company" | "after_k2" | "unknown";
-type FixedAssetNoteTable = Record<string, unknown>;
 
 /**
  * A förvaltningsberättelse text the K3 disclosure matrix adds, with the K3
@@ -374,6 +370,6 @@ export interface ArsredovisningData {
  * holds. Derived from KassaflodesanalysReport so the two cannot drift: the K3
  * PDF renders every line the generator produces.
  */
-// Stub: Accounted's Omit<KassaflodesanalysReport, 'fiscal_period_id'> (reports' kassaflodesanalys.ts, not ported
-// yet); the årsredovisning page passes it through without reading it.
+// Stub: Accounted's Omit<KassaflodesanalysReport, 'fiscal_period_id'>. reports owns kassaflodesanalys.ts and replaces
+// this; the årsredovisning page passes it through without reading it. Row: docs/port/manifest/stubs/closing.csv.
 export type KassaflodesAnalysisSummary = Record<string, unknown>;

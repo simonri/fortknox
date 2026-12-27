@@ -2,9 +2,8 @@ import { simplifiedYearEndRegelverk } from "@/lib/company/entity-type";
 import type { AccountingFramework, EntityType } from "@/types";
 
 /**
- * Web copy of the pure part of Accounted's src/lib/bokslut/accruals/materiality.ts (closing, closing.api.09),
- * for accrual-k2-hint's thresholds (bookkeeping.delta.05); accountingFrameworkForYear, a companies read, stays with
- * closing's API port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+ * Web copy of the pure part of Accounted's src/lib/bokslut/accruals/materiality.ts; the API's, with
+ * accountingFrameworkForYear, is services/api/src/api/closing/accruals/materiality.py.
  *
  * When a periodisering may be left out, by the rules that apply to the
  * company and the räkenskapsår.

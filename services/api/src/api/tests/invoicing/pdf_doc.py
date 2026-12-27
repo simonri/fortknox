@@ -16,6 +16,7 @@ The TS tests read three things, each with a counterpart here:
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cache
 from html.parser import HTMLParser
 from typing import Any
 
@@ -182,11 +183,19 @@ def page_count(pdf: bytes) -> int:
 # ── Layout ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+@cache
+def _font_config() -> Any:
+  """One font map for every layout: pango starts a thread for each, and it lives until a full garbage collection."""
+  from weasyprint.text.fonts import FontConfiguration
+
+  return FontConfiguration()
+
+
 def lay_out(source: InvoicePdfProps | str) -> list[Any]:
   """WeasyPrint's laid-out pages of the template (`layOut`): one PageBox per page."""
   from weasyprint import HTML
 
-  document = HTML(string=source if isinstance(source, str) else html(source), base_url=PDF_DIR.as_uri() + "/").render()
+  document = HTML(string=source if isinstance(source, str) else html(source), base_url=PDF_DIR.as_uri() + "/").render(font_config=_font_config())
   return [page._page_box for page in document.pages]
 
 

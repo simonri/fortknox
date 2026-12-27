@@ -27,7 +27,7 @@ Two registries, two kinds of source:
       standard Swedish label linkbases, tuple member order from the tuples' content model.
     - the same package's se-comp-base-2020-12-01.xsd for the fastställelseintyg (COA) concepts.
 
-Output: the closing module's ixbrl/taxonomy/generated/<id>.json (OUT_DIR; --out-dir overrides it).
+Output: annual_report/ixbrl/taxonomy/generated/<id>.json (OUT_DIR; --out-dir overrides it).
 Deterministic: concepts sorted by name, no timestamps; --check regenerates every registry in memory and fails (exit 1)
 when a committed file is stale.
 
@@ -58,9 +58,8 @@ ROOT = Path(__file__).resolve().parents[6]
 TAXONOMI_DIR = ROOT / "docs" / "reference" / "bokslut" / "taxonomi"
 DOC_DIR = TAXONOMI_DIR / "dokumentation"
 
-# Accounted: src/lib/bokslut/ixbrl/taxonomy/generated/. The closing module ports the registry reader
-# (closing.api.06-.08) and may move this path when it lands.
-OUT_DIR = ROOT / "services" / "api" / "src" / "api" / "closing" / "ixbrl" / "taxonomy" / "generated"
+# Accounted: src/lib/bokslut/ixbrl/taxonomy/generated/. Read by annual_report/ixbrl/taxonomy/registry.py.
+OUT_DIR = ROOT / "services" / "api" / "src" / "api" / "annual_report" / "ixbrl" / "taxonomy" / "generated"
 
 GENERATOR = "api.cli ledger generate-taxonomy-registry"
 

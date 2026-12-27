@@ -1,8 +1,7 @@
 /**
- * Copy of Accounted's src/lib/bokslut/assets/opening-depreciation.ts (closing.api.04) for the asset dialogs
- * (CreateAssetDialog, EditAssetDialog; bookkeeping.web.07), which judge the opening amount in the browser before
- * POST/PATCH /assets. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
- * AssetOpeningDepreciationInvalidError (server only) is not copied.
+ * The web half of src/lib/bokslut/assets/opening-depreciation.ts, for the asset dialogs (CreateAssetDialog,
+ * EditAssetDialog), which judge the opening amount in the browser before POST/PATCH /assets. The API judges it in
+ * api/closing/asset_opening_depreciation.py.
  *
  * Validation for an asset's opening accumulated depreciation ("Redan
  * avskrivet per <datum>"): depreciation booked in a previous system before

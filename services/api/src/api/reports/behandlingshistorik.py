@@ -6,6 +6,7 @@ reports.api.03 ports them with the report. AUDITED_TABLES and GLOBAL_ACTIONS are
 no copy of the report's lists exists before its port: the port may replace them with the constants and update the test.
 """
 
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -19,6 +20,12 @@ def audited_tables() -> tuple[str, ...]:
 
 def global_actions() -> tuple[str, ...]:
   raise PortStub("src/lib/reports/behandlingshistorik.ts:GLOBAL_ACTIONS")
+
+
+def audit_row_to_event(row: Mapping[str, Any]) -> dict[str, Any] | None:
+  """auditRowToEvent: the report's event of an audit_log row (`details` its Swedish lines), None for a row that is none. Needed by
+  closing.api.15 (tests/closing/test_contract_revenue_methods.py)."""
+  raise PortStub("src/lib/reports/behandlingshistorik.ts:auditRowToEvent")
 
 
 async def behandlingshistorik_sources(

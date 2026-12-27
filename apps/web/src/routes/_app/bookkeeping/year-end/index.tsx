@@ -6,8 +6,7 @@
 // pendingComponent (and its children's, as the Next segment's loading state covered them). Fortknox: fetch('/api/...')
 // goes through apiFetch (the API path minus /api), next/navigation's router and search params are useAppRouter and the
 // router-state useSearchParams. The fiscal periods come from ledger's reference-data hooks (a stub until ledger.web.01,
-// so the page lands on the page boundary meanwhile, RULINGS 14). At f55bc8614 (bookkeeping.delta.02) the step rail is
-// closing's StepRail, a stub until closing.web.02, so the wizard lands there too until it is ported.
+// so the page lands on the page boundary meanwhile, RULINGS 14).
 
 import { Button } from "@fortknox/ui/components/button";
 import {

@@ -1,5 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/arsredovisning/signature-service.ts (closing.api.03): the
-// SignatureRequest row the årsredovisning page (bookkeeping.web.02) lists. Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// The web half of Accounted's src/lib/bokslut/arsredovisning/signature-service.ts: the row the årsredovisning page
+// lists. The API reads and writes it (api/annual_report/signature_service.py).
 
 export interface SignatureRequest {
   id: string;
