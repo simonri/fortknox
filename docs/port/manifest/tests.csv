@@ -4198,7 +4198,7 @@ src/lib/reports/__tests__/date-range.test.ts,test,reports,7,60,done,services/api
 src/lib/reports/__tests__/dimension-cross.test.ts,test,reports,10,322,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_dimension_cross.py; cases 10/10
 src/lib/reports/__tests__/dimension-labels.test.ts,test,reports,6,58,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 6/6
 src/lib/reports/__tests__/dimension-pnl.test.ts,test,reports,15,665,done,services/api/src/api/tests/reports/test_dimension_pnl.py; cases 15/15
-src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,reports,10,296,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the lists grow as the rest of the routes and generators land, FOLLOWUPS)"
+src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,reports,10,296,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the route list grows as the rest of the routes land, FOLLOWUPS)"
 src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,test,reports,4,180,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 4/4
 src/lib/reports/__tests__/financial-statement-pdf.test.ts,test,reports,6,116,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 6/6
 src/lib/reports/__tests__/full-archive-export.test.ts,test,reports,39,1538,todo,

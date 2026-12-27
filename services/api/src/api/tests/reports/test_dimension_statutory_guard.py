@@ -55,9 +55,7 @@ MCP_FILTER_TOOLS = {
   "gnubok_get_trial_balance",
 }
 
-# The statutory generators. Still to join them as they land: ink3-engine (reports.api.13) and closing's årsredovisning
-# build-data, iXBRL build-input and k2-mapper, bolagsskatt-calculator, tax-adjustment-service, ef-declaration-preview,
-# dispositions-proposal-builder and overavskrivningar-calculator.
+# The statutory generators.
 STATUTORY_GENERATORS = (
   "reports/balance_sheet.py",
   "reports/balansrapport.py",
@@ -70,6 +68,14 @@ STATUTORY_GENERATORS = (
   "reports/ink3/engine.py",
   "tax/ink2/engine.py",
   "tax/ne_bilaga/engine.py",
+  "annual_report/build_data.py",
+  "annual_report/ixbrl/build_input.py",
+  "annual_report/ixbrl/k2_mapper.py",
+  "closing/bolagsskatt.py",
+  "closing/tax_adjustments.py",
+  "closing/enskild_firma/declaration_preview.py",
+  "closing/dispositions_proposal.py",
+  "closing/overavskrivningar.py",
   "bookkeeping/year_end_service.py",
 )
 
