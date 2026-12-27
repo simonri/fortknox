@@ -82,7 +82,7 @@ def _refused(code: str, ctx: RouteContext) -> Response:
 
 @router.get("/collections/availability", summary="Where the collections entry points stand", response_model=None)
 @with_route_context("collections.availability")
-async def get_availability(request: Request, ctx: RouteContext) -> Response:
+async def get_collections_availability(request: Request, ctx: RouteContext) -> Response:
   """Hidden, upgrade, activate or ready, with the provider's name and the open work that keeps a connection in view."""
   availability = await collections.get_collections_availability(ctx.session, ctx.company_id, env=collections.read_collections_env())
   return _json({"data": availability}, headers=NO_STORE)

@@ -26,6 +26,7 @@ from api.bookkeeping.booking_mode import credit_books_original_first, credit_not
 from api.bookkeeping.invoice_entries import create_credit_note_journal_entry
 from api.bookkeeping.link_stamp import link_basis_columns
 from api.bookkeeping.voucher_series_resolver import format_voucher
+from api.common.db_error import DatabaseError, db_error
 from api.common.error_messages import get_error_message
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
@@ -153,7 +154,7 @@ async def _book_original_before_credit(
     return original_booking_refusal(original_invoice_id, Outcome(ok=False, code="INVOICE_BOOK_FAILED"))
 
 
-async def mark_original_invoice_credited(session: AsyncSession, company_id: UUID | str, original_invoice_id: str) -> tuple[bool, str | None]:
+async def mark_original_invoice_credited(session: AsyncSession, company_id: UUID | str, original_invoice_id: str) -> tuple[bool, DatabaseError | None]:
   """markOriginalInvoiceCredited: the kundreskontra side of a credit, compare-and-set on the statuses a credit may leave.
   One write for every door that credits an invoice. (moved, error): `moved` is False when the write failed or no row was in
   one of those statuses.
@@ -172,7 +173,7 @@ async def mark_original_invoice_credited(session: AsyncSession, company_id: UUID
         )
       ).all()
   except DBAPIError as e:
-    return False, str(e.orig)
+    return False, db_error(e, None)
   return len(updated) > 0, None
 
 
@@ -358,7 +359,13 @@ async def issue_credit_note(
   if original_invoice.get("status") != "credited":
     moved, error = await mark_original_invoice_credited(session, company_id, original_invoice_id)
     if not moved:
-      log.error("failed to mark original invoice as credited", error=error, originalInvoiceId=original_invoice_id, creditNoteId=str(credit_note["id"]))
+      log.error(
+        "failed to mark original invoice as credited",
+        error=str(error) if error else None,
+        code=getattr(error, "code", None),
+        originalInvoiceId=original_invoice_id,
+        creditNoteId=str(credit_note["id"]),
+      )
       failures.append(CreditNoteIssueFailure(step="original_status", reason="Originalfakturan kunde inte markeras som krediterad."))
       return result(False, repair_required=journal_entry_required and bool(journal_entry_id))
     original_status_changed = True

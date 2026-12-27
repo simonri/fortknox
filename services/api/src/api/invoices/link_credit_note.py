@@ -388,7 +388,7 @@ async def _write_link(session: AsyncSession, company_id: Any, user_id: Any, pair
     # as unbooked (remove_invoice_payment_row logs the stranded row for an operator).
     if await invoice_payment_row.remove_invoice_payment_row(session, company_id, payment_row_id):
       await _undo_link(session, company_id, pair, log)
-    return _db_failure(flip_error) if flip_error else CreditLinkRefusal("INVOICE_CREDIT_LINK_RACE")
+    return _db_error(flip_error) if flip_error else CreditLinkRefusal("INVOICE_CREDIT_LINK_RACE")
 
   # The event log's record of who credited the invoice and when, and what the ordinary credit tells its listeners (a payment
   # link on the original is void). The link itself stands whatever a listener does.

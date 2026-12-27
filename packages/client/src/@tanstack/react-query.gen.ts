@@ -282,12 +282,12 @@ import {
   getAutogiroOverview,
   getAutomaticReminders,
   getAvailability,
-  getAvailability2,
   getBank,
   getBankHeldPayments,
   getBasket,
   getBookingScreen,
   getByraBrand,
+  getCollectionsAvailability,
   getCollectionsSettings,
   getConnectInvitePage,
   getConnection,
@@ -417,7 +417,6 @@ import {
   listArticles,
   listAssets,
   listAttachments,
-  listAttachments2,
   listAutogiroMandates,
   listBankConnections,
   listBanks,
@@ -446,6 +445,7 @@ import {
   listFinanceLeases,
   listFiscalPeriods,
   listGiroNumbers,
+  listInvoiceAttachments,
   listInvoiceDeliveries,
   listInvoiceListRows,
   listInvoicePaymentRows,
@@ -1237,7 +1237,6 @@ import type {
   GetAttestPolicyData,
   GetAutogiroOverviewData,
   GetAutomaticRemindersData,
-  GetAvailability2Data,
   GetAvailabilityData,
   GetBankData,
   GetBankError,
@@ -1246,6 +1245,7 @@ import type {
   GetBasketError,
   GetBookingScreenData,
   GetByraBrandData,
+  GetCollectionsAvailabilityData,
   GetCollectionsSettingsData,
   GetConnectInvitePageData,
   GetConnectInvitePageError,
@@ -1446,8 +1446,6 @@ import type {
   ListApiKeysData,
   ListArticlesData,
   ListAssetsData,
-  ListAttachments2Data,
-  ListAttachments2Error,
   ListAttachmentsData,
   ListAttachmentsError,
   ListAutogiroMandatesData,
@@ -1480,6 +1478,8 @@ import type {
   ListFinanceLeasesData,
   ListFiscalPeriodsData,
   ListGiroNumbersData,
+  ListInvoiceAttachmentsData,
+  ListInvoiceAttachmentsError,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
   ListInvoiceListRowsData,
@@ -18778,26 +18778,26 @@ export const createInvoiceMutation = (
   return mutationOptions;
 };
 
-export const getAvailability2QueryKey = (
-  options?: Options<GetAvailability2Data>,
-) => createQueryKey("getAvailability2", options);
+export const getCollectionsAvailabilityQueryKey = (
+  options?: Options<GetCollectionsAvailabilityData>,
+) => createQueryKey("getCollectionsAvailability", options);
 
 /**
  * Where the collections entry points stand
  *
  * Hidden, upgrade, activate or ready, with the provider's name and the open work that keeps a connection in view.
  */
-export const getAvailability2Options = (
-  options?: Options<GetAvailability2Data>,
+export const getCollectionsAvailabilityOptions = (
+  options?: Options<GetCollectionsAvailabilityData>,
 ) =>
   queryOptions<
     unknown,
     DefaultError,
     unknown,
-    ReturnType<typeof getAvailability2QueryKey>
+    ReturnType<typeof getCollectionsAvailabilityQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await getAvailability2({
+      const { data } = await getCollectionsAvailability({
         ...options,
         ...queryKey[0],
         signal,
@@ -18805,7 +18805,7 @@ export const getAvailability2Options = (
       });
       return data;
     },
-    queryKey: getAvailability2QueryKey(options),
+    queryKey: getCollectionsAvailabilityQueryKey(options),
   });
 
 export const listCandidatesQueryKey = (options?: Options<ListCandidatesData>) =>
@@ -19599,24 +19599,24 @@ export const getArchivedInvoicePdfOptions = (
     queryKey: getArchivedInvoicePdfQueryKey(options),
   });
 
-export const listAttachments2QueryKey = (
-  options: Options<ListAttachments2Data>,
-) => createQueryKey("listAttachments2", options);
+export const listInvoiceAttachmentsQueryKey = (
+  options: Options<ListInvoiceAttachmentsData>,
+) => createQueryKey("listInvoiceAttachments", options);
 
 /**
  * List the files emailed with the invoice
  */
-export const listAttachments2Options = (
-  options: Options<ListAttachments2Data>,
+export const listInvoiceAttachmentsOptions = (
+  options: Options<ListInvoiceAttachmentsData>,
 ) =>
   queryOptions<
     unknown,
-    ListAttachments2Error,
+    ListInvoiceAttachmentsError,
     unknown,
-    ReturnType<typeof listAttachments2QueryKey>
+    ReturnType<typeof listInvoiceAttachmentsQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listAttachments2({
+      const { data } = await listInvoiceAttachments({
         ...options,
         ...queryKey[0],
         signal,
@@ -19624,7 +19624,7 @@ export const listAttachments2Options = (
       });
       return data;
     },
-    queryKey: listAttachments2QueryKey(options),
+    queryKey: listInvoiceAttachmentsQueryKey(options),
   });
 
 /**

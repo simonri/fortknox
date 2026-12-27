@@ -12786,14 +12786,14 @@ export type CreateInvoiceResponses = {
   200: unknown;
 };
 
-export type GetAvailability2Data = {
+export type GetCollectionsAvailabilityData = {
   body?: never;
   path?: never;
   query?: never;
   url: "/collections/availability";
 };
 
-export type GetAvailability2Responses = {
+export type GetCollectionsAvailabilityResponses = {
   /**
    * Successful Response
    */
@@ -13416,7 +13416,7 @@ export type GetArchivedInvoicePdfResponses = {
   200: unknown;
 };
 
-export type ListAttachments2Data = {
+export type ListInvoiceAttachmentsData = {
   body?: never;
   path: {
     /**
@@ -13428,17 +13428,17 @@ export type ListAttachments2Data = {
   url: "/invoices/{invoice_id}/attachments";
 };
 
-export type ListAttachments2Errors = {
+export type ListInvoiceAttachmentsErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type ListAttachments2Error =
-  ListAttachments2Errors[keyof ListAttachments2Errors];
+export type ListInvoiceAttachmentsError =
+  ListInvoiceAttachmentsErrors[keyof ListInvoiceAttachmentsErrors];
 
-export type ListAttachments2Responses = {
+export type ListInvoiceAttachmentsResponses = {
   /**
    * Successful Response
    */

@@ -35,6 +35,7 @@ from api.invoices.display import invoice_display_number
 from api.invoices.late_payment_interest import calculate_late_payment_interest, get_annual_interest_rate, get_consumer_rate_ceiling_at
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.money import round_ore
+from api.parties.collation import en_key
 
 # journal_entries.source_type of a verifikat that records a customer payment made here.
 PAYMENT_SOURCE_TYPES = frozenset(("invoice_paid", "invoice_cash_payment", "bank_transaction", "manual", "correction", "counterparty_setoff"))
@@ -160,9 +161,10 @@ async def get_late_payment_interest_report(session: AsyncSession, company_id: UU
     )
 
   # Newest payment first, then the number; both sorts are stable.
-  paid_late_rows = sorted((r for r in paid_late.values() if r["interest"] > 0), key=lambda r: r["invoice_number"])
+  number_key = await en_key((r["invoice_number"] for r in (*paid_late.values(), *overdue_open)), session)
+  paid_late_rows = sorted((r for r in paid_late.values() if r["interest"] > 0), key=lambda r: number_key(r["invoice_number"]))
   paid_late_rows.sort(key=lambda r: r["last_payment_date"], reverse=True)
-  overdue_open.sort(key=lambda r: (r["due_date"], r["invoice_number"]))
+  overdue_open.sort(key=lambda r: (r["due_date"], number_key(r["invoice_number"])))
 
   ceiling = get_consumer_rate_ceiling_at(as_of)
   return {

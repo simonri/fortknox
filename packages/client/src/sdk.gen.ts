@@ -716,8 +716,6 @@ import type {
   GetAutogiroOverviewResponses,
   GetAutomaticRemindersData,
   GetAutomaticRemindersResponses,
-  GetAvailability2Data,
-  GetAvailability2Responses,
   GetAvailabilityData,
   GetAvailabilityResponses,
   GetBankData,
@@ -732,6 +730,8 @@ import type {
   GetBookingScreenResponses,
   GetByraBrandData,
   GetByraBrandResponses,
+  GetCollectionsAvailabilityData,
+  GetCollectionsAvailabilityResponses,
   GetCollectionsSettingsData,
   GetCollectionsSettingsResponses,
   GetConnectInvitePageData,
@@ -1057,9 +1057,6 @@ import type {
   ListArticlesResponses,
   ListAssetsData,
   ListAssetsResponses,
-  ListAttachments2Data,
-  ListAttachments2Errors,
-  ListAttachments2Responses,
   ListAttachmentsData,
   ListAttachmentsErrors,
   ListAttachmentsResponses,
@@ -1121,6 +1118,9 @@ import type {
   ListFiscalPeriodsResponses,
   ListGiroNumbersData,
   ListGiroNumbersResponses,
+  ListInvoiceAttachmentsData,
+  ListInvoiceAttachmentsErrors,
+  ListInvoiceAttachmentsResponses,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
@@ -13136,11 +13136,13 @@ export const createInvoice = <ThrowOnError extends boolean = false>(
  *
  * Hidden, upgrade, activate or ready, with the provider's name and the open work that keeps a connection in view.
  */
-export const getAvailability2 = <ThrowOnError extends boolean = false>(
-  options?: Options<GetAvailability2Data, ThrowOnError>,
-): RequestResult<GetAvailability2Responses, unknown, ThrowOnError> =>
+export const getCollectionsAvailability = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetCollectionsAvailabilityData, ThrowOnError>,
+): RequestResult<GetCollectionsAvailabilityResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<
-    GetAvailability2Responses,
+    GetCollectionsAvailabilityResponses,
     unknown,
     ThrowOnError
   >({
@@ -13715,16 +13717,16 @@ export const getArchivedInvoicePdf = <ThrowOnError extends boolean = false>(
 /**
  * List the files emailed with the invoice
  */
-export const listAttachments2 = <ThrowOnError extends boolean = false>(
-  options: Options<ListAttachments2Data, ThrowOnError>,
+export const listInvoiceAttachments = <ThrowOnError extends boolean = false>(
+  options: Options<ListInvoiceAttachmentsData, ThrowOnError>,
 ): RequestResult<
-  ListAttachments2Responses,
-  ListAttachments2Errors,
+  ListInvoiceAttachmentsResponses,
+  ListInvoiceAttachmentsErrors,
   ThrowOnError
 > =>
   (options.client ?? client).get<
-    ListAttachments2Responses,
-    ListAttachments2Errors,
+    ListInvoiceAttachmentsResponses,
+    ListInvoiceAttachmentsErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],

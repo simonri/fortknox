@@ -167,6 +167,16 @@ async def test_accrues_interest_on_an_overdue_open_invoice_up_to_as_of(books: Bo
   assert report["totals"] == [{"currency": "SEK", "paid_late_interest": 0, "overdue_interest": 10}]
 
 
+# Not in the original suite: localeCompare's order, where code points put every capital first.
+async def test_orders_ties_on_the_invoice_number_as_locale_compare_does(books: Books) -> None:
+  for number in ("F-2", "f-1", "f-3"):
+    await books.paid_late(number)
+    await books.invoice(number + "0", status="sent", remaining_amount=Decimal(3650), total=Decimal(3650))
+  report = await books.report()
+  assert [row["invoice_number"] for row in report["paid_late"]] == ["f-1", "F-2", "f-3"]
+  assert [row["invoice_number"] for row in report["overdue_open"]] == ["f-10", "F-20", "f-30"]
+
+
 async def own_rate(books: Books, rate: str) -> None:
   await upsert_settings(books.session, books.company, books.user.id, reminder_interest_rate_override=Decimal(rate))
 

@@ -20255,7 +20255,7 @@
         ],
         "summary": "Where the collections entry points stand",
         "description": "Hidden, upgrade, activate or ready, with the provider's name and the open work that keeps a connection in view.",
-        "operationId": "get_availability",
+        "operationId": "get_collections_availability",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -21284,7 +21284,7 @@
           "invoices"
         ],
         "summary": "List the files emailed with the invoice",
-        "operationId": "list_attachments",
+        "operationId": "list_invoice_attachments",
         "security": [
           {
             "HTTPBearer": []

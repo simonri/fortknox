@@ -119,7 +119,7 @@ async def get_archived_invoice_pdf(request: Request, ctx: RouteContext, invoice_
 
 @router.get("/invoices/{invoice_id}/attachments", summary="List the files emailed with the invoice", response_model=None)
 @with_route_context("invoice.attachments.list")
-async def list_attachments(ctx: RouteContext, invoice_id: str) -> Response:
+async def list_invoice_attachments(ctx: RouteContext, invoice_id: str) -> Response:
   if not _is_zod_uuid(invoice_id):
     return _invalid(ctx, "Invoice id must be a UUID.")
   if not await _invoice_exists(ctx, invoice_id):

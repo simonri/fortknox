@@ -449,6 +449,24 @@ class TestRaces:
     assert (await world.original())["status"] == "cancelled"
     assert world.created == []
 
+  # Not in the original suite: the code decides whether the caller is told to retry (_TRANSIENT_SQLSTATES).
+  @pytest.mark.parametrize("voucher", [False, True])
+  async def test_a_database_error_on_the_original_keeps_its_sqlstate_and_undoes_the_link(self, world: World, voucher: bool) -> None:
+    await (world.refund_pair() if voucher else world.pair())
+    await world.session.execute(
+      text("CREATE FUNCTION pg_temp.busy() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'lock timeout' USING ERRCODE = '55P03'; END $$")
+    )
+    await world.session.execute(
+      text(f"CREATE TRIGGER a_busy BEFORE UPDATE ON invoices FOR EACH ROW WHEN (NEW.id = '{world.original_id}') EXECUTE FUNCTION pg_temp.busy()")
+    )
+    before = await world.credit()
+    assert await world.run(voucher=voucher) == CreditLinkRefusal("DB_ERROR", cause={"message": "lock timeout", "code": "55P03"})
+    credit = await world.credit()
+    assert (credit["credited_invoice_id"], credit["status"], credit["journal_entry_id"]) == (None, before["status"], None)
+    assert (await world.original())["status"] == ("paid" if voucher else "overdue")
+    assert await world.payments() == []
+    assert world.created == []
+
   async def test_the_credit_cap_of_the_schema_refusing_the_pair_is_an_amount_refusal(self, world: World) -> None:
     await world.pair()
     await world.session.execute(
