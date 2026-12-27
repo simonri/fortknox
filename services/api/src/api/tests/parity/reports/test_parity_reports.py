@@ -26,6 +26,7 @@ from api.reports import (
   class_8_groups,
   date_range,
   dimension_pnl,
+  general_ledger_rows,
   income_statement,
   kassaflodesanalys,
   kpi,
@@ -195,6 +196,16 @@ class TestLedgers:
       return exact(reskontra_payments.resolve_outstanding_as_of(invoice, Decimal(total), Decimal(live), dated, as_of))
 
     assert_parity(outstanding, parity_fixture("reports/outstanding.expected.json.gz"))
+
+
+class TestLedgerRows:
+  def test_the_rows_of_every_sort_and_search(self, parity_fixture: Load, assert_parity: Assert) -> None:
+    def arranged(rows: list[dict[str, Any]], sort: str | None, search: str) -> dict[str, Any]:
+      placed = [{**row, "position": position} for position, row in enumerate(rows)]
+      made = general_ledger_rows.arrange_ledger_rows(placed, sort=general_ledger_rows.parse_ledger_row_sort(sort), search=search)
+      return {"positions": [row["position"] for row in made.rows], "matched": made.matched}
+
+    assert_parity(arranged, parity_fixture("reports/ledger_rows.expected.json.gz"))
 
 
 class TestGrouping:

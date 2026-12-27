@@ -39,7 +39,25 @@ import {
   type FullArchiveOptions,
   generateFullArchive,
 } from "@/lib/reports/full-archive-export";
-import { buildIncomeStatementFromRows } from "@/lib/reports/income-statement";
+import {
+  generateGeneralLedger,
+  generateGeneralLedgerAccountPage,
+  generateGeneralLedgerArrangedPage,
+  generateGeneralLedgerOverview,
+} from "@/lib/reports/general-ledger";
+import {
+  arrangeLedgerRows,
+  parseLedgerRowSort,
+} from "@/lib/reports/general-ledger-rows";
+import {
+  buildIncomeStatementFromRows,
+  generateIncomeStatement,
+} from "@/lib/reports/income-statement";
+import {
+  generateJournalRegister,
+  generateJournalRegisterPage,
+  type JournalRegisterCursor,
+} from "@/lib/reports/journal-register";
 import { generateKassaflodesanalysWithStatement } from "@/lib/reports/kassaflodesanalys";
 import {
   aggregateTopSuppliers,
@@ -178,7 +196,75 @@ function ledger(
     }
     return [...buckets.values()];
   };
+  /** A year's verifikat in registration order: one series, so by number. */
+  const registered = (args: Row) =>
+    data.entries
+      .filter(
+        (e) => counted(e) && e.fiscal_period_id === args.p_fiscal_period_id,
+      )
+      .sort((a, b) => a.voucher_number - b.voucher_number);
+  /** jsonb @>. */
+  const holds = (tags: Row | undefined, wanted: Row | null) =>
+    Object.entries(wanted ?? {}).every(([dim, code]) => tags?.[dim] === code);
+  const order = (l: Row) =>
+    [l.account_number, l.entry_date, l.voucher_number, l.line_id].join("|");
+  /** The year's huvudbok lines in report order (every voucher number has three digits), the fake's being untagged. */
+  const huvudbok = (args: Row) =>
+    registered(args)
+      .filter(
+        (e) =>
+          e.id !== args.p_exclude_entry_id &&
+          !(args.p_from_date && e.entry_date < args.p_from_date) &&
+          !(args.p_to_date && e.entry_date > args.p_to_date),
+      )
+      .flatMap((e) =>
+        lineRows
+          .filter(
+            (l) =>
+              l.journal_entry_id === e.id &&
+              holds(l.dimensions, args.p_dimensions) &&
+              !(args.p_account_from && l.account_number < args.p_account_from) &&
+              !(args.p_account_to && l.account_number > args.p_account_to),
+          )
+          .map(({ id: line_id, line_description: _, ...l }) => ({
+            line_id,
+            ...l,
+            entry_date: e.entry_date,
+            voucher_series: e.voucher_series ?? null,
+            voucher_number: e.voucher_number,
+            description: e.description,
+            source_type: e.source_type,
+          })),
+      )
+      .sort((a, b) => (order(a) < order(b) ? -1 : 1));
   const rpcs: Record<string, (args: Row) => unknown> = {
+    get_general_ledger_lines: huvudbok,
+    get_ledger_line_counts: (args) => {
+      const counts = new Map<string, number>();
+      for (const { account_number: a } of huvudbok(args))
+        counts.set(a, (counts.get(a) ?? 0) + 1);
+      return [...counts].map(([account_number, line_count]) => ({
+        account_number,
+        line_count,
+      }));
+    },
+    get_general_ledger_account_page: (args) => {
+      const lines = huvudbok({
+        ...args,
+        p_from_date: null,
+        p_account_from: args.p_account_number,
+        p_account_to: args.p_account_number,
+      });
+      const at = lines.findIndex((l) => l.line_id === args.p_after_line_id);
+      const early = (l: Row) => l.entry_date < (args.p_from_date ?? "");
+      const first = at >= 0 ? at + 1 : lines.filter(early).length;
+      const before = lines.slice(0, first);
+      return {
+        before_debit: before.reduce((sum, l) => sum + l.debit_amount, 0),
+        before_credit: before.reduce((sum, l) => sum + l.credit_amount, 0),
+        lines: lines.slice(first, first + args.p_limit),
+      };
+    },
     acquire_sie_period_read: () => "token",
     finish_sie_period_read: () => null,
     result_closing_entry_ids: (args) => closingIds(args.p_fiscal_period_id),
@@ -196,6 +282,32 @@ function ledger(
         voucher_series,
         last_number,
       }));
+    },
+    get_journal_register_page: (args) =>
+      registered(args)
+        .map((e) => ({
+          ...e,
+          lines: lineRows
+            .filter((l) => l.journal_entry_id === e.id)
+            .sort((a, b) =>
+              `${a.account_number}${a.id}` < `${b.account_number}${b.id}`
+                ? -1
+                : 1,
+            ),
+        }))
+        .filter(
+          (e) =>
+            args.p_after_number === null ||
+            e.voucher_number > args.p_after_number,
+        )
+        .slice(0, args.p_limit),
+    get_journal_register_totals: (args) => {
+      const lines = registered(args).flatMap((e) => e.lines);
+      return {
+        total_entries: registered(args).length,
+        total_debit: lines.reduce((sum, l) => sum + l.debit, 0),
+        total_credit: lines.reduce((sum, l) => sum + l.credit, 0),
+      };
     },
     get_dimension_pnl_buckets: (args) =>
       tagged(args, (line) => ({ code: line.dimensions?.[args.p_dim_no] })),
@@ -247,6 +359,14 @@ function ledger(
   fake.rpc = (name, args = {}) => {
     if (rpcs[name])
       return Promise.resolve({ data: rpcs[name](args), error: null });
+    if (name === "get_trial_balance_aggregates" && args.p_dimensions) {
+      const { p_dimensions, ...rest } = args;
+      const own = data.entries.map((e) => ({
+        ...e,
+        lines: e.lines.filter((l) => holds(l.dimensions, p_dimensions)),
+      }));
+      return fakeOf(own).rpc(name, rest);
+    }
     // The fake leaves out only a linked closing entry; the SQL every one that moved the result.
     if (
       name === "get_trial_balance_aggregates" &&
@@ -888,7 +1008,112 @@ export async function companyReports() {
     );
     return declared;
   };
+  const pagesOf1930 = async () => {
+    const pages = [];
+    let after;
+    do {
+      const page = await generateGeneralLedgerAccountPage(
+        supabase,
+        CO,
+        FP26,
+        "1930",
+        { after, limit: 4 },
+      );
+      pages.push(page);
+      after = page.next ?? undefined;
+    } while (after);
+    return pages;
+  };
+  const arranged = (options: Row) =>
+    generateGeneralLedgerArrangedPage(supabase, CO, FP26, "1930", {
+      ...options,
+      sort: parseLedgerRowSort(options.sort),
+    });
+  const registerPages = async () => {
+    const pages = [];
+    let after: JournalRegisterCursor | undefined;
+    do {
+      const page = await generateJournalRegisterPage(supabase, CO, FP26, {
+        after,
+        limit: 6,
+      });
+      pages.push(page);
+      after = page.next ?? undefined;
+    } while (after);
+    return pages;
+  };
+  const window = { fromDate: "2026-02-01", toDate: "2026-06-30" };
   const reports = {
+    general_ledger: await generateGeneralLedger(supabase, CO, FP26),
+    general_ledger_first_year: await generateGeneralLedger(supabase, CO, FP25),
+    general_ledger_window: await generateGeneralLedger(
+      supabase,
+      CO,
+      FP26,
+      "1500",
+      "3999",
+      window,
+    ),
+    general_ledger_project: await generateGeneralLedger(
+      supabase,
+      CO,
+      FP26,
+      undefined,
+      undefined,
+      { dimensions: { "6": "P1" } },
+    ),
+    general_ledger_overview: await generateGeneralLedgerOverview(
+      supabase,
+      CO,
+      FP26,
+    ),
+    general_ledger_overview_window: await generateGeneralLedgerOverview(
+      supabase,
+      CO,
+      FP26,
+      "1500",
+      "3999",
+      window,
+    ),
+    general_ledger_overview_project: await generateGeneralLedgerOverview(
+      supabase,
+      CO,
+      FP26,
+      undefined,
+      undefined,
+      { ...window, dimensions: { "6": "P1" } },
+    ),
+    general_ledger_account_pages: await pagesOf1930(),
+    general_ledger_arranged: await arranged({
+      sort: "credit_desc",
+      offset: 2,
+      limit: 5,
+    }),
+    general_ledger_arranged_search: await arranged({
+      ...window,
+      sort: "date_desc",
+      search: "2026-02",
+    }),
+    journal_register: await generateJournalRegister(supabase, CO, FP26),
+    journal_register_pages: await registerPages(),
+    income_statement: await generateIncomeStatement(supabase, CO, FP26),
+    income_statement_first_year: await generateIncomeStatement(
+      supabase,
+      CO,
+      FP25,
+    ),
+    income_statement_window: await generateIncomeStatement(
+      supabase,
+      CO,
+      FP26,
+      window,
+    ),
+    income_statement_project: await generateIncomeStatement(
+      supabase,
+      CO,
+      FP26,
+      { dimensions: { "6": "P1" } },
+    ),
     ar_ledger: await generateARLedger(supabase, CO, "2026-07-31"),
     supplier_ledger: await generateSupplierLedger(supabase, CO, "2026-07-31"),
     balansrapport: await generateBalansrapport(supabase, CO, FP26),
@@ -1103,6 +1328,16 @@ export async function cashFlow(
 }
 
 // ── Pure parts ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The rows' own positions, in every arrangement: a sort and a search can only move and drop them. */
+export const arrangeRows = (rows: Row[], sort: string | null, search: string) => {
+  const at = rows.map((row, position) => ({ ...row, position }));
+  const { rows: made, matched } = arrangeLedgerRows(at as never[], {
+    sort: parseLedgerRowSort(sort),
+    search,
+  });
+  return { positions: made.map((r: Row) => r.position), matched };
+};
 
 export const dateRange = (query: string, period: Row) =>
   parseReportDateRange(new URLSearchParams(query), period as never);

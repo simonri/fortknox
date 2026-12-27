@@ -1,5 +1,5 @@
 """The huvudbok (port of src/lib/reports/general-ledger.ts): the full ledger, the overview the view opens with and one account's lines
-a page at a time. The arranged page comes with reports.api.05."""
+a page at a time, in ledger order or arranged."""
 
 import json
 from collections import defaultdict
@@ -17,12 +17,20 @@ from api.bookkeeping.trial_balance_aggregates import get_trial_balance_aggregate
 from api.common.db_error import db_error
 from api.common.invariants.uuid import is_uuid
 from api.money import js_round2, round_ore
+from api.reports.general_ledger_rows import LedgerRowSort, arrange_ledger_rows
 from api.reports.opening_balances import get_opening_balances
 
 _ZERO = Decimal(0)
 
 GENERAL_LEDGER_INLINE_LINES = 2000
 """At most this many lines in the whole overview come with it, so a small ledger reads as one page."""
+GENERAL_LEDGER_PAGE_SIZE = 500
+"""Lines per account page."""
+_MOST_LINES_PER_READ = 5000
+"""The most lines get_general_ledger_account_page returns: how an account is read when it is collected for an arrangement."""
+
+type LedgerPosition = tuple[str, int, str | None]
+"""(entry_date, voucher_number, line id) of the last line read; without the line id, the whole of that voucher number."""
 
 
 async def generate_general_ledger(
@@ -40,7 +48,7 @@ async def generate_general_ledger(
   total_credit, lines: [{journal_entry_id, source_type, voucher_series, voucher_number, date, description, debit, credit,
   balance, dimensions?}]}], period} of a fiscal period; empty for an unknown one.
 
-  The opening balance entry is apart from the lines. A dimension filter scopes the opening balances to the object's own IB lines
+  The lines come in one statement, so they are one state of the ledger. The opening balance entry is apart from them. A dimension filter scopes the opening balances to the object's own IB lines
   (#3313); one that resets annually opens at zero. Lines before `from_date` roll into the opening balance, so the running
   balance at the range start is the full year's. Accounts with a balance into the range but no lines in it are included."""
   dimensions = dict(dimensions) if dimensions else None
@@ -164,6 +172,94 @@ async def generate_general_ledger_overview(
   return {"accounts": accounts, "period": window, "lines_included": True}
 
 
+async def generate_general_ledger_account_page(
+  session: AsyncSession,
+  company_id: UUID | str,
+  period_id: UUID | str,
+  account_number: str,
+  *,
+  dimensions: Mapping[str, str] | None = None,
+  from_date: str | None = None,
+  to_date: str | None = None,
+  after: LedgerPosition | None = None,
+  limit: int = GENERAL_LEDGER_PAGE_SIZE,
+) -> dict[str, Any]:
+  """generateGeneralLedgerAccountPage: {lines, next}: the lines and balances generate_general_ledger shows for the account, a page
+  at a time from `after` on. `next` is the last line's {date, voucher_number, line_id}, or None when the page ends the account."""
+  dimensions = dict(dimensions) if dimensions else None
+  period = await _period(session, company_id, period_id)
+  if period is None:
+    return {"lines": [], "next": None}
+  opening = await get_opening_balances(session, company_id, period, dimensions=dimensions)
+  page = await get_general_ledger_account_page(
+    session,
+    company_id,
+    period_id,
+    account_number,
+    limit=limit,
+    from_date=from_date,
+    to_date=to_date,
+    exclude_entry_id=opening["obEntryId"],
+    dimensions=dimensions,
+    after=after,
+  )
+  ib = opening["balances"].get(account_number, {"debit": _ZERO, "credit": _ZERO})
+  # The IB plus every earlier line of the period, before the window and before the cursor.
+  start = round_ore(ib["debit"] - ib["credit"] + page["before_debit"] - page["before_credit"])
+  rows = page["lines"]
+  last = rows[-1] if rows and len(rows) >= limit else None
+  return {
+    "lines": _with_balances(start, rows),
+    "next": {"date": last["entry_date"], "voucher_number": last["voucher_number"], "line_id": last["line_id"]} if last else None,
+  }
+
+
+async def generate_general_ledger_arranged_page(
+  session: AsyncSession,
+  company_id: UUID | str,
+  period_id: UUID | str,
+  account_number: str,
+  *,
+  dimensions: Mapping[str, str] | None = None,
+  from_date: str | None = None,
+  to_date: str | None = None,
+  sort: LedgerRowSort | None = None,
+  search: str | None = None,
+  offset: int = 0,
+  limit: int = GENERAL_LEDGER_PAGE_SIZE,
+) -> dict[str, Any]:
+  """generateGeneralLedgerArrangedPage: {lines, line_count, next_offset, matched}: one account's lines sorted on something else than
+  ledger order, or narrowed by a search, from `offset` on. `line_count` and `matched` (the found lines' debit and credit, None
+  without a search) are over every page. No index answers either, so the account is read to its end, and each line keeps the
+  balance it has in ledger order."""
+  lines: list[dict[str, Any]] = []
+  after: LedgerPosition | None = None
+  while True:
+    page = await generate_general_ledger_account_page(
+      session,
+      company_id,
+      period_id,
+      account_number,
+      dimensions=dimensions,
+      from_date=from_date,
+      to_date=to_date,
+      after=after,
+      limit=_MOST_LINES_PER_READ,
+    )
+    lines += page["lines"]
+    if page["next"] is None:
+      break
+    after = (page["next"]["date"], page["next"]["voucher_number"], page["next"]["line_id"])
+  arranged = arrange_ledger_rows(lines, sort=sort, search=search)
+  end = offset + limit
+  return {
+    "lines": arranged.rows[offset:end],
+    "line_count": len(arranged.rows),
+    "next_offset": end if end < len(arranged.rows) else None,
+    "matched": arranged.matched,
+  }
+
+
 async def _period(session: AsyncSession, company_id: UUID | str, period_id: UUID | str) -> Mapping[str, Any] | None:
   if not is_uuid(str(period_id)):
     return None
@@ -187,7 +283,7 @@ def _with_balances(start: Decimal, rows: Sequence[Mapping[str, Any]]) -> list[di
     running += debit - credit
     lines.append(
       {
-        "date": row["entry_date"].isoformat(),
+        "date": str(row["entry_date"]),
         "voucher_series": row["voucher_series"] or "A",
         "voucher_number": row["voucher_number"],
         "journal_entry_id": str(row["journal_entry_id"]),
@@ -288,9 +384,6 @@ async def _ledger_lines(
 
 _PAST_EVERY_LINE = "ffffffff-ffff-ffff-ffff-ffffffffffff"
 
-type LedgerPosition = tuple[str, int, str | None]
-"""(entry_date, voucher_number, line id) of the last line read; without the line id, the whole of that voucher number."""
-
 
 def _account_lines(condition: str) -> str:
   return f"""
@@ -343,7 +436,7 @@ async def get_general_ledger_account_page(
   after: LedgerPosition | None = None,
 ) -> dict[str, Any]:
   """The get_general_ledger_account_page RPC: {before_debit, before_credit, lines}, one account's lines in report order (entry
-  date, voucher number, line) after the position `after`, at most `limit` (1 to 5000), and what the account moved in the period
+  date, voucher number, line) after the position `after`, at most `limit` (1 to _MOST_LINES_PER_READ), and what the account moved in the period
   before the page, before `from_date` included. The RPC walks a built company's summaries to the same answer."""
   after_date, after_voucher, after_line = after or (None, None, None)
   params = {
@@ -357,7 +450,7 @@ async def get_general_ledger_account_page(
     "after_date": date.fromisoformat(after_date) if after_date else None,
     "after_voucher": after_voucher,
     "after_line_id": (after_line or _PAST_EVERY_LINE) if after_date else None,
-    "limit": min(max(limit, 1), 5000),
+    "limit": min(max(limit, 1), _MOST_LINES_PER_READ),
   }
   try:
     before = (await session.execute(_BEFORE_PAGE, params)).mappings().one()

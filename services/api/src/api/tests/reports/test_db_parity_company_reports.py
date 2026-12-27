@@ -1,7 +1,8 @@
 """The generators against Node (record_reports_api01.py, companyReports): one company over two räkenskapsår, written to the
 database here and to Accounted's fake ledger there: reskontror as they stood on a past day, balans- and resultatrapport, the IB/UB continuity,
-the dimension matrices, kassaflödesanalysen, the SIE file, the momsdeklaration and the periodisk sammanställning."""
+the dimension matrices, huvudboken (whole, as the view reads it and a page at a time), grundboken, resultaträkningen, kassaflödesanalysen, the SIE file, the momsdeklaration and the periodisk sammanställning."""
 
+import functools
 import re
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -13,6 +14,9 @@ from api.reports import (
   continuity_check,
   dimension_cross,
   dimension_pnl,
+  general_ledger,
+  income_statement,
+  journal_register,
   kassaflodesanalys,
   periodisk_sammanstallning,
   resultatrapport,
@@ -21,6 +25,7 @@ from api.reports import (
   vat_declaration,
 )
 from api.reports.dimension_cross import DimensionCrossScope
+from api.reports.general_ledger_rows import parse_ledger_row_sort
 from api.tests.parity.conftest import parity_diff
 from api.tests.reports.conftest import REPORTS, YEARS, Books
 
@@ -46,7 +51,60 @@ async def _vat(books: Books, *asked: Any, **options: Any) -> dict[str, Any]:
   return {key: value for key, value in declared.items() if key not in ("invoiceCount", "transactionCount")}
 
 
+async def _ledger(books: Books, year: str = "2026", *accounts: str, **options: Any) -> dict[str, Any]:
+  return await general_ledger.generate_general_ledger(books.session, books.company_id, YEARS[year], *accounts, **options)
+
+
+async def _overview(books: Books, *accounts: str, **options: Any) -> dict[str, Any]:
+  return await general_ledger.generate_general_ledger_overview(books.session, books.company_id, YEARS["2026"], *accounts, **options)
+
+
+async def _account_pages(books: Books) -> list[dict[str, Any]]:
+  read = functools.partial(general_ledger.generate_general_ledger_account_page, books.session, books.company_id, YEARS["2026"], "1930", limit=4)
+  pages = [await read()]
+  while after := pages[-1]["next"]:
+    pages.append(await read(after=tuple(after.values())))
+  return pages
+
+
+async def _arranged(books: Books, sort: str, **options: Any) -> dict[str, Any]:
+  return await general_ledger.generate_general_ledger_arranged_page(
+    books.session, books.company_id, YEARS["2026"], "1930", sort=parse_ledger_row_sort(sort), **options
+  )
+
+
+async def _register_pages(books: Books) -> list[dict[str, Any]]:
+  read = functools.partial(journal_register.generate_journal_register_page, books.session, books.company_id, YEARS["2026"], limit=6)
+  pages = [await read()]
+  while after := pages[-1]["next"]:
+    pages.append(await read(after=after))
+  return pages
+
+
+async def _income(books: Books, year: str = "2026", **options: Any) -> dict[str, Any]:
+  return await income_statement.generate_income_statement(books.session, books.company_id, YEARS[year], **options)
+
+
+WINDOW = {"from_date": "2026-02-01", "to_date": "2026-06-30"}
+PROJECT = {"dimensions": {"6": "P1"}}
+
 GENERATORS: dict[str, Callable[[Books], Awaitable[Any]]] = {
+  "general_ledger": _ledger,
+  "general_ledger_first_year": lambda b: _ledger(b, "2025"),
+  "general_ledger_window": lambda b: _ledger(b, "2026", "1500", "3999", **WINDOW),
+  "general_ledger_project": lambda b: _ledger(b, **PROJECT),
+  "general_ledger_overview": _overview,
+  "general_ledger_overview_window": lambda b: _overview(b, "1500", "3999", **WINDOW),
+  "general_ledger_overview_project": lambda b: _overview(b, **WINDOW, **PROJECT),
+  "general_ledger_account_pages": _account_pages,
+  "general_ledger_arranged": lambda b: _arranged(b, "credit_desc", offset=2, limit=5),
+  "general_ledger_arranged_search": lambda b: _arranged(b, "date_desc", search="2026-02", **WINDOW),
+  "journal_register": lambda b: journal_register.generate_journal_register(b.session, b.company_id, YEARS["2026"]),
+  "journal_register_pages": _register_pages,
+  "income_statement": _income,
+  "income_statement_first_year": lambda b: _income(b, "2025"),
+  "income_statement_window": lambda b: _income(b, **WINDOW),
+  "income_statement_project": lambda b: _income(b, **PROJECT),
   "ar_ledger": lambda b: ar_ledger.generate_ar_ledger(b.session, b.company_id, "2026-07-31", strict=True),
   "supplier_ledger": lambda b: supplier_ledger.generate_supplier_ledger(b.session, b.company_id, "2026-07-31", strict=True),
   "balansrapport": lambda b: balansrapport.generate_balansrapport(b.session, b.company_id, YEARS["2026"]),

@@ -9,6 +9,7 @@
 | cash_flow                         | cashFlow                      | kassaflodesanalys                                       |
 | date_range, ledger_as_of          | dateRange, ledgerAsOf         | date_range, ledger_as_of                                |
 | outstanding                       | outstanding                   | reskontra_payments                                      |
+| ledger_rows                       | arrangeRows                   | general_ledger_rows                                     |
 | class_8                           | class8                        | class_8_groups                                          |
 | kpi_figures, suppliers_and_days   | kpiFigures, suppliersAndDays  | kpi, over income_statement                              |
 | dimension_pnl_measure             | pnlMeasure                    | dimension_pnl.dimension_pnl_measure                     |
@@ -283,6 +284,7 @@ def cases() -> dict[str, tuple[str, list[list[Any]]]]:
     "date_range": ("dateRange", [[query, period] for query in queries]),
     "ledger_as_of": ("ledgerAsOf", [[value, now] for value in as_of]),
     "outstanding": ("outstanding", [outstanding_case() for _ in range(200)]),
+    "ledger_rows": ("arrangeRows", [ledger_rows_case(n) for n in range(600)]),
     "class_8": ("class8", [[[str(a) for a in range(8000, 9000)]], [["8910", "8410", "8811", "8999", "8310"]], [[]]]),
     "kpi_figures": ("kpiFigures", [[trial_rows(rng.randint(0, 40)), rng.sample(["1930", "1940", "2611", "2641", "2650"], 2)] for _ in range(200)]),
     "suppliers_and_days": ("suppliersAndDays", [[suppliers_case(), {"invoiceCount": rng.randint(0, 12), "totalDays": rng.randint(0, 900)}] for _ in range(60)]),
@@ -295,6 +297,24 @@ def cases() -> dict[str, tuple[str, list[list[Any]]]]:
     "ps_csv": ("psCsv", [ps_csv_case() for _ in range(200)]),
     "cp437": ("cp437", [["".join(map(chr, range(0x20, 0x500))) + "₧ƒ⌐¬░▒▓│┤╡╢╖╕╣║╗╝╜╛┐∞φε∩≡±≥≤⌠⌡÷≈√ⁿ■€\U0001f600\r\n"]]),
   }  # fmt: skip
+
+
+def ledger_rows_case(n: int) -> list[Any]:
+  """An account in ledger order with ties on every column, a sort token (or none, or no sort) and a search."""
+  draw = random.Random(f"ledger rows {n}")
+  amounts = [0, 0, 8000, 12500, 45.5, 0.01, 1.005, 300, 99.99, 1930]
+  texts = ["Hyra januari", "Kundbetalning 12500", "ÅTERBETALNING", "Insättning A71", "", "Straße 5%", "2026-02-01"]
+  rows = [
+    {
+      "date": f"2026-{draw.randint(1, 4):02}-{draw.choice([1, 15, 28]):02}", "voucher_series": draw.choice(["A", "A", "B", "L"]),
+      "voucher_number": draw.choice([1, 2, 7, 10, 71, 209]), "description": draw.choice(texts), "debit": draw.choice(amounts), "credit": draw.choice(amounts),
+    }
+    for _ in range(draw.randint(0, 14))
+  ]  # fmt: skip
+  rows.sort(key=lambda row: (row["date"], row["voucher_number"]))
+  sides = [f"{column}_{way}" for column in ("date", "voucher", "debit", "credit") for way in ("asc", "desc")]
+  searches = ["", "", "  ", "hyra", "HYRA ", "å", "a 71", "B-1", "A209", "12 500 kr", "45,50", "1930", "0", "2026-02", "2026-02-01", "2026-13", "1,01", "5%", "l7", "ss"]
+  return [rows, draw.choice([*sides, None, "balance_asc"]), draw.choice(searches)]
 
 
 def suppliers_case() -> list[dict[str, Any]]:
