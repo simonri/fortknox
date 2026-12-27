@@ -76,7 +76,7 @@ url,file,module,lines,status,notes
 /invoices/rot-rut,src/app/(dashboard)/invoices/rot-rut/page.tsx,invoicing,759,delta,delta b0b481b9d..f55bc8614: +147/-90; apps/web/src/routes/_app/invoices/rot-rut.tsx
 /invoices/settlements,src/app/(dashboard)/invoices/settlements/page.tsx,invoicing,381,todo,
 /kassa,src/app/(dashboard)/kassa/page.tsx,webshops,398,todo,
-/kpi,src/app/(dashboard)/kpi/page.tsx,reports,314,todo,
+/kpi,src/app/(dashboard)/kpi/page.tsx,reports,314,done,apps/web/src/routes/_app/kpi.tsx
 /mileage,src/app/(dashboard)/mileage/page.tsx,purchasing,1159,done,apps/web/src/routes/_app/mileage.tsx at f55bc8614 (purchasing.delta.01); the CSV export link fetches through openApiFile (bearer-token API on another origin); web copy lib/mileage/counter-accounts.ts; vitest -purchasing-web01-pages.test.tsx
 /onboarding/books,src/app/(dashboard)/onboarding/books/page.tsx,onboarding,85,todo,
 /orders,src/app/(dashboard)/orders/page.tsx,invoicing,838,delta,delta b0b481b9d..f55bc8614: +296/-152; apps/web/src/routes/_app/orders/index.tsx
@@ -88,10 +88,10 @@ url,file,module,lines,status,notes
 /questions,src/app/(dashboard)/questions/page.tsx,agent,29,todo,
 /quotes,src/app/(dashboard)/quotes/page.tsx,invoicing,17,done,apps/web/src/routes/_app/quotes/index.tsx
 /reconciliation,src/app/(dashboard)/reconciliation/page.tsx,reconciliation,16,done,apps/web/src/routes/_app/reconciliation.tsx (a client workspace; no server read)
-/reports/[slug],src/app/(dashboard)/reports/[slug]/page.tsx,reports,42,todo,
-/reports/kassaflodesanalys,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,reports,10,todo,
+/reports/[slug],src/app/(dashboard)/reports/[slug]/page.tsx,reports,42,done,apps/web/src/routes/_app/reports/$slug.tsx
+/reports/kassaflodesanalys,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,reports,10,done,apps/web/src/routes/_app/reports/kassaflodesanalys.tsx
 /reports/likviditetsprognos,src/app/(dashboard)/reports/likviditetsprognos/page.tsx,reports,10,todo,
-/reports,src/app/(dashboard)/reports/page.tsx,reports,84,todo,
+/reports,src/app/(dashboard)/reports/page.tsx,reports,84,done,apps/web/src/routes/_app/reports/index.tsx
 /rules/[id],src/app/(dashboard)/rules/[id]/page.tsx,bookkeeping,8,done,apps/web/src/routes/_app/rules/$id.tsx
 /rules,src/app/(dashboard)/rules/page.tsx,bookkeeping,86,done,delta b0b481b9d..f55bc8614: +70/-5; apps/web/src/routes/_app/rules/index.tsx (brought to f55bc8614 by bookkeeping.delta.02 over the bookkeeping.web.11 and agent stubs)
 /salary/employees/[id],src/app/(dashboard)/salary/employees/[id]/page.tsx,salary,1108,done,"at f55bc8614 (salary.delta.01): apps/web/src/routes/_app/salary/employees/$id.tsx; cases in -salary-pages-mount.test.tsx; EmployeeRecurringLinesPanel takes the default-account props, read from salary.delta.03"

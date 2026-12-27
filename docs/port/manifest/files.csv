@@ -145,8 +145,8 @@ src/app/(dashboard)/invoices/rot-rut/page.tsx,page,web,759,invoicing,invoicing.w
 src/app/(dashboard)/invoices/settlements/page.tsx,page,web,381,invoicing,invoicing.web.08,todo,
 src/app/(dashboard)/kassa/loading.tsx,layout,web,5,agent,agent.web.01,todo,"renamed upstream from src/app/(dashboard)/agent-knowledge/loading.tsx (b0b481b9d..f55bc8614, similarity 100%)"
 src/app/(dashboard)/kassa/page.tsx,page,web,398,webshops,webshops.web.02,todo,
-src/app/(dashboard)/kpi/loading.tsx,layout,web,23,reports,reports.web.01,todo,
-src/app/(dashboard)/kpi/page.tsx,page,web,314,reports,reports.web.01,todo,
+src/app/(dashboard)/kpi/loading.tsx,layout,web,23,reports,reports.web.01,done,pendingComponent in apps/web/src/routes/_app/kpi.tsx
+src/app/(dashboard)/kpi/page.tsx,page,web,314,reports,reports.web.01,done,apps/web/src/routes/_app/kpi.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
 src/app/(dashboard)/layout.tsx,layout,web,875,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +290/-74; apps/web/src/routes/_app.tsx + apps/web/src/components/shell/DashboardShell.tsx + apps/web/src/lib/dashboard/context.ts (route decisions: isNoCompanyDashboardPath, the invoicer redirect); server reads: services/api/src/api/web_shell/dashboard.py GET /dashboard/context (navGate with services/api/src/api/web_shell/nav_rollouts.py, acceptance, the chat/support/booking/send-order switches, addCompanyHref, the Discord card); generateMetadata (the tab title `<company_name> · <appName>`): apps/web/src/lib/dashboard/tab-title.ts set by DashboardShell; addCompanyHref through the tic extension service (stubs/web_shell.csv); AllMessagesProvider not needed (DECISIONS)"
 src/app/(dashboard)/loading.tsx,layout,web,71,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +6/-6; apps/web/src/components/shell/DashboardLoading.tsx
 src/app/(dashboard)/mileage/loading.tsx,layout,web,5,purchasing,purchasing.web.01,done,apps/web/src/routes/_app/mileage.tsx pendingComponent (ListPageSkeleton)
@@ -169,13 +169,13 @@ src/app/(dashboard)/quotes/loading.tsx,layout,web,1,invoicing,invoicing.web.02,d
 src/app/(dashboard)/quotes/page.tsx,page,web,17,invoicing,invoicing.web.02,done,apps/web/src/routes/_app/quotes/index.tsx (InvoicesPage inside InvoiceListVariantProvider)
 src/app/(dashboard)/reconciliation/loading.tsx,layout,web,5,reconciliation,reconciliation.web.01,done,apps/web/src/routes/_app/reconciliation.tsx (pendingComponent: ListPageSkeleton)
 src/app/(dashboard)/reconciliation/page.tsx,page,web,16,reconciliation,reconciliation.web.01,done,apps/web/src/routes/_app/reconciliation.tsx (a client workspace; no server read)
-src/app/(dashboard)/reports/[slug]/loading.tsx,layout,web,5,reports,reports.web.01,todo,
-src/app/(dashboard)/reports/[slug]/page.tsx,page,web,42,reports,reports.web.01,todo,
-src/app/(dashboard)/reports/kassaflodesanalys/KassaflodesanalysClient.tsx,component,web,320,reports,reports.web.01,todo,
-src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,page,web,10,reports,reports.web.01,todo,
+src/app/(dashboard)/reports/[slug]/loading.tsx,layout,web,5,reports,reports.web.01,done,pendingComponent ReportPageLoading in apps/web/src/routes/_app/reports/$slug.tsx
+src/app/(dashboard)/reports/[slug]/page.tsx,page,web,42,reports,reports.web.01,done,apps/web/src/routes/_app/reports/$slug.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+src/app/(dashboard)/reports/kassaflodesanalys/KassaflodesanalysClient.tsx,component,web,320,reports,reports.web.01,done,apps/web/src/components/reports/KassaflodesanalysClient.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,page,web,10,reports,reports.web.01,done,apps/web/src/routes/_app/reports/kassaflodesanalys.tsx
 src/app/(dashboard)/reports/likviditetsprognos/page.tsx,page,web,10,reports,reports.web.06,todo,
-src/app/(dashboard)/reports/loading.tsx,layout,web,22,reports,reports.web.01,todo,
-src/app/(dashboard)/reports/page.tsx,page,web,84,reports,reports.web.01,todo,
+src/app/(dashboard)/reports/loading.tsx,layout,web,22,reports,reports.web.01,done,apps/web/src/components/reports/ReportsLoading.tsx (pendingComponent)
+src/app/(dashboard)/reports/page.tsx,page,web,84,reports,reports.web.01,done,apps/web/src/routes/_app/reports/index.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
 src/app/(dashboard)/request-context.ts,lib,api,259,web_shell,web_shell.api.01,done,"delta b0b481b9d..f55bc8614: +133/-6; server-only React cache of the Next dashboard layout: the memberships (with jurisdiction, ledger_currency, bolaget_registers_enabled), profile, fiscal periods and open obligations reads are services/api/src/api/web_shell/dashboard.py's (one read per GET /dashboard/context); redirectInvoicerOffPage is resolveDashboardShell's invoicer redirect (apps/web/src/lib/dashboard/context.ts); the proxy's active-company verdict has no Fortknox counterpart (the API resolves the company per request)"
 src/app/(dashboard)/rules/[id]/page.tsx,page,web,8,bookkeeping,bookkeeping.web.02,done,apps/web/src/routes/_app/rules/$id.tsx
 src/app/(dashboard)/rules/__tests__/page.test.ts,test,api,290,bookkeeping,bookkeeping.delta.02,done,"delta b0b481b9d..f55bc8614; apps/web/src/routes/_app/rules/-page.test.tsx; cases 11/18; 7 needs_stub(agent.api.15/agent.api.02 readRulesPicture, it.fails): the invoicer refusal, the explicit-rule mapping, the read filters, the 3 learned-rows cases, the failed-read fallback; every case has a counterpart"
@@ -2991,7 +2991,7 @@ src/components/customers/CustomerCombobox.tsx,component,web,375,parties,parties.
 src/components/customers/CustomerForm.tsx,component,web,792,parties,parties.web.02,done,delta b0b481b9d..f55bc8614: +161/-38; apps/web/src/components/customers/CustomerForm.tsx (POST /vat/validate is vat's: until it lands the VIES check shows the failed-check toast); at the pin; useSendOrderWays is invoicing's stub; tested in apps/web/src/components/parties/parties-components.test.tsx
 src/components/customers/CustomerMergeDialog.tsx,component,web,158,parties,parties.web.04,done,apps/web/src/components/customers/CustomerMergeDialog.tsx; ported early by parties.delta.01
 src/components/customers/EditCustomerDialog.tsx,component,web,147,parties,parties.web.04,done,apps/web/src/components/customers/EditCustomerDialog.tsx; ported early by parties.delta.01
-src/components/dashboard/AiTaskAction.tsx,component,web,24,reports,reports.web.01,todo,
+src/components/dashboard/AiTaskAction.tsx,component,web,24,reports,reports.web.01,done,apps/web/src/components/dashboard/AiTaskAction.tsx
 src/components/dashboard/AreaSidebar.tsx,component,web,288,reports,reports.web.06,todo,
 src/components/dashboard/AttGoraSection.tsx,component,web,1235,reports,reports.web.01,todo,
 src/components/dashboard/CompanySwitcher.tsx,component,web,367,reports,reports.web.01,todo,
@@ -3291,19 +3291,19 @@ src/components/invoices/link-voucher-amount.ts,component,web,87,invoicing,invoic
 src/components/invoices/send-order/SendOrderSection.tsx,component,web,212,invoicing,invoicing.web.10,todo,
 src/components/invoices/send-order/use-send-order.ts,component,web,45,invoicing,invoicing.web.10,todo,
 src/components/invoices/types.ts,component,web,20,invoicing,invoicing.web.07,done,apps/web/src/components/invoices/types.ts (ported early by invoicing.web.01)
-src/components/kpi/KPIFreshness.tsx,component,web,64,reports,reports.web.07,todo,
-src/components/kpi/KPIMonthsTable.tsx,component,web,65,reports,reports.web.02,todo,
-src/components/kpi/KPISettingsDialog.tsx,component,web,265,reports,reports.web.02,todo,
-src/components/kpi/KPIStory.tsx,component,web,437,reports,reports.web.02,todo,
-src/components/kpi/__tests__/kpi-panes-order.test.ts,test,web,25,reports,reports.web.02,todo,
-src/components/kpi/__tests__/load-preferences.test.ts,test,web,201,reports,reports.web.02,todo,
-src/components/kpi/__tests__/month-values.test.ts,test,web,106,reports,reports.web.02,todo,
-src/components/kpi/__tests__/months-table.test.ts,test,web,36,reports,reports.web.02,todo,
-src/components/kpi/__tests__/save-preferences.test.ts,test,web,195,reports,reports.web.02,todo,
-src/components/kpi/load-preferences.ts,component,web,93,reports,reports.web.02,todo,
-src/components/kpi/month-values.ts,component,web,87,reports,reports.web.02,todo,
-src/components/kpi/months-table.ts,component,web,43,reports,reports.web.02,todo,
-src/components/kpi/save-preferences.ts,component,web,129,reports,reports.web.02,todo,
+src/components/kpi/KPIFreshness.tsx,component,web,64,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIFreshness.tsx
+src/components/kpi/KPIMonthsTable.tsx,component,web,65,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIMonthsTable.tsx
+src/components/kpi/KPISettingsDialog.tsx,component,web,265,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/KPISettingsDialog.tsx
+src/components/kpi/KPIStory.tsx,component,web,437,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIStory.tsx
+src/components/kpi/__tests__/kpi-panes-order.test.ts,test,web,25,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/kpi-panes-order.test.ts; cases 2/2
+src/components/kpi/__tests__/load-preferences.test.ts,test,web,201,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/load-preferences.test.ts; cases 13/13
+src/components/kpi/__tests__/month-values.test.ts,test,web,106,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.test.ts; cases 13/13
+src/components/kpi/__tests__/months-table.test.ts,test,web,36,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.test.ts; cases 4/4
+src/components/kpi/__tests__/save-preferences.test.ts,test,web,195,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.test.ts; cases 11/11
+src/components/kpi/load-preferences.ts,component,web,93,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/load-preferences.ts
+src/components/kpi/month-values.ts,component,web,87,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.ts
+src/components/kpi/months-table.ts,component,web,43,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.ts
+src/components/kpi/save-preferences.ts,component,web,129,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.ts
 src/components/legal/LegalAcceptanceDialog.tsx,component,web,183,workspace,workspace.web.02,todo,
 src/components/legal/LegalAcceptanceGate.tsx,component,web,58,workspace,workspace.web.02,todo,
 src/components/legal/LegalShell.tsx,component,web,87,workspace,workspace.web.02,todo,
@@ -3493,7 +3493,7 @@ src/components/reports/BehandlingshistorikView.tsx,component,web,194,reports,rep
 src/components/reports/BokslutsbilagorView.tsx,component,web,165,reports,reports.web.03,todo,
 src/components/reports/BudgetPicker.tsx,component,web,60,reports,reports.web.07,todo,
 src/components/reports/DeclarationRutaRow.tsx,component,web,121,reports,reports.web.03,todo,
-src/components/reports/DimensionFilter.tsx,component,web,124,reports,reports.web.03,todo,
+src/components/reports/DimensionFilter.tsx,component,web,124,reports,reports.web.03,done,ported early by reports.web.01: apps/web/src/components/reports/DimensionFilter.tsx
 src/components/reports/FocusedReport.tsx,component,web,439,reports,reports.web.03,todo,
 src/components/reports/ForecastRowDialog.tsx,component,web,159,reports,reports.web.07,todo,
 src/components/reports/INK2DeclarationView.tsx,component,web,396,reports,reports.web.03,todo,
@@ -3508,9 +3508,9 @@ src/components/reports/OssAccountsSection.tsx,component,web,199,reports,reports.
 src/components/reports/OssUnderlagView.tsx,component,web,358,reports,reports.web.08,todo,
 src/components/reports/PeriodiskSammanstallningView.tsx,component,web,477,reports,reports.web.03,todo,
 src/components/reports/ReportExportMenu.tsx,component,web,108,reports,reports.web.03,todo,
-src/components/reports/ReportLibrary.tsx,component,web,199,reports,reports.web.03,todo,
-src/components/reports/ReportLoading.tsx,component,web,43,reports,reports.web.03,todo,
-src/components/reports/ReportPrintHeader.tsx,component,web,59,reports,reports.web.08,todo,
+src/components/reports/ReportLibrary.tsx,component,web,199,reports,reports.web.03,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLibrary.tsx
+src/components/reports/ReportLoading.tsx,component,web,43,reports,reports.web.03,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLoading.tsx
+src/components/reports/ReportPrintHeader.tsx,component,web,59,reports,reports.web.08,done,ported early by reports.web.01: apps/web/src/components/reports/ReportPrintHeader.tsx
 src/components/reports/ReportRowExpansion.tsx,component,web,318,reports,reports.web.03,todo,
 src/components/reports/SemesterskuldView.tsx,component,web,256,reports,reports.web.03,todo,
 src/components/reports/SkatteverketPanel.tsx,component,web,1101,reports,reports.web.04,todo,
@@ -3540,7 +3540,7 @@ src/components/reports/lazy-views/TrialBalanceView.tsx,component,web,331,reports
 src/components/reports/lazy-views/VatDeclarationView.tsx,component,web,1998,reports,reports.web.04,todo,
 src/components/reports/report-view-shared.tsx,component,web,210,reports,reports.web.08,todo,
 src/components/reports/use-vat-settlement-proposal.ts,component,web,72,reports,reports.web.04,todo,
-src/components/reports/useRecentReports.ts,component,web,74,reports,reports.web.04,todo,
+src/components/reports/useRecentReports.ts,component,web,74,reports,reports.web.04,done,ported early by reports.web.01: apps/web/src/components/reports/useRecentReports.ts
 src/components/rules/BookingBlockNotice.tsx,component,web,38,bookkeeping,bookkeeping.web.11,done,apps/web/src/components/rules/BookingBlockNotice.tsx; web cases in web11.test.tsx
 src/components/rules/BookingBlocks.tsx,component,web,375,bookkeeping,bookkeeping.web.11,done,apps/web/src/components/rules/BookingBlocks.tsx (the /rules/blocks routes of bookkeeping.api.13); web cases in web11.test.tsx
 src/components/rules/HandWrittenRules.tsx,component,web,32,bookkeeping,bookkeeping.web.11,done,"apps/web/src/components/rules/HandWrittenRules.tsx; over agent's ExplicitRuleRows and vat-labels, brought in early (stubs/bookkeeping.csv)"
@@ -9907,12 +9907,12 @@ src/lib/reports/ink3/presentation.ts,lib,api,68,reports,reports.api.13,todo,
 src/lib/reports/ink3/types.ts,lib,api,128,reports,reports.api.13,done,ported early by reports.api.04: services/api/src/api/reports/ink3/types.py
 src/lib/reports/invoice-register-coverage.ts,lib,api,157,reports,reports.api.13,done,ported early by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
 src/lib/reports/journal-register.ts,lib,api,295,reports,reports.api.05,done,services/api/src/api/reports/journal_register.py; generateJournalRegister by reports.api.01
-src/lib/reports/kassaflodesanalys-layout.ts,lib,api,187,reports,reports.api.13,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_layout.py
+src/lib/reports/kassaflodesanalys-layout.ts,lib,api,187,reports,reports.api.13,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_layout.py; also web: apps/web/src/lib/reports/kassaflodesanalys-layout.ts
 src/lib/reports/kassaflodesanalys-pdf-template.tsx,lib,api,375,reports,reports.api.05,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_pdf.py and templates/reports/kassaflodesanalys.html
 src/lib/reports/kassaflodesanalys-statement.ts,lib,api,575,reports,reports.api.14,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_statement.py
 src/lib/reports/kassaflodesanalys.ts,lib,api,597,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys.py; also web: apps/web/src/lib/reports/kassaflodesanalys.ts (KassaflodesanalysReport)
 src/lib/reports/kpi-aggregates.ts,lib,api,126,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kpi_aggregates.py
-src/lib/reports/kpi-definitions.ts,lib,api,120,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kpi_definitions.py
+src/lib/reports/kpi-definitions.ts,lib,api,120,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kpi_definitions.py; also web: apps/web/src/lib/reports/kpi-definitions.ts
 src/lib/reports/kpi-report.ts,lib,api,309,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kpi_report.py
 src/lib/reports/kpi.ts,lib,api,307,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/kpi.py
 src/lib/reports/latest-vouchers-format.ts,lib,api,31,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py

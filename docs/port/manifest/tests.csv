@@ -1110,11 +1110,11 @@ src/components/invoices/__tests__/line-vat-rates.test.ts,test,invoicing,22,249,d
 src/components/invoices/__tests__/link-voucher-amount.test.ts,test,invoicing,12,101,todo,
 src/components/invoices/__tests__/new-invoice-editor-query-shape.test.ts,test,invoicing,3,44,done,"services/api/src/api/tests/invoicing/test_new_invoice_copy_source.py; cases 3/3 (against GET /invoices/{id}, the route web.06's copy load uses)"
 src/components/invoices/__tests__/pdf-canvas-preview.test.ts,test,invoicing,11,111,todo,
-src/components/kpi/__tests__/kpi-panes-order.test.ts,test,reports,2,25,todo,
-src/components/kpi/__tests__/load-preferences.test.ts,test,reports,13,201,todo,
-src/components/kpi/__tests__/month-values.test.ts,test,reports,13,106,todo,
-src/components/kpi/__tests__/months-table.test.ts,test,reports,4,36,todo,
-src/components/kpi/__tests__/save-preferences.test.ts,test,reports,11,195,todo,
+src/components/kpi/__tests__/kpi-panes-order.test.ts,test,reports,2,25,done,ported early by reports.web.01: apps/web/src/components/kpi/kpi-panes-order.test.ts; cases 2/2
+src/components/kpi/__tests__/load-preferences.test.ts,test,reports,13,201,done,ported early by reports.web.01: apps/web/src/components/kpi/load-preferences.test.ts; cases 13/13
+src/components/kpi/__tests__/month-values.test.ts,test,reports,13,106,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.test.ts; cases 13/13
+src/components/kpi/__tests__/months-table.test.ts,test,reports,4,36,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.test.ts; cases 4/4
+src/components/kpi/__tests__/save-preferences.test.ts,test,reports,11,195,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.test.ts; cases 11/11
 src/components/onboarding/books/__tests__/provider-cancelled-copy.test.ts,test,onboarding,3,41,todo,
 src/components/onboarding/books/__tests__/sie-step-job-failure.test.ts,test,onboarding,3,50,todo,
 src/components/onboarding/books/lib/__tests__/provider-import-registers.test.ts,test,onboarding,5,94,todo,

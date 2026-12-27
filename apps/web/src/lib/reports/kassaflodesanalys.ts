@@ -1,6 +1,8 @@
 // Web copy of the report type of Accounted's src/lib/reports/kassaflodesanalys.ts: the generator itself is
 // services/api/src/api/reports/kassaflodesanalys.py.
 
+import type { KassaflodesanalysStatement } from "./kassaflodesanalys-layout";
+
 export type KassaflodesanalysReport = {
   fiscal_period_id: string;
   period_start: string;
@@ -44,4 +46,9 @@ export type KassaflodesanalysReport = {
     mismatch_amount: number;
     is_reconciled: boolean;
   };
+};
+
+/** The report with the K3 chapter 7 statement. */
+export type KassaflodesanalysFullReport = KassaflodesanalysReport & {
+  statement: KassaflodesanalysStatement;
 };

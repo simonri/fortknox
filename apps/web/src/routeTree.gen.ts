@@ -21,6 +21,7 @@ import { Route as AppBokforRouteImport } from './routes/_app/bokfor'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
 import { Route as AppDeadlinesRouteImport } from './routes/_app/deadlines'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
+import { Route as AppKpiRouteImport } from './routes/_app/kpi'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
 import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
@@ -67,6 +68,9 @@ import { Route as AppInvoicesRotRutRouteImport } from './routes/_app/invoices/ro
 import { Route as AppOrdersIndexRouteImport } from './routes/_app/orders/index'
 import { Route as AppPartiesIndexRouteImport } from './routes/_app/parties/index'
 import { Route as AppQuotesIndexRouteImport } from './routes/_app/quotes/index'
+import { Route as AppReportsIndexRouteImport } from './routes/_app/reports/index'
+import { Route as AppReportsSlugRouteImport } from './routes/_app/reports/$slug'
+import { Route as AppReportsKassaflodesanalysRouteImport } from './routes/_app/reports/kassaflodesanalys'
 import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
 import { Route as AppRulesIdRouteImport } from './routes/_app/rules/$id'
 import { Route as AppSalaryIndexRouteImport } from './routes/_app/salary/index'
@@ -184,6 +188,11 @@ const AppDeadlinesRoute = AppDeadlinesRouteImport.update({
 const AppInkorgRoute = AppInkorgRouteImport.update({
   id: '/inkorg',
   path: '/inkorg',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKpiRoute = AppKpiRouteImport.update({
+  id: '/kpi',
+  path: '/kpi',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMileageRoute = AppMileageRouteImport.update({
@@ -417,6 +426,22 @@ const AppQuotesIndexRoute = AppQuotesIndexRouteImport.update({
   path: '/quotes/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppReportsIndexRoute = AppReportsIndexRouteImport.update({
+  id: '/reports/',
+  path: '/reports/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsSlugRoute = AppReportsSlugRouteImport.update({
+  id: '/reports/$slug',
+  path: '/reports/$slug',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsKassaflodesanalysRoute =
+  AppReportsKassaflodesanalysRouteImport.update({
+    id: '/reports/kassaflodesanalys',
+    path: '/reports/kassaflodesanalys',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppRulesIndexRoute = AppRulesIndexRouteImport.update({
   id: '/rules/',
   path: '/rules/',
@@ -740,6 +765,7 @@ export interface FileRoutesByFullPath {
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/deadlines': typeof AppDeadlinesRoute
   '/inkorg': typeof AppInkorgRoute
+  '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
   '/purchases': typeof AppPurchasesRoute
@@ -773,6 +799,8 @@ export interface FileRoutesByFullPath {
   '/invoices/new': typeof AppInvoicesNewRoute
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
+  '/reports/$slug': typeof AppReportsSlugRoute
+  '/reports/kassaflodesanalys': typeof AppReportsKassaflodesanalysRoute
   '/rules/$id': typeof AppRulesIdRoute
   '/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/settings/account': typeof AppSettingsAccountRoute
@@ -818,6 +846,7 @@ export interface FileRoutesByFullPath {
   '/orders/': typeof AppOrdersIndexRoute
   '/parties/': typeof AppPartiesIndexRoute
   '/quotes/': typeof AppQuotesIndexRoute
+  '/reports/': typeof AppReportsIndexRoute
   '/rules/': typeof AppRulesIndexRoute
   '/salary/': typeof AppSalaryIndexRoute
   '/sales-orders/': typeof AppSalesOrdersIndexRoute
@@ -857,6 +886,7 @@ export interface FileRoutesByTo {
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/deadlines': typeof AppDeadlinesRoute
   '/inkorg': typeof AppInkorgRoute
+  '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
   '/payments': typeof AppPaymentsRoute
   '/purchases': typeof AppPurchasesRoute
@@ -890,6 +920,8 @@ export interface FileRoutesByTo {
   '/invoices/new': typeof AppInvoicesNewRoute
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
+  '/reports/$slug': typeof AppReportsSlugRoute
+  '/reports/kassaflodesanalys': typeof AppReportsKassaflodesanalysRoute
   '/rules/$id': typeof AppRulesIdRoute
   '/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/settings/account': typeof AppSettingsAccountRoute
@@ -935,6 +967,7 @@ export interface FileRoutesByTo {
   '/orders': typeof AppOrdersIndexRoute
   '/parties': typeof AppPartiesIndexRoute
   '/quotes': typeof AppQuotesIndexRoute
+  '/reports': typeof AppReportsIndexRoute
   '/rules': typeof AppRulesIndexRoute
   '/salary': typeof AppSalaryIndexRoute
   '/sales-orders': typeof AppSalesOrdersIndexRoute
@@ -976,6 +1009,7 @@ export interface FileRoutesById {
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/_app/deadlines': typeof AppDeadlinesRoute
   '/_app/inkorg': typeof AppInkorgRoute
+  '/_app/kpi': typeof AppKpiRoute
   '/_app/mileage': typeof AppMileageRoute
   '/_app/payments': typeof AppPaymentsRoute
   '/_app/purchases': typeof AppPurchasesRoute
@@ -1010,6 +1044,8 @@ export interface FileRoutesById {
   '/_app/invoices/new': typeof AppInvoicesNewRoute
   '/_app/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/_app/invoices/rot-rut': typeof AppInvoicesRotRutRoute
+  '/_app/reports/$slug': typeof AppReportsSlugRoute
+  '/_app/reports/kassaflodesanalys': typeof AppReportsKassaflodesanalysRoute
   '/_app/rules/$id': typeof AppRulesIdRoute
   '/_app/sales-orders/new': typeof AppSalesOrdersNewRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
@@ -1055,6 +1091,7 @@ export interface FileRoutesById {
   '/_app/orders/': typeof AppOrdersIndexRoute
   '/_app/parties/': typeof AppPartiesIndexRoute
   '/_app/quotes/': typeof AppQuotesIndexRoute
+  '/_app/reports/': typeof AppReportsIndexRoute
   '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/salary/': typeof AppSalaryIndexRoute
   '/_app/sales-orders/': typeof AppSalesOrdersIndexRoute
@@ -1097,6 +1134,7 @@ export interface FileRouteTypes {
     | '/chart-of-accounts'
     | '/deadlines'
     | '/inkorg'
+    | '/kpi'
     | '/mileage'
     | '/payments'
     | '/purchases'
@@ -1130,6 +1168,8 @@ export interface FileRouteTypes {
     | '/invoices/new'
     | '/invoices/recurring'
     | '/invoices/rot-rut'
+    | '/reports/$slug'
+    | '/reports/kassaflodesanalys'
     | '/rules/$id'
     | '/sales-orders/new'
     | '/settings/account'
@@ -1175,6 +1215,7 @@ export interface FileRouteTypes {
     | '/orders/'
     | '/parties/'
     | '/quotes/'
+    | '/reports/'
     | '/rules/'
     | '/salary/'
     | '/sales-orders/'
@@ -1214,6 +1255,7 @@ export interface FileRouteTypes {
     | '/chart-of-accounts'
     | '/deadlines'
     | '/inkorg'
+    | '/kpi'
     | '/mileage'
     | '/payments'
     | '/purchases'
@@ -1247,6 +1289,8 @@ export interface FileRouteTypes {
     | '/invoices/new'
     | '/invoices/recurring'
     | '/invoices/rot-rut'
+    | '/reports/$slug'
+    | '/reports/kassaflodesanalys'
     | '/rules/$id'
     | '/sales-orders/new'
     | '/settings/account'
@@ -1292,6 +1336,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/parties'
     | '/quotes'
+    | '/reports'
     | '/rules'
     | '/salary'
     | '/sales-orders'
@@ -1332,6 +1377,7 @@ export interface FileRouteTypes {
     | '/_app/chart-of-accounts'
     | '/_app/deadlines'
     | '/_app/inkorg'
+    | '/_app/kpi'
     | '/_app/mileage'
     | '/_app/payments'
     | '/_app/purchases'
@@ -1366,6 +1412,8 @@ export interface FileRouteTypes {
     | '/_app/invoices/new'
     | '/_app/invoices/recurring'
     | '/_app/invoices/rot-rut'
+    | '/_app/reports/$slug'
+    | '/_app/reports/kassaflodesanalys'
     | '/_app/rules/$id'
     | '/_app/sales-orders/new'
     | '/_app/settings/account'
@@ -1411,6 +1459,7 @@ export interface FileRouteTypes {
     | '/_app/orders/'
     | '/_app/parties/'
     | '/_app/quotes/'
+    | '/_app/reports/'
     | '/_app/rules/'
     | '/_app/salary/'
     | '/_app/sales-orders/'
@@ -1550,6 +1599,13 @@ declare module '@tanstack/react-router' {
       path: '/inkorg'
       fullPath: '/inkorg'
       preLoaderRoute: typeof AppInkorgRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kpi': {
+      id: '/_app/kpi'
+      path: '/kpi'
+      fullPath: '/kpi'
+      preLoaderRoute: typeof AppKpiRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/mileage': {
@@ -1872,6 +1928,27 @@ declare module '@tanstack/react-router' {
       path: '/quotes'
       fullPath: '/quotes/'
       preLoaderRoute: typeof AppQuotesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports/': {
+      id: '/_app/reports/'
+      path: '/reports'
+      fullPath: '/reports/'
+      preLoaderRoute: typeof AppReportsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports/$slug': {
+      id: '/_app/reports/$slug'
+      path: '/reports/$slug'
+      fullPath: '/reports/$slug'
+      preLoaderRoute: typeof AppReportsSlugRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports/kassaflodesanalys': {
+      id: '/_app/reports/kassaflodesanalys'
+      path: '/reports/kassaflodesanalys'
+      fullPath: '/reports/kassaflodesanalys'
+      preLoaderRoute: typeof AppReportsKassaflodesanalysRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/rules/': {
@@ -2357,6 +2434,7 @@ interface AppRouteChildren {
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppDeadlinesRoute: typeof AppDeadlinesRoute
   AppInkorgRoute: typeof AppInkorgRoute
+  AppKpiRoute: typeof AppKpiRoute
   AppMileageRoute: typeof AppMileageRoute
   AppPaymentsRoute: typeof AppPaymentsRoute
   AppPurchasesRoute: typeof AppPurchasesRoute
@@ -2377,6 +2455,8 @@ interface AppRouteChildren {
   AppInvoicesNewRoute: typeof AppInvoicesNewRoute
   AppInvoicesRecurringRoute: typeof AppInvoicesRecurringRoute
   AppInvoicesRotRutRoute: typeof AppInvoicesRotRutRoute
+  AppReportsSlugRoute: typeof AppReportsSlugRoute
+  AppReportsKassaflodesanalysRoute: typeof AppReportsKassaflodesanalysRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
   AppSalesOrdersNewRoute: typeof AppSalesOrdersNewRoute
   AppSupplierInvoicesIdRoute: typeof AppSupplierInvoicesIdRoute
@@ -2396,6 +2476,7 @@ interface AppRouteChildren {
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppPartiesIndexRoute: typeof AppPartiesIndexRoute
   AppQuotesIndexRoute: typeof AppQuotesIndexRoute
+  AppReportsIndexRoute: typeof AppReportsIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
   AppSalaryIndexRoute: typeof AppSalaryIndexRoute
   AppSalesOrdersIndexRoute: typeof AppSalesOrdersIndexRoute
@@ -2429,6 +2510,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppDeadlinesRoute: AppDeadlinesRoute,
   AppInkorgRoute: AppInkorgRoute,
+  AppKpiRoute: AppKpiRoute,
   AppMileageRoute: AppMileageRoute,
   AppPaymentsRoute: AppPaymentsRoute,
   AppPurchasesRoute: AppPurchasesRoute,
@@ -2449,6 +2531,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppInvoicesNewRoute: AppInvoicesNewRoute,
   AppInvoicesRecurringRoute: AppInvoicesRecurringRoute,
   AppInvoicesRotRutRoute: AppInvoicesRotRutRoute,
+  AppReportsSlugRoute: AppReportsSlugRoute,
+  AppReportsKassaflodesanalysRoute: AppReportsKassaflodesanalysRoute,
   AppRulesIdRoute: AppRulesIdRoute,
   AppSalesOrdersNewRoute: AppSalesOrdersNewRoute,
   AppSupplierInvoicesIdRoute: AppSupplierInvoicesIdRoute,
@@ -2468,6 +2552,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppPartiesIndexRoute: AppPartiesIndexRoute,
   AppQuotesIndexRoute: AppQuotesIndexRoute,
+  AppReportsIndexRoute: AppReportsIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,
   AppSalaryIndexRoute: AppSalaryIndexRoute,
   AppSalesOrdersIndexRoute: AppSalesOrdersIndexRoute,

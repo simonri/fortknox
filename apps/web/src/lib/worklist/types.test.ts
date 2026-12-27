@@ -16,6 +16,7 @@ describe("owner-value stub: worklist types", () => {
       "supplier_invoice_cash_payment",
       "import",
       "webshop_order",
+      "pos_daily_sales",
       "inbox_item",
     ]);
   });

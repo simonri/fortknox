@@ -31,7 +31,7 @@ chunks,reports.web.05,dropped,every file deleted upstream at f55bc8614
 files,src/app/api/kpi/preferences/route.ts,done,services/api/src/api/kpi/endpoints.py
 routes,src/app/api/kpi/preferences/route.ts,done,"GET, PUT /kpi/preferences: services/api/src/api/kpi/endpoints.py"
 files,src/app/api/kpi/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
-files,src/lib/reports/kpi-definitions.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_definitions.py
+files,src/lib/reports/kpi-definitions.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_definitions.py; also web: apps/web/src/lib/reports/kpi-definitions.ts
 files,src/app/api/reports/ar-ledger/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
 files,src/app/api/reports/ar-ledger/pdf/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
 files,src/app/api/reports/ar-ledger/xlsx/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
@@ -258,7 +258,7 @@ files,src/lib/reports/periodisk-sammanstallning.ts,done,ported early by reports.
 files,src/lib/reports/periodisk-sammanstallning-csv.ts,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning_csv.py
 files,src/lib/reports/kassaflodesanalys.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys.py; also web: apps/web/src/lib/reports/kassaflodesanalys.ts (KassaflodesanalysReport)
 files,src/lib/reports/kassaflodesanalys-statement.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_statement.py
-files,src/lib/reports/kassaflodesanalys-layout.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_layout.py
+files,src/lib/reports/kassaflodesanalys-layout.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_layout.py; also web: apps/web/src/lib/reports/kassaflodesanalys-layout.ts
 files,src/lib/reports/kassaflodesanalys-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_pdf.py and templates/reports/kassaflodesanalys.html
 files,src/lib/reports/cash-flow-tax.ts,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_tax.py
 files,src/lib/reports/cash-flow-evidence.ts,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_evidence.py
@@ -654,3 +654,39 @@ stubs,api.reports.vat_settlement_match.settles_period,done,ported by reports.api
 files,src/lib/reports/__tests__/xlsx-export.test.ts,done,services/api/src/api/tests/reports/test_xlsx_export.py; cases 19/19
 tests,src/lib/reports/__tests__/xlsx-export.test.ts,done,services/api/src/api/tests/reports/test_xlsx_export.py; cases 19/19
 chunks,reports.api.09,done,
+files,src/app/(dashboard)/kpi/loading.tsx,done,pendingComponent in apps/web/src/routes/_app/kpi.tsx
+files,src/app/(dashboard)/kpi/page.tsx,done,apps/web/src/routes/_app/kpi.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+files,src/app/(dashboard)/reports/[slug]/loading.tsx,done,pendingComponent ReportPageLoading in apps/web/src/routes/_app/reports/$slug.tsx
+files,src/app/(dashboard)/reports/[slug]/page.tsx,done,apps/web/src/routes/_app/reports/$slug.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+files,src/app/(dashboard)/reports/kassaflodesanalys/KassaflodesanalysClient.tsx,done,apps/web/src/components/reports/KassaflodesanalysClient.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+files,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,done,apps/web/src/routes/_app/reports/kassaflodesanalys.tsx
+files,src/app/(dashboard)/reports/loading.tsx,done,apps/web/src/components/reports/ReportsLoading.tsx (pendingComponent)
+files,src/app/(dashboard)/reports/page.tsx,done,apps/web/src/routes/_app/reports/index.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+files,src/components/dashboard/AiTaskAction.tsx,done,apps/web/src/components/dashboard/AiTaskAction.tsx
+pages,src/app/(dashboard)/kpi/page.tsx,done,apps/web/src/routes/_app/kpi.tsx
+pages,src/app/(dashboard)/reports/[slug]/page.tsx,done,apps/web/src/routes/_app/reports/$slug.tsx
+pages,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,done,apps/web/src/routes/_app/reports/kassaflodesanalys.tsx
+pages,src/app/(dashboard)/reports/page.tsx,done,apps/web/src/routes/_app/reports/index.tsx
+files,src/components/reports/ReportLoading.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLoading.tsx
+files,src/components/reports/ReportPrintHeader.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/ReportPrintHeader.tsx
+files,src/components/reports/ReportLibrary.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLibrary.tsx
+files,src/components/reports/useRecentReports.ts,done,ported early by reports.web.01: apps/web/src/components/reports/useRecentReports.ts
+files,src/components/reports/DimensionFilter.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/DimensionFilter.tsx
+files,src/components/kpi/KPIFreshness.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIFreshness.tsx
+files,src/components/kpi/KPIMonthsTable.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIMonthsTable.tsx
+files,src/components/kpi/KPISettingsDialog.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPISettingsDialog.tsx
+files,src/components/kpi/KPIStory.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIStory.tsx
+files,src/components/kpi/load-preferences.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/load-preferences.ts
+files,src/components/kpi/save-preferences.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.ts
+files,src/components/kpi/month-values.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.ts
+files,src/components/kpi/months-table.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.ts
+files,src/components/kpi/__tests__/kpi-panes-order.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/kpi-panes-order.test.ts; cases 2/2
+tests,src/components/kpi/__tests__/kpi-panes-order.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/kpi-panes-order.test.ts; cases 2/2
+files,src/components/kpi/__tests__/load-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/load-preferences.test.ts; cases 13/13
+tests,src/components/kpi/__tests__/load-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/load-preferences.test.ts; cases 13/13
+files,src/components/kpi/__tests__/months-table.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.test.ts; cases 4/4
+tests,src/components/kpi/__tests__/months-table.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.test.ts; cases 4/4
+files,src/components/kpi/__tests__/month-values.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.test.ts; cases 13/13
+tests,src/components/kpi/__tests__/month-values.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.test.ts; cases 13/13
+files,src/components/kpi/__tests__/save-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.test.ts; cases 11/11
+tests,src/components/kpi/__tests__/save-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.test.ts; cases 11/11
