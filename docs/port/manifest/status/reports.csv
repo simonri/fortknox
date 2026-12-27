@@ -751,3 +751,23 @@ stubs,web:apps/web/src/components/dashboard/NewClientCompanyDialog.tsx,done,port
 stubs,web:apps/web/src/components/dashboard/nav-row-class.ts,done,ported whole by reports.web.01
 chunks,reports.web.01,done,"CompanyTabSync, the shell navigation and the menu tree by part 3"
 stubs,web:source-pin suites waiting on reports.web.07,done,nav-v3 ported early by reports.web.01; palette-pages.test.ts's tree cases run without waiting
+files,src/components/dashboard/HemSkeletons.tsx,done,apps/web/src/components/dashboard/HemSkeletons.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/HomeDomainSignpost.tsx,done,apps/web/src/components/dashboard/HomeDomainSignpost.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/KvittojaktenButton.tsx,done,apps/web/src/components/dashboard/KvittojaktenButton.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/MainContainer.tsx,done,apps/web/src/components/dashboard/MainContainer.tsx (the SIE hold banner is import_export's stub); tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/ResumePane.tsx,done,apps/web/src/components/dashboard/ResumePane.tsx (ResumeItem is a type copy in apps/web/src/lib/worklist/resume.ts; reports.web.06 mounts it); tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/SandboxBanner.tsx,done,apps/web/src/components/dashboard/SandboxBanner.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/StartCard.tsx,done,apps/web/src/components/dashboard/StartCard.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/SystemNoticeBanner.tsx,done,apps/web/src/components/dashboard/SystemNoticeBanner.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/startkort-assets.ts,done,ported by part 1 for StartCard: apps/web/src/components/dashboard/startkort-assets.ts; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/system-notice.ts,done,ported by part 1 for SystemNoticeBanner: apps/web/src/components/dashboard/system-notice.ts
+files,src/components/dashboard/__tests__/system-notice.test.ts,done,apps/web/src/components/dashboard/system-notice.test.ts; cases 7/7
+tests,src/components/dashboard/__tests__/system-notice.test.ts,done,apps/web/src/components/dashboard/system-notice.test.ts; cases 7/7
+stubs,web:apps/web/src/components/dashboard/StartCard.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/KvittojaktenButton.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/MainContainer.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/MainContainer.tsx PADDED_CANVAS_CLASS,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/SandboxBanner.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/SystemNoticeBanner.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/system-notice.ts,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/HomeDomainSignpost.tsx,done,ported whole by reports.web.02

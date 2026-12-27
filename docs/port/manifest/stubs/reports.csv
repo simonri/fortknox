@@ -46,3 +46,5 @@ web:apps/web/src/lib/bolaget/hub.ts,corporate,reports.web.01,"src/lib/bolaget/hu
 web:apps/web/src/lib/onboarding/books-gate.ts BOOKS_PATH,onboarding,reports.web.01,src/lib/onboarding/books-gate.ts:BOOKS_PATH (value; DashboardRouteShell)
 web:source-pin suites waiting on agent.web.03 (row-overflow),agent,reports.web.01,"apps/web/src/components/dashboard/row-overflow.test.ts OperationPreview case: skipped until agent.web.03 closes in the ledger, then it runs with no edit"
 web:row-overflow KvittojaktenButton case,reports,reports.web.01,"apps/web/src/components/dashboard/row-overflow.test.ts: skipped until reports.web.02 closes in the ledger, then it runs with no edit"
+web:apps/web/src/components/import/SIEImportHoldBanner.tsx,import_export,reports.web.02,src/components/import/SIEImportHoldBanner.tsx:SIEImportHoldBanner (props kept; renders nothing and markPortStub; MainContainer mounts it on every dashboard page)
+web:apps/web/src/lib/worklist/resume.ts,agent,reports.web.02,"src/lib/worklist/resume.ts:ResumeItem, ResumeItemKind, ResumeSalaryStatus (types copied verbatim, RULINGS ruling 1; ResumePane)"

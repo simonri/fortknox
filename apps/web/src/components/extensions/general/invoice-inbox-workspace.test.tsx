@@ -13,7 +13,6 @@ import {
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RENDERED_PORT_STUBS } from "@/lib/port-stub";
 import sv from "@/messages/sv.json";
 
 // InvoiceInboxWorkspace (integrations_core.web.04). Accounted had no tests of it. These pin what the port changed
@@ -593,17 +592,11 @@ describe("InvoiceInboxWorkspace", () => {
           data: { held: [reviewDocument], unclassified: [], fields: [] },
         });
       if (path === "/receipt-hunt/agent-handoff")
-        return json({ data: { clients: [], count: 2 } });
+        return json({ data: { clients: ["claude"], count: 2 } });
       return route(path);
     });
     const view = await rendered();
-    await waitFor(() =>
-      expect(
-        RENDERED_PORT_STUBS.has(
-          "src/components/dashboard/KvittojaktenButton.tsx:KvittojaktenButton",
-        ),
-      ).toBe(true),
-    );
+    await screen.findByRole("button", { name: "Kvittojakten" });
     expect(view.container.innerHTML).not.toBe("");
   });
 });

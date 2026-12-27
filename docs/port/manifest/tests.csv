@@ -1075,7 +1075,7 @@ src/components/dashboard/__tests__/row-overflow.test.ts,test,reports,3,38,done,"
 src/components/dashboard/__tests__/shell-parts.test.ts,test,reports,3,53,done,ported early by reports.web.01: apps/web/src/components/dashboard/shell-parts.test.ts; cases 3/3
 src/components/dashboard/__tests__/shell-widths.test.ts,test,reports,4,42,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
 src/components/dashboard/__tests__/step-items.test.ts,test,reports,8,85,todo,
-src/components/dashboard/__tests__/system-notice.test.ts,test,reports,7,85,todo,
+src/components/dashboard/__tests__/system-notice.test.ts,test,reports,7,85,done,apps/web/src/components/dashboard/system-notice.test.ts; cases 7/7
 src/components/dimensions/__tests__/dimension-label.test.ts,test,ledger,3,27,done,apps/web/src/components/dimensions/dimension-label.test.ts; cases 3/3
 src/components/dimensions/__tests__/dimension-order.test.ts,test,ledger,8,85,done,apps/web/src/components/dimensions/dimension-order.test.ts; cases 8/8
 src/components/expenses/__tests__/claimant-name-prefill.test.ts,test,purchasing,3,36,done,cases 3/3 apps/web/src/components/expenses/claimant-name-prefill.test.tsx (vitest) at f55bc8614 (purchasing.delta.03)

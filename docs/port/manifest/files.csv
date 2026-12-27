@@ -3005,22 +3005,22 @@ src/components/dashboard/HemDone.tsx,component,web,177,reports,reports.web.06,to
 src/components/dashboard/HemFirstThing.tsx,component,web,289,reports,reports.web.06,todo,
 src/components/dashboard/HemNotices.tsx,component,web,19,reports,reports.web.01,done,apps/web/src/components/dashboard/HemNotices.tsx; tests: hem-shell.test.tsx
 src/components/dashboard/HemQuestionFirst.tsx,component,web,245,reports,reports.web.06,todo,
-src/components/dashboard/HemSkeletons.tsx,component,web,71,reports,reports.web.02,todo,
-src/components/dashboard/HomeDomainSignpost.tsx,component,web,102,reports,reports.web.02,todo,
+src/components/dashboard/HemSkeletons.tsx,component,web,71,reports,reports.web.02,done,apps/web/src/components/dashboard/HemSkeletons.tsx; tests: dashboard-chrome.test.tsx
+src/components/dashboard/HomeDomainSignpost.tsx,component,web,102,reports,reports.web.02,done,apps/web/src/components/dashboard/HomeDomainSignpost.tsx; tests: dashboard-chrome.test.tsx
 src/components/dashboard/KopplingarChips.tsx,component,web,237,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/KopplingarChips.tsx
-src/components/dashboard/KvittojaktenButton.tsx,component,web,185,reports,reports.web.02,todo,
-src/components/dashboard/MainContainer.tsx,component,web,80,reports,reports.web.02,todo,
+src/components/dashboard/KvittojaktenButton.tsx,component,web,185,reports,reports.web.02,done,apps/web/src/components/dashboard/KvittojaktenButton.tsx; tests: dashboard-chrome.test.tsx
+src/components/dashboard/MainContainer.tsx,component,web,80,reports,reports.web.02,done,apps/web/src/components/dashboard/MainContainer.tsx (the SIE hold banner is import_export's stub); tests: dashboard-chrome.test.tsx
 src/components/dashboard/NavLink.tsx,component,web,64,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/NavLink.tsx
 src/components/dashboard/NewClientCompanyDialog.tsx,component,web,60,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/NewClientCompanyDialog.tsx
 src/components/dashboard/NoticeLines.tsx,component,web,94,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/NoticeLines.tsx
-src/components/dashboard/ResumePane.tsx,component,web,135,reports,reports.web.02,todo,
-src/components/dashboard/SandboxBanner.tsx,component,web,38,reports,reports.web.02,todo,
+src/components/dashboard/ResumePane.tsx,component,web,135,reports,reports.web.02,done,apps/web/src/components/dashboard/ResumePane.tsx (ResumeItem is a type copy in apps/web/src/lib/worklist/resume.ts; reports.web.06 mounts it); tests: dashboard-chrome.test.tsx
+src/components/dashboard/SandboxBanner.tsx,component,web,38,reports,reports.web.02,done,apps/web/src/components/dashboard/SandboxBanner.tsx; tests: dashboard-chrome.test.tsx
 src/components/dashboard/ShellRail.tsx,component,web,193,reports,reports.web.06,done,ported early by reports.web.01: apps/web/src/components/dashboard/ShellRail.tsx
 src/components/dashboard/SidebarFiscalYear.tsx,component,web,43,reports,reports.web.06,done,ported early by reports.web.01: apps/web/src/components/dashboard/SidebarFiscalYear.tsx
-src/components/dashboard/StartCard.tsx,component,web,290,reports,reports.web.02,todo,
+src/components/dashboard/StartCard.tsx,component,web,290,reports,reports.web.02,done,apps/web/src/components/dashboard/StartCard.tsx; tests: dashboard-chrome.test.tsx
 src/components/dashboard/StepItems.tsx,component,web,695,reports,reports.web.06,todo,
 src/components/dashboard/SuggestionCards.tsx,component,web,185,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/SuggestionCards.tsx
-src/components/dashboard/SystemNoticeBanner.tsx,component,web,91,reports,reports.web.02,todo,
+src/components/dashboard/SystemNoticeBanner.tsx,component,web,91,reports,reports.web.02,done,apps/web/src/components/dashboard/SystemNoticeBanner.tsx; tests: dashboard-chrome.test.tsx
 src/components/dashboard/UserMenu.tsx,component,web,429,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/UserMenu.tsx
 src/components/dashboard/__tests__/__snapshots__/nav-v3.test.ts.snap,test,web,0,reports,reports.web.01,done,apps/web/src/components/dashboard/__snapshots__/nav-v3.test.ts.snap (verbatim)
 src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,web,86,reports,reports.web.01,done,apps/web/src/components/dashboard/nav-favorites-wiring.test.ts (sources compared without quotes and whitespace; the layout is DashboardShell); cases 9/9
@@ -3033,7 +3033,7 @@ src/components/dashboard/__tests__/row-overflow.test.ts,test,web,38,reports,repo
 src/components/dashboard/__tests__/shell-parts.test.ts,test,web,53,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/shell-parts.test.ts; cases 3/3
 src/components/dashboard/__tests__/shell-widths.test.ts,test,web,42,reports,reports.web.01,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
 src/components/dashboard/__tests__/step-items.test.ts,test,web,85,reports,reports.web.07,todo,
-src/components/dashboard/__tests__/system-notice.test.ts,test,web,85,reports,reports.web.02,todo,
+src/components/dashboard/__tests__/system-notice.test.ts,test,web,85,reports,reports.web.02,done,apps/web/src/components/dashboard/system-notice.test.ts; cases 7/7
 src/components/dashboard/att-gora-views.tsx,component,web,671,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/att-gora-views.tsx
 src/components/dashboard/company-initials.ts,component,web,9,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/company-initials.ts
 src/components/dashboard/hem-slot.ts,component,web,6,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/hem-slot.ts
@@ -3045,8 +3045,8 @@ src/components/dashboard/nav-v3.ts,component,web,615,reports,reports.web.07,done
 src/components/dashboard/need-count.ts,component,web,82,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-count.ts
 src/components/dashboard/need-model.ts,component,web,211,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.ts
 src/components/dashboard/need-rows.ts,component,web,146,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.ts
-src/components/dashboard/startkort-assets.ts,component,web,70,reports,reports.web.02,todo,
-src/components/dashboard/system-notice.ts,component,web,58,reports,reports.web.02,todo,
+src/components/dashboard/startkort-assets.ts,component,web,70,reports,reports.web.02,done,ported by part 1 for StartCard: apps/web/src/components/dashboard/startkort-assets.ts; tests: dashboard-chrome.test.tsx
+src/components/dashboard/system-notice.ts,component,web,58,reports,reports.web.02,done,ported by part 1 for SystemNoticeBanner: apps/web/src/components/dashboard/system-notice.ts
 src/components/dashboard/use-company-row-details.ts,component,web,39,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/use-company-row-details.ts
 src/components/dashboard/use-nav-favorites.ts,component,web,58,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/use-nav-favorites.ts
 src/components/deadlines/DeadlineForm.tsx,component,web,311,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineForm.tsx; test DeadlineForm.test.tsx
