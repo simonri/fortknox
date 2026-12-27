@@ -199,6 +199,7 @@ class TestPayoutRecognition:
     assert w.recognition_calls == [(w.company, REQUEST_ID, 3000, "2026-07-10")]
     [params] = w.entry_calls
     assert (params["amount"], params["recognition"]) == (3000, {"amount": 3000, "lines": self.RECOGNITION.lines})
+    assert w.postings == [{"link_basis": {"link_basis": "user_created", "link_evidence": None}, "bank_line": False}]
 
   async def test_refuses_before_booking_when_the_per_invoice_split_is_unknown(self, w: World) -> None:
     w.recognition = PayoutRecognitionResult(code="ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN", details={"request_id": REQUEST_ID})
@@ -339,6 +340,7 @@ class TestSettleRotRutPayoutRequest:
     assert (user_id, tx_id, action, opts["matchMethod"]) == (w.user.id, tx, "matched", "rot_rut_payout_manual_confirm")
     assert opts["newState"]["journal_entry_id"] == journal_entry_id
     assert opts["newState"]["rot_rut_payout_request_id"] == REQUEST_ID
+    assert w.postings == [{"link_basis": {"link_basis": "user_confirmed", "link_evidence": None}, "bank_line": True}]
     assert w.cleared == [(w.company, "rot_rut_payout_request", REQUEST_ID, {"exceptTransactionId": tx})]
 
   async def test_reports_rot_rut_match_tx_link_failed_when_the_optimistic_lock_loses_keeping_the_voucher(self, w: World) -> None:

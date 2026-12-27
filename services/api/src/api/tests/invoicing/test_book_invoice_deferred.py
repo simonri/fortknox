@@ -135,7 +135,7 @@ async def test_books_the_revenue_entry_claims_the_invoice_and_links_the_delivere
   assert result.warnings == []
   assert len(fakes.create_calls) == 1
   company_arg, user_arg, invoice_arg, entity_type, customer_name, options = fakes.create_calls[0]
-  assert options["posting"]()["linkBasis"]["link_basis"] == "user_created"
+  assert options["posting"]()["link_basis"]["link_basis"] == "user_created"
   assert (company_arg, user_arg, invoice_arg["id"], entity_type, customer_name) == (company, user.id, invoice["id"], "aktiebolag", "Kunden AB")
   assert fakes.link_calls == [(company, "document-1", str(entry_id), {"link_basis": "system_derived", "link_evidence": None})]
   assert fakes.session_reads == [(company, invoice["id"])]

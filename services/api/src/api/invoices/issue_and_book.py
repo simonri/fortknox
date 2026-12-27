@@ -326,7 +326,7 @@ async def mark_invoice_sent_and_book(
     # The posting port's event: the person issued the invoice (a staged approval, an API key or the recurring run resolve
     # to their own basis in link_basis_columns).
     def posting() -> dict[str, Any]:
-      return {"linkBasis": link_basis_columns("user_created")}
+      return {"link_basis": link_basis_columns("user_created")}
 
     try:
       if custom_lines:

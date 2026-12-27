@@ -251,7 +251,7 @@ class TestReclaimRotRutRefusal:
 
     outcome = await reclaim(world)
     [(_, _, entry_input)] = world.entry_calls
-    assert [p["linkBasis"]["link_basis"] for p in world.postings] == ["user_created"]
+    assert [p["link_basis"]["link_basis"] for p in world.postings] == ["user_created"]
     assert outcome == {
       "ok": True,
       "journal_entry_id": outcome["journal_entry_id"],

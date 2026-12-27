@@ -122,7 +122,7 @@ async def _book_voucher(
           "bookingDate": booking_date,
         },
         # The posting port's event: the deduction came over from the provider's records (the run's provider).
-        lambda: {"linkBasis": link_basis_columns("import_carried_over", {"source_system": provider})},
+        lambda: {"link_basis": link_basis_columns("import_carried_over", {"source_system": provider})},
       )
     return str(entry["id"])
   except PortStub:

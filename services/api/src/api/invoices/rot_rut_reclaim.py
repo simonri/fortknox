@@ -307,7 +307,7 @@ async def reclaim_rot_rut_refusal(session: AsyncSession, user_id: Any, company_i
           "legs": [{"invoiceId": leg["invoice_id"], "invoiceNumber": leg["invoice_number"], "amount": leg["amount"]} for leg in legs],
         },
         # The posting port's event: the person (or the approved operation) booked the refused share back.
-        lambda: {"linkBasis": link_basis_columns("user_created")},
+        lambda: {"link_basis": link_basis_columns("user_created")},
       )
       journal_entry_id = str(entry["id"])
     except Exception as engine_error:

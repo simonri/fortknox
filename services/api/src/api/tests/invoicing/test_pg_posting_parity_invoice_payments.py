@@ -50,6 +50,7 @@ from api.common.zod import parse, zod_output
 from api.invoices import issue_and_book
 from api.invoices.book_customer_bank_match import book_customer_bank_match
 from api.invoices.build_invoice_write import build_invoice_write_data
+from api.invoices.credit_invoice import credit_invoice
 from api.invoices.drafts import insert_invoice_items
 from api.invoices.insert_row import insert_returning
 from api.invoices.payee import resolve_invoice_payment_account
@@ -248,7 +249,8 @@ async def undo_booking(ctx: OperationContext, transaction_id: str, entry_id: str
 async def commit_pending_operation(
   session: AsyncSession, user_id: UUID, company_id: UUID, operation: Mapping[str, Any], *, commit_method: str, actor: Mapping[str, Any]
 ) -> dict[str, Any]:
-  """commit.ts commitPendingOperation in brief: the four staged doors these flows use, each inside the operation's scope."""
+  """commit.ts commitPendingOperation in brief: the staged doors these flows and the invoice flows (test_pg_posting_parity_invoices.py)
+  use, each inside the operation's scope."""
   params = operation["params"]
   ctx = OperationContext(session, company_id, user_id, log)
 
@@ -258,6 +260,12 @@ async def commit_pending_operation(
         return await create_draft(ctx, params)
       case "mark_invoice_paid":
         return await settle_in_full(ctx, params["invoice_id"], params["payment_date"])
+      case "mark_invoice_sent":
+        issued = await issue_invoice(session, company_id, user_id, params["invoice_id"])
+        return {"ok": issued.ok, "result": issued}
+      case "credit_invoice":
+        credited = await credit_invoice(session, company_id=company_id, user_id=user_id, log=log, invoice_id=params["invoice_id"], reason=params.get("reason"))
+        return {"ok": credited.ok, "result": credited}
       case "match_transaction_invoice":
         args = {"transactionId": params["transaction_id"], "invoiceId": params["invoice_id"], "overrideVia": "pending_operation_force"}
         return await book_customer_bank_match(ctx, args)
@@ -276,8 +284,8 @@ async def commit_pending_operation(
 # ── the records ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def staged_draft(seed: Seed, customer_id: str, day: str, currency: str, item: dict[str, Any]) -> str:
-  params = {"customer_id": customer_id, "invoice_date": day, "due_date": "2026-12-31", "currency": currency, "items": [item]}
+async def staged_draft(seed: Seed, customer_id: str, day: str, currency: str, *items: dict[str, Any]) -> str:
+  params = {"customer_id": customer_id, "invoice_date": day, "due_date": "2026-12-31", "currency": currency, "items": list(items)}
   created = await approve(seed, "create_invoice", params)
   assert created.status == 200, created
   return created.detail["invoice_id"]
@@ -291,15 +299,18 @@ async def draft(seed: Seed, day: str, hours: int) -> str:
   )
 
 
+async def issue_invoice(session: AsyncSession, company_id: UUID, user_id: UUID, invoice_id: str, **options: Any) -> issue_and_book.IssueResult:
+  """issue_and_book_invoice on the invoice and the settings as the doors read them."""
+  invoice = await select_invoice_with_customer_and_items(session, invoice_id)
+  assert invoice is not None
+  company = await select_one(session, "SELECT * FROM company_settings WHERE company_id = :c", {"c": company_id})
+  assert company is not None
+  return await issue_and_book.issue_and_book_invoice(session, company_id=company_id, user_id=user_id, invoice=invoice, settings=company, log=log, **options)
+
+
 async def issue(seed: Seed, invoice_id: str, paid_at_issue: str | None = None) -> Outcome:
   """Markera som skickad: the issue step, which books the registration under faktureringsmetoden."""
-  invoice = await select_invoice_with_customer_and_items(seed.session, invoice_id)
-  assert invoice is not None
-  company = await select_one(seed.session, "SELECT * FROM company_settings WHERE company_id = :c", {"c": seed.company_id})
-  assert company is not None
-  result = await issue_and_book.issue_and_book_invoice(
-    seed.session, company_id=seed.company_id, user_id=seed.user_id, invoice=invoice, settings=company, log=log, paid_at_issue=paid_at_issue
-  )
+  result = await issue_invoice(seed.session, seed.company_id, seed.user_id, invoice_id, paid_at_issue=paid_at_issue)
   return Outcome(200 if result.ok else 409, result)
 
 
@@ -413,20 +424,25 @@ async def _staged_undone_then_matched(seed: Seed, p: Prepared) -> Outcome:
   return await staged_match(seed, p) if undone.status == 200 else undone
 
 
+async def reverse_payment(seed: Seed, invoice_id: str) -> None:
+  """Storno the invoice's one live payment verifikat directly through the engine."""
+  [payment] = await rows(
+    seed.session,
+    """
+    SELECT id::text AS id FROM journal_entries
+     WHERE source_id = CAST(:i AS uuid) AND source_type IN ('invoice_paid', 'invoice_cash_payment') AND status = 'posted'
+    """,
+    i=invoice_id,
+  )
+  await reverse_entry(seed.session, seed.company_id, seed.user_id, payment["id"])
+
+
 def then_reversed(door: Callable[[Seed, Prepared], Awaitable[Outcome]]) -> Callable[[Seed, Prepared], Awaitable[Outcome]]:
   """The door's payment, then a storno of it made directly through the engine."""
 
   async def run(seed: Seed, p: Prepared) -> Outcome:
     outcome = await door(seed, p)
-    [payment] = await rows(
-      seed.session,
-      """
-      SELECT id::text AS id FROM journal_entries
-       WHERE source_id = CAST(:i AS uuid) AND source_type IN ('invoice_paid', 'invoice_cash_payment') AND status = 'posted'
-      """,
-      i=p.invoice,
-    )
-    await reverse_entry(seed.session, seed.company_id, seed.user_id, payment["id"])
+    await reverse_payment(seed, p.invoice)
     return outcome
 
   return run
@@ -748,8 +764,7 @@ async def prepare_doors(seed: Seed, n: int, day: str) -> DoorSet:
   )
 
 
-@pytest_asyncio.fixture
-async def db(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncSession:
+async def prepare_session(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncSession:
   """The test's session with the refusing triggers (`refusing` switches them on), agent's stand-ins and the PDF stubs."""
   await session.execute(
     text("""
@@ -779,6 +794,11 @@ async def db(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncSes
   monkeypatch.setattr(issue_and_book, "render_invoice_pdf_buffer", render)
   monkeypatch.setattr(issue_and_book, "upload_document", no_storage)
   return session
+
+
+@pytest_asyncio.fixture
+async def db(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncSession:
+  return await prepare_session(session, monkeypatch)
 
 
 @pytest.fixture

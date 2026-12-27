@@ -119,7 +119,7 @@ async def book_invoice_deferred(
         entity_type,
         _customer_name(invoice),
         # The posting port's event, while POSTING_EVENTS is on: a person booked the invoice with the Bokför step.
-        {"posting": lambda: {"linkBasis": link_basis_columns("user_created")}},
+        {"posting": lambda: {"link_basis": link_basis_columns("user_created")}},
       )
   except PortStub:
     raise

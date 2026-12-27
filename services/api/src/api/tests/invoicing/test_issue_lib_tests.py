@@ -460,7 +460,7 @@ class TestIssueAndBookInvoice:
     assert (company_id, user_id, invoice["id"], entity_type, customer_name) == (company, user.id, draft["id"], "enskild_firma", "Test AB")
     # What the door saw, for the posting port.
     assert list(options) == ["posting"]
-    assert options["posting"]()["linkBasis"]["link_basis"] == "user_created"
+    assert options["posting"]()["link_basis"]["link_basis"] == "user_created"
     assert issue_world.calls.of("create_schedules")
     assert len(issue_world.calls.of("upload_document")) == 1
     assert issue_world.calls.of("record_manual_invoice_delivery") == [({"company_id": company, "user_id": user.id, "invoice_id": draft["id"]},)]
@@ -837,7 +837,7 @@ class TestIssueCreditNote:
       "Testkund",
       "A-42",
     )
-    assert posting()["linkBasis"]["link_basis"] == "user_created"
+    assert posting()["link_basis"]["link_basis"] == "user_created"
     assert options == {"deductionBookedSek": None}
     assert credit_world.calls.of("cancel_schedules_for_source") == [(company, user.id, {"invoice_id": original["id"], "reversal_date": "2026-07-14"})]
     assert await invoice_status(session, credit_note["id"]) == ("sent", credit_je)

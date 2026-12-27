@@ -293,7 +293,7 @@ async def issue_credit_note(
             customer_name or None,
             voucher_ref,
             # The posting port's event: the person (or the approved operation) credited the invoice.
-            lambda: {"linkBasis": link_basis_columns("user_created")},
+            lambda: {"link_basis": link_basis_columns("user_created")},
             {"deductionBookedSek": deduction_booked_sek},
           )
         journal_entry_id = str(entry["id"]) if entry else None

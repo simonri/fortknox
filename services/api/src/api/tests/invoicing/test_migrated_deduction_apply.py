@@ -26,6 +26,7 @@ from api.invoices.migrated_deduction_plan import ApplyPlan, StatusOnlyPlan
 from api.invoices.migrated_deduction_rpc import MigratedDeductionResult, MigratedDeductionTrail
 from api.parties.rpc import RpcError
 from api.salary.personnummer import decrypt_personnummer
+from api.settings import settings
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.fixtures.pg import as_user, scalar
 from api.tests.invoicing.test_pg_migrated_invoice_deduction import EXPECTED, Case, seed_case
@@ -129,6 +130,12 @@ class TestApplyMigratedDeduction:
       {"id": voucher},
     )
     assert [tuple(line) for line in lines] == [("1513", 3750, 0, description), ("1510", 0, 3750, description)]
+
+  async def test_the_vouchers_business_event_names_the_provider_the_deduction_came_from(self, run: Run) -> None:
+    run.monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
+    await run.apply()
+    [event] = (await run.session.execute(text("SELECT evidence FROM business_events WHERE company_id = :c"), {"c": run.s.company_id})).scalars()
+    assert event == {"link_basis": "import_carried_over", "link_evidence": {"source_system": "visma"}}
 
   async def test_a_dry_run_refusal_books_nothing_and_returns_the_code(self, run: Run) -> None:
     drifted = run.plan(expected=replace(EXPECTED, paid_amount=Decimal(1)))

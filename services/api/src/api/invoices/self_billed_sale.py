@@ -266,7 +266,7 @@ async def create_self_billed_sale_invoice(session: AsyncSession, company_id: Any
             "descriptionPrefix": "Självfaktura",
             "numberOverride": input_["external_invoice_number"],
             # The person (or the API client) registered the received självfaktura.
-            "posting": lambda: {"linkBasis": link_basis_columns("user_created")},
+            "posting": lambda: {"link_basis": link_basis_columns("user_created")},
           },
         )
     except Exception as err:

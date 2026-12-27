@@ -183,7 +183,7 @@ async def test_books_the_revenue_entry_and_links_it(
   assert body["data"]["journal_entry_id"] == str(entry)
   [(_, company_arg, user_arg, invoice_arg, entity_type, customer_name, options)] = calls
   # The posting port's event: a person booked the invoice with the Bokför step.
-  assert options["posting"]()["linkBasis"]["link_basis"] == "user_created"
+  assert options["posting"]()["link_basis"]["link_basis"] == "user_created"
   assert (str(company_arg), str(user_arg), str(invoice_arg["id"]), entity_type, customer_name) == (
     str(company),
     str(user.id),

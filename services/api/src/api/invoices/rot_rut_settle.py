@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import rot_rut_entries
 from api.bookkeeping.link_stamp import link_basis_columns
+from api.bookkeeping.rot_rut_business_events import RotRutPostingContext
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.invoices.clear_settled import clear_settled_invoice_suggestions
 from api.invoices.match_log import log_match_event
@@ -177,12 +178,12 @@ async def _mirror_decided_amounts(session: AsyncSession, request_id: Any) -> Non
       log.warning("failed to mirror decided_amount onto item", itemId=str(item.id), message=pg_error_message(e))
 
 
-def _payout_posting_context(transaction_id: Any) -> dict[str, Any]:
+def _payout_posting_context(transaction_id: Any) -> RotRutPostingContext:
   """payoutPostingContext: what the settle saw, for the posting port's event: a payout matched from a bank row names that
   row (the caller named it as the payout), a headless settle is the person's statement that Skatteverket paid."""
   if transaction_id:
-    return {"linkBasis": link_basis_columns("user_confirmed"), "bankLine": True}
-  return {"linkBasis": link_basis_columns("user_created"), "bankLine": False}
+    return {"link_basis": link_basis_columns("user_confirmed"), "bank_line": True}
+  return {"link_basis": link_basis_columns("user_created"), "bank_line": False}
 
 
 async def _leg_recognition(
