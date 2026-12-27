@@ -3,23 +3,25 @@
 - src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts (8)
 - src/lib/invoices/__tests__/invoice-number-authorization.pg.test.ts (5): withUserContext is `as_user`; a direct pool
   query (no JWT) is a session without an acting user, the trusted service path.
-- tests/pg/invoice-number-series.pg.test.ts: the generate and status cases (13 of 21; the value trigger, the membership
-  check and the grants are invoicing.tests.03's).
+- tests/pg/invoice-number-series.pg.test.ts (20 of 21): the last case read EXECUTE grants, and there are no database
+  roles to grant to (PLAN 4.1 step 4).
 - src/lib/invoices/__tests__/ensure-invoice-number.test.ts (16): the mocked RPC is the real one, a queued `{ error }` is
   a refusal of the invoices row the RPC locks, and `{ data: null }` is the RPC patched to return nothing.
 - src/lib/invoices/__tests__/peppol-failed-invoices.test.ts (3): the queued RPC answers are deliveries the test inserts.
 
-The concurrent case needs two transactions that really overlap, so it runs on a scratch database of this module's own
+The concurrent cases need two transactions that really overlap, so they run on a scratch database of this module's own
 where each call commits (the `session` fixture is one rolled-back transaction).
 """
 
 import asyncio
+import json
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.common.dates import today_iso_stockholm
 from api.invoices import numbering, peppol_failed_invoices
 from api.invoices.numbering import (
@@ -34,11 +36,12 @@ from api.invoices.numbering import (
 )
 from api.invoices.peppol_failed_invoices import PEPPOL_FAILED_INVOICE_LIMIT, list_peppol_failed_invoice_ids
 from api.parties.rpc import RpcError
-from api.tests.fixtures.pg import Seeded, as_user, seed_company
+from api.tests.fixtures.pg import Seeded, as_user, refused, seed_company
 from api.tests.fixtures.scratch import scratch_database
-from api.tests.invoicing.conftest import refuse
+from api.tests.invoicing.conftest import insert_invoice, refuse
 from api.tests.invoicing.test_peppol_failed_route import insert_peppol_delivery
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 pytestmark = pytest.mark.asyncio
@@ -484,6 +487,94 @@ async def test_status_says_when_the_series_is_behind_and_judges_a_proposal_inste
   assert await judged(prefix="F", next_number=1) == ["F001", None, False, 1]
 
 
+async def test_status_refuses_a_caller_that_is_not_a_member_of_the_company(session: AsyncSession) -> None:
+  intruder = await seed_company(session)
+  target, _ = await _numbered_draft(session, "", 1)
+  async with as_user(session, intruder.user_id):
+    with pytest.raises(RpcError, match="unauthorized") as raised:
+      await invoice_number_series_status(session, target.company_id)
+  assert raised.value.code == "42501"
+  async with as_user(session, target.user_id):
+    own = await invoice_number_series_status(session, target.company_id)
+  assert own is not None
+  assert own["next_number"] == "001"
+
+
+class TestOneInvoicePerNumberValue:
+  """trg_invoices_number_value_unique (guard_invoice_number_value)."""
+
+  @staticmethod
+  async def insert(session: AsyncSession, c: Seeded, number: str, document_type: str = "invoice") -> UUID:
+    return await insert_invoice(session, c.company_id, c.user_id, invoice_number=number, document_type=document_type)
+
+  async def test_refuses_1_when_001_exists_on_insert(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    await self.insert(session, c, "001")
+    with pytest.raises(DBAPIError) as raised:
+      async with session.begin_nested():
+        await self.insert(session, c, "1")
+    # A unique violation like the index's, so callers that answer a taken number answer this one too.
+    assert (pg_error_code(raised.value), pg_error_message(raised.value)) == ("23505", "INVOICE_NUMBER_TAKEN")
+    assert raised.value.orig is not None
+    detail = json.loads(getattr(raised.value.orig.__cause__, "detail", None) or "{}")
+    assert (detail["invoice_number"], detail["existing_invoice_number"]) == ("1", "001")
+
+  async def test_refuses_a_spelling_of_an_existing_number_on_update_with_a_prefix(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    await self.insert(session, c, "F-7")
+    draft = await insert_draft_invoice(session, c.user_id, c.company_id)
+    async with refused(session, "INVOICE_NUMBER_TAKEN") as r:
+      await session.execute(text("UPDATE invoices SET invoice_number = 'F-007' WHERE id = :i"), {"i": draft})
+    assert r.sqlstate == "23505"
+
+  async def test_leaves_an_exact_repeat_to_the_unique_index(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    await self.insert(session, c, "042")
+    async with refused(session) as r:
+      await self.insert(session, c, "042")
+    assert (r.sqlstate, r.constraint) == ("23505", "idx_invoices_company_invoice_number")
+
+  async def test_allows_the_same_value_in_another_company_another_prefix_and_the_pf_series(self, session: AsyncSession) -> None:
+    a, b = await seed_company(session), await seed_company(session)
+    await self.insert(session, a, "7")
+    await self.insert(session, b, "007")
+    await self.insert(session, a, "F-007")
+    await self.insert(session, a, "PF-007", "proforma")
+
+  async def test_checks_only_the_row_being_written_an_existing_pair_stays_editable(self, session: AsyncSession) -> None:
+    c = await seed_company(session)
+    # A pair from before the trigger existed.
+    await session.execute(text("ALTER TABLE invoices DISABLE TRIGGER trg_invoices_number_value_unique"))
+    older = await self.insert(session, c, "1")
+    await self.insert(session, c, "001")
+    await session.execute(text("ALTER TABLE invoices ENABLE TRIGGER trg_invoices_number_value_unique"))
+
+    await session.execute(text("UPDATE invoices SET notes = 'betald' WHERE id = :i"), {"i": older})
+    await session.execute(text("UPDATE invoices SET invoice_number = '1' WHERE id = :i"), {"i": older})
+    assert await number_of(session, older) == "1"
+
+  async def test_serializes_concurrent_writers_so_1_and_001_cannot_both_land(self, scratch_engine: AsyncEngine) -> None:
+    sessions = async_sessionmaker(scratch_engine, expire_on_commit=False)
+    async with sessions() as seed, seed.begin():
+      c = await seed_company(seed)
+
+    async def second_writer() -> str:
+      async with sessions() as second:
+        try:
+          await self.insert(second, c, "001")
+        except DBAPIError as e:
+          return pg_error_message(e)
+        return "inserted"
+
+    async with sessions() as first:
+      await self.insert(first, c, "1")
+      pending = asyncio.create_task(second_writer())
+      await asyncio.sleep(0.3)
+      assert not pending.done()
+      await first.commit()
+      assert await asyncio.wait_for(pending, timeout=10) == "INVOICE_NUMBER_TAKEN"
+
+
 # ── peppol-failed-invoices.test.ts ───────────────────────────────────────────────────────────────────────────────
 
 
@@ -497,8 +588,6 @@ async def test_list_peppol_failed_asks_the_membership_checked_function_capped(se
     return await real(s, company_id, limit)
 
   monkeypatch.setattr(peppol_failed_invoices, "peppol_failed_invoice_ids", spy)
-  from api.tests.invoicing.conftest import insert_invoice
-
   invoice_id = await insert_invoice(session, c.company_id, c.user_id, status="sent", invoice_number="F001")
   await insert_peppol_delivery(session, c.company_id, c.user_id, invoice_id, "failed")
   async with as_user(session, c.user_id):

@@ -87,6 +87,21 @@ class TestVoucherBooksSale:
       pytest.param([("1930", 1250, 0), ("2018", 0, 1250)], [], False, id="an owner deposit"),
       pytest.param([("2013", 1750, 0), ("3001", 0, 1000), ("2611", 0, 250), ("1930", 0, 500)], [], False, id="a sale next to a withdrawal from the bank"),
       pytest.param([("1930", 100, 0), ("3740", 0, 0), ("2018", 0, 100)], [], False, id="a 3xxx debit only (no sale credited)"),
+      # The shapes tests/pg/invoice-voucher-books-sale-parity.pg.test.ts adds: the SQL twin it ran beside this rule is this function here.
+      pytest.param([("2013", 2965, 0), ("7960", 14.5, 0), ("3308", 0, 2979.5)], [], True, id="a USD sale paid to the owner with a kursförlust"),
+      pytest.param([("1930", 5000, 0), ("1513", 0, 5000)], [], True, id="a ROT claim cleared by Skatteverket"),
+      pytest.param([("1930", 1000, 0), ("3740", 0.4, 0), ("1680", 0, 1000.4)], ["2420"], False, id="the outlay on 1680, a line on another account"),
+      pytest.param([("1930", 3000, 0), ("2420", 0, 3000)], ["2420"], True, id="a deposit on the invoice line's 2420"),
+      pytest.param([("1930", 500, 0), ("8313", 0, 500)], ["8313", "1385"], True, id="interest on one of two line accounts"),
+      pytest.param([("1930", 1250, 0), ("2018", 0, 1250)], ["2010"], False, id="an owner deposit even when a line posts to 2010"),
+      pytest.param([("2013", 1500, 0), ("1680", 0, 1000), ("1920", 0, 500)], ["1680"], False, id="a sale next to a withdrawal, on the line account"),
+      pytest.param([("2013", 500, 0), ("1930", 750, 0), ("3001", 0, 1000), ("2611", 0, 250)], [], True, id="a 2013 debit next to a 19xx debit"),
+      pytest.param([("1930", 100, 0), ("3001", 100, 0), ("2018", 0, 200)], [], False, id="a revenue debit only"),
+      pytest.param([("1930", 100, 0), ("3001", 0, 0), ("2018", 0, 100)], [], False, id="a zero revenue credit"),
+      pytest.param([("1930", "1250.00", "0.00"), ("3001", "0.00", "1250.00")], [], True, id="amounts as strings"),
+      pytest.param([(None, 0, 100), ("1930", 100, 0)], [], False, id="a line without an account"),
+      pytest.param([("1930", 100, 0), ("30011", 0, 100)], [], True, id="a five-digit 3-account (prefix, not arithmetic)"),
+      pytest.param([], [], False, id="no lines at all"),
     ],
   )
   def test_shapes(self, rows: list[Row], line_accounts: list[str], expected: bool) -> None:
