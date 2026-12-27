@@ -264,8 +264,8 @@ files,src/lib/reports/cash-flow-tax.ts,done,ported early by reports.api.01: serv
 files,src/lib/reports/cash-flow-evidence.ts,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_evidence.py
 files,src/lib/reports/vat-revenue-accounts.ts,done,ported early by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
 files,src/lib/reports/period-dates.ts,done,ported early by reports.api.01: services/api/src/api/reports/period_dates.py
-files,src/lib/reports/vat-declaration.ts,todo,"partly ported early by reports.api.01: the declaration off the ledger, in services/api/src/api/reports/vat_declaration.py; vatClearingAccounts and rcInputTotalsFromDeclaration remain"
-files,src/lib/reports/vat-filing-gate.ts,todo,partly ported early by reports.api.01: rcBasisTotalsByRate in services/api/src/api/reports/vat_filing_gate.py; isFilingBlocked by part 2 of reports.api.08; the rest remains (withRcBasisGapFindings is a stub)
+files,src/lib/reports/vat-declaration.ts,done,services/api/src/api/reports/vat_declaration.py and vat_accounts.py (the ledger part ported early by reports.api.01); the web reads its account lists from apps/web/src/lib/reports/vat-declaration.ts
+files,src/lib/reports/vat-filing-gate.ts,done,services/api/src/api/reports/vat_filing_gate.py; the web's gate (VatChecksCard and VatDeclarationView) comes with its web chunk
 stubs,api.reports.sie_export.generate_sie_export,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
 stubs,api.reports.sie_export.encode_sie_to_cp437,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
 stubs,api.reports.periodisk_sammanstallning.generate_periodisk_sammanstallning,done,ported by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
@@ -332,8 +332,8 @@ files,src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,done,servi
 tests,src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
 files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
 tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
-files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters); the filing findings of five cases wait in one needs_stub test for run_vat_declaration_checks
-tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters); the filing findings of five cases wait in one needs_stub test for run_vat_declaration_checks
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters)
+tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters)
 files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
 tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
 files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.json,done,services/api/src/api/tests/reports/rc_basis_fix.engine-input.json
@@ -609,3 +609,26 @@ tests,src/lib/reports/__tests__/vat-declaration-checks.test.ts,done,services/api
 stubs,api.reports.vat_declaration_checks.run_vat_declaration_checks,done,ported by reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
 stubs,api.reports.vat_declaration_checks.VAT_DECLARATION_CHECK_CODES,done,reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
 stubs,api.reports.vat_declaration_checks.self_assessed_vat_without_any_input_vat,done,reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
+files,src/lib/reports/__tests__/vat-declaration.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py on stored verifikat, test_vat_declaration_accounts.py for the pure cases; cases 112/112"
+tests,src/lib/reports/__tests__/vat-declaration.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py on stored verifikat, test_vat_declaration_accounts.py for the pure cases; cases 112/112"
+files,src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration.py and test_vat_declaration_accounts.py; cases 11/12; a database without invoice_write_offs has no counterpart: Fortknox migrates before it serves
+tests,src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration.py and test_vat_declaration_accounts.py; cases 11/12; a database without invoice_write_offs has no counterpart: Fortknox migrates before it serves
+files,src/lib/reports/__tests__/vat-filing-gate.test.ts,done,services/api/src/api/tests/reports/test_vat_filing_gate.py; cases 32/32; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
+tests,src/lib/reports/__tests__/vat-filing-gate.test.ts,done,services/api/src/api/tests/reports/test_vat_filing_gate.py; cases 32/32; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
+files,src/lib/reports/__tests__/vat-invoice-deferral.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
+tests,src/lib/reports/__tests__/vat-invoice-deferral.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
+files,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9 (the momsredovisning proposal needs_stub build_vat_settlement_proposal, reports.api.09)"
+tests,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9 (the momsredovisning proposal needs_stub build_vat_settlement_proposal, reports.api.09)"
+files,src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 6/6
+tests,src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 6/6
+stubs,api.reports.vat_filing_gate,done,reports.api.08: services/api/src/api/reports/vat_filing_gate.py
+stubs,api.reports.vat_filing_gate.rc_basis_account_rate,done,reports.api.08: services/api/src/api/reports/vat_filing_gate.py
+stubs,api.reports.vat_filing_gate.with_rc_basis_gap_findings,done,reports.api.08: services/api/src/api/reports/vat_filing_gate.py
+stubs,api.reports.service.VAT_ACCOUNTS,done,"reports.api.08: services/api/src/api/reports/vat_accounts.py, off VAT_ACCOUNT_TABLE; re-exported from the service"
+stubs,api.reports.service.VAT_OUTPUT_ACCOUNTS,done,"reports.api.08: services/api/src/api/reports/vat_accounts.py, off VAT_ACCOUNT_TABLE; re-exported from the service"
+stubs,api.reports.service.VAT_INPUT_ACCOUNTS,done,"reports.api.08: services/api/src/api/reports/vat_accounts.py, off VAT_ACCOUNT_TABLE; re-exported from the service"
+stubs,api.reports.service.VAT_SETTLEMENT_NET_ACCOUNTS,done,"reports.api.08: services/api/src/api/reports/vat_accounts.py, off VAT_ACCOUNT_TABLE; re-exported from the service"
+stubs,"api.reports.vat_declaration (RUTA_49_TERMS, is_moms_account, vat_ruta_contributions, read_deferred_sale_lines, fetch_invoice_deferral_shares)",done,reports.api.08: services/api/src/api/reports/vat_declaration.py
+stubs,web:apps/web/src/lib/reports/vat-filing-gate.ts,done,the two exports are the f55bc8614 text; the rest of the web's gate comes with VatChecksCard's web chunk
+stubs,"web:apps/web/src/lib/reports/vat-declaration.ts VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS",done,"the two lists are what the f55bc8614 file derives, off the same VAT_ACCOUNT_TABLE"
+chunks,reports.api.08,done,"all file rows closed, over three parts"

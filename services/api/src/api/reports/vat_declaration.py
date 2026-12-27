@@ -244,6 +244,12 @@ def _rc_input_totals(totals: Mapping[str, Mapping[str, Decimal]]) -> dict[str, d
   return {account: {side: round_ore(totals.get(account, {}).get(side, _ZERO)) for side in ("debit", "credit")} for account in RC_INPUT_VAT_ACCOUNTS}
 
 
+def rc_input_totals_from_declaration(declaration: Mapping[str, Any]) -> Mapping[str, Mapping[str, Any]] | None:
+  """rcInputTotalsFromDeclaration: the totals run_vat_declaration_checks compares the fiktiva momsen with. None when the
+  declaration does not carry the pair, so the check falls back to ruta 48: no totals at all would read as 0 kr of input VAT."""
+  return declaration.get("rcInputAccountTotals")
+
+
 # Class 3 accounts that are no omsättning and are booked without moms on ordinary sales and payments: öresutjämning and
 # valutakursvinster. No momskod fits them, so they are never listed as lacking one.
 _NON_TURNOVER_REVENUE_ACCOUNTS = frozenset({ORE_ROUNDING_ACCOUNT, "3960"})

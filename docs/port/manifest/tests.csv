@@ -594,7 +594,7 @@ src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,test,reports
 src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,test,reports,13,190,todo,
 src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,test,reports,4,129,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
 src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,test,reports,5,213,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
-src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,test,reports,23,676,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters); the filing findings of five cases wait in one needs_stub test for run_vat_declaration_checks
+src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,test,reports,23,676,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters)
 src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,test,reports,8,169,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
 src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,test,reports,19,439,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 19/19
 src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,test,reports,7,141,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 7/7
@@ -2545,7 +2545,7 @@ src/lib/bookkeeping/__tests__/propose-payment-lines.test.ts,test,bookkeeping,46,
 src/lib/bookkeeping/__tests__/propose-send-lines-parity.test.ts,test,bookkeeping,13,257,done,"delta b0b481b9d..f55bc8614: +21/-11; services/api/src/api/tests/bookkeeping/test_propose_send_lines_parity.py; cases 13/13; the credit note is built by build_credit_note_fields / build_credit_note_item as createCreditNoteDraft writes it; the rabatt credit note case (accounted#58) behind_pin, strict xfail, until invoicing.delta.13 (build-credit-note-item.ts, creditedAmount) and bookkeeping.delta.21 (invoice-lines.ts, buildCreditNoteLines books each row opposite the original's); bookkeeping.delta.13; bookkeeping.delta.21 part 1 lifted the marks on its files"
 src/lib/bookkeeping/__tests__/propose-send-lines.test.ts,test,bookkeeping,16,401,done,services/api/src/api/tests/bookkeeping/test_propose_send_lines.py; cases 16/16
 src/lib/bookkeeping/__tests__/rattelse-flags.test.ts,test,bookkeeping,5,78,done,"apps/web/src/lib/bookkeeping/rattelse-flags.test.ts (vitest); cases 5/5; the route is stood in for with its cap, itself tested in test_journal_entry_routes.py"
-src/lib/bookkeeping/__tests__/rc-basis-reconcile.test.ts,test,bookkeeping,15,304,done,"services/api/src/api/tests/bookkeeping/test_rc_basis_reconcile.py; cases 15/15 (the declaration halves of the first two needs_stub api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts, reports.api.08/09)"
+src/lib/bookkeeping/__tests__/rc-basis-reconcile.test.ts,test,bookkeeping,15,304,done,services/api/src/api/tests/bookkeeping/test_rc_basis_reconcile.py; cases 15/15
 src/lib/bookkeeping/__tests__/registered-from-books.test.ts,test,bookkeeping,5,35,done,services/api/src/api/tests/bookkeeping/test_registered_from_books.py; cases 5/5
 src/lib/bookkeeping/__tests__/representation-account-descriptions-migration.test.ts,test,bookkeeping,4,53,dropped,"new at f55bc8614; cases 0/4; all 4 read the one-time data migration 20261023011000_representation_account_descriptions.sql, which has no Fortknox counterpart (PLAN 1 Data, as tests/pg/representation-account-descriptions.pg.test.ts in platform.csv); the BAS texts it writes for 6072/7631/7632 are api.accounts.bas_reference's, pinned by the ledger bas_reference parity fixtures; bookkeeping.delta.13"
 src/lib/bookkeeping/__tests__/reversal-hooks.test.ts,test,bookkeeping,6,83,done,services/api/src/api/tests/bookkeeping/test_reversal_hooks.py; cases 6/6
@@ -4239,7 +4239,7 @@ src/lib/reports/__tests__/reskontra-pdf-template.test.ts,test,reports,7,238,done
 src/lib/reports/__tests__/reskontra-population-reads.test.ts,test,reports,5,56,todo,
 src/lib/reports/__tests__/resolve-user-labels.test.ts,test,reports,3,59,done,services/api/src/api/tests/reports/test_resolve_user_labels.py; cases 3/3
 src/lib/reports/__tests__/resultatrapport.test.ts,test,reports,27,736,done,"services/api/src/api/tests/reports/test_resultatrapport.py; cases 27/27, booked as verifikat"
-src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,test,reports,6,53,todo,
+src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,test,reports,6,53,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 6/6
 src/lib/reports/__tests__/salary-journal.test.ts,test,reports,8,154,done,"services/api/src/api/tests/reports/test_salary_journal.py; cases 8/8, the journal over stored salary runs"
 src/lib/reports/__tests__/semesterskuld-pdf.test.ts,test,reports,2,81,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2
 src/lib/reports/__tests__/sie-export-prior-year.test.ts,test,reports,3,101,done,"services/api/src/api/tests/reports/test_sie_export_prior_year.py; cases 3/3 (14 runs), the files byte for byte against Accounted's snapshot"
@@ -4262,16 +4262,16 @@ src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,test
 src/lib/reports/__tests__/vat-close-check-sanity.test.ts,test,reports,2,130,todo,
 src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,test,reports,3,163,todo,
 src/lib/reports/__tests__/vat-declaration-checks.test.ts,test,reports,76,1059,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
-src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,test,reports,12,242,todo,
+src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,test,reports,12,242,done,services/api/src/api/tests/reports/test_vat_declaration.py and test_vat_declaration_accounts.py; cases 11/12; a database without invoice_write_offs has no counterpart: Fortknox migrates before it serves
 src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,test,reports,1,40,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
-src/lib/reports/__tests__/vat-declaration.test.ts,test,reports,112,2087,todo,
+src/lib/reports/__tests__/vat-declaration.test.ts,test,reports,112,2087,done,"services/api/src/api/tests/reports/test_vat_declaration.py on stored verifikat, test_vat_declaration_accounts.py for the pure cases; cases 112/112"
 src/lib/reports/__tests__/vat-eskd-file.test.ts,test,reports,13,133,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 13/13
-src/lib/reports/__tests__/vat-filing-gate.test.ts,test,reports,32,412,todo,
+src/lib/reports/__tests__/vat-filing-gate.test.ts,test,reports,32,412,done,services/api/src/api/tests/reports/test_vat_filing_gate.py; cases 32/32; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 src/lib/reports/__tests__/vat-filing-verdict.test.ts,test,reports,7,126,todo,
-src/lib/reports/__tests__/vat-invoice-deferral.test.ts,test,reports,15,181,todo,
+src/lib/reports/__tests__/vat-invoice-deferral.test.ts,test,reports,15,181,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
 src/lib/reports/__tests__/vat-manual-filing.test.ts,test,reports,8,82,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
 src/lib/reports/__tests__/vat-period-comparison.test.ts,test,reports,19,217,todo,
-src/lib/reports/__tests__/vat-period-resolution.test.ts,test,reports,9,131,todo,
+src/lib/reports/__tests__/vat-period-resolution.test.ts,test,reports,9,131,done,"services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9 (the momsredovisning proposal needs_stub build_vat_settlement_proposal, reports.api.09)"
 src/lib/reports/__tests__/vat-revenue-accounts.test.ts,test,reports,21,389,todo,
 src/lib/reports/__tests__/vat-settlement-account-drift.test.ts,test,reports,26,426,todo,
 src/lib/reports/__tests__/vat-settlement-booking.engine-input.test.ts,test,reports,4,263,todo,
