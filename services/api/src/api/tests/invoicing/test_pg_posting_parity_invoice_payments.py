@@ -25,7 +25,6 @@ import json
 import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
-from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -728,9 +727,7 @@ async def prepare_doors(seed: Seed, n: int, day: str) -> DoorSet:
 
   full, own_rows, v1_paid, staged_paid = [await issued(seed, day, hours(k)) for k in range(4)]
   kontantfaktura = await draft(seed, day, hours(4))
-  matches = [
-    Prepared(await issued(seed, day, hours(k)), await bank_row(seed, day, f"Inbetalning {n}-{k}", hours(k) * 125)) for k in range(5, 10)
-  ]
+  matches = [Prepared(await issued(seed, day, hours(k)), await bank_row(seed, day, f"Inbetalning {n}-{k}", hours(k) * 125)) for k in range(5, 10)]
   a, b, c, d, e = matches
   rows_300 = [line("1930", 300, 0), line("1510", 0, 300)]
   return DoorSet(
@@ -931,9 +928,7 @@ class TestPostingParityInvoicePayments:
           assert outcome.status >= 400, (table, door, outcome)
       assert await drawn_numbers() == drawn, table
       # Nothing reached the books: no posted verifikat, no invoice paid, every bank line as it was.
-      posted = await rows(
-        db, "SELECT id FROM journal_entries WHERE id = ANY(CAST(:ids AS uuid[])) AND status <> 'cancelled'", ids=await written_since(before)
-      )
+      posted = await rows(db, "SELECT id FROM journal_entries WHERE id = ANY(CAST(:ids AS uuid[])) AND status <> 'cancelled'", ids=await written_since(before))
       assert posted == [], table
       invoices = await rows(db, "SELECT status, paid_amount FROM invoices WHERE id = ANY(CAST(:ids AS uuid[]))", ids=strict_doors.invoices)
       assert len(invoices) == 10
