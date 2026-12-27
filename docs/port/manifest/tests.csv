@@ -1148,7 +1148,7 @@ src/components/pending-operations/__tests__/vocabulary.test.ts,test,agent,44,576
 src/components/questions/__tests__/question-items.test.ts,test,agent,38,408,todo,
 src/components/questions/__tests__/question-list-page.test.ts,test,agent,10,208,todo,
 src/components/reconciliation/__tests__/verdict.test.ts,test,reconciliation,4,47,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.test.ts; cases 4/4
-src/components/reports/__tests__/drilldown-click.test.ts,test,reports,12,218,todo,
+src/components/reports/__tests__/drilldown-click.test.ts,test,reports,12,218,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for reports.web.04 and reports.web.08; cases 9/12
 src/components/reports/__tests__/general-ledger-export-query.test.ts,test,reports,3,102,todo,
 src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,test,reports,3,132,todo,
 src/components/reports/__tests__/reskontra-aging-cell.test.ts,test,reports,3,82,todo,

@@ -1,0 +1,249 @@
+"use client";
+
+import { Card, CardContent } from "@fortknox/ui/components/card";
+import {
+  QUIET_LINK_CLASS,
+  TD_CLASS,
+  TH_CLASS,
+} from "@fortknox/ui/components/dry-table";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { Link } from "@/components/auth/HrefLink";
+import { FolderIcon } from "@/components/icons";
+import { ReportExportMenu } from "@/components/reports/ReportExportMenu";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
+import { apiUrl } from "@/lib/api-base-url";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
+import { apiFetch } from "@/lib/extensions/api-fetch";
+import type { BokslutsbilagorReport } from "@/lib/reports/bokslutsbilagor-types";
+import { cn, formatCurrency, formatDate } from "@/lib/utils";
+
+/**
+ * The bokslutsbilagor pärm on screen: one row per balance account as of the
+ * balansdag (booked, per underlag, difference, sign-off, files) with the PDF
+ * export; each row links into the Avstämning page where the work is done.
+ */
+interface BokslutsbilagorViewProps {
+  periodId: string;
+}
+
+export function BokslutsbilagorView({ periodId }: BokslutsbilagorViewProps) {
+  const t = useTranslations("bokslutsbilagor");
+  const locale = useLocale();
+  const [report, setReport] = useState<BokslutsbilagorReport | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  // Bumped by "Försök igen" to ask again for the same period.
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setError(null);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
+
+  // Keyed on periodId by the caller: a new period is a fresh mount, so the
+  // initial loading state is the reset.
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch(
+      `/reports/bokslutsbilagor?period_id=${encodeURIComponent(periodId)}`,
+    )
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!res.ok) {
+          setError(getErrorMessage(json, { statusCode: res.status }));
+          return;
+        }
+        setReport(json.data as BokslutsbilagorReport);
+      })
+      .catch(() => {
+        if (!cancelled) setError(t("load_failed"));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [periodId, attempt, t]);
+
+  if (loading) {
+    return (
+      <LateReveal className="space-y-3">
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-40 w-full" />
+      </LateReveal>
+    );
+  }
+  if (error) {
+    return <LoadError title={error} onRetry={retry} />;
+  }
+  if (!report || report.accounts.length === 0) {
+    return (
+      <EmptyState
+        icon={FolderIcon}
+        title={t("empty_title")}
+        description={t("empty_desc")}
+        actionLabel={t("open_reconciliation")}
+        actionHref="/reconciliation"
+      />
+    );
+  }
+
+  const money = (n: number | null) =>
+    n == null ? "-" : formatCurrency(n, "SEK");
+  const externalLabel = (a: BokslutsbilagorReport["accounts"][number]) =>
+    locale === "en" ? a.external_label_en : a.external_label_sv;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {t("summary", {
+            accounts: report.summary.accounts,
+            signed: report.summary.signed_on_balansdag,
+            files: report.summary.attachments,
+            date: formatDate(report.period.end),
+          })}
+          {" · "}
+          {t("checklist_summary", {
+            done:
+              report.checklist.summary.done +
+              report.checklist.summary.not_applicable,
+            total: report.checklist.summary.total,
+          })}
+        </p>
+        <ReportExportMenu
+          items={[
+            {
+              format: "pdf",
+              href: apiUrl(
+                `/reports/bokslutsbilagor?period_id=${encodeURIComponent(periodId)}&format=pdf`,
+              ),
+            },
+          ]}
+        />
+      </div>
+
+      <Card>
+        <CardContent>
+          <div className="-mx-2 overflow-x-auto">
+            <table className="w-full min-w-[820px] text-[13px]">
+              <thead>
+                <tr>
+                  <th className={cn(TH_CLASS, "w-[240px]")}>
+                    {t("col_account")}
+                  </th>
+                  <th className={cn(TH_CLASS, "text-right")}>
+                    {t("col_booked")}
+                  </th>
+                  <th className={cn(TH_CLASS, "text-right")}>
+                    {t("col_external")}
+                  </th>
+                  <th className={cn(TH_CLASS, "text-right")}>
+                    {t("col_difference")}
+                  </th>
+                  <th className={TH_CLASS}>{t("col_signoff")}</th>
+                  <th className={cn(TH_CLASS, "text-right w-[70px]")}>
+                    {t("col_files")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.accounts.map((a) => {
+                  const files = a.attachments.filter(
+                    (f) => !f.removed_at,
+                  ).length;
+                  return (
+                    <tr
+                      key={a.account_key}
+                      className="border-b-hairline last:border-b-0 align-top"
+                    >
+                      <td className={cn(TD_CLASS, "max-w-0")}>
+                        <Link
+                          href={`/reconciliation?account=${encodeURIComponent(a.account_key)}`}
+                          className={QUIET_LINK_CLASS}
+                          data-ph-mask
+                        >
+                          <span className="tabular-nums">
+                            {a.account_number}
+                          </span>{" "}
+                          {a.name}
+                        </Link>
+                        <div className="truncate text-xs text-muted-foreground">
+                          {externalLabel(a)}
+                        </div>
+                      </td>
+                      <td
+                        className={cn(
+                          TD_CLASS,
+                          "whitespace-nowrap text-right tabular-nums",
+                        )}
+                        data-ph-mask
+                      >
+                        {money(a.closing_balance)}
+                      </td>
+                      <td
+                        className={cn(
+                          TD_CLASS,
+                          "whitespace-nowrap text-right tabular-nums",
+                        )}
+                        data-ph-mask
+                      >
+                        {money(a.external_balance)}
+                      </td>
+                      <td
+                        className={cn(
+                          TD_CLASS,
+                          "whitespace-nowrap text-right tabular-nums",
+                          a.difference != null &&
+                            Math.abs(a.difference) >= 0.005 &&
+                            "text-warning",
+                        )}
+                        data-ph-mask
+                      >
+                        {money(a.difference)}
+                      </td>
+                      <td className={cn(TD_CLASS, "text-xs date-figures")}>
+                        {a.signoff ? (
+                          <span
+                            className={cn(
+                              !a.signoff.on_balansdag && "text-warning",
+                            )}
+                            data-ph-mask
+                          >
+                            {a.signoff.on_balansdag
+                              ? t("signed", {
+                                  who: a.signoff.signed_by_label,
+                                  when: formatDate(a.signoff.signed_at),
+                                })
+                              : t("signed_other_date", {
+                                  date: formatDate(a.signoff.through_date),
+                                  who: a.signoff.signed_by_label,
+                                })}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            {t("unsigned")}
+                          </span>
+                        )}
+                      </td>
+                      <td
+                        className={cn(TD_CLASS, "text-right tabular-nums")}
+                        data-ph-mask
+                      >
+                        {files}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

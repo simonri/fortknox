@@ -14,6 +14,9 @@ import { markPortStub } from "@/lib/port-stub";
  */
 export type ExportMenuFormat = "pdf" | "xlsx" | "csv" | "xml";
 
+/** The top-bar slot the menu portals into; FocusedReport renders it. */
+export const REPORT_TOOLBAR_SLOT_ID = "report-toolbar-end";
+
 export interface ReportExportItem {
   format: ExportMenuFormat;
   href: string;

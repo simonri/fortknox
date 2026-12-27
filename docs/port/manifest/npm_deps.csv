@@ -46,7 +46,7 @@ react,19.2.7,,platform,web: keep,todo,
 react-dom,19.2.7,,platform,web: keep,todo,
 react-hook-form,^7.80.0,,platform,web: keep in ported forms,todo,
 react-markdown,^10.1.0,,platform,web: keep,todo,
-recharts,^3.9.1,,platform,web: keep,todo,
+recharts,^3.9.1,,platform,web: keep,done,"apps/web/package.json (^3.9.1, reports.web.03)"
 remark-gfm,^4.0.1,,platform,web: keep,todo,
 resend,^6.17.2,,platform,api: SMTP via aiosmtplib (user chose SMTP); inbound mail via IMAP/webhook adapter,todo,
 server-only,^0.0.1,,platform,removed,dropped,Next.js build-time server/client guard; apps/web is a Vite SPA and server code lives in services/api

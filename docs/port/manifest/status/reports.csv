@@ -774,3 +774,20 @@ stubs,web:apps/web/src/components/dashboard/HomeDomainSignpost.tsx,done,ported w
 stubs,web:row-overflow KvittojaktenButton case,done,"reports.web.02 closed, the case runs"
 stubs,web:source-pin suites waiting on reports.web.02,done,"reports.web.02 closed; fab-clearance's MainContainer case runs"
 chunks,reports.web.02,done,
+files,src/components/reports/BehandlingshistorikView.tsx,done,apps/web/src/components/reports/BehandlingshistorikView.tsx (its types: apps/web/src/lib/reports/behandlingshistorik-types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/BokslutsbilagorView.tsx,done,apps/web/src/components/reports/BokslutsbilagorView.tsx (its types: apps/web/src/lib/reports/bokslutsbilagor-types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/DeclarationRutaRow.tsx,done,apps/web/src/components/reports/DeclarationRutaRow.tsx; tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/FocusedReport.tsx,done,apps/web/src/components/reports/FocusedReport.tsx (the views of later chunks are stubs in report-view-stubs.tsx); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/INK2DeclarationView.tsx,done,apps/web/src/components/reports/INK2DeclarationView.tsx (its tables: apps/web/src/lib/reports/ink2/types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/IncomeExpenseChart.tsx,done,apps/web/src/components/reports/IncomeExpenseChart.tsx (recharts added to apps/web); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/LonejournalView.tsx,done,apps/web/src/components/reports/LonejournalView.tsx (its types: apps/web/src/lib/reports/salary-journal.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/chart-tooltip.ts,done,ported early by reports.web.03: apps/web/src/components/reports/chart-tooltip.ts
+files,src/components/reports/drilldown-click.ts,done,ported early by reports.web.03: apps/web/src/components/reports/drilldown-click.ts
+files,src/components/reports/BudgetPicker.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/BudgetPicker.tsx; tests: apps/web/src/components/reports/BudgetPicker.test.tsx; GET /budgets answers from reports.api.10
+files,src/components/reports/Ink2FilingHelp.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/Ink2FilingHelp.tsx
+files,src/components/reports/NeFilingHelp.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/NeFilingHelp.tsx
+files,src/components/reports/__tests__/drilldown-click.test.ts,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for reports.web.04 and reports.web.08
+tests,src/components/reports/__tests__/drilldown-click.test.ts,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for reports.web.04 and reports.web.08; cases 9/12
+stubs,web:apps/web/src/components/reports/FocusedReport.tsx,done,reports.web.03: apps/web/src/components/reports/FocusedReport.tsx
+stubs,web:apps/web/src/components/reports/IncomeExpenseChart.tsx,done,reports.web.03: apps/web/src/components/reports/IncomeExpenseChart.tsx
+npm_deps,recharts,done,"apps/web/package.json (^3.9.1, reports.web.03)"

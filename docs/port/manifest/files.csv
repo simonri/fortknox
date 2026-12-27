@@ -3489,21 +3489,21 @@ src/components/reminders/TurnOnRemindersSheet.tsx,component,web,475,invoicing,in
 src/components/reminders/reminder-batch-client.ts,component,web,37,invoicing,invoicing.web.11,todo,
 src/components/reminders/reminders-client.ts,component,web,147,invoicing,invoicing.web.11,todo,
 src/components/reminders/use-invoice-reminder-ladder.ts,component,web,31,invoicing,invoicing.web.11,todo,
-src/components/reports/BehandlingshistorikView.tsx,component,web,194,reports,reports.web.03,todo,
-src/components/reports/BokslutsbilagorView.tsx,component,web,165,reports,reports.web.03,todo,
-src/components/reports/BudgetPicker.tsx,component,web,60,reports,reports.web.07,todo,
-src/components/reports/DeclarationRutaRow.tsx,component,web,121,reports,reports.web.03,todo,
+src/components/reports/BehandlingshistorikView.tsx,component,web,194,reports,reports.web.03,done,apps/web/src/components/reports/BehandlingshistorikView.tsx (its types: apps/web/src/lib/reports/behandlingshistorik-types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+src/components/reports/BokslutsbilagorView.tsx,component,web,165,reports,reports.web.03,done,apps/web/src/components/reports/BokslutsbilagorView.tsx (its types: apps/web/src/lib/reports/bokslutsbilagor-types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+src/components/reports/BudgetPicker.tsx,component,web,60,reports,reports.web.07,done,ported early by reports.web.03: apps/web/src/components/reports/BudgetPicker.tsx; tests: apps/web/src/components/reports/BudgetPicker.test.tsx; GET /budgets answers from reports.api.10
+src/components/reports/DeclarationRutaRow.tsx,component,web,121,reports,reports.web.03,done,apps/web/src/components/reports/DeclarationRutaRow.tsx; tests: apps/web/src/components/reports/reports-web03-views.test.tsx
 src/components/reports/DimensionFilter.tsx,component,web,124,reports,reports.web.03,done,ported early by reports.web.01: apps/web/src/components/reports/DimensionFilter.tsx
-src/components/reports/FocusedReport.tsx,component,web,439,reports,reports.web.03,todo,
+src/components/reports/FocusedReport.tsx,component,web,439,reports,reports.web.03,done,apps/web/src/components/reports/FocusedReport.tsx (the views of later chunks are stubs in report-view-stubs.tsx); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
 src/components/reports/ForecastRowDialog.tsx,component,web,159,reports,reports.web.07,todo,
-src/components/reports/INK2DeclarationView.tsx,component,web,396,reports,reports.web.03,todo,
+src/components/reports/INK2DeclarationView.tsx,component,web,396,reports,reports.web.03,done,apps/web/src/components/reports/INK2DeclarationView.tsx (its tables: apps/web/src/lib/reports/ink2/types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
 src/components/reports/INK3UnderlagView.tsx,component,web,645,reports,reports.web.07,todo,
-src/components/reports/IncomeExpenseChart.tsx,component,web,59,reports,reports.web.03,todo,
-src/components/reports/Ink2FilingHelp.tsx,component,web,34,reports,reports.web.07,todo,
+src/components/reports/IncomeExpenseChart.tsx,component,web,59,reports,reports.web.03,done,apps/web/src/components/reports/IncomeExpenseChart.tsx (recharts added to apps/web); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+src/components/reports/Ink2FilingHelp.tsx,component,web,34,reports,reports.web.07,done,ported early by reports.web.03: apps/web/src/components/reports/Ink2FilingHelp.tsx
 src/components/reports/LikviditetsprognosView.tsx,component,web,621,reports,reports.web.08,todo,
-src/components/reports/LonejournalView.tsx,component,web,238,reports,reports.web.03,todo,
+src/components/reports/LonejournalView.tsx,component,web,238,reports,reports.web.03,done,apps/web/src/components/reports/LonejournalView.tsx (its types: apps/web/src/lib/reports/salary-journal.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
 src/components/reports/NEDeclarationView.tsx,component,web,327,reports,reports.web.03,todo,
-src/components/reports/NeFilingHelp.tsx,component,web,22,reports,reports.web.08,todo,
+src/components/reports/NeFilingHelp.tsx,component,web,22,reports,reports.web.08,done,ported early by reports.web.03: apps/web/src/components/reports/NeFilingHelp.tsx
 src/components/reports/OssAccountsSection.tsx,component,web,199,reports,reports.web.08,todo,
 src/components/reports/OssUnderlagView.tsx,component,web,358,reports,reports.web.08,todo,
 src/components/reports/PeriodiskSammanstallningView.tsx,component,web,477,reports,reports.web.03,todo,
@@ -3520,12 +3520,12 @@ src/components/reports/VatChecksCard.tsx,component,web,859,reports,reports.web.0
 src/components/reports/VatFiledChangesLine.tsx,component,web,56,reports,reports.web.08,todo,
 src/components/reports/VatFiledPeriodLock.tsx,component,web,141,reports,reports.web.08,todo,
 src/components/reports/VatFilingStatusCard.tsx,component,web,224,reports,reports.web.04,todo,
-src/components/reports/__tests__/drilldown-click.test.ts,test,web,218,reports,reports.web.08,todo,
+src/components/reports/__tests__/drilldown-click.test.ts,test,web,218,reports,reports.web.08,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for reports.web.04 and reports.web.08
 src/components/reports/__tests__/general-ledger-export-query.test.ts,test,web,102,reports,reports.web.04,todo,
 src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,test,web,132,reports,reports.web.04,todo,
 src/components/reports/__tests__/reskontra-aging-cell.test.ts,test,web,82,reports,reports.web.04,todo,
-src/components/reports/chart-tooltip.ts,component,web,26,reports,reports.web.08,todo,
-src/components/reports/drilldown-click.ts,component,web,57,reports,reports.web.08,todo,
+src/components/reports/chart-tooltip.ts,component,web,26,reports,reports.web.08,done,ported early by reports.web.03: apps/web/src/components/reports/chart-tooltip.ts
+src/components/reports/drilldown-click.ts,component,web,57,reports,reports.web.08,done,ported early by reports.web.03: apps/web/src/components/reports/drilldown-click.ts
 src/components/reports/lazy-views/ARLedgerView.tsx,component,web,380,reports,reports.web.04,todo,
 src/components/reports/lazy-views/BalanceSheetView.tsx,component,web,108,reports,reports.web.04,todo,
 src/components/reports/lazy-views/BalansrapportView.tsx,component,web,255,reports,reports.web.04,todo,
