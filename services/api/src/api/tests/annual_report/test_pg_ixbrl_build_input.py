@@ -7,6 +7,7 @@ value-identical (TA §2.7.3)."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from datetime import date
 from decimal import Decimal
 from typing import Any, Literal, cast
 
@@ -20,8 +21,9 @@ from api.annual_report.trial_balance import TrialBalancePair
 from api.closing.service import build_ixbrl_input, run_preflight_checks
 from api.tests.annual_report.conftest import SetFlags
 from api.tests.annual_report.ixbrl_inputs import facts_of, generate
-from api.tests.annual_report.report_company import ReportCompany, make_report_company
+from api.tests.annual_report.report_company import ReportCompany, make_report_company, note
 from api.tests.annual_report.trial_balance_years import CURRENT, PREVIOUS
+from api.tests.fixtures.payroll import insert_employee
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -376,3 +378,15 @@ class TestWhenTheEmployeesCannotBeRead:
     await books.company.write_narrative("2024", medelantal_anstallda_override=3)
     ixbrl = await books.input(books.report())
     assert ixbrl["medelantal_anstallda"] == {"current": 0, "previous": 3}
+
+  async def test_the_report_is_still_built_without_employees_and_its_note_gives_the_figure(self, books: Books) -> None:
+    """The live path hands build_ixbrl_input no report: it reads the employees for the report too."""
+    company = books.company
+    await company.write_narrative(medelantal_anstallda_override=3)
+    ixbrl = await build_ixbrl_input(company.session, company.company_id, str(company.periods["2025"]), signature_requests=[], today_iso=TODAY)
+    assert ixbrl["medelantal_anstallda"]["current"] == 3
+
+  async def test_the_note_of_a_report_built_meanwhile_counts_no_employees(self, books: Books) -> None:
+    company = books.company
+    await insert_employee(company.session, company.company_id, company.user_id, employment_start=date(2025, 1, 1), employment_degree=100)
+    assert "inte haft några anställda" in note(await company.build(), "Medelantal anställda")["body"]

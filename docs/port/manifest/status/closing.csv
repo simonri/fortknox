@@ -803,3 +803,21 @@ tests,tests/sim/invoice-header.sim.test.ts,done,"services/api/src/api/tests/sim/
 files,tests/sim/moms.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_moms.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
 tests,tests/sim/moms.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_moms.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
 chunks,closing.tests.02,done,13/13 rows; no stubs
+stubs,api.closing.service.compute_object_closing_balances,done,services/api/src/api/closing/year_end_entries.py
+stubs,api.closing.service.result_closing_entry_ids,done,services/api/src/api/closing/year_end_entries.py
+stubs,api.closing.service.year_end_chain_entry_ids,done,services/api/src/api/closing/year_end_entries.py
+stubs,api.closing.service.round_ore,done,"re-export of api.money (round_ore, ORE_TOLERANCE)"
+stubs,web:apps/web/src/lib/bokslut/readiness-aggregator.ts,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/enskild-firma/types.ts,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts EgenavgiftCategory,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/types.ts,done,"the file's web half, compared with the pinned source at the module gate; FixedAssetNoteTable typed (k2-fixed-asset-note.ts), KassaflodesAnalysisSummary has its own stub row owned by reports"
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/signature-service.ts SignatureRequest,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/enskild-firma/declaration-inputs.ts NeDeclarationInputs,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/enskild-firma/periodiseringsfond-ef.ts EfFondState,done,"the file's web half, compared with the pinned source at the module gate"
+db_objects,function:compute_object_closing_balances,done,"services/api/src/api/closing/year_end_entries.py; tests closing/test_pg_year_end_entries.py, beside Accounted's SQL"
+db_objects,function:result_closing_entry_ids,done,services/api/src/api/closing/year_end_entries.py; tests bookkeeping/test_pg_trial_balance_aggregates_rpc.py
+db_objects,function:year_end_chain_entry_ids,done,services/api/src/api/closing/year_end_entries.py; tests bookkeeping/test_pg_trial_balance_aggregates_rpc.py
+db_objects,policy:arsredovisning_narratives.arsredovisning_narratives_select,done,services/api/src/api/tests/annual_report/test_pg_narrative_and_profile.py test_a_stranger_neither_reads_nor_writes_the_companys_narrative
+db_objects,policy:arsredovisning_narratives.arsredovisning_narratives_insert,done,services/api/src/api/tests/annual_report/test_pg_narrative_and_profile.py test_a_stranger_neither_reads_nor_writes_the_companys_narrative
+db_objects,policy:arsredovisning_narratives.arsredovisning_narratives_update,done,services/api/src/api/tests/annual_report/test_pg_narrative_and_profile.py test_a_stranger_neither_reads_nor_writes_the_companys_narrative
+db_objects,policy:arsredovisning_narratives.arsredovisning_narratives_delete,done,services/api/src/api/tests/annual_report/test_pg_narrative_and_profile.py test_a_stranger_neither_reads_nor_writes_the_companys_narrative

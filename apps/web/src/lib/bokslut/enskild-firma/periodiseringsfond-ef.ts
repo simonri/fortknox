@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/enskild-firma/periodiseringsfond-ef.ts (closing.api.05): the fund
-// shapes the ef-declaration preview answers, for EfDeclarationSection (bookkeeping.delta.08). The classification stays
-// on the server. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// The web half of Accounted's src/lib/bokslut/enskild-firma/periodiseringsfond-ef.ts: the fund shapes the
+// ef-declaration preview answers. The API classifies the funds (api/closing/enskild_firma/periodiseringsfond.py).
 
 export interface EfExistingFond {
   /** Vilket år fonden avsattes. */

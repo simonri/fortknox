@@ -9,7 +9,7 @@ a real register."""
 import re
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
@@ -19,6 +19,7 @@ from api.reports import service as reports
 from api.tests.assets.pg_assets import run
 from api.tests.closing.dispositions_books import Planted
 from api.tests.integrity.test_pg_development_expenditure_model import insert_intangible, k3_company, k3_next_year
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 type Row = dict[str, Any]
@@ -212,6 +213,19 @@ class TestProposal:
     books.register(asset(acquisition_date="2026-03-01"), 0, 100_000)
     books.plant(development_fund, "propose_annual_postings", {"items": [{"asset": {"bas_asset_account": "1010"}, "existingJournalEntryId": None}]})
     await books.held_back("avskrivningar")
+
+  async def test_a_fiscal_year_that_cannot_be_read_is_refused_and_a_missing_one_proposes_nothing(self, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
+    books.trial_balance(CAPITALISED)
+    books.plant(development_fund, "resolve_accounting_framework", "k3")
+    assert await build_development_fund_proposal(books.session, books.company_id, str(uuid4()), "aktiebolag") is None
+
+    async def failing(session: AsyncSession, *_: Any) -> Any:
+      async with session.begin_nested():
+        await session.execute(text("SELECT no_such_column FROM fiscal_periods"))
+
+    monkeypatch.setattr("api.closing.repository.fiscal_period_or_raise", failing)
+    with pytest.raises(RuntimeError, match="^Kunde inte läsa räkenskapsåret: "):
+      await books.build()
 
   async def test_reads_the_register_and_what_is_due_on_it(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     seed = await k3_company(session)

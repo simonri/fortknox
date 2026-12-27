@@ -67,3 +67,19 @@ export interface DisclosureEvaluation {
   /** Met by an existing field or check (the matrix lists it, the editor does not ask). */
   existing: string | null;
 }
+
+/**
+ * Whether this is the first year the company applies K3 (K3 35.3), from the
+ * per-year framework record and the profile (model.ts):
+ *   - not_first: the previous year was prepared under K3;
+ *   - new_company: the company"s first financial report (no earlier year
+ *     under any framework);
+ *   - after_k2: the previous year was prepared under K2 (not supported yet:
+ *     AR-K3-FIRST-YEAR-UNSUPPORTED);
+ *   - unknown: neither the records nor the profile say.
+ */
+export type K3FirstYearStatus =
+  | "not_first"
+  | "new_company"
+  | "after_k2"
+  | "unknown";

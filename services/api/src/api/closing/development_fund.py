@@ -185,7 +185,7 @@ async def build_development_fund_proposal(session: AsyncSession, company_id: UUI
     return None
   rows = (await reports.generate_trial_balance(session, company_id, fiscal_period_id, closing_entry="include"))["rows"]
   try:
-    found = await repository.fiscal_period(session, company_id, fiscal_period_id)
+    found = await repository.fiscal_period_or_raise(session, company_id, UUID(str(fiscal_period_id)))
   except SQLAlchemyError as error:
     raise RuntimeError(f"Kunde inte läsa räkenskapsåret: {error}") from error
   if found is None:

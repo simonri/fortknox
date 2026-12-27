@@ -14,7 +14,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,12 +56,16 @@ class OwnershipChangeSchema(ZodModel):
 
   model_config = ConfigDict(extra="forbid")
 
-  date: IsoDateSchema
-  amount_block: ZBool
-  acquisition_cost: _Amount | None = None
-  capital_contributions: _Amount = OMIT
-  group_block: ZBool
-  group_block_last_year: Annotated[ZInt, gte(1900), lte(2200)] | None = None
+  date: IsoDateSchema = Field(description="The day the controlling interest changed hands (IL 40 kap. 10-12 §§); inside the fiscal year.")
+  amount_block: ZBool = Field(description="Whether the change triggers a beloppsspärr (40:10-12, 15).")
+  acquisition_cost: _Amount | None = Field(None, description="Beloppsspärr: utgiften för att förvärva det bestämmande inflytandet (40:15).")
+  capital_contributions: _Amount = Field(
+    OMIT, description="Beloppsspärr: kapitaltillskott that reduce the utgift, made at most two beskattningsår before the change year (40:16)."
+  )
+  group_block: ZBool = Field(description="Whether the change triggers a koncernbidragsspärr (40:10, 14, 18).")
+  group_block_last_year: Annotated[ZInt, gte(1900), lte(2200)] | None = Field(
+    None, description="The last fiscal year the koncernbidragsspärr covers, as the calendar year it ends in. Default: the change year + 5 (40:18)."
+  )
 
   @zod_refine
   def _some_block(self) -> "OwnershipChangeSchema":
@@ -78,17 +82,26 @@ class SaveLossCarryforwardSchema(ZodModel):
 
   model_config = ConfigDict(extra="forbid")
 
-  fiscal_period_id: _Uuid
-  brought_forward: _Amount
-  source: LossCarryforwardSource
-  result_before_deficit: _SignedAmount | None = None
-  group_contributions_received: _Amount = OMIT
-  amount_block_reduction: _Amount | None = None
-  group_block_reduction: _Amount | None = None
-  ownership_change: OwnershipChangeSchema | None = None
+  fiscal_period_id: _Uuid = Field(description="The fiscal year (fiscal_period_id).")
+  brought_forward: _Amount = Field(description="INK2S 4.14 a: the whole deficit brought forward from the previous year, spärrat or not.")
+  source: LossCarryforwardSource = Field(
+    description="Where brought_forward comes from: manual, ink2_history (the previous year's declaration), "
+    + "tax_assessment (the slutskattebesked) or computed (the previous year in this register)."
+  )
+  result_before_deficit: _SignedAmount | None = Field(
+    None, description="The year's result on INK2S before 4.14 (4.1 to 4.13); negative for a deficit. Omit while unknown."
+  )
+  group_contributions_received: _Amount = Field(OMIT, description="Koncernbidrag in that result the koncernbidragsspärr keeps out (40:18-19). Default 0.")
+  amount_block_reduction: _Amount | None = Field(
+    None, description="A stated 4.14 b (40:17 a, ackord, konkurs or a checked figure). Omit to compute the beloppsspärr."
+  )
+  group_block_reduction: _Amount | None = Field(None, description="A stated 4.14 c. Omit to compute the koncernbidragsspärr.")
+  ownership_change: OwnershipChangeSchema | None = Field(
+    None, description="An ownership change in this fiscal year that triggers a spärr. Omit when there is none."
+  )
   note: Annotated[ZString, trim(), max_len(LOSS_CARRYFORWARD_NOTE_MAX)] | None = None
-  document_id: _Uuid | None = None
-  tax_assessment_notice_id: _Uuid | None = None
+  document_id: _Uuid | None = Field(None, description="An archive document backing the figures (document_id).")
+  tax_assessment_notice_id: _Uuid | None = Field(None, description="The slutskattebesked the figures come from (tax_assessment_notice_id).")
 
 
 type LossCarryforwardWarningCode = (

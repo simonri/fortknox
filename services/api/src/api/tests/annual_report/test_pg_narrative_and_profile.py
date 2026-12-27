@@ -7,7 +7,7 @@ broken database. The cases of a database that lacks a newer column have no count
 import json
 from collections.abc import AsyncIterator, Callable, Mapping
 from datetime import date
-from typing import Any
+from typing import Any, cast
 
 import pytest
 import pytest_asyncio
@@ -26,9 +26,10 @@ from api.annual_report.narrative_service import (
 from api.annual_report.profile_service import get_annual_report_profile, upsert_annual_report_profile
 from api.bookkeeping.rows import pg_error_code
 from api.common.errors import error_response
+from api.companies.scoping import CrossTenantWriteError, company_scope
 from api.models.closing import AnnualReportProfile, ArsredovisningNarrative
 from api.tests.fixtures.pg import Seeded, as_user, insert_company_member, insert_fiscal_period, insert_user, seed_company
-from sqlalchemy import text
+from sqlalchemy import delete, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -310,3 +311,28 @@ async def test_another_companys_rows_are_never_read(session: AsyncSession) -> No
   await session.flush()
   assert await get_narrative(session, seeded.company_id, other.fiscal_period_id) is None
   assert (await get_annual_report_profile(session, seeded.company_id, other.fiscal_period_id))["is_in_liquidation"] is None
+
+
+async def test_a_stranger_neither_reads_nor_writes_the_companys_narrative(session: AsyncSession, seeded: Seeded) -> None:
+  """The four arsredovisning_narratives policies: any member of the company, and nobody else."""
+  await save(session, seeded, description="Konsult.")
+  stranger, member = await insert_user(session), await insert_user(session)
+  await insert_company_member(session, seeded.company_id, member, "member")
+  other_year = await insert_fiscal_period(session, seeded.user_id, seeded.company_id, period_start=date(2025, 1, 1), period_end=date(2025, 12, 31), name="2025")
+
+  async with company_scope(session, stranger, seeded.company_id):
+    assert await stored(session, seeded) is None
+    changed = await session.execute(update(ArsredovisningNarrative).values(description="Annat."))
+    removed = await session.execute(delete(ArsredovisningNarrative))
+    assert (cast(Any, changed).rowcount, cast(Any, removed).rowcount) == (0, 0)
+    with pytest.raises(CrossTenantWriteError):
+      async with session.begin_nested():
+        session.add(ArsredovisningNarrative(company_id=seeded.company_id, user_id=stranger, fiscal_period_id=other_year))
+        await session.flush()
+
+  async with company_scope(session, member, seeded.company_id):
+    row = await upsert_narrative(session, seeded.company_id, member, seeded.fiscal_period_id, {"description": "Bygg."})
+    assert row["description"] == "Bygg."
+    await upsert_narrative(session, seeded.company_id, member, other_year, {"description": "Första året."})
+    removed = await session.execute(delete(ArsredovisningNarrative).where(ArsredovisningNarrative.fiscal_period_id == other_year))
+    assert cast(Any, removed).rowcount == 1

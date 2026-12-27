@@ -1,5 +1,4 @@
-"""Closing services other modules import: the ported ones re-exported from their submodules, and stubs for the parts
-closing has not ported yet (PLAN 4.10)."""
+"""Closing services other modules import, re-exported from their submodules."""
 
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
@@ -100,8 +99,9 @@ from api.closing.tax_depreciation_election import (
   preview_tax_depreciation_election,
   save_tax_depreciation_election,
 )
-from api.common.port_stub import PortStub
+from api.closing.year_end_entries import compute_object_closing_balances, result_closing_entry_ids, year_end_chain_entry_ids
 from api.common.zod import zod_output
+from api.money import ORE_TOLERANCE, round_ore
 
 if TYPE_CHECKING:
   from collections.abc import Mapping, Sequence
@@ -126,6 +126,11 @@ if TYPE_CHECKING:
   from api.closing.readiness import BokslutReadinessReport
 
 __all__ = [
+  "ORE_TOLERANCE",
+  "compute_object_closing_balances",
+  "result_closing_entry_ids",
+  "round_ore",
+  "year_end_chain_entry_ids",
   "MEMBERSHIP_FEE_ACCOUNT",
   "SchablonintaktRateNotConfiguredError",
   "ateforing_dispositions",
@@ -236,16 +241,6 @@ def run_preflight_checks(input_: "Mapping[str, Any]", today_iso: str | None = No
   from api.annual_report.ixbrl.validate import rules
 
   return rules.run_preflight_checks(input_, today_iso)
-
-
-def round_ore(x: Any) -> Any:
-  """lib/bokslut/rounding.ts: the deprecated re-export of lib/money roundOre (with ORE_TOLERANCE)."""
-  raise PortStub("src/lib/bokslut/rounding.ts:roundOre")
-
-
-# ── Stubs for bookkeeping.api.01 (the year-end routes under /bookkeeping/fiscal-periods/{id}) ─────────────────
-# Each carries the TS signature; `ctx` is an operations context (session, company_id, user_id, log) and an outcome
-# has OperationOutcome's shape (ok, data, dry_run, preview, code, details, error, message_sv).
 
 
 async def build_canonical_annual_report(
@@ -467,33 +462,6 @@ async def build_bokslut_readiness_report(session: AsyncSession, company_id: UUID
   from api.closing import readiness
 
   return await readiness.build_bokslut_readiness_report(session, company_id, user_id, fiscal_period_id)
-
-
-async def compute_object_closing_balances(session: Any, company_id: Any, fiscal_period_id: Any, dim_nos: list[str]) -> list[dict[str, Any]]:
-  """The `compute_object_closing_balances(p_company_id, p_fiscal_period_id, p_dim_nos)` RPC (db_objects: closing,
-  python_service): the closed year's closing balance per (balance-sheet account, bag projected onto `dim_nos`), rows
-  {account_number, dimensions, net}. Raises on a database error."""
-  raise PortStub("function:compute_object_closing_balances")
-
-
-async def result_closing_entry_ids(session: Any, company_id: Any, fiscal_period_id: Any) -> list[Any]:
-  """The `result_closing_entry_ids(p_company_id, p_fiscal_period_id)` RPC (db_objects: closing, python_service;
-  migration 20260924202408, SQL STABLE SECURITY INVOKER): the ids (uuid, ordered) of the period's posted entries that
-  moved its result into equity. That is fiscal_periods.closing_entry_id while posted, plus every other posted,
-  non-storno entry dated on period_end whose lines are all on result accounts (3-8) or on 2099/2019/2069, with at least
-  one line on each. A signed-in non-member of the company gets an empty list. bookkeeping's
-  get_trial_balance_aggregates drops this set in 'exclude-final'."""
-  raise PortStub("function:result_closing_entry_ids")
-
-
-async def year_end_chain_entry_ids(session: Any, company_id: Any, fiscal_period_id: Any) -> list[Any]:
-  """The `year_end_chain_entry_ids(p_company_id, p_fiscal_period_id)` RPC (db_objects: closing, python_service;
-  migration 20261024140100, plpgsql STABLE): the ids (uuid, ordered, distinct) of the period's posted or reversed
-  entries that 'exclude-all-year-end' leaves out. That is every year_end entry, every storno or rättelse of a reversed
-  year_end entry (company-wide), and a result_closing_entry_ids entry booked outside the year-end run that books a
-  result account outside 8990-8999, kept only when each such account it books is at zero for the year. The dimension
-  report RPCs (api.dimensions.cross_report) leave this set out."""
-  raise PortStub("function:year_end_chain_entry_ids")
 
 
 async def request_arsredovisning_signatures(ctx: "OperationContext", input_: "RequestSignaturesInput", *, dry_run: bool) -> "OperationOutcome":

@@ -38,3 +38,4 @@ web:apps/web/src/components/signing/CopyLink.tsx,corporate,closing.web.02,src/co
 web:apps/web/src/components/signing/SigningRequestCard.tsx,corporate,closing.web.02,src/components/signing/SigningRequestCard.tsx:SigningRequestCard (props kept; rendering throws)
 web:apps/web/src/lib/signing/types.ts,corporate,closing.web.02,"src/lib/signing/types.ts:SIGNING_DEFAULT_TTL_DAYS,SIGNING_MAX_TTL_DAYS,SIGNING_MESSAGE_MAX (value stubs)"
 web:apps/web/src/lib/signing/requests.ts CreatedSigningRequest,corporate,closing.web.02,"src/lib/signing/requests.ts:CreatedSigningRequest,CreatedSigner (types only)"
+web:apps/web/src/lib/bokslut/arsredovisning/types.ts KassaflodesAnalysisSummary,reports,closing (module gate),"src/lib/reports/kassaflodesanalys.ts:KassaflodesanalysReport (type only, loosened to Record<string, unknown>; the årsredovisning page passes it through)"

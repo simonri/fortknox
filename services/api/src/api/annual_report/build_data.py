@@ -12,6 +12,7 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.annual_report import company_facts_repository, repository
@@ -218,6 +219,15 @@ async def _load_trial_balances(
   return _TrialBalances(current, pairs, warnings, errors)
 
 
+async def _employees(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """The employees the medelantal note counts; none when they cannot be read, as Accounted does."""
+  try:
+    async with session.begin_nested():
+      return await repository.employment_windows(session, company_id)
+  except SQLAlchemyError:
+    return []
+
+
 async def _cash_flow(session: AsyncSession, company_id: UUID, fiscal_period_id: str, warnings: list[str]) -> dict[str, Any] | None:
   """The K3 kassaflödesanalys, without the fiscal_period_id the report already carries; a failure is a warning (a partial SIE
   import can leave 1xxx without an IB row)."""
@@ -418,7 +428,7 @@ async def build_arsredovisning_report(
     tb_full_rows=tb.full,
     register_texts=register_texts,
     assets=assets,
-    employees=await repository.employment_windows(session, company_id),
+    employees=await _employees(session, company_id),
   )
   cash_flow: dict[str, Any] | None = None
   share_capital: ShareCapital | None = None
