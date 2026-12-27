@@ -11,7 +11,7 @@ the same functions, so what the dialog offers and what the link accepts cannot d
               receivable sits on 1510.
 
 The side is read by invoice id, on purpose: callers hand the matcher narrow invoice projections without journal_entry_id,
-and a projection must not be able to flip the side. voucherReversesSale waits for this file's own row.
+and a projection must not be able to flip the side.
 """
 
 from collections.abc import Mapping, Sequence
@@ -26,7 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.entry_lines import fetch_lines_by_entry_ids
 from api.bookkeeping.rows import pg_error_message
 from api.companies.forms import SE_ENSKILD_FIRMA
-from api.money import to_double
+from api.money import ORE_ROUNDING_ACCOUNT, to_double
+from api.vat.moms_box_mapping import BookingVatRole, booking_vat_role
 
 log = structlog.get_logger("invoice-settlement-side")
 
@@ -74,6 +75,9 @@ def settles_on_account(side: InvoiceSettlementSide, account_number: str | None) 
 # BAS class 3, rörelsens inkomster: a credit there books a sale.
 _SALE_ACCOUNT_PREFIX: Final = "3"
 
+# Utgående moms on the company's own sale.
+_OUTPUT_VAT_ROLES: Final[frozenset[BookingVatRole]] = frozenset({"standard_25", "reduced_12", "reduced_6"})
+
 
 def _positive(value: Any) -> bool:
   return value is not None and to_double(value) > 0
@@ -101,6 +105,34 @@ def voucher_books_sale(lines: Sequence[Mapping[str, Any]], invoice_line_accounts
   owner_withdrawal = any(account(line) == OWNER_PRIVATE_FUNDS_ACCOUNT and _positive(line["debit_amount"]) for line in lines)
   paid_from_funds = any(account(line).startswith(BANK_DEBIT_SIDE.account_prefix) and _positive(line["credit_amount"]) for line in lines)
   return not (owner_withdrawal and paid_from_funds)
+
+
+def voucher_reverses_sale(lines: Sequence[Mapping[str, Any]], invoice_line_accounts: Sequence[str]) -> bool:
+  """Whether a verifikat takes back a sale and does nothing else: the mirror of voucher_books_sale for the refund of a
+  kreditfaktura under kontantmetoden, where the money going back books the credit too (Dr 30xx + 26xx / Cr 19xx; BFL 5 kap
+  2 § third paragraph lets the books wait until payment).
+
+  Besides the liquid-funds lines (19xx, read by the caller), every debit is on revenue (3xxx), on utgående moms, or on an
+  account the original's lines post to (`invoice_line_accounts`), and at least one is on revenue other than the
+  öresavrundning or on such a line account; the only other credit is the öresavrundning. So a verifikat of another
+  affärshändelse that happens to debit 3740 (a supplier payment, an expense) is not taken for a refund, and neither is a
+  debit on 151x, which clears a receivable: the refund of a credit booked elsewhere, not the credit itself."""
+  takes_back_sale = False
+  for line in lines:
+    account = line["account_number"]
+    if not account:
+      return False
+    if account.startswith(BANK_DEBIT_SIDE.account_prefix):
+      continue
+    if _positive(line["debit_amount"]):
+      sale_account = account.startswith(_SALE_ACCOUNT_PREFIX) or account in invoice_line_accounts
+      if not sale_account and booking_vat_role(account) not in _OUTPUT_VAT_ROLES:
+        return False
+      if sale_account and account != ORE_ROUNDING_ACCOUNT:
+        takes_back_sale = True
+    if _positive(line["credit_amount"]) and account != ORE_ROUNDING_ACCOUNT:
+      return False
+  return takes_back_sale
 
 
 async def invoice_line_posting_accounts(session: AsyncSession, invoice_id: Any) -> list[str]:
