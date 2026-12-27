@@ -50,6 +50,7 @@ from api.parties.endpoints import router as parties_router
 from api.reconciliation.endpoints import router as reconciliation_router
 from api.salary.endpoints import router as salary_router
 from api.sales_orders.endpoints import router as sales_orders_router
+from api.skatteverket.endpoints import router as skatteverket_router
 from api.storage.endpoints import router as storage_router
 from api.supplier_invoices.endpoints import router as supplier_invoices_router
 from api.suppliers.endpoints import router as suppliers_router
@@ -118,6 +119,7 @@ router.include_router(sales_orders_router)
 router.include_router(parties_router)
 router.include_router(salary_router)
 router.include_router(assets_router)
+router.include_router(skatteverket_router)
 router.include_router(deadlines_router)
 router.include_router(tax_router)
 router.include_router(vat_router)

@@ -67,7 +67,7 @@ async def fetch(url: str, init: FetchInit | None = None) -> httpx.Response:
   response = await race_signal(client.send(request, stream=True, follow_redirects=redirect == "follow"), signal)
   if redirect == "error" and response.is_redirect:
     await response.aclose()
-    raise TypeError("fetch failed")
+    raise TypeError("fetch failed") from Exception("unexpected redirect")
   if signal is not None and isinstance(response.stream, httpx.AsyncByteStream):
     response.stream = _SignalStream(response.stream, signal)
   return response

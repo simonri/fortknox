@@ -384,6 +384,13 @@ def build_eskd_file(report: Any, options: Any) -> str:
   raise PortStub("src/lib/reports/vat-eskd-file.ts:buildESkdFile")
 
 
+def build_manual_filing_rows(rutor: Mapping[str, Any]) -> list[dict[str, Any]]:
+  """src/lib/reports/vat-manual-filing.ts buildManualFilingRows: the rutor a manual filer types in, as `{ruta, label, amount,
+  isNet?}` with ruta 49 last (its amount absolute, the direction in the label). Stub (tests only: skatteverket.api.04's filed
+  amounts parity)."""
+  raise PortStub("src/lib/reports/vat-manual-filing.ts:buildManualFilingRows")
+
+
 async def load_vat_declaration_ledger(session: AsyncSession, company_id: UUID | str, start: str, end: str) -> dict[str, Any]:
   """src/lib/reports/vat-declaration.ts loadVatDeclarationLedger: the momsdeklaration's ledger over [start, end]
   (`rutor` among its keys), read as the declaration reads it, the company's own momskoder included. Stub (PLAN 4.10)
