@@ -134,14 +134,14 @@ const DimensionCrossView = dynamic(
 );
 const NEDeclarationView = dynamic(
   () =>
-    import("./report-view-stubs").then((module) => ({
+    import("./NEDeclarationView").then((module) => ({
       default: module.NEDeclarationView,
     })),
   { loading: ReportBodyLoading },
 );
 const PeriodiskSammanstallningView = dynamic(
   () =>
-    import("./report-view-stubs").then((module) => ({
+    import("./PeriodiskSammanstallningView").then((module) => ({
       default: module.PeriodiskSammanstallningView,
     })),
   { loading: ReportBodyLoading },
@@ -190,7 +190,7 @@ const SystemdokumentationView = dynamic(
 );
 const SemesterskuldView = dynamic(
   () =>
-    import("./report-view-stubs").then((module) => ({
+    import("./SemesterskuldView").then((module) => ({
       default: module.SemesterskuldView,
     })),
   { loading: ReportBodyLoading },

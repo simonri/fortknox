@@ -18,14 +18,6 @@ type Period = { periodId: string };
 type Ranged = Period & { dateRange: DateRangeValue };
 type Drilled = Ranged & { drilldown: AccountDrilldown };
 
-// reports.web.03 part 2
-export const NEDeclarationView = (_props: Period) =>
-  stub("NEDeclarationView.tsx:NEDeclarationView");
-export const PeriodiskSammanstallningView = () =>
-  stub("PeriodiskSammanstallningView.tsx:PeriodiskSammanstallningView");
-export const SemesterskuldView = (_props: Period) =>
-  stub("SemesterskuldView.tsx:SemesterskuldView");
-
 // reports.web.04
 export const TrialBalanceView = (_props: Drilled) =>
   stub("lazy-views/TrialBalanceView.tsx:default");

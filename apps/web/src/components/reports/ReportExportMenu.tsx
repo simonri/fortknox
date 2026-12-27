@@ -1,12 +1,22 @@
-import type { ReactNode } from "react";
-import { markPortStub } from "@/lib/port-stub";
+"use client";
 
-/**
- * Stub of Accounted's src/components/reports/ReportExportMenu.tsx (reports.web.03), the "Exportera" menu the article,
- * customer and supplier registers (parties.web.01) render in their top bar: renders nothing until reports ports it,
- * so the register pages stay usable without their export menu. The types are copied. Row:
- * docs/port/manifest/stubs/parties.csv.
- */
+import { Button } from "@fortknox/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@fortknox/ui/components/dropdown-menu";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslations } from "use-intl";
+import {
+  ArrowDownTrayIcon,
+  CodeBracketSquareIcon,
+  DocumentTextIcon,
+  TableCellsIcon,
+} from "@/components/icons";
+import { useExportDownload } from "@/lib/hooks/use-export-download";
 
 /**
  * pdf/xlsx for reports; csv is additionally used by register exports; xml is the
@@ -14,20 +24,87 @@ import { markPortStub } from "@/lib/port-stub";
  */
 export type ExportMenuFormat = "pdf" | "xlsx" | "csv" | "xml";
 
-/** The top-bar slot the menu portals into; FocusedReport renders it. */
-export const REPORT_TOOLBAR_SLOT_ID = "report-toolbar-end";
-
 export interface ReportExportItem {
   format: ExportMenuFormat;
   href: string;
 }
 
-export function ReportExportMenu(_props: {
+/**
+ * The focused report page leaves this slot at the right end of its top bar.
+ * A menu mounted anywhere below it moves in there: Exportera is a page-level
+ * action, and a report never spends a row of its own on the button.
+ */
+export const REPORT_TOOLBAR_SLOT_ID = "report-toolbar-end";
+
+/**
+ * The single "Exportera" affordance for a report. Replaces the scattered
+ * per-format download buttons that used to float inside report card bodies.
+ * `children` lets a report append a sibling action (e.g. the VAT review agent).
+ */
+export function ReportExportMenu({
+  items,
+  children,
+  size = "toolbar",
+  variant = "outline",
+}: {
   items?: ReportExportItem[];
-  children?: ReactNode;
-  size?: "default" | "sm" | "lg";
-  variant?: "default" | "outline" | "ghost";
+  children?: React.ReactNode;
+  size?: "default" | "toolbar";
+  /** Trigger style; the VAT Stegen page uses the primary pill. */
+  variant?: "outline" | "default";
 }) {
-  markPortStub("src/components/reports/ReportExportMenu.tsx:ReportExportMenu");
-  return null;
+  const t = useTranslations("reports");
+  const { pending, download } = useExportDownload();
+  // Resolved after mount: the slot is a sibling rendered above, present
+  // only on the focused report page (never on the standalone VAT page).
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setSlot(document.getElementById(REPORT_TOOLBAR_SLOT_ID));
+  }, []);
+  const hasItems = !!items && items.length > 0;
+  if (!hasItems && !children) return null;
+
+  const menu = (
+    <div className="flex items-center justify-end gap-2">
+      {hasItems && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant={variant} size={size} loading={pending}>
+              {!pending && <ArrowDownTrayIcon className="h-4 w-4" />}
+              {t("export")}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {items!.map((item) => (
+              <DropdownMenuItem
+                key={item.href}
+                onSelect={() =>
+                  void download(item.href, `export.${item.format}`)
+                }
+              >
+                {item.format === "pdf" ? (
+                  <DocumentTextIcon className="h-4 w-4 mr-2" />
+                ) : item.format === "csv" ? (
+                  <TableCellsIcon className="h-4 w-4 mr-2" />
+                ) : item.format === "xml" ? (
+                  <CodeBracketSquareIcon className="h-4 w-4 mr-2" />
+                ) : (
+                  <TableCellsIcon className="h-4 w-4 mr-2" />
+                )}
+                {item.format === "pdf"
+                  ? t("download_pdf")
+                  : item.format === "csv"
+                    ? t("download_csv")
+                    : item.format === "xml"
+                      ? t("download_xml")
+                      : t("download_excel")}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {children}
+    </div>
+  );
+  return slot ? createPortal(menu, slot) : menu;
 }

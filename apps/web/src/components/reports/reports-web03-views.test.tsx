@@ -119,6 +119,13 @@ vi.mock("./report-view-stubs", async (importOriginal) =>
   ),
 );
 
+vi.mock("./NEDeclarationView", () => ({
+  NEDeclarationView: (props: object) => {
+    views.props.NEDeclarationView = props;
+    return <div data-testid="NEDeclarationView" />;
+  },
+}));
+
 const Y2025 = {
   id: "p2025",
   period_start: "2025-01-01",

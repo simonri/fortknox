@@ -791,3 +791,11 @@ tests,src/components/reports/__tests__/drilldown-click.test.ts,todo,started by r
 stubs,web:apps/web/src/components/reports/FocusedReport.tsx,done,reports.web.03: apps/web/src/components/reports/FocusedReport.tsx
 stubs,web:apps/web/src/components/reports/IncomeExpenseChart.tsx,done,reports.web.03: apps/web/src/components/reports/IncomeExpenseChart.tsx
 npm_deps,recharts,done,"apps/web/package.json (^3.9.1, reports.web.03)"
+files,src/components/reports/NEDeclarationView.tsx,done,apps/web/src/components/reports/NEDeclarationView.tsx (its types: apps/web/src/lib/reports/ne-bilaga/types.ts); tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+files,src/components/reports/PeriodiskSammanstallningView.tsx,done,apps/web/src/components/reports/PeriodiskSammanstallningView.tsx (its types: apps/web/src/lib/reports/periodisk-sammanstallning.ts); tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+files,src/components/reports/ReportExportMenu.tsx,done,apps/web/src/components/reports/ReportExportMenu.tsx; tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+files,src/components/reports/ReportRowExpansion.tsx,done,apps/web/src/components/reports/ReportRowExpansion.tsx; tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+files,src/components/reports/SemesterskuldView.tsx,done,apps/web/src/components/reports/SemesterskuldView.tsx (its types: apps/web/src/lib/reports/vacation-liability.ts); tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+stubs,web:apps/web/src/components/reports/ReportExportMenu.tsx,done,ported whole by reports.web.03
+stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.03,done,ported by reports.web.03 part 2; FocusedReport imports the views and their stubs are deleted
+chunks,reports.web.03,done,

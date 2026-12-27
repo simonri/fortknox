@@ -46,7 +46,7 @@ stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts AccountVatTreatment,done
 stubs,web:apps/web/src/lib/vat/country-codes.ts countryCodeOfPrintedName,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
 stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
 files,src/lib/vat/moms-box-mapping.ts,done,services/api/src/api/vat/moms_box_mapping.py; also web: apps/web/src/lib/vat/moms-box-mapping.ts (the f55bc8614 text)
-files,src/lib/vat/period-defaults.ts,done,services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service); its web readers copy the TS with reports' web chunks
+files,src/lib/vat/period-defaults.ts,done,services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service); also web: apps/web/src/lib/vat/period-defaults.ts (reports.web.03)
 files,src/lib/vat/period-selection.ts,done,"services/api/src/api/vat/period_selection.py; its only reader, VatDeclarationView, copies the TS with reports' web chunk"
 files,src/lib/vat/supplier-invoice-line-checks.ts,done,"services/api/src/api/vat/supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.ts (isForeignSupplierType comes with port/purchasing's purchasing.delta.04, which holds the f55bc8614 text)"
 files,src/lib/vat/vat-number.ts,done,services/api/src/api/vat/vat_number.py (re-exported by api.vat.service); also web: apps/web/src/lib/vat/vat-number.ts (whole file)

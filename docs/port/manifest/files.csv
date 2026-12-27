@@ -3502,17 +3502,17 @@ src/components/reports/IncomeExpenseChart.tsx,component,web,59,reports,reports.w
 src/components/reports/Ink2FilingHelp.tsx,component,web,34,reports,reports.web.07,done,ported early by reports.web.03: apps/web/src/components/reports/Ink2FilingHelp.tsx
 src/components/reports/LikviditetsprognosView.tsx,component,web,621,reports,reports.web.08,todo,
 src/components/reports/LonejournalView.tsx,component,web,238,reports,reports.web.03,done,apps/web/src/components/reports/LonejournalView.tsx (its types: apps/web/src/lib/reports/salary-journal.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
-src/components/reports/NEDeclarationView.tsx,component,web,327,reports,reports.web.03,todo,
+src/components/reports/NEDeclarationView.tsx,component,web,327,reports,reports.web.03,done,apps/web/src/components/reports/NEDeclarationView.tsx (its types: apps/web/src/lib/reports/ne-bilaga/types.ts); tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
 src/components/reports/NeFilingHelp.tsx,component,web,22,reports,reports.web.08,done,ported early by reports.web.03: apps/web/src/components/reports/NeFilingHelp.tsx
 src/components/reports/OssAccountsSection.tsx,component,web,199,reports,reports.web.08,todo,
 src/components/reports/OssUnderlagView.tsx,component,web,358,reports,reports.web.08,todo,
-src/components/reports/PeriodiskSammanstallningView.tsx,component,web,477,reports,reports.web.03,todo,
-src/components/reports/ReportExportMenu.tsx,component,web,108,reports,reports.web.03,todo,
+src/components/reports/PeriodiskSammanstallningView.tsx,component,web,477,reports,reports.web.03,done,apps/web/src/components/reports/PeriodiskSammanstallningView.tsx (its types: apps/web/src/lib/reports/periodisk-sammanstallning.ts); tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+src/components/reports/ReportExportMenu.tsx,component,web,108,reports,reports.web.03,done,apps/web/src/components/reports/ReportExportMenu.tsx; tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
 src/components/reports/ReportLibrary.tsx,component,web,199,reports,reports.web.03,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLibrary.tsx
 src/components/reports/ReportLoading.tsx,component,web,43,reports,reports.web.03,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLoading.tsx
 src/components/reports/ReportPrintHeader.tsx,component,web,59,reports,reports.web.08,done,ported early by reports.web.01: apps/web/src/components/reports/ReportPrintHeader.tsx
-src/components/reports/ReportRowExpansion.tsx,component,web,318,reports,reports.web.03,todo,
-src/components/reports/SemesterskuldView.tsx,component,web,256,reports,reports.web.03,todo,
+src/components/reports/ReportRowExpansion.tsx,component,web,318,reports,reports.web.03,done,apps/web/src/components/reports/ReportRowExpansion.tsx; tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+src/components/reports/SemesterskuldView.tsx,component,web,256,reports,reports.web.03,done,apps/web/src/components/reports/SemesterskuldView.tsx (its types: apps/web/src/lib/reports/vacation-liability.ts); tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
 src/components/reports/SkatteverketPanel.tsx,component,web,1101,reports,reports.web.04,todo,
 src/components/reports/SystemdokumentationView.tsx,component,web,121,reports,reports.web.04,todo,
 src/components/reports/TrialBalanceChart.tsx,component,web,72,reports,reports.web.04,todo,
@@ -3568,7 +3568,7 @@ src/components/salary/SalaryOverridePanel.tsx,component,web,243,salary,salary.we
 src/components/salary/SemestertillaggRateInput.tsx,component,web,47,salary,salary.web.05,done,ported early by salary.delta.01: apps/web/src/components/salary/SemestertillaggRateInput.tsx
 src/components/salary/TaxPaymentPanel.tsx,component,web,345,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/TaxPaymentPanel.tsx; at f55bc8614 by salary.delta.04 (banking's PayDeclarationViaBankButton is a stub)
 src/components/salary/TaxTableStatus.tsx,component,web,141,salary,salary.web.03,done,ported early by salary.web.01: apps/web/src/components/salary/TaxTableStatus.tsx; replaces tenancy's stub; at f55bc8614 by salary.delta.04
-src/components/salary/VacationLiabilityConfirmDialog.tsx,component,web,329,salary,salary.web.05,done,"apps/web/src/components/salary/VacationLiabilityConfirmDialog.tsx (ReconcileVacationLiabilityDialog waits for the reports module's SemesterskuldView); tests: VacationLiabilityConfirmDialog.test.tsx (Fortknox-only, 6 cases)"
+src/components/salary/VacationLiabilityConfirmDialog.tsx,component,web,329,salary,salary.web.05,done,"apps/web/src/components/salary/VacationLiabilityConfirmDialog.tsx (SemesterskuldView opens its ReconcileVacationLiabilityDialog); tests: VacationLiabilityConfirmDialog.test.tsx (Fortknox-only, 6 cases)"
 src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx,component,web,478,salary,salary.web.05,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx; tests: ShiftPremiumRuleDialog.test.tsx (Fortknox-only, 8 cases)"
 src/components/salary/premium-rules/ShiftPremiumRulesList.tsx,component,web,213,salary,salary.web.05,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRulesList.tsx; tests: ShiftPremiumRulesPanel.test.tsx (Fortknox-only, 14 cases with the panel)"
 src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx,component,web,180,salary,salary.web.05,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRulesPanel.tsx over the served /salary/premium-rules routes; tests: ShiftPremiumRulesPanel.test.tsx (Fortknox-only, 14 cases with the list)"
@@ -10963,7 +10963,7 @@ src/lib/vat/moved-correction-vat.ts,lib,api,150,vat,vat.api.02,done,services/api
 src/lib/vat/oss-account-countries.ts,lib,api,213,vat,vat.api.02,done,services/api/src/api/vat/oss_account_countries.py; reads and writes in repository.py (OssAccountRepository)
 src/lib/vat/oss-accounts.ts,lib,api,120,vat,vat.api.02,done,services/api/src/api/vat/oss_accounts.py
 src/lib/vat/partly-settled-rest.ts,lib,api,40,vat,vat.api.02,done,"web only (every importer is a component): apps/web/src/lib/vat/partly-settled-rest.ts, with its own test; its cases on built proposals are in reports' vat-settlement-match.test.ts"
-src/lib/vat/period-defaults.ts,lib,api,133,vat,vat.api.01,done,services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service); its web readers copy the TS with reports' web chunks
+src/lib/vat/period-defaults.ts,lib,api,133,vat,vat.api.01,done,services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service); also web: apps/web/src/lib/vat/period-defaults.ts (reports.web.03)
 src/lib/vat/period-selection.ts,lib,api,75,vat,vat.api.01,done,"services/api/src/api/vat/period_selection.py; its only reader, VatDeclarationView, copies the TS with reports' web chunk"
 src/lib/vat/purchase-category-vat-nature.ts,lib,api,195,vat,vat.api.02,done,services/api/src/api/vat/purchase_category_vat_nature.py
 src/lib/vat/rc-basis-gap-classification.ts,lib,api,40,vat,vat.api.02,done,web only (every importer is a component): apps/web/src/lib/vat/rc-basis-gap-classification.ts

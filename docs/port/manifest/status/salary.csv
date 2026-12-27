@@ -889,7 +889,7 @@ tests,src/lib/salary/__tests__/variable-vacation-pay.test.ts,done,"cases 34/34 (
 stubs,web:apps/web/src/lib/salary/vacation-liability-method.ts,done,kept as the web copy by salary.api.13; same bodies as the TS at f55bc8614
 chunks,salary.api.13,done,all rows closed (parts 1-2)
 files,src/components/salary/PaySalaryViaBankDialog.tsx,done,"apps/web/src/components/salary/PaySalaryViaBankDialog.tsx over the served POST /salary/runs/{id}/payment/pay-via-bank; the frame, account setup, allowance line and BankID signing are banking stubs (stubs/salary.csv), so it renders nothing until banking.web.09-11; tests: PaySalaryViaBankDialog.test.tsx (Fortknox-only, 6 cases)"
-files,src/components/salary/VacationLiabilityConfirmDialog.tsx,done,"apps/web/src/components/salary/VacationLiabilityConfirmDialog.tsx (ReconcileVacationLiabilityDialog waits for the reports module's SemesterskuldView); tests: VacationLiabilityConfirmDialog.test.tsx (Fortknox-only, 6 cases)"
+files,src/components/salary/VacationLiabilityConfirmDialog.tsx,done,"apps/web/src/components/salary/VacationLiabilityConfirmDialog.tsx (SemesterskuldView opens its ReconcileVacationLiabilityDialog); tests: VacationLiabilityConfirmDialog.test.tsx (Fortknox-only, 6 cases)"
 files,src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx,done,"apps/web/src/components/salary/premium-rules/ShiftPremiumRuleDialog.tsx; tests: ShiftPremiumRuleDialog.test.tsx (Fortknox-only, 8 cases)"
 stubs,web:apps/web/src/components/salary/PaySalaryViaBankDialog.tsx,done,replaced by the full port (salary.web.05)
 stubs,web:apps/web/src/components/salary/VacationLiabilityConfirmDialog.tsx,done,replaced by the full port (salary.web.05)

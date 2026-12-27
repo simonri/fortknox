@@ -1,6 +1,7 @@
 // Port of getAgiPaymentDueDate and getAgiPaymentDeadlineForPeriod of Accounted's src/lib/tax/deadline-config.ts for
 // the salary run page; the rest of the file is the server's (tax.api.02). The day comes from the file's two configs
 // ('arbetsgivardeklaration', and 'skatteinbetalning' above the SEK 40M VAT taxable base), reduced to the one period.
+// Also the monthly case of getVatDeadlineForPeriod, the only one lib/vat/period-defaults.ts asks for (reports.web.03).
 import { getNextBankingDay } from "@/lib/tax/swedish-holidays";
 
 interface AgiPaymentSettings {
@@ -51,4 +52,30 @@ export function getAgiPaymentDueDate(
     new Date(instance.year, instance.month, instance.day, 12),
   );
   return `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, "0")}-${String(due.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Resolve the raw statutory VAT filing date for one monthly reporting period
+ * (period 1-12; the month in the answer is 0-indexed).
+ * Banking-day adjustment is deliberately left to callers.
+ */
+export function getVatDeadlineForPeriod(
+  _periodType: "monthly",
+  year: number,
+  period: number,
+  settings: { vat_taxable_base_over_40m: boolean },
+): { day: number; month: number; year: number } | null {
+  if (period < 1 || period > 12) return null;
+
+  const month = period - 1;
+  const monthOffset = settings.vat_taxable_base_over_40m ? 1 : 2;
+  const deadlineMonth = (month + monthOffset) % 12;
+  const deadlineYear = year + Math.floor((month + monthOffset) / 12);
+  const day = settings.vat_taxable_base_over_40m
+    ? 26
+    : deadlineMonth === 0 || deadlineMonth === 7
+      ? 17
+      : 12;
+
+  return { day, month: deadlineMonth, year: deadlineYear };
 }
