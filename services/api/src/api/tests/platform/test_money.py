@@ -136,7 +136,6 @@ class TestSumOre:
 
 
 class TestLegacyBokslutRounding:
-  @pytest.mark.needs_stub("api.closing.service.round_ore")
   def test_exposes_the_same_round_ore_and_ore_tolerance_from_the_legacy_path(self) -> None:
     from api.closing import service as legacy
 

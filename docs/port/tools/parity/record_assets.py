@@ -5,13 +5,13 @@
 
 | Fixture                                  | TS (parity:assets_oracle.ts)                       | Python                                     |
 | ---------------------------------------- | -------------------------------------------------- | ------------------------------------------ |
-| assets/owner_values.expected.json.gz     | ownerValues (the register's constants)             | api.closing.service value stubs (ruling 1) |
-| assets/errors.expected.json.gz           | assetErrors (the error classes)                    | api.closing.service error class stubs      |
-| assets/schemas.expected.json.gz          | schemaIssues (Create/Update/DisposeAssetSchema)    | api.closing.service schema stubs           |
-| assets/rules.expected.json.gz            | rule (the pure rules the route tests run for real) | api.tests.assets.closing_fakes             |
-| assets/door_schemas.expected.json.gz     | schemaIssues (the subroutes' schemas)              | api.closing.service, api.closing.asset_*   |
+| assets/owner_values.expected.json.gz     | ownerValues (the register's constants)             | api.closing.asset_api and asset_register   |
+| assets/errors.expected.json.gz           | assetErrors (the error classes)                    | api.closing.asset_register                 |
+| assets/schemas.expected.json.gz          | schemaIssues (Create/Update/DisposeAssetSchema)    | api.closing.asset_api                      |
+| assets/rules.expected.json.gz            | rule (the pure rules the route tests run for real) | api.closing.asset_register and its rules   |
+| assets/door_schemas.expected.json.gz     | schemaIssues (the subroutes' schemas)              | api.closing.asset_*                        |
 | assets/door_errors.expected.json.gz      | doorErrors (the subroutes' error classes)          | api.closing.asset_*                        |
-| assets/preview_views.expected.json.gz    | previewView (the two dry_run views)                | api.tests.assets.closing_fakes             |
+| assets/preview_views.expected.json.gz    | previewView (the two dry_run views)                | api.closing.asset_api                      |
 
 The inputs are hand-picked plus seeded variants, so a re-record against the same Accounted commit reproduces the files
 byte for byte. Opening-depreciation dates stay far from today (<= 2025 or 2999), so the schema cases do not age.

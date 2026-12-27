@@ -1309,7 +1309,7 @@ tests,src/lib/invoices/__tests__/invoice-matching-swish-phone.test.ts,done,cases
 chunks,invoicing.delta.08,done,"31/31 delta rows closed, 20 by part 1 and 11 by part 2 (invoice-matching.ts, ocr-keys.ts, invoice-search.ts and invoice-pdf-source.ts brought to head early with their tests); invoice-register-coverage.test.ts dropped, moved upstream to reports"
 files,src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,done,services/api/src/api/tests/invoicing/test_kontantmetod_carried_routing.py (6) and test_settle_invoice_payment.py TestCarriedInvoiceUnderKontantmetoden (2); at head by invoicing.delta.09
 tests,src/lib/invoices/__tests__/kontantmetod-carried-routing.test.ts,done,cases 8/8 (test_kontantmetod_carried_routing.py and test_settle_invoice_payment.py); at head by invoicing.delta.09
-files,src/lib/invoices/invoice-settlement-side.ts,todo,"in part: services/api/src/api/invoices/invoice_settlement_side.py has the sides (invoicing.delta.09) and settlesOnAccount, voucherBooksSale, the vouchers-booking-sale read and resolveInvoiceSettlementSide (invoicing.delta.13); voucherReversesSale stays with this row"
+files,src/lib/invoices/invoice-settlement-side.ts,done,"services/api/src/api/invoices/invoice_settlement_side.py (sides by invoicing.delta.09, the sale checks and reads by .delta.13, voucherReversesSale by invoicing.api.24)"
 files,src/lib/invoices/__tests__/match-log-awaited.test.ts,done,services/api/src/api/tests/invoicing/test_match_log.py
 tests,src/lib/invoices/__tests__/match-log-awaited.test.ts,done,cases 2/2 (test_match_log.py; an AST scan of api/ for a call neither awaited nor returned)
 files,src/lib/invoices/__tests__/match-log.test.ts,done,services/api/src/api/tests/invoicing/test_match_log.py
@@ -1953,3 +1953,10 @@ stubs,api.invoices.digital_mailbox_send.list_invoice_mailbox_dispatches,done,por
 stubs,api.invoices.digital_mailbox_send.send_invoice_to_digital_mailbox,done,ported by invoicing.api.23
 stubs,api.invoices.delivery_address.InvoiceDeliveryAddressSchema,done,services/api/src/api/invoices/delivery_address.py; tested by invoicing.api.23
 chunks,invoicing.api.23,done,
+files,src/lib/invoices/invoice-number-paste.ts,done,apps/web/src/lib/invoices/invoice-number-paste.ts (browser only: MatchAllocationDialog and open-invoice-search.ts's paste read); ported early by banking.delta.05
+files,src/lib/invoices/__tests__/invoice-number-paste.test.ts,done,apps/web/src/lib/invoices/invoice-number-paste.test.ts; cases 27/27; ported early by banking.delta.05
+files,src/lib/invoices/__tests__/invoice-settlement-side.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_settlement_side.py; cases 14/14 (5 of them it.each); the fallback read is one with the rule in Python
+files,src/lib/invoices/__tests__/invoice-settlement-side.pg.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_settlement_side.py; cases 3/3 (the SQL function is the Python read)
+tests,src/lib/invoices/__tests__/invoice-number-paste.test.ts,done,apps/web/src/lib/invoices/invoice-number-paste.test.ts; cases 27/27; ported early by banking.delta.05
+tests,src/lib/invoices/__tests__/invoice-settlement-side.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_settlement_side.py; cases 14/14 (5 of them it.each); the fallback read is one with the rule in Python
+tests,src/lib/invoices/__tests__/invoice-settlement-side.pg.test.ts,done,services/api/src/api/tests/invoicing/test_invoice_settlement_side.py; cases 3/3 (the SQL function is the Python read)

@@ -1,6 +1,5 @@
-// Owner-value stub (RULINGS ruling 1) of Accounted's src/lib/bokslut/assets/value-adjustments.ts (closing): the whole file, copied as is
-// for the asset dialogs (bookkeeping.delta.07) and pinned to the TS by value-adjustments.test.ts. Closing replaces it with its port
-// and keeps the value. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// Web copy of Accounted's src/lib/bokslut/assets/value-adjustments.ts, the whole file, pinned to the TS by
+// value-adjustments.test.ts; the API's is services/api/src/api/closing/asset_write_downs.py.
 
 /**
  * Nedskrivningar and their reversals as the register holds them (ÅRL 4:5,

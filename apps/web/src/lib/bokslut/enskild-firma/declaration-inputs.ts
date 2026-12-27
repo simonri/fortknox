@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/enskild-firma/declaration-inputs.ts (closing.api.05):
-// NeDeclarationInputs, z.infer of NeDeclarationInputsSchema spelled out, for EfDeclarationSection
-// (bookkeeping.delta.08). The schema and the load/save stay on the server. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// The web half of Accounted's src/lib/bokslut/enskild-firma/declaration-inputs.ts: NeDeclarationInputs, z.infer of
+// NeDeclarationInputsSchema spelled out. The API validates, loads and saves it (api/closing/ne_declaration_inputs.py).
 
 /**
  * What an enskild firma's owner enters for the NE-bilaga's sida 2, kept per

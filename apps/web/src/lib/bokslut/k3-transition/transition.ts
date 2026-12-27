@@ -1,6 +1,5 @@
-// Owner-value copy (K3_RELIEF_RULES and its type) of Accounted's src/lib/bokslut/k3-transition/transition.ts
-// for the year-end cards (bookkeeping.web.10). Closing owns the file and replaces this copy with its port. Row:
-// docs/port/manifest/stubs/bookkeeping.csv.
+// The web copy of K3_RELIEF_RULES (Accounted's src/lib/bokslut/k3-transition/transition.ts), whose API port is
+// api/closing/k3_transition_rules.py.
 
 /**
  * The relief rules of 35.21-35.29 and 35.34 a company may apply (35.27,

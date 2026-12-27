@@ -11,9 +11,8 @@ refused it, but a bulk UPDATE there is not (the writer-role trigger reads only N
 behavior, FOLLOWUPS platform.tests.09 part 2 (tenancy).
 
 The policies' `updated_by = auth.uid()` (a write in someone else's name) has no RLS to live in: it is the door's,
-closing.api.12's saveNeDeclarationInputs (stub api.closing.ne_declaration_inputs.save_ne_declaration_inputs), so that
-half of 'refuses a write in someone else's name and a viewer's write' is a needs_stub test of its own; the viewer half
-runs.
+api.closing.ne_declaration_inputs.save_ne_declaration_inputs, so 'refuses a write in someone else's name and a viewer's
+write' is two tests here.
 
 Dropped under PLAN 4.1 step 4 (1 case): 'is never deleted by a member: no DELETE grant or policy' asserted a missing
 DELETE grant to the authenticated role; Fortknox has no client database role (DECISIONS platform.tests.01) and no
@@ -25,9 +24,9 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.closing.ne_declaration_inputs import save_ne_declaration_inputs
-from api.common.port_stub import PortStub
 from api.companies.scoping import CrossTenantWriteError, company_scope
 from api.models.platform import NeDeclarationInput
+from api.parties.rpc import RpcError
 from api.tests.fixtures.pg import as_user, insert_company_member, insert_user, refused, seed_company, step
 from sqlalchemy import Select, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -90,7 +89,6 @@ class TestNeDeclarationInputsRls:
         )
     assert refusal.sqlstate == "42501"
 
-  @pytest.mark.needs_stub("api.closing.ne_declaration_inputs.save_ne_declaration_inputs")
   async def test_refuses_a_write_in_someone_elses_name(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     # The door refuses any form but enskild firma before it writes (assertFilesNe): the refusal must be the name's.
@@ -99,11 +97,9 @@ class TestNeDeclarationInputsRls:
     await insert_company_member(session, s.company_id, member, "member")
 
     async with as_user(session, member, s.company_id):
-      with pytest.raises(Exception) as raised:
-        async with session.begin_nested():
-          await save_ne_declaration_inputs(session, s.company_id, s.fiscal_period_id, s.user_id, {"category": "full"})
-    assert not isinstance(raised.value, PortStub)
-    assert type(raised.value).__name__ != "EfDeclarationNotApplicableError"
+      with pytest.raises(RpcError, match="row-level security") as raised:
+        await save_ne_declaration_inputs(session, s.company_id, s.fiscal_period_id, s.user_id, {"category": "full"})
+    assert raised.value.code == "42501"
     assert (await session.execute(inputs_of(s.fiscal_period_id))).scalars().all() == []
 
   async def test_refuses_a_viewers_move_of_a_row_into_a_company_they_write(self, session: AsyncSession) -> None:

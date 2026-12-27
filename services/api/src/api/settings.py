@@ -453,7 +453,12 @@ class Settings(BaseSettings):
   #   SIGNING_ENABLED, SIGNING_ARSREDOVISNING_ENABLED (`1`, `true` or `*` for all)
   # On for `1` or `true` (any case, trimmed): CASH_PARTIAL_PAYMENTS_ENABLED, COUNTERPARTY_SETOFF_ENABLED,
   # CUSTOMER_LOSS_ENABLED. On only for exactly "true" (Accounted's NEXT_PUBLIC_*): CONTRACT_REVENUE_ENABLED,
-  # FINANCE_LEASE_ENABLED, FX_MONTHLY_REVALUATION_ENABLED, REMINDERS_SENDING_ENABLED (api.invoices.reminders_enabled).
+  # FINANCE_LEASE_ENABLED, FX_MONTHLY_REVALUATION_ENABLED, REMINDERS_SENDING_ENABLED (api.invoices.reminders_enabled),
+  # K3_ARSREDOVISNING_ENABLED (a K3 årsredovisning may be locked,
+  # signed and filed on paper), K3_IXBRL_ENABLED (its iXBRL document; needs the former too), BOLAGSVERKET_FILING_ENABLED
+  # (direct filing to Bolagsverket).
+  # The Arelle service that validates an iXBRL document against the taxonomy: BOLAGSVERKET_ARELLE_VALIDATOR_URL and its bearer token
+  # BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN.
   # The built-in assistant: ASSISTANT_CHAT_ENABLED is on unless `false`/`0`/`off`/`no`; switched off, the companies in
   # ASSISTANT_CHAT_COMPANY_IDS keep it through ASSISTANT_CHAT_UNTIL (YYYY-MM-DD).
   # The signing seal: SIGNING_SEAL_P12_BASE64 (the PKCS#12 file, base64), SIGNING_SEAL_P12_PASSWORD and
@@ -472,6 +477,11 @@ class Settings(BaseSettings):
   FINANCE_LEASE_ENABLED: str = ""
   FX_MONTHLY_REVALUATION_ENABLED: str = ""
   REMINDERS_SENDING_ENABLED: str = ""
+  K3_ARSREDOVISNING_ENABLED: str = ""
+  K3_IXBRL_ENABLED: str = ""
+  BOLAGSVERKET_FILING_ENABLED: str = ""
+  BOLAGSVERKET_ARELLE_VALIDATOR_URL: str = ""
+  BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN: str = ""
   ASSISTANT_CHAT_ENABLED: str = ""
   ASSISTANT_CHAT_COMPANY_IDS: str = ""
   ASSISTANT_CHAT_UNTIL: str = ""

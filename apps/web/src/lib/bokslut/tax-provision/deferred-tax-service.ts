@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/tax-provision/deferred-tax-service.ts for the year-end cards
-// (bookkeeping.web.10). Closing owns the file and replaces this copy with its port. Row:
-// docs/port/manifest/stubs/bookkeeping.csv.
+// The types of Accounted's src/lib/bokslut/tax-provision/deferred-tax-service.ts for the year-end cards. The service is
+// api/closing/deferred_tax.py.
 
 /** z.infer of ManualDifferenceSchema. */
 export interface ManualDifference {

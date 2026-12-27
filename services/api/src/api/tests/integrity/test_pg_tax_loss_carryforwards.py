@@ -6,7 +6,7 @@ audit trail.
 RLS for a session is the CompanyScoped hook for reads and the kept aa_enforce_company_writer_role trigger for writes
 (PLAN 4.2). The policies' `updated_by = auth.uid()` (a write in someone else's name) has no RLS to live in: it is the
 door's, closing's save_loss_carryforward, which writes the caller whatever the request says; that half of 'refuses a write
-in someone else's name' is a needs_stub case of its own.
+in someone else's name' is a case of its own.
 
 Dropped under PLAN 4.1 step 4 (1 case): 'is never deleted by a member: no DELETE grant or policy' asserted a missing
 DELETE grant to the authenticated role; Fortknox has no client database role and no door deletes the row.
@@ -85,7 +85,6 @@ class TestTaxLossCarryforwardsRls:
           await session.execute(text(INSERT), {"c": s.company_id, "p": s.fiscal_period_id, "u": user_id})
       assert refusal.sqlstate == "42501"
 
-  @pytest.mark.needs_stub("api.closing.loss_carryforward.save_loss_carryforward")
   async def test_a_write_carries_the_callers_own_name(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     s = await seed_company(session)
     monkeypatch.setattr(settings, "BOLAGET_COMPANY_IDS", str(s.company_id))

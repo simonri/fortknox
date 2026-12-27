@@ -1,6 +1,6 @@
 """The other modules' functions the ported year-end service calls, faked while they are still PortStubs (reports'
 trial balance, continuity check, opening balances and reskontra as-of helpers; ledger's currency revaluation and
-dimension carry; import_export's registry-code check; closing's compute_object_closing_balances RPC; invoicing's
+dimension carry; import_export's registry-code check; invoicing's
 customer share; banking's unbooked counter). The pure ones carry their TS bodies; the readers are small SQL
 equivalents of what the TS read. `install_year_end_fakes` swaps each in only while its owner's stub raises, so the
 tests run the real code once the owners land.
@@ -12,7 +12,6 @@ from datetime import date
 from typing import Any
 
 import pytest
-from api.closing import service as closing
 from api.currency import revaluation
 from api.dimensions import service as dimensions
 from api.invoices import service as invoicing
@@ -214,10 +213,6 @@ def is_valid_registry_code(code: str) -> bool:
   return 1 <= len(code) <= 40 and not any(ch in code for ch in '"{}')
 
 
-async def compute_object_closing_balances(session: Any, company_id: Any, fiscal_period_id: Any, dim_nos: list[str]) -> list[dict[str, Any]]:
-  return []
-
-
 def invoice_customer_share(invoice: dict[str, Any]) -> float:
   """customer-share.ts invoiceCustomerShare."""
   deduction = abs(invoice.get("deduction_total") or 0)
@@ -256,7 +251,6 @@ _FAKES: tuple[tuple[Any, str, Callable[..., Any]], ...] = (
   (dimensions, "fetch_accumulating_dimensions", fetch_accumulating_dimensions),
   (dimensions, "split_balance_lines", split_balance_lines),
   (sie, "is_valid_registry_code", is_valid_registry_code),
-  (closing, "compute_object_closing_balances", compute_object_closing_balances),
   (invoicing, "invoice_customer_share", invoice_customer_share),
   (banking, "count_unbooked_bank_transactions", count_unbooked_bank_transactions),
 )

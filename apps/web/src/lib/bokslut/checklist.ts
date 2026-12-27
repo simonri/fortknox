@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/checklist.ts (closing.api.04): the checklist shapes GET/PATCH
-// /bookkeeping/fiscal-periods/{id}/bokslut-checklist answer, which BokslutChecklist (bookkeeping.web.02) renders.
-// Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// The checklist GET/PATCH /bookkeeping/fiscal-periods/{id}/bokslut-checklist answer: the types of Accounted's
+// src/lib/bokslut/checklist.ts. The catalogue and the computed states are the API's (api.closing.checklist).
 
 export type ChecklistState = "open" | "done" | "not_applicable";
 export type ChecklistGroup =
@@ -22,6 +21,8 @@ export interface ChecklistItemDef {
   auto: boolean;
   /** Where the work is done. */
   href?: string;
+  /** Only under these frameworks: not applicable (computed) in any other year. */
+  frameworks?: readonly ("k2" | "k3")[];
 }
 
 export interface ChecklistItem extends ChecklistItemDef {

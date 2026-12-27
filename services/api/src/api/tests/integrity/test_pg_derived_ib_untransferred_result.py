@@ -184,7 +184,6 @@ class TestDerivedOpeningBalanceCarriesAnUntransferredResult:
     await b.post(b.fy2025, date(2025, 6, 1), sale(1000))
     assert nets(await opening_balance(session, b.company_id, "2026-01-01")) == {"1930": 1000, account: -1000}
 
-  @pytest.mark.needs_stub("api.closing.service.compute_object_closing_balances")
   async def test_is_company_level_a_projects_opening_balance_and_the_per_project_split_are_unchanged(self, session: AsyncSession) -> None:
     b = await books(session)
     await b.post(b.fy2025, date(2025, 6, 1), sale(1000, {"6": "P1"}))

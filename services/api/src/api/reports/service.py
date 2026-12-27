@@ -140,6 +140,12 @@ async def generate_trial_balance(
   raise PortStub("src/lib/reports/trial-balance.ts:generateTrialBalance")
 
 
+async def generate_balance_sheet(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/balance-sheet.ts generateBalanceSheet: {asset_sections, equity_liability_sections, ...} with the TS's keys. Stub
+  (PLAN 4.10) for closing.api.03's snapshot of the balance sheet over three years of books."""
+  raise PortStub("src/lib/reports/balance-sheet.ts:generateBalanceSheet")
+
+
 async def load_booked_tax_adjustments(
   session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, form: str, trial_balance_rows: Sequence[Mapping[str, Any]] | None = None
 ) -> dict[str, Any]:
@@ -439,3 +445,10 @@ async def generate_kassaflodesanalys_with_statement(
   chapter 7 `statement`, whose previous_status says what the comparison column shows. Stub (PLAN 4.10), needed by
   bookkeeping.delta.24."""
   raise PortStub("src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement")
+
+
+async def generate_kassaflodesanalys(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any]:
+  """src/lib/reports/kassaflodesanalys.ts generateKassaflodesanalys: the summary sections alone, the shape the K3
+  årsredovisning reads; raises CashFlowTaxAllocationError when income tax cannot be told from other taxes. Stub (PLAN
+  4.10), needed by closing.api.02."""
+  raise PortStub("src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalys")

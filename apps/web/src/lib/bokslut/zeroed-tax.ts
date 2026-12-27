@@ -1,6 +1,5 @@
-// Owner-value stub (RULINGS ruling 1) of Accounted's src/lib/bokslut/zeroed-tax.ts (closing.api.16): the whole file, copied as is
-// for the year-end wizard's DispositionsStep (bookkeeping.delta.07) and pinned to the TS by zeroed-tax.test.ts. Closing replaces it
-// with its port and keeps the value. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// Accounted's src/lib/bokslut/zeroed-tax.ts for the year-end wizard's DispositionsStep, the whole file; pinned to the TS by
+// zeroed-tax.test.ts. The server's side is api/closing/zeroed_tax.py.
 
 import type { BolagsskattBasis, DispositionKind } from "./types";
 

@@ -2,3 +2,822 @@ table,key,status,notes
 files,src/lib/bokslut/arsredovisning/__tests__/registered-office.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/lib/bokslut/arsredovisning/__tests__/registered-office.test.ts,dropped,deleted upstream at f55bc8614
 files,src/lib/bokslut/arsredovisning/registered-office.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/bokslut/accruals/accrual-detector.ts,done,"services/api/src/api/closing/accruals/accrual_detector.py; parity tests/parity/closing/vacation, audit_fee, manual_prepaid, manual_accrued, revenue_deferral, accrued_interest, accrued_utility"
+files,src/lib/bokslut/accruals/auto-detect.ts,done,services/api/src/api/closing/accruals/auto_detect.py (queries in closing/repository.py); also web: apps/web/src/lib/bokslut/accruals/auto-detect.ts (the types); parity tests/parity/closing/periodisering
+files,src/lib/bokslut/accruals/date-range-parser.ts,done,services/api/src/api/closing/accruals/date_range_parser.py; parity tests/parity/closing/date_range
+files,src/lib/bokslut/accruals/templates.ts,done,services/api/src/api/closing/accruals/templates.py; also web: apps/web/src/lib/bokslut/accruals/templates.ts; parity tests/parity/closing/templates
+files,src/lib/bokslut/accruals/types.ts,done,services/api/src/api/closing/accruals/types.py; also web: apps/web/src/lib/bokslut/accruals/types.ts
+files,src/lib/bokslut/arsredovisning/anlaggningstillgangar-note.ts,done,"services/api/src/api/annual_report/anlaggningstillgangar_note.py; parity tests/parity/closing/rollforward, rollforward_totals, asset_note, depreciation_principles"
+files,src/lib/bokslut/accruals/materiality.ts,done,services/api/src/api/closing/accruals/materiality.py; ported early by closing.api.01; also web: apps/web/src/lib/bokslut/accruals/materiality.ts (the pure part)
+files,src/lib/bokslut/arsredovisning/pdf-format.ts,done,services/api/src/api/annual_report/pdf_format.py; ported early by closing.api.01; parity tests/parity/closing/note_kronor; also web: apps/web/src/lib/bokslut/arsredovisning/pdf-format.ts (formatPdfKronor)
+files,src/lib/bokslut/assets/acquisition-type.ts,done,services/api/src/api/closing/asset_acquisition_type.py; ported early by closing.api.01; also web: apps/web/src/lib/bokslut/assets/acquisition-type.ts
+files,src/lib/bokslut/__tests__/accrual-detector.test.ts,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
+tests,src/lib/bokslut/__tests__/accrual-detector.test.ts,done,cases 11/11 (tests/closing/test_accrual_calculators.py)
+files,src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
+tests,src/lib/bokslut/accruals/__tests__/accrual-detector.test.ts,done,cases 20/20 (tests/closing/test_vacation_liability_accrual.py)
+files,src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
+tests,src/lib/bokslut/accruals/__tests__/auto-detect.test.ts,done,cases 24/24 (tests/closing/test_accrual_auto_detect.py)
+files,src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,done,cases 19/19 (tests/closing/test_closing_date_range_parser.py)
+tests,src/lib/bokslut/accruals/__tests__/date-range-parser.test.ts,done,cases 19/19 (tests/closing/test_closing_date_range_parser.py)
+files,src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,done,cases 22/22 (tests/annual_report/test_anlaggningstillgangar_note.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/anlaggningstillgangar-note.test.ts,done,cases 22/22 (tests/annual_report/test_anlaggningstillgangar_note.py)
+files,src/lib/bokslut/accruals/__tests__/materiality.test.ts,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
+tests,src/lib/bokslut/accruals/__tests__/materiality.test.ts,done,cases 6/6 (tests/closing/test_accrual_materiality.py; ported early by closing.api.01)
+files,src/lib/bokslut/arsredovisning/__tests__/pdf-format.test.ts,done,cases 7/7 (tests/annual_report/test_pdf_format.py; ported early by closing.api.01)
+tests,src/lib/bokslut/arsredovisning/__tests__/pdf-format.test.ts,done,cases 7/7 (tests/annual_report/test_pdf_format.py; ported early by closing.api.01)
+files,src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)
+tests,src/lib/bokslut/assets/__tests__/acquisition-type.test.ts,done,cases 3/3 (tests/closing/test_asset_acquisition_type.py; ported early by closing.api.01)
+stubs,api.closing.service.build_accruals_proposal,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_vacation_liability_change,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_audit_fee,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_manual_prepaid,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_manual_accrued,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_revenue_deferral,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_accrued_interest,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.propose_accrued_utility,done,ported by closing.api.01: services/api/src/api/closing/accruals/accrual_detector.py
+stubs,api.closing.service.detect_periodisering,done,ported by closing.api.01: services/api/src/api/closing/accruals/auto_detect.py
+stubs,api.closing.service.ASSET_ACQUISITION_TYPES,done,ported by closing.api.01: services/api/src/api/closing/asset_acquisition_type.py
+stubs,web:apps/web/src/lib/bokslut/accruals/types.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/accruals/auto-detect.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/accruals/templates.ts PERIODISERING_TEMPLATES,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/accruals/materiality.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/assets/acquisition-type.ts,done,"confirmed by closing.api.01: the same code as the TS at the pin, kept as the web copy of closing's port"
+files,src/lib/bokslut/arsredovisning/arsredovisning-pdf.tsx,done,"services/api/src/api/annual_report/arsredovisning_pdf.py, pdf_document.py and templates/annual_report/arsredovisning.html; parity tests/parity/closing/arsredovisning_pdf (texts and page counts)"
+files,src/lib/bokslut/arsredovisning/arsredovisning-k3-pdf.tsx,done,"services/api/src/api/annual_report/arsredovisning_k3_pdf.py, pdf_document.py and templates/annual_report/arsredovisning.html; parity tests/parity/closing/arsredovisning_pdf (texts and page counts)"
+files,src/lib/bokslut/arsredovisning/asset-note-figures.ts,done,services/api/src/api/annual_report/asset_note_figures.py (queries in annual_report/repository.py); parity tests/parity/closing/asset_note_figures
+files,src/lib/bokslut/assets/component-depreciation.ts,done,services/api/src/api/closing/component_depreciation.py; ported early by closing.api.01; parity tests/parity/closing/component_depreciation
+files,src/lib/bokslut/assets/plan-calendar.ts,done,services/api/src/api/closing/plan_calendar.py; ported early by closing.api.01; covered by parity tests/parity/closing/annual_depreciation and component_depreciation
+files,src/lib/bokslut/arsredovisning/equity-kinds.ts,done,services/api/src/api/annual_report/equity_kinds.py; ported early by closing.api.01
+files,src/lib/bokslut/arsredovisning/datering.ts,done,services/api/src/api/annual_report/datering.py; ported early by closing.api.01
+files,src/lib/bokslut/arsredovisning/equity-specification-pdf.tsx,done,services/api/src/api/annual_report/equity_specification_pdf.py; ported early by closing.api.01; parity tests/parity/closing/arsredovisning_pdf
+files,src/lib/bokslut/arsredovisning/signature-pages.ts,done,services/api/src/api/annual_report/signature_pages.py; ported early by closing.api.01; parity tests/parity/closing/signature_date and arsredovisning_pdf
+files,src/lib/bokslut/arsredovisning/signatures-pdf.tsx,done,services/api/src/api/annual_report/signatures_pdf.py; ported early by closing.api.01; parity tests/parity/closing/arsredovisning_pdf
+files,src/lib/bokslut/ixbrl/revisorspateckning.ts,done,"services/api/src/api/annual_report/ixbrl/revisorspateckning.py; ported early by closing.api.01; parity tests/parity/closing/pateckning_mening, version_pateckning_facts, build_revisorspateckning"
+files,src/lib/bokslut/ixbrl/whole-kronor.ts,done,services/api/src/api/annual_report/ixbrl/whole_kronor.py; ported early by closing.api.01
+files,src/lib/bokslut/ixbrl/thousand-kronor.ts,done,services/api/src/api/annual_report/ixbrl/whole_kronor.py; ported early by closing.api.01; parity tests/parity/closing/round_thousands
+files,src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/asset-note-figures.test.ts,done,cases 20/20 (tests/annual_report/test_asset_note_figures.py)
+files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,done,cases 9/9 (tests/annual_report/test_arsredovisning_k3_pdf.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-pdf.test.ts,done,cases 9/9 (tests/annual_report/test_arsredovisning_k3_pdf.py)
+files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
+tests,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-pdf-sign.test.ts,done,"cases 9/9 (tests/annual_report/test_arsredovisning_pdf_sign.py); the unmapped-byte guard reads the conversion instead, WeasyPrint has a glyph for U+2212"
+files,src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/flerarsoversikt-pdf.test.ts,done,cases 3/3 (tests/annual_report/test_flerarsoversikt_pdf.py)
+files,src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,done,"cases 0/4; 4 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_flerarsoversikt_tkr.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/annual-report-flerarsoversikt-tkr.test.ts,done,"cases 0/4; 4 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_flerarsoversikt_tkr.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_k2_management_loans_note.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/k2-management-loans-note.test.ts,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_k2_management_loans_note.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/__snapshots__/annual-report-reuse.test.ts.snap,done,"services/api/src/api/tests/annual_report/snapshots/annual_report_reuse.snap (copied verbatim for annual-report-reuse.test.ts, closing.api.03)"
+files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3-multiyear-snapshot.json,done,"services/api/src/api/tests/annual_report/snapshots/arsredovisning_k3_multiyear.json (copied verbatim for arsredovisning-k3.test.ts, closing.api.02)"
+files,src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,done,cases 4/4 (tests/annual_report/test_datering.py; ported early by closing.api.01)
+tests,src/lib/bokslut/arsredovisning/__tests__/datering.test.ts,done,cases 4/4 (tests/annual_report/test_datering.py; ported early by closing.api.01)
+files,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
+tests,src/lib/bokslut/ixbrl/__tests__/thousand-kronor.test.ts,done,cases 5/5 (tests/annual_report/test_thousand_kronor.py; ported early by closing.api.01)
+files,src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
+files,src/lib/bokslut/assets/depreciation-engine.ts,done,"services/api/src/api/closing/depreciation_engine.py (the pure engine) and depreciation_postings.py (proposeAnnualPostings, commitAnnualPostings, assetDepreciationBusinessEvent); parity tests/parity/closing/annual_depreciation, component_depreciation and depreciation_proposal"
+files,src/lib/bokslut/arsredovisning/types.ts,done,services/api/src/api/annual_report/types.py
+files,src/lib/bokslut/arsredovisning/workflow-schemas.ts,done,services/api/src/api/annual_report/schemas.py (the request bodies) and workflow_schemas.py (the vocabularies); parity tests/parity/closing/workflow_schemas; also web: apps/web/src/lib/bokslut/arsredovisning/workflow-schemas.ts (AUDITOR_OPINIONS; the signer roles)
+chunks,closing.api.01,done,all file rows closed; the 7 cases over buildCanonicalAnnualReport are needs_stub until closing.api.03
+files,src/lib/bokslut/arsredovisning/build-data.ts,done,"services/api/src/api/annual_report/build_data.py with trial_balance, multi_year_overview, report_notes, k2_notes, k3_notes and repository; parity tests/parity/closing/build_report"
+files,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/arsredovisning-k3.test.ts,done,"cases 99/99 (tests/annual_report/test_pg_build_data.py, test_pg_build_data_fixed_assets.py, test_pg_build_data_comparison_year.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,done,cases 3/3 (tests/annual_report/test_soliditet.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/soliditet.test.ts,done,cases 3/3 (tests/annual_report/test_soliditet.py)
+files,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,done,services/api/src/api/annual_report/k3_noter_builder.py; needed by build-data (part 1); parity tests/parity/closing/build_report
+files,src/lib/bokslut/ixbrl/k2-mapper.ts,done,services/api/src/api/annual_report/ixbrl/k2_mapper.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/ixbrl/document/statements.ts,done,services/api/src/api/annual_report/ixbrl/document/statements.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/k3-adapters.ts,done,services/api/src/api/annual_report/ixbrl/k3_adapters.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/arsredovisning/statement-rows.ts,done,services/api/src/api/annual_report/statement_rows.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/k3-presentation.ts,done,services/api/src/api/annual_report/k3_presentation.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/equity-specification.ts,done,services/api/src/api/annual_report/equity_specification.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/disposition-text.ts,done,services/api/src/api/annual_report/disposition_text.py; ported early by closing.api.02; parity tests/parity/closing/build_report; also web: apps/web/src/lib/bokslut/arsredovisning/disposition-text.ts (the part the editor uses)
+files,src/lib/bokslut/arsredovisning/register-disclosures.ts,done,services/api/src/api/annual_report/register_disclosures.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/note-overrides.ts,done,services/api/src/api/annual_report/note_overrides.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/ledger-fixed-asset-notes.ts,done,services/api/src/api/annual_report/ledger_fixed_asset_notes.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/k2-fixed-asset-note.ts,done,services/api/src/api/annual_report/k2_fixed_asset_note.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/in-year-opening.ts,done,services/api/src/api/annual_report/in_year_opening.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/arsredovisning/balance-file-year.ts,done,services/api/src/api/annual_report/balance_file_year.py; ported early by closing.api.02 (its SIE reads are stubs of import_export)
+files,src/lib/bokslut/arsredovisning/narrative-service.ts,done,"services/api/src/api/annual_report/narrative_service.py; the NEWER_COLUMNS fallback is not ported, a release migrates first"
+files,src/lib/bokslut/arsredovisning/disclosures/facts.ts,done,services/api/src/api/annual_report/disclosures/facts.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/arsredovisning/disclosures/index.ts,done,services/api/src/api/annual_report/disclosures/evaluation.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/arsredovisning/disclosures/k3-mindre.ts,done,services/api/src/api/annual_report/disclosures/k3_mindre.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/arsredovisning/disclosures/types.ts,done,services/api/src/api/annual_report/disclosures/types.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/tax-provision/latent-tax-calculator.ts,done,services/api/src/api/closing/latent_tax.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/tax-provision/deferred-tax-service.ts,done,"services/api/src/api/closing/deferred_tax.py, deferred_tax_repository.py; parity tests/parity/closing/test_parity_closing_api16_deferred_tax.py; also web (types): apps/web/src/lib/bokslut/tax-provision/deferred-tax-service.ts"
+files,src/lib/bokslut/assets/value-adjustments.ts,done,services/api/src/api/closing/asset_write_downs.py; ported early by closing.api.02; parity tests/parity/closing/build_report
+files,src/lib/bokslut/assets/asset-service.ts,done,"closing.api.04 part 1: services/api/src/api/closing/asset_service.py (reads, writes, delete, preview and disposal), asset_disposal.py (buildAssetDisposalPlan, its refusals and event) and asset_register.py (closing.api.03); engine.cancel_failed_draft cancels the draft of a refused commit; parity tests/parity/closing/disposal_plan, component_patch"
+stubs,api.closing.service.list_assets,done,implemented by closing.api.02 (tests/closing/test_pg_list_assets.py)
+files,src/lib/bokslut/pagaende-arbeten/methods.ts,done,services/api/src/api/closing/contract_revenue_methods.py; ported early by closing.api.02; parity tests/parity/closing/build_report and disclosure_matrix
+files,src/lib/bokslut/arsredovisning/capabilities.ts,done,services/api/src/api/annual_report/capabilities.py; parity tests/parity/closing/capabilities; also web: apps/web/src/lib/bokslut/arsredovisning/capabilities.ts (CONNECTED_FILING_PUBLIC_RELEASED)
+files,src/lib/bokslut/arsredovisning/cash-flow-omission.ts,done,services/api/src/api/annual_report/cash_flow_omission.py; parity tests/parity/closing/cash_flow_omission
+files,src/lib/bokslut/arsredovisning/completeness.ts,done,services/api/src/api/annual_report/completeness.py; parity tests/parity/closing/completeness and ixbrl_statements
+files,src/lib/bokslut/arsredovisning/compliance-types.ts,done,services/api/src/api/annual_report/compliance_types.py; also web: apps/web/src/lib/bokslut/arsredovisning/compliance-types.ts (the types the page reads)
+files,src/lib/bokslut/arsredovisning/eligibility.ts,done,services/api/src/api/annual_report/eligibility.py; parity tests/parity/closing/eligibility
+files,src/lib/bokslut/arsredovisning/k3-release.ts,done,services/api/src/api/annual_report/k3_release.py; ported early by closing.api.02; parity tests/parity/closing/capabilities; also web: apps/web/src/lib/bokslut/arsredovisning/k3-release.ts (k3ArsredovisningEnabled)
+files,src/lib/bokslut/ixbrl/k3-release.ts,done,services/api/src/api/annual_report/ixbrl/k3_release.py; ported early by closing.api.02; parity tests/parity/closing/capabilities
+files,src/lib/bokslut/arsredovisning/dividend-equity.ts,done,services/api/src/api/annual_report/dividend_equity.py; ported early by closing.api.02; parity tests/parity/closing/completeness
+files,src/lib/bokslut/arsredovisning/model.ts,done,"services/api/src/api/annual_report/model.py; parity tests/parity/closing/k3_first_year, report_metrics, k3_disclosures"
+files,src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,done,cases 10/10 (tests/annual_report/test_annual_report_capabilities.py; 12 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/capabilities.test.ts,done,cases 10/10 (tests/annual_report/test_annual_report_capabilities.py; 12 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/cash-flow-omission.test.ts,done,cases 16/16 (tests/annual_report/test_cash_flow_omission.py; 18 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/completeness.test.ts,done,cases 44/44 (tests/annual_report/test_completeness.py; 50 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/eligibility.test.ts,done,cases 22/22 (tests/annual_report/test_eligibility.py; 24 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/file-service.ts,done,services/api/src/api/annual_report/file_service.py (tests/annual_report/test_pg_file_service.py)
+files,src/lib/bokslut/arsredovisning/profile-service.ts,done,services/api/src/api/annual_report/profile_service.py; the insert and update policies' role check is in the service
+files,src/lib/bokslut/arsredovisning/version-service.ts,done,"services/api/src/api/annual_report/version_service.py, with the three create RPCs; tests/annual_report/test_pg_version_service.py"
+files,src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,done,cases 33/33 (tests/annual_report/test_k3_noter_builder.py; 35 with the parametrized ones)
+tests,src/lib/bokslut/arsredovisning/__tests__/k3-noter-builder.test.ts,done,cases 33/33 (tests/annual_report/test_k3_noter_builder.py; 35 with the parametrized ones)
+files,src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,done,cases 3/3 (tests/annual_report/test_pg_file_service.py TestThePateckningOnALockedVersion)
+tests,src/lib/bokslut/arsredovisning/__tests__/version-pdf-pateckning.test.ts,done,cases 3/3 (tests/annual_report/test_pg_file_service.py TestThePateckningOnALockedVersion)
+stubs,api.closing.service.get_annual_report_capabilities,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/capabilities.py
+stubs,api.closing.service.get_arsredovisning_ixbrl_file,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/file_service.py
+stubs,api.closing.service.validate_arsredovisning_ixbrl,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/file_service.py
+stubs,api.closing.service.get_arsredovisning_pdf_file,done,implemented by closing.api.02: delegates to services/api/src/api/annual_report/file_service.py
+chunks,closing.api.02,done,"all file rows closed; the live iXBRL cases are needs_stub until closing.api.03, .05, .08 and .12"
+files,src/lib/bokslut/arsredovisning/parent-company-identifier.ts,done,services/api/src/api/annual_report/parent_company_identifier.py; parity tests/parity/closing/parent_company_identifier
+files,src/lib/bokslut/arsredovisning/signature-service.ts,done,services/api/src/api/annual_report/signature_service.py; own tests in tests/annual_report/test_pg_signature_service.py
+files,src/lib/bokslut/arsredovisning/version-ixbrl.ts,done,services/api/src/api/annual_report/version_ixbrl.py; parity tests/parity/closing/version_signatures
+files,src/lib/bokslut/ixbrl/input-warnings.ts,done,services/api/src/api/annual_report/ixbrl/input_warnings.py; ported early by closing.api.03; parity tests/parity/closing/input_warnings
+files,src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,done,"cases 0/2; 2 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/annual-report-forening.test.ts,done,"cases 0/2; 2 needs_stub(api.reports.service.generate_trial_balance), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance, api.reports.service.generate_balance_sheet), written and not run yet; one more case holds the model without its iXBRL input against the snapshot (tests/annual_report/test_pg_annual_report_ledger.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/annual-report-reuse.test.ts,done,"cases 0/3; 3 needs_stub(api.reports.service.generate_trial_balance, api.reports.service.generate_balance_sheet), written and not run yet; one more case holds the model without its iXBRL input against the snapshot (tests/annual_report/test_pg_annual_report_ledger.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,done,"cases 0/8; 8 needs_stub(api.reports.service.generate_trial_balance, api.corporate.service.load_share_capital_reconciliation), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+tests,src/lib/bokslut/arsredovisning/__tests__/open-year-preview.test.ts,done,"cases 0/8; 8 needs_stub(api.reports.service.generate_trial_balance, api.corporate.service.load_share_capital_reconciliation), written and not run yet (tests/annual_report/test_pg_annual_report_ledger.py)"
+files,src/lib/bokslut/arsredovisning/__tests__/model-k3.test.ts,done,cases 9/9 (tests/annual_report/test_model.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/model-k3.test.ts,done,cases 9/9 (tests/annual_report/test_model.py)
+files,src/lib/bokslut/arsredovisning/__tests__/model-metrics.test.ts,done,cases 4/4 (tests/annual_report/test_model.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/model-metrics.test.ts,done,cases 4/4 (tests/annual_report/test_model.py)
+files,src/lib/bokslut/arsredovisning/__tests__/narrative-flerarsoversikt-tkr.test.ts,done,cases 4/8 (tests/annual_report/test_pg_narrative_and_profile.py); 4 on a database without the column do not apply: a release migrates first
+tests,src/lib/bokslut/arsredovisning/__tests__/narrative-flerarsoversikt-tkr.test.ts,done,cases 4/8 (tests/annual_report/test_pg_narrative_and_profile.py); 4 on a database without the column do not apply: a release migrates first
+files,src/lib/bokslut/arsredovisning/__tests__/narrative-service.test.ts,done,cases 13/19 (tests/annual_report/test_pg_narrative_and_profile.py); 5 on a database without the newer columns and 1 on a write that reports neither row nor error do not apply
+tests,src/lib/bokslut/arsredovisning/__tests__/narrative-service.test.ts,done,cases 13/19 (tests/annual_report/test_pg_narrative_and_profile.py); 5 on a database without the newer columns and 1 on a write that reports neither row nor error do not apply
+files,src/lib/bokslut/arsredovisning/__tests__/note-overrides.test.ts,done,cases 5/5 (tests/annual_report/test_note_overrides.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/note-overrides.test.ts,done,cases 5/5 (tests/annual_report/test_note_overrides.py)
+files,src/lib/bokslut/arsredovisning/__tests__/parent-company-identifier.test.ts,done,cases 4/4 (tests/annual_report/test_parent_company_identifier.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/parent-company-identifier.test.ts,done,cases 4/4 (tests/annual_report/test_parent_company_identifier.py)
+files,src/lib/bokslut/arsredovisning/__tests__/profile-service.test.ts,done,cases 7/8 (tests/annual_report/test_pg_narrative_and_profile.py); 1 on a write that reports neither row nor error does not apply
+tests,src/lib/bokslut/arsredovisning/__tests__/profile-service.test.ts,done,cases 7/8 (tests/annual_report/test_pg_narrative_and_profile.py); 1 on a write that reports neither row nor error does not apply
+files,src/lib/bokslut/arsredovisning/__tests__/statement-rows.test.ts,done,"cases 19/19 (tests/annual_report/test_statement_rows.py); the filed rows are read from printed_rows, renderStatementRows is closing.api.13"
+tests,src/lib/bokslut/arsredovisning/__tests__/statement-rows.test.ts,done,"cases 19/19 (tests/annual_report/test_statement_rows.py); the filed rows are read from printed_rows, renderStatementRows is closing.api.13"
+files,src/lib/bokslut/arsredovisning/__tests__/version-ixbrl.test.ts,done,cases 11/11 (tests/annual_report/test_pg_signature_service.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/version-ixbrl.test.ts,done,cases 11/11 (tests/annual_report/test_pg_signature_service.py)
+stubs,api.closing.service.build_canonical_annual_report,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/model.py
+stubs,api.closing.service.get_version_ixbrl_input,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_ixbrl.py
+stubs,api.closing.service.get_narrative,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/narrative_service.py
+stubs,api.closing.service.list_signature_requests,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/signature_service.py
+files,src/lib/bokslut/arsredovisning/workflow-service.ts,done,services/api/src/api/annual_report/workflow_service.py; tests/annual_report/test_pg_workflow_service.py and tests/bookkeeping/test_arsredovisning_routes.py
+files,src/lib/bokslut/arsredovisning/bankid-signing.ts,done,services/api/src/api/annual_report/bankid_signing.py (its signing requests are stubs of corporate)
+files,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,done,services/api/src/api/annual_report/ixbrl/entry_points.py; ported early by closing.api.03; parity tests/parity/closing/entry_points
+files,src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,done,cases 7/7 (tests/annual_report/test_pg_version_service.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/version-service.test.ts,done,cases 7/7 (tests/annual_report/test_pg_version_service.py)
+stubs,api.closing.service.annual_report_content_hash,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_service.py
+stubs,api.closing.service.list_annual_report_versions,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_service.py
+stubs,api.closing.service.compliance_response_data,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.compliance_update_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.narrative_update_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.signature_transition_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.signatory_create_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.version_create_schema,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/schemas.py
+stubs,api.closing.service.update_arsredovisning_compliance,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.update_arsredovisning_narrative,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.record_arsredovisning_signature,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.remove_arsredovisning_signatory,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.add_arsredovisning_signatory,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.create_arsredovisning_version,done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/workflow_service.py
+stubs,api.closing.service.ASSET_CATEGORIES,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.DEPRECIATION_METHODS,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.ASSET_DISPOSAL_TYPES,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.ASSET_DISPOSAL_VAT_TREATMENTS,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.BAS_RANGES_BY_CATEGORY,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.CreateAssetSchema,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.UpdateAssetSchema,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.DisposeAssetSchema,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.AssetNotFoundError,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.AssetDeleteBlockedError,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.AssetOpeningDepreciationInvalidError,done,ported by closing.api.03: services/api/src/api/closing/asset_opening_depreciation.py; parity tests/parity/assets
+stubs,api.closing.service.in_bas_range,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.default_accounts_for_category,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.asset_delete_block_reason,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.validate_components,done,ported by closing.api.03: services/api/src/api/closing/asset_k3_components.py; parity tests/parity/assets
+stubs,api.closing.service.validate_opening_depreciation,done,ported by closing.api.03: services/api/src/api/closing/asset_opening_depreciation.py; parity tests/parity/assets
+stubs,api.closing.service.find_k2_excluded_account,done,ported by closing.api.03: services/api/src/api/closing/asset_k2_account_guard.py; parity tests/parity/assets
+stubs,api.closing.service.k2_excluded_account_messages,done,ported by closing.api.03: services/api/src/api/closing/asset_k2_account_guard.py; parity tests/parity/assets
+stubs,api.closing.service.AssetComponentsInvalidError,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.AssetOwnDevelopmentAccountError,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.land_row_valid,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.plan_component_patch,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+stubs,api.closing.service.AddComponentSchema,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.UpdateComponentSchema,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.ReplaceComponentSchema,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.ValueAdjustmentSchema,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.replacement_preview_view,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.value_adjustment_preview_view,done,ported by closing.api.03: services/api/src/api/closing/asset_api.py; parity tests/parity/assets
+stubs,api.closing.service.DEFAULT_ACCOUNTS_BY_CATEGORY,done,ported by closing.api.03: services/api/src/api/closing/asset_register.py; parity tests/parity/assets
+files,src/lib/bokslut/assets/asset-api.ts,done,"services/api/src/api/closing/asset_api.py; the posted-depreciation read is api.assets.repository.posted_depreciation_asset_ids; parity tests/parity/assets and tests/parity/closing/asset_view, disposal_view"
+files,src/lib/bokslut/assets/k3-components.ts,done,services/api/src/api/closing/asset_k3_components.py; ported early by closing.api.03; parity tests/parity/assets/rules and tests/parity/closing/allocate_opening
+files,src/lib/bokslut/assets/opening-depreciation.ts,done,services/api/src/api/closing/asset_opening_depreciation.py; ported early by closing.api.03; parity tests/parity/assets/rules
+files,src/lib/bokslut/assets/k2-account-guard.ts,done,services/api/src/api/closing/asset_k2_account_guard.py; ported early by closing.api.03; parity tests/parity/assets/rules
+files,src/lib/bokslut/assets/asset-chart-accounts.ts,done,services/api/src/api/closing/asset_chart_accounts.py; mostly ported early by closing.api.03 and closing.api.04
+files,src/lib/bokslut/assets/__tests__/asset-service.engine-input.json,done,services/api/src/api/tests/closing/fixtures/asset_service.engine-input.json (verbatim); read by the engine-input test port (closing.api.04)
+files,src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.json,done,services/api/src/api/tests/closing/fixtures/depreciation_engine.engine-input.json (verbatim); read by the engine-input test port (closing.api.04)
+tests,src/lib/bokslut/assets/__tests__/component-depreciation.test.ts,done,cases 17/17 (tests/closing/test_component_depreciation.py; ported early by closing.api.01 and closing.api.03)
+files,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,done,"cases 20/20 (services/api/src/api/tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart; 17 by closing.api.03 and closing.api.04)"
+tests,src/lib/bokslut/assets/__tests__/asset-chart-accounts.test.ts,done,"cases 20/20 (services/api/src/api/tests/closing/test_pg_asset_chart_accounts.py, test_pg_asset_service.py TestCompanyChart; 17 by closing.api.03 and closing.api.04)"
+files,src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,done,cases 2/2: services/api/src/api/tests/closing/test_pg_depreciation_postings.py (proposeAnnualPostings sums every prior year) and test_pg_asset_chart_accounts.py (closing.api.03); no row cap to pass on Postgres
+tests,src/lib/bokslut/assets/__tests__/depreciation-more-than-1000.test.ts,done,cases 2/2: services/api/src/api/tests/closing/test_pg_depreciation_postings.py (proposeAnnualPostings sums every prior year) and test_pg_asset_chart_accounts.py (closing.api.03); no row cap to pass on Postgres
+chunks,closing.api.03,done,"all file rows closed; the live iXBRL and ledger cases of the annual report tests are needs_stub until closing.api.05, reports and corporate"
+files,src/lib/bokslut/assets/jamkning.ts,done,closing.api.04 part 1: services/api/src/api/closing/asset_jamkning.py; also web: apps/web/src/lib/bokslut/assets/jamkning.ts; parity tests/parity/closing/jamkning
+files,src/lib/bokslut/assets/asset-units.ts,done,services/api/src/api/closing/asset_units.py; ported early by closing.api.04 for the disposal; parity through tests/parity/closing/disposal_plan
+files,src/lib/bokslut/assets/component-history.ts,done,services/api/src/api/closing/asset_component_history.py; ported early by closing.api.04 for the disposal
+files,src/lib/bokslut/__tests__/asset-service.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_service.py; cases 32/32
+tests,src/lib/bokslut/__tests__/asset-service.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_service.py; cases 32/32
+files,src/lib/bokslut/assets/__tests__/asset-delete.test.ts,done,"services/api/src/api/tests/closing/test_pg_asset_service.py (TestDeleteBlock, TestDeleteNeverPostedAsset); cases 15/15"
+tests,src/lib/bokslut/assets/__tests__/asset-delete.test.ts,done,"services/api/src/api/tests/closing/test_pg_asset_service.py (TestDeleteBlock, TestDeleteNeverPostedAsset); cases 15/15"
+files,src/lib/bokslut/assets/__tests__/asset-own-development.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_service.py (TestOwnDevelopmentMark); cases 4/4
+tests,src/lib/bokslut/assets/__tests__/asset-own-development.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_service.py (TestOwnDevelopmentMark); cases 4/4
+files,src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py and test_pg_asset_disposal_service.py (previewAssetDisposal); cases 9/9
+tests,src/lib/bokslut/assets/__tests__/asset-disposal-plan.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py and test_pg_asset_disposal_service.py (previewAssetDisposal); cases 9/9
+files,src/lib/bokslut/assets/__tests__/component-disposal.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py (TestDisposalOfAComponentAsset); cases 2/2
+tests,src/lib/bokslut/assets/__tests__/component-disposal.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py (TestDisposalOfAComponentAsset); cases 2/2
+files,src/lib/bokslut/assets/__tests__/jamkning.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py; cases 8/8
+tests,src/lib/bokslut/assets/__tests__/jamkning.test.ts,done,services/api/src/api/tests/closing/test_asset_disposal_plan.py; cases 8/8
+files,src/lib/bokslut/assets/__tests__/asset-service.engine-input.test.ts,done,"services/api/src/api/tests/closing/test_pg_asset_disposal_service.py; cases 5/5 (the staged-operation case waits for run_in_operation_commit, needs_stub)"
+tests,src/lib/bokslut/assets/__tests__/asset-service.engine-input.test.ts,done,"services/api/src/api/tests/closing/test_pg_asset_disposal_service.py; cases 5/5 (the staged-operation case waits for run_in_operation_commit, needs_stub)"
+files,src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,done,"services/api/src/api/tests/closing/test_depreciation_engine.py, test_asset_rules.py, test_pg_asset_service.py and test_asset_disposal_plan.py; cases 29/29"
+tests,src/lib/bokslut/assets/__tests__/opening-depreciation.test.ts,done,"services/api/src/api/tests/closing/test_depreciation_engine.py, test_asset_rules.py, test_pg_asset_service.py and test_asset_disposal_plan.py; cases 29/29"
+stubs,api.closing.service.create_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.get_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.has_posted_depreciation,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.update_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.delete_never_posted_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+stubs,api.closing.service.dispose_asset,done,ported by closing.api.04: services/api/src/api/closing/asset_service.py
+files,src/lib/bokslut/__tests__/depreciation-engine.test.ts,done,services/api/src/api/tests/closing/test_depreciation_engine.py (TestComputeAnnualDepreciation); cases 11/11
+tests,src/lib/bokslut/__tests__/depreciation-engine.test.ts,done,services/api/src/api/tests/closing/test_depreciation_engine.py (TestComputeAnnualDepreciation); cases 11/11
+files,src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,done,services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestEngineInput); cases 4/4
+tests,src/lib/bokslut/assets/__tests__/depreciation-engine.engine-input.test.ts,done,services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestEngineInput); cases 4/4
+files,src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,done,services/api/src/api/tests/closing/test_depreciation_engine.py; cases 17/17 (the it.each over its 7 rows)
+tests,src/lib/bokslut/assets/__tests__/depreciation-fiscal-year-length.test.ts,done,services/api/src/api/tests/closing/test_depreciation_engine.py; cases 17/17 (the it.each over its 7 rows)
+files,src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,done,"services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestCommitAnnualPostings, against the real engine and register); cases 7/7"
+tests,src/lib/bokslut/assets/__tests__/depreciation-posting.test.ts,done,"services/api/src/api/tests/closing/test_pg_depreciation_postings.py (TestCommitAnnualPostings, against the real engine and register); cases 7/7"
+files,src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,done,"services/api/src/api/tests/closing/test_depreciation_engine.py and test_pg_depreciation_postings.py (the proposals); cases 26/27, the unparseable acquisition date does not apply (assets.acquisition_date is a DATE)"
+tests,src/lib/bokslut/assets/__tests__/depreciation-prospective.test.ts,done,"services/api/src/api/tests/closing/test_depreciation_engine.py and test_pg_depreciation_postings.py (the proposals); cases 26/27, the unparseable acquisition date does not apply (assets.acquisition_date is a DATE)"
+files,src/lib/bokslut/assets/__tests__/k2-account-guard.test.ts,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 13/13
+tests,src/lib/bokslut/assets/__tests__/k2-account-guard.test.ts,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 13/13
+files,src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 1/1
+tests,src/lib/bokslut/assets/__tests__/k3-accounts-in-bas.test.ts,done,services/api/src/api/tests/closing/test_asset_rules.py; cases 1/1
+files,src/lib/bokslut/assets/__tests__/k3-components.test.ts,done,services/api/src/api/tests/closing/test_asset_rules.py (validateComponents) and test_depreciation_engine.py (the engine); cases 27/27
+tests,src/lib/bokslut/assets/__tests__/k3-components.test.ts,done,services/api/src/api/tests/closing/test_asset_rules.py (validateComponents) and test_depreciation_engine.py (the engine); cases 27/27
+stubs,api.closing.service.propose_annual_postings,done,ported by closing.api.04: services/api/src/api/closing/depreciation_postings.py
+stubs,api.closing.service.commit_annual_postings,done,ported by closing.api.04: services/api/src/api/closing/depreciation_postings.py
+stubs,web:apps/web/src/lib/bokslut/assets/jamkning.ts,done,"closed by closing.api.04: the web copy is the file's web half, equal to the pinned source"
+stubs,web:apps/web/src/lib/bokslut/assets/opening-depreciation.ts,done,"closed by closing.api.04: the web copy is the file's web half, equal to the pinned source without the server-only error class"
+files,src/lib/bokslut/assets/tax-depreciation-service.ts,done,"services/api/src/api/closing/tax_depreciation_election.py; parity tests/parity/closing/tax_view, tax_preview and tax_election"
+files,src/lib/bokslut/assets/tax-depreciation.ts,done,services/api/src/api/closing/tax_depreciation.py; parity tests/parity/closing/tax_depreciation and tax_period_months; also web: apps/web/src/lib/bokslut/assets/tax-depreciation.ts (types)
+files,src/lib/bokslut/checklist.ts,done,services/api/src/api/closing/checklist.py; parity tests/parity/closing/checklist and checklist_catalogue; also web: apps/web/src/lib/bokslut/checklist.ts (types)
+files,src/lib/bokslut/framework-for-year.ts,done,"ported early by closing.api.04: api.companies.accounting_framework.resolve_accounting_framework and framework_on_date, which it re-exports; its test stays with closing.api.12"
+files,src/lib/bokslut/__tests__/checklist.test.ts,done,services/api/src/api/tests/closing/test_pg_checklist.py; cases 11/11
+files,src/lib/bokslut/__tests__/tax-depreciation.test.ts,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+files,src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+tests,src/lib/bokslut/__tests__/checklist.test.ts,done,services/api/src/api/tests/closing/test_pg_checklist.py; cases 11/11
+tests,src/lib/bokslut/__tests__/tax-depreciation.test.ts,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+tests,src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
+stubs,api.closing.service.BokslutChecklistError,done,ported by closing.api.04: services/api/src/api/closing/checklist.py
+stubs,api.closing.service.build_bokslut_checklist,done,ported by closing.api.04: services/api/src/api/closing/checklist.py
+stubs,api.closing.service.set_checklist_item,done,ported by closing.api.04: services/api/src/api/closing/checklist.py
+stubs,api.closing.service.TaxDepreciationValidationError,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,api.closing.service.TaxDepreciationPeriodLockedError,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,api.closing.service.load_tax_depreciation_view,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,api.closing.service.preview_tax_depreciation_election,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,api.closing.service.save_tax_depreciation_election,done,ported by closing.api.04: services/api/src/api/closing/tax_depreciation_election.py
+stubs,web:apps/web/src/lib/bokslut/checklist.ts,done,closed by closing.api.04: the types the browser needs; the rest runs in the API
+stubs,web:apps/web/src/lib/bokslut/assets/tax-depreciation.ts,done,closed by closing.api.04: the types the browser needs; the rest runs in the API
+chunks,closing.api.04,done,all rows closed
+files,src/lib/bokslut/dispositions-proposal-builder.ts,done,services/api/src/api/closing/dispositions_proposal.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/ef-declaration-preview.ts,done,services/api/src/api/closing/enskild_firma/declaration_preview.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts,done,services/api/src/api/closing/enskild_firma/egenavgifter.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/expansionsfond-calculator.ts,done,services/api/src/api/closing/enskild_firma/expansionsfond.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/periodiseringsfond-ef.ts,done,services/api/src/api/closing/enskild_firma/periodiseringsfond.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/rantefordelning-calculator.ts,done,services/api/src/api/closing/enskild_firma/rantefordelning.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/enskild-firma/types.ts,done,services/api/src/api/closing/enskild_firma/types.py
+files,src/lib/bokslut/reserves/periodiseringsfond-service.ts,done,ported early by closing.api.05: services/api/src/api/closing/periodiseringsfond.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/tax-provision/bolagsskatt-calculator.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/tax-provision/sarskild-loneskatt-calculator.ts,done,ported early by closing.api.05: services/api/src/api/closing/sarskild_loneskatt.py; parity tests/parity/closing/test_parity_closing_api05.py; its tests stay with their chunk
+files,src/lib/bokslut/tax-provision/result-before-tax.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/tax-provision/income-tax-accounts.ts,done,ported early by closing.api.05: services/api/src/api/closing/bolagsskatt.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/zeroed-tax.ts,done,ported early by closing.api.05: services/api/src/api/closing/zeroed_tax.py; parity tests/parity/closing/test_parity_closing_api05.py
+files,src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,done,services/api/src/api/tests/closing/test_dispositions_preview_equals_booked.py; cases 1/1
+tests,src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,done,services/api/src/api/tests/closing/test_dispositions_preview_equals_booked.py; cases 1/1
+files,src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,done,services/api/src/api/tests/closing/test_pg_dispositions_proposal.py; cases 23/23
+tests,src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,done,services/api/src/api/tests/closing/test_pg_dispositions_proposal.py; cases 23/23
+files,src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,done,services/api/src/api/tests/closing/test_pg_ef_declaration_preview.py; cases 23/23; 1 waits on api.reports.service.load_booked_tax_adjustments
+tests,src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,done,services/api/src/api/tests/closing/test_pg_ef_declaration_preview.py; cases 23/23; 1 waits on api.reports.service.load_booked_tax_adjustments
+files,src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,done,services/api/src/api/tests/closing/test_ef_periodiseringsfond_and_expansionsfond.py; cases 25/25
+tests,src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,done,services/api/src/api/tests/closing/test_ef_periodiseringsfond_and_expansionsfond.py; cases 25/25
+files,src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
+tests,src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
+files,src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7
+tests,src/lib/bokslut/__tests__/k3-framework-dispositions.test.ts,done,services/api/src/api/tests/closing/test_pg_k3_framework_dispositions.py; cases 7/7
+files,src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
+tests,src/lib/bokslut/__tests__/rantefordelning-calculator.test.ts,done,services/api/src/api/tests/closing/test_rantefordelning.py; cases 18/18
+stubs,api.closing.service.build_dispositions_proposal,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.bolagsskatt_on_ledger,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.load_disposition_state,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.fond_uppraekning,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.ateforing_dispositions,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.avsattning_disposition,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.bolagsskatt_disposition,done,ported by closing.api.05: services/api/src/api/closing/dispositions_proposal.py
+stubs,api.closing.service.get_booked_bolagsskatt,done,ported by closing.api.05: services/api/src/api/closing/bolagsskatt.py
+stubs,api.closing.service.calculate_bolagsskatt,done,ported by closing.api.05: services/api/src/api/closing/bolagsskatt.py
+stubs,api.closing.service.calculate_sarskild_loneskatt,done,ported by closing.api.05: services/api/src/api/closing/sarskild_loneskatt.py
+stubs,api.closing.service.get_periodiseringsfond_cohort_account,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.list_existing_periodiseringsfonder,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.propose_ateforing,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.resolve_schablonintakt_rate,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.SchablonintaktRateNotConfiguredError,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.propose_avsattning,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.get_schablonintakt_rate,done,ported by closing.api.05: services/api/src/api/closing/periodiseringsfond.py
+stubs,api.closing.service.closing_deficit_of,done,ported by closing.api.05: services/api/src/api/closing/deferred_tax.py
+stubs,api.closing.service.calculate_egenavgifter,done,ported by closing.api.05: services/api/src/api/closing/enskild_firma/egenavgifter.py
+stubs,api.closing.service.sum_posted_year_end_dispositions,done,dropped by closing.api.05: gone at f55bc8614 (readYearResult reads the posted dispositions) and nothing calls it
+stubs,api.closing.ne_declaration_inputs.compute_ef_declaration_preview,done,ported by closing.api.05: services/api/src/api/closing/enskild_firma/declaration_preview.py
+files,src/lib/bokslut/ixbrl/build-input.ts,done,services/api/src/api/annual_report/ixbrl/build_input.py; tests/annual_report/test_pg_ixbrl_build_input.py and the recorded inputs of annual_report_reuse.snap
+files,src/lib/bokslut/ixbrl/document/ix.ts,done,services/api/src/api/annual_report/ixbrl/document/ix.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; hiddenTuple dropped as dead code (DECISIONS.md)
+files,src/lib/bokslut/ixbrl/document/k2-document.ts,done,services/api/src/api/annual_report/ixbrl/document/k2_document.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py
+files,src/lib/bokslut/ixbrl/document/xml.ts,done,services/api/src/api/annual_report/ixbrl/document/xml.py; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py
+files,src/lib/bokslut/ixbrl/certificate-role.ts,done,services/api/src/api/annual_report/ixbrl/certificate_role.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk; also web: apps/web/src/lib/bokslut/ixbrl/certificate-role.ts
+files,src/lib/bokslut/ixbrl/taxonomy/registry.ts,done,services/api/src/api/annual_report/ixbrl/taxonomy/registry.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/types.ts,done,services/api/src/api/annual_report/ixbrl/types.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/document/depreciation-principles.ts,done,services/api/src/api/annual_report/ixbrl/document/depreciation_principles.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/document/equity-table.ts,done,services/api/src/api/annual_report/ixbrl/document/equity_table.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/document/fixed-asset-note.ts,done,services/api/src/api/annual_report/ixbrl/document/fixed_asset_note.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/document/generate.ts,done,services/api/src/api/annual_report/ixbrl/document/generate.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/document/k3-document.ts,done,services/api/src/api/annual_report/ixbrl/document/k3_document.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/document/layout.ts,done,services/api/src/api/annual_report/ixbrl/document/layout.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/document/print-model.ts,done,services/api/src/api/annual_report/ixbrl/document/print_model.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/document/revisorspateckning-section.ts,done,services/api/src/api/annual_report/ixbrl/document/revisorspateckning_section.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/document/sections.ts,done,services/api/src/api/annual_report/ixbrl/document/sections.py; ported early by closing.api.05; parity tests/parity/closing/test_parity_closing_api05_ixbrl.py; its tests stay with their chunk
+files,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,done,"services/api/src/api/annual_report/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json; ported early by closing.api.05; the same data, only the generator name in its header differs"
+files,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,done,"services/api/src/api/annual_report/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json; ported early by closing.api.05; the same data, only the generator name in its header differs"
+files,src/lib/bokslut/ixbrl/__tests__/fixtures.ts,done,"services/api/src/api/tests/annual_report/ixbrl_inputs.py and trial_balance_years.py; cases 0/0 (fixtures, no tests; the complete note is checked against its books by test_ixbrl_inputs.py); ported early by closing.api.05, completed by closing.api.06"
+tests,src/lib/bokslut/ixbrl/__tests__/fixtures.ts,done,"services/api/src/api/tests/annual_report/ixbrl_inputs.py and trial_balance_years.py; cases 0/0 (fixtures, no tests; the complete note is checked against its books by test_ixbrl_inputs.py); ported early by closing.api.05, completed by closing.api.06"
+files,src/lib/bokslut/ixbrl/__tests__/bolagsverket-file-checks.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_bolagsverket_file_checks.py; cases 28/28
+tests,src/lib/bokslut/ixbrl/__tests__/bolagsverket-file-checks.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_bolagsverket_file_checks.py; cases 28/28
+files,src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,done,services/api/src/api/tests/annual_report/test_pg_ixbrl_build_input.py; cases 12/12
+tests,src/lib/bokslut/ixbrl/__tests__/build-input.test.ts,done,services/api/src/api/tests/annual_report/test_pg_ixbrl_build_input.py; cases 12/12
+files,src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_document_consistency.py; cases 4/4
+tests,src/lib/bokslut/ixbrl/__tests__/document-consistency.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_document_consistency.py; cases 4/4
+files,src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_flerarsoversikt_tkr.py; cases 15/15
+tests,src/lib/bokslut/ixbrl/__tests__/flerarsoversikt-tkr.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_flerarsoversikt_tkr.py; cases 15/15
+files,src/lib/bokslut/ixbrl/__tests__/k2-document.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_document.py; cases 24/24
+tests,src/lib/bokslut/ixbrl/__tests__/k2-document.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_document.py; cases 24/24
+files,src/lib/bokslut/ixbrl/__tests__/note-body-sign.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_note_body_sign.py; cases 2/2
+tests,src/lib/bokslut/ixbrl/__tests__/note-body-sign.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_note_body_sign.py; cases 2/2
+files,src/lib/bokslut/ixbrl/__tests__/testbank-e2e.manual.test.ts,done,"services/api/src/api/tests/annual_report/test_ixbrl_testbank_e2e.py; cases 2/2; manual as in Accounted, runs only with BOLAGSVERKET_TESTBANK_E2E=1"
+tests,src/lib/bokslut/ixbrl/__tests__/testbank-e2e.manual.test.ts,done,"services/api/src/api/tests/annual_report/test_ixbrl_testbank_e2e.py; cases 2/2; manual as in Accounted, runs only with BOLAGSVERKET_TESTBANK_E2E=1"
+files,src/lib/bokslut/ixbrl/__tests__/__snapshots__/k2-br-characterization.json,done,services/api/src/api/tests/annual_report/snapshots/k2-br-characterization.json; read by test_ixbrl_snapshots.py
+files,src/lib/bokslut/ixbrl/__tests__/__snapshots__/k3-document.golden.xhtml,done,services/api/src/api/tests/annual_report/snapshots/k3-document.golden.xhtml; read by test_ixbrl_snapshots.py; the brand in the programvara name is Fortknox
+stubs,api.closing.service.build_ixbrl_input,done,ported by closing.api.05: delegates to services/api/src/api/annual_report/ixbrl/build_input.py
+stubs,api.closing.service.generate_ixbrl_document,done,ported by closing.api.05: delegates to services/api/src/api/annual_report/ixbrl/document/generate.py
+chunks,closing.api.05,done,all file rows closed
+chunks,closing.api.07,done,ported early by closing.api.05
+chunks,closing.api.14,done,ported early by closing.api.05
+files,src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_andra_langfristiga_fordringar.py; cases 4/4
+tests,src/lib/bokslut/ixbrl/__tests__/k2-andra-langfristiga-fordringar.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_andra_langfristiga_fordringar.py; cases 4/4
+files,src/lib/bokslut/ixbrl/__tests__/k2-br-sections.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_br_sections.py; cases 11/11; the characterization case is test_ixbrl_snapshots.py::test_a_balance_in_every_k2_br_range
+tests,src/lib/bokslut/ixbrl/__tests__/k2-br-sections.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_br_sections.py; cases 11/11; the characterization case is test_ixbrl_snapshots.py::test_a_balance_in_every_k2_br_range
+files,src/lib/bokslut/ixbrl/__tests__/k2-equity-table.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_equity_table.py; cases 22/22
+tests,src/lib/bokslut/ixbrl/__tests__/k2-equity-table.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_equity_table.py; cases 22/22
+files,src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_ekonomisk_forening.py; cases 8/8
+tests,src/lib/bokslut/ixbrl/__tests__/k2-mapper-ekonomisk-forening.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_ekonomisk_forening.py; cases 8/8
+files,src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_financial_rows.py; cases 6/6
+tests,src/lib/bokslut/ixbrl/__tests__/k2-mapper-financial-rows.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper_financial_rows.py; cases 6/6
+files,src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper.py; cases 45/45
+tests,src/lib/bokslut/ixbrl/__tests__/k2-mapper.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k2_mapper.py; cases 45/45
+chunks,closing.api.06,done,all file rows closed
+files,src/lib/bokslut/ixbrl/validate/arelle-client.ts,done,services/api/src/api/annual_report/ixbrl/validate/arelle_client.py
+files,src/lib/bokslut/ixbrl/validate/rules.ts,done,services/api/src/api/annual_report/ixbrl/validate/rules.py and issues.py; parity tests/parity/closing/test_parity_closing_api08_preflight.py
+files,src/lib/bokslut/ixbrl/validate/k3-rules.ts,done,ported early by closing.api.08: services/api/src/api/annual_report/ixbrl/validate/k3_rules.py; parity tests/parity/closing/test_parity_closing_api08_preflight.py; its tests stay with their chunk
+stubs,api.closing.service.run_preflight_checks,done,ported by closing.api.08: services/api/src/api/annual_report/ixbrl/validate/rules.py
+files,src/lib/bokslut/ixbrl/validate/__tests__/arelle-client.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_arelle_client.py; cases 4/4
+tests,src/lib/bokslut/ixbrl/validate/__tests__/arelle-client.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_arelle_client.py; cases 4/4
+files,src/lib/bokslut/ixbrl/__tests__/preflight-rules.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_preflight_rules.py; cases 21/21
+tests,src/lib/bokslut/ixbrl/__tests__/preflight-rules.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_preflight_rules.py; cases 21/21
+files,src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 6/6
+tests,src/lib/bokslut/ixbrl/__tests__/golden-exempel.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 6/6
+files,src/lib/bokslut/ixbrl/__tests__/k3-golden-exempel.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 8/8
+tests,src/lib/bokslut/ixbrl/__tests__/k3-golden-exempel.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_golden_exempel.py; cases 8/8
+files,src/lib/bokslut/ixbrl/taxonomy/__tests__/k3-registry.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 12/12
+tests,src/lib/bokslut/ixbrl/taxonomy/__tests__/k3-registry.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 12/12
+files,src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 11/11
+tests,src/lib/bokslut/ixbrl/taxonomy/__tests__/registry.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_taxonomy_registry.py; cases 11/11
+env,BOLAGSVERKET_ARELLE_VALIDATOR_URL,done,settings.BOLAGSVERKET_ARELLE_VALIDATOR_URL (FORTKNOX_BOLAGSVERKET_ARELLE_VALIDATOR_URL); read by closing's Arelle client (closing.api.08)
+env,BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN,done,settings.BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN (FORTKNOX_BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN); read by closing's Arelle client (closing.api.08)
+files,src/lib/bokslut/readiness-aggregator.ts,done,services/api/src/api/closing/readiness.py
+stubs,api.closing.service.build_bokslut_readiness_report,done,ported by closing.api.08: services/api/src/api/closing/readiness.py
+files,src/lib/bokslut/assets/register-ledger-tie-out.ts,done,ported early by closing.api.08: services/api/src/api/closing/asset_register_tie_out.py
+files,src/lib/bokslut/bank-rows-booked-twice.ts,replaced,"by api.transactions.bank_rows_booked_twice (the RPC's port), whose rows api.closing.readiness reads as they are; closed early by closing.api.08"
+files,src/lib/bokslut/__tests__/readiness-aggregator.test.ts,done,services/api/src/api/tests/closing/test_pg_readiness.py; cases 25/25
+files,src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,done,ported early by closing.api.08: services/api/src/api/tests/closing/test_pg_asset_register_tie_out.py; cases 6/6
+tests,src/lib/bokslut/__tests__/readiness-aggregator.test.ts,done,services/api/src/api/tests/closing/test_pg_readiness.py; cases 25/25
+tests,src/lib/bokslut/assets/__tests__/register-ledger-tie-out.test.ts,done,ported early by closing.api.08: services/api/src/api/tests/closing/test_pg_asset_register_tie_out.py; cases 6/6
+files,src/lib/bokslut/reserves/overavskrivningar-calculator.ts,done,services/api/src/api/closing/overavskrivningar.py; parity tests/parity/closing/test_parity_closing_api08_overavskrivningar.py
+files,src/lib/bokslut/reserves/overavskrivningar-service.ts,done,services/api/src/api/closing/overavskrivningar.py; parity tests/parity/closing/test_parity_closing_api08_overavskrivningar.py
+files,src/lib/bokslut/rounding.ts,replaced,"by api.money (round_ore, ORE_TOLERANCE): the file only re-exports src/lib/money.ts"
+files,src/lib/bokslut/tax-provision/tax-adjustment-service.ts,done,services/api/src/api/closing/tax_adjustments.py; the detection it reads is reports' stub api/reports/tax_adjustments.py until reports.api.14
+files,src/lib/bokslut/types.ts,done,"types only: the shapes the api.closing modules answer, named in their docstrings; also web: apps/web/src/lib/bokslut/types.ts"
+files,src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,done,services/api/src/api/tests/closing/test_bolagsskatt.py; cases 11/11
+tests,src/lib/bokslut/__tests__/bolagsskatt-calculator.test.ts,done,services/api/src/api/tests/closing/test_bolagsskatt.py; cases 11/11
+files,src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 11/11
+tests,src/lib/bokslut/__tests__/overavskrivningar-calculator.test.ts,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 11/11
+files,src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 12/12
+tests,src/lib/bokslut/__tests__/overavskrivningar-service.test.ts,done,services/api/src/api/tests/closing/test_overavskrivningar.py; cases 12/12
+files,src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,done,services/api/src/api/tests/closing/test_periodiseringsfond.py; cases 42/42
+tests,src/lib/bokslut/__tests__/periodiseringsfond-service.test.ts,done,services/api/src/api/tests/closing/test_periodiseringsfond.py; cases 42/42
+files,src/lib/bokslut/__tests__/rounding.test.ts,done,services/api/src/api/tests/closing/test_rounding.py; cases 6/6
+tests,src/lib/bokslut/__tests__/rounding.test.ts,done,services/api/src/api/tests/closing/test_rounding.py; cases 6/6
+files,src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,done,services/api/src/api/tests/closing/test_pg_sarskild_loneskatt.py; cases 9/9 (16/16 with the it.each rows)
+tests,src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,done,services/api/src/api/tests/closing/test_pg_sarskild_loneskatt.py; cases 9/9 (16/16 with the it.each rows)
+files,src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 9/9; the 6 about the detection wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+tests,src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 9/9; the 6 about the detection wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+files,src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 15/15; needs_stub, wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+tests,src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 15/15; needs_stub, wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+stubs,api.closing.service.load_tax_adjustment_snapshot,done,ported by closing.api.08: services/api/src/api/closing/tax_adjustments.py
+stubs,api.closing.service.save_tax_adjustments,done,ported by closing.api.08: services/api/src/api/closing/tax_adjustments.py
+stubs,api.closing.service.propose_overavskrivningar,done,ported by closing.api.08: services/api/src/api/closing/overavskrivningar.py
+stubs,api.closing.service.calculate_overavskrivningar,done,ported by closing.api.08: services/api/src/api/closing/overavskrivningar.py
+stubs,api.closing.service.MEMBERSHIP_FEE_ACCOUNT,done,closed by closing.api.08: closing/tax_adjustments.py re-exports it as Accounted does; the value is spelled in api.reports.tax_adjustments
+stubs,web:apps/web/src/lib/bokslut/types.ts,done,closed by closing.api.08: the same types as the TS at the pin
+chunks,closing.api.08,done,all file rows closed; 21 cases about the tax adjustment detection are needs_stub until reports.api.14
+files,scripts/repair-result-appropriation.ts,done,services/api/src/api/closing/result_repair_sweep.py and `api.cli closing repair-result-appropriation` (services/api/src/api/cli/closing/__init__.py)
+files,scripts/validate-ixbrl.mjs,done,services/api/src/api/cli/closing/validate_ixbrl.py: `api.cli closing validate-ixbrl`
+chunks,closing.script.01,done,both scripts; no original tests
+files,src/components/bokslut/AnnualReportStudio.tsx,done,apps/web/src/components/bokslut/AnnualReportStudio.tsx (apiFetch for the compliance and versions routes; a version PDF is a fetched file); no original test; Fortknox tests in AnnualReportStudio.test.tsx
+files,src/components/bokslut/StepSectionHeader.tsx,done,apps/web/src/components/bokslut/StepSectionHeader.tsx; ported early by closing.web.01
+files,src/lib/bokslut/arsredovisning/workflow-steps.ts,done,apps/web/src/lib/bokslut/arsredovisning/workflow-steps.ts (read only by the web page and its components: no Python port); ported early by closing.web.01
+files,src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,done,cases 27/27 (apps/web/src/lib/bokslut/arsredovisning/workflow-steps.test.ts; ported early by closing.web.01)
+tests,src/lib/bokslut/arsredovisning/__tests__/workflow-steps.test.ts,done,cases 27/27 (apps/web/src/lib/bokslut/arsredovisning/workflow-steps.test.ts; ported early by closing.web.01)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/compliance-types.ts AnnualReportVersionSummary,done,ported by closing.web.01
+stubs,web:apps/web/src/components/bokslut/AnnualReportStudio.tsx,done,ported by closing.web.01
+stubs,web:apps/web/src/components/bokslut/StepSectionHeader.tsx,done,ported by closing.web.01
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/workflow-steps.ts,done,ported by closing.web.01
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/workflow-schemas.ts,done,ported by closing.web.01
+files,src/components/bokslut/DigitalInlamning.tsx,done,apps/web/src/components/bokslut/DigitalInlamning.tsx (apiFetch for every route; the iXBRL preview and download are fetched files); no original test; Fortknox tests in DigitalInlamning.test.tsx and DigitalInlamning.coming-soon.test.tsx
+stubs,web:apps/web/src/components/bokslut/DigitalInlamning.tsx,done,ported by closing.web.01; INLAMNING_COMING_SOON reads FORTKNOX_BOLAGSVERKET_FILING_ENABLED
+chunks,closing.web.01,done,both components; the Bolagsverket routes they call are company_lookup's
+files,tests/pg/annual-report-versions.pg.test.ts,done,"services/api/src/api/tests/annual_report/test_pg_version_enforcement.py; cases 17/17 (the two version functions as api.annual_report.version_service; RLS and role cases as company_scope and the services' own checks; the authenticated-role half of 'trusted service boundary' has no counterpart, PLAN 4.1 step 4)"
+tests,tests/pg/annual-report-versions.pg.test.ts,done,"services/api/src/api/tests/annual_report/test_pg_version_enforcement.py; cases 17/17 (the two version functions as api.annual_report.version_service; RLS and role cases as company_scope and the services' own checks; the authenticated-role half of 'trusted service boundary' has no counterpart, PLAN 4.1 step 4)"
+files,tests/pg/arsredovisning-submissions.pg.test.ts,done,services/api/src/api/tests/annual_report/test_pg_submissions.py; cases 13/13 (RLS cases as company_scope; no DELETE policy as no code deletes one)
+tests,tests/pg/arsredovisning-submissions.pg.test.ts,done,services/api/src/api/tests/annual_report/test_pg_submissions.py; cases 13/13 (RLS cases as company_scope; no DELETE policy as no code deletes one)
+files,tests/pg/bokslut-checklist-items.pg.test.ts,done,services/api/src/api/tests/closing/test_pg_checklist_items.py; cases 5/5 (RLS cases as company_scope and set_checklist_item)
+tests,tests/pg/bokslut-checklist-items.pg.test.ts,done,services/api/src/api/tests/closing/test_pg_checklist_items.py; cases 5/5 (RLS cases as company_scope and set_checklist_item)
+files,tests/pg/closing-entry-detach.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_closing_entry_detach.py; cases 8/8 (each case builds its own rows)
+tests,tests/pg/closing-entry-detach.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_closing_entry_detach.py; cases 8/8 (each case builds its own rows)
+files,tests/pg/vat-totals-closing-entry.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_totals_closing_entry.py; cases 6/6 (compared with Accounted's SQL through vat/twins.py)
+tests,tests/pg/vat-totals-closing-entry.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_totals_closing_entry.py; cases 6/6 (compared with Accounted's SQL through vat/twins.py)
+db_objects,policy:annual_report_profiles.annual_report_profiles_select,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestProfile test_isolates_profiles_by_membership_and_rejects_cross_company_period_links
+db_objects,policy:annual_report_profiles.annual_report_profiles_insert,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestProfile test_isolates_profiles_by_membership_and_rejects_cross_company_period_links
+db_objects,policy:annual_report_profiles.annual_report_profiles_update,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestProfile test_isolates_profiles_by_membership_and_rejects_cross_company_period_links
+db_objects,policy:annual_report_profiles.annual_report_profiles_delete,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestProfile test_isolates_profiles_by_membership_and_rejects_cross_company_period_links (no code deletes a profile)
+db_objects,policy:annual_report_validation_runs.annual_report_validation_runs_select,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestValidationRuns test_keeps_validation_history_insert_only
+db_objects,policy:annual_report_validation_runs.annual_report_validation_runs_insert,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestValidationRuns test_keeps_validation_history_insert_only
+db_objects,policy:annual_report_validation_runs.annual_report_validation_runs_no_update,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestValidationRuns test_keeps_validation_history_insert_only
+db_objects,policy:annual_report_validation_runs.annual_report_validation_runs_no_delete,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestValidationRuns test_keeps_validation_history_insert_only
+db_objects,policy:annual_report_versions.annual_report_versions_insert,done,services/api/src/api/tests/annual_report/test_pg_version_service.py TestTheDraft test_only_a_writer_creates_one_and_only_in_their_own_name
+db_objects,policy:annual_report_versions.annual_report_versions_select,done,services/api/src/api/tests/annual_report/test_pg_version_service.py TestList test_shows_no_version_of_another_company
+db_objects,policy:annual_report_versions.annual_report_versions_update,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestVersions test_keeps_version_content_immutable_and_blocks_deletion
+db_objects,policy:annual_report_versions.annual_report_versions_no_delete,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestVersions test_keeps_version_content_immutable_and_blocks_deletion (kept trigger)
+db_objects,policy:arsredovisning_signature_requests.arsredovisning_sigreq_select,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestSignerSlots test_limits_roster_edits_to_blank_pending_unbound_inserts_and_deletes
+db_objects,policy:arsredovisning_signature_requests.arsredovisning_sigreq_insert,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestSignerSlots test_limits_roster_edits_to_blank_pending_unbound_inserts_and_deletes
+db_objects,policy:arsredovisning_signature_requests.arsredovisning_sigreq_delete,done,services/api/src/api/tests/annual_report/test_pg_version_enforcement.py TestSignerSlots test_limits_roster_edits_to_blank_pending_unbound_inserts_and_deletes
+db_objects,policy:bokslut_checklist_items.bokslut_checklist_items_select,done,services/api/src/api/tests/closing/test_pg_checklist_items.py TestAccess test_lets_company_members_read_strangers_see_nothing
+db_objects,policy:bokslut_checklist_items.bokslut_checklist_items_insert,done,services/api/src/api/tests/closing/test_pg_checklist_items.py TestAccess test_lets_members_tick_as_themselves_upsert_their_own_rows_but_not_sign_as_someone_else
+db_objects,policy:bokslut_checklist_items.bokslut_checklist_items_update,done,services/api/src/api/tests/closing/test_pg_checklist_items.py TestAccess test_lets_members_tick_as_themselves_upsert_their_own_rows_but_not_sign_as_someone_else
+db_objects,policy:arsredovisning_submissions.view own-company arsredovisning submissions,done,services/api/src/api/tests/annual_report/test_pg_submissions.py TestAccess test_members_see_their_company_rows_outsiders_see_nothing
+chunks,closing.tests.01,done,5 pg suites
+files,src/lib/bokslut/accruals/manual-items.ts,done,also web: apps/web/src/lib/bokslut/accruals/manual-items.ts (web only: its two importers are the year-end pages; the API takes the items it builds)
+files,src/lib/bokslut/arsredovisning/disclosures/editor-model.ts,done,"also web: apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.ts (web only: K3DisclosureEditor imports it), with disclosures/types.ts and equity-kinds.ts"
+files,src/lib/bokslut/accruals/__tests__/manual-items.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/accruals/manual-items.test.ts)
+files,src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,done,cases 16/16 (services/api/src/api/tests/annual_report/test_pg_balance_file_year.py)
+files,src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,done,cases 12/12 (services/api/src/api/tests/annual_report/test_pg_bankid_signing.py)
+files,src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,done,cases 22/22 (services/api/src/api/tests/annual_report/test_disclosures.py)
+files,src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.test.ts)
+tests,src/lib/bokslut/accruals/__tests__/manual-items.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/accruals/manual-items.test.ts)
+tests,src/lib/bokslut/arsredovisning/__tests__/balance-file-year.test.ts,done,cases 16/16 (services/api/src/api/tests/annual_report/test_pg_balance_file_year.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/bankid-signing.test.ts,done,cases 12/12 (services/api/src/api/tests/annual_report/test_pg_bankid_signing.py)
+tests,src/lib/bokslut/arsredovisning/disclosures/__tests__/disclosures.test.ts,done,cases 22/22 (services/api/src/api/tests/annual_report/test_disclosures.py)
+tests,src/lib/bokslut/arsredovisning/disclosures/__tests__/editor-model.test.ts,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/disclosures/editor-model.test.ts)
+stubs,api.closing.service.request_arsredovisning_signatures,done,closing.api.09: services/api/src/api/annual_report/bankid_signing.py
+stubs,web:apps/web/src/lib/bokslut/accruals/manual-items.ts,done,"closing.api.09: the same code as the TS at the pin, kept as the port"
+files,src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_pg_disposition_text.py; the editor's four also apps/web/src/lib/bokslut/arsredovisning/disposition-text.test.ts)
+files,src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,done,cases 5/5 (services/api/src/api/tests/annual_report/test_equity_specification_pdf.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/disposition-text.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_pg_disposition_text.py; the editor's four also apps/web/src/lib/bokslut/arsredovisning/disposition-text.test.ts)
+tests,src/lib/bokslut/arsredovisning/__tests__/equity-specification-pdf.test.ts,done,cases 5/5 (services/api/src/api/tests/annual_report/test_equity_specification_pdf.py)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/disposition-text.ts,done,ported by closing.api.09
+files,src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,done,cases 23/23 (services/api/src/api/tests/annual_report/test_equity_specification.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/equity-specification.test.ts,done,cases 23/23 (services/api/src/api/tests/annual_report/test_equity_specification.py)
+chunks,closing.api.09,done,15 files and 10 tests (114/114 cases)
+files,src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,done,cases 38/38 (services/api/src/api/tests/annual_report/test_in_year_opening.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/in-year-opening.test.ts,done,cases 38/38 (services/api/src/api/tests/annual_report/test_in_year_opening.py)
+files,src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,done,cases 68/68 (services/api/src/api/tests/annual_report/test_k2_fixed_asset_note.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/k2-fixed-asset-note.test.ts,done,cases 68/68 (services/api/src/api/tests/annual_report/test_k2_fixed_asset_note.py)
+files,src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,done,cases 6/6 (services/api/src/api/tests/annual_report/test_k3_presentation.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/k3-presentation.test.ts,done,cases 6/6 (services/api/src/api/tests/annual_report/test_k3_presentation.py)
+files,src/lib/bokslut/arsredovisning/registered-office-fill.ts,done,apps/web/src/lib/bokslut/arsredovisning/registered-office-fill.ts (read only by the web page and its components: no Python port)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/registered-office-fill.ts,done,ported by closing.api.10
+files,src/lib/bokslut/arsredovisning/signature-evidence.ts,done,apps/web/src/lib/bokslut/arsredovisning/signature-evidence.ts (read only by the web page and its components: no Python port)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/signature-evidence.ts,done,ported by closing.api.10
+files,src/lib/bokslut/arsredovisning/signing-track.ts,done,apps/web/src/lib/bokslut/arsredovisning/signing-track.ts (read only by the web page and its components: no Python port)
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/signing-track.ts,done,ported by closing.api.10
+files,src/lib/bokslut/arsredovisning/__tests__/ledger-fixed-asset-notes.test.ts,done,cases 26/26 (services/api/src/api/tests/annual_report/test_ledger_fixed_asset_notes.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/ledger-fixed-asset-notes.test.ts,done,cases 26/26 (services/api/src/api/tests/annual_report/test_ledger_fixed_asset_notes.py)
+files,src/lib/bokslut/arsredovisning/__tests__/register-disclosures.test.ts,done,cases 5/5 (services/api/src/api/tests/annual_report/test_register_disclosures.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/register-disclosures.test.ts,done,cases 5/5 (services/api/src/api/tests/annual_report/test_register_disclosures.py)
+files,src/lib/bokslut/arsredovisning/__tests__/registered-office-fill.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/registered-office-fill.test.ts)
+tests,src/lib/bokslut/arsredovisning/__tests__/registered-office-fill.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/registered-office-fill.test.ts)
+files,src/lib/bokslut/arsredovisning/__tests__/signature-evidence.test.ts,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/signature-evidence.test.ts; that the signature route takes the reference: services/api/src/api/tests/annual_report/test_signature_pages.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/signature-evidence.test.ts,done,cases 4/4 (apps/web/src/lib/bokslut/arsredovisning/signature-evidence.test.ts; that the signature route takes the reference: services/api/src/api/tests/annual_report/test_signature_pages.py)
+files,src/lib/bokslut/arsredovisning/__tests__/signature-pages.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_signature_pages.py)
+tests,src/lib/bokslut/arsredovisning/__tests__/signature-pages.test.ts,done,cases 15/15 (services/api/src/api/tests/annual_report/test_signature_pages.py)
+files,src/lib/bokslut/arsredovisning/__tests__/signing-track.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/signing-track.test.ts)
+tests,src/lib/bokslut/arsredovisning/__tests__/signing-track.test.ts,done,cases 7/7 (apps/web/src/lib/bokslut/arsredovisning/signing-track.test.ts)
+files,src/lib/bokslut/assets/building-tax-service.ts,done,services/api/src/api/closing/asset_building_tax.py
+files,src/lib/bokslut/assets/building-tax.ts,done,services/api/src/api/closing/asset_tax_plan.py; parity tests/parity/closing/building_tax_plan and building_tax_adjustment
+files,src/lib/bokslut/assets/carrying-amount.ts,done,services/api/src/api/closing/asset_carrying_amount.py; parity tests/parity/closing/carrying_amount
+files,src/lib/bokslut/assets/register-carrying-amounts.ts,done,services/api/src/api/closing/asset_carrying_amount.py (load_carrying_amounts_at); ported early by closing.api.10
+files,src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,done,cases 5/5 (services/api/src/api/tests/closing/test_pg_building_tax_service.py)
+tests,src/lib/bokslut/assets/__tests__/building-tax-service.test.ts,done,cases 5/5 (services/api/src/api/tests/closing/test_pg_building_tax_service.py)
+files,src/lib/bokslut/assets/__tests__/building-tax.test.ts,done,cases 8/8 (services/api/src/api/tests/closing/test_building_tax.py)
+tests,src/lib/bokslut/assets/__tests__/building-tax.test.ts,done,cases 8/8 (services/api/src/api/tests/closing/test_building_tax.py)
+files,src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,done,cases 3/3 (services/api/src/api/tests/closing/test_asset_carrying_amount.py)
+tests,src/lib/bokslut/assets/__tests__/carrying-amount.test.ts,done,cases 3/3 (services/api/src/api/tests/closing/test_asset_carrying_amount.py)
+stubs,api.closing.asset_building_tax.TaxPlanSchema,done,ported by closing.api.10
+stubs,api.closing.asset_building_tax.AssetTaxPlanInvalidError,done,ported by closing.api.10
+stubs,api.closing.asset_building_tax.AssetTaxPlanLockedError,done,ported by closing.api.10
+stubs,api.closing.asset_building_tax.set_asset_tax_plan,done,ported by closing.api.10
+stubs,api.closing.asset_building_tax.load_building_tax_adjustment,done,ported by closing.api.10
+chunks,closing.api.10,done,18 files and 15 tests (242/242 cases)
+files,src/lib/bokslut/assets/component-reversal.ts,done,"services/api/src/api/closing/asset_component_reversal.py; services/api/src/api/tests/closing/test_pg_asset_components_service.py (TestReversal, TestWriteDownReversal)"
+files,src/lib/bokslut/assets/component-service.ts,done,services/api/src/api/closing/asset_components.py (the reads and writes) and asset_component_replacement.py (the plan); parity tests/parity/closing/replacement_plan
+files,src/lib/bokslut/assets/development-model.ts,done,"services/api/src/api/closing/development_model.py, with the RPC it writes through; services/api/src/api/tests/closing/test_pg_development_model.py"
+files,src/lib/bokslut/assets/identification.ts,done,services/api/src/api/closing/asset_identification.py
+files,src/lib/bokslut/assets/impairment-accounts.ts,done,services/api/src/api/closing/asset_impairment_accounts.py; parity tests/parity/closing/impairment_accounts
+files,src/lib/bokslut/assets/__tests__/component-service.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_components_service.py; cases 7/7
+files,src/lib/bokslut/assets/__tests__/identification.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_identification.py; cases 9/9
+tests,src/lib/bokslut/assets/__tests__/component-service.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_components_service.py; cases 7/7
+tests,src/lib/bokslut/assets/__tests__/identification.test.ts,done,services/api/src/api/tests/closing/test_pg_asset_identification.py; cases 9/9
+stubs,api.closing.asset_component_reversal.assert_component_replacement_reversible,done,ported by closing.api.11
+stubs,api.closing.asset_component_reversal.assert_value_adjustment_reversible,done,ported by closing.api.11
+stubs,api.closing.asset_component_reversal.release_components_after_reversal,done,ported by closing.api.11
+stubs,api.closing.development_model.set_development_expenditure_model,done,ported by closing.api.11
+stubs,api.closing.asset_components.AssetComponentNotFoundError,done,ported by closing.api.11
+stubs,api.closing.asset_components.AssetComponentReplacementBlockedError,done,ported by closing.api.11
+stubs,api.closing.asset_components.add_asset_component,done,ported by closing.api.11
+stubs,api.closing.asset_components.update_asset_component,done,ported by closing.api.11
+stubs,api.closing.asset_components.delete_asset_component,done,ported by closing.api.11
+stubs,api.closing.asset_components.preview_component_replacement,done,ported by closing.api.11
+stubs,api.closing.asset_components.replace_asset_component,done,ported by closing.api.11
+stubs,api.closing.asset_identification.AssetIdentificationSchema,done,ported by closing.api.11
+stubs,api.closing.asset_identification.update_asset_identification,done,ported by closing.api.11
+stubs,api.closing.asset_identification.list_car_benefits,done,ported by closing.api.11
+stubs,api.closing.service.get_development_model,done,ported by closing.api.11
+stubs,api.closing.service.set_development_model,done,ported by closing.api.11
+stubs,api.closing.service.DevelopmentModelSchema,done,ported by closing.api.11
+files,src/lib/bokslut/assets/transition-split-service.ts,done,services/api/src/api/closing/asset_transition_split.py; also web: apps/web/src/lib/bokslut/assets/transition-split-service.ts (the types)
+files,src/lib/bokslut/assets/transition-split.ts,done,services/api/src/api/closing/asset_transition_split_rows.py; parity tests/parity/closing/transition_split
+files,src/lib/bokslut/assets/value-adjustment-service.ts,done,services/api/src/api/closing/asset_value_adjustments.py (the plan in closing/asset_value_adjustment_plan.py); parity tests/parity/closing/value_adjustment_plan
+files,src/lib/bokslut/brf/chapter-38-disclosures.ts,done,services/api/src/api/annual_report/brf/chapter_38_disclosures.py; parity tests/parity/closing/brf_facts
+files,src/lib/bokslut/brf/key-ratios.ts,done,services/api/src/api/annual_report/brf/key_ratios.py; parity tests/parity/closing/brf_key_ratios
+files,src/lib/bokslut/development-fund.ts,done,services/api/src/api/closing/development_fund.py; parity tests/parity/closing/development_fund
+files,src/lib/bokslut/assets/__tests__/transition-split.test.ts,done,services/api/src/api/tests/closing/test_asset_transition_split_rows.py; cases 5/5
+tests,src/lib/bokslut/assets/__tests__/transition-split.test.ts,done,services/api/src/api/tests/closing/test_asset_transition_split_rows.py; cases 5/5
+files,src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,done,services/api/src/api/tests/closing/test_asset_value_adjustments.py and test_pg_asset_value_adjustments.py; cases 21/21
+tests,src/lib/bokslut/assets/__tests__/value-adjustments.test.ts,done,services/api/src/api/tests/closing/test_asset_value_adjustments.py and test_pg_asset_value_adjustments.py; cases 21/21
+files,src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,done,"services/api/src/api/tests/closing/test_pg_readiness.py (named, none, failed read) and tests/banking/test_pg_bank_rows_booked_twice.py; cases 3/3"
+tests,src/lib/bokslut/__tests__/bank-rows-booked-twice.test.ts,done,"services/api/src/api/tests/closing/test_pg_readiness.py (named, none, failed read) and tests/banking/test_pg_bank_rows_booked_twice.py; cases 3/3"
+files,src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,done,services/api/src/api/tests/annual_report/test_brf_chapter_38.py; cases 7/7
+tests,src/lib/bokslut/brf/__tests__/chapter-38-disclosures.test.ts,done,services/api/src/api/tests/annual_report/test_brf_chapter_38.py; cases 7/7
+files,src/lib/bokslut/brf/__tests__/key-ratios.test.ts,done,services/api/src/api/tests/annual_report/test_brf_key_ratios.py; cases 9/9
+tests,src/lib/bokslut/brf/__tests__/key-ratios.test.ts,done,services/api/src/api/tests/annual_report/test_brf_key_ratios.py; cases 9/9
+files,src/lib/bokslut/__tests__/development-fund.test.ts,done,services/api/src/api/tests/closing/test_pg_development_fund.py; cases 16/16
+tests,src/lib/bokslut/__tests__/development-fund.test.ts,done,services/api/src/api/tests/closing/test_pg_development_fund.py; cases 16/16
+stubs,api.closing.asset_value_adjustments.preview_value_adjustment,done,ported by closing.api.11
+stubs,api.closing.asset_value_adjustments.post_value_adjustment,done,ported by closing.api.11
+stubs,api.closing.asset_transition_split.TransitionSplitSchema,done,ported by closing.api.11
+stubs,api.closing.asset_transition_split.split_asset_at_transition,done,ported by closing.api.11
+stubs,api.closing.service.build_development_fund_proposal,done,ported by closing.api.11
+stubs,web:apps/web/src/lib/bokslut/assets/value-adjustments.ts,done,"confirmed by closing.api.11: the same code as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/assets/transition-split-service.ts,done,"confirmed by closing.api.11: the same code as the TS at the pin, kept as the web copy of closing's port"
+files,src/lib/bokslut/dispositions-business-event.ts,done,services/api/src/api/closing/dispositions_business_event.py; ported early by bookkeeping.api.18; parity tests/parity/closing/disposition_business_event
+stubs,api.closing.dispositions_business_event.year_end_disposition_business_event,done,confirmed by closing.api.11 against the TS at the pin
+chunks,closing.api.11,done,19 files and 10 tests (100/100 cases)
+files,src/lib/bokslut/enskild-firma/declaration-inputs.ts,done,services/api/src/api/closing/ne_declaration_inputs.py (queries in closing/repository.py); parity tests/parity/closing/test_parity_closing_api12_forenklat_arsbokslut.py
+files,src/lib/bokslut/forenklat-arsbokslut/account-mapping.ts,done,services/api/src/api/closing/forenklat_arsbokslut/account_mapping.py; parity tests/parity/closing/test_parity_closing_api12_forenklat_arsbokslut.py
+files,src/lib/bokslut/forenklat-arsbokslut/bilaga2.ts,done,services/api/src/api/closing/forenklat_arsbokslut/bilaga2.py; parity tests/parity/closing/test_parity_closing_api12_forenklat_arsbokslut.py
+files,src/lib/bokslut/forenklat-arsbokslut/engine.ts,done,services/api/src/api/closing/forenklat_arsbokslut/engine.py; parity tests/parity/closing/test_parity_closing_api12_forenklat_arsbokslut.py
+files,src/lib/bokslut/forenklat-arsbokslut/inputs-service.ts,done,services/api/src/api/closing/forenklat_arsbokslut/inputs_service.py (queries in closing/repository.py)
+files,src/lib/bokslut/forenklat-arsbokslut/pdf.tsx,done,services/api/src/api/closing/forenklat_arsbokslut/pdf.py and closing/templates/closing/forenklat_arsbokslut.html
+files,src/lib/bokslut/forenklat-arsbokslut/schemas.ts,done,services/api/src/api/closing/forenklat_arsbokslut/schemas.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
+files,src/lib/bokslut/forenklat-arsbokslut/service.ts,done,services/api/src/api/closing/forenklat_arsbokslut/service.py
+files,src/lib/bokslut/forenklat-arsbokslut/types.ts,done,"services/api/src/api/closing/forenklat_arsbokslut/types.py (K1YearBalances is api.annual_report.trial_balance.TrialBalancePair); closed by part 1, whose files are built on it"
+files,src/lib/bokslut/__tests__/ne-declaration-inputs.test.ts,done,services/api/src/api/tests/closing/test_pg_ne_declaration_inputs_service.py; cases 7/7
+tests,src/lib/bokslut/__tests__/ne-declaration-inputs.test.ts,done,services/api/src/api/tests/closing/test_pg_ne_declaration_inputs_service.py; cases 7/7
+files,src/lib/bokslut/forenklat-arsbokslut/__tests__/account-mapping.test.ts,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_account_mapping.py; cases 10/10
+tests,src/lib/bokslut/forenklat-arsbokslut/__tests__/account-mapping.test.ts,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_account_mapping.py; cases 10/10
+files,src/lib/bokslut/forenklat-arsbokslut/__tests__/engine.test.ts,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_engine.py; cases 17/17
+tests,src/lib/bokslut/forenklat-arsbokslut/__tests__/engine.test.ts,done,services/api/src/api/tests/closing/test_forenklat_arsbokslut_engine.py; cases 17/17
+files,src/lib/bokslut/forenklat-arsbokslut/__tests__/inputs-service.test.ts,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs.py; cases 6/6
+tests,src/lib/bokslut/forenklat-arsbokslut/__tests__/inputs-service.test.ts,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs.py; cases 6/6
+files,src/lib/bokslut/forenklat-arsbokslut/__tests__/service.test.ts,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut.py; cases 10/10
+tests,src/lib/bokslut/forenklat-arsbokslut/__tests__/service.test.ts,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut.py; cases 10/10
+stubs,api.closing.forenklat_arsbokslut,done,closing.api.12: services/api/src/api/closing/forenklat_arsbokslut/ (a package now)
+stubs,api.closing.ne_declaration_inputs.load_ne_declaration_inputs,done,closing.api.12: services/api/src/api/closing/ne_declaration_inputs.py
+stubs,api.closing.ne_declaration_inputs.save_ne_declaration_inputs,done,closing.api.12: services/api/src/api/closing/ne_declaration_inputs.py (updated_by = auth.uid() in own_name.py)
+files,src/lib/bokslut/group-holding-account.ts,done,services/api/src/api/closing/group_holding_account.py; tests/closing/test_group_holding_account.py (no TS tests); its caller src/lib/commitments/schemas.ts is corporate.api.05
+files,src/lib/bokslut/__tests__/framework-for-year.test.ts,done,services/api/src/api/tests/closing/test_pg_framework_for_year.py; cases 4/4
+tests,src/lib/bokslut/__tests__/framework-for-year.test.ts,done,services/api/src/api/tests/closing/test_pg_framework_for_year.py; cases 4/4
+files,src/lib/bokslut/ixbrl/__tests__/depreciation-principles.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_depreciation_principles.py; cases 10/10
+tests,src/lib/bokslut/ixbrl/__tests__/depreciation-principles.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_depreciation_principles.py; cases 10/10
+files,src/lib/bokslut/ixbrl/__tests__/equity-table.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_equity_table.py; cases 7/7
+tests,src/lib/bokslut/ixbrl/__tests__/equity-table.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_equity_table.py; cases 7/7
+files,src/lib/bokslut/ixbrl/__tests__/fixed-asset-note.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_fixed_asset_note.py; cases 19/19
+tests,src/lib/bokslut/ixbrl/__tests__/fixed-asset-note.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_fixed_asset_note.py; cases 19/19
+files,src/lib/bokslut/ixbrl/__tests__/k3-document.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_document.py; cases 27/27; the golden file is test_ixbrl_snapshots.py::test_the_whole_k3_document
+tests,src/lib/bokslut/ixbrl/__tests__/k3-document.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_document.py; cases 27/27; the golden file is test_ixbrl_snapshots.py::test_the_whole_k3_document
+files,src/lib/bokslut/ixbrl/__tests__/print-model.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_print_model.py; cases 18/18
+tests,src/lib/bokslut/ixbrl/__tests__/print-model.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_print_model.py; cases 18/18
+chunks,closing.api.12,done,20 files and 11 tests (135/135 cases)
+files,src/lib/bokslut/ixbrl/__tests__/k3-adapters.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_adapters.py; cases 12/12
+tests,src/lib/bokslut/ixbrl/__tests__/k3-adapters.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_adapters.py; cases 12/12
+files,src/lib/bokslut/ixbrl/__tests__/k3-preflight.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_preflight.py; cases 15/15
+tests,src/lib/bokslut/ixbrl/__tests__/k3-preflight.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_preflight.py; cases 15/15
+files,src/lib/bokslut/ixbrl/__tests__/k3-release.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_release.py; cases 1/1 (four rows)
+tests,src/lib/bokslut/ixbrl/__tests__/k3-release.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_k3_release.py; cases 1/1 (four rows)
+files,src/lib/bokslut/ixbrl/__tests__/revisorspateckning.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_revisorspateckning.py; cases 15/15
+tests,src/lib/bokslut/ixbrl/__tests__/revisorspateckning.test.ts,done,services/api/src/api/tests/annual_report/test_ixbrl_revisorspateckning.py; cases 15/15
+chunks,closing.api.13,done,6 files and 4 tests (43/43 cases)
+files,src/lib/bokslut/k3-transition/transition-service.ts,done,"services/api/src/api/closing/k3_transition.py, k3_transition_repository.py; also web: apps/web/src/lib/bokslut/k3-transition/transition-service.ts (types)"
+files,src/lib/bokslut/k3-transition/transition.ts,done,services/api/src/api/closing/k3_transition_rules.py; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py; also web: apps/web/src/lib/bokslut/k3-transition/transition.ts (K3_RELIEF_RULES)
+files,src/lib/bokslut/leasing/finance-lease.ts,done,services/api/src/api/closing/finance_lease_schedule.py; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py
+files,src/lib/bokslut/leasing/posting.ts,done,services/api/src/api/closing/finance_lease_posting.py
+files,src/lib/bokslut/leasing/register.ts,done,"services/api/src/api/closing/finance_lease.py, finance_lease_repository.py, settings_repository.py (the opt-in)"
+files,src/lib/bokslut/leasing/schemas.ts,done,services/api/src/api/closing/finance_lease.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; also web: apps/web/src/lib/bokslut/leasing/schemas.ts (FINANCE_LEASE_DEFAULT_ACCOUNTS)
+files,src/lib/bokslut/tax-provision/deferred-tax.ts,done,services/api/src/api/closing/deferred_tax_rules.py; ported early by closing.api.15; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py
+stubs,api.closing.finance_lease,done,implemented by closing.api.15
+stubs,api.closing.k3_transition,done,implemented by closing.api.15
+stubs,web:apps/web/src/lib/bokslut/k3-transition/transition.ts,done,"confirmed by closing.api.15: the same codes and labels as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/k3-transition/transition-service.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
+files,src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,done,"cases 7/7 (tests/closing/test_pg_k3_transition_service.py, plus start, update, delete and commit)"
+tests,src/lib/bokslut/k3-transition/__tests__/transition-service.test.ts,done,"cases 7/7 (tests/closing/test_pg_k3_transition_service.py, plus start, update, delete and commit)"
+files,src/lib/bokslut/k3-transition/__tests__/transition.test.ts,done,cases 5/5 (tests/closing/test_k3_transition_rules.py)
+tests,src/lib/bokslut/k3-transition/__tests__/transition.test.ts,done,cases 5/5 (tests/closing/test_k3_transition_rules.py)
+files,src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,done,cases 5/5 (tests/closing/test_finance_lease_schedule.py)
+tests,src/lib/bokslut/leasing/__tests__/finance-lease.test.ts,done,cases 5/5 (tests/closing/test_finance_lease_schedule.py)
+files,src/lib/bokslut/leasing/__tests__/posting.test.ts,done,cases 2/2 (tests/closing/test_pg_finance_lease_register.py)
+tests,src/lib/bokslut/leasing/__tests__/posting.test.ts,done,cases 2/2 (tests/closing/test_pg_finance_lease_register.py)
+files,src/lib/bokslut/leasing/__tests__/register.test.ts,done,"cases 6/6 (tests/closing/test_pg_finance_lease_register.py, plus the register reads and writes)"
+tests,src/lib/bokslut/leasing/__tests__/register.test.ts,done,"cases 6/6 (tests/closing/test_pg_finance_lease_register.py, plus the register reads and writes)"
+files,src/lib/bokslut/loss-carryforward/calculator.ts,done,services/api/src/api/closing/loss_carryforward_calculator.py; parity tests/parity/closing/test_parity_closing_api15_loss_contract_revenue.py
+files,src/lib/bokslut/loss-carryforward/proposal.ts,done,services/api/src/api/closing/loss_carryforward_proposal.py; also web: apps/web/src/lib/bokslut/loss-carryforward/proposal.ts (types)
+files,src/lib/bokslut/loss-carryforward/register.ts,done,"services/api/src/api/closing/loss_carryforward.py, loss_carryforward_repository.py; also web: apps/web/src/lib/bokslut/loss-carryforward/register.ts (types)"
+files,src/lib/bokslut/loss-carryforward/schemas.ts,done,services/api/src/api/closing/loss_carryforward.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; also web: apps/web/src/lib/bokslut/loss-carryforward/schemas.ts (types)
+files,src/lib/bokslut/pagaende-arbeten/calculator.ts,done,services/api/src/api/closing/contract_revenue_calculator.py; parity tests/parity/closing/test_parity_closing_api15_loss_contract_revenue.py
+files,src/lib/bokslut/pagaende-arbeten/disclosures.ts,done,services/api/src/api/closing/contract_revenue_disclosures.py; parity tests/parity/closing/test_parity_closing_api15_loss_contract_revenue.py
+files,src/lib/bokslut/pagaende-arbeten/posting.ts,done,services/api/src/api/closing/contract_revenue_posting.py
+files,src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,done,cases 21/21 (tests/closing/test_loss_carryforward_calculator.py)
+tests,src/lib/bokslut/loss-carryforward/__tests__/calculator.test.ts,done,cases 21/21 (tests/closing/test_loss_carryforward_calculator.py)
+files,src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,done,cases 3/3 (tests/closing/test_pg_loss_carryforward_register.py)
+tests,src/lib/bokslut/loss-carryforward/__tests__/proposal.test.ts,done,cases 3/3 (tests/closing/test_pg_loss_carryforward_register.py)
+files,src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,done,cases 12/13 (tests/closing/test_pg_loss_carryforward_register.py); dropped: 'fails open while the table does not exist yet' (Fortknox migrates before the code is live)
+tests,src/lib/bokslut/loss-carryforward/__tests__/register.test.ts,done,cases 12/13 (tests/closing/test_pg_loss_carryforward_register.py); dropped: 'fails open while the table does not exist yet' (Fortknox migrates before the code is live)
+files,src/lib/bokslut/pagaende-arbeten/__tests__/calculator.test.ts,done,cases 11/11 (tests/closing/test_contract_revenue_calculator.py)
+tests,src/lib/bokslut/pagaende-arbeten/__tests__/calculator.test.ts,done,cases 11/11 (tests/closing/test_contract_revenue_calculator.py)
+files,src/lib/bokslut/pagaende-arbeten/__tests__/methods.test.ts,done,cases 3/3 (tests/closing/test_contract_revenue_methods.py; the behandlingshistorik case is needs_stub on reports' audit_row_to_event)
+tests,src/lib/bokslut/pagaende-arbeten/__tests__/methods.test.ts,done,cases 3/3 (tests/closing/test_contract_revenue_methods.py; the behandlingshistorik case is needs_stub on reports' audit_row_to_event)
+files,src/lib/bokslut/pagaende-arbeten/__tests__/posting.test.ts,done,cases 8/8 (tests/closing/test_pg_contract_revenue_posting.py)
+tests,src/lib/bokslut/pagaende-arbeten/__tests__/posting.test.ts,done,cases 8/8 (tests/closing/test_pg_contract_revenue_posting.py)
+stubs,api.closing.service.propose_loss_carryforward,done,implemented by closing.api.15
+stubs,api.closing.loss_carryforward.list_loss_carryforwards,done,implemented by closing.api.15
+stubs,api.closing.loss_carryforward.get_loss_carryforward,done,implemented by closing.api.15
+stubs,api.closing.loss_carryforward.save_loss_carryforward,done,implemented by closing.api.15
+stubs,api.closing.loss_carryforward.SaveLossCarryforwardSchema,done,implemented by closing.api.15
+stubs,web:apps/web/src/lib/bokslut/loss-carryforward/schemas.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/loss-carryforward/register.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/loss-carryforward/proposal.ts,done,"confirmed by closing.api.15: the same types as the TS at the pin, kept as the web copy of closing's port"
+chunks,closing.api.15,done,
+files,src/lib/bokslut/pagaende-arbeten/register.ts,done,"services/api/src/api/closing/contract_revenue.py, contract_revenue_repository.py"
+files,src/lib/bokslut/pagaende-arbeten/schemas.ts,done,services/api/src/api/closing/contract_revenue.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
+files,src/lib/bokslut/pagaende-arbeten/types.ts,done,services/api/src/api/closing/contract_revenue.py (rows and preview as dicts); also web: apps/web/src/lib/bokslut/pagaende-arbeten/types.ts
+files,src/lib/bokslut/stock-count/booking.ts,done,services/api/src/api/closing/stock_count/booking.py
+files,src/lib/bokslut/stock-count/errors.ts,done,services/api/src/api/closing/stock_count/errors.py
+files,src/lib/bokslut/stock-count/pdf.tsx,done,"services/api/src/api/closing/stock_count/pdf.py, templates/closing/stock_count.html; parity tests/parity/closing/test_parity_closing_api16_stock_count.py"
+files,src/lib/bokslut/stock-count/register.ts,done,"services/api/src/api/closing/stock_count/register.py, stock_count/repository.py"
+files,src/lib/bokslut/stock-count/route-errors.ts,done,services/api/src/api/closing/stock_count/errors.py
+files,src/lib/bokslut/stock-count/schemas.ts,done,services/api/src/api/closing/stock_count/schemas.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
+files,src/lib/bokslut/stock-count/signing.ts,done,services/api/src/api/closing/stock_count/signing.py
+files,src/lib/bokslut/stock-count/valuation.ts,done,services/api/src/api/closing/stock_count/valuation.py; parity tests/parity/closing/test_parity_closing_api16_stock_count.py; also web: apps/web/src/lib/bokslut/stock-count/valuation.ts (parseStockPaste is only there)
+files,src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,done,cases 18/18 (tests/closing/test_pg_contract_revenue_register.py; the fixed map and inference rows of one case are needs_stub on reports' resolve_revenue_declaration_box)
+tests,src/lib/bokslut/pagaende-arbeten/__tests__/register.test.ts,done,cases 18/18 (tests/closing/test_pg_contract_revenue_register.py; the fixed map and inference rows of one case are needs_stub on reports' resolve_revenue_declaration_box)
+files,src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,done,cases 2/2 (tests/closing/test_pg_stock_count.py; without the gateway's URL limit)
+tests,src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,done,cases 2/2 (tests/closing/test_pg_stock_count.py; without the gateway's URL limit)
+files,src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,done,cases 14/14 (tests/closing/test_pg_stock_count.py)
+tests,src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,done,cases 14/14 (tests/closing/test_pg_stock_count.py)
+files,src/lib/bokslut/stock-count/__tests__/valuation.test.ts,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
+tests,src/lib/bokslut/stock-count/__tests__/valuation.test.ts,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
+stubs,api.closing.contract_revenue,done,ported by closing.api.16: services/api/src/api/closing/contract_revenue.py
+stubs,api.closing.stock_count,done,ported by closing.api.16: services/api/src/api/closing/stock_count/
+files,src/lib/bokslut/__tests__/income-tax-accounts.test.ts,done,cases 2/2 (tests/closing/test_year_result.py)
+tests,src/lib/bokslut/__tests__/income-tax-accounts.test.ts,done,cases 2/2 (tests/closing/test_year_result.py)
+files,src/lib/bokslut/__tests__/result-before-tax.test.ts,done,cases 6/6 (tests/closing/test_year_result.py)
+tests,src/lib/bokslut/__tests__/result-before-tax.test.ts,done,cases 6/6 (tests/closing/test_year_result.py)
+files,src/lib/bokslut/__tests__/zeroed-tax.test.ts,done,"cases 6/6 (tests/closing/test_zeroed_tax.py; all 6 also in apps/web/src/lib/bokslut/zeroed-tax.test.ts, the message catalogues' 2 only there)"
+tests,src/lib/bokslut/__tests__/zeroed-tax.test.ts,done,"cases 6/6 (tests/closing/test_zeroed_tax.py; all 6 also in apps/web/src/lib/bokslut/zeroed-tax.test.ts, the message catalogues' 2 only there)"
+files,src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,done,"cases 17/17 (tests/closing/test_deferred_tax.py, tests/closing/test_pg_deferred_tax_service.py)"
+tests,src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,done,"cases 17/17 (tests/closing/test_deferred_tax.py, tests/closing/test_pg_deferred_tax_service.py)"
+stubs,api.closing.deferred_tax,done,implemented by closing.api.16: services/api/src/api/closing/deferred_tax.py
+stubs,api.closing.service.post_deferred_tax,done,implemented by closing.api.16: services/api/src/api/closing/deferred_tax.py
+stubs,api.closing.deferred_tax.build_deferred_tax_proposal,done,implemented by closing.api.16: services/api/src/api/closing/deferred_tax.py
+stubs,web:apps/web/src/lib/bokslut/tax-provision/deferred-tax-service.ts,done,"confirmed by closing.api.16: the same types as the TS at the pin, kept as the web copy of closing's port"
+stubs,web:apps/web/src/lib/bokslut/zeroed-tax.ts,done,"confirmed by closing.api.16: the same code as the TS at the pin, kept as the web copy of closing's port"
+chunks,closing.api.16,done,
+files,scripts/sim/build.ts,done,services/api/src/api/cli/closing/sim_build.py: `api.cli closing sim-build`; a real build stops at the first MCP tool until mcp.api.04 fills api.mcp.service.execute_gnubok_tool
+files,tests/sim/generate.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/generate.py; golden parity (sim_company)
+files,tests/sim/answer-key.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/answer_key.py; golden parity (sim_company)
+files,tests/sim/fixtures/tax-tables.json,done,ported early by closing.script.02; services/api/src/api/tests/sim/fixtures/tax-tables.json (same data)
+files,tests/sim/network.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/network.py
+files,tests/sim/clock.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/clock.py
+files,tests/sim/doors.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/doors.py
+files,tests/sim/build.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/build.py
+files,tests/sim/answer-key.test.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/test_answer_key.py; cases 10/10
+tests,tests/sim/answer-key.test.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/test_answer_key.py; cases 10/10
+chunks,closing.script.02,done,the script and the harness it runs (8 rows of closing.knowledge.01); the chunk itself has no original tests
+files,src/components/bokslut/ArsredovisningBankIdSigning.tsx,done,"apps/web/src/components/bokslut/ArsredovisningBankIdSigning.tsx; the signing client, request card and link field are corporate stubs; no original test; Fortknox tests in ArsredovisningBankIdSigning.test.tsx"
+stubs,web:apps/web/src/components/bokslut/ArsredovisningBankIdSigning.tsx,done,ported by closing.web.02
+files,src/components/bokslut/ContractRevenueRegister.tsx,done,apps/web/src/components/bokslut/ContractRevenueRegister.tsx (apiFetch for the contract-revenue routes); no original test; Fortknox tests in ContractRevenueRegister.test.tsx
+stubs,web:apps/web/src/components/bokslut/ContractRevenueRegister.tsx,done,ported by closing.web.02
+files,src/components/bokslut/FinanceLeaseRegister.tsx,done,apps/web/src/components/bokslut/FinanceLeaseRegister.tsx (apiFetch for the finance-leases routes); no original test; Fortknox tests in FinanceLeaseRegister.test.tsx
+stubs,web:apps/web/src/components/bokslut/FinanceLeaseRegister.tsx,done,ported by closing.web.02
+files,src/components/bokslut/ForenklatArsbokslutView.tsx,done,"apps/web/src/components/bokslut/ForenklatArsbokslutView.tsx (apiFetch for its route, openApiFile for the PDF; the response's types in lib/bokslut/forenklat-arsbokslut/types.ts); no original test; Fortknox tests in ForenklatArsbokslutView.test.tsx"
+stubs,web:apps/web/src/components/bokslut/ForenklatArsbokslutView.tsx,done,ported by closing.web.02
+files,src/components/bokslut/K3DisclosureEditor.tsx,done,apps/web/src/components/bokslut/K3DisclosureEditor.tsx (apiFetch for the narrative route; the EquitySpecification types in lib/bokslut/arsredovisning/equity-specification.ts); no original test; Fortknox tests in K3DisclosureEditor.test.tsx
+stubs,web:apps/web/src/components/bokslut/K3DisclosureEditor.tsx,done,ported by closing.web.02
+files,src/components/bokslut/StepRail.tsx,done,apps/web/src/components/bokslut/StepRail.tsx; no original test; Fortknox tests in StepRail.test.tsx
+stubs,web:apps/web/src/components/bokslut/StepRail.tsx,done,ported by closing.web.02
+files,src/components/bokslut/StockCountRegister.tsx,done,"apps/web/src/components/bokslut/StockCountRegister.tsx (apiFetch for the inventory-counts routes, openApiFile for the PDF and the signed copy; fetchSigningAvailability is a corporate stub); no original test; Fortknox tests in StockCountRegister.test.tsx"
+stubs,web:apps/web/src/components/bokslut/StockCountRegister.tsx,done,ported by closing.web.02
+stubs,web:source-pin suites waiting on closing.web.02,done,StockCountRegister.tsx is at the pin; -settings-salary-yearend-layout.test.ts runs and passes (9 tests)
+chunks,closing.web.02,done,no original tests
+files,tests/sim/company.ts,done,services/api/src/api/tests/sim/company.py; tested by tests/sim/test_company.py
+files,tests/sim/setup.ts,done,services/api/src/api/tests/sim/setup.py and tests/sim/judge/conftest.py (the opt-in `sim` vitest project; uv run task test_sim)
+chunks,closing.knowledge.01,done,10/10 rows (8 with closing.script.02); also writes .claude/skills/sim-company/SKILL.md; no stubs
+files,tests/pg/annual-report-auditor-pateckning.pg.test.ts,done,services/api/src/api/tests/annual_report/test_pg_auditor_pateckning.py; cases 5/5 (the member session as company_scope)
+tests,tests/pg/annual-report-auditor-pateckning.pg.test.ts,done,services/api/src/api/tests/annual_report/test_pg_auditor_pateckning.py; cases 5/5 (the member session as company_scope)
+files,tests/pg/arsredovisning-bankid-signing.pg.test.ts,done,services/api/src/api/tests/annual_report/test_pg_bankid_slot_evidence.py; cases 4/4
+tests,tests/pg/arsredovisning-bankid-signing.pg.test.ts,done,services/api/src/api/tests/annual_report/test_pg_bankid_slot_evidence.py; cases 4/4
+files,tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,done,services/api/src/api/tests/annual_report/test_pg_narrative_overlapping_saves.py; cases 2/2 (two committing sessions in a scratch database)
+tests,tests/pg/arsredovisning-narrative-overlapping-saves.pg.test.ts,done,services/api/src/api/tests/annual_report/test_pg_narrative_overlapping_saves.py; cases 2/2 (two committing sessions in a scratch database)
+files,tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,done,"services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs_table.py; cases 6/6 (RLS cases as company_scope, the own-name check and the writer role trigger; no DELETE grant as no code deletes the row)"
+tests,tests/pg/forenklat-arsbokslut-inputs.pg.test.ts,done,"services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs_table.py; cases 6/6 (RLS cases as company_scope, the own-name check and the writer role trigger; no DELETE grant as no code deletes the row)"
+db_objects,policy:forenklat_arsbokslut_inputs.view own-company forenklat_arsbokslut_inputs,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs_table.py TestAccess test_lets_company_members_read_strangers_see_nothing
+db_objects,policy:forenklat_arsbokslut_inputs.insert own-company forenklat_arsbokslut_inputs,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs_table.py TestAccess test_lets_a_member_write_in_their_own_name_upserting_the_one_row_per_period and test_refuses_a_write_in_someone_elses_name_and_a_viewers_write
+db_objects,policy:forenklat_arsbokslut_inputs.update own-company forenklat_arsbokslut_inputs,done,services/api/src/api/tests/closing/test_pg_forenklat_arsbokslut_inputs_table.py TestAccess test_lets_a_member_write_in_their_own_name_upserting_the_one_row_per_period and test_refuses_a_write_in_someone_elses_name_and_a_viewers_write
+files,tests/pg/posting-parity-year-end.pg.test.ts,done,"services/api/src/api/tests/closing/test_pg_posting_parity_year_end.py; cases 6/6 (14 runs: the failure cases as one test per seed); the two wizard routes, the cut-off, the close and the repair run for real; agent's commit scope and commitPendingOperation, reports' trial balance and tax adjustments stood in only while stubs; dropped: the PostgREST shim grammar check"
+tests,tests/pg/posting-parity-year-end.pg.test.ts,done,"services/api/src/api/tests/closing/test_pg_posting_parity_year_end.py; cases 6/6 (14 runs: the failure cases as one test per seed); the two wizard routes, the cut-off, the close and the repair run for real; agent's commit scope and commitPendingOperation, reports' trial balance and tax adjustments stood in only while stubs; dropped: the PostgREST shim grammar check"
+files,tests/sim/agi.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_agi.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case but the avgifter report proven green and red over a stand-in answering the key"
+tests,tests/sim/agi.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_agi.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case but the avgifter report proven green and red over a stand-in answering the key"
+files,tests/sim/arsredovisning.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_arsredovisning.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+tests,tests/sim/arsredovisning.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_arsredovisning.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+files,tests/sim/bolagsskatt.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_bolagsskatt.py; cases 3/3; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+tests,tests/sim/bolagsskatt.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_bolagsskatt.py; cases 3/3; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+files,tests/sim/books.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_books.py; cases 8/8 (the manifest counts 7: it misses the it.skipIf); the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key; reports' two reconciliations are stubs too"
+tests,tests/sim/books.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_books.py; cases 8/8 (the manifest counts 7: it misses the it.skipIf); the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key; reports' two reconciliations are stubs too"
+files,tests/sim/fixed-asset-note.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_fixed_asset_note.py; cases 1/1; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+tests,tests/sim/fixed-asset-note.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_fixed_asset_note.py; cases 1/1; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+files,tests/sim/ink2.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_ink2.py; cases 5/5; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+tests,tests/sim/ink2.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_ink2.py; cases 5/5; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+files,tests/sim/invoice-header.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_invoice_header.py; cases 2/2; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over invoices and verifikat seeded in a scratch database"
+tests,tests/sim/invoice-header.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_invoice_header.py; cases 2/2; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over invoices and verifikat seeded in a scratch database"
+files,tests/sim/moms.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_moms.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+tests,tests/sim/moms.sim.test.ts,done,"services/api/src/api/tests/sim/judge/test_sim_moms.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case proven green and red over a stand-in answering the key"
+chunks,closing.tests.02,done,13/13 rows; no stubs
+stubs,api.closing.service.compute_object_closing_balances,done,services/api/src/api/closing/year_end_entries.py
+stubs,api.closing.service.result_closing_entry_ids,done,services/api/src/api/closing/year_end_entries.py
+stubs,api.closing.service.year_end_chain_entry_ids,done,services/api/src/api/closing/year_end_entries.py
+stubs,api.closing.service.round_ore,done,"re-export of api.money (round_ore, ORE_TOLERANCE)"
+stubs,web:apps/web/src/lib/bokslut/readiness-aggregator.ts,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/enskild-firma/types.ts,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/enskild-firma/egenavgifter-calculator.ts EgenavgiftCategory,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/types.ts,done,"the file's web half, compared with the pinned source at the module gate; FixedAssetNoteTable typed (k2-fixed-asset-note.ts), KassaflodesAnalysisSummary has its own stub row owned by reports"
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/signature-service.ts SignatureRequest,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/enskild-firma/declaration-inputs.ts NeDeclarationInputs,done,"the file's web half, compared with the pinned source at the module gate"
+stubs,web:apps/web/src/lib/bokslut/enskild-firma/periodiseringsfond-ef.ts EfFondState,done,"the file's web half, compared with the pinned source at the module gate"
+db_objects,function:compute_object_closing_balances,done,"services/api/src/api/closing/year_end_entries.py; tests closing/test_pg_year_end_entries.py, beside Accounted's SQL"
+db_objects,function:result_closing_entry_ids,done,services/api/src/api/closing/year_end_entries.py; tests bookkeeping/test_pg_trial_balance_aggregates_rpc.py
+db_objects,function:year_end_chain_entry_ids,done,services/api/src/api/closing/year_end_entries.py; tests bookkeeping/test_pg_trial_balance_aggregates_rpc.py
+db_objects,policy:arsredovisning_narratives.arsredovisning_narratives_select,done,services/api/src/api/tests/annual_report/test_pg_narrative_and_profile.py test_a_stranger_neither_reads_nor_writes_the_companys_narrative
+db_objects,policy:arsredovisning_narratives.arsredovisning_narratives_insert,done,services/api/src/api/tests/annual_report/test_pg_narrative_and_profile.py test_a_stranger_neither_reads_nor_writes_the_companys_narrative
+db_objects,policy:arsredovisning_narratives.arsredovisning_narratives_update,done,services/api/src/api/tests/annual_report/test_pg_narrative_and_profile.py test_a_stranger_neither_reads_nor_writes_the_companys_narrative
+db_objects,policy:arsredovisning_narratives.arsredovisning_narratives_delete,done,services/api/src/api/tests/annual_report/test_pg_narrative_and_profile.py test_a_stranger_neither_reads_nor_writes_the_companys_narrative
