@@ -1,5 +1,5 @@
 // The resolveQuotePart cases of Accounted's src/lib/invoices/__tests__/quote-partial-invoice.test.ts, on the web copy
-// (invoicing.web.09); all of the file's cases are ported in services/api/src/api/tests/invoices.
+// (invoicing.web.09); all of the file's cases are ported in services/api/src/api/tests/invoicing.
 import { describe, expect, it } from "vitest";
 import { resolveQuotePart } from "./quote-partial-invoice";
 
