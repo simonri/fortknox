@@ -387,6 +387,13 @@ async def sign_sie_files_url(storage_path: str, expires_in_seconds: int) -> tupl
   raise PortStub("storage:sie-files createSignedUrl")
 
 
+async def download_sie_file(storage_path: str) -> tuple[bytes | None, str | None]:
+  """`storage.from('sie-files').download(path)`: (the object's bytes, None) or (None, the storage error's message). The caller has
+  checked that the path is one an import writer names. Stub (PLAN 4.10), needed by reports.api.05 (the full archive's
+  sie/original/); until import_export ports the archive each source is listed as missing in its manifest."""
+  raise PortStub("storage:sie-files download")
+
+
 async def previous_year_has_bookkeeping(session: AsyncSession, company_id: UUID | str, period_start: str) -> bool:
   """src/lib/import/opening-balance/sie-file.ts previousYearHasBookkeeping: whether the year ending the day before
   `period_start` holds a posted verifikat that is not a storno. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
