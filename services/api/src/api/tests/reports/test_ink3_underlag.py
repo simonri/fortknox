@@ -10,7 +10,6 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
-from api.closing import service as closing
 from api.reports import trial_balance
 from api.reports.ink3.account_mapping import FieldTarget, ink3_account_target
 from api.reports.ink3.engine import INK3R_SIGN_RECLASSIFICATION_ROUTES, Ink3EngineInput, Ink3WrongLegalFormError, compute_ink3_underlag, generate_ink3_underlag
@@ -231,7 +230,7 @@ class TestChecks:
 
 @pytest.fixture
 def forening(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
-  """No periodiseringsfonder (closing's own read), and the closed and pre-closing books of generate.test.ts."""
+  """The closed and pre-closing books of generate.test.ts."""
 
   async def balance(_session: Any, _company: Any, _period: Any, *, closing_entry: str) -> dict[str, Any]:
     closed = {"1930": 30_000, "2069": -10_000, "2068": -20_000}
@@ -240,7 +239,6 @@ def forening(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
 
   read = AsyncMock(side_effect=balance)
   monkeypatch.setattr(trial_balance, "generate_trial_balance", read)
-  monkeypatch.setattr(closing, "list_existing_periodiseringsfonder", AsyncMock(return_value=[]))
   return read
 
 
@@ -264,6 +262,14 @@ class TestGenerate:
     assert (underlag["allmannyttig"], underlag["complete"]) == (True, True)
     assert underlag["filing"].items() >= {"8650": 15_000, "8653": 5_000, "8673": 5_000, "8751": 10_000, "8663": 10_000, "8822": "X"}.items()
     assert [call.kwargs["closing_entry"] for call in forening.await_args_list] == ["include", "exclude-final"]
+
+  async def test_7_5a_is_the_schablonintakt_on_the_fonder_carried_into_the_year(self, books: Books, forening: AsyncMock) -> None:
+    await books.settings(entity_type="ideell_forening")
+    await books.verifikat("2025-12-31", ("8811", 100_000, 0), ("2125", 0, 100_000))
+    await books.verifikat("2026-12-31", ("2125", 40_000, 0), ("8819", 0, 40_000))
+    underlag = await generate_ink3_underlag(books.session, books.company_id, books.period_id)
+    assert field(underlag, "8688")["computed"] == 2_550
+    assert "En periodiseringsfond har återförts under året" in said(underlag)
 
   async def test_only_well_formed_inputs_are_read_off_a_row(self, books: Books) -> None:
     """The table's CHECKs refuse such a row; the reader leaves them out all the same."""
