@@ -20,9 +20,7 @@ import { Route as ReconciliationRoute } from "@/routes/_app/reconciliation";
  * it still opens that account's reconciliation.
  *
  * Fortknox: Accounted's src/lib/navigation/__tests__/reconciliation-redirect.test.ts (web_shell.delta.03). The
- * next.config.ts redirect it read is the /reconciliation route's beforeLoad, so the first case drives that. The menus
- * are reports' (nav-v2 NAV_V2_TOP/NAV_V2_COMPANY, nav-v3; reports.web.02/07), empty stubs until reports lands: those
- * two cases are `it.fails` (needs_stub) and must pass, with the mark removed, once the trees are ported.
+ * next.config.ts redirect it read is the /reconciliation route's beforeLoad, so the first case drives that.
  */
 
 type BeforeLoad = (ctx: { location: { searchStr: string } }) => unknown;

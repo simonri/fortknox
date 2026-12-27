@@ -79,7 +79,8 @@ def configure_cors(app: FastAPI) -> None:
       allow_origins=["*"],
       allow_credentials=False,
       allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allow_headers=["Authorization", "Content-Type"],
+      # X-Tab-Company-Id labels every request of a signed-in tab, so without it no page works from another dev port.
+      allow_headers=["Authorization", "Content-Type", "X-Tab-Company-Id"],
       expose_headers=CORS_EXPOSE_HEADERS,
     )
     configs.append(api_config)

@@ -90,7 +90,7 @@ import { useNavFavorites } from "./use-nav-favorites";
 /** The phone bar's areas beside "Mer" (the prototype's phone shell). */
 const PHONE_BAR_AREAS: readonly NavAreaId[] = ["todo", "money", "sales"];
 
-interface DashboardNavProps {
+export interface DashboardNavProps {
   /**
    * What the layout resolves for the menu's gates (lib/navigation/nav-gates.ts):
    * the legal form, the resolved capabilities and the company's switches and

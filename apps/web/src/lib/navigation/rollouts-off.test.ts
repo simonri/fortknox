@@ -1,6 +1,4 @@
-// Fortknox: Accounted's src/lib/navigation/__tests__/rollouts-off.test.ts. Every case reads the shell's menu tree (reports'
-// nav-v3, reports.web.07), an empty stub until reports lands. A case the empty tree fails is it.fails; a case it would
-// pass vacuously (no rows, so nothing to check) is it.skip. Both are needs_stub: remove the marks once the tree is ported.
+// Fortknox: Accounted's src/lib/navigation/__tests__/rollouts-off.test.ts.
 /**
  * A company outside every page rollout (nav-rollouts.ts: Arkiv, Arkiv brain,
  * the Agenter page, the new Inkorg, Autogiro, signing, Bolaget, commitments,

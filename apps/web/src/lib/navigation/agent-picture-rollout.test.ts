@@ -3,9 +3,7 @@
 // its describe block ("navRollouts: the agent picture") is ported to services/api/src/api/tests/web_shell/
 // test_nav_rollouts.py. Here each case spells out the two flags navRollouts answers for the env the original stubbed:
 // agentPictureEnabled (AGENT_PICTURE_COMPANY_IDS names the company, or is *) and assistantChatEnabled (on while
-// ASSISTANT_CHAT_ENABLED is unset or on, or while some company keeps the chat). The Agenter area is reports' nav-v3
-// (reports.web.07), an empty stub until reports lands: every case is it.fails (needs_stub) and must pass, with the mark
-// removed, once the tree is ported.
+// ASSISTANT_CHAT_ENABLED is unset or on, or while some company keeps the chat).
 
 /**
  * The agent picture into the shell's Agenter area: the menu and the

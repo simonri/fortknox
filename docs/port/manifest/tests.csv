@@ -1062,18 +1062,18 @@ src/components/bookkeeping/__tests__/voucher-peek-view.test.ts,test,bookkeeping,
 src/components/bookkeeping/__tests__/voucher-peek-wiring.test.ts,test,bookkeeping,10,117,done,apps/web/src/components/bookkeeping/voucher-peek-wiring.test.ts (vitest); cases 10/10 (11 vitest runs: the by-hand link case is split per list; both TransactionHistoryList runs are it.fails behind_pin banking.delta.01)
 src/components/collections/__tests__/collections-client.test.ts,test,invoicing,1,10,todo,
 src/components/common/__tests__/command-palette-add-company.test.ts,test,web_shell,6,63,done,new at f55bc8614; apps/web/src/components/common/command-palette-add-company.test.ts; cases 6/6 (toBookDoor and TO_BOOK_PATH now verbatim in bookkeeping's to-book stub)
-src/components/common/__tests__/palette-pages.test.ts,test,web_shell,39,448,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (3 run, the actions-only bank rows case among them; 34 wait, skipped, for reports.web.07's nav tree, 1 for auth.api.04's invoicer role, 1 for both: they run once those chunks close; gateContext copied from agent's fixture, stub row)"
+src/components/common/__tests__/palette-pages.test.ts,test,web_shell,39,448,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (all on the ported nav tree since reports.web.01; the role cases by auth.api.04; gateContext copied from agent's fixture, stub row)"
 src/components/common/__tests__/report-date-range.test.ts,test,web_shell,2,28,done,new at f55bc8614; apps/web/src/components/common/report-date-range.test.ts; cases 2/2
 src/components/context-graph/__tests__/node-text.test.ts,test,agent,27,370,todo,
-src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,reports,9,86,todo,
-src/components/dashboard/__tests__/nav-modules.test.ts,test,reports,3,56,todo,
-src/components/dashboard/__tests__/nav-prefetch.test.ts,test,reports,8,65,todo,
-src/components/dashboard/__tests__/nav-v3.test.ts,test,reports,26,391,todo,
+src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,reports,9,86,done,apps/web/src/components/dashboard/nav-favorites-wiring.test.ts (sources compared without quotes and whitespace; the layout is DashboardShell); cases 9/9
+src/components/dashboard/__tests__/nav-modules.test.ts,test,reports,3,56,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-modules.test.ts; cases 3/3
+src/components/dashboard/__tests__/nav-prefetch.test.ts,test,reports,8,65,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-prefetch.test.ts; cases 8/8
+src/components/dashboard/__tests__/nav-v3.test.ts,test,reports,26,391,done,"ported early by reports.web.01: apps/web/src/components/dashboard/nav-v3.test.ts (the routes from pages.csv against the verbatim snapshot, and every route file of Fortknox's own); cases 26/26"
 src/components/dashboard/__tests__/need-model.test.ts,test,reports,46,308,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.test.ts; cases 46/46
 src/components/dashboard/__tests__/need-rows.test.ts,test,reports,15,129,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.test.ts; cases 15/15
-src/components/dashboard/__tests__/row-overflow.test.ts,test,reports,3,38,todo,
+src/components/dashboard/__tests__/row-overflow.test.ts,test,reports,3,38,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03 and KvittojaktenButton for reports.web.02); cases 3/3"
 src/components/dashboard/__tests__/shell-parts.test.ts,test,reports,3,53,done,ported early by reports.web.01: apps/web/src/components/dashboard/shell-parts.test.ts; cases 3/3
-src/components/dashboard/__tests__/shell-widths.test.ts,test,reports,4,42,todo,
+src/components/dashboard/__tests__/shell-widths.test.ts,test,reports,4,42,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
 src/components/dashboard/__tests__/step-items.test.ts,test,reports,8,85,todo,
 src/components/dashboard/__tests__/system-notice.test.ts,test,reports,7,85,todo,
 src/components/dimensions/__tests__/dimension-label.test.ts,test,ledger,3,27,done,apps/web/src/components/dimensions/dimension-label.test.ts; cases 3/3
@@ -3660,15 +3660,15 @@ src/lib/modules/__tests__/phase2-exit-check.test.ts,test,tenancy,3,77,replaced,"
 src/lib/modules/__tests__/profiles.test.ts,test,tenancy,11,121,done,services/api/src/api/tests/tenancy/test_module_profiles.py (freezing as frozen dataclasses and a read-only packages mapping); cases 11/11
 src/lib/modules/__tests__/resolve.test.ts,test,tenancy,13,109,done,services/api/src/api/tests/tenancy/test_module_resolve.py; cases 13/13
 src/lib/modules/__tests__/signup-profile.test.ts,test,tenancy,3,43,done,services/api/src/api/tests/tenancy/test_signup_profile.py; cases 3/3; ported early by tenancy.delta.07
-src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,web_shell,8,133,done,"navRollouts is the server's: its block is services/api/src/api/tests/web_shell/test_nav_rollouts.py (the switch case needs_stub platform.api.10); the Agenter area cases are apps/web/src/lib/navigation/agent-picture-rollout.test.ts with the flags spelled out, it.fails needs_stub reports.web.07; cases 8/8"
+src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,web_shell,8,133,done,navRollouts is the server's: its block is services/api/src/api/tests/web_shell/test_nav_rollouts.py (the switch case needs_stub platform.api.10); the Agenter area cases are apps/web/src/lib/navigation/agent-picture-rollout.test.ts with the flags spelled out; cases 8/8
 src/lib/navigation/__tests__/chat-row-rollout.test.ts,test,web_shell,3,34,done,services/api/src/api/tests/web_shell/test_nav_rollouts.py TestTheChattRow (navRollouts is the server's; the two switch cases needs_stub platform.api.10); cases 3/3
-src/lib/navigation/__tests__/favorites.test.ts,test,web_shell,19,151,done,apps/web/src/lib/navigation/favorites.test.ts: the three cases on the real menu are it.fails needs_stub reports.web.07 (nav-v3); cases 19/19
+src/lib/navigation/__tests__/favorites.test.ts,test,web_shell,19,151,done,apps/web/src/lib/navigation/favorites.test.ts (on the real menu since reports.web.01); cases 19/19
 src/lib/navigation/__tests__/list-context.test.ts,test,web_shell,21,173,done,delta b0b481b9d..f55bc8614: +40/-0; apps/web/src/lib/navigation/list-context.test.ts; cases 21/21 at f55bc8614 by web_shell.delta.03
 src/lib/navigation/__tests__/menu-snapshot.test.ts,test,web_shell,2,107,done,"apps/web/src/lib/navigation/menu-snapshot.test.ts beside its copied snapshot: both blocks describe.skip needs_stub (the trees reports.web.07/02, loadNavGateContext agent.api.16, the representative companies platform.knowledge.03); cases 2/2"
-src/lib/navigation/__tests__/nav-gates.test.ts,test,web_shell,17,201,done,"apps/web/src/lib/navigation/nav-gates.test.ts: four cases are it.fails needs_stub (the real menu reports.web.02, the invoicer role auth.api.04, keepsShareRegister tenancy.api.03); cases 17/17"
-src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,web_shell,3,46,done,"apps/web/src/lib/navigation/reconciliation-redirect.test.ts: the next.config.ts redirect is the /_app/reconciliation route's beforeLoad (replace, query kept, not with ?account=); the two menu cases are it.fails needs_stub on reports' nav-v2/nav-v3 trees (reports.web.02/07); cases 3/3"
+src/lib/navigation/__tests__/nav-gates.test.ts,test,web_shell,17,201,done,apps/web/src/lib/navigation/nav-gates.test.ts: the real-menu cases run since reports.web.01; cases 17/17
+src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,web_shell,3,46,done,"apps/web/src/lib/navigation/reconciliation-redirect.test.ts: the next.config.ts redirect is the /_app/reconciliation route's beforeLoad (replace, query kept, not with ?account=); the two menu cases run since reports.web.01; cases 3/3"
 src/lib/navigation/__tests__/restored-render.test.ts,test,web_shell,5,39,done,apps/web/src/lib/navigation/restored-render.test.ts; cases 5/5
-src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,done,"apps/web/src/lib/navigation/rollouts-off.test.ts: every case reads reports' nav-v3 (reports.web.07): it.fails where the empty stub fails, it.skip where it would pass vacuously, all needs_stub; cases 8/8"
+src/lib/navigation/__tests__/rollouts-off.test.ts,test,web_shell,8,125,done,apps/web/src/lib/navigation/rollouts-off.test.ts (every case runs since reports.web.01 ported nav-v3); cases 8/8
 src/lib/navigation/__tests__/settings-sections.test.ts,test,web_shell,8,101,done,apps/web/src/lib/navigation/settings-sections.test.ts: the invoicing-only role case is it.fails needs_stub auth.api.04 (invoicer-role); cases 8/8
 src/lib/notices/__tests__/aggregate.test.ts,test,agent,13,229,todo,
 src/lib/notices/__tests__/categories.test.ts,test,agent,71,774,todo,

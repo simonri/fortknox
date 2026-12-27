@@ -2961,7 +2961,7 @@ src/components/collections/settlements-client.ts,component,web,29,invoicing,invo
 src/components/collections/settlements-toast-action.tsx,component,web,22,invoicing,invoicing.web.09,todo,
 src/components/commitments/CommitmentDialogs.tsx,component,web,515,corporate,corporate.web.03,todo,
 src/components/commitments/CommitmentsRegister.tsx,component,web,501,corporate,corporate.web.03,todo,
-src/components/common/CommandPalette.tsx,component,web,420,web_shell,web_shell.web.01,done,"delta b0b481b9d..f55bc8614: +249/-151; apps/web/src/components/common/CommandPalette.tsx (pages from components/common/palette-pages.ts over reports' nav-v3 stub, so actions only until reports.web.07; tested in apps/web/src/components/shell/DashboardShell.test.tsx)"
+src/components/common/CommandPalette.tsx,component,web,420,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +249/-151; apps/web/src/components/common/CommandPalette.tsx (pages from components/common/palette-pages.ts over reports' nav-v3; tested in apps/web/src/components/shell/DashboardShell.test.tsx)
 src/components/common/ContextPicker.tsx,component,web,203,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +57/-22; apps/web/src/components/common/ContextPicker.tsx; at f55bc8614 by web_shell.delta.02: the footer link is TanStack Link `to`
 src/components/common/DetailPageSkeleton.tsx,component,web,50,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +5/-19; apps/web/src/components/common/DetailPageSkeleton.tsx; at f55bc8614 by web_shell.delta.02: InvoiceEditorSkeleton removed as at head (no caller)
 src/components/common/DetailPager.tsx,component,web,67,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +5/-5; apps/web/src/components/common/DetailPager.tsx; at f55bc8614 by web_shell.delta.02
@@ -2972,11 +2972,11 @@ src/components/common/LazyCommandPalette.tsx,component,web,32,web_shell,web_shel
 src/components/common/ListPageSkeleton.tsx,component,web,40,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +13/-11; apps/web/src/components/common/ListPageSkeleton.tsx; at f55bc8614 by web_shell.delta.02
 src/components/common/ReportDateRange.tsx,component,web,309,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +42/-102; apps/web/src/components/common/ReportDateRange.tsx (reports drill-down stubs; tests apps/web/src/components/common/ReportDateRange.test.ts); at f55bc8614 by web_shell.delta.02: presets from reports' report-range-preset.ts (web copy stub) and report-drilldown.ts (working copies now); tests apps/web/src/components/common/ReportDateRange.test.ts and report-date-range.test.ts
 src/components/common/__tests__/command-palette-add-company.test.ts,test,web,63,web_shell,web_shell.delta.02,done,new at f55bc8614; apps/web/src/components/common/command-palette-add-company.test.ts; cases 6/6 (toBookDoor and TO_BOOK_PATH now verbatim in bookkeeping's to-book stub)
-src/components/common/__tests__/palette-pages.test.ts,test,web,448,web_shell,web_shell.web.06,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (3 run, the actions-only bank rows case among them; 34 wait, skipped, for reports.web.07's nav tree, 1 for auth.api.04's invoicer role, 1 for both: they run once those chunks close; gateContext copied from agent's fixture, stub row)"
+src/components/common/__tests__/palette-pages.test.ts,test,web,448,web_shell,web_shell.web.06,done,"apps/web/src/components/common/palette-pages.test.ts; cases 39/39 (all on the ported nav tree since reports.web.01; the role cases by auth.api.04; gateContext copied from agent's fixture, stub row)"
 src/components/common/__tests__/report-date-range.test.ts,test,web,28,web_shell,web_shell.delta.02,done,new at f55bc8614; apps/web/src/components/common/report-date-range.test.ts; cases 2/2
 src/components/common/fiscal-year-storage.ts,component,web,9,web_shell,web_shell.web.02,done,apps/web/src/components/common/fiscal-year-storage.ts (ported early by web_shell.web.01)
 src/components/common/open-command-palette.ts,component,web,4,web_shell,web_shell.web.06,done,apps/web/src/components/common/open-command-palette.ts
-src/components/common/palette-pages.ts,component,web,181,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/common/palette-pages.ts (over reports' nav-v3 stub)
+src/components/common/palette-pages.ts,component,web,181,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/common/palette-pages.ts (over reports' nav-v3)
 src/components/community/DiscordInviteCard.tsx,component,web,106,agent,agent.web.06,todo,
 src/components/community/discord.tsx,component,web,16,agent,agent.web.06,todo,
 src/components/context-graph/ContextGraph.tsx,component,web,260,agent,agent.web.06,todo,
@@ -2992,63 +2992,63 @@ src/components/customers/CustomerForm.tsx,component,web,792,parties,parties.web.
 src/components/customers/CustomerMergeDialog.tsx,component,web,158,parties,parties.web.04,done,apps/web/src/components/customers/CustomerMergeDialog.tsx; ported early by parties.delta.01
 src/components/customers/EditCustomerDialog.tsx,component,web,147,parties,parties.web.04,done,apps/web/src/components/customers/EditCustomerDialog.tsx; ported early by parties.delta.01
 src/components/dashboard/AiTaskAction.tsx,component,web,24,reports,reports.web.01,done,apps/web/src/components/dashboard/AiTaskAction.tsx
-src/components/dashboard/AreaSidebar.tsx,component,web,288,reports,reports.web.06,todo,
+src/components/dashboard/AreaSidebar.tsx,component,web,288,reports,reports.web.06,done,ported early by reports.web.01: apps/web/src/components/dashboard/AreaSidebar.tsx
 src/components/dashboard/AttGoraSection.tsx,component,web,1235,reports,reports.web.01,done,apps/web/src/components/dashboard/AttGoraSection.tsx; tests: AttGoraSection.test.tsx
 src/components/dashboard/CompanySwitcher.tsx,component,web,367,reports,reports.web.01,done,apps/web/src/components/dashboard/CompanySwitcher.tsx; tests: CompanySwitcher.test.tsx
-src/components/dashboard/CompanyTabDialog.tsx,component,web,100,reports,reports.web.06,todo,
-src/components/dashboard/CompanyTabSync.tsx,component,web,270,reports,reports.web.01,todo,
-src/components/dashboard/DashboardContent.tsx,component,web,28,reports,reports.web.01,todo,
-src/components/dashboard/DashboardNav.tsx,component,web,837,reports,reports.web.01,todo,
-src/components/dashboard/DashboardRouteShell.tsx,component,web,19,reports,reports.web.01,todo,
+src/components/dashboard/CompanyTabDialog.tsx,component,web,100,reports,reports.web.06,done,ported early by reports.web.01: apps/web/src/components/dashboard/CompanyTabDialog.tsx
+src/components/dashboard/CompanyTabSync.tsx,component,web,270,reports,reports.web.01,done,apps/web/src/components/dashboard/CompanyTabSync.tsx (guards every request to the API's own base URL; no server actions); tests: CompanyTabSync.test.tsx
+src/components/dashboard/DashboardContent.tsx,component,web,28,reports,reports.web.01,done,apps/web/src/components/dashboard/DashboardContent.tsx; tests: hem-shell.test.tsx
+src/components/dashboard/DashboardNav.tsx,component,web,837,reports,reports.web.01,done,"apps/web/src/components/dashboard/DashboardNav.tsx; tests: DashboardNav.test.tsx, nav-favorites-wiring.test.ts, nav-prefetch.test.ts"
+src/components/dashboard/DashboardRouteShell.tsx,component,web,19,reports,reports.web.01,done,apps/web/src/components/dashboard/DashboardRouteShell.tsx; tests: hem-shell.test.tsx
 src/components/dashboard/GrantPostings.tsx,component,web,258,reports,reports.web.06,done,ported early by reports.web.01: apps/web/src/components/dashboard/GrantPostings.tsx
 src/components/dashboard/HemDone.tsx,component,web,177,reports,reports.web.06,todo,
 src/components/dashboard/HemFirstThing.tsx,component,web,289,reports,reports.web.06,todo,
-src/components/dashboard/HemNotices.tsx,component,web,19,reports,reports.web.01,todo,
+src/components/dashboard/HemNotices.tsx,component,web,19,reports,reports.web.01,done,apps/web/src/components/dashboard/HemNotices.tsx; tests: hem-shell.test.tsx
 src/components/dashboard/HemQuestionFirst.tsx,component,web,245,reports,reports.web.06,todo,
 src/components/dashboard/HemSkeletons.tsx,component,web,71,reports,reports.web.02,todo,
 src/components/dashboard/HomeDomainSignpost.tsx,component,web,102,reports,reports.web.02,todo,
 src/components/dashboard/KopplingarChips.tsx,component,web,237,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/KopplingarChips.tsx
 src/components/dashboard/KvittojaktenButton.tsx,component,web,185,reports,reports.web.02,todo,
 src/components/dashboard/MainContainer.tsx,component,web,80,reports,reports.web.02,todo,
-src/components/dashboard/NavLink.tsx,component,web,64,reports,reports.web.02,todo,
-src/components/dashboard/NewClientCompanyDialog.tsx,component,web,60,reports,reports.web.02,todo,
-src/components/dashboard/NoticeLines.tsx,component,web,94,reports,reports.web.02,todo,
+src/components/dashboard/NavLink.tsx,component,web,64,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/NavLink.tsx
+src/components/dashboard/NewClientCompanyDialog.tsx,component,web,60,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/NewClientCompanyDialog.tsx
+src/components/dashboard/NoticeLines.tsx,component,web,94,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/NoticeLines.tsx
 src/components/dashboard/ResumePane.tsx,component,web,135,reports,reports.web.02,todo,
 src/components/dashboard/SandboxBanner.tsx,component,web,38,reports,reports.web.02,todo,
-src/components/dashboard/ShellRail.tsx,component,web,193,reports,reports.web.06,todo,
-src/components/dashboard/SidebarFiscalYear.tsx,component,web,43,reports,reports.web.06,todo,
+src/components/dashboard/ShellRail.tsx,component,web,193,reports,reports.web.06,done,ported early by reports.web.01: apps/web/src/components/dashboard/ShellRail.tsx
+src/components/dashboard/SidebarFiscalYear.tsx,component,web,43,reports,reports.web.06,done,ported early by reports.web.01: apps/web/src/components/dashboard/SidebarFiscalYear.tsx
 src/components/dashboard/StartCard.tsx,component,web,290,reports,reports.web.02,todo,
 src/components/dashboard/StepItems.tsx,component,web,695,reports,reports.web.06,todo,
 src/components/dashboard/SuggestionCards.tsx,component,web,185,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/SuggestionCards.tsx
 src/components/dashboard/SystemNoticeBanner.tsx,component,web,91,reports,reports.web.02,todo,
-src/components/dashboard/UserMenu.tsx,component,web,429,reports,reports.web.02,todo,
-src/components/dashboard/__tests__/__snapshots__/nav-v3.test.ts.snap,test,web,0,reports,reports.web.01,todo,
-src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,web,86,reports,reports.web.01,todo,
-src/components/dashboard/__tests__/nav-modules.test.ts,test,web,56,reports,reports.web.02,todo,
-src/components/dashboard/__tests__/nav-prefetch.test.ts,test,web,65,reports,reports.web.02,todo,
-src/components/dashboard/__tests__/nav-v3.test.ts,test,web,391,reports,reports.web.07,todo,
+src/components/dashboard/UserMenu.tsx,component,web,429,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/UserMenu.tsx
+src/components/dashboard/__tests__/__snapshots__/nav-v3.test.ts.snap,test,web,0,reports,reports.web.01,done,apps/web/src/components/dashboard/__snapshots__/nav-v3.test.ts.snap (verbatim)
+src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,web,86,reports,reports.web.01,done,apps/web/src/components/dashboard/nav-favorites-wiring.test.ts (sources compared without quotes and whitespace; the layout is DashboardShell); cases 9/9
+src/components/dashboard/__tests__/nav-modules.test.ts,test,web,56,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-modules.test.ts; cases 3/3
+src/components/dashboard/__tests__/nav-prefetch.test.ts,test,web,65,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-prefetch.test.ts; cases 8/8
+src/components/dashboard/__tests__/nav-v3.test.ts,test,web,391,reports,reports.web.07,done,"ported early by reports.web.01: apps/web/src/components/dashboard/nav-v3.test.ts (the routes from pages.csv against the verbatim snapshot, and every route file of Fortknox's own); cases 26/26"
 src/components/dashboard/__tests__/need-model.test.ts,test,web,308,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.test.ts; cases 46/46
 src/components/dashboard/__tests__/need-rows.test.ts,test,web,129,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.test.ts; cases 15/15
-src/components/dashboard/__tests__/row-overflow.test.ts,test,web,38,reports,reports.web.01,todo,
+src/components/dashboard/__tests__/row-overflow.test.ts,test,web,38,reports,reports.web.01,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03 and KvittojaktenButton for reports.web.02); cases 3/3"
 src/components/dashboard/__tests__/shell-parts.test.ts,test,web,53,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/shell-parts.test.ts; cases 3/3
-src/components/dashboard/__tests__/shell-widths.test.ts,test,web,42,reports,reports.web.01,todo,
+src/components/dashboard/__tests__/shell-widths.test.ts,test,web,42,reports,reports.web.01,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
 src/components/dashboard/__tests__/step-items.test.ts,test,web,85,reports,reports.web.07,todo,
 src/components/dashboard/__tests__/system-notice.test.ts,test,web,85,reports,reports.web.02,todo,
 src/components/dashboard/att-gora-views.tsx,component,web,671,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/att-gora-views.tsx
 src/components/dashboard/company-initials.ts,component,web,9,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/company-initials.ts
 src/components/dashboard/hem-slot.ts,component,web,6,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/hem-slot.ts
-src/components/dashboard/nav-prefetch.ts,component,web,29,reports,reports.web.02,todo,
-src/components/dashboard/nav-row-claim.ts,component,web,55,reports,reports.web.02,todo,
-src/components/dashboard/nav-row-class.ts,component,web,29,reports,reports.web.07,todo,
-src/components/dashboard/nav-v2.ts,component,web,261,reports,reports.web.02,todo,
-src/components/dashboard/nav-v3.ts,component,web,615,reports,reports.web.07,todo,
+src/components/dashboard/nav-prefetch.ts,component,web,29,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-prefetch.ts
+src/components/dashboard/nav-row-claim.ts,component,web,55,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-row-claim.ts
+src/components/dashboard/nav-row-class.ts,component,web,29,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-row-class.ts
+src/components/dashboard/nav-v2.ts,component,web,261,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-v2.ts
+src/components/dashboard/nav-v3.ts,component,web,615,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-v3.ts
 src/components/dashboard/need-count.ts,component,web,82,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-count.ts
 src/components/dashboard/need-model.ts,component,web,211,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.ts
 src/components/dashboard/need-rows.ts,component,web,146,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.ts
 src/components/dashboard/startkort-assets.ts,component,web,70,reports,reports.web.02,todo,
 src/components/dashboard/system-notice.ts,component,web,58,reports,reports.web.02,todo,
 src/components/dashboard/use-company-row-details.ts,component,web,39,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/use-company-row-details.ts
-src/components/dashboard/use-nav-favorites.ts,component,web,58,reports,reports.web.07,todo,
+src/components/dashboard/use-nav-favorites.ts,component,web,58,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/use-nav-favorites.ts
 src/components/deadlines/DeadlineForm.tsx,component,web,311,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineForm.tsx; test DeadlineForm.test.tsx
 src/components/deadlines/DeadlineGroupCard.tsx,component,web,111,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineGroupCard.tsx; test DeadlineList.test.tsx
 src/components/deadlines/DeadlineList.tsx,component,web,220,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineList.tsx; test DeadlineList.test.tsx
@@ -3651,7 +3651,7 @@ src/components/settings/SettingsLoadError.tsx,component,web,24,tenancy,tenancy.w
 src/components/settings/SettingsLoadingSkeleton.tsx,component,web,48,tenancy,tenancy.web.05,done,delta b0b481b9d..f55bc8614: +1/-1; apps/web/src/components/settings/SettingsLoadingSkeleton.tsx at the pin by tenancy.delta.04
 src/components/settings/SettingsRail.tsx,component,web,307,tenancy,tenancy.web.05,done,"delta b0b481b9d..f55bc8614: +109/-38; apps/web/src/components/settings/SettingsRail.tsx at the pin by tenancy.delta.04 (section icons, active section outside settings, the phone picker's own-page row and Agenter label); nav-row-class ported ahead whole at apps/web/src/components/dashboard/nav-row-class.ts; useSettingsNavItems gains allGroups early; written on the current kit (FOLLOWUPS tenancy.delta.04 kit gaps)"
 src/components/settings/SettingsRows.tsx,component,web,518,tenancy,tenancy.web.05,done,"delta b0b481b9d..f55bc8614: +130/-50; apps/web/src/components/settings/SettingsRows.tsx at the pin by tenancy.delta.04 (top bar portals, SettingsViewerScope, help render prop, container rows, SettingsRowNote fill, exported SETTINGS_SELECT_TRIGGER_CLASS); written on the current kit (FOLLOWUPS tenancy.delta.04 kit gaps)"
-src/components/settings/SettingsShell.tsx,component,web,26,tenancy,tenancy.web.05,done,"delta b0b481b9d..f55bc8614: +12/-15; apps/web/src/components/settings/SettingsShell.tsx at the pin by tenancy.delta.04 (phone picker on top, centred 880px column); the desktop rail stays beside the content until web_shell's DashboardNav draws it (DECISIONS, FOLLOWUPS)"
+src/components/settings/SettingsShell.tsx,component,web,26,tenancy,tenancy.web.05,done,"delta b0b481b9d..f55bc8614: +12/-15; apps/web/src/components/settings/SettingsShell.tsx at the pin by tenancy.delta.04 (phone picker on top, centred 880px column); the desktop rail is DashboardNav's since reports.web.01"
 src/components/settings/SettingsTopBar.tsx,component,web,127,tenancy,tenancy.web.08,done,"apps/web/src/components/settings/SettingsTopBar.tsx (ported early by tenancy.delta.01 for the settings layout) over web_shell's settings-sections (ported ahead at its owner's path, stubs/tenancy.csv); PageHeaderParent and the icons written on the current kit"
 src/components/settings/ShareCapitalForm.tsx,component,web,96,tenancy,tenancy.web.05,done,apps/web/src/components/settings/ShareCapitalForm.tsx (ported early by tenancy.web.01)
 src/components/settings/SkattekontoAccountSetting.tsx,component,web,164,tenancy,tenancy.web.08,done,"apps/web/src/components/settings/SkattekontoAccountSetting.tsx (ported early by tenancy.delta.06 for SkatteverketSettingsContent); GET/PUT /settings/skattekonto-account and POST .../transfer-draft over apiFetch, which the API does not serve yet, so the row renders nothing (FOLLOWUPS)"
@@ -3957,7 +3957,7 @@ src/components/ui/floating-bulk-bar.tsx,component,web,21,web_shell,web_shell.web
 src/components/ui/help-popover.tsx,component,web,126,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +14/-8; apps/web/src/components/ui/help-popover.tsx; at f55bc8614 by web_shell.delta.02
 src/components/ui/info-tooltip.tsx,component,web,192,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +36/-35; packages/ui/src/components/info-tooltip.tsx; at f55bc8614 by web_shell.delta.02
 src/components/ui/input.tsx,component,web,268,web_shell,web_shell.web.02,done,"delta b0b481b9d..f55bc8614: +232/-1; packages/ui/src/components/input.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02: the typed date field over packages/ui/src/lib/{typed-date,field-classes}.ts (web_shell.web.06, ported early)"
-src/components/ui/intent-link.tsx,component,web,60,web_shell,web_shell.web.06,done,"apps/web/src/components/ui/intent-link.tsx (TanStack Link preload={false} plus router.preloadRoute on intent over the href split into path, parsed search and hash; href kept as the prop name; intent-link.test.tsx)"
+src/components/ui/intent-link.tsx,component,web,60,web_shell,web_shell.web.06,done,"apps/web/src/components/ui/intent-link.tsx (HrefLink plus router.preloadRoute on intent over the href split into path, parsed search and hash; href kept as the prop name; intent-link.test.tsx)"
 src/components/ui/label.tsx,component,web,45,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +19/-4; packages/ui/src/components/label.tsx (replaces the Bessel kit file at the same path); at f55bc8614 by web_shell.delta.02
 src/components/ui/open-in-new-tab.tsx,component,web,71,web_shell,web_shell.web.02,done,delta b0b481b9d..f55bc8614: +6/-2; apps/web/src/components/ui/open-in-new-tab.tsx; at f55bc8614 by web_shell.delta.02
 src/components/ui/open-on-param.tsx,component,web,44,web_shell,web_shell.web.06,done,apps/web/src/components/ui/open-on-param.tsx (the parameter dropped through the router's history; no Suspense in the SPA)
@@ -8712,15 +8712,15 @@ src/lib/modules/signup-profile.ts,lib,api,46,tenancy,tenancy.api.07,done,service
 src/lib/modules/stored-profile.ts,lib,api,31,tenancy,tenancy.api.07,done,"services/api/src/api/companies/modules/stored_profile.py, ported early by tenancy.api.06 (capabilities.ts); its test stays with tenancy.api.07"
 src/lib/money.ts,lib,api,432,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +277/-1; services/api/src/api/money.py at f55bc8614 (multiply_ore, round_to_whole_kronor, whole_krona_percentage, parse_decimal_input, parse_swedish_amount, infer_decimal_mark, parse_amount_input, parse_amount_term, format_amount_input; parity tests/parity/platform/test_parity_utils.py, recorded at the pin with Node 26); also web: apps/web/src/lib/money.ts (the whole head file, verbatim; tenancy.web.01's copy, roundOre also for integrations_core.web.03)"
 src/lib/navigation/__tests__/__snapshots__/menu-snapshot.test.ts.snap,test,api,0,web_shell,web_shell.delta.03,done,"apps/web/src/lib/navigation/__snapshots__/menu-snapshot.test.ts.snap (copied verbatim beside where menu-snapshot.test.ts, web_shell.api.02, lands; its subject is reports' nav-v3)"
-src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,api,133,web_shell,web_shell.api.02,done,"navRollouts is the server's: its block is services/api/src/api/tests/web_shell/test_nav_rollouts.py (the switch case needs_stub platform.api.10); the Agenter area cases are apps/web/src/lib/navigation/agent-picture-rollout.test.ts with the flags spelled out, it.fails needs_stub reports.web.07; cases 8/8"
+src/lib/navigation/__tests__/agent-picture-rollout.test.ts,test,api,133,web_shell,web_shell.api.02,done,navRollouts is the server's: its block is services/api/src/api/tests/web_shell/test_nav_rollouts.py (the switch case needs_stub platform.api.10); the Agenter area cases are apps/web/src/lib/navigation/agent-picture-rollout.test.ts with the flags spelled out; cases 8/8
 src/lib/navigation/__tests__/chat-row-rollout.test.ts,test,api,34,web_shell,web_shell.api.02,done,services/api/src/api/tests/web_shell/test_nav_rollouts.py TestTheChattRow (navRollouts is the server's; the two switch cases needs_stub platform.api.10); cases 3/3
-src/lib/navigation/__tests__/favorites.test.ts,test,api,151,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/favorites.test.ts: the three cases on the real menu are it.fails needs_stub reports.web.07 (nav-v3); cases 19/19
+src/lib/navigation/__tests__/favorites.test.ts,test,api,151,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/favorites.test.ts (on the real menu since reports.web.01); cases 19/19
 src/lib/navigation/__tests__/list-context.test.ts,test,api,173,web_shell,web_shell.api.01,done,delta b0b481b9d..f55bc8614: +40/-0; apps/web/src/lib/navigation/list-context.test.ts; cases 21/21 at f55bc8614 by web_shell.delta.03
 src/lib/navigation/__tests__/menu-snapshot.test.ts,test,api,107,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/menu-snapshot.test.ts beside its copied snapshot: both blocks describe.skip needs_stub (the trees reports.web.07/02, loadNavGateContext agent.api.16, the representative companies platform.knowledge.03); cases 2/2"
-src/lib/navigation/__tests__/nav-gates.test.ts,test,api,201,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/nav-gates.test.ts: four cases are it.fails needs_stub (the real menu reports.web.02, the invoicer role auth.api.04, keepsShareRegister tenancy.api.03); cases 17/17"
-src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,api,46,web_shell,web_shell.delta.03,done,"apps/web/src/lib/navigation/reconciliation-redirect.test.ts: the next.config.ts redirect is the /_app/reconciliation route's beforeLoad (replace, query kept, not with ?account=); the two menu cases are it.fails needs_stub on reports' nav-v2/nav-v3 trees (reports.web.02/07); cases 3/3"
+src/lib/navigation/__tests__/nav-gates.test.ts,test,api,201,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/nav-gates.test.ts: the real-menu cases run since reports.web.01; cases 17/17
+src/lib/navigation/__tests__/reconciliation-redirect.test.ts,test,api,46,web_shell,web_shell.delta.03,done,"apps/web/src/lib/navigation/reconciliation-redirect.test.ts: the next.config.ts redirect is the /_app/reconciliation route's beforeLoad (replace, query kept, not with ?account=); the two menu cases run since reports.web.01; cases 3/3"
 src/lib/navigation/__tests__/restored-render.test.ts,test,api,39,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/restored-render.test.ts; cases 5/5
-src/lib/navigation/__tests__/rollouts-off.test.ts,test,api,125,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/rollouts-off.test.ts: every case reads reports' nav-v3 (reports.web.07): it.fails where the empty stub fails, it.skip where it would pass vacuously, all needs_stub; cases 8/8"
+src/lib/navigation/__tests__/rollouts-off.test.ts,test,api,125,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/rollouts-off.test.ts (every case runs since reports.web.01 ported nav-v3); cases 8/8
 src/lib/navigation/__tests__/settings-sections.test.ts,test,api,101,web_shell,web_shell.api.02,done,apps/web/src/lib/navigation/settings-sections.test.ts: the invoicing-only role case is it.fails needs_stub auth.api.04 (invoicer-role); cases 8/8
 src/lib/navigation/favorites.ts,lib,api,65,web_shell,web_shell.api.02,done,"apps/web/src/lib/navigation/favorites.ts; NAV_FAVORITES_CAP's server spelling is the RULINGS 1 value stub api.web_shell.service.NAV_FAVORITES_CAP that auth.delta.02 adds on port/auth, closed once it lands"
 src/lib/navigation/list-context.ts,lib,api,121,web_shell,web_shell.api.01,done,"delta b0b481b9d..f55bc8614: +27/-3; apps/web/src/lib/navigation/list-context.ts; at f55bc8614 by web_shell.delta.03: href, listReturnHref"

@@ -708,3 +708,46 @@ files,src/components/dashboard/__tests__/need-rows.test.ts,done,ported early by 
 tests,src/components/dashboard/__tests__/need-rows.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.test.ts; cases 15/15
 files,src/components/dashboard/__tests__/shell-parts.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/shell-parts.test.ts; cases 3/3
 tests,src/components/dashboard/__tests__/shell-parts.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/shell-parts.test.ts; cases 3/3
+files,src/components/dashboard/CompanyTabSync.tsx,done,apps/web/src/components/dashboard/CompanyTabSync.tsx (guards every request to the API's own base URL; no server actions); tests: CompanyTabSync.test.tsx
+files,src/components/dashboard/DashboardContent.tsx,done,apps/web/src/components/dashboard/DashboardContent.tsx; tests: hem-shell.test.tsx
+files,src/components/dashboard/DashboardNav.tsx,done,"apps/web/src/components/dashboard/DashboardNav.tsx; tests: DashboardNav.test.tsx, nav-favorites-wiring.test.ts, nav-prefetch.test.ts"
+files,src/components/dashboard/DashboardRouteShell.tsx,done,apps/web/src/components/dashboard/DashboardRouteShell.tsx; tests: hem-shell.test.tsx
+files,src/components/dashboard/HemNotices.tsx,done,apps/web/src/components/dashboard/HemNotices.tsx; tests: hem-shell.test.tsx
+files,src/components/dashboard/__tests__/__snapshots__/nav-v3.test.ts.snap,done,apps/web/src/components/dashboard/__snapshots__/nav-v3.test.ts.snap (verbatim)
+files,src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,done,apps/web/src/components/dashboard/nav-favorites-wiring.test.ts (sources compared without quotes and whitespace; the layout is DashboardShell); cases 9/9
+tests,src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,done,apps/web/src/components/dashboard/nav-favorites-wiring.test.ts (sources compared without quotes and whitespace; the layout is DashboardShell); cases 9/9
+files,src/components/dashboard/__tests__/row-overflow.test.ts,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03 and KvittojaktenButton for reports.web.02); cases 3/3"
+tests,src/components/dashboard/__tests__/row-overflow.test.ts,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03 and KvittojaktenButton for reports.web.02); cases 3/3"
+files,src/components/dashboard/__tests__/shell-widths.test.ts,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
+tests,src/components/dashboard/__tests__/shell-widths.test.ts,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
+files,src/components/dashboard/NavLink.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/NavLink.tsx
+files,src/components/dashboard/NewClientCompanyDialog.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/NewClientCompanyDialog.tsx
+files,src/components/dashboard/NoticeLines.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/NoticeLines.tsx
+files,src/components/dashboard/UserMenu.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/UserMenu.tsx
+files,src/components/dashboard/nav-prefetch.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-prefetch.ts
+files,src/components/dashboard/nav-row-claim.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-row-claim.ts
+files,src/components/dashboard/nav-v2.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-v2.ts
+files,src/components/dashboard/AreaSidebar.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/AreaSidebar.tsx
+files,src/components/dashboard/CompanyTabDialog.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/CompanyTabDialog.tsx
+files,src/components/dashboard/ShellRail.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/ShellRail.tsx
+files,src/components/dashboard/nav-v3.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-v3.ts
+files,src/components/dashboard/use-nav-favorites.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/use-nav-favorites.ts
+files,src/components/dashboard/SidebarFiscalYear.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/SidebarFiscalYear.tsx
+files,src/components/dashboard/nav-row-class.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-row-class.ts
+files,src/components/dashboard/__tests__/nav-prefetch.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-prefetch.test.ts; cases 8/8
+tests,src/components/dashboard/__tests__/nav-prefetch.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-prefetch.test.ts; cases 8/8
+files,src/components/dashboard/__tests__/nav-modules.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-modules.test.ts; cases 3/3
+tests,src/components/dashboard/__tests__/nav-modules.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-modules.test.ts; cases 3/3
+files,src/components/dashboard/__tests__/nav-v3.test.ts,done,"ported early by reports.web.01: apps/web/src/components/dashboard/nav-v3.test.ts (the routes from pages.csv against the verbatim snapshot, and every route file of Fortknox's own); cases 26/26"
+tests,src/components/dashboard/__tests__/nav-v3.test.ts,done,"ported early by reports.web.01: apps/web/src/components/dashboard/nav-v3.test.ts (the routes from pages.csv against the verbatim snapshot, and every route file of Fortknox's own); cases 26/26"
+stubs,web:apps/web/src/components/dashboard/SidebarFiscalYear.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/nav-row-claim.ts,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/DashboardNav.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/DashboardRouteShell.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/CompanyTabSync.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/nav-v3.ts,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/nav-v2.ts,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/NewClientCompanyDialog.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/nav-row-class.ts,done,ported whole by reports.web.01
+chunks,reports.web.01,done,"CompanyTabSync, the shell navigation and the menu tree by part 3"
+stubs,web:source-pin suites waiting on reports.web.07,done,nav-v3 ported early by reports.web.01; palette-pages.test.ts's tree cases run without waiting

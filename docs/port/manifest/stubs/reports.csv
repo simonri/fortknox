@@ -37,3 +37,12 @@ web:apps/web/src/lib/worklist/missing-underlag.ts,agent,reports.web.01,src/lib/w
 web:apps/web/src/components/skills/track.ts,agent,reports.web.01,"src/components/skills/track.ts (the whole file, copied ahead; KopplingarChips)"
 web:apps/web/src/components/onboarding/AiConnectorDialog.tsx,onboarding,reports.web.01,"src/components/onboarding/AiConnectorDialog.tsx (the whole file, copied ahead; KopplingarChips)"
 web:apps/web/src/lib/onboarding/checklist.ts attGoraEmptyState,onboarding,reports.web.01,"src/lib/onboarding/checklist.ts:AttGoraEmptyState,attGoraEmptyState (TS body, with its cases in att-gora-empty-state.test.ts; Att göra)"
+web:apps/web/src/components/billing/SubscriptionTouchpoint.tsx,billing,reports.web.01,"src/components/billing/SubscriptionTouchpoint.tsx:default (billing.web.01; markPortStub, renders nothing; DashboardNav)"
+web:apps/web/src/components/community/DiscordInviteCard.tsx,agent,reports.web.01,"src/components/community/DiscordInviteCard.tsx:default (agent.web.06; markPortStub, renders nothing; DashboardNav)"
+web:apps/web/src/components/community/discord.tsx,agent,reports.web.01,"src/components/community/discord.tsx (the whole file, copied ahead; UserMenu)"
+web:apps/web/src/lib/notices/types.ts,agent,reports.web.01,"src/lib/notices/types.ts (the whole file, copied ahead; NoticeLines)"
+web:apps/web/src/lib/agent-panel/geometry.ts navWidthFromParts,agent,reports.web.01,src/lib/agent-panel/geometry.ts:navWidthFromParts (TS body; shell-widths.test.ts)
+web:apps/web/src/lib/bolaget/hub.ts,corporate,reports.web.01,"src/lib/bolaget/hub.ts (the whole file, copied ahead; nav-v3.test.ts)"
+web:apps/web/src/lib/onboarding/books-gate.ts BOOKS_PATH,onboarding,reports.web.01,src/lib/onboarding/books-gate.ts:BOOKS_PATH (value; DashboardRouteShell)
+web:source-pin suites waiting on agent.web.03 (row-overflow),agent,reports.web.01,"apps/web/src/components/dashboard/row-overflow.test.ts OperationPreview case: skipped until agent.web.03 closes in the ledger, then it runs with no edit"
+web:row-overflow KvittojaktenButton case,reports,reports.web.01,"apps/web/src/components/dashboard/row-overflow.test.ts: skipped until reports.web.02 closes in the ledger, then it runs with no edit"

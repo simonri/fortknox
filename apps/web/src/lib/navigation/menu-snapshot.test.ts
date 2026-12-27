@@ -1,7 +1,6 @@
 // Fortknox: Accounted's src/lib/navigation/__tests__/menu-snapshot.test.ts, with its snapshot copied verbatim
-// (__snapshots__/menu-snapshot.test.ts.snap, web_shell.delta.03). Every case waits for three owners, so both describe
+// (__snapshots__/menu-snapshot.test.ts.snap, web_shell.delta.03). Every case waits for two owners, so both describe
 // blocks are skipped (needs_stub) until they land:
-// - the menu trees: reports' nav-v3 and nav-v2 (reports.web.07, reports.web.02), empty stubs today;
 // - the server read path: Accounted's loadNavGateContext (lib/agent/ask/ui-map.ts, agent.api.16), which Fortknox's
 //   dashboard context already resolves (api.web_shell.dashboard, GET /dashboard/context navGate);
 // - the representative companies (tests/fixtures/representative-companies.ts, platform.knowledge.03) and their rows.
@@ -94,7 +93,7 @@ function areas(ctx: NavGateContext): string[] {
   );
 }
 
-describe.skip("the menu of each representative company (needs_stub reports.web.07, agent.api.16, platform.knowledge.03)", () => {
+describe.skip("the menu of each representative company (needs_stub agent.api.16, platform.knowledge.03)", () => {
   it.each(REPRESENTATIVE_COMPANIES.map((c) => [c.name, c] as const))(
     "%s",
     async (_name, company) => {
@@ -114,7 +113,7 @@ describe.skip("the menu of each representative company (needs_stub reports.web.0
  * snapshots: the snapshots above pin every company without a stored profile,
  * which is every company that existed before profiles.
  */
-describe.skip("the menu of a company with a stored profile (needs_stub reports.web.07, agent.api.16, platform.knowledge.03)", () => {
+describe.skip("the menu of a company with a stored profile (needs_stub agent.api.16, platform.knowledge.03)", () => {
   async function menuWith(
     profile: { profile_id: string; profile_version: number } | null,
   ) {

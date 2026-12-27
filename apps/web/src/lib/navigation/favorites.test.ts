@@ -1,6 +1,4 @@
-// Fortknox: Accounted's src/lib/navigation/__tests__/favorites.test.ts. The real menu is reports' nav-v3 (reports.web.07), an
-// empty stub until reports lands: the three cases that read it are it.fails (needs_stub) and must pass, with the mark
-// removed, once the tree is ported.
+// Fortknox: Accounted's src/lib/navigation/__tests__/favorites.test.ts.
 /**
  * Favoriter: which stored hrefs the sidebar draws, and what a press on a
  * row's star stores. The stored list is the person's; the menu the active
