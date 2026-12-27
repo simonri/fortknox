@@ -353,6 +353,7 @@ import {
   getRegister,
   getReminderAction,
   getReminderLadder,
+  getReminderOfferDismissal,
   getReminderOverview,
   getReminderPreview,
   getRule,
@@ -1352,6 +1353,7 @@ import type {
   GetRegisterData,
   GetReminderActionData,
   GetReminderLadderData,
+  GetReminderOfferDismissalData,
   GetReminderOverviewData,
   GetReminderPreviewData,
   GetRuleData,
@@ -20764,6 +20766,36 @@ export const getReminderLadderOptions = (
       return data;
     },
     queryKey: getReminderLadderQueryKey(options),
+  });
+
+export const getReminderOfferDismissalQueryKey = (
+  options?: Options<GetReminderOfferDismissalData>,
+) => createQueryKey("getReminderOfferDismissal", options);
+
+/**
+ * Read whether the caller dismissed the reminders offer
+ *
+ * Whether the caller put the invoice list's offer to turn reminders on away for the active company (POST /notices/dismiss).
+ */
+export const getReminderOfferDismissalOptions = (
+  options?: Options<GetReminderOfferDismissalData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderOfferDismissalQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderOfferDismissal({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderOfferDismissalQueryKey(options),
   });
 
 export const getReminderOverviewQueryKey = (

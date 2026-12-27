@@ -2,6 +2,8 @@
 
   GET, POST /reminders/automatic  Whether the reminders send themselves
   GET       /reminders/ladder     An invoice's place on the daily ladder
+  GET       /reminders/offer-dismissal  Whether the caller put the list's offer away (Fortknox-only: the browser read it
+                                  through supabase-js)
   GET       /reminders/overview   What the turn-on sheet and the invoice list's offer show
   GET       /reminders/preview    The reminder mail as the customer would get it
   POST      /reminders/send       Remind the picked invoices now
@@ -105,6 +107,13 @@ async def get_reminder_ladder(request: Request, ctx: RouteContext) -> Response:
   except ReminderInvoiceNotFoundError:
     return error_response_from_code("INVOICE_NOT_FOUND", ctx.log, request_id=ctx.request_id)
   return _json({"data": ladder})
+
+
+@router.get("/reminders/offer-dismissal", summary="Read whether the caller dismissed the reminders offer", response_model=None)
+@with_route_context("reminders.offer_dismissal")
+async def get_reminder_offer_dismissal(request: Request, ctx: RouteContext) -> Response:
+  """Whether the caller put the invoice list's offer to turn reminders on away for the active company (POST /notices/dismiss)."""
+  return _json({"data": {"dismissed": await reminders_overview.turn_on_offer_dismissed(ctx.session, ctx.company_id, ctx.user.id)}})
 
 
 @router.get("/reminders/overview", summary="Read the reminders overview", response_model=None)

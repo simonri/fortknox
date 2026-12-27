@@ -4,7 +4,7 @@ import {
   peppolSendingFromSettings,
 } from "@/lib/invoices/editor/peppol-sending";
 
-/** The GET /api/settings/peppol body, as peppol-settings-service.ts answers it. */
+/** The GET /settings/peppol body, as peppol-settings-service.ts answers it. */
 function body(
   transportAvailable: boolean,
   access: { send_enabled: boolean; remaining_sends: number | null },
@@ -85,7 +85,7 @@ describe("peppolSendingFromSettings", () => {
 });
 
 describe("fetchPeppolSending", () => {
-  it("reads GET /api/settings/peppol once", async () => {
+  it("reads GET /settings/peppol once", async () => {
     const fetchImpl = vi.fn(
       async () =>
         new Response(
@@ -98,7 +98,7 @@ describe("fetchPeppolSending", () => {
     await expect(fetchPeppolSending(fetchImpl)).resolves.toEqual({
       remainingSends: 7,
     });
-    expect(fetchImpl).toHaveBeenCalledWith("/api/settings/peppol");
+    expect(fetchImpl).toHaveBeenCalledWith("/settings/peppol");
   });
 
   it("never throws: a refused or failed read is closed", async () => {

@@ -14303,6 +14303,20 @@ export type GetReminderLadderResponses = {
   200: unknown;
 };
 
+export type GetReminderOfferDismissalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reminders/offer-dismissal";
+};
+
+export type GetReminderOfferDismissalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetReminderOverviewData = {
   body?: never;
   path?: never;

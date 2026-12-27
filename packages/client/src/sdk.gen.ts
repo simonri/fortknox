@@ -898,6 +898,8 @@ import type {
   GetReminderActionResponses,
   GetReminderLadderData,
   GetReminderLadderResponses,
+  GetReminderOfferDismissalData,
+  GetReminderOfferDismissalResponses,
   GetReminderOverviewData,
   GetReminderOverviewResponses,
   GetReminderPreviewData,
@@ -14504,6 +14506,24 @@ export const getReminderLadder = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/reminders/ladder",
+    ...options,
+  });
+
+/**
+ * Read whether the caller dismissed the reminders offer
+ *
+ * Whether the caller put the invoice list's offer to turn reminders on away for the active company (POST /notices/dismiss).
+ */
+export const getReminderOfferDismissal = <ThrowOnError extends boolean = false>(
+  options?: Options<GetReminderOfferDismissalData, ThrowOnError>,
+): RequestResult<GetReminderOfferDismissalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderOfferDismissalResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/offer-dismissal",
     ...options,
   });
 

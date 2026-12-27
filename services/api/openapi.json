@@ -22714,6 +22714,31 @@
         ]
       }
     },
+    "/reminders/offer-dismissal": {
+      "get": {
+        "tags": [
+          "invoices"
+        ],
+        "summary": "Read whether the caller dismissed the reminders offer",
+        "description": "Whether the caller put the invoice list's offer to turn reminders on away for the active company (POST /notices/dismiss).",
+        "operationId": "get_reminder_offer_dismissal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/reminders/overview": {
       "get": {
         "tags": [

@@ -1,9 +1,10 @@
-// Web copy of Accounted's src/lib/invoices/editor/peppol-sending.ts, for the invoice editor (invoicing.delta.05).
+// Web copy of Accounted's src/lib/invoices/editor/peppol-sending.ts, for the invoice editor (invoicing.delta.05); the read goes through apiFetch.
+import { apiFetch } from "@/lib/extensions/api-fetch";
 import type { PeppolSending } from "./channel";
 
 /**
  * The company's e-faktura sending as the browser reads it from
- * GET /api/settings/peppol (lib/invoices/peppol-settings-service.ts). The
+ * GET /settings/peppol (lib/invoices/peppol-settings-service.ts). The
  * invoice editor decides from it whether to list Peppol; the send route
  * checks access, the monthly cap and the transport again on every send.
  */
@@ -31,17 +32,17 @@ export function peppolSendingFromSettings(body: unknown): PeppolSending | null {
   return { remainingSends: typeof remaining === "number" ? remaining : null };
 }
 
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+type FetchLike = (input: string) => Promise<Response>;
 
 /**
- * Read GET /api/settings/peppol once. Never throws: a refused or failed read
+ * Read GET /settings/peppol once. Never throws: a refused or failed read
  * (offline, a server error) is no Peppol sending, and the other channels stay.
  */
 export async function fetchPeppolSending(
-  fetchImpl: FetchLike = fetch,
+  fetchImpl: FetchLike = apiFetch,
 ): Promise<PeppolSending | null> {
   try {
-    const response = await fetchImpl("/api/settings/peppol");
+    const response = await fetchImpl("/settings/peppol");
     if (!response.ok) return null;
     return peppolSendingFromSettings(await response.json());
   } catch {

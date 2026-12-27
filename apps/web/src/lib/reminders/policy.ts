@@ -1,4 +1,4 @@
-// Web copy of Accounted's src/lib/reminders/policy.ts, in part: the levels, the schedule and the skip reasons. The decision is
+// Web copy of Accounted's src/lib/reminders/policy.ts, in part: the levels, the schedule, the skip reasons and a decision's shape. Deciding is
 // the server's (api.invoices.reminders_policy).
 
 export const REMINDER_LEVELS = [1, 2, 3] as const;
@@ -35,3 +35,8 @@ export const REMINDER_SKIP_REASONS = [
   "complete",
 ] as const;
 export type ReminderSkipReason = (typeof REMINDER_SKIP_REASONS)[number];
+
+export type ReminderDecision =
+  | { kind: "remind"; level: ReminderLevel }
+  /** `nextOn` (YYYY-MM-DD) for not_due: the day the next level falls due. */
+  | { kind: "skip"; reason: ReminderSkipReason; nextOn?: string };

@@ -2199,3 +2199,17 @@ files,src/components/invoices/RefundCreditNoteDialog.tsx,done,"apps/web/src/comp
 stubs,web:apps/web/src/components/invoices/RefundCreditNoteDialog.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
 files,src/components/invoices/UncreditInvoiceDialog.tsx,done,"apps/web/src/components/invoices/UncreditInvoiceDialog.tsx; no original tests, 6 cases in invoice-web10.render.test.tsx"
 stubs,web:apps/web/src/components/invoices/UncreditInvoiceDialog.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
+files,src/components/invoices/autogiro/CustomerAutogiroSection.tsx,done,"apps/web/src/components/invoices/autogiro/CustomerAutogiroSection.tsx; no original tests, 4 cases in invoice-web10-part2.render.test.tsx"
+files,src/components/invoices/send-order/SendOrderSection.tsx,done,"apps/web/src/components/invoices/send-order/SendOrderSection.tsx; no original tests, 5 cases in invoice-web10-part2.render.test.tsx"
+files,src/components/invoices/send-order/use-send-order.ts,done,"apps/web/src/components/invoices/send-order/use-send-order.ts; no original tests, covered by SendOrderSection in invoice-web10-part2.render.test.tsx"
+files,src/components/orders/CountryAccountRulesForm.tsx,done,"apps/web/src/components/orders/CountryAccountRulesForm.tsx; no original tests, 4 cases in invoice-web10-part2.render.test.tsx; mounted by the Shopify settings panel (webshops)"
+files,src/components/reminders/AutomaticRemindersControl.tsx,done,"apps/web/src/components/reminders/AutomaticRemindersControl.tsx; no original tests, 3 cases in invoice-web10-part2.render.test.tsx; mounted by invoicing.web.11 (TurnOnRemindersSheet, ReminderBatchDialog)"
+files,src/components/reminders/CustomerRemindersExclusion.tsx,done,"apps/web/src/components/reminders/CustomerRemindersExclusion.tsx; no original tests, 3 cases in invoice-web10-part2.render.test.tsx"
+files,src/components/reminders/InvoiceListReminders.tsx,done,"apps/web/src/components/reminders/InvoiceListReminders.tsx; no original tests, 5 cases in invoice-web10-part2.render.test.tsx; the notice_dismissals read is GET /reminders/offer-dismissal"
+files,src/components/reminders/reminders-client.ts,done,apps/web/src/components/reminders/reminders-client.ts; ported early by invoicing.web.10
+stubs,web:apps/web/src/components/invoices/autogiro/CustomerAutogiroSection.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
+stubs,web:apps/web/src/components/invoices/send-order/SendOrderSection.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
+stubs,web:apps/web/src/components/invoices/send-order/use-send-order.ts,done,ported by invoicing.web.10 (the real module replaces the stub)
+stubs,web:apps/web/src/components/reminders/CustomerRemindersExclusion.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
+stubs,web:apps/web/src/components/reminders/InvoiceListReminders.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
+chunks,invoicing.web.10,done,both parts

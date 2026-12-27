@@ -26,6 +26,9 @@ from api.money import round_ore
 PICKABLE_SCAN_LIMIT = 100
 """Overdue invoices read for the pick list, newest due date first."""
 
+TURN_ON_OFFER_NOTICE_ID = "reminders_turn_on_offer"
+"""The id the invoice list's offer is dismissed under (the web's lib/reminders/turn-on.ts)."""
+
 
 class PickableInvoice(TypedDict):
   invoice_id: str
@@ -177,3 +180,16 @@ async def load_reminder_overview(session: AsyncSession, company_id: UUID, *, now
     "pickableTruncated": offered and overdue_count > len(overdue),
     "offerableCount": len(pickable),
   }
+
+
+async def turn_on_offer_dismissed(session: AsyncSession, company_id: UUID, user_id: UUID) -> bool:
+  """Whether this user dismissed the invoice list's offer for this company (InvoiceListReminders.tsx's offerDismissed). A
+  dismissal is the user's own: a colleague still sees the offer."""
+  row = await read_row(
+    session,
+    "SELECT notice_id FROM notice_dismissals WHERE company_id = :c AND user_id = :u AND notice_id = :notice",
+    c=company_id,
+    u=user_id,
+    notice=TURN_ON_OFFER_NOTICE_ID,
+  )
+  return row is not None

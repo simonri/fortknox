@@ -1,5 +1,8 @@
-// Web copy of Accounted's src/lib/reminders/automatic.ts, in part: the state the turn-on sheet shows. The switch is the server's
+// Web copy of Accounted's src/lib/reminders/automatic.ts, in part: the state the turn-on sheet shows and the count it names. The switch is the server's
 // (api.invoices.reminders_automatic).
+
+/** Batches in a row approved without changes before automatic sending may be turned on. */
+export const CLEAN_BATCHES_FOR_AUTOMATIC = 3;
 
 export interface AutomaticReminderState {
   /** Automatic sending is on. */

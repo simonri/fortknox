@@ -2,6 +2,7 @@
 library (invoicing.api.27, .28) is patched, as the TS mocked it."""
 
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -21,11 +22,14 @@ from api.invoices.reminders_facts import ReminderInvoiceNotFoundError
 from api.invoices.reminders_preview import NoInvoiceToPreviewError
 from api.models.user import User
 from api.settings import settings
+from api.tests.fixtures.pg import insert_user
 from api.tests.invoicing.conftest import set_role
 from api.tests.invoicing.test_collections_routes import Recorded, code, stand_in
 from api.tests.ledger.conftest import anonymous
+from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 __all__ = ["stand_in"]
@@ -48,7 +52,9 @@ def only_now(recorded: Recorded) -> list[tuple[tuple[Any, ...], dict[str, Any]]]
 
 
 class TestTheDoor:
-  @pytest.mark.parametrize("path", ["/reminders/automatic", f"/reminders/ladder?invoice_id={A}", "/reminders/overview", "/reminders/preview"])
+  @pytest.mark.parametrize(
+    "path", ["/reminders/automatic", f"/reminders/ladder?invoice_id={A}", "/reminders/offer-dismissal", "/reminders/overview", "/reminders/preview"]
+  )
   async def test_returns_401_when_not_authenticated_on_the_reads(self, app: FastAPI, path: str) -> None:
     assert (await anonymous(app, "GET", path)).status_code == 401
 
@@ -147,6 +153,37 @@ class TestOverview:
   async def test_returns_400_for_an_unknown_view(self, client: httpx.AsyncClient, reads: tuple[Recorded, Recorded]) -> None:
     assert (await client.get("/reminders/overview?view=everything")).status_code == 400
     assert [r.calls for r in reads] == [[], []]
+
+
+class TestOfferDismissal:
+  """Fortknox-only: InvoiceListReminders.tsx read the caller's notice_dismissals row through supabase-js."""
+
+  async def dismiss(self, session: AsyncSession, company_id: UUID, user_id: UUID, notice: str = reminders_overview.TURN_ON_OFFER_NOTICE_ID) -> None:
+    await session.execute(
+      text("INSERT INTO notice_dismissals (company_id, user_id, notice_id) VALUES (:c, :u, :n)"), {"c": company_id, "u": user_id, "n": notice}
+    )
+
+  async def dismissed(self, client: httpx.AsyncClient) -> bool:
+    res = await client.get("/reminders/offer-dismissal")
+    assert res.status_code == 200
+    answer: bool = res.json()["data"]["dismissed"]
+    return answer
+
+  async def test_answers_whether_the_caller_dismissed_the_offer_for_this_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    colleague = await insert_user(session)
+    elsewhere = await make_company(session, user, active=False)
+    await self.dismiss(session, company, colleague)
+    await self.dismiss(session, elsewhere, user.id)
+    await self.dismiss(session, company, user.id, "another_notice")
+    assert await self.dismissed(client) is False
+    await self.dismiss(session, company, user.id)
+    assert await self.dismissed(client) is True
+
+  async def test_the_id_is_the_webs(self) -> None:
+    turn_on = Path(__file__).parents[6] / "apps/web/src/lib/reminders/turn-on.ts"
+    assert f'TURN_ON_OFFER_NOTICE_ID = "{reminders_overview.TURN_ON_OFFER_NOTICE_ID}"' in turn_on.read_text()
 
 
 class TestPreview:

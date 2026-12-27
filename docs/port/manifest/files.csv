@@ -3266,7 +3266,7 @@ src/components/invoices/autogiro/AutogiroFilesSection.tsx,component,web,158,invo
 src/components/invoices/autogiro/AutogiroMandatesSection.tsx,component,web,229,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroMandatesSection.tsx; ported early by invoicing.web.08
 src/components/invoices/autogiro/AutogiroReportUpload.tsx,component,web,396,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroReportUpload.tsx; ported early by invoicing.web.08
 src/components/invoices/autogiro/AutogiroSection.tsx,component,web,36,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/AutogiroSection.tsx; ported early by invoicing.web.08
-src/components/invoices/autogiro/CustomerAutogiroSection.tsx,component,web,155,invoicing,invoicing.web.10,todo,
+src/components/invoices/autogiro/CustomerAutogiroSection.tsx,component,web,155,invoicing,invoicing.web.10,done,"apps/web/src/components/invoices/autogiro/CustomerAutogiroSection.tsx; no original tests, 4 cases in invoice-web10-part2.render.test.tsx"
 src/components/invoices/autogiro/client.ts,component,web,58,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/client.ts; ported early by invoicing.web.08
 src/components/invoices/autogiro/labels.ts,component,web,85,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/labels.ts; ported early by invoicing.web.08
 src/components/invoices/autogiro/types.ts,component,web,102,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/autogiro/types.ts; ported early by invoicing.web.08
@@ -3288,8 +3288,8 @@ src/components/invoices/editor/use-editor-previews.ts,component,web,187,invoicin
 src/components/invoices/invoice-editor-flow.ts,component,web,330,invoicing,invoicing.web.07,done,delta b0b481b9d..f55bc8614: +11/-89; apps/web/src/components/invoices/invoice-editor-flow.ts (ported early by invoicing.web.04); brought to head early by invoicing.delta.05
 src/components/invoices/line-vat-rates.ts,component,web,182,invoicing,invoicing.web.07,done,delta b0b481b9d..f55bc8614: +52/-0; apps/web/src/components/invoices/line-vat-rates.ts (ported early by invoicing.web.04); brought to head early by invoicing.delta.05
 src/components/invoices/link-voucher-amount.ts,component,web,87,invoicing,invoicing.web.10,done,apps/web/src/components/invoices/link-voucher-amount.ts (ported early by invoicing.delta.05)
-src/components/invoices/send-order/SendOrderSection.tsx,component,web,212,invoicing,invoicing.web.10,todo,
-src/components/invoices/send-order/use-send-order.ts,component,web,45,invoicing,invoicing.web.10,todo,
+src/components/invoices/send-order/SendOrderSection.tsx,component,web,212,invoicing,invoicing.web.10,done,"apps/web/src/components/invoices/send-order/SendOrderSection.tsx; no original tests, 5 cases in invoice-web10-part2.render.test.tsx"
+src/components/invoices/send-order/use-send-order.ts,component,web,45,invoicing,invoicing.web.10,done,"apps/web/src/components/invoices/send-order/use-send-order.ts; no original tests, covered by SendOrderSection in invoice-web10-part2.render.test.tsx"
 src/components/invoices/types.ts,component,web,20,invoicing,invoicing.web.07,done,apps/web/src/components/invoices/types.ts (ported early by invoicing.web.01)
 src/components/kpi/KPIFreshness.tsx,component,web,64,reports,reports.web.07,todo,
 src/components/kpi/KPIMonthsTable.tsx,component,web,65,reports,reports.web.02,todo,
@@ -3359,7 +3359,7 @@ src/components/onboarding/journey/ink.tsx,component,web,15,onboarding,onboarding
 src/components/onboarding/journey/journey.css,component,web,368,onboarding,onboarding.web.04,todo,
 src/components/onboarding/onboarding-illustrations.ts,component,web,13,onboarding,onboarding.web.04,todo,
 src/components/orders/BulkOrderBookingDialog.tsx,component,web,610,invoicing,invoicing.web.07,done,"delta b0b481b9d..f55bc8614: +117/-25; apps/web/src/components/orders/BulkOrderBookingDialog.tsx (at the pin f55bc8614; guards and prefill on the web copy apps/web/src/lib/webshop-orders/booking-lines.ts of webshops' lib, DECISIONS invoicing.web.07; POST /webshop-orders/bulk-book is webshops', not ported yet; replaces the invoicing.web.02 stub)"
-src/components/orders/CountryAccountRulesForm.tsx,component,web,493,invoicing,invoicing.web.10,todo,
+src/components/orders/CountryAccountRulesForm.tsx,component,web,493,invoicing,invoicing.web.10,done,"apps/web/src/components/orders/CountryAccountRulesForm.tsx; no original tests, 4 cases in invoice-web10-part2.render.test.tsx; mounted by the Shopify settings panel (webshops)"
 src/components/orders/CreateInvoiceFromOrderDialog.tsx,component,web,414,invoicing,invoicing.web.07,done,"delta b0b481b9d..f55bc8614: +294/-21; apps/web/src/components/orders/CreateInvoiceFromOrderDialog.tsx (POST /webshop-orders/{id}/create-invoice and the Shopify contact read are webshops', not ported: stub row); brought to head early by invoicing.delta.02"
 src/components/orders/MarkOrderBookedDialog.tsx,component,web,257,invoicing,invoicing.web.07,done,"delta b0b481b9d..f55bc8614: +24/-21; apps/web/src/components/orders/MarkOrderBookedDialog.tsx (at the pin f55bc8614; candidates from GET /bookkeeping/journal-entries; POST /webshop-orders/{id}/mark-booked is webshops', not ported yet; replaces the invoicing.web.02 stub)"
 src/components/orders/OrderBookingDialog.tsx,component,web,324,invoicing,invoicing.web.07,done,"delta b0b481b9d..f55bc8614: +125/-15; apps/web/src/components/orders/OrderBookingDialog.tsx (at the pin f55bc8614; prefill on the web copy lib/webshop-orders/booking-lines.ts; JournalEntryForm submits to /webshop-orders/{id}/book, the orderunderlag preview and retry call /webshop-orders/{id}/underlag and the remember opt-in PUTs /webshop-orders/settings, all webshops', not ported yet; replaces the invoicing.web.02 stub)"
@@ -3478,16 +3478,16 @@ src/components/reconciliation/ReconciliationWorkspace.tsx,component,web,235,reco
 src/components/reconciliation/SignoffDialog.tsx,component,web,369,reconciliation,reconciliation.web.01,done,delta b0b481b9d..f55bc8614: +131/-22; apps/web/src/components/reconciliation/SignoffDialog.tsx
 src/components/reconciliation/__tests__/verdict.test.ts,test,web,47,reconciliation,reconciliation.web.02,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.test.ts; cases 4/4
 src/components/reconciliation/verdict.ts,component,web,31,reconciliation,reconciliation.web.02,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.ts
-src/components/reminders/AutomaticRemindersControl.tsx,component,web,101,invoicing,invoicing.web.10,todo,
-src/components/reminders/CustomerRemindersExclusion.tsx,component,web,69,invoicing,invoicing.web.10,todo,
-src/components/reminders/InvoiceListReminders.tsx,component,web,115,invoicing,invoicing.web.10,todo,
+src/components/reminders/AutomaticRemindersControl.tsx,component,web,101,invoicing,invoicing.web.10,done,"apps/web/src/components/reminders/AutomaticRemindersControl.tsx; no original tests, 3 cases in invoice-web10-part2.render.test.tsx; mounted by invoicing.web.11 (TurnOnRemindersSheet, ReminderBatchDialog)"
+src/components/reminders/CustomerRemindersExclusion.tsx,component,web,69,invoicing,invoicing.web.10,done,"apps/web/src/components/reminders/CustomerRemindersExclusion.tsx; no original tests, 3 cases in invoice-web10-part2.render.test.tsx"
+src/components/reminders/InvoiceListReminders.tsx,component,web,115,invoicing,invoicing.web.10,done,"apps/web/src/components/reminders/InvoiceListReminders.tsx; no original tests, 5 cases in invoice-web10-part2.render.test.tsx; the notice_dismissals read is GET /reminders/offer-dismissal"
 src/components/reminders/ReminderBatchDialog.tsx,component,web,364,invoicing,invoicing.web.11,todo,
 src/components/reminders/ReminderMailPreview.tsx,component,web,91,invoicing,invoicing.web.11,todo,
 src/components/reminders/ReminderSendResults.tsx,component,web,97,invoicing,invoicing.web.11,todo,
 src/components/reminders/SendReminderDialog.tsx,component,web,152,invoicing,invoicing.web.11,todo,
 src/components/reminders/TurnOnRemindersSheet.tsx,component,web,475,invoicing,invoicing.web.11,todo,
 src/components/reminders/reminder-batch-client.ts,component,web,37,invoicing,invoicing.web.11,todo,
-src/components/reminders/reminders-client.ts,component,web,147,invoicing,invoicing.web.11,todo,
+src/components/reminders/reminders-client.ts,component,web,147,invoicing,invoicing.web.11,done,apps/web/src/components/reminders/reminders-client.ts; ported early by invoicing.web.10
 src/components/reminders/use-invoice-reminder-ladder.ts,component,web,31,invoicing,invoicing.web.11,todo,
 src/components/reports/BehandlingshistorikView.tsx,component,web,194,reports,reports.web.03,todo,
 src/components/reports/BokslutsbilagorView.tsx,component,web,165,reports,reports.web.03,todo,
