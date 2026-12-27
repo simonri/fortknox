@@ -31,6 +31,7 @@ from api.invoices import collections as collections_service
 from api.reports import system_rules as rules
 from api.reports.behandlingshistorik import resolve_user_labels_from_profiles
 from api.salary.rows import json_rows
+from api.salary.vacation_liability_method import vacation_liability_method_from
 from api.settings import settings
 
 log = structlog.get_logger("reports/systemdokumentation")
@@ -126,7 +127,7 @@ def _behandlingsregler(facts: Mapping[str, Any]) -> list[dict[str, str]]:
   if stored.get("pays_salaries") is True:
     policy = stored.get("salary_calculation_policy")
     percent = isinstance(policy, Mapping) and policy.get("vacation_day_value") == "percent_4_6"
-    method = "remeasure" if stored.get("salary_vacation_liability_method") == "remeasure" else "accrual"
+    method = vacation_liability_method_from(stored.get("salary_vacation_liability_method"))
     out.append(("Semesterlöneskuld", rules.vacation_liability_rule_text(method, "percent_4_6" if percent else "daily_divisor")))
   if stored.get("auto_lock_period_days") is not None:
     out.append(

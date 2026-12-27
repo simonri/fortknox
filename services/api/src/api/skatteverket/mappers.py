@@ -53,5 +53,5 @@ def rutor_to_momsuppgift(rutor: Mapping[str, Any]) -> dict[str, Any]:
   A zero ruta is left out (Skatteverket reads an absent field as 0); the net is always sent."""
   filed = reports_service.build_filed_amounts(rutor)
   amounts = filed["amounts"]
-  result = {field: amounts[ruta] for ruta, field in MOMSUPPGIFT_FIELD_BY_RUTA.items() if ruta != "ruta49" and amounts[ruta] != 0}
-  return {**result, "summaMoms": filed["net"]}
+  result = {field: int(amounts[ruta]) for ruta, field in MOMSUPPGIFT_FIELD_BY_RUTA.items() if ruta != "ruta49" and amounts[ruta] != 0}
+  return {**result, "summaMoms": int(filed["net"])}
