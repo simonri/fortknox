@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   ACTIVE_COMPANY_HEADER,
+  apiRequestPath,
   COMPANY_SWITCH_PATH,
   companyObservedFromResponse,
   decodeStorageValue,
@@ -338,6 +339,53 @@ describe("header names", () => {
   it("are the wire names", () => {
     expect(TAB_COMPANY_HEADER).toBe("x-tab-company-id");
     expect(ACTIVE_COMPANY_HEADER).toBe("x-active-company-id");
+  });
+});
+
+describe("the API on its own base URL (Fortknox)", () => {
+  const API = "https://api.example.test";
+  const guard = {
+    pageOrigin: ORIGIN,
+    tabCompanyId: "a",
+    observedCompanyId: "b",
+    apiBaseUrl: API,
+  };
+
+  it("reads a request under the base URL as Accounted's /api path", () => {
+    expect(apiRequestPath(`${API}/invoices?x=1`, ORIGIN, API)).toBe(
+      "/api/invoices",
+    );
+    expect(apiRequestPath(`${API}/v2/invoices`, ORIGIN, `${API}/v2/`)).toBe(
+      "/api/invoices",
+    );
+    expect(apiRequestPath(`${API}/v20/x`, ORIGIN, `${API}/v2`)).toBeNull();
+    expect(apiRequestPath("/api/invoices", ORIGIN, API)).toBeNull();
+    expect(isSameOriginApiUrl(`${API}/invoices`, ORIGIN, API)).toBe(true);
+  });
+
+  it("refuses a write to it from a stale tab, and lets only the switch through", () => {
+    const post = (path: string, companySwitchInFlight = false) =>
+      shouldBlockMutation({
+        ...guard,
+        method: "POST",
+        url: `${API}${path}`,
+        companySwitchInFlight,
+      });
+    expect(post("/invoices")).toBe(true);
+    expect(post("/invoices", true)).toBe(true);
+    expect(post("/company/switch")).toBe(true);
+    expect(post("/company/switch", true)).toBe(false);
+  });
+
+  it("labels its requests, and no other origin's", () => {
+    const opts = { tabCompanyId: "a", pageOrigin: ORIGIN, apiBaseUrl: API };
+    const labelled = withTabCompanyHeader(`${API}/x`, undefined, opts);
+    expect(new Headers(labelled.init?.headers).get("x-tab-company-id")).toBe(
+      "a",
+    );
+    expect(
+      withTabCompanyHeader("https://example.com/x", undefined, opts).init,
+    ).toBeUndefined();
   });
 });
 

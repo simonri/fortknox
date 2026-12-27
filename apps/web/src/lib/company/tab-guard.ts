@@ -250,22 +250,23 @@ export function shouldBlockMutation(opts: {
   isServerAction?: boolean;
   /** The sanctioned company switch is in flight; let its request through. */
   companySwitchInFlight?: boolean;
+  /** Fortknox: where the API answers (see apiRequestPath). */
+  apiBaseUrl?: string;
 }): boolean {
   const method = (opts.method ?? "GET").toUpperCase();
   if (!MUTATING_METHODS.has(method)) return false;
   if (!isTabMismatch(opts.tabCompanyId, opts.observedCompanyId)) return false;
 
-  let parsed: URL;
-  try {
-    parsed = new URL(opts.url, opts.pageOrigin);
-  } catch {
-    return false;
+  if (opts.isServerAction) {
+    try {
+      return new URL(opts.url, opts.pageOrigin).origin === opts.pageOrigin;
+    } catch {
+      return false;
+    }
   }
-  if (parsed.origin !== opts.pageOrigin) return false;
-  if (opts.isServerAction) return true;
-  if (opts.companySwitchInFlight && parsed.pathname === COMPANY_SWITCH_PATH)
-    return false;
-  return parsed.pathname === "/api" || parsed.pathname.startsWith("/api/");
+  const path = apiRequestPath(opts.url, opts.pageOrigin, opts.apiBaseUrl);
+  if (path === null) return false;
+  return !(opts.companySwitchInFlight && path === COMPANY_SWITCH_PATH);
 }
 
 /**
@@ -285,18 +286,41 @@ export function guardBrowserWrite(): boolean {
 }
 
 /**
- * Whether a request URL is a same-origin /api/ request, the only requests the
- * tab labels with its company. Relative URLs resolve against the page origin.
+ * Fortknox: the API answers on its own base URL, so "a same-origin /api/ request" is a request under `apiBaseUrl`.
+ * Answers Accounted's path for it (`/api/company/switch`), the form the constants above are written in, or null when
+ * the request is not the API's. Without `apiBaseUrl` the API is the page origin's /api, as in Accounted.
  */
-export function isSameOriginApiUrl(url: string, pageOrigin: string): boolean {
+export function apiRequestPath(
+  url: string,
+  pageOrigin: string,
+  apiBaseUrl = `${pageOrigin}/api`,
+): string | null {
   let parsed: URL;
+  let base: URL;
   try {
     parsed = new URL(url, pageOrigin);
+    base = new URL(apiBaseUrl, pageOrigin);
   } catch {
-    // An unparseable url is not a same-origin /api/ request: nothing to label.
-    return false;
+    // An unparseable url is not a request to the API: nothing to label or refuse.
+    return null;
   }
-  return parsed.origin === pageOrigin && parsed.pathname.startsWith("/api/");
+  const prefix = base.pathname.replace(/\/+$/, "");
+  if (parsed.origin !== base.origin) return null;
+  if (parsed.pathname !== prefix && !parsed.pathname.startsWith(`${prefix}/`))
+    return null;
+  return `/api${parsed.pathname.slice(prefix.length)}`;
+}
+
+/**
+ * Whether a request URL is a request to an API route, the only requests the
+ * tab labels with its company. Relative URLs resolve against the page origin.
+ */
+export function isSameOriginApiUrl(
+  url: string,
+  pageOrigin: string,
+  apiBaseUrl?: string,
+): boolean {
+  return !!apiRequestPath(url, pageOrigin, apiBaseUrl)?.startsWith("/api/");
 }
 
 /**
@@ -311,7 +335,11 @@ export function isSameOriginApiUrl(url: string, pageOrigin: string): boolean {
 export function withTabCompanyHeader<I extends string | URL | Request>(
   input: I,
   init: RequestInit | undefined,
-  opts: { tabCompanyId: string | null; pageOrigin: string },
+  opts: {
+    tabCompanyId: string | null;
+    pageOrigin: string;
+    apiBaseUrl?: string;
+  },
 ): { input: I; init: RequestInit | undefined } {
   if (!opts.tabCompanyId) return { input, init };
   const target: string | URL | Request = input;
@@ -321,7 +349,8 @@ export function withTabCompanyHeader<I extends string | URL | Request>(
       : target instanceof URL
         ? target.toString()
         : target.url;
-  if (!isSameOriginApiUrl(url, opts.pageOrigin)) return { input, init };
+  if (!isSameOriginApiUrl(url, opts.pageOrigin, opts.apiBaseUrl))
+    return { input, init };
 
   let headers: Headers;
   try {

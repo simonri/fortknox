@@ -80,7 +80,7 @@ describe.each(COMPANIES)("outside every rollout: %s", (_name, ctx) => {
       areaItems(area).length > 0,
   );
 
-  it.skip("names no rollout page in a row or a create entry (needs_stub reports.web.07)", () => {
+  it("names no rollout page in a row or a create entry", () => {
     for (const area of areas) {
       for (const item of areaItems(area))
         expect(item.href, `${area.id} row`).not.toMatch(ROLLOUT_PAGES);
@@ -90,7 +90,7 @@ describe.each(COMPANIES)("outside every rollout: %s", (_name, ctx) => {
     }
   });
 
-  it.fails("names no rollout page in the palette (needs_stub reports.web.07)", () => {
+  it("names no rollout page in the palette", () => {
     const pages = palettePages({
       passes: (item) => passesNavGates(item, ctx),
       hasCompany: true,
@@ -103,7 +103,7 @@ describe.each(COMPANIES)("outside every rollout: %s", (_name, ctx) => {
       expect(page.href, page.id).not.toMatch(ROLLOUT_PAGES);
   });
 
-  it.skip("leaves every area a first row, and a create button only beside a row of its page (needs_stub reports.web.07)", () => {
+  it("leaves every area a first row, and a create button only beside a row of its page", () => {
     for (const area of areas) {
       for (const group of area.groups)
         expect(group.items.length, `${area.id} group`).toBeGreaterThan(0);
@@ -122,7 +122,7 @@ describe.each(COMPANIES)("outside every rollout: %s", (_name, ctx) => {
     }
   });
 
-  it.fails("keeps the rail: the money, sales, purchases, ledger, tax, reports, company and agents areas (needs_stub reports.web.07)", () => {
+  it("keeps the rail: the money, sales, purchases, ledger, tax, reports, company and agents areas", () => {
     expect(areas.map((area) => area.id)).toEqual(
       expect.arrayContaining([
         "todo",
@@ -147,7 +147,7 @@ describe("outside every rollout: what an area shrinks to", () => {
       )!,
     ).map((item) => item.href);
 
-  it.fails("Företaget is Motparter alone, with no create button (needs_stub reports.web.07)", () => {
+  it("Företaget is Motparter alone, with no create button", () => {
     const ctx = rolloutsOff();
     expect(rows(ctx, "company")).toEqual(["/parties"]);
     expect(
@@ -159,7 +159,7 @@ describe("outside every rollout: what an area shrinks to", () => {
     ).toBeUndefined();
   });
 
-  it.fails("Dokument is the Underlag inbox alone, on every plan (needs_stub reports.web.07)", () => {
+  it("Dokument is the Underlag inbox alone, on every plan", () => {
     expect(rows(rolloutsOff(), "documents")).toEqual([
       "/e/general/invoice-inbox",
     ]);
@@ -168,13 +168,13 @@ describe("outside every rollout: what an area shrinks to", () => {
     ]);
   });
 
-  it.fails("Agenter keeps Kompetens as a view of the wiki while the Agenter page is closed (needs_stub reports.web.07)", () => {
+  it("Agenter keeps Kompetens as a view of the wiki while the Agenter page is closed", () => {
     const agents = rows(rolloutsOff(), "agents");
     expect(agents).toContain("/wiki?view=skills");
     expect(agents).not.toContain("/skills");
   });
 
-  it.skip("Löner leaves the rail of a form that does not pay salaries (needs_stub reports.web.07)", () => {
+  it("Löner leaves the rail of a form that does not pay salaries", () => {
     expect(
       rows(
         rolloutsOff({

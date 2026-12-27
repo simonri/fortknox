@@ -71,7 +71,7 @@ describe("/reconciliation after the Konton merge", () => {
     expect(redirectOf("?account=&account=1930")).toBeNull();
   });
 
-  it.fails("keeps one Konton entry in both menus and no Avstämning list entry (needs_stub reports.web.02/07)", () => {
+  it("keeps one Konton entry in both menus and no Avstämning list entry", () => {
     const sidebar = (items: NavV2Item[]) =>
       items.flatMap((item) => [
         item.href,
@@ -85,7 +85,7 @@ describe("/reconciliation after the Konton merge", () => {
     }
   });
 
-  it.fails("lights the Konton row while one account is being reconciled (needs_stub reports.web.07)", () => {
+  it("lights the Konton row while one account is being reconciled", () => {
     expect(resolveNavPlace("/reconciliation", "account=1930")).toEqual({
       area: "money",
       href: "/accounts",

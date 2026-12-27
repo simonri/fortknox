@@ -1,11 +1,8 @@
 /*
  * Port of Accounted's src/components/common/__tests__/palette-pages.test.ts (web_shell.web.06).
  *
- * The page list is built from reports' menu tree (components/dashboard/nav-v3.ts, an empty stub until
- * reports.web.07) and the invoicing-only role's gates (lib/auth/invoicer-role.ts, a neutral stub until auth.api.04).
- * Each case waits, skipped, until the owners of what it reads have closed in the port's chunk ledger, and runs from
- * then on with no edit here: `treeIt` waits for the tree, `roleIt` for the role, `treeRoleIt` for both; a case that
- * reads neither runs now. gateContext is agent's test fixture (src/lib/agent/ask/__tests__/ui-fixture.ts,
+ * The cases on the invoicing-only role's gates (lib/auth/invoicer-role.ts, auth.api.04) wait, skipped, until that
+ * chunk has closed in the port's chunk ledger. gateContext is agent's test fixture (src/lib/agent/ask/__tests__/ui-fixture.ts,
  * agent.api.16), copied here as the widest menu there is until the agent module lands it.
  */
 import { describe, expect, it } from "vitest";
@@ -31,13 +28,9 @@ import {
   paletteStartPages,
 } from "./palette-pages";
 
-const TREE =
-  waitingFor({ "components/dashboard/nav-v3.ts": "reports.web.07" }).length > 0;
 const ROLE =
   waitingFor({ "lib/auth/invoicer-role.ts": "auth.api.04" }).length > 0;
-const treeIt = it.skipIf(TREE);
 const roleIt = it.skipIf(ROLE);
-const treeRoleIt = it.skipIf(TREE || ROLE);
 
 /**
  * An aktiebolag with every opt-in surface on: the widest menu there is. The
@@ -89,7 +82,7 @@ function pagesFor(
 }
 
 describe("palettePages: the shell tree is the page list", () => {
-  treeIt(
+  it(
     "lists every row of every company area under the area name, in menu order",
     () => {
       const pages = pagesFor();
@@ -117,7 +110,7 @@ describe("palettePages: the shell tree is the page list", () => {
     },
   );
 
-  treeIt(
+  it(
     "hides a row the sidebar hides for the company, and its alias with it",
     () => {
       const pages = pagesFor({
@@ -131,7 +124,7 @@ describe("palettePages: the shell tree is the page list", () => {
     },
   );
 
-  treeIt(
+  it(
     "offers Koppla en agent under Agenter although the page has no row, gated like the button",
     () => {
       const page = pagesFor().find((p) => p.href === "/settings/api");
@@ -155,7 +148,7 @@ describe("palettePages: the shell tree is the page list", () => {
     },
   );
 
-  treeIt(
+  it(
     "finds the Agenter pages by their menu names (product decision 2026-11-16)",
     () => {
       const pages = pagesFor();
@@ -172,7 +165,7 @@ describe("palettePages: the shell tree is the page list", () => {
     },
   );
 
-  treeIt("lists Byrå only for a byrå team member", () => {
+  it("lists Byrå only for a byrå team member", () => {
     expect(pagesFor().some((p) => p.group === nav.v3_byra)).toBe(false);
     const byra = pagesFor({}, { isByraMember: true }).filter(
       (p) => p.group === nav.v3_byra,
@@ -186,12 +179,12 @@ describe("palettePages: the shell tree is the page list", () => {
     ]);
   });
 
-  treeIt("without a company offers only what opens without one", () => {
+  it("without a company offers only what opens without one", () => {
     const pages = pagesFor({}, { hasCompany: false });
     expect(pages.map((p) => p.href).sort()).toEqual(["/help", "/settings"]);
   });
 
-  treeIt(
+  it(
     "puts the inbox where the menu puts it, with the extension its page needs",
     () => {
       const legacy = pagesFor({ inkorgV2Enabled: false }).filter(
@@ -209,7 +202,7 @@ describe("palettePages: the shell tree is the page list", () => {
     },
   );
 
-  treeIt(
+  it(
     "offers a company one inbox, never both: the Dokumentinkorg and Inkorg aliases name the same entry",
     () => {
       const INBOXES = ["/inkorg", "/e/general/invoice-inbox"];
@@ -249,7 +242,7 @@ describe("palettePages: the shell tree is the page list", () => {
 });
 
 describe("palettePages: nothing the old hand-written list found is lost", () => {
-  treeIt(
+  it(
     "finds every old entry by its old label, at the same destination",
     () => {
       const pages = pagesFor({ inkorgV2Enabled: false });
@@ -264,7 +257,7 @@ describe("palettePages: nothing the old hand-written list found is lost", () => 
     },
   );
 
-  treeIt("still answers the words people type", () => {
+  it("still answers the words people type", () => {
     const pages = pagesFor();
     const first = (query: string) => pages.find((p) => matches(p, query))?.href;
     expect(first("verifikat per konto")).toBe("/reports/huvudbok");
@@ -275,7 +268,7 @@ describe("palettePages: nothing the old hand-written list found is lost", () => 
     expect(first("hjälp")).toBe("/help");
   });
 
-  treeIt(
+  it(
     "files a destination without a row under the area the shell lights for it",
     () => {
       const pages = pagesFor();
@@ -301,7 +294,7 @@ describe("the palette answers to the names the menu had before", () => {
     [...actionEntries(null), ...pages].find((entry) => matches(entry, query))
       ?.href;
 
-  treeIt.each([
+  it.each([
     ["transaktioner", "/transactions"],
     ["assistent", "/chat"],
     ["viktiga datum", "/deadlines"],
@@ -322,7 +315,7 @@ describe("the palette answers to the names the menu had before", () => {
     expect(firstHit(oldName)).toBe(href);
   });
 
-  treeIt.each([
+  it.each([
     ["banktransaktioner", "/transactions"],
     ["deadlines", "/deadlines"],
     ["förfallodagar", "/deadlines"],
@@ -347,7 +340,7 @@ describe("the palette answers to the names the menu had before", () => {
     expect(firstHit(word)).toBe(href);
   });
 
-  treeIt(
+  it(
     "lists the årsredovisning and the income declarations where the reports for the legal form are",
     () => {
       const hits = pagesFor()
@@ -358,7 +351,7 @@ describe("the palette answers to the names the menu had before", () => {
   );
 
   // Enter opens the first hit, so a new word must not move one that already led somewhere.
-  treeIt.each([
+  it.each([
     ["deklaration", "/reports/vat-declaration"],
     ["kontoutdrag", "/reports/huvudbok"],
     ["bank", "/transactions"],
@@ -372,7 +365,7 @@ describe("the palette answers to the names the menu had before", () => {
     expect(firstHit(word)).toBe(href);
   });
 
-  treeIt(
+  it(
     "files the settings pages under Inställningar and offers them only with a company open",
     () => {
       const sections = [
@@ -399,7 +392,7 @@ describe("the palette answers to the names the menu had before", () => {
     },
   );
 
-  treeIt(
+  it(
     "lets an old name go with its page when the company does not have the page",
     () => {
       // No MCP extension: Koppla en agent is not offered, under either name.
@@ -423,7 +416,7 @@ describe("the palette answers to the names the menu had before", () => {
     },
   );
 
-  treeIt(
+  it(
     "offers the chat by its row and its old name until the installation switches it off (ASSISTANT_CHAT_ENABLED)",
     () => {
       const on = pagesFor();
@@ -461,7 +454,7 @@ describe("the palette finds the inbox, the review page and absence by the words 
     [...actionEntries(null), ...pages].find((entry) => matches(entry, query))
       ?.href;
 
-  treeIt.each(["inkorg", "inkorgen", "dokumentinkorg", "dokumentinkorgen"])(
+  it.each(["inkorg", "inkorgen", "dokumentinkorg", "dokumentinkorgen"])(
     '"%s" opens the inbox first, on the page the company has it',
     (word) => {
       expect(firstHit(word, pagesFor({ inkorgV2Enabled: false }))).toBe(
@@ -473,7 +466,7 @@ describe("the palette finds the inbox, the review page and absence by the words 
     },
   );
 
-  treeIt(
+  it(
     '"inbox" opens the inbox first in English too, where the action said "transaction inbox"',
     () => {
       const english = (key: string) =>
@@ -488,14 +481,14 @@ describe("the palette finds the inbox, the review page and absence by the words 
     },
   );
 
-  treeIt.each(["pending", "granskning", "agentförslag"])(
+  it.each(["pending", "granskning", "agentförslag"])(
     '"%s" opens Rutin first',
     (word) => {
       expect(firstHit(word)).toBe("/pending");
     },
   );
 
-  treeIt.each([
+  it.each([
     "frånvaro",
     "vab",
     "sjukfrånvaro",
@@ -510,7 +503,7 @@ describe("the palette finds the inbox, the review page and absence by the words 
     },
   );
 
-  treeIt(
+  it(
     "lets the words for absence go with payroll when the company does not have it",
     () => {
       const pages = pagesFor({
@@ -531,7 +524,7 @@ describe("the palette finds the inbox, the review page and absence by the words 
 });
 
 describe("paletteStartPages", () => {
-  treeIt(
+  it(
     "shows one row per area, where its rail button lands, with the area as the hint",
     () => {
       const start = paletteStartPages(pagesFor());
@@ -577,7 +570,7 @@ describe("paletteOpensForRole", () => {
     },
   );
 
-  treeRoleIt(
+  roleIt(
     "hides every destination an old name or a settings alias leads to from the invoicing-only role, except its own pages",
     () => {
       const offered = pagesFor()
@@ -604,7 +597,7 @@ describe("paletteOpensForRole", () => {
     },
   );
 
-  treeIt("changes nothing for every other role", () => {
+  it("changes nothing for every other role", () => {
     for (const role of ["owner", "admin", "member", "viewer", null]) {
       for (const page of pagesFor())
         expect(paletteOpensForRole(role, page.href)).toBe(true);
@@ -617,7 +610,7 @@ describe("localizeEntry: the palette in the language of the reader", () => {
     (messages.command_palette as Record<string, string>)[key] ?? key;
   const rowless = pagesFor().filter((page) => !page.id.startsWith("nav:"));
 
-  treeIt(
+  it(
     "shows every action and every destination without a menu row in English, and still finds it by its Swedish words",
     () => {
       for (const entry of [...actionEntries(null), ...rowless]) {
@@ -632,7 +625,7 @@ describe("localizeEntry: the palette in the language of the reader", () => {
     },
   );
 
-  treeIt("keeps the Swedish wording the palette had", () => {
+  it("keeps the Swedish wording the palette had", () => {
     for (const entry of [...actionEntries(null), ...rowless]) {
       const shown = localizeEntry(entry, palette(sv));
       expect(shown.label).toBe(entry.label);
@@ -672,7 +665,7 @@ describe("the palette where the agent picture is on", () => {
     "/settings/assistant",
   ];
 
-  treeIt(
+  it(
     "offers Kontext, Bokföringsregler, Chatt and Koppla en agent under Agenter, and nothing else there",
     () => {
       const agents = withPicture().filter((p) => p.group === nav.v3_agents);
@@ -685,7 +678,7 @@ describe("the palette where the agent picture is on", () => {
     },
   );
 
-  treeIt("offers each place once in the whole list", () => {
+  it("offers each place once in the whole list", () => {
     const hrefs = withPicture().map((p) => p.href);
     for (const href of ["/wiki", "/rules", "/chat", "/settings/api"])
       expect(
@@ -694,7 +687,7 @@ describe("the palette where the agent picture is on", () => {
       ).toHaveLength(1);
   });
 
-  treeIt("offers no address that only leads on, under any name", () => {
+  it("offers no address that only leads on, under any name", () => {
     const pages = withPicture();
     for (const href of LEFT)
       expect(
@@ -723,7 +716,7 @@ describe("the palette where the agent picture is on", () => {
     }
   });
 
-  treeIt(
+  it(
     "offers the chat by its row and its old name while the chat is on, and not once it is switched off",
     () => {
       const on = withPicture();
@@ -751,7 +744,7 @@ describe("the palette where the agent picture is on", () => {
     },
   );
 
-  treeIt("finds the picture and the rules by the words people type", () => {
+  it("finds the picture and the rules by the words people type", () => {
     const pages = withPicture();
     const first = (query: string) => pages.find((p) => matches(p, query))?.href;
     expect(first("kontext")).toBe("/wiki");
@@ -762,13 +755,13 @@ describe("the palette where the agent picture is on", () => {
     expect(first("api och mcp")).toBe("/settings/api");
   });
 
-  treeIt("changes nothing outside the Agenter area", () => {
+  it("changes nothing outside the Agenter area", () => {
     const outside = (pages: ReturnType<typeof pagesFor>) =>
       pages.filter((p) => p.group !== nav.v3_agents);
     expect(outside(withPicture())).toEqual(outside(pagesFor()));
   });
 
-  treeIt("leaves the palette of a company outside the switch as it was", () => {
+  it("leaves the palette of a company outside the switch as it was", () => {
     // Absent and off read the same.
     expect(pagesFor({ agentPictureEnabled: false })).toEqual(pagesFor());
     const agents = pagesFor()

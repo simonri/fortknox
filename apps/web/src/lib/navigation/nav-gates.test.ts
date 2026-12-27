@@ -219,7 +219,7 @@ describe("gateNavTree", () => {
 });
 
 describe("the invoicer role", () => {
-  it.fails("sees only the invoicing pages in the real menu, and every other role sees the menu as before (needs_stub reports.web.02, auth.api.04)", async () => {
+  it("sees only the invoicing pages in the real menu, and every other role sees the menu as before", async () => {
     const { NAV_V2_COMPANY, NAV_V2_TOP } = await import(
       "@/components/dashboard/nav-v2"
     );
@@ -362,7 +362,7 @@ describe("the one Bolaget row (product decision 2026-10-30)", () => {
     ).toBe(false);
   });
 
-  it.fails("is one row with no sub-items in the real menu, and nothing else names a Bolaget page (needs_stub reports.web.02)", async () => {
+  it("is one row with no sub-items in the real menu, and nothing else names a Bolaget page", async () => {
     const { NAV_V2_COMPANY, NAV_V2_TOP } = await import(
       "@/components/dashboard/nav-v2"
     );

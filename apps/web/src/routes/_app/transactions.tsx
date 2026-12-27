@@ -49,7 +49,6 @@ import {
   type ContextPickerItem,
 } from "@/components/common/ContextPicker";
 import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
-import { SidebarFiscalYear } from "@/components/dashboard/SidebarFiscalYear";
 import {
   AdjustmentsHorizontalIcon,
   CheckIcon,
@@ -5558,8 +5557,6 @@ function TransactionsPage() {
 
       {/* Toolbar: [Att bokföra/Alla-seg] [source ContextPicker] ... [sök] */}
       <div className="flex flex-wrap items-center gap-2">
-        {/* Fortknox: the app-wide year choice, until the sidebar carries it (reports.web.06's DashboardNav). */}
-        <SidebarFiscalYear placement="sheet" />
         <SegmentedControl
           value={mode}
           onChange={handleModeChange}

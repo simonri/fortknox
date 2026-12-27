@@ -1,18 +1,22 @@
-import type { ReactNode } from "react";
-import { markPortStub } from "@/lib/port-stub";
+"use client";
 
-/**
- * Stub of Accounted's src/components/dashboard/DashboardRouteShell.tsx (reports.web.01), mounted by the shell (web_shell.web.01): renders its
- * children until the owner ports it. The real shell swaps in `onboarding` on /onboarding/books.
- */
+// Port of Accounted's src/components/dashboard/DashboardRouteShell.tsx.
+
+import type { ReactNode } from "react";
+import { usePathname } from "@/lib/navigation/use-search-params";
+import { BOOKS_PATH } from "@/lib/onboarding/books-gate";
+
+/** Shared layouts persist across navigation, so chrome follows the live route. */
 export function DashboardRouteShell({
   children,
+  onboarding,
 }: {
   children: ReactNode;
   onboarding: ReactNode;
 }) {
-  markPortStub(
-    "src/components/dashboard/DashboardRouteShell.tsx:DashboardRouteShell",
-  );
-  return <>{children}</>;
+  const pathname = usePathname();
+  const isBooksOnboarding =
+    pathname === BOOKS_PATH || pathname.startsWith(`${BOOKS_PATH}/`);
+
+  return isBooksOnboarding ? onboarding : children;
 }

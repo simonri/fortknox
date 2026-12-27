@@ -1,4 +1,4 @@
-// Port of Accounted's src/components/dashboard/SidebarFiscalYear.tsx (reports.web.06), ported ahead whole: until DashboardNav mounts it, the transactions page's toolbar does.
+// Port of Accounted's src/components/dashboard/SidebarFiscalYear.tsx (ported ahead whole by banking.delta.01).
 import { useTranslations } from "use-intl";
 import { ContextPicker } from "@/components/common/ContextPicker";
 import { ALL_YEARS_VALUE } from "@/components/common/fiscal-year-storage";

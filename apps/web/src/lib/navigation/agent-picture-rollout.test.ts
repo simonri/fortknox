@@ -79,7 +79,7 @@ function agentsMenu(rollouts: Rollouts, agentConnection = true) {
 }
 
 describe("the Agenter area", () => {
-  it.fails("is unchanged for a company outside the switch (needs_stub reports.web.07)", () => {
+  it("is unchanged for a company outside the switch", () => {
     // AGENT_PICTURE_COMPANY_IDS names another company.
     expect(agentsMenu({ agentPicture: false, chat: true })).toEqual({
       create: "/settings/api",
@@ -103,7 +103,7 @@ describe("the Agenter area", () => {
     });
   });
 
-  it.fails("is Koppla en agent, Kontext and Bokföringsregler with no group label where the picture is on, then Chatt while the chat is on (needs_stub reports.web.07)", () => {
+  it("is Koppla en agent, Kontext and Bokföringsregler with no group label where the picture is on, then Chatt while the chat is on", () => {
     expect(agentsMenu({ agentPicture: true, chat: true })).toEqual({
       create: "/settings/api",
       groups: [
@@ -114,7 +114,7 @@ describe("the Agenter area", () => {
     });
   });
 
-  it.fails("keeps Chatt by the chat switch alone where the picture is on (needs_stub reports.web.07)", () => {
+  it("keeps Chatt by the chat switch alone where the picture is on", () => {
     // ASSISTANT_CHAT_ENABLED unset and on: the row is there.
     expect(agentsMenu({ agentPicture: true, chat: true }).rows).toEqual([
       "/wiki",
@@ -129,7 +129,7 @@ describe("the Agenter area", () => {
     });
   });
 
-  it.fails("has the picture's row only where the installation has the agent connection, as Koppla en agent does (needs_stub reports.web.07)", () => {
+  it("has the picture's row only where the installation has the agent connection, as Koppla en agent does", () => {
     expect(agentsMenu({ agentPicture: true, chat: true }, true)).toMatchObject({
       create: "/settings/api",
       rows: ["/wiki", "/rules", "/chat"],
@@ -144,7 +144,7 @@ describe("the Agenter area", () => {
     ]);
   });
 
-  it.fails("keeps the row for every company while some company keeps the chat, with the picture on or off (needs_stub reports.web.07)", () => {
+  it("keeps the row for every company while some company keeps the chat, with the picture on or off", () => {
     // ASSISTANT_CHAT_ENABLED=false, ASSISTANT_CHAT_COMPANY_IDS names another company: navRollouts still answers true.
     expect(agentsMenu({ agentPicture: true, chat: true }).rows).toEqual([
       "/wiki",
@@ -156,7 +156,7 @@ describe("the Agenter area", () => {
     );
   });
 
-  it.fails("keeps Chatt by the chat switch alone for a company outside the switch (needs_stub reports.web.07)", () => {
+  it("keeps Chatt by the chat switch alone for a company outside the switch", () => {
     expect(agentsMenu({ agentPicture: false, chat: true }).rows).toContain(
       "/chat",
     );
