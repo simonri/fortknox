@@ -3377,15 +3377,15 @@ src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,test,invoicing,
 src/lib/invoices/__tests__/customer-payment-auto-book.test.ts,test,invoicing,18,288,done,ported early by banking.delta.18: cases 18/18 (test_customer_payment_auto_book.py)
 src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,invoicing,4,47,done,cases 4/4 (test_invoicing_libs.py; plus a PortStub-propagation case)
 src/lib/invoices/__tests__/delete-draft-invoice-recurring-period.test.ts,test,invoicing,9,147,done,cases 9/9 (test_delete_draft_recurring_period.py)
-src/lib/invoices/__tests__/delivery-address.test.ts,test,invoicing,16,248,todo,
+src/lib/invoices/__tests__/delivery-address.test.ts,test,invoicing,16,248,done,services/api/src/api/tests/invoicing/test_delivery_address.py and apps/web/src/lib/invoices/delivery-address.test.ts (the editor fields); BG-13 in test_peppol_bis_billing.py; cases 16/16; the staged MCP schemas of the schema case come with agent.api.11 and agent.api.13
 src/lib/invoices/__tests__/delivery-country-projections.test.ts,test,invoicing,2,75,done,delta b0b481b9d..f55bc8614: +7/-2; cases 2/2 (test_invoice_source_shapes.py over the Python SQL literals; the ports read SELECT i.* so the threshold is 1 not 6); at head by invoicing.delta.08
 src/lib/invoices/__tests__/delivery-recipient-statuses.test.ts,test,invoicing,13,94,done,delta b0b481b9d..f55bc8614: +22/-0; cases 13/13 (test_invoicing_libs.py); at head by invoicing.delta.08
 src/lib/invoices/__tests__/detail-vat-rows.test.ts,test,invoicing,10,133,done,cases 10/10 (apps/web/src/lib/invoices/detail-vat-rows.test.ts)
-src/lib/invoices/__tests__/digital-mailbox-send.test.ts,test,invoicing,16,276,todo,
+src/lib/invoices/__tests__/digital-mailbox-send.test.ts,test,invoicing,16,276,done,services/api/src/api/tests/invoicing/test_digital_mailbox_send.py; cases 16/16
 src/lib/invoices/__tests__/digital-mailbox-view.test.ts,test,invoicing,9,149,done,cases 9/9 (apps/web/src/lib/invoices/digital-mailbox-view.test.ts)
 src/lib/invoices/__tests__/display.test.ts,test,invoicing,6,38,done,delta b0b481b9d..f55bc8614: +16/-20; cases 6/6 (test_peppol_document_libs.py); at head by invoicing.delta.08
 src/lib/invoices/__tests__/draft-download-decision.test.ts,test,invoicing,4,38,done,cases 4/4 (apps/web/src/lib/invoices/draft-download-decision.test.ts)
-src/lib/invoices/__tests__/due-date.test.ts,test,invoicing,10,76,todo,
+src/lib/invoices/__tests__/due-date.test.ts,test,invoicing,10,76,done,services/api/src/api/tests/invoicing/test_due_date.py; cases 10/10
 src/lib/invoices/__tests__/duplicate-guard-currency.test.ts,test,invoicing,18,189,done,cases 18/18 (test_payment_guard_libs.py)
 src/lib/invoices/__tests__/duplicate-guard-history.test.ts,test,invoicing,8,273,done,delta b0b481b9d..f55bc8614: +53/-0; cases 8/8 (test_duplicate_guard_history.py)
 src/lib/invoices/__tests__/duplicate-payment-candidates.test.ts,test,invoicing,27,582,done,delta b0b481b9d..f55bc8614: +5/-5; cases 27/27 (test_duplicate_payment_candidates.py; the recorded builder calls read as the SQL and bound values the sweeps sent); at head by invoicing.delta.08
@@ -3403,8 +3403,8 @@ src/lib/invoices/__tests__/fx-settlement-doors.test.ts,test,invoicing,15,152,don
 src/lib/invoices/__tests__/generate-invoice-number.pg.test.ts,pg_test,invoicing,8,227,done,delta b0b481b9d..f55bc8614: +6/-1; cases 8/8 (test_pg_invoice_numbering.py; the race on a scratch database); ported early by invoicing.delta.03
 src/lib/invoices/__tests__/generate-quote-number.pg.test.ts,pg_test,invoicing,14,351,done,delta b0b481b9d..f55bc8614: +5/-2; cases 14/14 (test_pg_invoice_schema.py; the anon EXECUTE case asks that a signed-in non-member is refused and the functiondef case asks a viewer refusal; no PostgREST roles under PLAN 4.1); at head by invoicing.delta.08
 src/lib/invoices/__tests__/gron-teknik-claim.test.ts,test,invoicing,20,306,done,delta b0b481b9d..f55bc8614: +54/-8; cases 20/20 (test_api06_lib_tests.py); at head by invoicing.delta.08
-src/lib/invoices/__tests__/gron-teknik-file.test.ts,test,invoicing,7,215,todo,
-src/lib/invoices/__tests__/invoice-attachment-limits.test.ts,test,invoicing,19,144,todo,
+src/lib/invoices/__tests__/gron-teknik-file.test.ts,test,invoicing,7,215,done,services/api/src/api/tests/invoicing/test_gron_teknik_file.py; cases 7/7
+src/lib/invoices/__tests__/invoice-attachment-limits.test.ts,test,invoicing,19,144,done,apps/web/src/lib/invoices/invoice-attachment-limits.test.ts; cases 19/19
 src/lib/invoices/__tests__/invoice-attachments.test.ts,test,invoicing,20,302,done,services/api/src/api/tests/invoicing/test_invoice_attachments.py; cases 20/20; ported early by invoicing.api.15
 src/lib/invoices/__tests__/invoice-customer.test.ts,test,invoicing,4,21,done,cases 4/4 (test_invoicing_libs.py)
 src/lib/invoices/__tests__/invoice-deliveries.pg.test.ts,pg_test,invoicing,28,1287,done,delta b0b481b9d..f55bc8614: +70/-0; cases 28/28 (test_pg_invoice_deliveries.py; 8 needs_stub api.sie.service.apply_invoice_delivery_provider_event/_status); 8 of them needs_stub api.sie.service.apply_invoice_delivery_provider_event/_status; at head by invoicing.delta.08
@@ -3603,7 +3603,7 @@ src/lib/invoices/counterparty-setoff/__tests__/open-items-full-sides.test.ts,tes
 src/lib/invoices/counterparty-setoff/__tests__/open-items.test.ts,test,invoicing,5,216,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_open_items.py; cases 5/5
 src/lib/invoices/counterparty-setoff/__tests__/plan.test.ts,test,invoicing,15,246,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_plan.py; cases 15/15
 src/lib/invoices/counterparty-setoff/__tests__/reversal.test.ts,test,invoicing,7,90,done,services/api/src/api/tests/invoicing/test_counterparty_setoff_reversal.py; cases 7/7 (plus the engine's storno)
-src/lib/invoices/distribution/__tests__/adapters.test.ts,test,invoicing,7,130,todo,
+src/lib/invoices/distribution/__tests__/adapters.test.ts,test,invoicing,7,130,done,services/api/src/api/tests/invoicing/test_distribution_adapters.py; the contract and the fake against Node: tests/parity/invoicing/test_parity_delivery_adapters.py; cases 7/7
 src/lib/invoices/editor/__tests__/channel-customer-send-way.test.ts,test,invoicing,9,111,done,apps/web/src/lib/invoices/editor/channel-customer-send-way.test.ts; cases 9/9 (ported early by invoicing.delta.05)
 src/lib/invoices/editor/__tests__/channel-send-order.test.ts,test,invoicing,7,85,done,apps/web/src/lib/invoices/editor/channel-send-order.test.ts; cases 7/7 (ported early by invoicing.delta.05)
 src/lib/invoices/editor/__tests__/channel.test.ts,test,invoicing,33,316,done,delta b0b481b9d..f55bc8614: +207/-7; apps/web/src/lib/invoices/editor/channel.test.ts; cases 33/33; brought to head early by invoicing.delta.05

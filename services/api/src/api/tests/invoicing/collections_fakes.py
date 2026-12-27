@@ -1,6 +1,6 @@
 """What the collections cases share: the contract's own fixtures (packages/connect-contract/src/__tests__/fixtures.ts, recorded by
 docs/port/tools/parity/record_invoicing_collections.py) and mcp's half of the Connect round trip while it is a PortStub:
-callConnectorOperation of src/lib/connect/instance/connector-fetch.ts over the ported collections contract."""
+callConnectorOperation of src/lib/connect/instance/connector-fetch.ts over the ported collections and delivery contracts."""
 
 import asyncio
 import gzip
@@ -12,16 +12,23 @@ from urllib.parse import urlsplit
 import pytest
 from api.common import fetch as fetch_module
 from api.mcp import connect_collections_contract as contract
+from api.mcp import connect_delivery_contract as delivery
 from api.mcp import service as connect
 from api.mcp.connect_catalogue_contract import CATALOGUE_OPERATIONS, safe_parse_catalogue_response
 from api.money import to_double
 from api.tests.banking.eb_fakes import safe_parse_connector_error
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 
-_RECORDED = Path(__file__).parents[1] / "parity/invoicing/collections_connect_fixtures.expected.json.gz"
+_PARITY = Path(__file__).parents[1] / "parity/invoicing"
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
-CONNECT_FIXTURES: dict[str, dict[str, Any]] = json.loads(gzip.decompress(_RECORDED.read_bytes()))["cases"][0]["result"]
+
+def _recorded(name: str) -> dict[str, dict[str, Any]]:
+  return json.loads(gzip.decompress((_PARITY / f"{name}.expected.json.gz").read_bytes()))["cases"][0]["result"]
+
+
+CONNECT_FIXTURES = _recorded("collections_connect_fixtures")
+DELIVERY_FIXTURES = _recorded("delivery_connect_fixtures")
 
 
 def _issues(error: Any) -> str:
@@ -49,9 +56,11 @@ async def call_connector_operation(
     raise fail("a company is required", "CONNECTOR_COMPANY_MISSING")
   if operation == "catalogue.list":
     return await _read_catalogue(upstream, definition, body, fetch, fail)
-  name: Any = operation.removeprefix("collections.")
-  assert definition is contract.COLLECTIONS_OPERATIONS[name]
-  request = contract.safe_parse_collections(name, "request", body)
+  family, _, member = operation.partition(".")
+  name: Any = member
+  safe_parse: Any = delivery.safe_parse_delivery if family == "delivery" else contract.safe_parse_collections
+  assert definition is (delivery.DELIVERY_OPERATIONS if family == "delivery" else contract.COLLECTIONS_OPERATIONS)[name]
+  request = safe_parse(name, "request", body)
   if not request.success:
     raise fail("the request does not match the contract", connect.CONNECTOR_REQUEST_INVALID_CODE, detail=_issues(request.error))
   headers = connect.connector_headers(
@@ -76,7 +85,7 @@ async def call_connector_operation(
       detail=envelope.get("detail"),
       status=response.status_code,
     )
-  result = contract.safe_parse_collections(name, "response", answer)
+  result = safe_parse(name, "response", answer)
   if not result.success:
     raise fail("unexpected response shape", "CONNECTOR_PROTOCOL_ERROR", detail=_issues(result.error), status=response.status_code)
   return result.data

@@ -1224,7 +1224,7 @@ files,src/lib/invoices/paid-at-issue-accounts.ts,done,"services/api/src/api/invo
 files,src/lib/invoices/invoice-attachments.ts,done,services/api/src/api/invoices/invoice_attachments.py; ported early by invoicing.api.15 (part of it by invoicing.delta.03 and .delta.16)
 files,src/lib/invoices/credit-invoice.ts,done,"services/api/src/api/invoices/credit_invoice.py; creditInvoice by invoicing.api.23, the rest early by invoicing.delta.03 and invoicing.delta.05"
 files,src/lib/invoices/rot-rut-payout-recognition.ts,done,ported early by invoicing.delta.03 and invoicing.delta.05: services/api/src/api/invoices/rot_rut_payout_recognition.py
-files,src/lib/invoices/invoice-attachment-limits.ts,todo,"partly ported by invoicing.delta.03: services/api/src/api/invoices/invoice_attachment_limits.py, the send limits (left: the per-file limit, attachmentsEditable and the picked-file checks)"
+files,src/lib/invoices/invoice-attachment-limits.ts,done,"services/api/src/api/invoices/invoice_attachment_limits.py (the send limits the API reads); apps/web/src/lib/invoices/invoice-attachment-limits.ts (all of it: the per-file limit, attachmentsEditable and the picked-file checks have only browser callers)"
 files,src/lib/invoices/peppol-lines.ts,done,services/api/src/api/invoices/peppol_lines.py (ported early by invoicing.delta.03)
 files,src/lib/invoices/__tests__/peppol-lines.test.ts,done,services/api/src/api/tests/invoicing/test_peppol_bis_billing.py TestPeppolLines
 tests,src/lib/invoices/__tests__/peppol-lines.test.ts,done,cases 3/3 (test_peppol_bis_billing.py TestPeppolLines)
@@ -1257,7 +1257,7 @@ files,src/app/api/invoices/paid-at-issue-accounts/route.ts,done,GET /invoices/pa
 routes,src/app/api/invoices/paid-at-issue-accounts/route.ts,done,GET /invoices/paid-at-issue-accounts (services/api/src/api/invoices/editor_reads.py) (ported early by invoicing.delta.05)
 files,src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_editor_reads.py TestPaidAtIssueAccounts; cases 8/8 (ported early by invoicing.delta.05)
 tests,src/app/api/invoices/paid-at-issue-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_editor_reads.py TestPaidAtIssueAccounts; cases 8/8 (ported early by invoicing.delta.05)
-files,src/lib/invoices/delivery-address.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/delivery-address.ts, the browser copy; services/api/src/api/invoices/delivery_address.py (schema and normalisation by platform.delta.03, deliveryAddressLines by invoicing.delta.10) (left: its tests)"
+files,src/lib/invoices/delivery-address.ts,done,services/api/src/api/invoices/delivery_address.py; apps/web/src/lib/invoices/delivery-address.ts is the browser copy (deliveryAddressFormValues only there)
 files,src/lib/invoices/line-quantity.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/line-quantity.ts, the browser copy (left: the Python half)"
 files,src/lib/invoices/fine-print.ts,done,services/api/src/api/invoices/fine_print.py (ported early by invoicing.delta.09); also web: apps/web/src/lib/invoices/fine-print.ts (invoicing.delta.05)
 files,src/lib/invoices/send-order.ts,todo,"partly ported by invoicing.delta.05: apps/web/src/lib/invoices/send-order.ts, the browser copy (left: the Python half)"
@@ -1535,10 +1535,10 @@ files,src/app/api/invoices/[id]/collection/possible-payments/route.ts,done,servi
 routes,src/app/api/invoices/[id]/collection/possible-payments/route.ts,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
 files,src/app/api/invoices/[id]/customer-loss/route.ts,done,services/api/src/api/invoices/customer_loss_endpoints.py; the recovery and the view over the stubs invoicing.api.20 part 2 ports
 routes,src/app/api/invoices/[id]/customer-loss/route.ts,done,services/api/src/api/invoices/customer_loss_endpoints.py; the recovery and the view over the stubs invoicing.api.20 part 2 ports
-files,src/app/api/invoices/[id]/digital-mailbox/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
-routes,src/app/api/invoices/[id]/digital-mailbox/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
-files,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
-routes,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
+files,src/app/api/invoices/[id]/digital-mailbox/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py
+routes,src/app/api/invoices/[id]/digital-mailbox/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py
+files,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py
+routes,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,done,services/api/src/api/invoices/digital_mailbox_endpoints.py
 files,src/app/api/collections/ladder/cron/route.ts,done,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py), over the library's stub"
 routes,src/app/api/collections/ladder/cron/route.ts,replaced,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
 crons,/api/collections/ladder/cron,replaced,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
@@ -1930,3 +1930,26 @@ tests,src/lib/invoices/__tests__/credit-invoice.test.ts,done,services/api/src/ap
 files,src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,done,services/api/src/api/tests/invoicing/test_customer_match_expected_lines.py
 tests,src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,done,services/api/src/api/tests/invoicing/test_customer_match_expected_lines.py; cases 9/9
 files,src/lib/invoices/customer-match-expected-lines.ts,done,services/api/src/api/invoices/customer_match_expected_lines.py
+files,src/lib/invoices/digital-mailbox-send.ts,done,"services/api/src/api/invoices/digital_mailbox_send.py; the channels functions it calls (identifiers, registry, connections, refusal) are stubs of api.notifications.digital_mailboxes"
+files,src/lib/invoices/distribution/port.ts,done,services/api/src/api/invoices/distribution_port.py
+files,src/lib/invoices/distribution/registry.ts,done,services/api/src/api/invoices/distribution_port.py (with port.ts)
+files,src/lib/invoices/distribution/adapters/index.ts,done,services/api/src/api/invoices/distribution_adapters/__init__.py
+files,src/lib/invoices/distribution/adapters/connector.ts,done,services/api/src/api/invoices/distribution_adapters/connector.py
+files,src/lib/invoices/distribution/adapters/fake.ts,done,services/api/src/api/invoices/distribution_adapters/fake.py
+files,src/lib/invoices/__tests__/delivery-address.test.ts,done,services/api/src/api/tests/invoicing/test_delivery_address.py and apps/web/src/lib/invoices/delivery-address.test.ts (the editor fields); BG-13 in test_peppol_bis_billing.py
+tests,src/lib/invoices/__tests__/delivery-address.test.ts,done,services/api/src/api/tests/invoicing/test_delivery_address.py and apps/web/src/lib/invoices/delivery-address.test.ts (the editor fields); BG-13 in test_peppol_bis_billing.py; cases 16/16; the staged MCP schemas of the schema case come with agent.api.11 and agent.api.13
+files,src/lib/invoices/__tests__/digital-mailbox-send.test.ts,done,services/api/src/api/tests/invoicing/test_digital_mailbox_send.py
+tests,src/lib/invoices/__tests__/digital-mailbox-send.test.ts,done,services/api/src/api/tests/invoicing/test_digital_mailbox_send.py; cases 16/16
+files,src/lib/invoices/__tests__/due-date.test.ts,done,services/api/src/api/tests/invoicing/test_due_date.py
+tests,src/lib/invoices/__tests__/due-date.test.ts,done,services/api/src/api/tests/invoicing/test_due_date.py; cases 10/10
+files,src/lib/invoices/__tests__/gron-teknik-file.test.ts,done,services/api/src/api/tests/invoicing/test_gron_teknik_file.py
+tests,src/lib/invoices/__tests__/gron-teknik-file.test.ts,done,services/api/src/api/tests/invoicing/test_gron_teknik_file.py; cases 7/7
+files,src/lib/invoices/__tests__/invoice-attachment-limits.test.ts,done,apps/web/src/lib/invoices/invoice-attachment-limits.test.ts
+tests,src/lib/invoices/__tests__/invoice-attachment-limits.test.ts,done,apps/web/src/lib/invoices/invoice-attachment-limits.test.ts; cases 19/19
+files,src/lib/invoices/distribution/__tests__/adapters.test.ts,done,services/api/src/api/tests/invoicing/test_distribution_adapters.py; the contract and the fake against Node: tests/parity/invoicing/test_parity_delivery_adapters.py
+tests,src/lib/invoices/distribution/__tests__/adapters.test.ts,done,services/api/src/api/tests/invoicing/test_distribution_adapters.py; the contract and the fake against Node: tests/parity/invoicing/test_parity_delivery_adapters.py; cases 7/7
+stubs,api.invoices.digital_mailbox_send.invoice_mailbox_options,done,ported by invoicing.api.23
+stubs,api.invoices.digital_mailbox_send.list_invoice_mailbox_dispatches,done,ported by invoicing.api.23
+stubs,api.invoices.digital_mailbox_send.send_invoice_to_digital_mailbox,done,ported by invoicing.api.23
+stubs,api.invoices.delivery_address.InvoiceDeliveryAddressSchema,done,services/api/src/api/invoices/delivery_address.py; tested by invoicing.api.23
+chunks,invoicing.api.23,done,

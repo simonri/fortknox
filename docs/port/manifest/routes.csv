@@ -472,8 +472,8 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,,20,done,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/convert-to-order
 /api/invoices/[id]/customer-loss,GET POST,src/app/api/invoices/[id]/customer-loss/route.ts,invoicing,,route_context,,112,done,services/api/src/api/invoices/customer_loss_endpoints.py; the recovery and the view over the stubs invoicing.api.20 part 2 ports
 /api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,done,GET /invoices/{invoice_id}/deliveries
-/api/invoices/[id]/digital-mailbox,GET,src/app/api/invoices/[id]/digital-mailbox/route.ts,invoicing,,route_context,,23,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
-/api/invoices/[id]/digital-mailbox/send,POST,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,invoicing,,route_context,,56,done,services/api/src/api/invoices/digital_mailbox_endpoints.py; over the send's stubs (invoicing.api.23)
+/api/invoices/[id]/digital-mailbox,GET,src/app/api/invoices/[id]/digital-mailbox/route.ts,invoicing,,route_context,,23,done,services/api/src/api/invoices/digital_mailbox_endpoints.py
+/api/invoices/[id]/digital-mailbox/send,POST,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,invoicing,,route_context,,56,done,services/api/src/api/invoices/digital_mailbox_endpoints.py
 /api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,114,done,delta b0b481b9d..f55bc8614: +19/-6; POST /invoices/{invoice_id}/finalize (emits invoice.created)
 /api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,,91,done,delta b0b481b9d..f55bc8614: +13/-4; POST /invoices/{invoice_id}/link-to-voucher
 /api/invoices/[id]/mark-paid,GET POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,,429,done,delta b0b481b9d..f55bc8614: +189/-56; POST and GET /invoices/{invoice_id}/mark-paid

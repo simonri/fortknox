@@ -34,11 +34,12 @@ from api.common.js_error import js_slice
 from api.common.port_stub import PortStub
 from api.currency.currency_utils import is_kronor_currency
 from api.customers.protect_personal_number import reveal_stored_customer_personal_number
-from api.invoices import issue_and_book, render_invoice_pdf
 from api.invoices.amount_due import invoice_amount_due
+from api.invoices.issue_and_book import issue_and_book_invoice
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.invoices.payment_rows import invoice_payment_reference, invoice_prints_bankgiro, invoice_prints_plusgiro
 from api.invoices.pdf_filename import invoice_pdf_filename
+from api.invoices.render_invoice_pdf import render_invoice_pdf_buffer
 from api.invoices.rows import select_invoice_with_customer_and_items, select_one
 from api.money import from_double
 from api.notifications import digital_mailboxes
@@ -152,7 +153,7 @@ async def _record_dispatch(
   except DBAPIError as err:
     # The delivery happened (or failed) regardless; a lost log row is an operator's problem, not a reason to report the send
     # differently.
-    log.error("digital mailbox dispatch could not be recorded", error=str(err.orig), invoiceId=invoice_id)
+    log.error("digital mailbox dispatch could not be recorded", error=str(err.orig), invoiceId=invoice_id)  # noqa: TRY400 (the traceback would carry the row)
     return None
   return str(dispatch_id)
 
@@ -247,7 +248,7 @@ async def send_invoice_to_digital_mailbox(
   issued = False
   journal_entry_id: str | None = None
   if invoice["status"] == "draft":
-    result = await issue_and_book.issue_and_book_invoice(session, company_id=company_id, user_id=user_id, invoice=invoice, settings=settings, log=log)
+    result = await issue_and_book_invoice(session, company_id=company_id, user_id=user_id, invoice=invoice, settings=settings, log=log)
     if not result.ok:
       refusal = _refused(result.error_code or "INTERNAL_ERROR")
       if result.details:
@@ -282,13 +283,13 @@ async def send_invoice_to_digital_mailbox(
     return _refused(code, details={"issued": issued, "journal_entry_id": journal_entry_id})
 
   try:
-    rendered = await render_invoice_pdf.render_invoice_pdf_buffer(
+    rendered = await render_invoice_pdf_buffer(
       invoice={**invoice, "status": "sent" if invoice["status"] == "draft" else invoice["status"]}, customer=customer, items=items, company=settings
     )
   except PortStub:
     raise
-  except Exception as err:
-    log.error("invoice pdf render failed for digital mailbox send", error=repr(err), invoiceId=invoice_id)
+  except Exception:
+    log.exception("invoice pdf render failed for digital mailbox send", invoiceId=invoice_id)
     return await fail("DIGITAL_MAILBOX_SEND_FAILED", "pdf render failed")
 
   invoice_number = invoice.get("invoice_number") or ""
