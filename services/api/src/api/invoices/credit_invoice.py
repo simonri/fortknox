@@ -1,7 +1,15 @@
 # ruff: noqa: TRY400 (failures are logged at error with the error attached, as the TS log.error did)
-"""src/lib/invoices/credit-invoice.ts, in part (ported early by invoicing.delta.03 and invoicing.delta.05): the guard list,
-the draft and the issue step every credit door shares. creditInvoice, the one-call credit of v1 and MCP, comes with
-invoicing.api.23."""
+"""Credit an issued customer invoice with a kreditfaktura (port of src/lib/invoices/credit-invoice.ts): one implementation
+behind every door. The dashboard creates the credit note as a draft (create_credit_note_draft) and issues it when the user
+marks it sent (issue_credit_note_draft); the v1 route and the MCP executor do both in one call (credit_invoice).
+
+The credit note gets its own number (KR-<the original's number>), refers to the original and mirrors it line for line with
+negated amounts (ML 17 kap 22-23 §), so its verifikat is the exact mirror of the original's. It is dated today in
+Stockholm, whose period is checked before anything is written. Issue is fail closed: the original is credited only after
+the verifikat exists, and a draft whose verifikat could not be posted goes back to draft for a retry.
+
+A deferred-booking original that was never booked is booked first, on its own date, through the Bokför step (accounted#45);
+when it cannot be booked the credit is refused before anything is written."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -13,20 +21,22 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.booking_mode import credit_note_needs_journal_entry
+from api.bookkeeping.booking_mode import credit_books_original_first, credit_note_needs_journal_entry
 from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.bookkeeping.creditable_statuses import is_creditable_invoice_status
 from api.bookkeeping.rows import pg_error_code, pg_row
 from api.common.dates import today_iso_stockholm
 from api.companies.entity_type import resolve_company_entity_type
+from api.invoices.book_service import book_invoice
 from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item, credit_note_number, credit_note_original_reference
 from api.invoices.collection_forward_hook import schedule_collection_forward_drain
 from api.invoices.drafts import insert_invoice_items
 from api.invoices.insert_row import insert_returning
 from api.invoices.issue_and_book import InvoiceDeliverySnapshotError, IssuePartialFailure, archive_issued_invoice_pdf, record_manual_invoice_delivery
-from api.invoices.issue_credit_note import CreditNoteIssueFailure, credit_issue_failure_code, issue_credit_note
+from api.invoices.issue_credit_note import CreditNoteIssueFailure, credit_issue_failure_code, issue_credit_note, original_booking_refusal
 from api.invoices.rows import CUSTOMER_JSON, ITEMS_JSON, select_one
 from api.money import to_double
+from api.public_v1 import service as public_v1
 
 # CREDIT_ROW_SELECT: the joined row a credit note is created and issued from.
 _CREDIT_ROW_SELECT = f"SELECT i.*, {CUSTOMER_JSON} AS customer, {ITEMS_JSON} AS items FROM invoices i"
@@ -353,3 +363,162 @@ async def issue_credit_note_draft(
     partial_failures=partial_failures,
     original_journal_entry_id=issued.original_journal_entry_id,
   )
+
+
+@dataclass(slots=True)
+class CreditInvoiceResult:
+  """CreditInvoiceResult: ok with the credit note and its verifikat, or (dry_run) with the `preview`; else a registry
+  `code`. `error` is the database failure behind UNKNOWN_ERROR and the insert codes, `failures` the issue steps that failed,
+  and `posted_ids` names the verifikat that stand after a failure. `original_journal_entry_id` is the original's own
+  verifikat when the credit booked it first (accounted#45)."""
+
+  ok: bool
+  dry_run: bool = False
+  preview: dict[str, Any] | None = None
+  credit_note_id: str | None = None
+  journal_entry_id: str | None = None
+  partial_failures: list[IssuePartialFailure] = field(default_factory=list)
+  original_journal_entry_id: str | None = None
+  code: str | None = None
+  details: dict[str, Any] | None = None
+  error: Exception | None = None
+  failures: list[CreditNoteIssueFailure] = field(default_factory=list)
+  posted_ids: dict[str, str] | None = None
+
+
+# What the v1 and MCP doors add to a credit that went through: the one-call credit issues and books the credit note and
+# delivers nothing. The dashboard sends or marks the draft itself, which records the delivery.
+CREDIT_NOTE_NOT_DELIVERED = {
+  "code": "CREDIT_NOTE_NOT_DELIVERED",
+  "message": "Kreditfakturan är utfärdad och bokförd men har inte skickats till kunden. Skicka PDF:en själv.",
+}
+
+
+async def credit_invoice(
+  session: AsyncSession, *, company_id: UUID | str, user_id: UUID | str, log: Any, invoice_id: str, reason: str | None = None, dry_run: bool = False
+) -> CreditInvoiceResult:
+  """creditInvoice: credit `invoice_id` in one call: the refusal, the period of today when a verifikat is needed, the
+  Bokför step's dry run for a deferred original that is still unbooked, the draft, its issue. A dry run answers the credit
+  note it would issue and writes nothing."""
+  company = str(company_id)
+  try:
+    async with session.begin_nested():
+      original = await select_one(
+        session, f"{_CREDIT_ROW_SELECT} WHERE i.id = CAST(:id AS uuid) AND i.company_id = CAST(:c AS uuid)", {"id": str(invoice_id), "c": company}
+      )
+  except DBAPIError as e:
+    return CreditInvoiceResult(ok=False, code="UNKNOWN_ERROR", error=e)
+  if original is None:
+    return CreditInvoiceResult(ok=False, code="INVOICE_CREDIT_ORIGINAL_NOT_FOUND")
+  original_id = str(original["id"])
+
+  refusal = credit_note_refusal(original)
+  if refusal:
+    return CreditInvoiceResult(ok=False, code=refusal.code, details=refusal.details)
+
+  try:
+    async with session.begin_nested():
+      settings = await select_one(session, "SELECT * FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": company})
+  except DBAPIError as e:
+    return CreditInvoiceResult(ok=False, code="UNKNOWN_ERROR", error=e)
+  if settings is None:
+    return CreditInvoiceResult(ok=False, code="INVOICE_SEND_COMPANY_SETTINGS_MISSING")
+  accounting_method = settings.get("accounting_method") or "accrual"
+  # A credit note reverses whatever actually reached the ledger: always under faktureringsmetoden, under kontantmetoden
+  # once the original was paid (issue #2552).
+  journal_entry_required = credit_note_needs_journal_entry(accounting_method, original)
+  books_original_first = credit_books_original_first(settings, original)
+
+  # Fail closed before anything is written. A missing period refuses too: the entry builder would book nothing.
+  today = today_iso_stockholm()
+  if journal_entry_required:
+    period_refusal = await _credit_period_refusal(session, company_id, today)
+    if period_refusal:
+      return CreditInvoiceResult(ok=False, code=period_refusal.code, details=period_refusal.details)
+
+  # The Bokför step's dry run is every check that booking the original runs (its date's lock, a fiscal year, the accounts
+  # the lines need) and writes nothing: a refusal there refuses the credit before the draft exists.
+  original_entry_preview: Any = None
+  if books_original_first:
+    original_booking = await book_invoice(session, company_id=company_id, user_id=user_id, log=log, invoice_id=original_id, dry_run=True)
+    if not original_booking.ok:
+      if original_booking.code != "INVOICE_BOOK_ALREADY_BOOKED":
+        booking_refusal = original_booking_refusal(original_id, original_booking)
+        return CreditInvoiceResult(ok=False, code=booking_refusal.code, details=booking_refusal.details)
+    elif original_booking.dry_run:
+      original_entry_preview = (original_booking.preview or {}).get("journal_entry")
+
+  original_ref = credit_note_original_reference(original) or ""
+  if dry_run:
+    fields = build_credit_note_fields(original, original_reference=original_ref, reason=reason, today=today)
+    del fields["deduction_personnummer_encrypted"]
+    preview: dict[str, Any] = {
+      "id": "(allocated on commit)",
+      "invoice_number": credit_note_number(original_ref),
+      "status": "sent",
+      "document_type": "invoice",
+      **fields,
+      "items": [{k: v for k, v in build_credit_note_item("", item).items() if k != "invoice_id"} for item in original.get("items") or []],
+      "would_create_journal_entry": journal_entry_required,
+      # accounted#45: the original's own verifikat posts first, on its date.
+      **({"would_book_original_first": True, "original_journal_entry": original_entry_preview} if books_original_first else {}),
+      "accounting_method": accounting_method,
+      "original_invoice_number": original_ref,
+    }
+    return CreditInvoiceResult(ok=True, dry_run=True, preview=preview)
+
+  draft = await create_credit_note_draft(session, company_id, user_id, original, reason=reason, log=log)
+  if not draft.ok or draft.credit_note is None:
+    pg_code = pg_error_code(draft.db_error) if isinstance(draft.db_error, DBAPIError) else None
+    return CreditInvoiceResult(
+      ok=False,
+      code="UNKNOWN_ERROR" if draft.code == "DB_ERROR" else draft.code,
+      details=None if draft.db_error is None else {"pg_code": pg_code} if pg_code else {},
+      error=draft.db_error,
+    )
+  credit_note = draft.credit_note
+  credit_note_id = str(credit_note["id"])
+
+  # An existing draft from an earlier day books on its own date: check it.
+  credit_date = str(credit_note["invoice_date"])[:10]
+  if journal_entry_required and credit_note["status"] == "draft" and credit_date != today:
+    period_refusal = await _credit_period_refusal(session, company_id, credit_date)
+    if period_refusal:
+      return CreditInvoiceResult(ok=False, code=period_refusal.code, details=period_refusal.details)
+
+  issued = await issue_credit_note_draft(
+    session, company_id=company_id, user_id=user_id, credit_note=credit_note, settings=settings, log=log, record_delivery=False
+  )
+  if not issued.ok:
+    posted: dict[str, str] = {}
+    if issued.code == "INVOICE_CREDIT_REPAIR_REQUIRED" and issued.journal_entry_id:
+      posted["journal_entry_id"] = issued.journal_entry_id
+    if issued.original_journal_entry_id:
+      # Booked by this credit (accounted#45): that verifikat stands, and a retry posts only the credit.
+      posted["original_journal_entry_id"] = issued.original_journal_entry_id
+    return CreditInvoiceResult(
+      ok=False,
+      code=issued.code,
+      details=issued.details,
+      failures=issued.failures,
+      posted_ids={"credit_note_id": credit_note_id, "original_invoice_id": original_id, **posted} if posted else None,
+    )
+
+  return CreditInvoiceResult(
+    ok=True,
+    credit_note_id=credit_note_id,
+    journal_entry_id=issued.journal_entry_id,
+    partial_failures=issued.partial_failures,
+    original_journal_entry_id=issued.original_journal_entry_id,
+  )
+
+
+async def _credit_period_refusal(session: AsyncSession, company_id: UUID | str, day: str) -> CreditRefusal | None:
+  """INVOICE_CREDIT_PERIOD_LOCKED when `day` cannot take the reversing verifikat."""
+  verdict = await public_v1.check_period_lock(session, company_id, day)
+  if not verdict.get("locked") and verdict.get("reason") != "no_fiscal_period":
+    return None
+  details: dict[str, Any] = {"reason": verdict.get("reason")}
+  if verdict.get("fiscal_period_id"):
+    details["fiscal_period_id"] = verdict["fiscal_period_id"]
+  return CreditRefusal("INVOICE_CREDIT_PERIOD_LOCKED", {**details, "invoice_date": day})

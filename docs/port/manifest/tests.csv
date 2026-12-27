@@ -3367,13 +3367,13 @@ src/lib/invoices/__tests__/consumer-credit.test.ts,test,invoicing,9,88,done,case
 src/lib/invoices/__tests__/contrast-check.test.ts,test,invoicing,15,88,done,delta b0b481b9d..f55bc8614: +12/-9; cases 15/15 (test_api04_pure_libs.py)
 src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,invoicing,2,62,done,cases 2/2 (apps/web/src/lib/invoices/copy-and-payload-gron-teknik.test.ts)
 src/lib/invoices/__tests__/copy-invoice.test.ts,test,invoicing,5,131,done,delta b0b481b9d..f55bc8614: +23/-0; cases 5/5 (apps/web/src/lib/invoices/copy-invoice.test.ts)
-src/lib/invoices/__tests__/credit-invoice.test.ts,test,invoicing,24,710,todo,
+src/lib/invoices/__tests__/credit-invoice.test.ts,test,invoicing,24,710,done,services/api/src/api/tests/invoicing/test_credit_invoice.py; cases 24/24
 src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,invoicing,3,77,done,delta b0b481b9d..f55bc8614: +16/-0; cases 3/3 (test_pg_invoice_schema.py; the it.each runs its 2 rows)
 src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,test,invoicing,19,170,done,cases 18/18 (test_credit_note_refund_libs.py)
 src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,invoicing,2,20,done,cases 2/2 (test_api04_pure_libs.py)
 src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,invoicing,6,42,done,delta b0b481b9d..f55bc8614: +4/-4; cases 6/6 (test_document_helper_libs.py)
 src/lib/invoices/__tests__/customer-invoice-ingest-matcher.test.ts,test,invoicing,6,142,done,ported early by banking.delta.18: cases 6/6 (test_customer_invoice_ingest_matcher.py)
-src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,test,invoicing,9,251,todo,
+src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,test,invoicing,9,251,done,services/api/src/api/tests/invoicing/test_customer_match_expected_lines.py; cases 9/9
 src/lib/invoices/__tests__/customer-payment-auto-book.test.ts,test,invoicing,18,288,done,ported early by banking.delta.18: cases 18/18 (test_customer_payment_auto_book.py)
 src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,invoicing,4,47,done,cases 4/4 (test_invoicing_libs.py; plus a PortStub-propagation case)
 src/lib/invoices/__tests__/delete-draft-invoice-recurring-period.test.ts,test,invoicing,9,147,done,cases 9/9 (test_delete_draft_recurring_period.py)

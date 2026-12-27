@@ -1222,7 +1222,7 @@ files,src/lib/invoices/__tests__/voucher-label.test.ts,done,services/api/src/api
 tests,src/lib/invoices/__tests__/voucher-label.test.ts,done,cases 5/5 (test_delta03_early_lib_tests.py; also as vitest on the web copy)
 files,src/lib/invoices/paid-at-issue-accounts.ts,done,"services/api/src/api/invoices/paid_at_issue_accounts.py (ported early by invoicing.delta.03 and invoicing.delta.05; resolvePaymentAccount is the webshops stub api.webshop_orders.booking_lines.resolve_payment_account, with its TS body)"
 files,src/lib/invoices/invoice-attachments.ts,done,services/api/src/api/invoices/invoice_attachments.py; ported early by invoicing.api.15 (part of it by invoicing.delta.03 and .delta.16)
-files,src/lib/invoices/credit-invoice.ts,todo,"partly ported by invoicing.delta.03 and invoicing.delta.05: services/api/src/api/invoices/credit_invoice.py creditNoteRefusal, createCreditNoteDraft and issueCreditNoteDraft (left: creditInvoice)"
+files,src/lib/invoices/credit-invoice.ts,done,"services/api/src/api/invoices/credit_invoice.py; creditInvoice by invoicing.api.23, the rest early by invoicing.delta.03 and invoicing.delta.05"
 files,src/lib/invoices/rot-rut-payout-recognition.ts,done,ported early by invoicing.delta.03 and invoicing.delta.05: services/api/src/api/invoices/rot_rut_payout_recognition.py
 files,src/lib/invoices/invoice-attachment-limits.ts,todo,"partly ported by invoicing.delta.03: services/api/src/api/invoices/invoice_attachment_limits.py, the send limits (left: the per-file limit, attachmentsEditable and the picked-file checks)"
 files,src/lib/invoices/peppol-lines.ts,done,services/api/src/api/invoices/peppol_lines.py (ported early by invoicing.delta.03)
@@ -1925,3 +1925,8 @@ stubs,api.invoices.counterparty_setoff.book_counterparty_setoff,done,implemented
 stubs,api.invoices.counterparty_setoff_reversal.assert_counterparty_setoff_reversible,done,implemented by invoicing.api.22
 stubs,api.invoices.counterparty_setoff_reversal.sync_counterparty_setoff_after_reversal,done,implemented by invoicing.api.22
 stubs,api.invoices.counterparty_setoff_rpc.book_counterparty_setoff,done,invoicing.api.22: engine.commit_counterparty_setoff calls api.parties.setoff_rpc.book_counterparty_setoff; the stub module is gone
+files,src/lib/invoices/__tests__/credit-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_credit_invoice.py
+tests,src/lib/invoices/__tests__/credit-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_credit_invoice.py; cases 24/24
+files,src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,done,services/api/src/api/tests/invoicing/test_customer_match_expected_lines.py
+tests,src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,done,services/api/src/api/tests/invoicing/test_customer_match_expected_lines.py; cases 9/9
+files,src/lib/invoices/customer-match-expected-lines.ts,done,services/api/src/api/invoices/customer_match_expected_lines.py

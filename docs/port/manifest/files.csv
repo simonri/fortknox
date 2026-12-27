@@ -8111,13 +8111,13 @@ src/lib/invoices/__tests__/consumer-credit.test.ts,test,api,88,invoicing,invoici
 src/lib/invoices/__tests__/contrast-check.test.ts,test,api,88,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +12/-9; services/api/src/api/tests/invoicing/test_api04_pure_libs.py; cases 15/15
 src/lib/invoices/__tests__/copy-and-payload-gron-teknik.test.ts,test,api,62,invoicing,invoicing.api.04,done,apps/web/src/lib/invoices/copy-and-payload-gron-teknik.test.ts (makeInvoice inlined); cases 2/2
 src/lib/invoices/__tests__/copy-invoice.test.ts,test,api,131,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +23/-0; apps/web/src/lib/invoices/copy-invoice.test.ts; cases 5/5; brought to head early by invoicing.delta.01
-src/lib/invoices/__tests__/credit-invoice.test.ts,test,api,710,invoicing,invoicing.api.23,todo,
+src/lib/invoices/__tests__/credit-invoice.test.ts,test,api,710,invoicing,invoicing.api.23,done,services/api/src/api/tests/invoicing/test_credit_invoice.py
 src/lib/invoices/__tests__/credit-note-not-payable.pg.test.ts,pg_test,api,77,invoicing,invoicing.api.02,done,delta b0b481b9d..f55bc8614: +16/-0; services/api/src/api/tests/invoicing/test_pg_invoice_schema.py
 src/lib/invoices/__tests__/credit-note-refund-plan.test.ts,test,api,170,invoicing,invoicing.api.23,done,services/api/src/api/tests/invoicing/test_credit_note_refund_libs.py; ported early by invoicing.delta.03
 src/lib/invoices/__tests__/credit-note-send-mode.test.ts,test,api,20,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_api04_pure_libs.py TestGetCreditNoteSendMode; cases 2/2
 src/lib/invoices/__tests__/customer-greeting-name.test.ts,test,api,42,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +4/-4; services/api/src/api/tests/invoicing/test_document_helper_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/customer-invoice-ingest-matcher.test.ts,test,api,142,invoicing,invoicing.api.23,done,ported early by banking.delta.18: services/api/src/api/tests/invoicing/test_customer_invoice_ingest_matcher.py
-src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,test,api,251,invoicing,invoicing.api.23,todo,
+src/lib/invoices/__tests__/customer-match-expected-lines.test.ts,test,api,251,invoicing,invoicing.api.23,done,services/api/src/api/tests/invoicing/test_customer_match_expected_lines.py
 src/lib/invoices/__tests__/customer-payment-auto-book.test.ts,test,api,288,invoicing,invoicing.api.23,done,ported early by banking.delta.18: services/api/src/api/tests/invoicing/test_customer_payment_auto_book.py
 src/lib/invoices/__tests__/deduction-personnummer.test.ts,test,api,47,invoicing,invoicing.api.04,done,services/api/src/api/tests/invoicing/test_invoicing_libs.py (ported early by invoicing.api.01)
 src/lib/invoices/__tests__/delete-draft-invoice-recurring-period.test.ts,test,api,147,invoicing,invoicing.delta.08,done,services/api/src/api/tests/invoicing/test_delete_draft_recurring_period.py
@@ -8406,13 +8406,13 @@ src/lib/invoices/counterparty-setoff/open-items.ts,lib,api,293,invoicing,invoici
 src/lib/invoices/counterparty-setoff/plan.ts,lib,api,276,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff_plan.py; also web: apps/web/src/lib/invoices/counterparty-setoff/plan.ts (setoffDefaultAmount)
 src/lib/invoices/counterparty-setoff/reversal.ts,lib,api,103,invoicing,invoicing.api.22,done,services/api/src/api/invoices/counterparty_setoff_reversal.py
 src/lib/invoices/counterparty-setoff/state.ts,lib,api,317,invoicing,invoicing.api.23,done,services/api/src/api/invoices/counterparty_setoff_state.py; ported early by invoicing.api.22
-src/lib/invoices/credit-invoice.ts,lib,api,716,invoicing,invoicing.api.23,todo,"partly ported by invoicing.delta.03 and invoicing.delta.05: services/api/src/api/invoices/credit_invoice.py creditNoteRefusal, createCreditNoteDraft and issueCreditNoteDraft (left: creditInvoice)"
+src/lib/invoices/credit-invoice.ts,lib,api,716,invoicing,invoicing.api.23,done,"services/api/src/api/invoices/credit_invoice.py; creditInvoice by invoicing.api.23, the rest early by invoicing.delta.03 and invoicing.delta.05"
 src/lib/invoices/credit-note-booked-ore.ts,lib,api,50,invoicing,invoicing.api.23,done,services/api/src/api/invoices/credit_note_booked_ore.py; ported early by invoicing.delta.03
 src/lib/invoices/credit-note-refund-plan.ts,lib,api,201,invoicing,invoicing.api.23,done,services/api/src/api/invoices/credit_note_refund_plan.py; ported early by invoicing.delta.03
 src/lib/invoices/credit-note-send-mode.ts,lib,api,9,invoicing,invoicing.api.04,done,services/api/src/api/invoices/seller_vat_number.py get_credit_note_send_mode (ported early by invoicing.api.01); also web: apps/web/src/lib/invoices/credit-note-send-mode.ts (invoicing.web.01)
 src/lib/invoices/customer-greeting-name.ts,lib,api,38,invoicing,invoicing.api.04,done,services/api/src/api/invoices/email_recipients.py customer_greeting_name (ported early by invoicing.api.01)
 src/lib/invoices/customer-invoice-ingest-matcher.ts,lib,api,103,invoicing,invoicing.api.23,done,ported early by banking.delta.18: services/api/src/api/invoices/customer_invoice_ingest_matcher.py
-src/lib/invoices/customer-match-expected-lines.ts,lib,api,148,invoicing,invoicing.api.23,todo,
+src/lib/invoices/customer-match-expected-lines.ts,lib,api,148,invoicing,invoicing.api.23,done,services/api/src/api/invoices/customer_match_expected_lines.py
 src/lib/invoices/customer-payment-auto-book.ts,lib,api,263,invoicing,invoicing.api.23,done,ported early by banking.delta.18: services/api/src/api/invoices/customer_payment_auto_book.py
 src/lib/invoices/deduction-personnummer.ts,lib,api,36,invoicing,invoicing.api.04,done,services/api/src/api/invoices/deduction_personnummer.py (ported early by invoicing.api.01)
 src/lib/invoices/delete-draft-invoice.ts,lib,api,206,invoicing,invoicing.api.04,done,delta b0b481b9d..f55bc8614: +29/-1; services/api/src/api/invoices/drafts.py delete_draft_invoice (ported early by invoicing.api.01); brought to head early by invoicing.delta.08; checked against head by invoicing.delta.14 part 1
