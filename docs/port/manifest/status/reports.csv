@@ -143,7 +143,7 @@ files,src/lib/reports/financial-statement-pdf.ts,done,ported early by reports.ap
 files,src/lib/reports/financial-statement-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
 files,src/lib/reports/operational-report-pdf-template.tsx,todo,partly ported early by reports.api.01: BalansrapportPDF and ResultatrapportPDF in operational_report_pdf.py; DimensionCrossPDF remains
 files,src/lib/reports/resultatrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/resultatrapport.py
-files,src/lib/reports/general-ledger.ts,todo,partly ported early by reports.api.01: generateGeneralLedgerOverview and generateGeneralLedger in general_ledger.py, by reports.api.02 the account page; the arranged page remains
+files,src/lib/reports/general-ledger.ts,done,"services/api/src/api/reports/general_ledger.py; generateGeneralLedger and the overview by reports.api.01. The full ledger is one statement at every size, so LedgerReadLimits, the ledger marks and the second read are not ported (docs/port/DECISIONS.md)"
 files,src/lib/reports/behandlingshistorik.ts,done,"services/api/src/api/reports/behandlingshistorik.py (generator, exports) with _labels, _values, _periods, _audit, _imports, _other and _repository; both RPCs are Python in _repository"
 db_objects,function:get_ledger_line_counts,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
 db_objects,function:get_general_ledger_lines,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
@@ -235,7 +235,7 @@ files,src/lib/reports/supplier-ledger-invoices.ts,done,ported early by reports.a
 files,src/lib/reports/supplier-ledger.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger.py
 files,src/lib/reports/supplier-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py
 files,src/lib/budgets/budget-vs-actual.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_vs_actual.py
-files,src/lib/reports/journal-register.ts,todo,partly ported early by reports.api.01: generateJournalRegister in journal_register.py; generateJournalRegisterPage remains
+files,src/lib/reports/journal-register.ts,done,services/api/src/api/reports/journal_register.py; generateJournalRegister by reports.api.01
 files,src/lib/reports/filing-report-service.ts,done,"services/api/src/api/reports/filing_report_service.py (buildSruZip and getPeriodiskSammanstallningCsv ported early by reports.api.01, getVatEskdFile by reports.api.02)"
 db_objects,function:get_kpi_report_aggregates,done,"services/api/src/api/reports/kpi_aggregates.py; tests/reports/test_kpi_route.py, tests/reports/test_register_routes.py"
 db_objects,function:get_paid_invoice_days,done,services/api/src/api/reports/kpi.py; tests/integrity/test_pg_reskontra_population_rpc.py
@@ -505,3 +505,22 @@ stubs,api.reports.full_archive_export.MasterDataTableSpec,done,"ported: services
 stubs,api.reports.full_archive_export.MASTER_DATA_DUMP_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
 stubs,api.reports.full_archive_export.ARCHIVE_COVERED_ELSEWHERE_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
 stubs,api.reports.full_archive_export.ARCHIVE_EXCLUDED_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
+files,src/lib/reports/general-ledger-rows.ts,done,ported early by reports.api.05 (the arranged page sorts and searches with it): services/api/src/api/reports/general_ledger_rows.py; the huvudbok view needs its own copy in apps/web
+files,src/lib/reports/__tests__/general-ledger-rows.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_general_ledger_rows.py; cases 21/21; 600 arrangements against Node (reports/ledger_rows.expected.json.gz)
+tests,src/lib/reports/__tests__/general-ledger-rows.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_general_ledger_rows.py; cases 21/21; 600 arrangements against Node (reports/ledger_rows.expected.json.gz)
+files,src/lib/reports/__tests__/general-ledger.test.ts,done,"services/api/src/api/tests/reports/test_general_ledger.py; cases 34/42, on real verifikat; the 8 on keeping separate page reads consistent have no counterpart, the ledger being one statement (TestOneRead, docs/port/DECISIONS.md); plus Node parity in test_db_parity_company_reports.py"
+tests,src/lib/reports/__tests__/general-ledger.test.ts,done,"services/api/src/api/tests/reports/test_general_ledger.py; cases 34/42, on real verifikat; the 8 on keeping separate page reads consistent have no counterpart, the ledger being one statement (TestOneRead, docs/port/DECISIONS.md); plus Node parity in test_db_parity_company_reports.py"
+files,src/lib/reports/__tests__/journal-register.test.ts,done,"services/api/src/api/tests/reports/test_journal_register.py; cases 10/10, on real verifikat; plus Node parity in test_db_parity_company_reports.py"
+tests,src/lib/reports/__tests__/journal-register.test.ts,done,"services/api/src/api/tests/reports/test_journal_register.py; cases 10/10, on real verifikat; plus Node parity in test_db_parity_company_reports.py"
+files,src/lib/reports/__tests__/imbalance-diagnosis.test.ts,done,services/api/src/api/tests/reports/test_imbalance_diagnosis.py; cases 8/8
+tests,src/lib/reports/__tests__/imbalance-diagnosis.test.ts,done,services/api/src/api/tests/reports/test_imbalance_diagnosis.py; cases 8/8
+files,src/lib/reports/__tests__/income-definitions.test.ts,done,services/api/src/api/tests/reports/test_income_definitions.py; cases 7/7
+tests,src/lib/reports/__tests__/income-definitions.test.ts,done,services/api/src/api/tests/reports/test_income_definitions.py; cases 7/7
+files,src/lib/reports/__tests__/income-statement.test.ts,done,services/api/src/api/tests/reports/test_income_statement.py; cases 22/22; plus Node parity in test_db_parity_company_reports.py
+tests,src/lib/reports/__tests__/income-statement.test.ts,done,services/api/src/api/tests/reports/test_income_statement.py; cases 22/22; plus Node parity in test_db_parity_company_reports.py
+files,src/lib/reports/__tests__/income-statement-bokio-integration.test.ts,done,"services/api/src/api/tests/reports/test_income_statement.py TestBokioYears; cases 2/2, on the files' totals: the customer SIE files are in no repository (Accounted skips the suite without them)"
+tests,src/lib/reports/__tests__/income-statement-bokio-integration.test.ts,done,"services/api/src/api/tests/reports/test_income_statement.py TestBokioYears; cases 2/2, on the files' totals: the customer SIE files are in no repository (Accounted skips the suite without them)"
+files,src/lib/reports/__tests__/closed-year-statements.test.ts,done,"services/api/src/api/tests/reports/test_closed_year_statements.py; cases 7/7, on the year booked as verifikat"
+tests,src/lib/reports/__tests__/closed-year-statements.test.ts,done,"services/api/src/api/tests/reports/test_closed_year_statements.py; cases 7/7, on the year booked as verifikat"
+files,src/lib/reports/__tests__/cross-surface-agreement.test.ts,done,"services/api/src/api/tests/reports/test_cross_surface_agreement.py; cases 10/10, on the year booked as verifikat"
+tests,src/lib/reports/__tests__/cross-surface-agreement.test.ts,done,"services/api/src/api/tests/reports/test_cross_surface_agreement.py; cases 10/10, on the year booked as verifikat"

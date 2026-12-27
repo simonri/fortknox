@@ -4188,11 +4188,11 @@ src/lib/reports/__tests__/catalog-payroll.test.ts,test,reports,3,24,done,apps/we
 src/lib/reports/__tests__/catalog.test.ts,test,reports,5,65,done,apps/web/src/lib/reports/catalog.test.ts; cases 5/5
 src/lib/reports/__tests__/class-8-groups.test.ts,test,reports,5,57,todo,
 src/lib/reports/__tests__/closed-year-fixture.ts,test,reports,0,139,done,services/api/src/api/tests/reports/closed_year.py
-src/lib/reports/__tests__/closed-year-statements.test.ts,test,reports,7,229,todo,
+src/lib/reports/__tests__/closed-year-statements.test.ts,test,reports,7,229,done,"services/api/src/api/tests/reports/test_closed_year_statements.py; cases 7/7, on the year booked as verifikat"
 src/lib/reports/__tests__/closing-balance-of.test.ts,test,reports,4,48,done,services/api/src/api/tests/reports/test_ar_reconciliation.py TestClosingBalanceOf; cases 4/4
 src/lib/reports/__tests__/continuity-check.test.ts,test,reports,13,410,done,services/api/src/api/tests/reports/test_continuity_check.py; cases 13/13
 src/lib/reports/__tests__/credit-note-settlement.test.ts,test,reports,15,151,todo,
-src/lib/reports/__tests__/cross-surface-agreement.test.ts,test,reports,10,246,todo,
+src/lib/reports/__tests__/cross-surface-agreement.test.ts,test,reports,10,246,done,"services/api/src/api/tests/reports/test_cross_surface_agreement.py; cases 10/10, on the year booked as verifikat"
 src/lib/reports/__tests__/data-status.test.ts,test,reports,28,418,done,services/api/src/api/tests/reports/test_data_status.py; cases 28/28
 src/lib/reports/__tests__/date-range.test.ts,test,reports,7,60,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 7/7
 src/lib/reports/__tests__/dimension-cross.test.ts,test,reports,10,322,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_dimension_cross.py; cases 10/10
@@ -4202,14 +4202,14 @@ src/lib/reports/__tests__/dimension-statutory-guard.test.ts,test,reports,10,296,
 src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,test,reports,4,180,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 4/4
 src/lib/reports/__tests__/financial-statement-pdf.test.ts,test,reports,6,116,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 6/6
 src/lib/reports/__tests__/full-archive-export.test.ts,test,reports,39,1538,done,"services/api/src/api/tests/reports/test_full_archive_export.py; cases 39/39, on real rows; plus one company's archive file for file against Node (reports/full_archive.expected.json.gz)"
-src/lib/reports/__tests__/general-ledger-rows.test.ts,test,reports,21,231,todo,
-src/lib/reports/__tests__/general-ledger.test.ts,test,reports,42,1187,todo,
-src/lib/reports/__tests__/imbalance-diagnosis.test.ts,test,reports,8,165,todo,
-src/lib/reports/__tests__/income-definitions.test.ts,test,reports,7,70,todo,
-src/lib/reports/__tests__/income-statement-bokio-integration.test.ts,test,reports,2,169,todo,
-src/lib/reports/__tests__/income-statement.test.ts,test,reports,22,541,todo,
+src/lib/reports/__tests__/general-ledger-rows.test.ts,test,reports,21,231,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_general_ledger_rows.py; cases 21/21; 600 arrangements against Node (reports/ledger_rows.expected.json.gz)
+src/lib/reports/__tests__/general-ledger.test.ts,test,reports,42,1187,done,"services/api/src/api/tests/reports/test_general_ledger.py; cases 34/42, on real verifikat; the 8 on keeping separate page reads consistent have no counterpart, the ledger being one statement (TestOneRead, docs/port/DECISIONS.md); plus Node parity in test_db_parity_company_reports.py"
+src/lib/reports/__tests__/imbalance-diagnosis.test.ts,test,reports,8,165,done,services/api/src/api/tests/reports/test_imbalance_diagnosis.py; cases 8/8
+src/lib/reports/__tests__/income-definitions.test.ts,test,reports,7,70,done,services/api/src/api/tests/reports/test_income_definitions.py; cases 7/7
+src/lib/reports/__tests__/income-statement-bokio-integration.test.ts,test,reports,2,169,done,"services/api/src/api/tests/reports/test_income_statement.py TestBokioYears; cases 2/2, on the files' totals: the customer SIE files are in no repository (Accounted skips the suite without them)"
+src/lib/reports/__tests__/income-statement.test.ts,test,reports,22,541,done,services/api/src/api/tests/reports/test_income_statement.py; cases 22/22; plus Node parity in test_db_parity_company_reports.py
 src/lib/reports/__tests__/invoice-register-coverage.test.ts,test,reports,15,246,todo,
-src/lib/reports/__tests__/journal-register.test.ts,test,reports,10,389,todo,
+src/lib/reports/__tests__/journal-register.test.ts,test,reports,10,389,done,"services/api/src/api/tests/reports/test_journal_register.py; cases 10/10, on real verifikat; plus Node parity in test_db_parity_company_reports.py"
 src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,test,reports,9,327,todo,
 src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,test,reports,3,146,todo,
 src/lib/reports/__tests__/kassaflodesanalys-statement.test.ts,test,reports,13,408,todo,

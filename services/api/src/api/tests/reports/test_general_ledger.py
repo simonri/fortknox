@@ -371,6 +371,7 @@ class TestArrangedPage:
     first, second = await read(), await read(offset=3)
     assert [[line["voucher_number"] for line in page["lines"]] for page in (first, second)] == [[4, 9, 7], [3]]
     assert (first["next_offset"], second["next_offset"]) == (3, None)
+    assert (await read(offset=1))["next_offset"] is None
     for page in (first, second):
       assert (page["line_count"], page["matched"]) == (4, {"debit": 12500, "credit": Decimal("16045.5")})
 

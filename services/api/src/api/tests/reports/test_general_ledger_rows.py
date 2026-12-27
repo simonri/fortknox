@@ -95,6 +95,8 @@ class TestArrangement:
   def test_sorts_on_the_verifikat_by_series_then_number_as_a_number(self) -> None:
     assert arranged("voucher_asc") == "A3 A7 A71 A72 A80 B1"
     assert arranged("voucher_desc") == "B1 A80 A72 A71 A7 A3"
+    rows = [{**ROWS[0], "voucher_number": number} for number in (10, 9)]
+    assert [r["voucher_number"] for r in arrange_ledger_rows(rows, sort=LedgerRowSort("voucher", ascending=True)).rows] == [9, 10]
 
   def test_sorts_on_one_side_with_the_rows_that_have_nothing_on_it_last(self) -> None:
     assert arranged("debit_desc") == "A80 A3 A7 B1 A71 A72"
