@@ -257,7 +257,7 @@ chunks,reports.api.01,done,"67 of 67 file rows closed (61 ported, 6 dropped upst
 files,src/lib/reports/sie-export.ts,done,ported early by reports.api.01: services/api/src/api/reports/sie_export.py
 files,src/lib/reports/periodisk-sammanstallning.ts,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
 files,src/lib/reports/periodisk-sammanstallning-csv.ts,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning_csv.py
-files,src/lib/reports/kassaflodesanalys.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys.py
+files,src/lib/reports/kassaflodesanalys.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys.py; also web: apps/web/src/lib/reports/kassaflodesanalys.ts (KassaflodesanalysReport)
 files,src/lib/reports/kassaflodesanalys-statement.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_statement.py
 files,src/lib/reports/kassaflodesanalys-layout.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_layout.py
 files,src/lib/reports/kassaflodesanalys-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_pdf.py and templates/reports/kassaflodesanalys.html
@@ -527,3 +527,20 @@ tests,src/lib/reports/__tests__/cross-surface-agreement.test.ts,done,"services/a
 files,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)"
 tests,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)"
 chunks,reports.api.05,done,"all file rows closed, over three parts"
+files,src/lib/reports/__tests__/kpi.test.ts,done,services/api/src/api/tests/reports/test_kpi.py; cases 32/32
+tests,src/lib/reports/__tests__/kpi.test.ts,done,services/api/src/api/tests/reports/test_kpi.py; cases 32/32
+files,src/lib/reports/__tests__/kpi-definitions.test.ts,done,services/api/src/api/tests/reports/test_kpi.py (TestPreferences); cases 5/5
+tests,src/lib/reports/__tests__/kpi-definitions.test.ts,done,services/api/src/api/tests/reports/test_kpi.py (TestPreferences); cases 5/5
+files,src/lib/reports/__tests__/kpi-aggregates.test.ts,done,services/api/src/api/tests/reports/test_kpi_aggregates.py; cases 12/12; plus 300 generated balances against Node (reports/kpi_balance_rows.expected.json.gz)
+tests,src/lib/reports/__tests__/kpi-aggregates.test.ts,done,services/api/src/api/tests/reports/test_kpi_aggregates.py; cases 12/12; plus 300 generated balances against Node (reports/kpi_balance_rows.expected.json.gz)
+files,src/lib/reports/__tests__/latest-vouchers.test.ts,done,services/api/src/api/tests/reports/test_latest_vouchers.py; cases 11/11
+tests,src/lib/reports/__tests__/latest-vouchers.test.ts,done,services/api/src/api/tests/reports/test_latest_vouchers.py; cases 11/11
+files,src/lib/reports/__tests__/monthly-breakdown.test.ts,done,"services/api/src/api/tests/reports/test_monthly_breakdown.py; cases 14/14, each class rule on both the aggregate and the line path; plus 300 generated periods against Node (reports/months.expected.json.gz)"
+tests,src/lib/reports/__tests__/monthly-breakdown.test.ts,done,"services/api/src/api/tests/reports/test_monthly_breakdown.py; cases 14/14, each class rule on both the aggregate and the line path; plus 300 generated periods against Node (reports/months.expected.json.gz)"
+files,src/lib/reports/__tests__/kassaflodesanalys.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 11/11, booked as verifikat"
+tests,src/lib/reports/__tests__/kassaflodesanalys.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 11/11, booked as verifikat"
+files,src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 9/9, booked as verifikat, the 200 generated ledgers the same as the TS drew"
+tests,src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 9/9, booked as verifikat, the 200 generated ledgers the same as the TS drew"
+files,src/lib/reports/__tests__/kassaflodesanalys-tax.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_tax.py; cases 18/18, booked as verifikat"
+tests,src/lib/reports/__tests__/kassaflodesanalys-tax.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_tax.py; cases 18/18, booked as verifikat"
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/types.ts KassaflodesAnalysisSummary,done,Omit<KassaflodesanalysReport> again; the report type: apps/web/src/lib/reports/kassaflodesanalys.ts

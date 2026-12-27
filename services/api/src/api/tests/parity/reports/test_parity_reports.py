@@ -1,5 +1,5 @@
-"""The pure parts of the reports against Node (docs/port/tools/parity/record_reports_api01.py). The generators over a company in
-the database are compared in tests/reports/test_db_parity_company_reports.py."""
+"""The pure parts of the reports against Node (docs/port/tools/parity/record_reports_api01.py, and record_reports_kpi.py). The
+generators over a company in the database are compared in tests/reports/test_db_parity_company_reports.py."""
 
 import asyncio
 import io
@@ -30,7 +30,9 @@ from api.reports import (
   income_statement,
   kassaflodesanalys,
   kpi,
+  kpi_aggregates,
   ledger_as_of,
+  monthly_breakdown,
   periodisk_sammanstallning_csv,
   reskontra_payments,
   salary_journal,
@@ -251,6 +253,21 @@ class TestKpi:
       return exact({"suppliers": kpi.aggregate_top_suppliers(rows), "days": kpi.average_payment_days(totals)})
 
     assert_parity(both, parity_fixture("reports/suppliers_and_days.expected.json.gz"), signed_zero=False)
+
+  def test_the_months(self, parity_fixture: Load, assert_parity: Assert) -> None:
+    def months(start: str, end: str, buckets: list[dict[str, Any]]) -> dict[str, Any]:
+      return monthly_breakdown.assemble_monthly_breakdown(
+        start, end, [{**b, "income": Decimal(b["income"]), "expenses": Decimal(b["expenses"])} for b in buckets]
+      )
+
+    assert_parity(months, parity_fixture("reports/months.expected.json.gz"), signed_zero=False)
+
+  def test_the_trial_balance_rows_of_the_aggregates(self, parity_fixture: Load, assert_parity: Assert) -> None:
+    def rows(ob: list[Any], prior: list[Any] | None, period: list[Any], chart: list[dict[str, Any]]) -> list[Any]:
+      opening = kpi_aggregates.build_opening_balances({"ob": ob}, prior)
+      return list(kpi_aggregates.build_trial_balance_rows(opening, period, {a["account_number"]: a for a in chart}))
+
+    assert_parity(rows, parity_fixture("reports/kpi_balance_rows.expected.json.gz"), signed_zero=False)
 
 
 def test_the_salary_journals_rows_and_totals(parity_fixture: Load, assert_parity: Assert) -> None:

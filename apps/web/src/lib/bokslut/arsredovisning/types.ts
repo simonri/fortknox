@@ -1,6 +1,7 @@
 // Accounted's src/lib/bokslut/arsredovisning/types.ts for the årsredovisning page. The API builds these shapes
 // (api/annual_report/types.py).
 
+import type { KassaflodesanalysReport } from "@/lib/reports/kassaflodesanalys";
 import type {
   DisclosureAnswers,
   DisclosureEvaluation,
@@ -370,6 +371,7 @@ export interface ArsredovisningData {
  * holds. Derived from KassaflodesanalysReport so the two cannot drift: the K3
  * PDF renders every line the generator produces.
  */
-// Stub: Accounted's Omit<KassaflodesanalysReport, 'fiscal_period_id'>. reports owns kassaflodesanalys.ts and replaces
-// this; the årsredovisning page passes it through without reading it. Row: docs/port/manifest/stubs/closing.csv.
-export type KassaflodesAnalysisSummary = Record<string, unknown>;
+export type KassaflodesAnalysisSummary = Omit<
+  KassaflodesanalysReport,
+  "fiscal_period_id"
+>;
