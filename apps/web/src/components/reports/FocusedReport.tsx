@@ -48,10 +48,7 @@ import {
 import type { FiscalPeriod } from "@/types";
 
 const TrialBalanceView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.TrialBalanceView,
-    })),
+  () => import("./lazy-views/TrialBalanceView"),
   { loading: ReportBodyLoading },
 );
 const IncomeStatementView = dynamic(
@@ -79,10 +76,7 @@ const VatDeclarationView = dynamic(
   { loading: ReportPageLoading },
 );
 const SupplierLedgerView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.SupplierLedgerView,
-    })),
+  () => import("./lazy-views/SupplierLedgerView"),
   { loading: ReportBodyLoading },
 );
 const GeneralLedgerView = dynamic(

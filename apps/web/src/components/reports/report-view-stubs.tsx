@@ -1,5 +1,4 @@
 import type { DateRangeValue } from "@/components/common/ReportDateRange";
-import type { AccountDrilldown } from "@/components/reports/drilldown-click";
 import { markPortStub } from "@/lib/port-stub";
 
 /**
@@ -15,15 +14,10 @@ function stub(source: string): null {
 
 type Period = { periodId: string };
 type Ranged = Period & { dateRange: DateRangeValue };
-type Drilled = Ranged & { drilldown: AccountDrilldown };
 
 // reports.web.04
-export const TrialBalanceView = (_props: Drilled) =>
-  stub("lazy-views/TrialBalanceView.tsx:default");
 export const VatDeclarationView = (_props: { pageTitle?: string }) =>
   stub("lazy-views/VatDeclarationView.tsx:default");
-export const SupplierLedgerView = (_props: Period) =>
-  stub("lazy-views/SupplierLedgerView.tsx:default");
 
 // reports.web.07
 export const INK3UnderlagView = (_props: Period) =>

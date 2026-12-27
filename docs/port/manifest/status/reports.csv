@@ -786,8 +786,8 @@ files,src/components/reports/drilldown-click.ts,done,ported early by reports.web
 files,src/components/reports/BudgetPicker.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/BudgetPicker.tsx; tests: apps/web/src/components/reports/BudgetPicker.test.tsx; GET /budgets answers from reports.api.10
 files,src/components/reports/Ink2FilingHelp.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/Ink2FilingHelp.tsx
 files,src/components/reports/NeFilingHelp.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/NeFilingHelp.tsx
-files,src/components/reports/__tests__/drilldown-click.test.ts,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for TrialBalanceView (reports.web.04) and reports.web.08
-tests,src/components/reports/__tests__/drilldown-click.test.ts,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for TrialBalanceView (reports.web.04) and reports.web.08; cases 9/12
+files,src/components/reports/__tests__/drilldown-click.test.ts,done,ported early by reports.web.04: apps/web/src/components/reports/drilldown-click.test.ts; the source scan reads with Vite's parser
+tests,src/components/reports/__tests__/drilldown-click.test.ts,done,ported early by reports.web.04: apps/web/src/components/reports/drilldown-click.test.ts; the source scan reads with Vite's parser; cases 12/12
 stubs,web:apps/web/src/components/reports/FocusedReport.tsx,done,reports.web.03: apps/web/src/components/reports/FocusedReport.tsx
 stubs,web:apps/web/src/components/reports/IncomeExpenseChart.tsx,done,reports.web.03: apps/web/src/components/reports/IncomeExpenseChart.tsx
 npm_deps,recharts,done,"apps/web/package.json (^3.9.1, reports.web.03)"
@@ -808,8 +808,8 @@ files,src/components/reports/lazy-views/ARLedgerView.tsx,done,apps/web/src/compo
 files,src/components/reports/lazy-views/BalanceSheetView.tsx,done,apps/web/src/components/reports/lazy-views/BalanceSheetView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
 files,src/components/reports/VatFiledPeriodLock.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/VatFiledPeriodLock.tsx (VatFilingStatusCard renders it); tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
 files,src/components/reports/report-view-shared.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/report-view-shared.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx and reskontra-aging-cell.test.tsx
-files,src/components/reports/__tests__/reskontra-aging-cell.test.ts,todo,started by reports.web.04 part 2: apps/web/src/components/reports/reskontra-aging-cell.test.tsx has agingCell and kundreskontran; leverantörsreskontran's two rows wait for SupplierLedgerView (reports.web.04 part 4)
-tests,src/components/reports/__tests__/reskontra-aging-cell.test.ts,todo,started by reports.web.04 part 2: apps/web/src/components/reports/reskontra-aging-cell.test.tsx has agingCell and kundreskontran; leverantörsreskontran's two rows wait for SupplierLedgerView (reports.web.04 part 4); cases 3/5
+files,src/components/reports/__tests__/reskontra-aging-cell.test.ts,done,apps/web/src/components/reports/reskontra-aging-cell.test.tsx
+tests,src/components/reports/__tests__/reskontra-aging-cell.test.ts,done,apps/web/src/components/reports/reskontra-aging-cell.test.tsx; cases 5/5
 files,src/components/reports/lazy-views/BalansrapportView.tsx,done,apps/web/src/components/reports/lazy-views/BalansrapportView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
 files,src/components/reports/lazy-views/DimensionPnlView.tsx,done,apps/web/src/components/reports/lazy-views/DimensionPnlView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
 files,src/components/reports/lazy-views/GeneralLedgerView.tsx,done,"apps/web/src/components/reports/lazy-views/GeneralLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx, general-ledger-export-query.test.tsx and general-ledger-heads-and-search.test.tsx; a large ledger's lines wait for GET /reports/general-ledger/lines (reports.api.10)"
@@ -820,3 +820,5 @@ files,src/components/reports/__tests__/general-ledger-export-query.test.ts,done,
 tests,src/components/reports/__tests__/general-ledger-export-query.test.ts,done,apps/web/src/components/reports/general-ledger-export-query.test.tsx; cases 3/3
 files,src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,done,"apps/web/src/components/reports/general-ledger-heads-and-search.test.tsx; cases 3/3, each in sv and en"
 tests,src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,done,"apps/web/src/components/reports/general-ledger-heads-and-search.test.tsx; cases 3/3, each in sv and en"
+files,src/components/reports/lazy-views/SupplierLedgerView.tsx,done,apps/web/src/components/reports/lazy-views/SupplierLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-balances.test.tsx and reskontra-aging-cell.test.tsx
+files,src/components/reports/lazy-views/TrialBalanceView.tsx,done,apps/web/src/components/reports/lazy-views/TrialBalanceView.tsx; tests: apps/web/src/components/reports/reports-web04-balances.test.tsx and drilldown-click.test.ts

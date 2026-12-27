@@ -1,4 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { MouseEvent } from "react";
+import { parseSync } from "vite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type AccountDrilldown,
@@ -18,10 +21,6 @@ import {
  * row carries a real link to the account, which the handler leaves to the
  * browser, and a ctrl-, cmd- or shift-click elsewhere on the row opens the
  * account in a new tab instead of leaving the report.
- *
- * Fortknox: the 9 cases of the handler. The 3 that read the report components' source (every drill-down goes through
- * the handler and has its link) come with the views they name: reports.web.04 (lazy-views) and reports.web.08
- * (report-view-shared), which closes the test's row.
  */
 
 afterEach(() => {
@@ -144,5 +143,84 @@ describe("accountDrilldownClick", () => {
       expect(clickOn(row, link, keys)).not.toHaveBeenCalled();
       expect(window.open).not.toHaveBeenCalled();
     }
+  });
+});
+
+// The report components' source, read with Vite's parser: TypeScript 7 has no compiler API.
+const REPORTS = import.meta.dirname;
+type AstNode = { type: string; start: number; end: number };
+const reportComponents = fs
+  .readdirSync(REPORTS, { recursive: true, encoding: "utf8" })
+  .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
+  .map((file) => {
+    const source = fs.readFileSync(path.join(REPORTS, file), "utf8");
+    const { program, errors } = parseSync(file, source, { lang: "tsx" });
+    expect(errors).toEqual([]);
+    return { file, source, program: program as unknown as AstNode };
+  });
+
+/** Every JSX attribute called `name` in the report components: its value and the function declaration around it. */
+function attributes(
+  name: string,
+): { file: string; component: string; value: string }[] {
+  const found: { file: string; component: string; value: string }[] = [];
+  for (const { file, source, program } of reportComponents) {
+    const text = (node: AstNode) =>
+      source.slice(node.start, node.end).replace(/\s+/g, "");
+    const visit = (node: AstNode, component: string) => {
+      const { id, name: attribute, value } = node as any;
+      const within =
+        node.type === "FunctionDeclaration" && id ? id.name : component;
+      if (node.type === "JSXAttribute" && value && text(attribute) === name) {
+        found.push({ file, component: within, value: text(value) });
+      }
+      for (const child of Object.values(node).flat()) {
+        if (child && typeof child === "object" && "type" in child) {
+          visit(child as AstNode, within);
+        }
+      }
+    };
+    visit(program, "(anonymous)");
+  }
+  return found;
+}
+
+describe("report components drill into an account only through accountDrilldownClick", () => {
+  /** Every onClick in the report components that reaches the account drill-down, by enclosing component. */
+  const clicks = attributes("onClick").filter((c) =>
+    c.value.includes("drilldown"),
+  );
+  const components = [...new Set(clicks.map((c) => c.component))];
+
+  it("finds the drill-down of every report with clickable accounts", () => {
+    expect(components).toEqual(
+      expect.arrayContaining([
+        "TrialBalanceSimplifiedRow",
+        "TrialBalanceDetailedRow",
+        "ResultatrapportView",
+        "BalansrapportSectionRows",
+        "ReportSectionTable",
+      ]),
+    );
+  });
+
+  it("never navigates straight from a click", () => {
+    const unguarded = clicks.filter(
+      (c) =>
+        /\bdrilldown\.navigate\(/.test(c.value) ||
+        !c.value.includes("accountDrilldownClick(drilldown,"),
+    );
+    expect(unguarded).toEqual([]);
+  });
+
+  it("gives every drill-down row a real link to the account", () => {
+    // A row without one cannot be opened in a new tab or window from the
+    // context menu (crm#1279).
+    const withLink = new Set(
+      attributes("href")
+        .filter((a) => a.value.includes("drilldown.href("))
+        .map((a) => a.component),
+    );
+    expect(components.filter((c) => !withLink.has(c))).toEqual([]);
   });
 });

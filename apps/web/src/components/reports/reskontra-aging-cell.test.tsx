@@ -10,18 +10,20 @@ import sv from "@/messages/sv.json";
  * a bucket unless it was above zero, so a credit note not yet due left the
  * customer's row at 7 000 in 90+ with Totalt 2 000, and a footer of -5 000
  * under an empty column.
- *
- * Fortknox: leverantörsreskontran's two rows join the tables with SupplierLedgerView (reports.web.04).
  */
 const reportData = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("@/components/reports/ReportExportMenu", () => ({
   ReportExportMenu: () => null,
+}));
+vi.mock("@/components/reports/ReportRowExpansion", () => ({
+  useReportRowExpansion: () => ({ toggle: null, panel: () => null }),
 }));
 vi.mock("@/lib/hooks/use-report-data", () => ({
   useReportData: () => reportData.value,
 }));
 
 import ARLedgerView from "@/components/reports/lazy-views/ARLedgerView";
+import SupplierLedgerView from "@/components/reports/lazy-views/SupplierLedgerView";
 import { agingCell } from "@/components/reports/report-view-shared";
 
 const buckets = {
@@ -72,6 +74,11 @@ describe("the row on the page", () => {
       ARLedgerView,
       { customer_id: "c", customer_name: "Kund" },
     ],
+    [
+      "leverantörsreskontran",
+      SupplierLedgerView,
+      { supplier_id: "s", supplier_name: "Leverantör" },
+    ],
   ])("of %s shows a negative bucket, so it adds up", (_name, View, entry) => {
     reportData.value = {
       data: { ledger: ledger(entry), reconciliation: null },
@@ -89,18 +96,18 @@ describe("the row on the page", () => {
     );
   });
 
-  it.each([["kundreskontran", ARLedgerView]])(
-    "of %s keeps the date field when the date is refused",
-    (_name, View) => {
-      reportData.value = {
-        data: null,
-        loading: false,
-        error: "Året måste ligga mellan 2000 och 2027.",
-        refetch: () => {},
-      };
-      const html = render(View);
-      expect(html).toContain('type="date"');
-      expect(html).toContain("Året måste ligga");
-    },
-  );
+  it.each([
+    ["kundreskontran", ARLedgerView],
+    ["leverantörsreskontran", SupplierLedgerView],
+  ])("of %s keeps the date field when the date is refused", (_name, View) => {
+    reportData.value = {
+      data: null,
+      loading: false,
+      error: "Året måste ligga mellan 2000 och 2027.",
+      refetch: () => {},
+    };
+    const html = render(View);
+    expect(html).toContain('type="date"');
+    expect(html).toContain("Året måste ligga");
+  });
 });
