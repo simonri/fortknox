@@ -2224,3 +2224,19 @@ stubs,web:apps/web/src/components/reminders/SendReminderDialog.tsx,done,ported b
 stubs,web:apps/web/src/components/reminders/TurnOnRemindersSheet.tsx,done,ported by invoicing.web.11 (the real module replaces the stub)
 stubs,web:apps/web/src/components/reminders/use-invoice-reminder-ladder.ts,done,ported by invoicing.web.11 (the real module replaces the stub)
 chunks,invoicing.web.11,done,"all file rows closed; cases 8/8 (payment-record.test.ts, ported early by invoicing.api.17); Fortknox-only: 14 vitest cases, 5 pytest cases"
+files,tests/pg/accrued-income-on-invoices.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_accrued_income_on_invoices.py; cases 3/3
+tests,tests/pg/accrued-income-on-invoices.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_accrued_income_on_invoices.py; cases 3/3
+files,tests/pg/byra-recurring-tasks.pg.test.ts,done,services/api/src/api/tests/tenancy/test_pg_byra_recurring_tasks.py; cases 21/22. Dropped: anon has no grant on either table (PLAN 4.1 step 4: no database roles). RLS and missing-grant refusals run through api.teams.tasks.write
+tests,tests/pg/byra-recurring-tasks.pg.test.ts,done,services/api/src/api/tests/tenancy/test_pg_byra_recurring_tasks.py; cases 21/22. Dropped: anon has no grant on either table (PLAN 4.1 step 4: no database roles). RLS and missing-grant refusals run through api.teams.tasks.write
+files,tests/pg/credit-note-link-refund-voucher.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_credit_note_link_refund_voucher.py; cases 2/2
+tests,tests/pg/credit-note-link-refund-voucher.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_credit_note_link_refund_voucher.py; cases 2/2
+files,tests/pg/credit-note-refund-booked-ore.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_credit_note_refund_booked_ore.py; cases 2/2
+tests,tests/pg/credit-note-refund-booked-ore.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_credit_note_refund_booked_ore.py; cases 2/2
+files,tests/pg/delivery-note-number.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_delivery_note_number.py; cases 4/4
+tests,tests/pg/delivery-note-number.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_delivery_note_number.py; cases 4/4
+files,tests/pg/fortnox-invoice-on-another-card.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_fortnox_invoice_on_another_card.py; cases 1/1. needs_stub api.migration_providers.service.commit_provider_migration_records (import_export)
+tests,tests/pg/fortnox-invoice-on-another-card.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_fortnox_invoice_on_another_card.py; cases 1/1. needs_stub api.migration_providers.service.commit_provider_migration_records (import_export)
+files,tests/pg/imported-invoice-deliveries.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_imported_invoice_deliveries.py; cases 6/6. The authenticated-caller refusal was an EXECUTE grant; a viewer actor is refused instead
+tests,tests/pg/imported-invoice-deliveries.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_imported_invoice_deliveries.py; cases 6/6. The authenticated-caller refusal was an EXECUTE grant; a viewer actor is refused instead
+files,tests/pg/invoice-article-number.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_article_number.py; cases 6/6. The RLS write is PUT /settings
+tests,tests/pg/invoice-article-number.pg.test.ts,done,services/api/src/api/tests/invoicing/test_pg_invoice_article_number.py; cases 6/6. The RLS write is PUT /settings

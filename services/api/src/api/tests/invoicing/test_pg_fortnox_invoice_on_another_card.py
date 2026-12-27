@@ -260,7 +260,7 @@ async def test_adopts_a_fortnox_invoice_the_company_holds_on_another_supplier_ca
   sources = await session.execute(
     text("SELECT source_id, target_id FROM migration_source_records WHERE company_id = :c AND resource = 'supplierInvoices'"), {"c": s.company_id}
   )
-  source_map = {source_id: target_id for source_id, target_id in sources}
+  source_map = dict(sources.tuples().all())
   assert source_map["501"] == lease_march
 
   # 2. The löpnummer on another date, total, currency or kind: another invoice, left alone, and the record is stored on its own
