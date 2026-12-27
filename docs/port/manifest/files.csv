@@ -2993,21 +2993,21 @@ src/components/customers/CustomerMergeDialog.tsx,component,web,158,parties,parti
 src/components/customers/EditCustomerDialog.tsx,component,web,147,parties,parties.web.04,done,apps/web/src/components/customers/EditCustomerDialog.tsx; ported early by parties.delta.01
 src/components/dashboard/AiTaskAction.tsx,component,web,24,reports,reports.web.01,done,apps/web/src/components/dashboard/AiTaskAction.tsx
 src/components/dashboard/AreaSidebar.tsx,component,web,288,reports,reports.web.06,todo,
-src/components/dashboard/AttGoraSection.tsx,component,web,1235,reports,reports.web.01,todo,
-src/components/dashboard/CompanySwitcher.tsx,component,web,367,reports,reports.web.01,todo,
+src/components/dashboard/AttGoraSection.tsx,component,web,1235,reports,reports.web.01,done,apps/web/src/components/dashboard/AttGoraSection.tsx; tests: AttGoraSection.test.tsx
+src/components/dashboard/CompanySwitcher.tsx,component,web,367,reports,reports.web.01,done,apps/web/src/components/dashboard/CompanySwitcher.tsx; tests: CompanySwitcher.test.tsx
 src/components/dashboard/CompanyTabDialog.tsx,component,web,100,reports,reports.web.06,todo,
 src/components/dashboard/CompanyTabSync.tsx,component,web,270,reports,reports.web.01,todo,
 src/components/dashboard/DashboardContent.tsx,component,web,28,reports,reports.web.01,todo,
 src/components/dashboard/DashboardNav.tsx,component,web,837,reports,reports.web.01,todo,
 src/components/dashboard/DashboardRouteShell.tsx,component,web,19,reports,reports.web.01,todo,
-src/components/dashboard/GrantPostings.tsx,component,web,258,reports,reports.web.06,todo,
+src/components/dashboard/GrantPostings.tsx,component,web,258,reports,reports.web.06,done,ported early by reports.web.01: apps/web/src/components/dashboard/GrantPostings.tsx
 src/components/dashboard/HemDone.tsx,component,web,177,reports,reports.web.06,todo,
 src/components/dashboard/HemFirstThing.tsx,component,web,289,reports,reports.web.06,todo,
 src/components/dashboard/HemNotices.tsx,component,web,19,reports,reports.web.01,todo,
 src/components/dashboard/HemQuestionFirst.tsx,component,web,245,reports,reports.web.06,todo,
 src/components/dashboard/HemSkeletons.tsx,component,web,71,reports,reports.web.02,todo,
 src/components/dashboard/HomeDomainSignpost.tsx,component,web,102,reports,reports.web.02,todo,
-src/components/dashboard/KopplingarChips.tsx,component,web,237,reports,reports.web.02,todo,
+src/components/dashboard/KopplingarChips.tsx,component,web,237,reports,reports.web.02,done,ported early by reports.web.01: apps/web/src/components/dashboard/KopplingarChips.tsx
 src/components/dashboard/KvittojaktenButton.tsx,component,web,185,reports,reports.web.02,todo,
 src/components/dashboard/MainContainer.tsx,component,web,80,reports,reports.web.02,todo,
 src/components/dashboard/NavLink.tsx,component,web,64,reports,reports.web.02,todo,
@@ -3019,7 +3019,7 @@ src/components/dashboard/ShellRail.tsx,component,web,193,reports,reports.web.06,
 src/components/dashboard/SidebarFiscalYear.tsx,component,web,43,reports,reports.web.06,todo,
 src/components/dashboard/StartCard.tsx,component,web,290,reports,reports.web.02,todo,
 src/components/dashboard/StepItems.tsx,component,web,695,reports,reports.web.06,todo,
-src/components/dashboard/SuggestionCards.tsx,component,web,185,reports,reports.web.07,todo,
+src/components/dashboard/SuggestionCards.tsx,component,web,185,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/SuggestionCards.tsx
 src/components/dashboard/SystemNoticeBanner.tsx,component,web,91,reports,reports.web.02,todo,
 src/components/dashboard/UserMenu.tsx,component,web,429,reports,reports.web.02,todo,
 src/components/dashboard/__tests__/__snapshots__/nav-v3.test.ts.snap,test,web,0,reports,reports.web.01,todo,
@@ -3027,27 +3027,27 @@ src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,test,web,86,repo
 src/components/dashboard/__tests__/nav-modules.test.ts,test,web,56,reports,reports.web.02,todo,
 src/components/dashboard/__tests__/nav-prefetch.test.ts,test,web,65,reports,reports.web.02,todo,
 src/components/dashboard/__tests__/nav-v3.test.ts,test,web,391,reports,reports.web.07,todo,
-src/components/dashboard/__tests__/need-model.test.ts,test,web,308,reports,reports.web.07,todo,
-src/components/dashboard/__tests__/need-rows.test.ts,test,web,129,reports,reports.web.07,todo,
+src/components/dashboard/__tests__/need-model.test.ts,test,web,308,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.test.ts; cases 46/46
+src/components/dashboard/__tests__/need-rows.test.ts,test,web,129,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.test.ts; cases 15/15
 src/components/dashboard/__tests__/row-overflow.test.ts,test,web,38,reports,reports.web.01,todo,
-src/components/dashboard/__tests__/shell-parts.test.ts,test,web,53,reports,reports.web.07,todo,
+src/components/dashboard/__tests__/shell-parts.test.ts,test,web,53,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/shell-parts.test.ts; cases 3/3
 src/components/dashboard/__tests__/shell-widths.test.ts,test,web,42,reports,reports.web.01,todo,
 src/components/dashboard/__tests__/step-items.test.ts,test,web,85,reports,reports.web.07,todo,
 src/components/dashboard/__tests__/system-notice.test.ts,test,web,85,reports,reports.web.02,todo,
-src/components/dashboard/att-gora-views.tsx,component,web,671,reports,reports.web.07,todo,
-src/components/dashboard/company-initials.ts,component,web,9,reports,reports.web.07,todo,
-src/components/dashboard/hem-slot.ts,component,web,6,reports,reports.web.07,todo,
+src/components/dashboard/att-gora-views.tsx,component,web,671,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/att-gora-views.tsx
+src/components/dashboard/company-initials.ts,component,web,9,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/company-initials.ts
+src/components/dashboard/hem-slot.ts,component,web,6,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/hem-slot.ts
 src/components/dashboard/nav-prefetch.ts,component,web,29,reports,reports.web.02,todo,
 src/components/dashboard/nav-row-claim.ts,component,web,55,reports,reports.web.02,todo,
 src/components/dashboard/nav-row-class.ts,component,web,29,reports,reports.web.07,todo,
 src/components/dashboard/nav-v2.ts,component,web,261,reports,reports.web.02,todo,
 src/components/dashboard/nav-v3.ts,component,web,615,reports,reports.web.07,todo,
-src/components/dashboard/need-count.ts,component,web,82,reports,reports.web.07,todo,
-src/components/dashboard/need-model.ts,component,web,211,reports,reports.web.07,todo,
-src/components/dashboard/need-rows.ts,component,web,146,reports,reports.web.07,todo,
+src/components/dashboard/need-count.ts,component,web,82,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-count.ts
+src/components/dashboard/need-model.ts,component,web,211,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.ts
+src/components/dashboard/need-rows.ts,component,web,146,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.ts
 src/components/dashboard/startkort-assets.ts,component,web,70,reports,reports.web.02,todo,
 src/components/dashboard/system-notice.ts,component,web,58,reports,reports.web.02,todo,
-src/components/dashboard/use-company-row-details.ts,component,web,39,reports,reports.web.07,todo,
+src/components/dashboard/use-company-row-details.ts,component,web,39,reports,reports.web.07,done,ported early by reports.web.01: apps/web/src/components/dashboard/use-company-row-details.ts
 src/components/dashboard/use-nav-favorites.ts,component,web,58,reports,reports.web.07,todo,
 src/components/deadlines/DeadlineForm.tsx,component,web,311,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineForm.tsx; test DeadlineForm.test.tsx
 src/components/deadlines/DeadlineGroupCard.tsx,component,web,111,tax,tax.web.01,done,apps/web/src/components/deadlines/DeadlineGroupCard.tsx; test DeadlineList.test.tsx
@@ -9127,7 +9127,7 @@ src/lib/payments/orders/bank-held-codes.ts,lib,api,12,banking,banking.api.14,don
 src/lib/payments/orders/connection-row.ts,lib,api,42,banking,banking.api.14,done,"apps/web/src/lib/payments/orders/connection-row.ts, no Python port: only the Kopplingar section of the web reads it"
 src/lib/payments/orders/debit-match.ts,lib,api,375,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_debit_match.py
 src/lib/payments/orders/debtor.ts,lib,api,140,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_debtor.py
-src/lib/payments/orders/failed-payment-reason.ts,lib,api,19,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_failed_payment_reason.py
+src/lib/payments/orders/failed-payment-reason.ts,lib,api,19,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_failed_payment_reason.py; also web: apps/web/src/lib/payments/orders/failed-payment-reason.ts (with its test)
 src/lib/payments/orders/failed-payments.ts,lib,api,125,banking,banking.api.14,done,services/api/src/api/transactions/payments/order_failed_payments.py
 src/lib/payments/orders/ingest-matcher.ts,lib,api,142,banking,banking.api.14,done,ported early by banking.delta.18: services/api/src/api/transactions/payments/order_ingest_matcher.py
 src/lib/payments/orders/invoice-document.ts,lib,api,193,banking,banking.api.15,done,banking.api.15 part 1: services/api/src/api/transactions/payments/order_invoice_document.py
