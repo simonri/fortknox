@@ -55,10 +55,7 @@ const TrialBalanceView = dynamic(
   { loading: ReportBodyLoading },
 );
 const IncomeStatementView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.IncomeStatementView,
-    })),
+  () => import("./lazy-views/IncomeStatementView"),
   { loading: ReportBodyLoading },
 );
 const BalanceSheetView = dynamic(
@@ -66,17 +63,11 @@ const BalanceSheetView = dynamic(
   { loading: ReportBodyLoading },
 );
 const ResultatrapportView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.ResultatrapportView,
-    })),
+  () => import("./lazy-views/ResultatrapportView"),
   { loading: ReportBodyLoading },
 );
 const BalansrapportView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.BalansrapportView,
-    })),
+  () => import("./lazy-views/BalansrapportView"),
   { loading: ReportBodyLoading },
 );
 // Standalone: the view owns its title bar, so the import stage shows one too.
@@ -95,27 +86,18 @@ const SupplierLedgerView = dynamic(
   { loading: ReportBodyLoading },
 );
 const GeneralLedgerView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.GeneralLedgerView,
-    })),
+  () => import("./lazy-views/GeneralLedgerView"),
   { loading: ReportBodyLoading },
 );
 const JournalRegisterView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.JournalRegisterView,
-    })),
+  () => import("./lazy-views/JournalRegisterView"),
   { loading: ReportBodyLoading },
 );
 const ARLedgerView = dynamic(() => import("./lazy-views/ARLedgerView"), {
   loading: ReportBodyLoading,
 });
 const DimensionPnlView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.DimensionPnlView,
-    })),
+  () => import("./lazy-views/DimensionPnlView"),
   { loading: ReportBodyLoading },
 );
 const DimensionCrossView = dynamic(

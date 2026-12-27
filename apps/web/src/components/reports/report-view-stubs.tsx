@@ -1,5 +1,4 @@
 import type { DateRangeValue } from "@/components/common/ReportDateRange";
-import type { DimensionFilterValue } from "@/components/reports/DimensionFilter";
 import type { AccountDrilldown } from "@/components/reports/drilldown-click";
 import { markPortStub } from "@/lib/port-stub";
 
@@ -21,33 +20,10 @@ type Drilled = Ranged & { drilldown: AccountDrilldown };
 // reports.web.04
 export const TrialBalanceView = (_props: Drilled) =>
   stub("lazy-views/TrialBalanceView.tsx:default");
-export const IncomeStatementView = (
-  _props: Drilled & { dimensionFilter?: DimensionFilterValue | null },
-) => stub("lazy-views/IncomeStatementView.tsx:default");
-export const ResultatrapportView = (
-  _props: Drilled & {
-    dimensionFilter?: DimensionFilterValue | null;
-    budgetId?: string | null;
-  },
-) => stub("lazy-views/ResultatrapportView.tsx:default");
-export const BalansrapportView = (_props: Drilled) =>
-  stub("lazy-views/BalansrapportView.tsx:default");
 export const VatDeclarationView = (_props: { pageTitle?: string }) =>
   stub("lazy-views/VatDeclarationView.tsx:default");
 export const SupplierLedgerView = (_props: Period) =>
   stub("lazy-views/SupplierLedgerView.tsx:default");
-export const GeneralLedgerView = (
-  _props: Period & {
-    initialAccountFilter: string | null;
-    dimensionFilter?: DimensionFilterValue | null;
-    dateRange?: DateRangeValue;
-  },
-) => stub("lazy-views/GeneralLedgerView.tsx:default");
-export const JournalRegisterView = (_props: Period) =>
-  stub("lazy-views/JournalRegisterView.tsx:default");
-export const DimensionPnlView = (
-  _props: Ranged & { budgetId?: string | null },
-) => stub("lazy-views/DimensionPnlView.tsx:default");
 
 // reports.web.07
 export const INK3UnderlagView = (_props: Period) =>

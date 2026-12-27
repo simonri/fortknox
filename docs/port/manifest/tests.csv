@@ -1148,9 +1148,9 @@ src/components/pending-operations/__tests__/vocabulary.test.ts,test,agent,44,576
 src/components/questions/__tests__/question-items.test.ts,test,agent,38,408,todo,
 src/components/questions/__tests__/question-list-page.test.ts,test,agent,10,208,todo,
 src/components/reconciliation/__tests__/verdict.test.ts,test,reconciliation,4,47,done,ported early by reconciliation.delta.01: apps/web/src/components/reconciliation/verdict.test.ts; cases 4/4
-src/components/reports/__tests__/drilldown-click.test.ts,test,reports,12,218,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for reports.web.04 and reports.web.08; cases 9/12
-src/components/reports/__tests__/general-ledger-export-query.test.ts,test,reports,3,102,todo,
-src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,test,reports,3,132,todo,
+src/components/reports/__tests__/drilldown-click.test.ts,test,reports,12,218,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for TrialBalanceView (reports.web.04) and reports.web.08; cases 9/12
+src/components/reports/__tests__/general-ledger-export-query.test.ts,test,reports,3,102,done,apps/web/src/components/reports/general-ledger-export-query.test.tsx; cases 3/3
+src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,test,reports,3,132,done,"apps/web/src/components/reports/general-ledger-heads-and-search.test.tsx; cases 3/3, each in sv and en"
 src/components/reports/__tests__/reskontra-aging-cell.test.ts,test,reports,3,82,todo,started by reports.web.04 part 2: apps/web/src/components/reports/reskontra-aging-cell.test.tsx has agingCell and kundreskontran; leverantörsreskontran's two rows wait for SupplierLedgerView (reports.web.04 part 4); cases 3/5
 src/components/rules/__tests__/hand-written-rules.test.ts,test,bookkeeping,5,84,done,apps/web/src/components/rules/__tests__/hand-written-rules.test.ts; cases 5/5 (the AgentKnowledgeView half of the last case skips until agent.web.01 closes)
 src/components/rules/__tests__/rules-table-bleed.test.ts,test,bookkeeping,2,27,done,apps/web/src/components/rules/__tests__/rules-table-bleed.test.ts; cases 2/2 (the it.each is two cases)

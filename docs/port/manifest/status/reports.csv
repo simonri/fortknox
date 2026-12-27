@@ -50,7 +50,7 @@ files,src/lib/reports/credited-pairs.ts,done,ported early by reports.api.01: ser
 files,src/lib/reports/date-range.ts,done,ported early by reports.api.01: services/api/src/api/reports/date_range.py
 files,src/lib/reports/invoice-register-coverage.ts,done,ported early by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
 files,src/lib/reports/latest-vouchers.ts,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py
-files,src/lib/reports/latest-vouchers-format.ts,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py
+files,src/lib/reports/latest-vouchers-format.ts,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py; also web: apps/web/src/lib/reports/latest-vouchers-format.ts
 files,src/lib/reports/ledger-as-of.ts,done,ported early by reports.api.01: services/api/src/api/reports/ledger_as_of.py
 files,src/lib/reports/ledger-as-of-refusal.ts,done,ported early by reports.api.01: services/api/src/api/reports/ledger_as_of.py
 files,src/lib/reports/opening-balances.ts,done,ported early by reports.api.01: services/api/src/api/reports/opening_balances.py
@@ -130,7 +130,7 @@ files,src/lib/reports/balansrapport.ts,done,ported early by reports.api.01: serv
 files,src/lib/reports/data-status.ts,done,ported early by reports.api.01: services/api/src/api/reports/data_status.py
 files,src/lib/reports/dimension-filter.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_filter.py
 files,src/lib/reports/dimension-pnl.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
-files,src/lib/reports/dimension-pnl-measure.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
+files,src/lib/reports/dimension-pnl-measure.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py; also web: apps/web/src/lib/reports/dimension-pnl-measure.ts
 files,src/lib/reports/imbalance-diagnosis.ts,done,ported early by reports.api.01: services/api/src/api/reports/imbalance_diagnosis.py
 files,src/lib/reports/result-class-labels.ts,done,ported early by reports.api.01: services/api/src/api/reports/result_rows.py
 files,src/lib/reports/bokslutsbilagor.ts,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
@@ -139,7 +139,7 @@ files,src/lib/reports/bokslutsbilagor-pdf-template.tsx,done,ported early by repo
 files,src/lib/budgets/months.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_months.py
 files,src/lib/budgets/report-budget.ts,done,ported early by reports.api.01: services/api/src/api/reports/report_budget.py
 files,src/lib/budgets/sums.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_sums.py
-files,src/lib/reports/financial-statement-pdf.ts,done,ported early by reports.api.01: services/api/src/api/reports/financial_statement_pdf.py
+files,src/lib/reports/financial-statement-pdf.ts,done,ported early by reports.api.01: services/api/src/api/reports/financial_statement_pdf.py; also web: apps/web/src/lib/reports/financial-statement-pdf.ts (incomeStatementLayout)
 files,src/lib/reports/financial-statement-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
 files,src/lib/reports/resultatrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/resultatrapport.py
 files,src/lib/reports/general-ledger.ts,done,"services/api/src/api/reports/general_ledger.py; generateGeneralLedger and the overview by reports.api.01. The full ledger is one statement at every size, so LedgerReadLimits, the ledger marks and the second read are not ported (docs/port/DECISIONS.md)"
@@ -220,9 +220,9 @@ files,src/app/api/reports/kpi/__tests__/route.test.ts,done,services/api/src/api/
 tests,src/app/api/reports/kpi/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_route.py; cases 15/15
 files,src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
 tests,src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
-files,src/lib/reports/class-8-groups.ts,done,ported early by reports.api.01: services/api/src/api/reports/class_8_groups.py
+files,src/lib/reports/class-8-groups.ts,done,ported early by reports.api.01: services/api/src/api/reports/class_8_groups.py; also web: apps/web/src/lib/reports/class-8-groups.ts with its 5 test cases
 files,src/lib/reports/dimension-labels.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_labels.py
-files,src/lib/reports/income-definitions.ts,done,ported early by reports.api.01: services/api/src/api/reports/income_definitions.py
+files,src/lib/reports/income-definitions.ts,done,ported early by reports.api.01: services/api/src/api/reports/income_definitions.py; also web: apps/web/src/lib/reports/income-definitions.ts (NET_RESULT_LABEL)
 files,src/lib/reports/income-statement.ts,done,ported early by reports.api.01: services/api/src/api/reports/income_statement.py
 files,src/lib/reports/kpi-aggregates.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_aggregates.py
 files,src/lib/reports/kpi-report.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_report.py
@@ -504,7 +504,7 @@ stubs,api.reports.full_archive_export.MasterDataTableSpec,done,"ported: services
 stubs,api.reports.full_archive_export.MASTER_DATA_DUMP_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
 stubs,api.reports.full_archive_export.ARCHIVE_COVERED_ELSEWHERE_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
 stubs,api.reports.full_archive_export.ARCHIVE_EXCLUDED_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
-files,src/lib/reports/general-ledger-rows.ts,done,ported early by reports.api.05 (the arranged page sorts and searches with it): services/api/src/api/reports/general_ledger_rows.py; the huvudbok view needs its own copy in apps/web
+files,src/lib/reports/general-ledger-rows.ts,done,ported early by reports.api.05 (the arranged page sorts and searches with it): services/api/src/api/reports/general_ledger_rows.py; also web: apps/web/src/lib/reports/general-ledger-rows.ts with its 21 test cases
 files,src/lib/reports/__tests__/general-ledger-rows.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_general_ledger_rows.py; cases 21/21; 600 arrangements against Node (reports/ledger_rows.expected.json.gz)
 tests,src/lib/reports/__tests__/general-ledger-rows.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_general_ledger_rows.py; cases 21/21; 600 arrangements against Node (reports/ledger_rows.expected.json.gz)
 files,src/lib/reports/__tests__/general-ledger.test.ts,done,"services/api/src/api/tests/reports/test_general_ledger.py; cases 34/42, on real verifikat; the 8 on keeping separate page reads consistent have no counterpart, the ledger being one statement (TestOneRead, docs/port/DECISIONS.md); plus Node parity in test_db_parity_company_reports.py"
@@ -786,8 +786,8 @@ files,src/components/reports/drilldown-click.ts,done,ported early by reports.web
 files,src/components/reports/BudgetPicker.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/BudgetPicker.tsx; tests: apps/web/src/components/reports/BudgetPicker.test.tsx; GET /budgets answers from reports.api.10
 files,src/components/reports/Ink2FilingHelp.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/Ink2FilingHelp.tsx
 files,src/components/reports/NeFilingHelp.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/NeFilingHelp.tsx
-files,src/components/reports/__tests__/drilldown-click.test.ts,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for reports.web.04 and reports.web.08
-tests,src/components/reports/__tests__/drilldown-click.test.ts,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for reports.web.04 and reports.web.08; cases 9/12
+files,src/components/reports/__tests__/drilldown-click.test.ts,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for TrialBalanceView (reports.web.04) and reports.web.08
+tests,src/components/reports/__tests__/drilldown-click.test.ts,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for TrialBalanceView (reports.web.04) and reports.web.08; cases 9/12
 stubs,web:apps/web/src/components/reports/FocusedReport.tsx,done,reports.web.03: apps/web/src/components/reports/FocusedReport.tsx
 stubs,web:apps/web/src/components/reports/IncomeExpenseChart.tsx,done,reports.web.03: apps/web/src/components/reports/IncomeExpenseChart.tsx
 npm_deps,recharts,done,"apps/web/package.json (^3.9.1, reports.web.03)"
@@ -810,3 +810,13 @@ files,src/components/reports/VatFiledPeriodLock.tsx,done,ported early by reports
 files,src/components/reports/report-view-shared.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/report-view-shared.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx and reskontra-aging-cell.test.tsx
 files,src/components/reports/__tests__/reskontra-aging-cell.test.ts,todo,started by reports.web.04 part 2: apps/web/src/components/reports/reskontra-aging-cell.test.tsx has agingCell and kundreskontran; leverantörsreskontran's two rows wait for SupplierLedgerView (reports.web.04 part 4)
 tests,src/components/reports/__tests__/reskontra-aging-cell.test.ts,todo,started by reports.web.04 part 2: apps/web/src/components/reports/reskontra-aging-cell.test.tsx has agingCell and kundreskontran; leverantörsreskontran's two rows wait for SupplierLedgerView (reports.web.04 part 4); cases 3/5
+files,src/components/reports/lazy-views/BalansrapportView.tsx,done,apps/web/src/components/reports/lazy-views/BalansrapportView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
+files,src/components/reports/lazy-views/DimensionPnlView.tsx,done,apps/web/src/components/reports/lazy-views/DimensionPnlView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
+files,src/components/reports/lazy-views/GeneralLedgerView.tsx,done,"apps/web/src/components/reports/lazy-views/GeneralLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx, general-ledger-export-query.test.tsx and general-ledger-heads-and-search.test.tsx; a large ledger's lines wait for GET /reports/general-ledger/lines (reports.api.10)"
+files,src/components/reports/lazy-views/IncomeStatementView.tsx,done,apps/web/src/components/reports/lazy-views/IncomeStatementView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
+files,src/components/reports/lazy-views/JournalRegisterView.tsx,done,apps/web/src/components/reports/lazy-views/JournalRegisterView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx; its rows wait for GET /reports/journal-register/page (reports.api.10)
+files,src/components/reports/lazy-views/ResultatrapportView.tsx,done,apps/web/src/components/reports/lazy-views/ResultatrapportView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
+files,src/components/reports/__tests__/general-ledger-export-query.test.ts,done,apps/web/src/components/reports/general-ledger-export-query.test.tsx; cases 3/3
+tests,src/components/reports/__tests__/general-ledger-export-query.test.ts,done,apps/web/src/components/reports/general-ledger-export-query.test.tsx; cases 3/3
+files,src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,done,"apps/web/src/components/reports/general-ledger-heads-and-search.test.tsx; cases 3/3, each in sv and en"
+tests,src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,done,"apps/web/src/components/reports/general-ledger-heads-and-search.test.tsx; cases 3/3, each in sv and en"

@@ -101,29 +101,35 @@ vi.mock("./DimensionFilter", () => ({ DimensionFilter: () => null }));
 vi.mock("./BudgetPicker", () => ({
   BudgetPicker: () => <div>budgetväljare</div>,
 }));
-const views = vi.hoisted(() => ({
-  props: {} as Record<string, any>,
-  windows: [] as string[],
-}));
+const views = vi.hoisted(() => {
+  const seen = {
+    props: {} as Record<string, any>,
+    windows: [] as string[],
+    /** A report view that records what FocusedReport hands it. */
+    recorded: (name: string) => (props: Record<string, any>) => {
+      seen.props[name] = props;
+      seen.windows.push(`${props.periodId} ${props.dateRange?.fromDate}`);
+      return <div data-testid={name} />;
+    },
+  };
+  return seen;
+});
 vi.mock("./report-view-stubs", async (importOriginal) =>
   Object.fromEntries(
     Object.keys(await importOriginal<object>()).map((name) => [
       name,
-      (props: object) => {
-        views.props[name] = props;
-        const { periodId, dateRange } = props as Record<string, any>;
-        views.windows.push(`${periodId} ${dateRange?.fromDate}`);
-        return <div data-testid={name} />;
-      },
+      views.recorded(name),
     ]),
   ),
 );
-
+vi.mock("./lazy-views/GeneralLedgerView", () => ({
+  default: views.recorded("GeneralLedgerView"),
+}));
+vi.mock("./lazy-views/ResultatrapportView", () => ({
+  default: views.recorded("ResultatrapportView"),
+}));
 vi.mock("./NEDeclarationView", () => ({
-  NEDeclarationView: (props: object) => {
-    views.props.NEDeclarationView = props;
-    return <div data-testid="NEDeclarationView" />;
-  },
+  NEDeclarationView: views.recorded("NEDeclarationView"),
 }));
 
 const Y2025 = {
