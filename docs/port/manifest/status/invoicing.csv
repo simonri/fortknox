@@ -1178,7 +1178,7 @@ files,src/lib/collections/eligibility.ts,done,"services/api/src/api/invoices/col
 files,src/app/(public)/invoice-action/[token]/InvoiceActionForm.tsx,done,apps/web/src/components/invoice-action/InvoiceActionForm.tsx; ported early by invoicing.delta.02
 chunks,invoicing.delta.02,done,"15/15 rows closed at the pin f55bc8614, with their routes, pages and tests"
 stubs,web:source-pin suites waiting on invoicing.delta.02,done,"invoicing.delta.02 is done, so ownerAtPin runs its cases: -sales-purchasing-layout.test.ts no longer waits on it, row-select-checkbox.test.ts has no allowance for the invoice and order lists, and use-bulk-selection.test.ts runs both lists (pass)"
-files,src/lib/invoices/quote-partial-invoice.ts,done,services/api/src/api/invoices/quote_partial_invoice.py; ported early by invoicing.delta.03
+files,src/lib/invoices/quote-partial-invoice.ts,done,"services/api/src/api/invoices/quote_partial_invoice.py; ported early by invoicing.delta.03; also web: apps/web/src/lib/invoices/quote-partial-invoice.ts (resolveQuotePart, its 6 cases)"
 files,src/lib/invoices/__tests__/quote-partial-invoice.test.ts,done,services/api/src/api/tests/invoicing/test_quote_partial_invoice.py; ported early by invoicing.delta.03
 tests,src/lib/invoices/__tests__/quote-partial-invoice.test.ts,done,cases 15/15 (test_quote_partial_invoice.py); ported early by invoicing.delta.03
 files,src/lib/invoices/consumer-credit.ts,done,services/api/src/api/invoices/consumer_credit.py; ported early by invoicing.delta.03; the web copy (apps/web/src/lib/invoices/consumer-credit.ts) holds the constant only until a page needs more
@@ -1441,8 +1441,8 @@ tests,src/app/api/invoices/[id]/resend/__tests__/route.test.ts,done,services/api
 files,src/app/api/invoices/[id]/uncredit/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 7/7
 tests,src/app/api/invoices/[id]/uncredit/__tests__/route.test.ts,done,services/api/src/api/tests/invoicing/test_uncredit_invoice.py; cases 7/7
 files,src/lib/invoices/archived-invoice-pdf.ts,done,"services/api/src/api/invoices/archived_invoice_pdf.py; ported early by invoicing.api.15; findArchivedInvoiceDelivery (invoice-pdf-source.ts, web) is needed server side too and sits here"
-files,src/lib/invoices/invoice-underlag.ts,done,services/api/src/api/invoices/invoice_underlag.py; ported early by invoicing.api.15; with AttachInvoiceUnderlagBody of lib/operations/invoice-underlag.ts (agent.api.21)
-files,src/lib/invoices/invoice-underlag-limits.ts,done,services/api/src/api/invoices/invoice_underlag.py; ported early by invoicing.api.15
+files,src/lib/invoices/invoice-underlag.ts,done,services/api/src/api/invoices/invoice_underlag.py; ported early by invoicing.api.15; with AttachInvoiceUnderlagBody of lib/operations/invoice-underlag.ts (agent.api.21); also web: apps/web/src/lib/invoices/invoice-underlag-limits.ts (InvoiceUnderlag type)
+files,src/lib/invoices/invoice-underlag-limits.ts,done,services/api/src/api/invoices/invoice_underlag.py; ported early by invoicing.api.15; also web: apps/web/src/lib/invoices/invoice-underlag-limits.ts
 files,src/lib/invoices/resend-eligibility.ts,done,services/api/src/api/invoices/resend_eligibility.py; ported early by invoicing.api.15
 files,src/lib/invoices/resend-invoice.ts,done,services/api/src/api/invoices/resend_invoice.py; ported early by invoicing.api.15
 files,src/lib/invoices/uncredit-invoice.ts,done,services/api/src/api/invoices/uncredit_invoice.py; ported early by invoicing.api.15
@@ -2187,3 +2187,11 @@ stubs,web:apps/web/src/components/customer-loss/use-customer-loss.ts,done,ported
 stubs,web:apps/web/src/components/customer-loss/CustomerLossNote.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
 stubs,web:apps/web/src/components/customer-loss/CustomerLossDialog.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
 stubs,web:apps/web/src/components/customer-loss/RecoveredLossDialog.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
+files,src/components/invoices/InvoiceArchivePicker.tsx,done,"apps/web/src/components/invoices/InvoiceArchivePicker.tsx; reads GET /arkiv/documents, arkiv's open route stub: until arkiv lands the picker says the archive could not be read; no original tests, 3 cases in invoice-web09.render.test.tsx"
+files,src/components/invoices/InvoiceAttachmentsSection.tsx,done,"apps/web/src/components/invoices/InvoiceAttachmentsSection.tsx; no original tests, 4 cases in invoice-web09.render.test.tsx"
+files,src/components/invoices/InvoiceUnderlagSection.tsx,done,"apps/web/src/components/invoices/InvoiceUnderlagSection.tsx; no original tests, 4 cases in invoice-web09.render.test.tsx"
+files,src/components/invoices/QuotePartDialog.tsx,done,"apps/web/src/components/invoices/QuotePartDialog.tsx; no original tests, 2 cases in invoice-web09.render.test.tsx"
+stubs,web:apps/web/src/components/invoices/InvoiceAttachmentsSection.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
+stubs,web:apps/web/src/components/invoices/InvoiceUnderlagSection.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
+stubs,web:apps/web/src/components/invoices/QuotePartDialog.tsx,done,ported by invoicing.web.09 (the real module replaces the stub)
+chunks,invoicing.web.09,done,"19/19 file rows closed in two parts; cases 1/1 (collections-client.test.ts); the other files have no Accounted test: Fortknox-only vitest cases in collections-web09.test.tsx, customer-loss.test.tsx and invoice-web09.render.test.tsx"
