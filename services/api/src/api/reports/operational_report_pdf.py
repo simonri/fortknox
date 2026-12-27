@@ -1,5 +1,5 @@
-"""The PDFs of the operational reports (port of src/lib/reports/operational-report-pdf-template.tsx): the balansrapport and
-the resultatrapport. The dimension cross report's comes with its route."""
+"""The PDFs of the operational reports (port of src/lib/reports/operational-report-pdf-template.tsx): the balansrapport, the
+resultatrapport and the result across two dimensions."""
 
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
@@ -12,6 +12,10 @@ from api.reports.financial_statement_pdf import period_label
 from api.reports.latest_vouchers import LATEST_VOUCHERS_LABEL, format_latest_vouchers
 from api.reports.report_budget import budget_disclosure
 from api.reports.reskontra_pdf import TEMPLATES_DIR, company_header
+
+CROSS_COLUMNS_PER_PAGE = 7
+"""Value columns per page of the dimension cross: the width of a landscape A4 page."""
+UNTAGGED_LABEL = "(Utan dimension)"
 
 
 def balansrapport_pdf_context(report: Mapping[str, Any], company: Mapping[str, Any]) -> dict[str, Any]:
@@ -107,3 +111,41 @@ def resultatrapport_pdf_context(report: Mapping[str, Any], company: Mapping[str,
 async def render_resultatrapport_pdf(report: Mapping[str, Any], company: Mapping[str, Any], *, filter_note: str | None = None) -> bytes:
   context = resultatrapport_pdf_context(report, company, filter_note=filter_note)
   return await render_pdf("reports/resultatrapport.html", context, [TEMPLATES_DIR])
+
+
+def dimension_cross_pdf_context(report: Mapping[str, Any], company: Mapping[str, Any], *, measure_note: str) -> dict[str, Any]:
+  """Dimension A down, B across. Columns past a page's width continue on the next page with the row labels repeated: Totalt is
+  the last column, and the Totalt row closes every page. `measure_note` says what the cells sum."""
+
+  def label(value: Mapping[str, str | None]) -> str | None:
+    if value["code"] is None:
+      return UNTAGGED_LABEL
+    return f"{value['code']} {value['name']}" if value["name"] else value["code"]
+
+  columns = [*(label(column) for column in report["columns"]), "Totalt"]
+  rows = [(label(row), [*report["cells"][i], report["row_totals"][i]]) for i, row in enumerate(report["rows"])]
+  footer = [*report["column_totals"], report["total"]]
+
+  def page(start: int) -> dict[str, Any]:
+    shown = slice(start, start + CROSS_COLUMNS_PER_PAGE)
+    return {
+      "columns": columns[shown],
+      "rows": [{"label": name, "amounts": [pdf_amount(value) for value in values[shown]]} for name, values in rows],
+      "totals": [pdf_amount(value) for value in footer[shown]],
+    }
+
+  first, second = report["dim_a"]["name"], report["dim_b"]["name"]
+  return {
+    "title": f"Resultat per {first} och {second}",
+    "axes": f"{first} / {second}",
+    "company": company_header(company),
+    "period": period_label(report["period"]),
+    "measure_note": measure_note,
+    "pages": [page(start) for start in range(0, len(columns), CROSS_COLUMNS_PER_PAGE)],
+    "generated": format_date_sv(datetime.now(UTC).isoformat()),
+  }
+
+
+async def render_dimension_cross_pdf(report: Mapping[str, Any], company: Mapping[str, Any], *, measure_note: str) -> bytes:
+  context = dimension_cross_pdf_context(report, company, measure_note=measure_note)
+  return await render_pdf("reports/dimension_cross.html", context, [TEMPLATES_DIR])

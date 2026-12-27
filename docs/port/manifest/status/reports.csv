@@ -141,7 +141,6 @@ files,src/lib/budgets/report-budget.ts,done,ported early by reports.api.01: serv
 files,src/lib/budgets/sums.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_sums.py
 files,src/lib/reports/financial-statement-pdf.ts,done,ported early by reports.api.01: services/api/src/api/reports/financial_statement_pdf.py
 files,src/lib/reports/financial-statement-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
-files,src/lib/reports/operational-report-pdf-template.tsx,todo,partly ported early by reports.api.01: BalansrapportPDF and ResultatrapportPDF in operational_report_pdf.py; DimensionCrossPDF remains
 files,src/lib/reports/resultatrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/resultatrapport.py
 files,src/lib/reports/general-ledger.ts,done,"services/api/src/api/reports/general_ledger.py; generateGeneralLedger and the overview by reports.api.01. The full ledger is one statement at every size, so LedgerReadLimits, the ledger marks and the second read are not ported (docs/port/DECISIONS.md)"
 files,src/lib/reports/behandlingshistorik.ts,done,"services/api/src/api/reports/behandlingshistorik.py (generator, exports) with _labels, _values, _periods, _audit, _imports, _other and _repository; both RPCs are Python in _repository"
@@ -544,3 +543,13 @@ tests,src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,done,"s
 files,src/lib/reports/__tests__/kassaflodesanalys-tax.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_tax.py; cases 18/18, booked as verifikat"
 tests,src/lib/reports/__tests__/kassaflodesanalys-tax.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_tax.py; cases 18/18, booked as verifikat"
 stubs,web:apps/web/src/lib/bokslut/arsredovisning/types.ts KassaflodesAnalysisSummary,done,Omit<KassaflodesanalysReport> again; the report type: apps/web/src/lib/reports/kassaflodesanalys.ts
+files,src/lib/reports/operational-report-pdf-template.tsx,done,"services/api/src/api/reports/operational_report_pdf.py; templates balansrapport.html, resultatrapport.html, dimension_cross.html"
+files,src/lib/reports/owner-identity-mask.ts,done,services/api/src/api/reports/owner_identity_mask.py; tests test_owner_identity_mask.py and 400 values against Node (reports/owner_mask.expected.json.gz)
+files,src/lib/reports/__tests__/opening-balances.test.ts,done,"services/api/src/api/tests/reports/test_opening_balances.py; cases 28/28, booked as verifikat"
+tests,src/lib/reports/__tests__/opening-balances.test.ts,done,"services/api/src/api/tests/reports/test_opening_balances.py; cases 28/28, booked as verifikat"
+files,src/lib/reports/__tests__/operational-report-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_operational_report_pdf.py; cases 7/7; plus the dimension cross and 38 PDFs against Node (reports/operational_pdf.expected.json.gz)
+tests,src/lib/reports/__tests__/operational-report-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_operational_report_pdf.py; cases 7/7; plus the dimension cross and 38 PDFs against Node (reports/operational_pdf.expected.json.gz)
+files,src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,done,services/api/src/api/tests/reports/test_periodisk_sammanstallning_csv.py; cases 14/14
+tests,src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,done,services/api/src/api/tests/reports/test_periodisk_sammanstallning_csv.py; cases 14/14
+files,src/lib/reports/__tests__/project-opening-balances.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
+tests,src/lib/reports/__tests__/project-opening-balances.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"

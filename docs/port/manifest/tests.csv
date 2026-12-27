@@ -4221,11 +4221,11 @@ src/lib/reports/__tests__/kpi.test.ts,test,reports,32,375,done,services/api/src/
 src/lib/reports/__tests__/latest-vouchers.test.ts,test,reports,11,151,done,services/api/src/api/tests/reports/test_latest_vouchers.py; cases 11/11
 src/lib/reports/__tests__/ledger-as-of.test.ts,test,reports,5,38,todo,
 src/lib/reports/__tests__/monthly-breakdown.test.ts,test,reports,14,356,done,"services/api/src/api/tests/reports/test_monthly_breakdown.py; cases 14/14, each class rule on both the aggregate and the line path; plus 300 generated periods against Node (reports/months.expected.json.gz)"
-src/lib/reports/__tests__/opening-balances.test.ts,test,reports,28,542,todo,
-src/lib/reports/__tests__/operational-report-pdf-template.test.ts,test,reports,7,302,todo,
-src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,test,reports,14,146,todo,
+src/lib/reports/__tests__/opening-balances.test.ts,test,reports,28,542,done,"services/api/src/api/tests/reports/test_opening_balances.py; cases 28/28, booked as verifikat"
+src/lib/reports/__tests__/operational-report-pdf-template.test.ts,test,reports,7,302,done,services/api/src/api/tests/reports/test_operational_report_pdf.py; cases 7/7; plus the dimension cross and 38 PDFs against Node (reports/operational_pdf.expected.json.gz)
+src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,test,reports,14,146,done,services/api/src/api/tests/reports/test_periodisk_sammanstallning_csv.py; cases 14/14
 src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,test,reports,66,1473,todo,
-src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_export,7,182,todo,
+src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_export,7,182,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
 src/lib/reports/__tests__/public-doc-templates.test.ts,test,reports,3,50,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,todo,

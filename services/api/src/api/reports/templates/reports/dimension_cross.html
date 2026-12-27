@@ -1,0 +1,27 @@
+{#- Resultat across two dimensions (port of DimensionCrossPDF in src/lib/reports/operational-report-pdf-template.tsx). -#}
+{% extends "reports/statement_base.html" %}
+{#- The running header does not push the content down: leave room for a title of two lines when the dimensions' names are long. -#}
+{% set page_margin = ("165pt" if title | length > 55 else "140pt") ~ " 40pt 60pt 40pt" %}
+{% set amount_width = "90pt" %}
+{% block report_style %}
+@page { size: A4 landscape; }
+table { table-layout: fixed; }
+table + table { page-break-before: always; }
+td, th { overflow-wrap: break-word; }
+th { font-size: 9pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.5pt; padding: 4pt 0; border-bottom: 0.5pt solid #1a1a1a; }
+th.num { white-space: normal; }
+.name { padding-right: 12pt; }
+.total td { font-weight: 700; border-top: 0.5pt solid #888; padding: 4pt 0; }
+{% endblock %}
+{% block header_notes %}<div class="period">{{ measure_note }}</div>{% endblock %}
+{% block report %}
+{% for page in pages %}
+<table>
+  <tr><th class="name">{{ axes }}</th>{% for column in page.columns %}<th class="num">{{ column }}</th>{% endfor %}</tr>
+  {% for row in page.rows %}
+  <tr><td class="name">{{ row.label }}</td>{% for amount in row.amounts %}<td class="num">{{ amount }}</td>{% endfor %}</tr>
+  {% endfor %}
+  <tr class="total"><td class="name">Totalt</td>{% for amount in page.totals %}<td class="num">{{ amount }}</td>{% endfor %}</tr>
+</table>
+{% endfor %}
+{% endblock %}

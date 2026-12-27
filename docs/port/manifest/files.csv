@@ -9767,11 +9767,11 @@ src/lib/reports/__tests__/kpi.test.ts,test,api,375,reports,reports.api.06,done,s
 src/lib/reports/__tests__/latest-vouchers.test.ts,test,api,151,reports,reports.api.06,done,services/api/src/api/tests/reports/test_latest_vouchers.py; cases 11/11
 src/lib/reports/__tests__/ledger-as-of.test.ts,test,api,38,reports,reports.api.14,todo,
 src/lib/reports/__tests__/monthly-breakdown.test.ts,test,api,356,reports,reports.api.06,done,"services/api/src/api/tests/reports/test_monthly_breakdown.py; cases 14/14, each class rule on both the aggregate and the line path; plus 300 generated periods against Node (reports/months.expected.json.gz)"
-src/lib/reports/__tests__/opening-balances.test.ts,test,api,542,reports,reports.api.06,todo,
-src/lib/reports/__tests__/operational-report-pdf-template.test.ts,test,api,302,reports,reports.api.06,todo,
-src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,test,api,146,reports,reports.api.06,todo,
+src/lib/reports/__tests__/opening-balances.test.ts,test,api,542,reports,reports.api.06,done,"services/api/src/api/tests/reports/test_opening_balances.py; cases 28/28, booked as verifikat"
+src/lib/reports/__tests__/operational-report-pdf-template.test.ts,test,api,302,reports,reports.api.06,done,services/api/src/api/tests/reports/test_operational_report_pdf.py; cases 7/7; plus the dimension cross and 38 PDFs against Node (reports/operational_pdf.expected.json.gz)
+src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,test,api,146,reports,reports.api.06,done,services/api/src/api/tests/reports/test_periodisk_sammanstallning_csv.py; cases 14/14
 src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,test,api,1473,reports,reports.api.06,todo,
-src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,api,182,import_export,reports.api.06,todo,
+src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,api,182,import_export,reports.api.06,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
 src/lib/reports/__tests__/public-doc-templates.test.ts,test,api,50,reports,reports.api.02,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,api,510,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,api,242,reports,reports.api.07,todo,
@@ -9930,8 +9930,8 @@ src/lib/reports/ne-bilaga/official-ne-fields.json,lib,api,969,tax,tax.api.04,don
 src/lib/reports/ne-bilaga/sru-generator.ts,lib,api,185,tax,tax.api.02,done,services/api/src/api/tax/ne_bilaga/sru_generator.py; parity fixtures tax/ne_tables and ne_declaration
 src/lib/reports/ne-bilaga/types.ts,lib,api,168,tax,tax.api.02,done,services/api/src/api/tax/ne_bilaga/types.py; parity fixture tax/ne_tables
 src/lib/reports/opening-balances.ts,lib,api,184,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/opening_balances.py
-src/lib/reports/operational-report-pdf-template.tsx,lib,api,707,reports,reports.api.06,todo,partly ported early by reports.api.01: BalansrapportPDF and ResultatrapportPDF in operational_report_pdf.py; DimensionCrossPDF remains
-src/lib/reports/owner-identity-mask.ts,lib,api,71,reports,reports.api.06,todo,
+src/lib/reports/operational-report-pdf-template.tsx,lib,api,707,reports,reports.api.06,done,"services/api/src/api/reports/operational_report_pdf.py; templates balansrapport.html, resultatrapport.html, dimension_cross.html"
+src/lib/reports/owner-identity-mask.ts,lib,api,71,reports,reports.api.06,done,services/api/src/api/reports/owner_identity_mask.py; tests test_owner_identity_mask.py and 400 values against Node (reports/owner_mask.expected.json.gz)
 src/lib/reports/period-dates.ts,lib,api,100,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/period_dates.py
 src/lib/reports/periodisk-sammanstallning-csv.ts,lib,api,159,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning_csv.py
 src/lib/reports/periodisk-sammanstallning.ts,lib,api,995,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
