@@ -664,7 +664,7 @@ files,src/lib/bokslut/k3-transition/transition.ts,done,services/api/src/api/clos
 files,src/lib/bokslut/leasing/finance-lease.ts,done,services/api/src/api/closing/finance_lease_schedule.py; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py
 files,src/lib/bokslut/leasing/posting.ts,done,services/api/src/api/closing/finance_lease_posting.py
 files,src/lib/bokslut/leasing/register.ts,done,"services/api/src/api/closing/finance_lease.py, finance_lease_repository.py, settings_repository.py (the opt-in)"
-files,src/lib/bokslut/leasing/schemas.ts,done,services/api/src/api/closing/finance_lease.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
+files,src/lib/bokslut/leasing/schemas.ts,done,services/api/src/api/closing/finance_lease.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py; also web: apps/web/src/lib/bokslut/leasing/schemas.ts (FINANCE_LEASE_DEFAULT_ACCOUNTS)
 files,src/lib/bokslut/tax-provision/deferred-tax.ts,done,services/api/src/api/closing/deferred_tax_rules.py; ported early by closing.api.15; parity tests/parity/closing/test_parity_closing_api15_leasing_transition.py
 stubs,api.closing.finance_lease,done,implemented by closing.api.15
 stubs,api.closing.k3_transition,done,implemented by closing.api.15
@@ -710,7 +710,7 @@ stubs,web:apps/web/src/lib/bokslut/loss-carryforward/proposal.ts,done,"confirmed
 chunks,closing.api.15,done,
 files,src/lib/bokslut/pagaende-arbeten/register.ts,done,"services/api/src/api/closing/contract_revenue.py, contract_revenue_repository.py"
 files,src/lib/bokslut/pagaende-arbeten/schemas.ts,done,services/api/src/api/closing/contract_revenue.py; parity tests/parity/bookkeeping/test_parity_bookkeeping_api13.py
-files,src/lib/bokslut/pagaende-arbeten/types.ts,done,services/api/src/api/closing/contract_revenue.py (rows and preview as dicts)
+files,src/lib/bokslut/pagaende-arbeten/types.ts,done,services/api/src/api/closing/contract_revenue.py (rows and preview as dicts); also web: apps/web/src/lib/bokslut/pagaende-arbeten/types.ts
 files,src/lib/bokslut/stock-count/booking.ts,done,services/api/src/api/closing/stock_count/booking.py
 files,src/lib/bokslut/stock-count/errors.ts,done,services/api/src/api/closing/stock_count/errors.py
 files,src/lib/bokslut/stock-count/pdf.tsx,done,"services/api/src/api/closing/stock_count/pdf.py, templates/closing/stock_count.html; parity tests/parity/closing/test_parity_closing_api16_stock_count.py"
@@ -754,3 +754,9 @@ files,tests/sim/build.ts,done,ported early by closing.script.02; services/api/sr
 files,tests/sim/answer-key.test.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/test_answer_key.py; cases 10/10
 tests,tests/sim/answer-key.test.ts,done,ported early by closing.script.02; services/api/src/api/tests/sim/test_answer_key.py; cases 10/10
 chunks,closing.script.02,done,the script and the harness it runs (8 rows of closing.knowledge.01); the chunk itself has no original tests
+files,src/components/bokslut/ArsredovisningBankIdSigning.tsx,done,"apps/web/src/components/bokslut/ArsredovisningBankIdSigning.tsx; the signing client, request card and link field are corporate stubs; no original test; Fortknox tests in ArsredovisningBankIdSigning.test.tsx"
+stubs,web:apps/web/src/components/bokslut/ArsredovisningBankIdSigning.tsx,done,ported by closing.web.02
+files,src/components/bokslut/ContractRevenueRegister.tsx,done,apps/web/src/components/bokslut/ContractRevenueRegister.tsx (apiFetch for the contract-revenue routes); no original test; Fortknox tests in ContractRevenueRegister.test.tsx
+stubs,web:apps/web/src/components/bokslut/ContractRevenueRegister.tsx,done,ported by closing.web.02
+files,src/components/bokslut/FinanceLeaseRegister.tsx,done,apps/web/src/components/bokslut/FinanceLeaseRegister.tsx (apiFetch for the finance-leases routes); no original test; Fortknox tests in FinanceLeaseRegister.test.tsx
+stubs,web:apps/web/src/components/bokslut/FinanceLeaseRegister.tsx,done,ported by closing.web.02
