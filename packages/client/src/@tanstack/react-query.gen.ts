@@ -344,6 +344,8 @@ import {
   getSupplierInvoice,
   getSupplierInvoiceAttestations,
   getTaxLossCarryforward,
+  getTaxPaymentFile,
+  getTaxPaymentStatus,
   getUsage,
   getVacationLiabilityMethod,
   getVerification,
@@ -462,6 +464,7 @@ import {
   markPreviousSystem,
   markRunPaid,
   markSupplierInvoicePaid,
+  markTaxPaymentPaid,
   matchBatchRoute,
   matchExpensePayout,
   matchInvoice,
@@ -1285,6 +1288,10 @@ import type {
   GetSupplierInvoiceError,
   GetTaxLossCarryforwardData,
   GetTaxLossCarryforwardError,
+  GetTaxPaymentFileData,
+  GetTaxPaymentFileError,
+  GetTaxPaymentStatusData,
+  GetTaxPaymentStatusError,
   GetUsageData,
   GetVacationLiabilityMethodData,
   GetVerificationData,
@@ -1439,6 +1446,8 @@ import type {
   MarkRunPaidError,
   MarkSupplierInvoicePaidData,
   MarkSupplierInvoicePaidError,
+  MarkTaxPaymentPaidData,
+  MarkTaxPaymentPaidError,
   MatchBatchRouteData,
   MatchBatchRouteError,
   MatchExpensePayoutData,
@@ -22303,6 +22312,99 @@ export const updateIdentificationMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateIdentification({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getTaxPaymentStatusQueryKey = (
+  options: Options<GetTaxPaymentStatusData>,
+) => createQueryKey("getTaxPaymentStatus", options);
+
+/**
+ * Payment status of an AGI period's tax and contributions
+ *
+ * The AGI declaration's totals and payment tracking, its payment due date, the refusal to pay it and the bank payment made towards it
+ * (api.skatteverket.tax_payments), so the panel renders without loading the full declaration; null without a declaration.
+ */
+export const getTaxPaymentStatusOptions = (
+  options: Options<GetTaxPaymentStatusData>,
+) =>
+  queryOptions<
+    unknown,
+    GetTaxPaymentStatusError,
+    unknown,
+    ReturnType<typeof getTaxPaymentStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getTaxPaymentStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getTaxPaymentStatusQueryKey(options),
+  });
+
+export const getTaxPaymentFileQueryKey = (
+  options: Options<GetTaxPaymentFileData>,
+) => createQueryKey("getTaxPaymentFile", options);
+
+/**
+ * Download the payment file for an AGI period's tax
+ *
+ * The file that pays the period's skatt + arbetsgivaravgifter to the skattekonto. require_write: this GET stamps
+ * tax_payment_file_generated_at on the declaration.
+ */
+export const getTaxPaymentFileOptions = (
+  options: Options<GetTaxPaymentFileData>,
+) =>
+  queryOptions<
+    unknown,
+    GetTaxPaymentFileError,
+    unknown,
+    ReturnType<typeof getTaxPaymentFileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getTaxPaymentFile({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getTaxPaymentFileQueryKey(options),
+  });
+
+/**
+ * Mark an AGI period's tax payment as paid
+ *
+ * The user's own confirmation that the period's payment (skatt + avgifter) is made. The skattekonto sync sets the same
+ * flag when the period's AGI debit row is booked with the exact declared amount and the account is not in deficit
+ * (api.skatteverket.agi_tax_settlement).
+ */
+export const markTaxPaymentPaidMutation = (
+  options?: Partial<Options<MarkTaxPaymentPaidData>>,
+): UseMutationOptions<
+  unknown,
+  MarkTaxPaymentPaidError,
+  Options<MarkTaxPaymentPaidData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MarkTaxPaymentPaidError,
+    Options<MarkTaxPaymentPaidData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markTaxPaymentPaid({
         ...options,
         ...fnOptions,
         throwOnError: true,

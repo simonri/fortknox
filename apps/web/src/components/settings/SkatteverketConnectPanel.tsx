@@ -34,12 +34,12 @@ import { HelpPopover } from "@/components/ui/help-popover";
 import { useViewerLock } from "@/components/ui/viewer-lock";
 import { useCapability } from "@/contexts/CompanyContext";
 import { isSelfHosted } from "@/lib/analytics/enabled";
-import { apiUrl } from "@/lib/api-base-url";
 import { useBranding } from "@/lib/branding/brand-context";
 import { CAPABILITY } from "@/lib/entitlements/keys";
 import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import { useOAuthPopup } from "@/lib/hooks/use-oauth-popup";
+import { skvAuthorizeUrl } from "@/lib/skatteverket/oauth-hop";
 import type {
   OmbudAppointment,
   OmbudRole,
@@ -520,10 +520,7 @@ function SkatteverketPersonalConnectionCard({
     // settings page never navigates, so browser history stays clean and
     // closing the settings afterwards cannot walk Back into the consumed
     // OAuth chain (the "redirected to Skatteverket again" bug).
-    const returnTo = encodeURIComponent("/settings/skatteverket");
-    const url = apiUrl(
-      `/extensions/ext/skatteverket/authorize?return_to=${returnTo}`,
-    );
+    const url = skvAuthorizeUrl("/settings/skatteverket");
     const tab = window.open(url, "_blank");
     popupRef.current = tab;
     if (!tab) {

@@ -7,7 +7,7 @@ for 128) and up to FORTKNOX_TEST_SLOTS (default 2) run side by side.
 
 Memory, not Redis, is the real limit: every xdist worker is a Python process of ~300 MB plus its own Postgres
 database, and eight runs of eight workers each (several port agents testing at once) ran a 32 GB machine out of
-memory. So `-n auto` means FORTKNOX_TEST_WORKERS workers (default 4), not one per CPU, a higher `-n` is lowered to
+memory. So `-n auto` means FORTKNOX_TEST_WORKERS workers (default 2, 4 in CI), not one per CPU, a higher `-n` is lowered to
 that (an agent's `-n 14` once took 10 GB), and at most
 FORTKNOX_TEST_SLOTS runs share the machine. Those caps can't see other work on the machine (another project's tests, a
 browser), so a run also waits, up to MEMORY_WAIT_SECONDS, until FORTKNOX_TEST_MIN_FREE_MB (default 6000) is available.
@@ -35,7 +35,7 @@ REDIS_DATABASES_PER_SLOT = 16
 MAX_SLOTS = 8
 SLOTS = max(1, min(MAX_SLOTS, int(os.environ.get("FORTKNOX_TEST_SLOTS", "2"))))
 LIGHT_SLOTS = max(1, min(MAX_SLOTS, int(os.environ.get("FORTKNOX_TEST_LIGHT_SLOTS", "4"))))
-AUTO_WORKERS = max(1, int(os.environ.get("FORTKNOX_TEST_WORKERS", "4")))
+AUTO_WORKERS = max(1, int(os.environ.get("FORTKNOX_TEST_WORKERS", "4" if os.environ.get("CI") else "2")))
 MIN_FREE_MB = int(os.environ.get("FORTKNOX_TEST_MIN_FREE_MB", "0" if os.environ.get("CI") else "6000"))
 MEMORY_WAIT_SECONDS = 600
 MAX_MB = int(os.environ.get("FORTKNOX_TEST_MAX_MB", "2500"))

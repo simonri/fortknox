@@ -1,20 +1,29 @@
-import { PortStub } from "@/lib/port-stub";
-
 /**
- * Stub of Accounted's src/lib/skatteverket/popup-origin.ts (skatteverket.api.06) isAllowedSkvPopupOrigin, which the
- * settings Skatteverket panel (SkatteverketConnectPanel, tenancy.web.01) checks the OAuth popup's message origin with;
- * skatteverket replaces it with the port. Row: docs/port/manifest/stubs/tenancy.csv.
+ * Origins the Skatteverket OAuth popup may post back from (port of Accounted's src/lib/skatteverket/popup-origin.ts).
+ *
+ * The provider redirects to the host pinned by FORTKNOX_SKV_OAUTH_BASE_URL (the redirect_uri registered with
+ * Skatteverket in Utvecklarportalen). That host only forwards the browser to the origin the flow started on, and the
+ * success/error page posts from there: the opener's own origin. The pinned host stays accepted for flows in flight
+ * across a deploy.
+ *
+ * Origin alone is never sufficient: callers must also verify that event.source is the popup window they themselves
+ * opened.
  */
 export function isAllowedSkvPopupOrigin(
-  _eventOrigin: string,
-  _windowOrigin: string,
+  eventOrigin: string,
+  windowOrigin: string,
 ): boolean {
-  throw new PortStub(
-    "src/lib/skatteverket/popup-origin.ts:isAllowedSkvPopupOrigin",
-  );
+  if (eventOrigin === windowOrigin) return true;
+  const base = import.meta.env.FORTKNOX_SKV_OAUTH_BASE_URL;
+  if (!base) return false;
+  try {
+    return eventOrigin === new URL(base).origin;
+  } catch {
+    return false;
+  }
 }
 
-/** isAllowedSkvPopupOrigin against this window, the check useOAuthPopup takes (copied at the pin, tenancy.delta.05). */
+/** isAllowedSkvPopupOrigin against this window, the check useOAuthPopup takes. */
 export function isSkvPopupOrigin(origin: string): boolean {
   return isAllowedSkvPopupOrigin(origin, window.location.origin);
 }
