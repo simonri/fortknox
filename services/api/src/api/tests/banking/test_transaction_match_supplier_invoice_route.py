@@ -1087,7 +1087,7 @@ class TestAVerifikatAlreadyBooksThePayment:
 
 
 class TestAMatchThatStopsAfterThePaymentVerifikatPosted:
-  """Fortknox's own (book-supplier-bank-match.booked-row.test.ts comes with invoicing.api.22): nothing the match wrote may
+  """Fortknox's own (book-supplier-bank-match.booked-row.test.ts is tests/invoicing/test_book_supplier_bank_match_booked_row.py): nothing the match wrote may
   stay, and its verifikat is cancelled."""
 
   @pytest.fixture
