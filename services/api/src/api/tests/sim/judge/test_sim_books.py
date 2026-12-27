@@ -48,9 +48,7 @@ async def test_the_next_year_opens_every_balance_account_where_the_year_closed_i
 
 async def test_the_bank_has_a_booked_row_behind_every_krona_on_1930() -> None:
   async with COMPANY.doors.session() as session:
-    found = await session.execute(
-      text("SELECT amount, journal_entry_id, date FROM transactions WHERE company_id = CAST(:c AS uuid)"), {"c": STATE.company_id}
-    )
+    found = await session.execute(text("SELECT amount, journal_entry_id, date FROM transactions WHERE company_id = CAST(:c AS uuid)"), {"c": STATE.company_id})
     rows = found.mappings().all()
   assert [dict(row) for row in rows if row["journal_entry_id"] is None] == []
   year = int(EVENTS[-1].date[:4])

@@ -177,9 +177,7 @@ async def stage_operation(world: World, company_id: UUID, operation_type: str, p
 
 
 async def commit(world: World, company_id: UUID, operation: Mapping[str, Any]) -> dict[str, Any]:
-  return await agent.commit_pending_operation(
-    world.session, world.user_id, company_id, operation, commit_method="user_accept", actor={"type": "user"}
-  )
+  return await agent.commit_pending_operation(world.session, world.user_id, company_id, operation, commit_method="user_accept", actor={"type": "user"})
 
 
 async def approve(world: World, company_id: UUID, operation: Mapping[str, Any]) -> dict[str, Any]:
@@ -276,9 +274,7 @@ async def commit_pending_operation(
         closed = await year_end_service.execute_year_end_closing(session, company_id, user_id, params["fiscal_period_id"], posting)
         return {"closing_entry_id": closed["closingEntry"]["id"], "opening_balance_entry_id": closed["openingBalanceEntry"]["id"]}
       case "set_opening_balances":
-        entry = await year_end_service.generate_opening_balances(
-          session, company_id, user_id, params["closed_period_id"], params["next_period_id"], posting
-        )
+        entry = await year_end_service.generate_opening_balances(session, company_id, user_id, params["closed_period_id"], params["next_period_id"], posting)
         return {"opening_balance_entry_id": entry["id"]}
       case other:
         raise AssertionError(other)
@@ -355,9 +351,7 @@ FLOWS = (
     "aktiebolag: bokslutsdispositioner from the year-end wizard (periodiseringsfond, then bolagsskatt)",
     _dispositions,
     (
-      ExpectedEvent(
-        "Bokslutsdisposition: Avsättning till periodiseringsfond 2025", *_APPROPRIATIONS, 20250, USER_CREATED, "se.year-end-dispositions"
-      ),
+      ExpectedEvent("Bokslutsdisposition: Avsättning till periodiseringsfond 2025", *_APPROPRIATIONS, 20250, USER_CREATED, "se.year-end-dispositions"),
       ExpectedEvent("Bokslutsdisposition: Bolagsskatt 20,6 %", *_APPROPRIATIONS, 12515, USER_CREATED, "se.year-end-dispositions"),
     ),
   ),
@@ -365,27 +359,19 @@ FLOWS = (
     "aktiebolag: the year-end close from the wizard (balansdagen revaluation, bokslutsverifikation, ingående balans, omföring)",
     _year_end,
     (
-      ExpectedEvent(
-        "Omvärdering utländsk valuta 2025-12-31", *_REVALUED, "2025-12-31", _ab_closing, 500, USER_CREATED, "se.currency-revaluation"
-      ),
+      ExpectedEvent("Omvärdering utländsk valuta 2025-12-31", *_REVALUED, "2025-12-31", _ab_closing, 500, USER_CREATED, "se.currency-revaluation"),
       # The close turns the revaluation back on the next year's first day (accounted#58).
-      ExpectedEvent(
-        "Återföring omvärdering utländsk valuta 2025-12-31", *_REVALUED, "2026-01-01", _ab_next, 500, USER_CREATED, "se.currency-revaluation"
-      ),
+      ExpectedEvent("Återföring omvärdering utländsk valuta 2025-12-31", *_REVALUED, "2026-01-01", _ab_next, 500, USER_CREATED, "se.currency-revaluation"),
       ExpectedEvent("Årsbokslut 2025", "year_end.closing", None, "2025-12-31", _ab_closing, 48735, USER_CREATED, "se.year-end-closing"),
       ExpectedEvent(OPENING_BALANCE, "ledger.opening_balance", None, "2026-01-01", _ab_next, None, USER_CREATED, "se.opening-balance"),
-      ExpectedEvent(
-        RESULT_APPROPRIATION, "year_end.result_appropriated", None, "2026-01-01", _ab_next, 48735, USER_CREATED, "se.result-appropriation"
-      ),
+      ExpectedEvent(RESULT_APPROPRIATION, "year_end.result_appropriated", None, "2026-01-01", _ab_next, 48735, USER_CREATED, "se.result-appropriation"),
     ),
   ),
   Flow(
     "enskild firma: the kontantmetod cut-off approved from a staged operation (one carry per unpaid invoice, linked to it)",
     _cutoff,
     (
-      ExpectedEvent(
-        CUSTOMER_CARRY, "year_end.closing", None, "2025-12-31", _ef_closing, 10000, STAGED, "se.kontantmetod-cutoff", _vat("standard_25", 2000)
-      ),
+      ExpectedEvent(CUSTOMER_CARRY, "year_end.closing", None, "2025-12-31", _ef_closing, 10000, STAGED, "se.kontantmetod-cutoff", _vat("standard_25", 2000)),
       ExpectedEvent(SUPPLIER_CARRY, "year_end.closing", None, "2025-12-31", _ef_closing, 2500, STAGED, "se.kontantmetod-cutoff", _vat(None, 500)),
     ),
   ),
@@ -563,9 +549,7 @@ async def assert_no_voucher_gaps(session: AsyncSession, companies: list[UUID]) -
 # ── the books ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-async def post_setup_entry(
-  world: World, company_id: UUID, period_id: str, entry_date: str, description: str, lines: list[Line], **columns: Any
-) -> str:
+async def post_setup_entry(world: World, company_id: UUID, period_id: str, entry_date: str, description: str, lines: list[Line], **columns: Any) -> str:
   """A verifikat the flows close on top of: posted through the engine directly, never dumped, never linked."""
   entry = await as_user(
     lambda: engine.create_journal_entry(
@@ -757,7 +741,9 @@ def fixture() -> dict[str, Any]:
 
 
 @asynccontextmanager
-async def refusing(session: AsyncSession, what: Literal["business_events", "business_event_entries", "event_kind", "carry_marker"], value: str = "%") -> AsyncIterator[None]:
+async def refusing(
+  session: AsyncSession, what: Literal["business_events", "business_event_entries", "event_kind", "carry_marker"], value: str = "%"
+) -> AsyncIterator[None]:
   """While the block runs the database refuses every insert into an event table (a link: only to a verifikat whose
   description matches the LIKE pattern), every business event of one kind, or a supplier invoice's cut-off marker."""
   statement = text("SELECT set_config(:name, :value, false)")
@@ -911,9 +897,7 @@ class TestPostingParityYearEnd:
     assert not any((await link_counts(world.session, seed.companies)).values())
 
   @pytest.mark.parametrize("table", EVENT_TABLES)
-  async def test_strict_stops_every_door_before_a_voucher_number_is_drawn(
-    self, table: EventTable, world: World, posting_events: Callable[[str], None]
-  ) -> None:
+  async def test_strict_stops_every_door_before_a_voucher_number_is_drawn(self, table: EventTable, world: World, posting_events: Callable[[str], None]) -> None:
     posting_events("strict")
     seed = await seed_all(world)
     drawn = await drawn_numbers(seed)
@@ -941,9 +925,7 @@ class TestPostingParityYearEnd:
     assert await last_voucher_number(world.session, seed.ef.company_id) == before_close
     assert await period_state(world.session, seed.ef.closing) == {"is_closed": False, "locked": False}
 
-  async def test_a_link_refused_on_the_second_carry_leaves_the_first_and_ends_failed_partial(
-    self, world: World, posting_events: Callable[[str], None]
-  ) -> None:
+  async def test_a_link_refused_on_the_second_carry_leaves_the_first_and_ends_failed_partial(self, world: World, posting_events: Callable[[str], None]) -> None:
     posting_events("strict")
     seed = await seed_all(world)
     session, company_id = world.session, seed.ef.company_id
@@ -1017,9 +999,7 @@ class TestPostingParityYearEnd:
     assert (await link_counts(session, [company_id]))[str(data["opening_balance_entry_id"])] == 1
     await assert_no_voucher_gaps(session, [company_id])
 
-  async def test_with_nothing_refused_strict_posts_every_flow_with_its_events_and_no_gap(
-    self, world: World, posting_events: Callable[[str], None]
-  ) -> None:
+  async def test_with_nothing_refused_strict_posts_every_flow_with_its_events_and_no_gap(self, world: World, posting_events: Callable[[str], None]) -> None:
     posting_events("strict")
     seed = await seed_all(world)
     for flow in FLOWS:
@@ -1101,9 +1081,7 @@ class TestKontantmetodCutoffCorrectsACashVerifikat:
     assert without_ids(entries) == without_ids(off_entries)
 
     written = {entry["source_type"]: entry["id"] for entry in entries}
-    assert data["corrected"] == [
-      {"cash_entry_id": seed.cash_entry_id, "storno_entry_id": written["storno"], "correction_entry_id": written["correction"]}
-    ]
+    assert data["corrected"] == [{"cash_entry_id": seed.cash_entry_id, "storno_entry_id": written["storno"], "correction_entry_id": written["correction"]}]
     links = await event_links(world.session, [company_id])
     # One event per verifikat; E, booked before, has none.
     assert sorted(link["journal_entry_id"] for link in links) == sorted(written.values())
@@ -1163,8 +1141,6 @@ class TestKontantmetodCutoffCorrectsACashVerifikat:
     assert sorted((entry["source_type"], entry["status"]) for entry in corrected) == [("correction", "posted"), ("storno", "posted")]
     assert await last_voucher_number(session, company_id) == drawn + 3
     links = await event_links(session, [company_id])
-    linked = {
-      entry["source_type"]: [(link["kind"], link["role"]) for link in links if link["journal_entry_id"] == entry["id"]] for entry in corrected
-    }
+    linked = {entry["source_type"]: [(link["kind"], link["role"]) for link in links if link["journal_entry_id"] == entry["id"]] for entry in corrected}
     assert linked == {"correction": [("ledger.correction", "correction")], "storno": [("ledger.storno", "reversal")]}
     await assert_no_voucher_gaps(session, [company_id])
