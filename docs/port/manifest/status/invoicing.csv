@@ -2212,4 +2212,4 @@ stubs,web:apps/web/src/components/invoices/send-order/SendOrderSection.tsx,done,
 stubs,web:apps/web/src/components/invoices/send-order/use-send-order.ts,done,ported by invoicing.web.10 (the real module replaces the stub)
 stubs,web:apps/web/src/components/reminders/CustomerRemindersExclusion.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
 stubs,web:apps/web/src/components/reminders/InvoiceListReminders.tsx,done,ported by invoicing.web.10 (the real module replaces the stub)
-chunks,invoicing.web.10,done,both parts
+chunks,invoicing.web.10,done,"21/21 file rows closed in two parts; cases 12/12 (link-voucher-amount.test.ts); the other files have no Accounted test: Fortknox-only vitest cases in invoice-web10.render.test.tsx and invoice-web10-part2.render.test.tsx (24)"
