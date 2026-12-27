@@ -411,7 +411,7 @@ REGISTER = {
 }
 
 
-def fixture() -> dict[str, Any]:
+def fixture(path: Path = FIXTURE) -> dict[str, Any]:
   """The fixture with its amounts through trim_scale and without the lines' sort_order, which it holds as null."""
 
   def trimmed(found: dict[str, Any]) -> dict[str, Any]:
@@ -421,7 +421,7 @@ def fixture() -> dict[str, Any]:
       if key != "sort_order"
     }
 
-  return json.loads(FIXTURE.read_text(encoding="utf-8"), object_hook=trimmed)
+  return json.loads(path.read_text(encoding="utf-8"), object_hook=trimmed)
 
 
 @dataclass(frozen=True)

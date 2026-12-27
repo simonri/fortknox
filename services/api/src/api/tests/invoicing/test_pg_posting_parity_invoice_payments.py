@@ -54,6 +54,7 @@ from api.invoices.credit_invoice import credit_invoice
 from api.invoices.drafts import insert_invoice_items
 from api.invoices.insert_row import insert_returning
 from api.invoices.payee import resolve_invoice_payment_account
+from api.invoices.rot_rut_match_transaction import match_transaction_to_rot_rut_payout
 from api.invoices.rows import select_invoice_with_customer_and_items, select_one
 from api.invoices.settle_invoice_payment import settle_invoice_payment
 from api.models.user import User
@@ -249,8 +250,8 @@ async def undo_booking(ctx: OperationContext, transaction_id: str, entry_id: str
 async def commit_pending_operation(
   session: AsyncSession, user_id: UUID, company_id: UUID, operation: Mapping[str, Any], *, commit_method: str, actor: Mapping[str, Any]
 ) -> dict[str, Any]:
-  """commit.ts commitPendingOperation in brief: the staged doors these flows and the invoice flows (test_pg_posting_parity_invoices.py)
-  use, each inside the operation's scope."""
+  """commit.ts commitPendingOperation in brief: the staged doors these flows, the invoice flows (test_pg_posting_parity_invoices.py)
+  and the ROT/RUT flows (test_pg_posting_parity_rot_rut.py) use, each inside the operation's scope."""
   params = operation["params"]
   ctx = OperationContext(session, company_id, user_id, log)
 
@@ -271,6 +272,9 @@ async def commit_pending_operation(
         return await book_customer_bank_match(ctx, args)
       case "uncategorize_transaction":
         return await undo_booking(ctx, params["transaction_id"], params["journal_entry_id"])
+      case "settle_rot_rut_payout":
+        args = {"transactionId": params["transaction_id"], "requestIds": params["request_ids"]}
+        return await match_transaction_to_rot_rut_payout(session, user_id, company_id, args, log)
       case other:
         raise AssertionError(other)
 
