@@ -337,7 +337,7 @@ tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,do
 files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
 tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
 files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.json,done,services/api/src/api/tests/reports/rc_basis_fix.engine-input.json
-files,src/lib/reports/rc-basis-gaps.ts,done,ported early by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py
+files,src/lib/reports/rc-basis-gaps.ts,done,ported early by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py; also web: apps/web/src/lib/reports/rc-basis-gaps.ts (the RcBasisGap type)
 files,src/lib/reports/vat-manual-filing.ts,done,ported early by reports.api.02: services/api/src/api/reports/vat_manual_filing.py
 files,src/lib/reports/vat-eskd-file.ts,done,ported early by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
 files,src/lib/reports/vat-declaration-pdf-template.tsx,done,ported early by reports.api.02: services/api/src/api/reports/vat_declaration_pdf.py
@@ -523,8 +523,8 @@ files,src/lib/reports/__tests__/closed-year-statements.test.ts,done,"services/ap
 tests,src/lib/reports/__tests__/closed-year-statements.test.ts,done,"services/api/src/api/tests/reports/test_closed_year_statements.py; cases 7/7, on the year booked as verifikat"
 files,src/lib/reports/__tests__/cross-surface-agreement.test.ts,done,"services/api/src/api/tests/reports/test_cross_surface_agreement.py; cases 10/10, on the year booked as verifikat"
 tests,src/lib/reports/__tests__/cross-surface-agreement.test.ts,done,"services/api/src/api/tests/reports/test_cross_surface_agreement.py; cases 10/10, on the year booked as verifikat"
-files,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)"
-tests,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)"
+files,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)
+tests,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)
 chunks,reports.api.05,done,"all file rows closed, over three parts"
 files,src/lib/reports/__tests__/kpi.test.ts,done,services/api/src/api/tests/reports/test_kpi.py; cases 32/32
 tests,src/lib/reports/__tests__/kpi.test.ts,done,services/api/src/api/tests/reports/test_kpi.py; cases 32/32
@@ -598,12 +598,12 @@ tests,src/lib/reports/__tests__/supplier-ledger.test.ts,done,"services/api/src/a
 tests,src/lib/reports/__tests__/supplier-reconciliation.test.ts,done,"services/api/src/api/tests/reports/test_supplier_reconciliation.py; cases 14/14, booked as verifikat"
 chunks,reports.api.07,done,"all file rows closed, over three parts"
 files,src/lib/reports/__tests__/trial-balance-rpc.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 18/18, on real verifikat; the read count and arguments of the RPC as the one call of get_trial_balance_aggregates"
-files,src/lib/reports/__tests__/trial-balance-reuse.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 5/5; the chart still in flight has no counterpart: one session reads in turn"
+files,src/lib/reports/__tests__/trial-balance-reuse.test.ts,done,services/api/src/api/tests/reports/test_trial_balance.py; cases 5/5; the chart still in flight has no counterpart: one session reads in turn
 files,src/lib/reports/__tests__/year-end-entry-ids.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 4/4, on real verifikat"
 tests,src/lib/reports/__tests__/trial-balance-rpc.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 18/18, on real verifikat; the read count and arguments of the RPC as the one call of get_trial_balance_aggregates"
-tests,src/lib/reports/__tests__/trial-balance-reuse.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 5/5; the chart still in flight has no counterpart: one session reads in turn"
+tests,src/lib/reports/__tests__/trial-balance-reuse.test.ts,done,services/api/src/api/tests/reports/test_trial_balance.py; cases 5/5; the chart still in flight has no counterpart: one session reads in turn
 tests,src/lib/reports/__tests__/year-end-entry-ids.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 4/4, on real verifikat"
-files,src/lib/reports/vat-declaration-checks.ts,done,services/api/src/api/reports/vat_declaration_checks.py; the web's findings (VatChecksCard and VatDeclarationView) come with their web chunk
+files,src/lib/reports/vat-declaration-checks.ts,done,"services/api/src/api/reports/vat_declaration_checks.py; the web's findings (VatChecksCard and VatDeclarationView) come with their web chunk; also web: apps/web/src/lib/reports/vat-declaration-checks.ts, in part (the finding's shape, codes, review mark and selfAssessedVatWithoutAnyInputVat)"
 files,src/lib/reports/__tests__/vat-declaration-checks.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 tests,src/lib/reports/__tests__/vat-declaration-checks.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 stubs,api.reports.vat_declaration_checks.run_vat_declaration_checks,done,ported by reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
@@ -617,8 +617,8 @@ files,src/lib/reports/__tests__/vat-filing-gate.test.ts,done,services/api/src/ap
 tests,src/lib/reports/__tests__/vat-filing-gate.test.ts,done,services/api/src/api/tests/reports/test_vat_filing_gate.py; cases 32/32; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 files,src/lib/reports/__tests__/vat-invoice-deferral.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
 tests,src/lib/reports/__tests__/vat-invoice-deferral.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
-files,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9"
-tests,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9"
+files,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9
+tests,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9
 files,src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 6/6
 tests,src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 6/6
 stubs,api.reports.vat_filing_gate,done,reports.api.08: services/api/src/api/reports/vat_filing_gate.py
@@ -772,7 +772,7 @@ stubs,web:apps/web/src/components/dashboard/SystemNoticeBanner.tsx,done,ported w
 stubs,web:apps/web/src/components/dashboard/system-notice.ts,done,ported whole by reports.web.02
 stubs,web:apps/web/src/components/dashboard/HomeDomainSignpost.tsx,done,ported whole by reports.web.02
 stubs,web:row-overflow KvittojaktenButton case,done,"reports.web.02 closed, the case runs"
-stubs,web:source-pin suites waiting on reports.web.02,done,"reports.web.02 closed; fab-clearance's MainContainer case runs"
+stubs,web:source-pin suites waiting on reports.web.02,done,reports.web.02 closed; fab-clearance's MainContainer case runs
 chunks,reports.web.02,done,
 files,src/components/reports/BehandlingshistorikView.tsx,done,apps/web/src/components/reports/BehandlingshistorikView.tsx (its types: apps/web/src/lib/reports/behandlingshistorik-types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
 files,src/components/reports/BokslutsbilagorView.tsx,done,apps/web/src/components/reports/BokslutsbilagorView.tsx (its types: apps/web/src/lib/reports/bokslutsbilagor-types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
@@ -802,3 +802,11 @@ chunks,reports.web.03,done,
 files,src/components/reports/SkatteverketPanel.tsx,done,apps/web/src/components/reports/SkatteverketPanel.tsx; tests: apps/web/src/components/reports/reports-web04-skatteverket.test.tsx
 files,src/components/reports/SystemdokumentationView.tsx,done,apps/web/src/components/reports/SystemdokumentationView.tsx (its types: apps/web/src/lib/reports/systemdokumentation-types.ts); tests: apps/web/src/components/reports/reports-web04-skatteverket.test.tsx
 files,src/components/reports/TrialBalanceChart.tsx,done,apps/web/src/components/reports/TrialBalanceChart.tsx; tests: apps/web/src/components/reports/reports-web04-skatteverket.test.tsx
+files,src/components/reports/VatChecksCard.tsx,done,"apps/web/src/components/reports/VatChecksCard.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx; its reviews wait for GET, POST and DELETE /reports/vat-declaration/check-reviews (reports.api.10)"
+files,src/components/reports/VatFilingStatusCard.tsx,done,apps/web/src/components/reports/VatFilingStatusCard.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
+files,src/components/reports/lazy-views/ARLedgerView.tsx,done,apps/web/src/components/reports/lazy-views/ARLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx and reskontra-aging-cell.test.tsx
+files,src/components/reports/lazy-views/BalanceSheetView.tsx,done,apps/web/src/components/reports/lazy-views/BalanceSheetView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
+files,src/components/reports/VatFiledPeriodLock.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/VatFiledPeriodLock.tsx (VatFilingStatusCard renders it); tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
+files,src/components/reports/report-view-shared.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/report-view-shared.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx and reskontra-aging-cell.test.tsx
+files,src/components/reports/__tests__/reskontra-aging-cell.test.ts,todo,started by reports.web.04 part 2: apps/web/src/components/reports/reskontra-aging-cell.test.tsx has agingCell and kundreskontran; leverantörsreskontran's two rows wait for SupplierLedgerView (reports.web.04 part 4)
+tests,src/components/reports/__tests__/reskontra-aging-cell.test.ts,todo,started by reports.web.04 part 2: apps/web/src/components/reports/reskontra-aging-cell.test.tsx has agingCell and kundreskontran; leverantörsreskontran's two rows wait for SupplierLedgerView (reports.web.04 part 4); cases 3/5

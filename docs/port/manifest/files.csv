@@ -3516,18 +3516,18 @@ src/components/reports/SemesterskuldView.tsx,component,web,256,reports,reports.w
 src/components/reports/SkatteverketPanel.tsx,component,web,1101,reports,reports.web.04,done,apps/web/src/components/reports/SkatteverketPanel.tsx; tests: apps/web/src/components/reports/reports-web04-skatteverket.test.tsx
 src/components/reports/SystemdokumentationView.tsx,component,web,121,reports,reports.web.04,done,apps/web/src/components/reports/SystemdokumentationView.tsx (its types: apps/web/src/lib/reports/systemdokumentation-types.ts); tests: apps/web/src/components/reports/reports-web04-skatteverket.test.tsx
 src/components/reports/TrialBalanceChart.tsx,component,web,72,reports,reports.web.04,done,apps/web/src/components/reports/TrialBalanceChart.tsx; tests: apps/web/src/components/reports/reports-web04-skatteverket.test.tsx
-src/components/reports/VatChecksCard.tsx,component,web,859,reports,reports.web.04,todo,
+src/components/reports/VatChecksCard.tsx,component,web,859,reports,reports.web.04,done,"apps/web/src/components/reports/VatChecksCard.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx; its reviews wait for GET, POST and DELETE /reports/vat-declaration/check-reviews (reports.api.10)"
 src/components/reports/VatFiledChangesLine.tsx,component,web,56,reports,reports.web.08,todo,
-src/components/reports/VatFiledPeriodLock.tsx,component,web,141,reports,reports.web.08,todo,
-src/components/reports/VatFilingStatusCard.tsx,component,web,224,reports,reports.web.04,todo,
+src/components/reports/VatFiledPeriodLock.tsx,component,web,141,reports,reports.web.08,done,ported early by reports.web.04: apps/web/src/components/reports/VatFiledPeriodLock.tsx (VatFilingStatusCard renders it); tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
+src/components/reports/VatFilingStatusCard.tsx,component,web,224,reports,reports.web.04,done,apps/web/src/components/reports/VatFilingStatusCard.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
 src/components/reports/__tests__/drilldown-click.test.ts,test,web,218,reports,reports.web.08,todo,started by reports.web.03: apps/web/src/components/reports/drilldown-click.test.ts has the 9 handler cases; the 3 that read the report views wait for reports.web.04 and reports.web.08
 src/components/reports/__tests__/general-ledger-export-query.test.ts,test,web,102,reports,reports.web.04,todo,
 src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,test,web,132,reports,reports.web.04,todo,
-src/components/reports/__tests__/reskontra-aging-cell.test.ts,test,web,82,reports,reports.web.04,todo,
+src/components/reports/__tests__/reskontra-aging-cell.test.ts,test,web,82,reports,reports.web.04,todo,started by reports.web.04 part 2: apps/web/src/components/reports/reskontra-aging-cell.test.tsx has agingCell and kundreskontran; leverantörsreskontran's two rows wait for SupplierLedgerView (reports.web.04 part 4)
 src/components/reports/chart-tooltip.ts,component,web,26,reports,reports.web.08,done,ported early by reports.web.03: apps/web/src/components/reports/chart-tooltip.ts
 src/components/reports/drilldown-click.ts,component,web,57,reports,reports.web.08,done,ported early by reports.web.03: apps/web/src/components/reports/drilldown-click.ts
-src/components/reports/lazy-views/ARLedgerView.tsx,component,web,380,reports,reports.web.04,todo,
-src/components/reports/lazy-views/BalanceSheetView.tsx,component,web,108,reports,reports.web.04,todo,
+src/components/reports/lazy-views/ARLedgerView.tsx,component,web,380,reports,reports.web.04,done,apps/web/src/components/reports/lazy-views/ARLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx and reskontra-aging-cell.test.tsx
+src/components/reports/lazy-views/BalanceSheetView.tsx,component,web,108,reports,reports.web.04,done,apps/web/src/components/reports/lazy-views/BalanceSheetView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
 src/components/reports/lazy-views/BalansrapportView.tsx,component,web,255,reports,reports.web.04,todo,
 src/components/reports/lazy-views/DimensionCrossView.tsx,component,web,460,reports,reports.web.08,todo,
 src/components/reports/lazy-views/DimensionPnlView.tsx,component,web,219,reports,reports.web.04,todo,
@@ -3538,7 +3538,7 @@ src/components/reports/lazy-views/ResultatrapportView.tsx,component,web,254,repo
 src/components/reports/lazy-views/SupplierLedgerView.tsx,component,web,247,reports,reports.web.04,todo,
 src/components/reports/lazy-views/TrialBalanceView.tsx,component,web,331,reports,reports.web.04,todo,
 src/components/reports/lazy-views/VatDeclarationView.tsx,component,web,1998,reports,reports.web.04,todo,
-src/components/reports/report-view-shared.tsx,component,web,210,reports,reports.web.08,todo,
+src/components/reports/report-view-shared.tsx,component,web,210,reports,reports.web.08,done,ported early by reports.web.04: apps/web/src/components/reports/report-view-shared.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx and reskontra-aging-cell.test.tsx
 src/components/reports/use-vat-settlement-proposal.ts,component,web,72,reports,reports.web.04,todo,
 src/components/reports/useRecentReports.ts,component,web,74,reports,reports.web.04,done,ported early by reports.web.01: apps/web/src/components/reports/useRecentReports.ts
 src/components/rules/BookingBlockNotice.tsx,component,web,38,bookkeeping,bookkeeping.web.11,done,apps/web/src/components/rules/BookingBlockNotice.tsx; web cases in web11.test.tsx
@@ -7050,7 +7050,7 @@ src/lib/core/bookkeeping/kontantmetod-cutoff.ts,lib,api,3851,bookkeeping,bookkee
 src/lib/core/bookkeeping/opening-balance-split.ts,lib,api,114,bookkeeping,bookkeeping.api.10,done,services/api/src/api/bookkeeping/opening_balance_split.py; ported early by bookkeeping.api.01 (whole file); parity: tests/parity/bookkeeping/test_parity_api01.py (buildOpeningBalanceLines)
 src/lib/core/bookkeeping/own-correction-flow.ts,lib,api,228,bookkeeping,bookkeeping.api.17,done,services/api/src/api/bookkeeping/own_correction_flow.py; ported early by bookkeeping.delta.26 (the rättelse previews; correct_entry calls it in delta.28)
 src/lib/core/bookkeeping/period-service.ts,lib,api,1023,bookkeeping,bookkeeping.api.10,done,"delta b0b481b9d..f55bc8614: +246/-232; services/api/src/api/bookkeeping/period_service.py at the pin: lock_period by delta.03, unlock and klarmarkera codes by delta.26, the SIE hold, naming, healing and previous-year lookup by delta.24; close_period/create_next_period codes, hasEnded on the Swedish day, insert_fiscal_year_after and fiscal_year_in_the_way by delta.28; bookkeeping.delta.28"
-src/lib/core/bookkeeping/period-status.ts,lib,api,301,bookkeeping,bookkeeping.api.17,done,services/api/src/api/bookkeeping/period_status.py (period_service re-exports resolve_period_status_for_date); ported early by bookkeeping.delta.26
+src/lib/core/bookkeeping/period-status.ts,lib,api,301,bookkeeping,bookkeeping.api.17,done,"services/api/src/api/bookkeeping/period_status.py (period_service re-exports resolve_period_status_for_date); ported early by bookkeeping.delta.26; also web: apps/web/src/lib/core/bookkeeping/period-status.ts, in part (periodLockVerdict)"
 src/lib/core/bookkeeping/posted-line-input.ts,lib,api,30,bookkeeping,bookkeeping.api.10,done,ported early by bookkeeping.api.02: services/api/src/api/bookkeeping/posted_line_input.py
 src/lib/core/bookkeeping/prior-result-carry.ts,lib,api,151,bookkeeping,bookkeeping.api.10,done,delta b0b481b9d..f55bc8614: +2/-1; services/api/src/api/bookkeeping/prior_result.py; vouchers through format_voucher; bookkeeping.delta.28
 src/lib/core/bookkeeping/prior-result-guard.ts,lib,api,157,bookkeeping,bookkeeping.api.11,done,delta b0b481b9d..f55bc8614: +1/-5; services/api/src/api/bookkeeping/prior_result.py; is_arets_resultat_account from accounts/bas_data/result_accounts.py; parity test_parity_api11.py; bookkeeping.delta.28
@@ -9935,7 +9935,7 @@ src/lib/reports/owner-identity-mask.ts,lib,api,71,reports,reports.api.06,done,se
 src/lib/reports/period-dates.ts,lib,api,100,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/period_dates.py
 src/lib/reports/periodisk-sammanstallning-csv.ts,lib,api,159,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning_csv.py
 src/lib/reports/periodisk-sammanstallning.ts,lib,api,995,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
-src/lib/reports/rc-basis-gaps.ts,lib,api,452,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py
+src/lib/reports/rc-basis-gaps.ts,lib,api,452,reports,reports.api.07,done,ported early by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py; also web: apps/web/src/lib/reports/rc-basis-gaps.ts (the RcBasisGap type)
 src/lib/reports/reconciliation-signoffs.ts,lib,api,42,reports,reports.api.14,todo,
 src/lib/reports/report-data.ts,lib,api,176,reports,reports.api.14,todo,
 src/lib/reports/report-drilldown.ts,lib,api,114,reports,reports.api.07,done,apps/web/src/lib/reports/report-drilldown.ts (URL contract between report pages: the browser alone runs it)
@@ -9966,7 +9966,7 @@ src/lib/reports/tax-adjustments.ts,lib,api,440,reports,reports.api.14,todo,
 src/lib/reports/trial-balance.ts,lib,api,450,reports,reports.api.08,done,ported early by reports.api.01: services/api/src/api/reports/trial_balance.py
 src/lib/reports/vacation-liability.ts,lib,api,568,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vacation_liability.py
 src/lib/reports/vat-close-check.ts,lib,api,1703,reports,reports.api.14,todo,
-src/lib/reports/vat-declaration-checks.ts,lib,api,962,reports,reports.api.08,done,services/api/src/api/reports/vat_declaration_checks.py; the web's findings (VatChecksCard and VatDeclarationView) come with their web chunk
+src/lib/reports/vat-declaration-checks.ts,lib,api,962,reports,reports.api.08,done,"services/api/src/api/reports/vat_declaration_checks.py; the web's findings (VatChecksCard and VatDeclarationView) come with their web chunk; also web: apps/web/src/lib/reports/vat-declaration-checks.ts, in part (the finding's shape, codes, review mark and selfAssessedVatWithoutAnyInputVat)"
 src/lib/reports/vat-declaration-pdf-template.tsx,lib,api,206,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vat_declaration_pdf.py
 src/lib/reports/vat-declaration.ts,lib,api,1187,reports,reports.api.08,done,services/api/src/api/reports/vat_declaration.py and vat_accounts.py (the ledger part ported early by reports.api.01); the web reads its account lists from apps/web/src/lib/reports/vat-declaration.ts
 src/lib/reports/vat-eskd-file.ts,lib,api,143,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
@@ -10943,17 +10943,17 @@ src/lib/vat/account-vat-box.ts,lib,api,117,vat,vat.api.01,done,services/api/src/
 src/lib/vat/account-vat-treatment.ts,lib,api,310,vat,vat.api.01,done,services/api/src/api/vat/account_vat_treatment.py; also web: apps/web/src/lib/vat/account-vat-treatment.ts (already the f55bc8614 text)
 src/lib/vat/check-review-service.ts,lib,api,203,vat,vat.api.02,done,services/api/src/api/vat/check_review_service.py
 src/lib/vat/check-review-store.ts,lib,api,119,vat,vat.api.02,done,services/api/src/api/vat/check_review_store.py (rows: vat/repository.py VatCheckReviewRepository)
-src/lib/vat/check-reviews.ts,lib,api,173,vat,vat.api.02,done,services/api/src/api/vat/check_reviews.py
+src/lib/vat/check-reviews.ts,lib,api,173,vat,vat.api.02,done,services/api/src/api/vat/check_reviews.py; also web: apps/web/src/lib/vat/check-reviews.ts (held to the same Node recording: check-reviews.test.ts)
 src/lib/vat/country-codes.ts,lib,api,457,vat,vat.api.01,done,"services/api/src/api/vat/country_codes.py and services/api/src/api/vat/printed_country_names.json (the Intl.DisplayNames names, recorded by docs/port/tools/parity/record_vat.py); also web: apps/web/src/lib/vat/country-codes.ts, which alone has getCountryOptions (Intl.Collator, forms only)"
 src/lib/vat/document-vat.ts,lib,api,325,vat,vat.api.02,done,services/api/src/api/vat/document_vat.py
 src/lib/vat/eu-countries.ts,lib,api,72,vat,vat.api.01,done,services/api/src/api/vat/eu_countries.py; also web: apps/web/src/lib/vat/eu-countries.ts
 src/lib/vat/eu-trade.ts,lib,api,16,vat,vat.api.02,replaced,a re-export for doors that hold a declaration: they import has_eu_trade and helarsmoms_has_eu_trade from api.reports.service
 src/lib/vat/filed-period-changes.ts,lib,api,491,vat,vat.api.02,done,services/api/src/api/vat/filed_period_changes.py + filed_period_changes_repository.py; VatFilingChangeSchema: vat/schemas.py
 src/lib/vat/filed-period-for-date.ts,lib,api,81,vat,vat.api.02,done,services/api/src/api/vat/filed_period_for_date.py
-src/lib/vat/filed-period-lock.ts,lib,api,84,vat,vat.api.02,done,services/api/src/api/vat/filed_period_lock.py
+src/lib/vat/filed-period-lock.ts,lib,api,84,vat,vat.api.02,done,services/api/src/api/vat/filed_period_lock.py; also web: apps/web/src/lib/vat/filed-period-lock.ts (filedPeriodLock)
 src/lib/vat/filed-periods-reopened.ts,lib,api,46,vat,vat.api.01,done,services/api/src/api/vat/service.py filed_vat_periods_reopened_by (tenancy.delta.02)
 src/lib/vat/filing-record-store.ts,lib,api,753,vat,vat.api.01,done,services/api/src/api/vat/filing_record_store.py over repository.py and filing_settings_repository.py
-src/lib/vat/filing-record.ts,lib,api,242,vat,vat.api.01,done,ported early by vat.api.01 part 1 (the store needs it): services/api/src/api/vat/filing_record.py
+src/lib/vat/filing-record.ts,lib,api,242,vat,vat.api.01,done,"ported early by vat.api.01 part 1 (the store needs it): services/api/src/api/vat/filing_record.py; also web: apps/web/src/lib/vat/filing-record.ts, in part (the record type and the period's dates)"
 src/lib/vat/kontantmetod-cutoff-preflight.ts,lib,api,176,vat,vat.api.02,done,services/api/src/api/vat/kontantmetod_cutoff_preflight.py
 src/lib/vat/kontantmetod-cutoff-vat-facts.ts,lib,api,120,vat,vat.api.02,done,services/api/src/api/vat/kontantmetod_cutoff_vat_facts.py
 src/lib/vat/landing-step.ts,lib,api,19,vat,vat.api.02,done,web only (every importer is a component): apps/web/src/lib/vat/landing-step.ts
@@ -10967,7 +10967,7 @@ src/lib/vat/period-defaults.ts,lib,api,133,vat,vat.api.01,done,services/api/src/
 src/lib/vat/period-selection.ts,lib,api,75,vat,vat.api.01,done,"services/api/src/api/vat/period_selection.py; its only reader, VatDeclarationView, copies the TS with reports' web chunk"
 src/lib/vat/purchase-category-vat-nature.ts,lib,api,195,vat,vat.api.02,done,services/api/src/api/vat/purchase_category_vat_nature.py
 src/lib/vat/rc-basis-gap-classification.ts,lib,api,40,vat,vat.api.02,done,web only (every importer is a component): apps/web/src/lib/vat/rc-basis-gap-classification.ts
-src/lib/vat/rc-basis-supplier-default.ts,lib,api,225,vat,vat.api.02,done,services/api/src/api/vat/rc_basis_supplier_default.py; reads in repository.py (RcBasisSourceRepository); the RcBasisGapWithDefault type comes with reports' gap list
+src/lib/vat/rc-basis-supplier-default.ts,lib,api,225,vat,vat.api.02,done,services/api/src/api/vat/rc_basis_supplier_default.py; reads in repository.py (RcBasisSourceRepository); the RcBasisGapWithDefault type comes with reports' gap list; also web: apps/web/src/lib/vat/rc-basis-supplier-default.ts (types)
 src/lib/vat/reverse-charge-box.ts,lib,api,366,vat,vat.api.02,done,"services/api/src/api/vat/reverse_charge_box.py (ported whole by banking.delta.17, compared with the TS)"
 src/lib/vat/seller-country.ts,lib,api,322,vat,vat.api.03,done,"services/api/src/api/vat/seller_country.py (ported ahead by banking.delta.17, held to the TS by tests/parity/vat/test_parity_seller_country.py); also web: apps/web/src/lib/vat/seller-country.ts"
 src/lib/vat/supplier-invoice-line-checks.ts,lib,api,178,vat,vat.api.01,done,"services/api/src/api/vat/supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.ts (isForeignSupplierType comes with port/purchasing's purchasing.delta.04, which holds the f55bc8614 text)"

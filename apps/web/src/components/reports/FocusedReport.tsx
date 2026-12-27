@@ -62,10 +62,7 @@ const IncomeStatementView = dynamic(
   { loading: ReportBodyLoading },
 );
 const BalanceSheetView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.BalanceSheetView,
-    })),
+  () => import("./lazy-views/BalanceSheetView"),
   { loading: ReportBodyLoading },
 );
 const ResultatrapportView = dynamic(
@@ -111,13 +108,9 @@ const JournalRegisterView = dynamic(
     })),
   { loading: ReportBodyLoading },
 );
-const ARLedgerView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.ARLedgerView,
-    })),
-  { loading: ReportBodyLoading },
-);
+const ARLedgerView = dynamic(() => import("./lazy-views/ARLedgerView"), {
+  loading: ReportBodyLoading,
+});
 const DimensionPnlView = dynamic(
   () =>
     import("./report-view-stubs").then((module) => ({

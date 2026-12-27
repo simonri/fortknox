@@ -24,8 +24,6 @@ export const TrialBalanceView = (_props: Drilled) =>
 export const IncomeStatementView = (
   _props: Drilled & { dimensionFilter?: DimensionFilterValue | null },
 ) => stub("lazy-views/IncomeStatementView.tsx:default");
-export const BalanceSheetView = (_props: Drilled) =>
-  stub("lazy-views/BalanceSheetView.tsx:default");
 export const ResultatrapportView = (
   _props: Drilled & {
     dimensionFilter?: DimensionFilterValue | null;
@@ -47,8 +45,6 @@ export const GeneralLedgerView = (
 ) => stub("lazy-views/GeneralLedgerView.tsx:default");
 export const JournalRegisterView = (_props: Period) =>
   stub("lazy-views/JournalRegisterView.tsx:default");
-export const ARLedgerView = (_props: Period) =>
-  stub("lazy-views/ARLedgerView.tsx:default");
 export const DimensionPnlView = (
   _props: Ranged & { budgetId?: string | null },
 ) => stub("lazy-views/DimensionPnlView.tsx:default");
