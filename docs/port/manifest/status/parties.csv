@@ -511,7 +511,7 @@ stubs,web:source-pin suites waiting on parties.web.04,done,"parties.web.04 is do
 files,tests/pg/counterparty-setoff.pg.test.ts,done,services/api/src/api/tests/parties/test_counterparty_setoff_pg.py
 tests,tests/pg/counterparty-setoff.pg.test.ts,done,"cases 19/20; services/api/src/api/tests/parties/test_counterparty_setoff_pg.py (1 dropped: the anon/authenticated EXECUTE grants, PLAN 4.1 step 4; 1 needs_stub: the preview case waits for invoicing's book_counterparty_setoff dry run; subject services/api/src/api/parties/setoff_rpc.py)"
 files,tests/pg/customer-bank-match-doors.pg.test.ts,done,services/api/src/api/tests/parties/test_customer_bank_match_doors_pg.py
-tests,tests/pg/customer-bank-match-doors.pg.test.ts,done,"cases 15/15; services/api/src/api/tests/parties/test_customer_bank_match_doors_pg.py (the v1 and staged doors are needs_stub, so are the session cases that need book_customer_bank_match; two match_batch_allocate cases (3 params) behind_pin until reconciliation.delta.06)"
+tests,tests/pg/customer-bank-match-doors.pg.test.ts,done,"cases 15/15; services/api/src/api/tests/parties/test_customer_bank_match_doors_pg.py (the v1 and staged doors are needs_stub; two match_batch_allocate cases (3 params) behind_pin until reconciliation.delta.06)"
 files,tests/pg/customer-invoice-marking.pg.test.ts,done,services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
 tests,tests/pg/customer-invoice-marking.pg.test.ts,done,cases 3/3; services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py
 files,tests/pg/customer-invoice-reference.pg.test.ts,done,services/api/src/api/tests/parties/test_customer_card_invoice_columns_pg.py

@@ -12,8 +12,7 @@ through book_customer_bank_match, so the row decides the answer and the door doe
 Then the ways out the refusal names, each run for real: the row is undone, the same match books once and the ledger
 agrees.
 
-The session door runs its real route. Its cases that need the shared core are needs_stub, those it already answers run;
-the v1 and staged doors are not ported (needs_stub). match_batch_allocate is behind the pin on two shapes (behind_pin).
+The session door runs its real route; the v1 and staged doors are not ported (needs_stub). match_batch_allocate is behind the pin on two shapes (behind_pin).
 
 The invoice comes from the create and mark-sent routes, where the TS staged a create_invoice operation and approved it.
 What is not real, as in the TS: the invoice PDF's rendering and upload.
@@ -51,12 +50,9 @@ pytestmark = pytest.mark.asyncio
 
 AMOUNT = 1500
 A_PERSON = CommitActor(type="user")
-CORE = pytest.mark.needs_stub("api.invoices.service.book_customer_bank_match")
 V1 = pytest.param("v1", marks=pytest.mark.needs_stub("route:POST /api/v1/companies/[companyId]/transactions/[id]/match-invoice"))
 STAGED = pytest.param("staged", marks=pytest.mark.needs_stub("api.agent.service.commit_pending_operation"))
 DOORS = pytest.mark.parametrize("door", ["session", V1, STAGED])
-# The session route still books by itself (banking.delta.02): these answers come with book_customer_bank_match.
-DOORS_OF_THE_CORE = pytest.mark.parametrize("door", [pytest.param("session", marks=CORE), V1, STAGED])
 BATCH = behind_pin("db_objects", "function:match_batch_allocate", "the RPC reads the row's anchors, not its pointer alone")
 
 
@@ -226,7 +222,7 @@ async def snapshot(session: AsyncSession, s: Seed, tx: UUID, invoice_id: UUID) -
 
 
 class TestACustomerMatchThroughEachDoor:
-  @DOORS_OF_THE_CORE
+  @DOORS
   @pytest.mark.parametrize("shape", ["link_only", "reconciliation", "own_booking", "other_pointer"])
   async def test_refuses_a_booked_row_nothing_is_written_and_the_bank_moves_once(
     self, client: httpx.AsyncClient, session: AsyncSession, s: Seed, invoice: UUID, door: str, shape: str
@@ -241,7 +237,7 @@ class TestACustomerMatchThroughEachDoor:
     assert await snapshot(session, s, row.tx, invoice) == before
     assert await entry_status(session, row.entry) == "posted"
 
-  @DOORS_OF_THE_CORE
+  @DOORS
   async def test_refuses_an_ignored_row_before_anything_posts(
     self, client: httpx.AsyncClient, session: AsyncSession, s: Seed, invoice: UUID, door: str
   ) -> None:
@@ -259,7 +255,7 @@ class TestACustomerMatchThroughEachDoor:
   ) -> None:
     await self.books_once(client, session, s, invoice, door, "free")
 
-  @DOORS_OF_THE_CORE
+  @DOORS
   async def test_books_a_stale_pointer_row_once_with_the_same_audit_row_and_underlag_on_every_door(
     self, client: httpx.AsyncClient, session: AsyncSession, s: Seed, invoice: UUID, door: str
   ) -> None:
@@ -285,7 +281,7 @@ class TestACustomerMatchThroughEachDoor:
     ) == {"action": "matched", "match_method": "manual_confirm", "invoice_id": invoice}
     assert await one(session, "SELECT file_name FROM document_attachments WHERE journal_entry_id = :id", id=payment) == {"file_name": "faktura.pdf"}
 
-  @DOORS_OF_THE_CORE
+  @DOORS
   async def test_keeps_the_rows_own_category_never_a_guessed_one(
     self, client: httpx.AsyncClient, session: AsyncSession, s: Seed, invoice: UUID, door: str
   ) -> None:
@@ -337,11 +333,16 @@ class TestACustomerMatchThroughEachDoor:
 
 
 class TestAMatchThatStopsAfterTheVerifikatPosted:
-  @DOORS_OF_THE_CORE
+  @DOORS
   async def test_a_payment_row_that_cannot_land_undoes_the_invoice_and_the_row_and_cancels_the_verifikat(
     self, client: httpx.AsyncClient, session: AsyncSession, s: Seed, invoice: UUID, door: str
   ) -> None:
     row = await bank_row(client, session, s, "free")
+    # The TS doors ran as service_role, which always writes the gap explanation; a person writes it as an owner of the
+    # company's team (voucher_gap_explanations_insert).
+    team = await scalar(session, "INSERT INTO teams (name, created_by) VALUES ('Byrån', :u) RETURNING id", u=s.user_id)
+    await run(session, "INSERT INTO team_members (team_id, user_id, role) VALUES (:t, :u, 'owner')", t=team, u=s.user_id)
+    await run(session, "UPDATE companies SET team_id = :t WHERE id = :c", t=team, c=s.company_id)
     # The unique (transaction_id, invoice_id): the row already pays this invoice by a line with no verifikat, which the
     # hard guard does not read.
     await run(

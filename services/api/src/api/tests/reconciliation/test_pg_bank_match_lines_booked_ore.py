@@ -7,8 +7,7 @@ Rows that clear what 1510 carries settle the invoice in full; rows that would cl
 payments and invoices whose 1510 carries the remainder are matched as before. The judge is the ledger itself: 1510 over
 the invoice's verifikat, summed from journal_entry_lines, against the kundreskontra.
 
-The door is api.invoices.service.book_customer_bank_match, invoicing's (invoicing.api.22) and a stub here, so every case
-is needs_stub (PLAN 4.10) with its full scenario.
+The door is api.invoices.service.book_customer_bank_match.
 """
 
 from datetime import date
@@ -27,7 +26,7 @@ from api.tests.integrity.test_pg_mark_paid_lines_booked_ore import Row, exact, i
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.invoices.service.book_customer_bank_match")]
+pytestmark = pytest.mark.asyncio
 
 PAID_ON = date(2026, 3, 20)
 D = Decimal
