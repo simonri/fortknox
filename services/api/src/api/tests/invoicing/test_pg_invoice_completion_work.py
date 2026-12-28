@@ -11,7 +11,7 @@
   invoice-completion-drafts.sql, 1 case each; ported early by invoicing.delta.18): the end condition, the idle mark and
   the imported drafts without rows, on the same queue.
 - provider-migration-credit-note-counts.pg.test.ts (tests/pg/sql/provider-migration-credit-note-counts.sql, 1 case):
-  provider_migration_counts and the provider-migration job RPCs are import_export's PortStubs, so the scenario is
+  the worker's provider-migration job RPCs (claim, save page, commit) are import_export's PortStubs, so the scenario is
   marked needs_stub and runs once import_export lands.
 
 The scripts switched roles: `SET LOCAL ROLE service_role` is the user-less session (the trusted worker path) and an
@@ -684,7 +684,7 @@ async def test_invoice_completion_recovery_script(session: AsyncSession) -> None
   assert w["block_reason"] is None, "old consent block cannot exclude a new consent"
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.provider_migration_counts")
+@pytest.mark.needs_stub("api.migration_providers.service.claim_provider_migration_job")
 async def test_provider_migration_credit_note_counts_script(session: AsyncSession) -> None:
   """counts a referenced but unresolved credit note as unlinked, reports the paired ones, and keeps company RLS"""
   u = await insert_user(session)
@@ -815,8 +815,7 @@ async def test_provider_migration_credit_note_counts_script(session: AsyncSessio
   )
 
   async def counts() -> tuple[int, int]:
-    row = await migration.provider_migration_counts(session, job["id"])
-    assert row is not None
+    [row] = await migration.provider_migration_counts(session, job["id"])
     return row["credit_notes_unlinked"], row["credit_notes_linked"]
 
   # Before the link phase a referenced credit note is not unlinked, it is not yet paired: only the reference-less one counts.

@@ -1,10 +1,22 @@
 """Provider migration services. Stubs for the parts other modules need before import_export is ported (PLAN 4.10)."""
 
 from typing import Any
-
-from sqlalchemy.ext.asyncio import AsyncSession
+from uuid import UUID
 
 from api.common.port_stub import PortStub
+from api.migration_providers.migration_jobs import (
+  accept_provider_migration_job,
+  create_provider_migration_job,
+  provider_migration_counts,
+  retry_provider_migration_job,
+)
+
+__all__ = [
+  "accept_provider_migration_job",
+  "create_provider_migration_job",
+  "provider_migration_counts",
+  "retry_provider_migration_job",
+]
 
 
 async def get_company_migration_reset_eligibility(session: Any, company_id: Any) -> dict[str, Any]:
@@ -39,14 +51,6 @@ async def compute_prior_opening_balances(session: Any, company_id: Any, period_s
   `period_start`, for the lines carrying every given dimension (company level, with the untransferred result, when
   none is given). Raises on failure."""
   raise PortStub("function:compute_prior_opening_balances")
-
-
-async def create_provider_migration_job(
-  session: Any, company_id: Any, user_id: Any, consent_id: Any, resources: list[str], scope: dict[str, Any] | None
-) -> dict[str, Any]:
-  """The `create_provider_migration_job(p_company_id, p_user_id, p_consent_id, p_resources, p_scope)` RPC (db_objects:
-  import_export, python_service): the queued migration_jobs row. Stub (PLAN 4.10), needed by parties.tests.01."""
-  raise PortStub("function:create_provider_migration_job")
 
 
 async def resolve_provider_migration_party(session: Any, job_id: Any, resource: str, source_id: str, row: dict[str, Any]) -> Any:
@@ -92,24 +96,23 @@ async def commit_provider_migration_followup(session: Any, job_id: Any, worker_i
   raise PortStub("function:commit_provider_migration_followup")
 
 
-async def provider_migration_counts(session: Any, job_id: Any) -> dict[str, Any] | None:
-  """The `provider_migration_counts(p_job_id)` RPC (db_objects: import_export, python_service): the job's per-resource
-  counts, including credit_notes_unlinked / credit_notes_linked derived from the migrated invoice rows (#2789); None
-  for a job the caller cannot see. Stub (PLAN 4.10), needed by invoicing.tests.01."""
-  raise PortStub("function:provider_migration_counts")
-
-
 async def import_skattekonto_file(ctx: Any, file: Any, *, dry_run: bool = False) -> Any:
   """src/lib/import/skattekonto-file/import-file.ts importSkattekontoFile: import a skattekonto CSV, refused with
   SKATTEKONTO_FILE_ORG_NUMBER_MISMATCH when its header names another company. Stub (tests only: platform.delta.07's org-number-doors test)."""
   raise PortStub("src/lib/import/skattekonto-file/import-file.ts:importSkattekontoFile")
 
 
-async def run_provider_migration_worker() -> dict[str, Any]:
-  """One slice of the durable migration jobs: `{jobs, batches, ...}`."""
+RUN_WORKER_ACTOR = "migration_providers.run_job"
+
+
+async def run_provider_migration_worker(*, job_id: str | None = None) -> dict[str, Any]:
+  """One slice of the durable migration jobs, of `job_id` alone when given: `{jobs, batches}`."""
   raise PortStub("src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker")
 
 
-async def run_invoice_completion(session: AsyncSession, deadline: int) -> dict[str, Any]:
-  """Complete the migrated customer invoices missing their lines, until `deadline` (epoch ms)."""
-  raise PortStub("src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion")
+def run_provider_migration_worker_after_commit(job_id: UUID | str) -> None:
+  """The TS's after(() => runProviderMigrationWorker({jobId})): a worker job sent once the request has committed. The
+  minute cron picks up a job whose nudge is lost."""
+  from api.worker import enqueue_job
+
+  enqueue_job(RUN_WORKER_ACTOR, str(job_id))

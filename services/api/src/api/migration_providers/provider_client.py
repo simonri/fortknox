@@ -10,6 +10,7 @@ functions through the module, so a test replaces one the way the TS tests mocked
 import base64
 import json
 import secrets
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, NotRequired, TypedDict
 
@@ -18,8 +19,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.accounts.ops import DbResult, attempt, db_message
 from api.bookkeeping.rows import pg_row
 from api.common.aes_gcm import open_aes_gcm, seal_aes_gcm, sha256_key
+from api.common.invariants.org_number import normalize_org_number, org_number_key
+from api.common.js_error import js_trim
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
+from api.companies.org_number import check_source_org_number
+from api.migration_providers.provider_errors import subscription_refusal
 from api.settings import settings
 
 log = create_logger("extensions/arcim-migration/provider-client")
@@ -404,6 +409,8 @@ class ResolvedConsent(TypedDict):
   consent: dict[str, Any]
   accessToken: str
   providerCompanyId: NotRequired[str | None]
+  credentialRevision: NotRequired[str]
+  """The revision of the credentials used, for a caller that records their failure."""
 
 
 async def resolve_consent(session: AsyncSession, company_id: str, consent_id: str, *, rejected_access_token: str | None = None) -> ResolvedConsent:
@@ -420,3 +427,90 @@ async def fetch_company_info_direct(provider: str, access_token: str, provider_c
 async def fetch_accounting_accounts_direct(provider: str, access_token: str) -> list[dict[str, Any]]:
   """The provider's chart as `{accountNumber, name, vatCode?, active}`; empty for a provider that reports no codes."""
   raise PortStub("src/lib/providers/provider-data-fetcher.ts:fetchAccountingAccountsDirect")
+
+
+# ── Source identity ──────────────────────────────────────────────────────────────────────────────────────────────
+
+type SourceIdentityOutcome = Literal["present", "filled", "unavailable"]
+
+
+def _has_identity(value: Any) -> bool:
+  """Mirrors create_provider_migration_job's account key: separators do not make an identity."""
+  return isinstance(value, str) and any(character.isalnum() for character in value)
+
+
+async def _provider_org_number_matching_company(session: AsyncSession, company_id: str, info: Mapping[str, Any] | None) -> str | None:
+  """The provider's org number, normalised, after checking it against the company's own: a confident mismatch raises
+  ProviderCompanyMismatchError. None when the provider reported no valid number. A number missing on either side is not
+  evidence of anything; one whose check digit fails is still compared."""
+  reported = (info or {}).get("organizationNumber")
+  provider_key = org_number_key(reported)
+  if provider_key:
+    check = await check_source_org_number(session, company_id, reported)
+    company_key = org_number_key(check.company_org_number)
+    if check.mismatch and company_key:
+      raise ProviderCompanyMismatchError(company_key, provider_key, js_trim((info or {}).get("companyName") or "") or None)
+  return normalize_org_number(reported)
+
+
+async def ensure_consent_source_identity(session: AsyncSession, company_id: str, consent_id: str) -> SourceIdentityOutcome:
+  """Make sure a consent carries the provider company's durable identity before a migration job is created for it.
+
+  The job keys every imported source record on the consent's org number or the provider's tenant id, which survive an
+  OAuth reconnect; Fortnox and Visma consents connected before the exchange recorded the org number have neither. It is
+  filled in from what the credentials actually open, behind the exchange's mismatch guard, never copied from the company.
+  Idempotent: only a still-empty column is written. A provider failure is 'unavailable' and create_provider_migration_job
+  reports the missing identity, except a refusal of the customer's subscription, which every register call would repeat:
+  that one is raised."""
+  consent = (
+    await attempt(
+      session,
+      "SELECT provider, org_number FROM provider_consents WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND status IN (0, 1)",
+      {"id": consent_id, "c": company_id},
+    )
+  ).first
+  if consent is None or not consent["provider"]:
+    return "unavailable"
+  if _has_identity(consent["org_number"]):
+    return "present"
+  tokens = (await attempt(session, "SELECT provider_company_id FROM provider_consent_tokens WHERE consent_id = CAST(:id AS uuid)", {"id": consent_id})).first
+  if tokens is None:
+    return "unavailable"
+  if _has_identity(tokens["provider_company_id"]):
+    return "present"
+
+  provider = consent["provider"]
+  try:
+    resolved = await resolve_consent(session, company_id, consent_id)
+    info = await fetch_company_info_direct(provider, resolved["accessToken"], resolved.get("providerCompanyId"))
+  except Exception as error:
+    if subscription_refusal(error):
+      raise
+    status = getattr(error, "status_code", None) or getattr(error, "status", None)
+    body = getattr(error, "body", None)
+    log.warn(
+      "provider company information unavailable; source identity not filled",
+      {
+        "provider": provider,
+        "consentId": consent_id,
+        "reason": str(error),
+        **({"status": status} if isinstance(status, int) else {}),
+        **({"body": body[:300]} if isinstance(body, str) and body else {}),
+      },
+    )
+    return "unavailable"
+
+  org_number = await _provider_org_number_matching_company(session, company_id, info)
+  if not org_number:
+    log.warn("provider reported no valid org number; source identity not filled", {"provider": provider, "consentId": consent_id})
+    return "unavailable"
+  written = await attempt(
+    session,
+    """UPDATE provider_consents SET org_number = :org
+        WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND (org_number IS NULL OR org_number = '')""",
+    {"org": org_number, "id": consent_id, "c": company_id},
+  )
+  if written.error is not None:
+    log.warn("source identity could not be saved", {"provider": provider, "consentId": consent_id, "reason": db_message(written.error)})
+    return "unavailable"
+  return "filled"

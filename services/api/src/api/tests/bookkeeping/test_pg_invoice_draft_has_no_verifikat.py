@@ -163,7 +163,7 @@ def link_report(chunk_id: UUID, entry_id: UUID) -> dict[str, Any]:
   return {"id": str(chunk_id), "journal_entry_id": str(entry_id), "report": report}
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.create_provider_migration_job")
+@pytest.mark.needs_stub("api.migration_providers.service.claim_provider_migration_job")
 class TestTheImportIssuesADraftItLinksToItsSourceVerifikat:
   async def test_links_and_issues_the_draft_in_one_write_and_leaves_the_others_as_they_were(self, session: AsyncSession, vouchers: Vouchers) -> None:
     s, consent, worker = vouchers.seeded, uuid4(), uuid4()

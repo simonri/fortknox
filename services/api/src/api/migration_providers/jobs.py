@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
-from api.migration_providers import complete_bokio_supplier_invoices, service
+from api.migration_providers import complete_bokio_supplier_invoices, invoice_completion_worker, service
 from api.migration_providers.consent_tokens import seal_legacy_consent_tokens
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
@@ -78,7 +78,7 @@ async def run_complete_invoice_lines(ctx: CronContext) -> dict[str, Any]:
       ctx.log.error("Bokio supplier completion failed", exc_info=error, code=getattr(error, "code", None) or reason)  # noqa: TRY400
     supplier_completion = {"failed": True}
   async with _service_session(operation) as session:
-    summary = await service.run_invoice_completion(session, deadline)
+    summary = await invoice_completion_worker.run_invoice_completion(session, deadline)
   ctx.log.info("complete-invoice-lines run finished", **summary)
   return {"data": summary, "supplierCompletion": supplier_completion}
 
@@ -91,6 +91,12 @@ async def arcim_cleanup() -> None:
 @actor(actor_name="migration_providers.arcim_worker", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("* * * * *"), max_retries=0)
 async def arcim_worker() -> None:
   await run_migration_worker()
+
+
+# Not retried: a lost or failed run is the minute cron's to pick up.
+@actor(actor_name=service.RUN_WORKER_ACTOR, max_retries=0)
+async def run_job(job_id: str) -> None:
+  await service.run_provider_migration_worker(job_id=job_id)
 
 
 @actor(actor_name="migration_providers.arcim_complete_invoice_lines", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("20 * * * *"), max_retries=0)

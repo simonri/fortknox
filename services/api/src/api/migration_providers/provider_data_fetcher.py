@@ -1,9 +1,9 @@
 """Registers read straight from a provider's API, as DTOs under their TS keys (src/lib/providers/provider-data-fetcher.ts).
 
 Stubs (PLAN 4.10): import_export.api.15 ports the file. Needed by import_export.api.02
-(complete_bokio_supplier_invoices)."""
+(complete_bokio_supplier_invoices) and import_export.api.03 (invoice_completion_worker)."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -31,3 +31,16 @@ async def hydrate_supplier_invoices(
 ) -> HydratedInvoices:
   """Already listed supplier invoices with their detail form, inside `budget_ms`; Bokio's with their voucher evidence."""
   raise PortStub(f"{_TS}:hydrateSupplierInvoices")
+
+
+async def fetch_invoice_completion_page(provider: str, access_token: str, provider_company_id: str | None, part: str, page: int) -> dict[str, Any]:
+  """One page of the provider's customer invoices as the discovery evidence of the invoice-row pass, no customer, line or
+  amount: `{sources: [{id, detailId, invoiceNumber, issueDate, creditNote}], nextPage, nextPart}`."""
+  raise PortStub(f"{_TS}:fetchInvoiceCompletionPage")
+
+
+async def fetch_invoice_completion_detail(
+  provider: str, access_token: str, provider_company_id: str | None, source: Mapping[str, Any]
+) -> dict[str, Any] | None:
+  """The SalesInvoiceDto a stored source reference names, through the migration's own adapter and mapper."""
+  raise PortStub(f"{_TS}:fetchInvoiceCompletionDetail")

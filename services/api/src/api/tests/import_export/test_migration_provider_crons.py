@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.integrations.registry import extension_registry
-from api.migration_providers import complete_bokio_supplier_invoices, consent_tokens, jobs, service
+from api.migration_providers import complete_bokio_supplier_invoices, consent_tokens, invoice_completion_worker, jobs, service
 from api.migration_providers.consent_tokens import LegacySeal, open_consent_token
 from api.models.user import User
 from api.tests.tenancy.conftest import make_company
@@ -127,7 +127,7 @@ class Completion:
     self.deadlines: list[int] = []
     self.summary: dict[str, Any] | Exception = {"completed": 0}
     self.supplier: list[dict[str, Any]] | Exception = []
-    monkeypatch.setattr(service, "run_invoice_completion", self.run_customer)
+    monkeypatch.setattr(invoice_completion_worker, "run_invoice_completion", self.run_customer)
     monkeypatch.setattr(complete_bokio_supplier_invoices, "run_bokio_supplier_completion", self.run_supplier)
 
   async def run_customer(self, _session: AsyncSession, deadline: int) -> dict[str, Any]:

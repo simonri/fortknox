@@ -133,6 +133,9 @@ _ORG = "556055-1234"
 _BOKIO_CUSTOMER_ID = "55c899c5-82b2-47fa-9c51-e35fc9b26443"
 _REVERSE_CHARGE_ROWS: list[tuple[int, float, float]] = [(5420, 1840, 0), (2645, 460, 0), (2614, 0, 460), (2440, 0, 1840)]
 _EUR_SUPPLIER = {"IBAN": "DE89370400440532013000", "BIC": "COBADEFFXXX"}
+_BL_PAID = {"entityId": 1, "invoiceNumber": 1, "invoiceDate": "2026-01-01", "amountInLocalCurrency": 1000, "vatAmount": 200}
+_BRIOX_PART_PAID = {"id": 1, "invoice_date": "2026-01-01", "total_amount": 1250, "vat_amount": 250, "balance": 250}
+_BOKIO_PAID = {"id": "a", "invoiceNumber": 5, "invoiceDate": "2026-01-01", "totalAmount": 1000, "totalTax": 200, "status": "paid"}
 
 WIRES: dict[str, tuple[str, Wire]] = {
   # entity-mapper-bokio-rows
@@ -487,4 +490,45 @@ WIRES: dict[str, tuple[str, Wire]] = {
   ),
   "predefined_account": ("fortnox.supplier", {"SupplierNumber": "7", "Name": "Leverantör AB", "PreDefinedAccount": "5410"}),
   "predefined_account_empty": ("fortnox.supplier", {"SupplierNumber": "7", "Name": "Leverantör AB", "PreDefinedAccount": ""}),
+  # invoice-settlement-doors
+  "doors_bokio_draft": ("bokio.salesInvoice", {k: v for k, v in _BOKIO_PAID.items() if k != "invoiceNumber"} | {"paidAmount": 1000, "status": "draft"}),
+  "doors_bokio_unknown_status": ("bokio.salesInvoice", {**_BOKIO_PAID, "totalAmount": 1250, "totalTax": 250, "paidAmount": 1250, "status": "somethingNew"}),
+  "doors_bokio_paid": ("bokio.salesInvoice", _BOKIO_PAID),
+  "doors_fortnox_fallback_draft": (
+    "fortnox.supplierInvoice",
+    {"GivenNumber": 7, "InvoiceDate": "2026-01-01", "Total": 1250, "TotalVAT": 250, "Balance": 250, "Booked": False},
+  ),
+  "doors_briox_supplier": ("briox.supplierInvoice", _BRIOX_PART_PAID),
+  "doors_briox_sales": ("briox.salesInvoice", _BRIOX_PART_PAID),
+  "doors_bl_sales_status": ("bjornlunden.salesInvoice", {**_BL_PAID, "status": [2]}),
+  "doors_bl_supplier_status": ("bjornlunden.supplierInvoice", {**_BL_PAID, "status": [2]}),
+  "doors_bl_sales_flag": ("bjornlunden.salesInvoice", {**_BL_PAID, "paid": True}),
+  "doors_bl_supplier_flag": ("bjornlunden.supplierInvoice", {**_BL_PAID, "paid": True}),
+  # migration-job-review
+  "review_bokio_numberless": (
+    "bokio.supplierInvoice",
+    {
+      "id": "si-1",
+      "invoiceDate": "2026-02-10",
+      "currency": "SEK",
+      "totalAmount": 450,
+      "remainingAmount": 0,
+      "supplierRef": {"id": "supplier", "name": "Leverantören AB"},
+      "lineItems": [],
+    },
+  ),
+  "review_visma_eur_without_total": (
+    "visma.salesInvoice",
+    {
+      "Id": "eur-1",
+      "InvoiceNumber": 2001,
+      "InvoiceDate": "2026-03-10",
+      "CurrencyCode": "EUR",
+      "TotalAmount": 112000,
+      "TotalVatAmount": 22400,
+      "RemainingAmount": 0,
+      "PaymentStatus": 0,
+      "InvoiceCustomerName": "Kund AB",
+    },
+  ),
 }

@@ -109,7 +109,6 @@ class TestThePartyARoleRowLinksTo:
     assert len(set(parties)) == 1
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.create_provider_migration_job")
 @pytest.mark.needs_stub("api.migration_providers.service.resolve_provider_migration_party")
 class TestResolveProviderMigrationParty:
   @pytest.mark.parametrize("written", [f"16{LEGAL}", "556677-8899", LEGAL])

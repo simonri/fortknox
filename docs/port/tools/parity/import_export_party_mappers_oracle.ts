@@ -28,6 +28,7 @@ const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 const MAPPERS: Record<string, (raw: Raw) => unknown> = {
   "bjornlunden.customer": bjornlunden.mapBLToCustomer,
   "bjornlunden.supplier": bjornlunden.mapBLToSupplier,
+  "bjornlunden.salesInvoice": bjornlunden.mapBLToSalesInvoice,
   "bjornlunden.supplierInvoice": bjornlunden.mapBLToSupplierInvoice,
   "bokio.customer": bokio.mapBokioToCustomer,
   "bokio.supplier": bokio.mapBokioToSupplier,

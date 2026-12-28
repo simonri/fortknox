@@ -6,29 +6,18 @@ import_export.api.02). Part of the core import_export module and enabled per dep
 Served by the /extensions/ext dispatcher at /extensions/ext/arcim-migration/<path>, which refuses viewers on every
 write method. Bookkeeping comes in as SIE fetched from the provider, registers through its REST API. The handlers live
 by group: connect_routes (connect, credentials, OAuth callback, accept, disconnect), status_route, sie_routes (preview,
-sie-data, import-sie), migrate_routes (migrate, reconcile) and document_routes (the underlag import).
+sie-data, import-sie), migrate_routes (migrate, reconcile), document_routes (the underlag
+import), migration_job_routes (the background register import) and invoice_completion_routes (the invoice-row pass).
 """
 
 from api.common.port_stub import port_stub_callable
 from api.integrations.types import ApiRouteDefinition, Extension
 from api.migration_providers import connect_routes, document_routes, migrate_routes, sie_routes, status_route
+from api.migration_providers.invoice_completion_routes import invoice_completion_routes
+from api.migration_providers.migration_job_routes import migration_job_routes
 
 _LIB = "src/extensions/general/arcim-migration/lib"
 
-migration_job_routes = [
-  ApiRouteDefinition(method=method, path=path, handler=port_stub_callable(f"{_LIB}/migration-job-routes.ts:migrationJobRoutes"))
-  for method, path in (
-    ("POST", "/migration-jobs"),
-    ("GET", "/migration-jobs"),
-    ("POST", "/migration-jobs/run"),
-    ("POST", "/migration-jobs/retry"),
-    ("POST", "/migration-jobs/accept"),
-  )
-]
-invoice_completion_routes = [
-  ApiRouteDefinition(method=method, path=path, handler=port_stub_callable(f"{_LIB}/invoice-completion-routes.ts:invoiceCompletionRoutes"))
-  for method, path in (("GET", "/invoice-completion"), ("POST", "/invoice-completion/retry"))
-]
 deduction_backfill_routes = [
   ApiRouteDefinition(method=method, path="/deduction-backfill", handler=port_stub_callable(f"{_LIB}/deduction-backfill-routes.ts:deductionBackfillRoutes"))
   for method in ("GET", "POST")
