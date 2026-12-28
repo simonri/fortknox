@@ -1,7 +1,8 @@
 """Records the VAT close check (reports.api.14) against Node (reports_vat_close_check_oracle.ts):
 
   docs/port/tools/parity/setup.sh                                       # once: the Accounted copy and its node_modules
-  python3 -I docs/port/tools/parity/record_reports_vat_close_check.py   # writes vat_close_check and vat_period_args.expected.json.gz
+  python3 -I docs/port/tools/parity/record_reports_vat_close_check.py   # writes vat_close_check, vat_period_args, vat_settlement_drift
+                                                                        # and voucher_label_order.expected.json.gz
 
 Every case comes from a seeded generator, so a re-record against the same Accounted commit reproduces the file.
 """
@@ -23,6 +24,9 @@ OUTPUT = ("10", "11", "12", "30", "31", "32", "60", "61", "62")
 RATES = {"r25": 0.25, "r12": 0.12, "r6": 0.06}
 CODES = ["RC_BASIS_MISSING", "RC_OUTPUT_MISSING", "RC_INPUT_VAT_MISMATCH", "TAXABLE_SALES_WITHOUT_OUTPUT", "SALES_OUTPUT_VAT_SHORTFALL"]
 CODES += ["REVENUE_ACCOUNT_WITHOUT_RUTA", "VAT_ACCOUNT_WITHOUT_RUTA", "IMPORT_OUTPUT_WITHOUT_BASE", "LEGACY_KONTANTMETOD_VANDNING"]
+
+
+SERIES = ["2", "10", "02", "A2", "A10", "A", "a", "AA", "B", "Å", "Ä", "Ö", "å", "V", "W", "É", "E", "A-2", "A 10", "LÖN", "Lev", "2B", ""]
 
 
 def maybe(chance: float) -> bool:
@@ -133,6 +137,19 @@ def settlement(today: str) -> dict[str, Any]:
         floors[name][account] = {"date": last, "entryIds": [r["journal_entry_id"] for r in opened if r["entry_date"] == last]}
   rng.shuffle(rows)
   return {"rows": rows, "cutover": cutover, "floors": floors}
+
+
+def one_day() -> list[Any]:
+  """Verifikat of one day in the series a SIE file may name, more moved onto 2650 than the drift reaches."""
+  labels = [(name, rng.choice([1, 2, 9, 10, 14, 100])) for name in rng.sample(SERIES, rng.randint(2, 8))]
+  rows: list[dict[str, Any]] = [
+    {"entry_date": "2025-12-31", "debit": 0, "credit": rng.randint(1, 90) * 100, "journal_entry_id": f"e{n}", "voucher_label": f"{name}-{number}" if name else str(number)}
+    for n, (name, number) in enumerate(labels)
+  ]
+  charged = rng.randint(0, sum(row["credit"] for row in rows) // 100) * 100
+  rows.append({"entry_date": "2026-02-12", "debit": charged, "credit": 0, "journal_entry_id": "charge", "voucher_label": "A-1"})
+  rows = [{"account_number": "2650", **row, "opening_balance": False, "cancelled": False} for row in rows]
+  return [{"rows": rows, "cutover": None, "floors": {"asOf": {}, "cutover": {}}}, "2026-10-26"]
 
 
 def verifikat(n: int, when: dict[str, Any], source: str) -> dict[str, Any]:
@@ -253,8 +270,15 @@ def record(export: str, cases: list[list[Any]], name: str) -> None:
 
 
 def main() -> None:
-  record("vatCloseCheck", [[world()] for _ in range(200)] + [[calm()] for _ in range(100)], "vat_close_check")
+  closes = [world() for _ in range(200)] + [calm() for _ in range(100)]
+  record("vatCloseCheck", [[made] for made in closes], "vat_close_check")
   record("periodArgs", period_args(), "vat_period_args")
+  days = [one_day() for _ in range(200)]
+  record("settlementDrift", days, "vat_settlement_drift")
+  booked = {row["voucher_label"] for books in (*(made["settlement"] for made in closes), *(day[0] for day in days)) for row in books["rows"]}
+  # A verifikat without a series is of series A.
+  booked |= {f"{(entry['voucher_series'] or 'A').upper()}-{entry['voucher_number']}" for made in closes for entry in (*made["shaped"], *made["tagged"])}
+  record("voucherLabelOrder", [[sorted(booked)]], "voucher_label_order")
 
 
 if __name__ == "__main__":

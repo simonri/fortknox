@@ -855,7 +855,7 @@ class TestASupplierInvoiceDatedInThePeriodAfterItsMomsredovisning:
     ]
     assert len(rows) == 2
     # Nine months on, long past the deadline Skatteverket nets the period by.
-    drift = settlement_account_drift(rows, "2027-06-30", None)
+    drift = settlement_account_drift(rows, "2027-06-30", None, lambda label: int(label.removeprefix("A-")))
     assert [(drift[side]["balance"], drift[side]["drift"]) for side in ("payable", "receivable")] == [(0, 0), (0, 0)]  # type: ignore[literal-required]
 
   async def test_puts_a_purchase_larger_than_the_settled_sale_on_2650_too_paid_or_not(self, company: Company) -> None:

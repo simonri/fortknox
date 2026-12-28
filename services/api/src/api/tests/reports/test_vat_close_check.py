@@ -382,6 +382,12 @@ class TestTheReadsOfTheReport:
     blocker = found(await check(filer), "momsredovisning_entries_excluded")
     assert (blocker["severity"], blocker["count"]) == ("low", 2)
 
+  async def test_orders_one_days_momsredovisningar_by_label_as_the_swedish_collation_reads_it(self, filer: Books) -> None:
+    for series in ("Ä", "A10", "10", "Å", "2", "A2"):
+      await filer.verifikat("2026-09-30", ("2611", 100, 0), ("2650", 0, 100), voucher_series=series, voucher_number=1)
+    left_out = (await compute_vat_report(filer.session, filer.company_id, Q3))["excluded_settlement_entries"]
+    assert [e["voucher_label"] for e in left_out["entries"]] == ["2-1", "10-1", "A2-1", "A10-1", "Å-1", "Ä-1"]
+
   async def test_an_unbooked_bank_row_and_a_verifikat_without_underlag(self, filer: Books) -> None:
     await filer.insert("transactions", date="2026-08-02", description="Kortköp", amount=-100, currency="SEK")
     await filer.verifikat("2026-08-03", ("5410", 5000, 0), ("2440", 0, 5000))

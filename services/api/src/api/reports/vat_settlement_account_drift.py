@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from typing import Any, TypedDict
+from typing import TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,8 +25,8 @@ from api.bookkeeping.entry_lines import fetch_entries_with_account_lines
 from api.bookkeeping.ledger_balance import LEDGER_BALANCE_STATUSES, find_opening_balance_floor
 from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.common.dates import add_days_iso
-from api.common.js_collation import root_collation_key
 from api.money import round_ore, sum_ore, to_double
+from api.parties.collation import SvKey, sv_numeric_key
 from api.reports.repository import VatCloseCheckRepository
 from api.reports.vat_settlement import VAT_REFUND_ACCOUNT, VAT_SETTLEMENT_ACCOUNT
 
@@ -109,12 +109,6 @@ class _Age:
   older: Decimal
 
 
-def voucher_label_key(label: str) -> tuple[Any, int]:
-  """The order of `a.localeCompare(b, 'sv', { numeric: true })` over voucher labels ("A-9" before "A-14")."""
-  series, _, number = label.rpartition("-")
-  return root_collation_key(series), int(number) if number else -1
-
-
 def _moved(row: SettlementEntryRow) -> Decimal:
   """What the verifikat moves onto its account (credit on 2650, debit on 1650), net; negative when it takes off."""
   net = row["credit"] - row["debit"]
@@ -144,14 +138,16 @@ def _age_on(rows: Sequence[SettlementEntryRow], day: str, floor: SettlementFloor
   return _Age(balance, recent, max(_ZERO, round_ore(balance - recent)))
 
 
-def _sources_of(rows: Sequence[SettlementEntryRow], day: str, amount: Decimal, floor: SettlementFloor | None) -> tuple[list[SettlementDriftEntry], Decimal]:
+def _sources_of(
+  rows: Sequence[SettlementEntryRow], day: str, amount: Decimal, floor: SettlementFloor | None, label_key: SvKey
+) -> tuple[list[SettlementDriftEntry], Decimal]:
   """The verifikat `amount` of older moms comes from, and what they leave unexplained: the latest ones that moved moms onto the
   account before the window, newest first, until the amount is reached. An ingående balans ends the walk, since nothing before it is
   told apart from it, and a floor before the window bounds it."""
   window_start = _window_start_on(day)
   since = floor.date if floor and floor.date < window_start else ""
   older = [row for row in rows if since <= row["entry_date"] < window_start and not row["cancelled"] and _moved(row) > 0]
-  older.sort(key=lambda row: voucher_label_key(row["voucher_label"]), reverse=True)
+  older.sort(key=lambda row: label_key(row["voucher_label"]), reverse=True)
   older.sort(key=lambda row: row["opening_balance"])
   older.sort(key=lambda row: row["entry_date"], reverse=True)
   entries: list[SettlementDriftEntry] = []
@@ -177,13 +173,15 @@ def _sources_of(rows: Sequence[SettlementEntryRow], day: str, amount: Decimal, f
   return entries, max(_ZERO, remaining)
 
 
-def _aging_of(rows: Sequence[SettlementEntryRow], account: str, as_of: str, cutover: str | None, floors: SettlementFloors) -> SettlementAccountAging:
+def _aging_of(
+  rows: Sequence[SettlementEntryRow], account: str, as_of: str, cutover: str | None, floors: SettlementFloors, label_key: SvKey
+) -> SettlementAccountAging:
   own = [row for row in rows if row["account_number"] == account]
   floor = floors.as_of.get(account)
   now = _age_on(own, as_of, floor)
   inherited = _age_on(own, cutover, floors.cutover.get(account)).older if cutover and cutover < as_of else _ZERO
   drift = max(_ZERO, round_ore(now.older - inherited))
-  entries, unattributed = _sources_of(own, as_of, drift, floor)
+  entries, unattributed = _sources_of(own, as_of, drift, floor, label_key)
   return {
     "account_number": account,
     "balance": now.balance,
@@ -199,15 +197,16 @@ def _aging_of(rows: Sequence[SettlementEntryRow], account: str, as_of: str, cuto
 
 
 def settlement_account_drift(
-  rows: Sequence[SettlementEntryRow], as_of: str, cutover: str | None, floors: SettlementFloors | None = None
+  rows: Sequence[SettlementEntryRow], as_of: str, cutover: str | None, label_key: SvKey, floors: SettlementFloors | None = None
 ) -> SettlementAccountDrift:
   """settlementAccountDrift: the drift on `as_of`, less what was already stale at `cutover` (the last imported verifikat). `rows` is
-  every verifikat on the two accounts through `as_of`; without floors the balance runs over all history."""
+  every verifikat on the two accounts through `as_of`; without floors the balance runs over all history. `label_key` is the
+  caller's sv_numeric_key over the voucher labels."""
   known = floors or SettlementFloors()
   return {
     "as_of": as_of,
-    "payable": _aging_of(rows, VAT_SETTLEMENT_ACCOUNT, as_of, cutover, known),
-    "receivable": _aging_of(rows, VAT_REFUND_ACCOUNT, as_of, cutover, known),
+    "payable": _aging_of(rows, VAT_SETTLEMENT_ACCOUNT, as_of, cutover, known, label_key),
+    "receivable": _aging_of(rows, VAT_REFUND_ACCOUNT, as_of, cutover, known, label_key),
   }
 
 
@@ -252,4 +251,5 @@ async def compute_settlement_account_drift(session: AsyncSession, company_id: UU
             "cancelled": entry["status"] == "reversed" or entry["reverses_id"] is not None,
           }
         )
-  return settlement_account_drift(rows, as_of, cutover, SettlementFloors(floors_as_of, floors_cutover))
+  label_key = await sv_numeric_key((row["voucher_label"] for row in rows), session)
+  return settlement_account_drift(rows, as_of, cutover, label_key, SettlementFloors(floors_as_of, floors_cutover))

@@ -1010,7 +1010,7 @@ stubs,web:apps/web/src/lib/reports/report-range-preset.ts,done,ported by reports
 stubs,web:apps/web/src/lib/reports/report-data.ts,done,ported by reports.api.14: the web copy is the pinned file but for the API origin and bearer token
 files,src/lib/reports/vat-close-check.ts,done,"services/api/src/api/reports/vat_close_check.py (verdict, blockers, close check), vat_report.py (the VAT report) and vat_close_hints.py (the hints); parity tests/parity/reports/test_parity_vat_close_check.py (vat_close_check)"
 files,src/lib/reports/vat-period-comparison.ts,done,ported early by reports.api.14: services/api/src/api/reports/vat_period_comparison.py; its test file is reports.api.15
-files,src/lib/reports/vat-settlement-account-drift.ts,done,ported early by reports.api.14: services/api/src/api/reports/vat_settlement_account_drift.py; its test file is reports.api.15
+files,src/lib/reports/vat-settlement-account-drift.ts,done,ported early by reports.api.14: services/api/src/api/reports/vat_settlement_account_drift.py; its test file is reports.api.15; same-day labels ordered by api.parties.collation.sv_numeric_key
 files,src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
 tests,src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
 files,src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5

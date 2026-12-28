@@ -7,6 +7,7 @@ from itertools import count
 from typing import Any
 
 import pytest
+from api.parties.collation import sv_numeric_key
 from api.reports import vat_settlement_account_drift
 from api.reports.vat_close_check import settlement_account_drift_blocker
 from api.reports.vat_settlement_account_drift import (
@@ -17,8 +18,10 @@ from api.reports.vat_settlement_account_drift import (
   compute_settlement_account_drift,
   settlement_account_drift,
 )
+from api.tests.parity.conftest import load_parity
 from api.tests.reports.conftest import Books
 from api.tests.reports.test_vat_settlement import fail_reading
+from sqlalchemy.ext.asyncio import AsyncSession
 
 _numbers = count(1)
 
@@ -39,6 +42,11 @@ def row(account: str, day: str, debit: int, credit: int, **extra: Any) -> Settle
   return stated
 
 
+def label_number(label: str) -> int:
+  """The order of row()'s labels, all of series A."""
+  return int(label.removeprefix("A-"))
+
+
 def credit(account: str, day: str, amount: int, **extra: Any) -> SettlementEntryRow:
   return row(account, day, 0, amount, **extra)
 
@@ -54,11 +62,11 @@ def opening_balance(account: str, day: str, amount: int) -> tuple[SettlementEntr
 
 
 def payable(rows: Sequence[SettlementEntryRow], as_of: str, cutover: str | None = None, floors: SettlementFloors | None = None) -> SettlementAccountAging:
-  return settlement_account_drift(rows, as_of, cutover, floors)["payable"]
+  return settlement_account_drift(rows, as_of, cutover, label_number, floors)["payable"]
 
 
 def receivable(rows: Sequence[SettlementEntryRow], as_of: str, floors: SettlementFloors | None = None) -> SettlementAccountAging:
-  return settlement_account_drift(rows, as_of, None, floors)["receivable"]
+  return settlement_account_drift(rows, as_of, None, label_number, floors)["receivable"]
 
 
 def figures(account: SettlementAccountAging, *names: str) -> tuple[Any, ...]:
@@ -232,7 +240,7 @@ class TestTheVerifikatTheDriftComesFrom:
   def test_says_what_no_verifikat_accounts_for(self) -> None:
     """The ingående balans holds more than the verifikat before it moved on."""
     ib, floor = opening_balance("2650", "2026-01-01", 7_000)
-    drift = settlement_account_drift([credit("2650", "2025-03-31", 5_000), ib], "2026-02-01", None, SettlementFloors(as_of={"2650": floor}))
+    drift = settlement_account_drift([credit("2650", "2025-03-31", 5_000), ib], "2026-02-01", None, label_number, SettlementFloors(as_of={"2650": floor}))
     assert figures(drift["payable"], "balance", "drift", "unattributed") == (7_000, 7_000, 2_000)
     assert counted(drift["payable"]) == [("2025-03-31", 5_000)]
     blocker = settlement_account_drift_blocker(drift)
@@ -259,7 +267,7 @@ class TestSettlementAccountDriftBlocker:
   def test_says_which_day_it_describes_the_balance_and_the_verifikat_it_comes_from(self) -> None:
     april = debit("1650", "2026-04-30", 520)
     rows = [debit("1650", "2026-03-31", 300), april, credit("1650", "2026-05-20", 300), debit("1650", "2026-09-30", 190), credit("1650", "2026-10-20", 190)]
-    found: Any = settlement_account_drift_blocker(settlement_account_drift(rows, NOVEMBER, None))
+    found: Any = settlement_account_drift_blocker(settlement_account_drift(rows, NOVEMBER, None, label_number))
     # Balance 520 with 190 moved on inside the window: 330 is older, part of the 520 the huvudbok shows.
     assert found["as_of"] == NOVEMBER
     assert "per 2026-11-16, oavsett vilken period kontrollen gäller" in found["message"]
@@ -274,7 +282,7 @@ class TestSettlementAccountDriftBlocker:
 
   def test_names_five_verifikat_in_the_sentence_and_every_one_in_settlement_accounts(self) -> None:
     rows = [credit("2650", f"2025-0{month}-28", 1_000) for month in range(1, 9)]
-    found: Any = settlement_account_drift_blocker(settlement_account_drift(rows, OCTOBER, None))
+    found: Any = settlement_account_drift_blocker(settlement_account_drift(rows, OCTOBER, None, label_number))
     assert "3 verifikat till" in found["message"]
     assert (found["settlement_accounts"][0]["entry_count"], len(found["settlement_accounts"][0]["entries"])) == (8, 8)
 
@@ -320,6 +328,21 @@ class TestComputeSettlementAccountDrift:
     await books.verifikat("2026-03-02", ("2650", 4000, 0), ("2999", 0, 4000), reverses_id=reversed_)
     account = (await compute_settlement_account_drift(books.session, books.company_id, OCTOBER))["payable"]
     assert (account["drift"], [e["journal_entry_id"] for e in account["entries"]]) == (3000, [january])
+
+  @pytest.mark.parametrize(("lower", "higher"), [("2", "10"), ("A2", "A10"), ("Å", "Ä")])
+  async def test_walks_one_days_verifikat_by_label_as_the_swedish_collation_reads_it(self, books: Books, accounted_sql: None, lower: str, higher: str) -> None:
+    """Not in the original suite: a SIE import keeps the file's own series, digits and Swedish letters included."""
+    await books.verifikat("2025-12-31", ("2650", 0, 4000), ("2999", 4000, 0), voucher_series=lower, voucher_number=7)
+    await books.verifikat("2025-12-31", ("2650", 0, 5000), ("2999", 5000, 0), voucher_series=higher, voucher_number=5)
+    await books.verifikat("2026-02-12", ("2650", 3000, 0), ("2999", 0, 3000))
+    account = (await compute_settlement_account_drift(books.session, books.company_id, OCTOBER))["payable"]
+    assert [(e["voucher_label"], e["counted"]) for e in account["entries"]] == [(f"{higher}-5", 5000), (f"{lower}-7", 1000)]
+
+  async def test_orders_voucher_labels_as_node_does(self, session: AsyncSession) -> None:
+    (order,) = load_parity("reports/voucher_label_order.expected.json.gz").cases
+    label_key = await sv_numeric_key(order.args[0], session)
+    ranks = [{label_key(label) for label in equal} for equal in order.result]
+    assert ranks == [{rank} for rank in range(1, len(ranks) + 1)]
 
   @pytest.mark.parametrize("read", ["journal_entry_lines", "source_type = 'import'"])
   async def test_throws_when_the_verifikat_cannot_be_read(self, books: Books, accounted_sql: None, monkeypatch: pytest.MonkeyPatch, read: str) -> None:

@@ -79,6 +79,29 @@ export async function vatCloseCheck(world: any) {
   };
 }
 
+export async function settlementDrift(
+  { rows, cutover, floors }: any,
+  asOf: string,
+) {
+  const { settlementAccountDrift } = await import(
+    "@/lib/reports/vat-settlement-account-drift"
+  );
+  return settlementAccountDrift(rows, asOf, cutover, floors);
+}
+
+/** The voucher labels in the order both sorts of same-day verifikat give them, those comparing equal together. */
+export function voucherLabelOrder(labels: string[]) {
+  const compare = (a: string, b: string) =>
+    a.localeCompare(b, "sv", { numeric: true });
+  const groups: string[][] = [];
+  for (const label of [...labels].sort(compare)) {
+    const last = groups.at(-1);
+    if (last && compare(last[0]!, label) === 0) last.push(label);
+    else groups.push([label]);
+  }
+  return groups;
+}
+
 export function periodArgs(args: Record<string, unknown>) {
   try {
     return { asked: Object.values(parseVatPeriodArgs(args)) };

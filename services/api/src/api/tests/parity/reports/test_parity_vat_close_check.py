@@ -6,11 +6,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from decimal import Decimal
+from functools import partial
 from typing import Any
 
 import pytest
 from api.common.js_error import error_message
 from api.common.js_json import to_js_value
+from api.parties.collation import SvKey
 from api.reconciliation import bank_reconciliation
 from api.reconciliation.cash_account_scope import CashAccountScope
 from api.reports import periodisk_sammanstallning, rc_basis_gaps, vat_close_check, vat_report
@@ -31,6 +33,12 @@ def decimals(value: Any) -> Any:
   return [decimals(inner) for inner in value] if isinstance(value, list) else value
 
 
+def settlement_drift(books: dict[str, Any], as_of: str, label_key: SvKey) -> Any:
+  known = {name: {a: SettlementFloor(f["date"], f["entryIds"]) for a, f in floors.items()} for name, floors in books["floors"].items()}
+  rows: Any = [{**row, "debit": Decimal(str(row["debit"])), "credit": Decimal(str(row["credit"]))} for row in books["rows"]]
+  return settlement_account_drift(rows, as_of, books["cutover"], label_key, SettlementFloors(known["asOf"], known["cutover"]))
+
+
 class Session:
   @asynccontextmanager
   async def begin_nested(self) -> AsyncIterator[None]:
@@ -40,7 +48,8 @@ class Session:
 class Reads:
   """What each read answers in one case. A source in `unread` fails."""
 
-  def __init__(self, world: dict[str, Any]) -> None:
+  def __init__(self, world: dict[str, Any], label_key: SvKey) -> None:
+    self.label_key = label_key
     self.world = decimals(world)
 
   def read(self, source: str, answer: Any) -> Any:
@@ -93,12 +102,11 @@ class Reads:
   async def errands(self, *_: Any) -> Any:
     return self.read("errands", self.world["errands"])
 
+  async def label_order(self, *_: Any) -> SvKey:
+    return self.label_key
+
   async def drift(self, _session: Any, _company: Any, as_of: str) -> Any:
-    books = self.world["settlement"]
-    known = {name: {a: SettlementFloor(f["date"], f["entryIds"]) for a, f in floors.items()} for name, floors in books["floors"].items()}
-    rows = [{**row, "debit": Decimal(row["debit"]), "credit": Decimal(row["credit"])} for row in books["rows"]]
-    drift = settlement_account_drift(rows, as_of, books["cutover"], SettlementFloors(known["asOf"], known["cutover"]))  # type: ignore[arg-type]
-    return self.read("drift", drift)
+    return self.read("drift", settlement_drift(self.world["settlement"], as_of, self.label_key))
 
   async def settings(self) -> Any:
     return self.world["settings"]
@@ -114,6 +122,7 @@ class Reads:
 
   def install(self, patch: pytest.MonkeyPatch) -> None:
     patch.setattr(vat_report, "compute_vat_declaration", self.declaration)
+    patch.setattr(vat_report, "sv_numeric_key", self.label_order)
     patch.setattr(vat_report, "fetch_lines_by_entry_ids", self.lines)
     patch.setattr(vat_report, "build_range_data_status", self.no_status)
     patch.setattr(rc_basis_gaps, "find_rc_basis_gaps", self.gaps)
@@ -132,7 +141,7 @@ class Reads:
     patch.setattr(VatCloseCheckRepository, "count_unattested_supplier_invoices", self.unattested)
 
 
-def close_check(world: dict[str, Any]) -> dict[str, Any]:
+def close_check(world: dict[str, Any], label_key: SvKey) -> dict[str, Any]:
   asked = {"period_type": world["declaration"]["period"]["type"], **{key: world["declaration"]["period"][key] for key in ("year", "period")}}
 
   async def both() -> dict[str, Any]:
@@ -143,7 +152,7 @@ def close_check(world: dict[str, Any]) -> dict[str, Any]:
     }
 
   with pytest.MonkeyPatch.context() as patch:
-    Reads(world).install(patch)
+    Reads(world, label_key).install(patch)
     return asyncio.run(both())
 
 
@@ -160,8 +169,21 @@ def rebranded(fixture: Any) -> Any:
   return replace(fixture, cases=[replace(case, result=renamed(case.result)) for case in fixture.cases])
 
 
-def test_the_close_check_and_the_report(parity_fixture: Any, assert_parity: Any) -> None:
-  assert_parity(close_check, rebranded(parity_fixture("reports/vat_close_check.expected.json.gz")), signed_zero=False)
+@pytest.fixture
+def label_key(parity_fixture: Any) -> SvKey:
+  """Node's order of the fixtures' voucher labels, which test_vat_settlement_account_drift holds sv_numeric_key to."""
+  (order,) = parity_fixture("reports/voucher_label_order.expected.json.gz").cases
+  return {label: rank for rank, equal in enumerate(order.result) for label in equal}.__getitem__
+
+
+def test_the_close_check_and_the_report(parity_fixture: Any, assert_parity: Any, label_key: SvKey) -> None:
+  assert_parity(partial(close_check, label_key=label_key), rebranded(parity_fixture("reports/vat_close_check.expected.json.gz")), signed_zero=False)
+
+
+def test_the_verifikat_of_one_day_in_the_order_of_their_labels(parity_fixture: Any, assert_parity: Any, label_key: SvKey) -> None:
+  """Series as a SIE file names them: numbers, letters with numbers, Swedish letters."""
+  drift = partial(settlement_drift, label_key=label_key)
+  assert_parity(drift, parity_fixture("reports/vat_settlement_drift.expected.json.gz"), signed_zero=False)
 
 
 def period_args(args: dict[str, Any]) -> dict[str, Any]:

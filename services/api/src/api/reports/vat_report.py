@@ -20,6 +20,7 @@ from api.common.js_error import error_message
 from api.common.logger import create_logger
 from api.common.shared_types import MomsPeriod
 from api.money import round_ore, to_double
+from api.parties.collation import sv_numeric_key
 from api.reports.data_status import build_range_data_status
 from api.reports.repository import VatCloseCheckRepository
 from api.reports.vat_accounts import VAT_SETTLEMENT_NET_ACCOUNTS
@@ -27,7 +28,6 @@ from api.reports.vat_declaration import compute_vat_declaration
 from api.reports.vat_declaration_checks import revenue_account_without_ruta_finding, vat_account_without_ruta_finding
 from api.reports.vat_manual_filing import build_filed_amounts
 from api.reports.vat_period_args import parse_vat_period_args
-from api.reports.vat_settlement_account_drift import voucher_label_key
 
 log = create_logger("reports/vat-close-check")
 
@@ -92,7 +92,8 @@ async def _list_excluded_settlement_entries(
     *(named(entry, "tagged") for entry in tagged),
     *(named(entry, "net_account_shape" if str(entry["id"]) in on_net_account else "tax_account_shape") for entry in shaped),
   ]
-  return sorted(entries, key=lambda entry: (entry["entry_date"], voucher_label_key(entry["voucher_label"])))
+  label_key = await sv_numeric_key((entry["voucher_label"] for entry in entries), session)
+  return sorted(entries, key=lambda entry: (entry["entry_date"], label_key(entry["voucher_label"])))
 
 
 async def _read_moms_period(session: AsyncSession, company_id: UUID | str) -> MomsPeriod | None:
