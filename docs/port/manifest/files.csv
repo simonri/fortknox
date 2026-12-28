@@ -9433,7 +9433,7 @@ src/lib/providers/__tests__/resolve-consent.test.ts,test,api,440,import_export,i
 src/lib/providers/__tests__/settlement.test.ts,test,api,115,import_export,import_export.api.20,todo,
 src/lib/providers/__tests__/source-voucher.test.ts,test,api,56,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_source_voucher.py; cases 6/6; ported early by import_export.api.14
 src/lib/providers/__tests__/underlag-import.test.ts,test,api,14,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
-src/lib/providers/__tests__/with-provider-call.test.ts,test,api,386,import_export,import_export.api.16,todo,
+src/lib/providers/__tests__/with-provider-call.test.ts,test,api,386,import_export,import_export.api.16,done,services/api/src/api/tests/import_export/test_provider_error_classification.py; cases 34/34
 src/lib/providers/__tests__/year-selection.test.ts,test,api,87,import_export,import_export.api.21,todo,
 src/lib/providers/amounts.ts,lib,api,140,import_export,import_export.api.13,done,"services/api/src/api/migration_providers/amounts.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,api,56,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_lundify_activation.py; cases 5/5
