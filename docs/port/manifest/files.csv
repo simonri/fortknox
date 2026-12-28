@@ -4110,7 +4110,7 @@ src/extensions/general/arcim-migration/lib/entity-mapper.ts,extension,api,1436,i
 src/extensions/general/arcim-migration/lib/fortnox-topup-routes.ts,extension,api,69,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/fortnox-topup.ts,extension,api,784,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/handoff-crypto.ts,extension,api,19,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/provider_client.py encrypt_handoff_value, decrypt_handoff_value; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/extensions/general/arcim-migration/lib/import-assets.ts,extension,api,468,import_export,import_export.api.03,done,services/api/src/api/migration_providers/import_assets.py (parity: tests/parity/import_export map_fortnox_asset); importProviderAssets waits for closing's create_asset
+src/extensions/general/arcim-migration/lib/import-assets.ts,extension,api,468,import_export,import_export.api.03,done,services/api/src/api/migration_providers/import_assets.py (parity: tests/parity/import_export map_fortnox_asset)
 src/extensions/general/arcim-migration/lib/import-documents.ts,extension,api,1837,import_export,import_export.api.03,todo,services/api/src/api/migration_providers/import_documents.py: the two refusal errors ported by import_export.api.02; open: importProviderDocuments (stub)
 src/extensions/general/arcim-migration/lib/invoice-completion-routes.ts,extension,api,46,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts,extension,api,323,import_export,import_export.api.03,todo,

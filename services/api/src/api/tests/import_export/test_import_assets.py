@@ -14,6 +14,7 @@ import pytest
 import pytest_asyncio
 from api.auth import rate_limit_http
 from api.closing import service as closing_service
+from api.closing.asset_service import create_asset
 from api.common import fetch as fetch_module
 from api.migration_providers import import_assets, provider_client
 from api.migration_providers.fortnox_client import FortnoxClient
@@ -333,11 +334,11 @@ class TestImportProviderAssets:
     fortnox([LAPTOP, {**LAPTOP, "Number": "A-4", "AcquisitionValue": 0}], types=[])
     assert await self.run() == {"total": 2, "imported": 1, "skipped": 1, "skipReasons": {"typeUnresolved": 1, "unsupported": 1}}
 
-  @pytest.mark.needs_stub("api.closing.service.create_asset")
   async def test_the_imported_asset_is_a_register_row(self, fortnox: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.undo()
+    monkeypatch.setattr(closing_service, "create_asset", create_asset)
     fortnox([LAPTOP])
-    assert (await self.run())["imported"] == 1
+    assert await self.run() == {"total": 1, "imported": 1, "skipped": 0, "skipReasons": {}}
+    assert await self.run() == {"total": 1, "imported": 0, "skipped": 1, "skipReasons": {"duplicate": 1}}
     row = (await self.session.execute(text("SELECT name, acquisition_cost, bas_asset_account FROM assets WHERE company_id = :c"), {"c": self.company_id})).one()
     assert tuple(row) == ("MacBook Pro", Decimal(30000), "1220")
 
