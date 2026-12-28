@@ -3698,14 +3698,14 @@ src/lib/onboarding/__tests__/step-event.test.ts,test,onboarding,6,68,todo,
 src/lib/onboarding-books/__tests__/cash-series.test.ts,test,import_export,6,77,done,apps/web/src/lib/onboarding-books/cash-series.test.ts; cases 6/6
 src/lib/onboarding-books/__tests__/job-progress.test.ts,test,import_export,6,37,done,apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6
 src/lib/onboarding-books/__tests__/ledger.test.ts,test,import_export,26,237,done,apps/web/src/lib/onboarding-books/ledger.test.ts; cases 26/26
-src/lib/onboarding-books/__tests__/lookback.test.ts,test,import_export,6,50,todo,
-src/lib/onboarding-books/__tests__/mappings.test.ts,test,import_export,3,35,todo,
-src/lib/onboarding-books/__tests__/picker-accounts.test.ts,test,import_export,7,105,todo,
-src/lib/onboarding-books/__tests__/provider-years.test.ts,test,import_export,9,133,todo,
-src/lib/onboarding-books/__tests__/reducer-sources.test.ts,test,import_export,9,78,todo,
-src/lib/onboarding-books/__tests__/reducer.test.ts,test,import_export,25,232,todo,
-src/lib/onboarding-books/__tests__/resume.test.ts,test,import_export,7,54,todo,
-src/lib/onboarding-books/__tests__/skip.test.ts,test,import_export,7,70,todo,
+src/lib/onboarding-books/__tests__/lookback.test.ts,test,import_export,6,50,done,apps/web/src/lib/onboarding-books/lookback.test.ts; cases 6/6
+src/lib/onboarding-books/__tests__/mappings.test.ts,test,import_export,3,35,done,apps/web/src/lib/onboarding-books/mappings.test.ts; cases 3/3
+src/lib/onboarding-books/__tests__/picker-accounts.test.ts,test,import_export,7,105,done,apps/web/src/lib/onboarding-books/picker-accounts.test.ts; cases 7/7
+src/lib/onboarding-books/__tests__/provider-years.test.ts,test,import_export,9,133,done,apps/web/src/lib/onboarding-books/provider-years.test.ts; cases 9/9
+src/lib/onboarding-books/__tests__/reducer-sources.test.ts,test,import_export,9,78,done,apps/web/src/lib/onboarding-books/reducer-sources.test.ts; cases 9/9
+src/lib/onboarding-books/__tests__/reducer.test.ts,test,import_export,25,232,done,apps/web/src/lib/onboarding-books/reducer.test.ts; cases 25/25
+src/lib/onboarding-books/__tests__/resume.test.ts,test,import_export,7,54,done,apps/web/src/lib/onboarding-books/resume.test.ts; cases 7/7
+src/lib/onboarding-books/__tests__/skip.test.ts,test,import_export,7,70,done,apps/web/src/lib/onboarding-books/skip.test.ts; cases 7/7
 src/lib/onboarding-journey/__tests__/duplicate-gate.test.ts,test,onboarding,12,90,todo,
 src/lib/onboarding-journey/__tests__/fiscal-options.test.ts,test,onboarding,10,123,todo,
 src/lib/onboarding-journey/__tests__/org-number-hint.test.ts,test,onboarding,8,84,todo,
@@ -4003,7 +4003,7 @@ src/lib/posting/__tests__/port.test.ts,test,bookkeeping,37,656,done,"services/ap
 src/lib/posting/__tests__/registries.test.ts,test,bookkeeping,10,202,done,services/api/src/api/tests/bookkeeping/test_posting_registries.py; cases 10/10
 src/lib/posting/__tests__/sql-posting-doors.rpc-input.test.ts,test,bookkeeping,2,520,done,"services/api/src/api/tests/bookkeeping/test_sql_posting_doors_rpc_input.py; cases 2/2: the fixture case runs; every scenario in every mode is needs_stub on the producers at the pin (banking, reconciliation, invoicing, purchasing, sie, closing); 7 of its 12 scenarios run now with POSTING_EVENTS off, less what those deltas bring"
 src/lib/processing-history/__tests__/append.test.ts,test,platform,6,121,done,services/api/src/api/tests/platform/test_processing_history.py; cases 6/6; real Postgres rows and FK refusal; the @ts-expect-error case checks every catalog type against processing_event_types
-src/lib/providers/__tests__/amounts.test.ts,test,import_export,20,124,todo,
+src/lib/providers/__tests__/amounts.test.ts,test,import_export,20,124,done,services/api/src/api/tests/import_export/test_provider_amounts.py; cases 20/20
 src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,import_export,2,22,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 2/2
 src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,import_export,3,94,todo,
 src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,import_export,8,228,todo,
@@ -4013,7 +4013,7 @@ src/lib/providers/__tests__/consent-tokens.test.ts,test,import_export,21,238,tod
 src/lib/providers/__tests__/credit-note-contract.test.ts,test,import_export,16,479,todo,
 src/lib/providers/__tests__/document-number.test.ts,test,import_export,5,39,todo,
 src/lib/providers/__tests__/document-state-doors.test.ts,test,import_export,10,144,todo,
-src/lib/providers/__tests__/document-state.test.ts,test,import_export,8,52,todo,
+src/lib/providers/__tests__/document-state.test.ts,test,import_export,8,52,done,services/api/src/api/tests/import_export/test_document_state.py; cases 8/8; ported early by import_export.api.13
 src/lib/providers/__tests__/hydrate-customers.test.ts,test,import_export,6,147,todo,
 src/lib/providers/__tests__/hydrate-invoices-select.test.ts,test,import_export,3,110,todo,
 src/lib/providers/__tests__/hydrate-invoices.test.ts,test,import_export,13,358,todo,
@@ -4040,9 +4040,9 @@ src/lib/providers/__tests__/source-voucher.test.ts,test,import_export,6,56,todo,
 src/lib/providers/__tests__/underlag-import.test.ts,test,import_export,1,14,todo,
 src/lib/providers/__tests__/with-provider-call.test.ts,test,import_export,30,386,todo,
 src/lib/providers/__tests__/year-selection.test.ts,test,import_export,13,87,todo,
-src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,import_export,5,56,todo,
+src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,import_export,5,56,done,services/api/src/api/tests/import_export/test_lundify_activation.py; cases 5/5
 src/lib/providers/bjornlunden/__tests__/client.test.ts,test,import_export,13,202,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 13/13
-src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,import_export,23,314,todo,
+src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,import_export,23,314,done,services/api/src/api/tests/import_export/test_bjornlunden_mapper.py; cases 23/23
 src/lib/providers/bokio/__tests__/client.test.ts,test,import_export,19,280,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 19/19; ported early by import_export.api.03
 src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,import_export,9,77,todo,
 src/lib/providers/bokio/__tests__/mapper.test.ts,test,import_export,31,473,todo,

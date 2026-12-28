@@ -25,10 +25,10 @@ from api.closing import service as closing_service
 from api.common.invariants.account_number import is_account_number
 from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.js_error import error_message, js_slice, js_str, js_trim
-from api.common.js_json import js_to_number
 from api.common.zod import compile_js_regex
 from api.migration_providers import provider_client
 from api.migration_providers.fortnox_client import FortnoxClient
+from api.migration_providers.provider_dto import to_number
 from api.migration_providers.provider_errors import fortnox_refusal
 from api.models.assets import Asset, AssetCategory
 from api.money import round_ore
@@ -182,20 +182,13 @@ def resolve_asset_type(asset: FortnoxRecord, type_by_id: Mapping[Any, FortnoxRec
   return None
 
 
-def _number(value: Any) -> float:
-  """`Number(value)` for a JSON number, string or null."""
-  if value is None:
-    return 0.0
-  return js_to_number(value) if isinstance(value, str) else float(value)
-
-
 def map_fortnox_asset(asset: FortnoxRecord, asset_type: FortnoxRecord | None) -> MappedAsset | None:
   """The create_asset body of one Fortnox asset with its type's accounts, or None when the register cannot represent it (no
   positive acquisition value, no acquisition date)."""
   asset_type = asset_type or {}
   acquisition_start = _iso_date_or_none(asset.get("AcquisitionStart"))
   acquisition_date = _iso_date_or_none(asset.get("AcquisitionDate")) or acquisition_start
-  acquisition_cost = _number(asset.get("AcquisitionValue"))
+  acquisition_cost = to_number(asset.get("AcquisitionValue"))
   if acquisition_date is None or not math.isfinite(acquisition_cost) or acquisition_cost <= 0:
     return None
 

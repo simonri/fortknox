@@ -8787,23 +8787,23 @@ src/lib/onboarding/step-event.ts,lib,api,69,onboarding,onboarding.api.03,todo,
 src/lib/onboarding-books/__tests__/cash-series.test.ts,test,api,77,import_export,import_export.api.12,done,apps/web/src/lib/onboarding-books/cash-series.test.ts; cases 6/6
 src/lib/onboarding-books/__tests__/job-progress.test.ts,test,api,37,import_export,import_export.api.12,done,apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6
 src/lib/onboarding-books/__tests__/ledger.test.ts,test,api,237,import_export,import_export.api.12,done,apps/web/src/lib/onboarding-books/ledger.test.ts; cases 26/26
-src/lib/onboarding-books/__tests__/lookback.test.ts,test,api,50,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/__tests__/mappings.test.ts,test,api,35,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/__tests__/picker-accounts.test.ts,test,api,105,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/__tests__/provider-years.test.ts,test,api,133,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/__tests__/reducer-sources.test.ts,test,api,78,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/__tests__/reducer.test.ts,test,api,232,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/__tests__/resume.test.ts,test,api,54,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/__tests__/skip.test.ts,test,api,70,import_export,import_export.api.13,todo,
+src/lib/onboarding-books/__tests__/lookback.test.ts,test,api,50,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/lookback.test.ts; cases 6/6
+src/lib/onboarding-books/__tests__/mappings.test.ts,test,api,35,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/mappings.test.ts; cases 3/3
+src/lib/onboarding-books/__tests__/picker-accounts.test.ts,test,api,105,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/picker-accounts.test.ts; cases 7/7
+src/lib/onboarding-books/__tests__/provider-years.test.ts,test,api,133,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/provider-years.test.ts; cases 9/9
+src/lib/onboarding-books/__tests__/reducer-sources.test.ts,test,api,78,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/reducer-sources.test.ts; cases 9/9
+src/lib/onboarding-books/__tests__/reducer.test.ts,test,api,232,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/reducer.test.ts; cases 25/25
+src/lib/onboarding-books/__tests__/resume.test.ts,test,api,54,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/resume.test.ts; cases 7/7
+src/lib/onboarding-books/__tests__/skip.test.ts,test,api,70,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/skip.test.ts; cases 7/7
 src/lib/onboarding-books/cash-series.ts,lib,api,110,import_export,import_export.api.12,done,apps/web/src/lib/onboarding-books/cash-series.ts (only onboarding's bank step draws it)
 src/lib/onboarding-books/ledger.ts,lib,api,153,import_export,import_export.api.12,done,apps/web/src/lib/onboarding-books/ledger.ts; ledgerClaims and allocateLedgers also services/api/src/api/sie/onboarding_ledgers.py; parity onboarding_ledgers
-src/lib/onboarding-books/lookback.ts,lib,api,87,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/mappings.ts,lib,api,51,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/picker-accounts.ts,lib,api,88,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/provider-years.ts,lib,api,123,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/reducer.ts,lib,api,323,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/resume.ts,lib,api,56,import_export,import_export.api.13,todo,
-src/lib/onboarding-books/skip.ts,lib,api,65,import_export,import_export.api.13,todo,
+src/lib/onboarding-books/lookback.ts,lib,api,87,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/lookback.ts (only the onboarding pages call it)
+src/lib/onboarding-books/mappings.ts,lib,api,51,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/mappings.ts (only the onboarding pages call it)
+src/lib/onboarding-books/picker-accounts.ts,lib,api,88,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/picker-accounts.ts (only the onboarding pages call it)
+src/lib/onboarding-books/provider-years.ts,lib,api,123,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/provider-years.ts (only the onboarding pages call it)
+src/lib/onboarding-books/reducer.ts,lib,api,323,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/reducer.ts (only the onboarding pages call it)
+src/lib/onboarding-books/resume.ts,lib,api,56,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/resume.ts (only the onboarding pages call it)
+src/lib/onboarding-books/skip.ts,lib,api,65,import_export,import_export.api.13,done,apps/web/src/lib/onboarding-books/skip.ts (only the onboarding pages call it)
 src/lib/onboarding-journey/__tests__/duplicate-gate.test.ts,test,api,90,onboarding,onboarding.api.01,todo,
 src/lib/onboarding-journey/__tests__/fiscal-options.test.ts,test,api,123,onboarding,onboarding.api.01,todo,
 src/lib/onboarding-journey/__tests__/org-number-hint.test.ts,test,api,84,onboarding,onboarding.api.01,todo,
@@ -9397,7 +9397,7 @@ src/lib/posting/store.ts,lib,api,131,bookkeeping,bookkeeping.api.18,done,service
 src/lib/posting/types.ts,lib,api,411,bookkeeping,bookkeeping.api.18,done,"services/api/src/api/bookkeeping/posting_types.py (event draft, adapter protocol; the request interfaces are the port methods' keyword arguments; SqlPostingDoors is in posting_ledger_adapter.py)"
 src/lib/processing-history/__tests__/append.test.ts,test,api,121,platform,platform.api.06,done,services/api/src/api/tests/platform/test_processing_history.py; cases 6/6; real Postgres rows and FK refusal; the @ts-expect-error case checks every catalog type against processing_event_types
 src/lib/processing-history/append.ts,lib,api,205,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +3/-49; services/api/src/api/audit/processing_history.py (the service client is a sessionmaker; the session variant writes in a savepoint); at f55bc8614: BankTransactionTwinsIgnored, InvoiceDeductionMigrated, VoucherWarningsAcknowledged in the catalog (registered by the baseline seed); append_processing_history_batch removed with appendProcessingHistoryBatch (no caller), its two Fortknox-only tests with it"
-src/lib/providers/__tests__/amounts.test.ts,test,api,124,import_export,import_export.api.13,todo,
+src/lib/providers/__tests__/amounts.test.ts,test,api,124,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_provider_amounts.py; cases 20/20
 src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,api,22,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 2/2
 src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,api,94,import_export,import_export.api.15,todo,
 src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,api,228,import_export,import_export.api.15,todo,
@@ -9407,8 +9407,8 @@ src/lib/providers/__tests__/consent-tokens.test.ts,test,api,238,import_export,im
 src/lib/providers/__tests__/credit-note-contract.test.ts,test,api,479,import_export,import_export.api.14,todo,
 src/lib/providers/__tests__/document-number.test.ts,test,api,39,import_export,import_export.api.14,todo,
 src/lib/providers/__tests__/document-state-doors.test.ts,test,api,144,import_export,import_export.api.20,todo,
-src/lib/providers/__tests__/document-state.test.ts,test,api,52,import_export,import_export.api.20,todo,
-src/lib/providers/__tests__/fixtures/party-schemas.json,test,api,616,import_export,import_export.api.13,todo,
+src/lib/providers/__tests__/document-state.test.ts,test,api,52,import_export,import_export.api.20,done,services/api/src/api/tests/import_export/test_document_state.py; cases 8/8; ported early by import_export.api.13
+src/lib/providers/__tests__/fixtures/party-schemas.json,test,api,616,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/provider_party_schemas.json (read by import_export.api.14's provider-party-schemas suite)
 src/lib/providers/__tests__/hydrate-customers.test.ts,test,api,147,import_export,import_export.api.15,todo,
 src/lib/providers/__tests__/hydrate-invoices-select.test.ts,test,api,110,import_export,import_export.api.15,todo,
 src/lib/providers/__tests__/hydrate-invoices.test.ts,test,api,358,import_export,import_export.api.15,todo,
@@ -9436,13 +9436,13 @@ src/lib/providers/__tests__/underlag-import.test.ts,test,api,14,import_export,im
 src/lib/providers/__tests__/with-provider-call.test.ts,test,api,386,import_export,import_export.api.16,todo,
 src/lib/providers/__tests__/year-selection.test.ts,test,api,87,import_export,import_export.api.21,todo,
 src/lib/providers/amounts.ts,lib,api,140,import_export,import_export.api.13,done,"services/api/src/api/migration_providers/amounts.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,api,56,import_export,import_export.api.13,todo,
+src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,api,56,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_lundify_activation.py; cases 5/5
 src/lib/providers/bjornlunden/__tests__/client.test.ts,test,api,202,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 13/13
-src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,api,314,import_export,import_export.api.13,todo,
+src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,api,314,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_bjornlunden_mapper.py; cases 23/23
 src/lib/providers/bjornlunden/activation.ts,lib,api,52,import_export,import_export.api.13,done,"services/api/src/api/migration_providers/lundify.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/bjornlunden/client.ts,lib,api,222,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/migration_providers/bjornlunden_client.py
-src/lib/providers/bjornlunden/config.ts,lib,api,80,import_export,import_export.api.13,todo,
-src/lib/providers/bjornlunden/mapper.ts,lib,api,409,import_export,import_export.api.13,todo,
+src/lib/providers/bjornlunden/config.ts,lib,api,80,import_export,import_export.api.13,done,"services/api/src/api/migration_providers/bjornlunden_config.py (base URL, rate limit and page size in bjornlunden_client.py); the shared ResourceConfig and ResourceType in provider_dto.py"
+src/lib/providers/bjornlunden/mapper.ts,lib,api,409,import_export,import_export.api.13,done,services/api/src/api/migration_providers/bjornlunden_mapper.py; parity import_export/bjornlunden_mapper
 src/lib/providers/bjornlunden/oauth.ts,lib,api,53,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/bokio/__tests__/client.test.ts,test,api,280,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
 src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,api,77,import_export,import_export.api.13,todo,
@@ -9462,7 +9462,7 @@ src/lib/providers/briox/mapper.ts,lib,api,389,import_export,import_export.api.14
 src/lib/providers/briox/oauth.ts,lib,api,84,import_export,import_export.api.14,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/catalog.ts,lib,api,73,import_export,import_export.api.20,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/catalog.ts (integrations_core.delta.02)
 src/lib/providers/consent-tokens.ts,lib,api,201,import_export,import_export.api.20,done,services/api/src/api/migration_providers/consent_tokens.py; ported early by import_export.api.01 (its test row stays with import_export.api.20)
-src/lib/providers/document-state.ts,lib,api,90,import_export,import_export.api.20,todo,
+src/lib/providers/document-state.ts,lib,api,90,import_export,import_export.api.20,done,services/api/src/api/migration_providers/document_state.py; ported early by import_export.api.13
 src/lib/providers/dto.ts,lib,api,538,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/attachments.test.ts,test,api,383,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
 src/lib/providers/fortnox/__tests__/client.test.ts,test,api,54,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
