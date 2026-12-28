@@ -168,7 +168,10 @@ class TestDoor:
   async def test_corrects_a_posted_entry_with_missing_basis_lines(self, door: Door) -> None:
     res = await door.fix(HOSTING)
     assert res.json()["data"] == {"reversalId": "rev-1", "correctedId": "cor-1", "basis": [{"rate": 0.25, "account": "4535", "amount": 10000}]}
-    assert door.corrected() == [*HOSTING, debit("4535", 10000), credit("4598", 10000)]
+    # The route reads the verifikat's own lines without an order, as Accounted's did; the basis pair comes after them.
+    *own, basis, counter = door.corrected()
+    assert sorted(own) == sorted(HOSTING)
+    assert (basis, counter) == (debit("4535", 10000), credit("4598", 10000))
 
   async def test_refuses_goods_from_outside_the_eu_as_import_vat_with_a_400_booking_nothing(self, door: Door) -> None:
     status, code, error = answer(await door.fix(HOSTING, {"supplierType": "non_eu_business", "supplyType": "goods"}))
