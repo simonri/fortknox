@@ -3170,7 +3170,7 @@ src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_
 src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,todo,
 src/lib/import/__tests__/import-failure.test.ts,test,import_export,10,164,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
 src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
-src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; cases 7/7
+src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; also web: apps/web/src/lib/import/opening-balance-defaults.test.ts; cases 7/7
 src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
 src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,todo,
 src/lib/import/__tests__/register-import-link.test.ts,test,import_export,4,32,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4

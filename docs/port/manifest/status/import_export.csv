@@ -828,9 +828,9 @@ files,src/lib/import/__tests__/import-failure.test.ts,done,apps/web/src/lib/impo
 tests,src/lib/import/__tests__/import-failure.test.ts,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
 stubs,web:apps/web/src/lib/import/import-failure.ts,done,ported by import_export.api.07: the whole file
 chunks,import_export.api.07,done,
-files,src/lib/import/opening-balance-defaults.ts,done,"services/api/src/api/sie/opening_balance_defaults.py; its first Python caller is sie-job-preparation's port (import_export.api.11), and the import wizard and the onboarding's SieStep need a web copy (their web chunks)"
-files,src/lib/import/__tests__/opening-balance-defaults.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; cases 7/7
-tests,src/lib/import/__tests__/opening-balance-defaults.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; cases 7/7
+files,src/lib/import/opening-balance-defaults.ts,done,"services/api/src/api/sie/opening_balance_defaults.py; its first Python caller is sie-job-preparation's port (import_export.api.11), also web: apps/web/src/lib/import/opening-balance-defaults.ts with its test (import_export.web.03)"
+files,src/lib/import/__tests__/opening-balance-defaults.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; also web: apps/web/src/lib/import/opening-balance-defaults.test.ts; cases 7/7
+tests,src/lib/import/__tests__/opening-balance-defaults.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; also web: apps/web/src/lib/import/opening-balance-defaults.test.ts; cases 7/7
 files,src/lib/import/opening-balance/__tests__/cascade.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_cascade.py; cases 14/14
 tests,src/lib/import/opening-balance/__tests__/cascade.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_cascade.py; cases 14/14
 files,src/lib/import/opening-balance/__tests__/column-detector.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 7/7
@@ -1251,3 +1251,13 @@ stubs,web:apps/web/src/components/import/BankFilePreviewStep.tsx,done,ported by 
 stubs,web:apps/web/src/components/import/BankFileResultStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/BankFileResultStep.tsx
 stubs,web:apps/web/src/components/import/BankFileUploadStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/BankFileUploadStep.tsx
 chunks,import_export.web.02,done,
+files,src/components/import/FullArchiveDialog.tsx,done,"apps/web/src/components/import/FullArchiveDialog.tsx; the browser download goes through a link signed by POST /reports/archive-download (api.reports.archive_download, Fortknox-only); own test FullArchiveDialog.test.tsx"
+files,src/components/import/ImportResultStep.tsx,done,apps/web/src/components/import/ImportResultStep.tsx; own test sie-review-result.test.tsx
+files,src/components/import/ImportReviewStep.tsx,done,apps/web/src/components/import/ImportReviewStep.tsx; reads GET /bookkeeping/voucher-sequences and GET /import/sie/opening-balance-vouchers (Fortknox-only); own test sie-review-result.test.tsx
+files,src/components/import/ImportTheater.tsx,done,apps/web/src/components/import/ImportTheater.tsx; own test sie-review-result.test.tsx
+files,src/components/import/TheaterCanvas.tsx,done,ported early by import_export.web.03: apps/web/src/components/import/TheaterCanvas.tsx
+files,src/components/import/OpeningBalanceDifferencesTable.tsx,done,ported early by import_export.web.03: apps/web/src/components/import/OpeningBalanceDifferencesTable.tsx
+stubs,web:apps/web/src/components/import/FullArchiveDialog.tsx,done,ported by import_export.web.03: apps/web/src/components/import/FullArchiveDialog.tsx
+stubs,web:apps/web/src/components/import/ImportResultStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/ImportResultStep.tsx
+stubs,web:apps/web/src/components/import/ImportReviewStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/ImportReviewStep.tsx
+stubs,web:apps/web/src/components/import/TheaterCanvas.tsx,done,ported by import_export.web.03: apps/web/src/components/import/TheaterCanvas.tsx

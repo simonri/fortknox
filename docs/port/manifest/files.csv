@@ -3139,16 +3139,16 @@ src/components/import/BankFileResultStep.tsx,component,web,144,import_export,imp
 src/components/import/BankFileUploadStep.tsx,component,web,233,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileUploadStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
 src/components/import/CloseImportedYearsOffer.tsx,component,web,102,import_export,import_export.web.02,done,apps/web/src/components/import/CloseImportedYearsOffer.tsx (own test bank-file-steps.test.tsx; Accounted has none)
 src/components/import/FiscalYearGapNotice.tsx,component,web,41,import_export,import_export.web.02,done,apps/web/src/components/import/FiscalYearGapNotice.tsx (own test bank-file-steps.test.tsx; Accounted has none)
-src/components/import/FullArchiveDialog.tsx,component,web,266,import_export,import_export.web.03,todo,
+src/components/import/FullArchiveDialog.tsx,component,web,266,import_export,import_export.web.03,done,"apps/web/src/components/import/FullArchiveDialog.tsx; the browser download goes through a link signed by POST /reports/archive-download (api.reports.archive_download, Fortknox-only); own test FullArchiveDialog.test.tsx"
 src/components/import/ImportNotices.tsx,component,web,96,import_export,import_export.web.03,done,ported early by import_export.web.02: apps/web/src/components/import/ImportNotices.tsx (own test ImportNotices.test.tsx; Accounted has none)
-src/components/import/ImportResultStep.tsx,component,web,505,import_export,import_export.web.03,todo,
-src/components/import/ImportReviewStep.tsx,component,web,639,import_export,import_export.web.03,todo,
+src/components/import/ImportResultStep.tsx,component,web,505,import_export,import_export.web.03,done,apps/web/src/components/import/ImportResultStep.tsx; own test sie-review-result.test.tsx
+src/components/import/ImportReviewStep.tsx,component,web,639,import_export,import_export.web.03,done,apps/web/src/components/import/ImportReviewStep.tsx; reads GET /bookkeeping/voucher-sequences and GET /import/sie/opening-balance-vouchers (Fortknox-only); own test sie-review-result.test.tsx
 src/components/import/ImportStatRow.tsx,component,web,40,import_export,import_export.web.03,done,ported early by import_export.web.02: apps/web/src/components/import/ImportStatRow.tsx
-src/components/import/ImportTheater.tsx,component,web,158,import_export,import_export.web.03,todo,
+src/components/import/ImportTheater.tsx,component,web,158,import_export,import_export.web.03,done,apps/web/src/components/import/ImportTheater.tsx; own test sie-review-result.test.tsx
 src/components/import/ImportWizardRail.tsx,component,web,60,import_export,import_export.web.06,done,apps/web/src/components/import/ImportWizardRail.tsx; ported early by import_export.web.01
 src/components/import/KustomSettlementImport.tsx,component,web,239,import_export,import_export.web.06,todo,
 src/components/import/OpeningBalanceColumnMappingStep.tsx,component,web,237,import_export,import_export.web.03,todo,
-src/components/import/OpeningBalanceDifferencesTable.tsx,component,web,64,import_export,import_export.web.06,todo,
+src/components/import/OpeningBalanceDifferencesTable.tsx,component,web,64,import_export,import_export.web.06,done,ported early by import_export.web.03: apps/web/src/components/import/OpeningBalanceDifferencesTable.tsx
 src/components/import/OpeningBalanceEditStep.tsx,component,web,74,import_export,import_export.web.03,todo,
 src/components/import/OpeningBalancePeriodStep.tsx,component,web,182,import_export,import_export.web.03,todo,
 src/components/import/OpeningBalanceResultStep.tsx,component,web,132,import_export,import_export.web.03,todo,
@@ -3173,7 +3173,7 @@ src/components/import/SIEUploadStep.tsx,component,web,276,import_export,import_e
 src/components/import/SkattekontoFilePreviewStep.tsx,component,web,255,import_export,import_export.web.04,todo,
 src/components/import/SkattekontoFileResultStep.tsx,component,web,66,import_export,import_export.web.04,todo,
 src/components/import/SkattekontoFileUploadStep.tsx,component,web,104,import_export,import_export.web.04,todo,
-src/components/import/TheaterCanvas.tsx,component,web,387,import_export,import_export.web.04,todo,
+src/components/import/TheaterCanvas.tsx,component,web,387,import_export,import_export.web.04,done,ported early by import_export.web.03: apps/web/src/components/import/TheaterCanvas.tsx
 src/components/import/UnderlagImportWizard.tsx,component,web,786,import_export,import_export.web.05,todo,
 src/components/import/__tests__/account-mapping-step.test.ts,test,web,425,import_export,import_export.web.02,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,web,30,import_export,import_export.web.02,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
@@ -7748,7 +7748,7 @@ src/lib/import/__tests__/fixtures/valuta-eur.se,test,api,0,import_export,import_
 src/lib/import/__tests__/import-business-events.test.ts,test,api,78,import_export,import_export.api.19,todo,
 src/lib/import/__tests__/import-failure.test.ts,test,api,164,import_export,import_export.api.07,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
 src/lib/import/__tests__/notices.test.ts,test,api,85,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
-src/lib/import/__tests__/opening-balance-defaults.test.ts,test,api,70,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; cases 7/7
+src/lib/import/__tests__/opening-balance-defaults.test.ts,test,api,70,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; also web: apps/web/src/lib/import/opening-balance-defaults.test.ts; cases 7/7
 src/lib/import/__tests__/rc-basis-pairs.test.ts,test,api,159,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
 src/lib/import/__tests__/register-import-flow.test.ts,test,api,361,import_export,import_export.api.19,todo,
 src/lib/import/__tests__/register-import-link.test.ts,test,api,32,import_export,import_export.api.08,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4
@@ -7924,7 +7924,7 @@ src/lib/import/opening-balance/sie-file.ts,lib,api,118,import_export,import_expo
 src/lib/import/opening-balance/split-per-project.ts,lib,api,1113,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/split_per_project.py, behind api.sie.service (preview_opening_balance_split, split_opening_balances_per_project with dry_run for the v1 and MCP doors); parity import_export/split_opening_balance"
 src/lib/import/opening-balance/types.ts,lib,api,70,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/opening-balance/types.ts (import_export.web.01)"
 src/lib/import/opening-balance/unlinked.ts,lib,api,52,import_export,import_export.api.19,done,ported early by reports.api.01: services/api/src/api/sie/opening_balance_unlinked.py
-src/lib/import/opening-balance-defaults.ts,lib,api,81,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance_defaults.py; its first Python caller is sie-job-preparation's port (import_export.api.11), and the import wizard and the onboarding's SieStep need a web copy (their web chunks)"
+src/lib/import/opening-balance-defaults.ts,lib,api,81,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance_defaults.py; its first Python caller is sie-job-preparation's port (import_export.api.11), also web: apps/web/src/lib/import/opening-balance-defaults.ts with its test (import_export.web.03)"
 src/lib/import/rc-basis-pairs.ts,lib,api,197,import_export,import_export.api.19,done,services/api/src/api/sie/rc_basis_pairs.py; also web: apps/web/src/lib/import/rc-basis-pairs.ts (rcBasisPairFinding); ported early by import_export.api.06; parity import_export/source_vat_codes
 src/lib/import/register-import-flow.ts,lib,api,245,import_export,import_export.api.19,todo,
 src/lib/import/register-import-link.ts,lib,api,22,import_export,import_export.api.08,done,web only: apps/web/src/lib/import/register-import-link.ts
