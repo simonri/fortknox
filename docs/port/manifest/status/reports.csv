@@ -682,7 +682,7 @@ files,src/components/kpi/__tests__/month-values.test.ts,done,ported early by rep
 tests,src/components/kpi/__tests__/month-values.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.test.ts; cases 13/13
 files,src/components/kpi/__tests__/save-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.test.ts; cases 11/11
 tests,src/components/kpi/__tests__/save-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.test.ts; cases 11/11
-files,src/components/dashboard/AttGoraSection.tsx,done,apps/web/src/components/dashboard/AttGoraSection.tsx; tests: AttGoraSection.test.tsx, att-gora-cards.test.tsx (StepItems and the two batch reads and dialogs behind it are stubs)
+files,src/components/dashboard/AttGoraSection.tsx,done,apps/web/src/components/dashboard/AttGoraSection.tsx; tests: AttGoraSection.test.tsx, att-gora-cards.test.tsx (the two batch reads and dialogs behind it are stubs)
 files,src/components/dashboard/CompanySwitcher.tsx,done,apps/web/src/components/dashboard/CompanySwitcher.tsx; tests: CompanySwitcher.test.tsx
 files,src/components/dashboard/need-count.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-count.ts
 files,src/components/dashboard/need-model.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.ts
@@ -1045,3 +1045,12 @@ files,src/components/budget/BudgetPage.tsx,done,apps/web/src/components/budget/B
 files,src/components/budget/budget-api.ts,done,apps/web/src/components/budget/budget-api.ts; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx
 files,src/components/reports/ForecastRowDialog.tsx,done,ported early by reports.web.06: apps/web/src/components/reports/ForecastRowDialog.tsx; Fortknox tests: apps/web/src/components/reports/likviditetsprognos.test.tsx
 files,src/components/reports/LikviditetsprognosView.tsx,done,ported early by reports.web.06: apps/web/src/components/reports/LikviditetsprognosView.tsx; Fortknox tests: apps/web/src/components/reports/likviditetsprognos.test.tsx
+files,src/components/dashboard/HemDone.tsx,done,apps/web/src/components/dashboard/HemDone.tsx; Fortknox tests: apps/web/src/components/dashboard/hem-panes.test.tsx
+files,src/components/dashboard/HemFirstThing.tsx,done,apps/web/src/components/dashboard/HemFirstThing.tsx; Fortknox tests: apps/web/src/components/dashboard/hem-panes.test.tsx
+files,src/components/dashboard/HemQuestionFirst.tsx,done,apps/web/src/components/dashboard/HemQuestionFirst.tsx; Fortknox tests: apps/web/src/components/dashboard/hem-panes.test.tsx
+files,src/components/dashboard/StepItems.tsx,done,apps/web/src/components/dashboard/StepItems.tsx; its supabase-js table reads: services/api/src/api/reports/step_items.py behind the Fortknox-only GET /dashboard/step-items (step_items_endpoints.py); Fortknox tests: apps/web/src/components/dashboard/hem-panes.test.tsx and services/api/src/api/tests/reports/test_step_items.py
+files,src/components/dashboard/__tests__/step-items.test.ts,done,ported early by reports.web.06: apps/web/src/components/dashboard/step-items.test.ts; cases 8/8
+tests,src/components/dashboard/__tests__/step-items.test.ts,done,ported early by reports.web.06: apps/web/src/components/dashboard/step-items.test.ts; cases 8/8
+stubs,web:apps/web/src/components/dashboard/StepItems.tsx,done,ported whole by reports.web.06
+stubs,web:apps/web/src/components/dashboard/StepItems.tsx StepItems,done,ported whole by reports.web.06
+chunks,reports.web.06,done,

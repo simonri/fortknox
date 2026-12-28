@@ -428,6 +428,7 @@ import {
   getSignupAccess,
   getSkattekontoAccount,
   getStatementReconciliation,
+  getStepItems,
   getStockCount,
   getSupplier,
   getSupplierInvoice,
@@ -1533,6 +1534,7 @@ import type {
   GetSignupAccessData,
   GetSkattekontoAccountData,
   GetStatementReconciliationData,
+  GetStepItemsData,
   GetStockCountData,
   GetStockCountError,
   GetSupplierData,
@@ -26588,6 +26590,31 @@ export const getResultatrapportXlsxOptions = (
       return data;
     },
     queryKey: getResultatrapportXlsxQueryKey(options),
+  });
+
+export const getStepItemsQueryKey = (options?: Options<GetStepItemsData>) =>
+  createQueryKey("getStepItems", options);
+
+/**
+ * The first items behind a count row of Att göra
+ */
+export const getStepItemsOptions = (options?: Options<GetStepItemsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getStepItemsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getStepItems({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getStepItemsQueryKey(options),
   });
 
 export const supplierLedgerQueryKey = (options?: Options<SupplierLedgerData>) =>

@@ -29989,6 +29989,30 @@
         ]
       }
     },
+    "/dashboard/step-items": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The first items behind a count row of Att g\u00f6ra",
+        "operationId": "get_step_items",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/reports/supplier-ledger": {
       "get": {
         "tags": [

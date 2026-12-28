@@ -62,6 +62,7 @@ from api.reports import ledger_page_endpoints as report_ledger_page_endpoints  #
 from api.reports import rc_basis_fix_endpoints as report_rc_basis_fix_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import register_endpoints as report_register_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import result_endpoints as report_result_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import step_items_endpoints as report_step_items_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import supplier_ledger_endpoints as report_supplier_ledger_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import systemdokumentation_endpoints as report_systemdokumentation_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import trial_balance_endpoints as report_trial_balance_endpoints  # noqa: F401 - registers on the reports router

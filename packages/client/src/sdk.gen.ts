@@ -1065,6 +1065,8 @@ import type {
   GetSkattekontoAccountResponses,
   GetStatementReconciliationData,
   GetStatementReconciliationResponses,
+  GetStepItemsData,
+  GetStepItemsResponses,
   GetStockCountData,
   GetStockCountErrors,
   GetStockCountResponses,
@@ -18349,6 +18351,20 @@ export const getResultatrapportXlsx = <ThrowOnError extends boolean = false>(
     url: "/reports/resultatrapport/xlsx",
     ...options,
   });
+
+/**
+ * The first items behind a count row of Att göra
+ */
+export const getStepItems = <ThrowOnError extends boolean = false>(
+  options?: Options<GetStepItemsData, ThrowOnError>,
+): RequestResult<GetStepItemsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetStepItemsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/dashboard/step-items",
+      ...options,
+    },
+  );
 
 /**
  * The leverantörsreskontra with aging, and its reconciliation with 2440

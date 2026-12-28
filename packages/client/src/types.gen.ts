@@ -18774,6 +18774,20 @@ export type GetResultatrapportXlsxResponses = {
   200: unknown;
 };
 
+export type GetStepItemsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/dashboard/step-items";
+};
+
+export type GetStepItemsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type SupplierLedgerData = {
   body?: never;
   path?: never;
