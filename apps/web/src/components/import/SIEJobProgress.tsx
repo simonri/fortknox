@@ -1,19 +1,207 @@
 "use client";
 
+import { Button } from "@fortknox/ui/components/button";
+import { DestructiveConfirmDialog } from "@fortknox/ui/components/destructive-confirm-dialog";
+import { Progress } from "@fortknox/ui/components/progress";
+import { useEffect, useState } from "react";
+import { useTranslations } from "use-intl";
+import { Link } from "@/components/auth/HrefLink";
+import { SpinnerIcon } from "@/components/icons";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
+import { apiFetch } from "@/lib/extensions/api-fetch";
+import {
+  describeSIEJobFailure,
+  formatImportFailureReference,
+} from "@/lib/import/import-failure";
+import { announceSIEHoldsChanged } from "@/lib/import/sie-holds-client";
+import { fetchSIEJob } from "@/lib/import/sie-job-client";
+import type { SIEJob } from "@/lib/import/sie-job-contract";
 import type { ImportResult } from "@/lib/import/types";
-import { PortStub } from "@/lib/port-stub";
 
-/**
- * Stub of Accounted's src/components/import/SIEJobProgress.tsx (import_export.web.04)
- * for the import page (import_export.web.01), with its props. Rendering it throws until its chunk ports it.
- * Row: docs/port/manifest/stubs/import_export.csv.
- */
-interface SIEJobProgressProps {
+export default function SIEJobProgress({
+  importId,
+  onCompleted,
+  onUndone,
+}: {
   importId: string;
   onCompleted?: (result: ImportResult) => void;
   onUndone?: () => void;
-}
-
-export default function SIEJobProgress(_props: SIEJobProgressProps): never {
-  throw new PortStub("src/components/import/SIEJobProgress.tsx:default");
+}) {
+  const t = useTranslations("import.sie_job");
+  const [job, setJob] = useState<SIEJob | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmUndo, setConfirmUndo] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // The job holds its year: the dashboard hold banner refetches now instead
+  // of waiting for its next nudge.
+  useEffect(() => {
+    announceSIEHoldsChanged();
+  }, [importId]);
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const next = await fetchSIEJob(importId, controller.signal);
+        setJob(next);
+        setError(null);
+        if (next.job_state === "completed") {
+          if (next.job_kind !== "duplicate_repair")
+            onCompleted?.(next.job_result as unknown as ImportResult);
+          return;
+        }
+        if (next.job_state === "undone") {
+          onUndone?.();
+          return;
+        }
+        if (next.job_state === "failed") return;
+      } catch {
+        if (!controller.signal.aborted) setError(t("connection"));
+      }
+      if (!controller.signal.aborted) timer = setTimeout(poll, 2000);
+    }
+    void poll();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [importId, onCompleted, onUndone, t]);
+  async function act(action: "resume" | "undo") {
+    setBusy(true);
+    try {
+      const response = await apiFetch(`/import/sie/${importId}/action`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(getErrorMessage(body));
+      setJob(body.data);
+      setError(null);
+      setConfirmUndo(false);
+      announceSIEHoldsChanged();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const terminal =
+    job && ["completed", "undone", "failed"].includes(job.job_state);
+  // The job's own reason, its per-voucher errors and the import reference,
+  // whenever the row carries a reason or ended in failed/paused.
+  const failure =
+    job && (job.error_message || ["failed", "paused"].includes(job.job_state))
+      ? describeSIEJobFailure(job)
+      : null;
+  const reference = failure ? formatImportFailureReference(failure) : null;
+  const canResume = job && ["paused", "reconciling"].includes(job.job_state);
+  const progressText = !job
+    ? t("loading")
+    : job.job_state === "queued" && job.chunks_total === 0
+      ? t("waitingDetails")
+      : job.job_state === "preparing"
+        ? t("preparingProgress", { count: job.prepared_through })
+        : job.chunks_total > 0
+          ? t("progress", {
+              done: job.chunks_done,
+              total: job.chunks_total,
+              count: job.transactions_count,
+            })
+          : t("savedProgress", { count: job.transactions_count });
+  return (
+    <section
+      className="space-y-4 rounded-lg p-6 bg-control shadow-raised"
+      aria-label={t("title")}
+    >
+      <div role="status" aria-live="polite" className="space-y-2">
+        <p className="text-sm font-medium">
+          {job?.job_result?.repairOutcome === "stopped"
+            ? t("repairStopped")
+            : job
+              ? t(`states.${job.job_state}`)
+              : t("loading")}
+        </p>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          {job?.job_state === "preparing" && (
+            <SpinnerIcon
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none"
+            />
+          )}
+          {progressText}
+        </div>
+        {job && job.chunks_total > 0 && (
+          <Progress value={(100 * job.chunks_done) / job.chunks_total} />
+        )}
+      </div>
+      {!terminal && (
+        <p className="text-sm text-muted-foreground">{t("durable")}</p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {!error && failure && (
+        <div role="alert" className="space-y-1 text-sm text-destructive">
+          <p>{failure.message}</p>
+          {failure.details.length > 0 && (
+            <ul className="list-disc space-y-0.5 pl-5">
+              {failure.details.map((line, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the lines are fixed and may repeat
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          )}
+          {reference && (
+            <p className="text-xs text-muted-foreground">{reference}</p>
+          )}
+        </div>
+      )}
+      {job?.job_result?.repairOutcome === "stopped" && (
+        <p className="text-sm text-muted-foreground">
+          {t("repairStoppedDetails", {
+            reversed: Number(job.job_result.reversed),
+            cancelled: Number(job.job_result.cancelled),
+          })}
+        </p>
+      )}
+      {!terminal && (
+        <div className="flex flex-wrap gap-3">
+          {canResume && (
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => void act("resume")}
+            >
+              {t("resume")}
+            </Button>
+          )}
+          {job?.job_kind !== "duplicate_repair" && (
+            <Button
+              variant="ghost"
+              disabled={busy || job?.job_state === "undoing"}
+              onClick={() => setConfirmUndo(true)}
+            >
+              {t("undo")}
+            </Button>
+          )}
+        </div>
+      )}
+      {job?.job_state === "failed" && (
+        <Button variant="outline" asChild>
+          <Link href="/import?mode=sie">{t("newImport")}</Link>
+        </Button>
+      )}
+      <DestructiveConfirmDialog
+        open={confirmUndo}
+        onOpenChange={setConfirmUndo}
+        title={t("undo")}
+        description={t("undoConfirm")}
+        confirmLabel={t("undo")}
+        onConfirm={() => act("undo")}
+      />
+    </section>
+  );
 }

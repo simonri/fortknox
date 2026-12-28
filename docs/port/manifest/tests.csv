@@ -1094,9 +1094,9 @@ src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,done,apps/
 src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,import_export,1,30,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
 src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,import_export,2,44,done,apps/web/src/components/import/opening-balance-result-resume-sie.test.ts; cases 2/2
-src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,332,todo,
-src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,import_export,2,62,todo,
-src/components/import/__tests__/sie-preview-step.test.ts,test,import_export,4,82,todo,
+src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,332,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7 (the upload step's rows run once SIEUploadStep, part 2 of this chunk, is no longer a stub)"
+src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,import_export,2,62,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
+src/components/import/__tests__/sie-preview-step.test.ts,test,import_export,4,82,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
 src/components/import/__tests__/underlag-include-all.test.ts,test,import_export,6,57,todo,
 src/components/inkorg/__tests__/attach-underlag.test.ts,test,documents,10,133,done,apps/web/src/components/inkorg/attach-underlag.test.ts; cases 10/10
 src/components/inkorg/__tests__/focus-decision-remove-label.test.ts,test,documents,6,69,done,cases 6/6 (apps/web/src/components/inkorg/focus-decision-remove-label.test.ts)
@@ -3172,7 +3172,7 @@ src/lib/import/__tests__/import-failure.test.ts,test,import_export,10,164,done,a
 src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; also web: apps/web/src/lib/import/opening-balance-defaults.test.ts; cases 7/7
 src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
-src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,todo,
+src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,done,ported early by import_export.web.04: apps/web/src/lib/import/register-import-flow.test.ts; cases 26/26
 src/lib/import/__tests__/register-import-link.test.ts,test,import_export,4,32,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4
 src/lib/import/__tests__/register-runs.test.ts,test,import_export,20,383,done,services/api/src/api/tests/import_export/test_register_runs.py; cases 20/20
 src/lib/import/__tests__/sie-admission.test.ts,test,import_export,8,128,todo,
@@ -3189,8 +3189,8 @@ src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,test,import_export,3,2
 src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,test,import_export,5,128,done,"services/api/src/api/tests/import_export/test_sie_eg_vat_mapping.py; cases 5/5, the review gate in apps/web/src/lib/import/account-vat-treatment.test.ts"
 src/lib/import/__tests__/sie-file-extensions.test.ts,test,import_export,9,110,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 7/9; the 2 that read SieStep.tsx's source move with it to onboarding.web.03 (FOLLOWUPS)
 src/lib/import/__tests__/sie-final-ordinals.test.ts,test,import_export,4,38,done,services/api/src/api/tests/import_export/test_sie_job_contract.py; cases 4/4
-src/lib/import/__tests__/sie-history-poll.test.ts,test,import_export,8,145,todo,
-src/lib/import/__tests__/sie-holds-client.test.ts,test,import_export,11,212,todo,
+src/lib/import/__tests__/sie-history-poll.test.ts,test,import_export,8,145,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-history-poll.test.ts; cases 8/8
+src/lib/import/__tests__/sie-holds-client.test.ts,test,import_export,11,212,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-holds-client.test.ts; cases 11/11
 src/lib/import/__tests__/sie-import-atomic.pg.test.ts,pg_test,import_export,12,585,done,services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12
 src/lib/import/__tests__/sie-import-commit-actor.test.ts,test,import_export,7,97,done,services/api/src/api/tests/import_export/test_sie_import_commit_actor.py; cases 7/7
 src/lib/import/__tests__/sie-import-invariants.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 9/9; ported early by import_export.api.01

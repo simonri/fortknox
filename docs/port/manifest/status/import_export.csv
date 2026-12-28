@@ -147,7 +147,7 @@ files,src/lib/import/shared/encoding.ts,done,"services/api/src/api/sie/shared/en
 files,src/lib/import/shared/column-utils.ts,done,"services/api/src/api/sie/shared/column_utils.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/shared/workbook-reader.ts,done,"services/api/src/api/sie/shared/workbook_reader.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/shared/register-parse-route.ts,done,"services/api/src/api/sie/shared/register_parse_route.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/articles/types.ts,done,"services/api/src/api/sie/articles/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/articles/types.ts,done,"services/api/src/api/sie/articles/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/articles/types.ts (import_export.web.04)"
 files,src/lib/import/articles/match.ts,done,"services/api/src/api/sie/articles/match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/articles/column-detector.ts,done,"services/api/src/api/sie/articles/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/articles/parser.ts,done,"services/api/src/api/sie/articles/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -182,11 +182,11 @@ files,src/app/api/import/registers/__tests__/route.test.ts,done,services/api/src
 tests,src/app/api/import/registers/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 4/4
 files,src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py
 tests,src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 9/9
-files,src/lib/import/customers/types.ts,done,"services/api/src/api/sie/customers/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/customers/types.ts,done,"services/api/src/api/sie/customers/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/customers/types.ts (import_export.web.04)"
 files,src/lib/import/customers/column-detector.ts,done,"services/api/src/api/sie/customers/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/customers/parser.ts,done,"services/api/src/api/sie/customers/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/shared/register-match.ts,done,"services/api/src/api/sie/shared/register_match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/shared/stated-fields.ts,done,"services/api/src/api/sie/shared/stated_fields.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/register-match.ts,done,"services/api/src/api/sie/shared/register_match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/shared/register-match.ts (RegisterMatchKey only) (import_export.web.04)"
+files,src/lib/import/shared/stated-fields.ts,done,"services/api/src/api/sie/shared/stated_fields.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/shared/stated-fields.ts (TypeStated only) (import_export.web.04)"
 files,src/lib/import/shared/classify.ts,done,"services/api/src/api/sie/shared/classify.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/shared/column-checks.ts,done,"services/api/src/api/sie/shared/column_checks.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/register-runs.ts,done,"services/api/src/api/sie/register_runs.py and register_undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/register-runs.ts (the wire types, import_export.web.03)"
@@ -269,7 +269,7 @@ files,src/app/api/import/sie/create-accounts/__tests__/route.test.ts,done,servic
 tests,src/app/api/import/sie/create-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 8/8
 files,src/lib/import/sie-file-extensions.ts,done,"services/api/src/api/sie/file_extensions.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/sie-job-validation-response.ts,done,"services/api/src/api/sie/import_endpoints.py sie_job_validation_response; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/sie-legacy-recovery.ts,done,"services/api/src/api/sie/legacy_recovery.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/sie-legacy-recovery.ts,done,"services/api/src/api/sie/legacy_recovery.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/sie-legacy-recovery.ts (legacySIENextStep and the answer type, with its cases) (import_export.web.04)"
 files,src/lib/import/sie-import-invariants.ts,done,"services/api/src/api/sie/import_invariants.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/sie-live-corrections.ts,done,"services/api/src/api/sie/live_corrections.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/__tests__/sie-import-invariants.test.ts,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; ported early by import_export.api.01
@@ -334,7 +334,7 @@ files,src/lib/import/skattekonto-file/parser.ts,done,"services/api/src/api/sie/s
 files,src/lib/import/skattekonto-file/types.ts,done,"services/api/src/api/sie/skattekonto_file/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/skattekonto-file/types.ts (import_export.web.01)"
 files,src/lib/import/suppliers/column-detector.ts,done,"services/api/src/api/sie/suppliers/column_detector.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/suppliers/parser.ts,done,"services/api/src/api/sie/suppliers/parser.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/suppliers/types.ts,done,"services/api/src/api/sie/suppliers/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/suppliers/types.ts,done,"services/api/src/api/sie/suppliers/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/suppliers/types.ts (import_export.web.04)"
 stubs,api.sie.skattekonto_file.parser.detect_skattekonto_file,done,ported: services/api/src/api/sie/skattekonto_file/parser.py detect_skattekonto_file
 files,src/extensions/general/arcim-migration/index.ts,done,"services/api/src/api/migration_providers/extension.py (the 22 routes), connect_routes.py, sie_routes.py, document_routes.py, status_route.py, migrate_routes.py, route_common.py; the callback's browser hop: apps/web/src/routes/extensions/ext/arcim-migration/callback.tsx, apps/web/src/lib/providers/oauth-callback.ts"
 files,src/extensions/general/arcim-migration/lib/company-mismatch-message.ts,done,"services/api/src/api/migration_providers/company_mismatch.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
@@ -1286,3 +1286,32 @@ stubs,web:apps/web/src/components/import/OpeningBalanceRowEditor.tsx,done,ported
 stubs,web:apps/web/src/components/import/OpeningBalanceUploadStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/OpeningBalanceUploadStep.tsx
 stubs,web:apps/web/src/components/import/RegisterImportHistory.tsx,done,ported by import_export.web.03: apps/web/src/components/import/RegisterImportHistory.tsx
 chunks,import_export.web.03,done,all rows closed (parts 1-2)
+files,src/components/import/RegisterResultStep.tsx,done,apps/web/src/components/import/RegisterResultStep.tsx; component test sie-job-register-steps.test.tsx
+files,src/components/import/RegisterReviewDetails.tsx,done,apps/web/src/components/import/RegisterReviewDetails.tsx; component test sie-job-register-steps.test.tsx
+files,src/components/import/RegisterUploadStep.tsx,done,apps/web/src/components/import/RegisterUploadStep.tsx; component test sie-job-register-steps.test.tsx
+files,src/components/import/SIEImportHistory.tsx,done,apps/web/src/components/import/SIEImportHistory.tsx; component test sie-job-register-steps.test.tsx
+files,src/components/import/SIEImportHoldBanner.tsx,done,apps/web/src/components/import/SIEImportHoldBanner.tsx; component test sie-job-register-steps.test.tsx
+files,src/components/import/SIEJobProgress.tsx,done,apps/web/src/components/import/SIEJobProgress.tsx; component test sie-job-register-steps.test.tsx
+files,src/components/import/SIELegacyRecoveryPanel.tsx,done,apps/web/src/components/import/SIELegacyRecoveryPanel.tsx; component test sie-job-register-steps.test.tsx
+files,src/components/import/SIEPreviewStep.tsx,done,apps/web/src/components/import/SIEPreviewStep.tsx
+files,src/components/import/__tests__/sie-import-english.test.ts,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7 (the upload step's rows run once SIEUploadStep, part 2 of this chunk, is no longer a stub)"
+tests,src/components/import/__tests__/sie-import-english.test.ts,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7 (the upload step's rows run once SIEUploadStep, part 2 of this chunk, is no longer a stub)"
+files,src/components/import/__tests__/sie-preview-org-mismatch.test.ts,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
+tests,src/components/import/__tests__/sie-preview-org-mismatch.test.ts,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
+files,src/components/import/__tests__/sie-preview-step.test.ts,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
+tests,src/components/import/__tests__/sie-preview-step.test.ts,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
+files,src/components/import/register-review-fields.ts,done,ported early by import_export.web.04: apps/web/src/components/import/register-review-fields.ts
+files,src/lib/import/register-import-flow.ts,done,ported early by import_export.web.04: apps/web/src/lib/import/register-import-flow.ts (web only)
+files,src/lib/import/__tests__/register-import-flow.test.ts,done,ported early by import_export.web.04: apps/web/src/lib/import/register-import-flow.test.ts; cases 26/26
+tests,src/lib/import/__tests__/register-import-flow.test.ts,done,ported early by import_export.web.04: apps/web/src/lib/import/register-import-flow.test.ts; cases 26/26
+files,src/lib/import/sie-history-poll.ts,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-history-poll.ts (web only)
+files,src/lib/import/__tests__/sie-history-poll.test.ts,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-history-poll.test.ts; cases 8/8
+tests,src/lib/import/__tests__/sie-history-poll.test.ts,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-history-poll.test.ts; cases 8/8
+files,src/lib/import/sie-holds-client.ts,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-holds-client.ts (web only)
+files,src/lib/import/__tests__/sie-holds-client.test.ts,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-holds-client.test.ts; cases 11/11
+tests,src/lib/import/__tests__/sie-holds-client.test.ts,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-holds-client.test.ts; cases 11/11
+files,src/lib/import/articles/browser-parse.ts,todo,"ARTICLE_BROWSER_MAX_FILE_BYTES is in apps/web/src/lib/import/articles/browser-parse.ts (import_export.web.04, for RegisterUploadStep); parseArticleFileInBrowser and its tests remain"
+stubs,web:apps/web/src/components/import/SIEImportHistory.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SIEImportHistory.tsx
+stubs,web:apps/web/src/components/import/SIEImportHoldBanner.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SIEImportHoldBanner.tsx
+stubs,web:apps/web/src/components/import/SIEJobProgress.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SIEJobProgress.tsx
+stubs,web:apps/web/src/components/import/SIEPreviewStep.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SIEPreviewStep.tsx

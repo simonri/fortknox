@@ -3160,15 +3160,15 @@ src/components/import/RegisterColumnMappingStep.tsx,component,web,131,import_exp
 src/components/import/RegisterEditStep.tsx,component,web,280,import_export,import_export.web.06,todo,
 src/components/import/RegisterImportFlow.tsx,component,web,319,import_export,import_export.web.06,todo,
 src/components/import/RegisterImportHistory.tsx,component,web,271,import_export,import_export.web.03,done,apps/web/src/components/import/RegisterImportHistory.tsx; own test RegisterImportHistory.test.tsx; its wire types are in apps/web/src/lib/import/register-runs.ts
-src/components/import/RegisterResultStep.tsx,component,web,165,import_export,import_export.web.04,todo,
-src/components/import/RegisterReviewDetails.tsx,component,web,185,import_export,import_export.web.04,todo,
-src/components/import/RegisterUploadStep.tsx,component,web,117,import_export,import_export.web.04,todo,
+src/components/import/RegisterResultStep.tsx,component,web,165,import_export,import_export.web.04,done,apps/web/src/components/import/RegisterResultStep.tsx; component test sie-job-register-steps.test.tsx
+src/components/import/RegisterReviewDetails.tsx,component,web,185,import_export,import_export.web.04,done,apps/web/src/components/import/RegisterReviewDetails.tsx; component test sie-job-register-steps.test.tsx
+src/components/import/RegisterUploadStep.tsx,component,web,117,import_export,import_export.web.04,done,apps/web/src/components/import/RegisterUploadStep.tsx; component test sie-job-register-steps.test.tsx
 src/components/import/SIEExistingYearChoice.tsx,component,web,215,import_export,import_export.web.06,todo,
-src/components/import/SIEImportHistory.tsx,component,web,278,import_export,import_export.web.04,todo,
-src/components/import/SIEImportHoldBanner.tsx,component,web,82,import_export,import_export.web.04,todo,
-src/components/import/SIEJobProgress.tsx,component,web,103,import_export,import_export.web.04,todo,
-src/components/import/SIELegacyRecoveryPanel.tsx,component,web,136,import_export,import_export.web.04,todo,
-src/components/import/SIEPreviewStep.tsx,component,web,462,import_export,import_export.web.04,todo,
+src/components/import/SIEImportHistory.tsx,component,web,278,import_export,import_export.web.04,done,apps/web/src/components/import/SIEImportHistory.tsx; component test sie-job-register-steps.test.tsx
+src/components/import/SIEImportHoldBanner.tsx,component,web,82,import_export,import_export.web.04,done,apps/web/src/components/import/SIEImportHoldBanner.tsx; component test sie-job-register-steps.test.tsx
+src/components/import/SIEJobProgress.tsx,component,web,103,import_export,import_export.web.04,done,apps/web/src/components/import/SIEJobProgress.tsx; component test sie-job-register-steps.test.tsx
+src/components/import/SIELegacyRecoveryPanel.tsx,component,web,136,import_export,import_export.web.04,done,apps/web/src/components/import/SIELegacyRecoveryPanel.tsx; component test sie-job-register-steps.test.tsx
+src/components/import/SIEPreviewStep.tsx,component,web,462,import_export,import_export.web.04,done,apps/web/src/components/import/SIEPreviewStep.tsx
 src/components/import/SIEUploadStep.tsx,component,web,276,import_export,import_export.web.04,todo,
 src/components/import/SkattekontoFilePreviewStep.tsx,component,web,255,import_export,import_export.web.04,todo,
 src/components/import/SkattekontoFileResultStep.tsx,component,web,66,import_export,import_export.web.04,todo,
@@ -3178,13 +3178,13 @@ src/components/import/UnderlagImportWizard.tsx,component,web,786,import_export,i
 src/components/import/__tests__/account-mapping-step.test.ts,test,web,425,import_export,import_export.web.02,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,web,30,import_export,import_export.web.02,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
 src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,web,44,import_export,import_export.web.03,done,apps/web/src/components/import/opening-balance-result-resume-sie.test.ts; cases 2/2
-src/components/import/__tests__/sie-import-english.test.ts,test,web,332,import_export,import_export.web.04,todo,
-src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,web,62,import_export,import_export.web.04,todo,
-src/components/import/__tests__/sie-preview-step.test.ts,test,web,82,import_export,import_export.web.04,todo,
+src/components/import/__tests__/sie-import-english.test.ts,test,web,332,import_export,import_export.web.04,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7 (the upload step's rows run once SIEUploadStep, part 2 of this chunk, is no longer a stub)"
+src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,web,62,import_export,import_export.web.04,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
+src/components/import/__tests__/sie-preview-step.test.ts,test,web,82,import_export,import_export.web.04,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
 src/components/import/__tests__/underlag-include-all.test.ts,test,web,57,import_export,import_export.web.05,todo,
 src/components/import/import-history-parts.tsx,component,web,64,import_export,import_export.web.06,done,ported early by import_export.web.02: apps/web/src/components/import/import-history-parts.tsx
 src/components/import/register-import-config.tsx,component,web,380,import_export,import_export.web.06,todo,
-src/components/import/register-review-fields.ts,component,web,116,import_export,import_export.web.05,todo,
+src/components/import/register-review-fields.ts,component,web,116,import_export,import_export.web.05,done,ported early by import_export.web.04: apps/web/src/components/import/register-review-fields.ts
 src/components/inbox/PurchaseCategoryChip.tsx,component,web,259,purchasing,purchasing.web.05,done,apps/web/src/components/inbox/PurchaseCategoryChip.tsx (+ purchase-category-chip.test.tsx)
 src/components/inbox/PurchaseCategoryPicker.tsx,component,web,234,purchasing,purchasing.web.05,done,apps/web/src/components/inbox/PurchaseCategoryPicker.tsx (tested through the chip)
 src/components/inbox/TransactionMatchPicker.tsx,component,web,301,purchasing,purchasing.web.03,done,"apps/web/src/components/inbox/TransactionMatchPicker.tsx (at f55bc8614, purchasing.delta.04: rows, FX rate and ranking from useUnderlagBankCandidates, GET /transactions?unmatched=true; the Fortknox-only GET /extensions/ext/invoice-inbox/transaction-candidates and its test are removed, nothing else called it); also web: apps/web/src/lib/documents/core-receipt-matcher.ts"
@@ -7750,7 +7750,7 @@ src/lib/import/__tests__/import-failure.test.ts,test,api,164,import_export,impor
 src/lib/import/__tests__/notices.test.ts,test,api,85,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,api,70,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; also web: apps/web/src/lib/import/opening-balance-defaults.test.ts; cases 7/7
 src/lib/import/__tests__/rc-basis-pairs.test.ts,test,api,159,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
-src/lib/import/__tests__/register-import-flow.test.ts,test,api,361,import_export,import_export.api.19,todo,
+src/lib/import/__tests__/register-import-flow.test.ts,test,api,361,import_export,import_export.api.19,done,ported early by import_export.web.04: apps/web/src/lib/import/register-import-flow.test.ts; cases 26/26
 src/lib/import/__tests__/register-import-link.test.ts,test,api,32,import_export,import_export.api.08,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4
 src/lib/import/__tests__/register-runs.test.ts,test,api,383,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_register_runs.py; cases 20/20
 src/lib/import/__tests__/sie-admission.test.ts,test,api,128,import_export,import_export.api.20,todo,
@@ -7767,8 +7767,8 @@ src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,test,api,231,import_ex
 src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,test,api,128,import_export,import_export.api.11,done,"services/api/src/api/tests/import_export/test_sie_eg_vat_mapping.py; cases 5/5, the review gate in apps/web/src/lib/import/account-vat-treatment.test.ts"
 src/lib/import/__tests__/sie-file-extensions.test.ts,test,api,110,import_export,import_export.api.09,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 7/9; the 2 that read SieStep.tsx's source move with it to onboarding.web.03 (FOLLOWUPS)
 src/lib/import/__tests__/sie-final-ordinals.test.ts,test,api,38,import_export,import_export.api.11,done,services/api/src/api/tests/import_export/test_sie_job_contract.py; cases 4/4
-src/lib/import/__tests__/sie-history-poll.test.ts,test,api,145,import_export,import_export.api.20,todo,
-src/lib/import/__tests__/sie-holds-client.test.ts,test,api,212,import_export,import_export.api.20,todo,
+src/lib/import/__tests__/sie-history-poll.test.ts,test,api,145,import_export,import_export.api.20,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-history-poll.test.ts; cases 8/8
+src/lib/import/__tests__/sie-holds-client.test.ts,test,api,212,import_export,import_export.api.20,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-holds-client.test.ts; cases 11/11
 src/lib/import/__tests__/sie-import-atomic.pg.test.ts,pg_test,api,585,import_export,import_export.api.10,done,services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12
 src/lib/import/__tests__/sie-import-commit-actor.test.ts,test,api,97,import_export,import_export.api.10,done,services/api/src/api/tests/import_export/test_sie_import_commit_actor.py; cases 7/7
 src/lib/import/__tests__/sie-import-invariants.test.ts,test,api,166,import_export,import_export.api.20,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; ported early by import_export.api.01
@@ -7827,12 +7827,12 @@ src/lib/import/articles/__tests__/bulk-update.test.ts,test,api,84,import_export,
 src/lib/import/articles/__tests__/column-detector.test.ts,test,api,62,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7
 src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,api,36,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestHousework; cases 1/1
 src/lib/import/articles/__tests__/parser.test.ts,test,api,344,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_article_file_parser.py; cases 21/21
-src/lib/import/articles/browser-parse.ts,lib,api,77,import_export,import_export.api.18,todo,
+src/lib/import/articles/browser-parse.ts,lib,api,77,import_export,import_export.api.18,todo,"ARTICLE_BROWSER_MAX_FILE_BYTES is in apps/web/src/lib/import/articles/browser-parse.ts (import_export.web.04, for RegisterUploadStep); parseArticleFileInBrowser and its tests remain"
 src/lib/import/articles/bulk-update.ts,lib,api,67,import_export,import_export.api.18,done,"services/api/src/api/sie/articles/bulk_update.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/articles/column-detector.ts,lib,api,127,import_export,import_export.api.06,done,"services/api/src/api/sie/articles/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/articles/match.ts,lib,api,64,import_export,import_export.api.18,done,"services/api/src/api/sie/articles/match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/articles/parser.ts,lib,api,286,import_export,import_export.api.06,done,"services/api/src/api/sie/articles/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/articles/types.ts,lib,api,102,import_export,import_export.api.06,done,"services/api/src/api/sie/articles/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/articles/types.ts,lib,api,102,import_export,import_export.api.06,done,"services/api/src/api/sie/articles/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/articles/types.ts (import_export.web.04)"
 src/lib/import/bank-file/__tests__/account-identity.test.ts,test,api,163,import_export,import_export.api.18,todo,
 src/lib/import/bank-file/__tests__/arrival.test.ts,test,api,155,import_export,import_export.api.18,todo,
 src/lib/import/bank-file/__tests__/card-statement.test.ts,test,api,89,import_export,import_export.api.18,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8 (import_export.web.01)
@@ -7893,7 +7893,7 @@ src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,api,225,import
 src/lib/import/customers/__tests__/parser.test.ts,test,api,303,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 19/19
 src/lib/import/customers/column-detector.ts,lib,api,167,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/customers/parser.ts,lib,api,301,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/customers/types.ts,lib,api,106,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/customers/types.ts,lib,api,106,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/customers/types.ts (import_export.web.04)"
 src/lib/import/deposit-specification.ts,lib,api,95,import_export,import_export.api.19,todo,
 src/lib/import/import-business-events.ts,lib,api,86,import_export,import_export.api.19,done,ported early by import_export.api.01 and import_export.api.11: services/api/src/api/sie/opening_balance/business_events.py (its test row stays with its own chunk)
 src/lib/import/import-failure.ts,lib,api,179,import_export,import_export.api.07,done,"apps/web/src/lib/import/import-failure.ts (only the web app reads it: the wizards, the job card, sie-job-client)"
@@ -7926,7 +7926,7 @@ src/lib/import/opening-balance/types.ts,lib,api,70,import_export,import_export.a
 src/lib/import/opening-balance/unlinked.ts,lib,api,52,import_export,import_export.api.19,done,ported early by reports.api.01: services/api/src/api/sie/opening_balance_unlinked.py
 src/lib/import/opening-balance-defaults.ts,lib,api,81,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance_defaults.py; its first Python caller is sie-job-preparation's port (import_export.api.11), also web: apps/web/src/lib/import/opening-balance-defaults.ts with its test (import_export.web.03)"
 src/lib/import/rc-basis-pairs.ts,lib,api,197,import_export,import_export.api.19,done,services/api/src/api/sie/rc_basis_pairs.py; also web: apps/web/src/lib/import/rc-basis-pairs.ts (rcBasisPairFinding); ported early by import_export.api.06; parity import_export/source_vat_codes
-src/lib/import/register-import-flow.ts,lib,api,245,import_export,import_export.api.19,todo,
+src/lib/import/register-import-flow.ts,lib,api,245,import_export,import_export.api.19,done,ported early by import_export.web.04: apps/web/src/lib/import/register-import-flow.ts (web only)
 src/lib/import/register-import-link.ts,lib,api,22,import_export,import_export.api.08,done,web only: apps/web/src/lib/import/register-import-link.ts
 src/lib/import/register-runs.ts,lib,api,280,import_export,import_export.api.08,done,"services/api/src/api/sie/register_runs.py and register_undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/register-runs.ts (the wire types, import_export.web.03)"
 src/lib/import/shared/__tests__/classify.test.ts,test,api,107,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 14/14
@@ -7943,9 +7943,9 @@ src/lib/import/shared/column-utils.ts,lib,api,224,import_export,import_export.ap
 src/lib/import/shared/encoding.ts,lib,api,130,import_export,import_export.api.09,done,"services/api/src/api/sie/shared/encoding.py, the one definition (invoicing.api.15's api.sie.file_encoding is gone); ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/shared/encoding.ts, prepareContent (import_export.api.06); decodeFileContent and hasEncodingIssues on the web too (import_export.web.01)"
 src/lib/import/shared/file-columns.ts,lib,api,54,import_export,import_export.api.09,done,apps/web/src/lib/import/shared/file-columns.ts (web only: just RegisterReviewDetails uses it); its cellOrNull is in shared/column-utils.ts
 src/lib/import/shared/iso20022-xml.ts,lib,api,155,import_export,import_export.api.19,done,services/api/src/api/sie/shared/iso20022_xml.py; ported early by import_export.api.06
-src/lib/import/shared/register-match.ts,lib,api,193,import_export,import_export.api.09,done,"services/api/src/api/sie/shared/register_match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/shared/register-match.ts,lib,api,193,import_export,import_export.api.09,done,"services/api/src/api/sie/shared/register_match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/shared/register-match.ts (RegisterMatchKey only) (import_export.web.04)"
 src/lib/import/shared/register-parse-route.ts,lib,api,145,import_export,import_export.api.20,done,"services/api/src/api/sie/shared/register_parse_route.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/shared/stated-fields.ts,lib,api,105,import_export,import_export.api.20,done,"services/api/src/api/sie/shared/stated_fields.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/shared/stated-fields.ts,lib,api,105,import_export,import_export.api.20,done,"services/api/src/api/sie/shared/stated_fields.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/shared/stated-fields.ts (TypeStated only) (import_export.web.04)"
 src/lib/import/shared/workbook-reader.ts,lib,api,345,import_export,import_export.api.09,done,"services/api/src/api/sie/shared/workbook_reader.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-admission.ts,lib,api,102,import_export,import_export.api.20,todo,NO_MATCHING_FISCAL_YEAR ported early by import_export.api.11: services/api/src/api/sie/job_submission.py; its RPC sie_import_admission_refusal: services/api/src/api/sie/job_admission.py; the rest is import_export.api.20's
 src/lib/import/sie-amounts-without-target.ts,lib,api,163,import_export,import_export.api.20,done,services/api/src/api/sie/amounts_without_target.py; ported early by import_export.api.11 (its test row stays with its own chunk)
@@ -7955,8 +7955,8 @@ src/lib/import/sie-artifact-scan.ts,lib,api,92,import_export,import_export.api.0
 src/lib/import/sie-continuity.ts,lib,api,487,import_export,import_export.api.20,todo,"services/api/src/api/sie/continuity.py holds what a finished job runs (import_export.api.11): the comparison, booksMatchFilePreviousYear, diagnoseCarriedForwardDifferences and continuityNotices; diagnoseOpeningBalanceContinuity, findSourceOpeningBalanceEdits, appendOpeningBalanceDifferences and continuityWarnings are left"
 src/lib/import/sie-dimensions.ts,lib,api,102,import_export,import_export.api.09,done,services/api/src/api/sie/dimensions.py; parity import_export/collect_sie_dimension_usage
 src/lib/import/sie-file-extensions.ts,lib,api,47,import_export,import_export.api.09,done,"services/api/src/api/sie/file_extensions.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/sie-history-poll.ts,lib,api,80,import_export,import_export.api.20,todo,
-src/lib/import/sie-holds-client.ts,lib,api,128,import_export,import_export.api.20,todo,
+src/lib/import/sie-history-poll.ts,lib,api,80,import_export,import_export.api.20,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-history-poll.ts (web only)
+src/lib/import/sie-holds-client.ts,lib,api,128,import_export,import_export.api.20,done,ported early by import_export.web.04: apps/web/src/lib/import/sie-holds-client.ts (web only)
 src/lib/import/sie-import-invariants.ts,lib,api,171,import_export,import_export.api.20,done,"services/api/src/api/sie/import_invariants.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-import-learning.ts,lib,api,170,import_export,import_export.api.20,done,ported early by import_export.api.11: services/api/src/api/sie/import_learning.py (its test row stays with its own chunk)
 src/lib/import/sie-import.ts,lib,api,1623,import_export,import_export.api.10,done,"services/api/src/api/sie/: import_preview.py, import_lookup.py, import_fiscal_year.py, import_entries.py, voucher_preparation.py; parity import_export/sie_entries"
@@ -7968,7 +7968,7 @@ src/lib/import/sie-job-preparation.ts,lib,api,534,import_export,import_export.ap
 src/lib/import/sie-job-validation-response.ts,lib,api,43,import_export,import_export.api.11,done,"services/api/src/api/sie/import_endpoints.py sie_job_validation_response; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-job-worker.ts,lib,api,552,import_export,import_export.api.11,done,services/api/src/api/sie/job_worker.py; bookFileResultTransfer and findUntransferredResults are stubs
 src/lib/import/sie-jobs.ts,lib,api,658,import_export,import_export.api.11,done,"services/api/src/api/sie/job_submission.py (submitSIEJob, appendJobOptions, sieAppendRefusalError, acceptsSIEJobs), services/api/src/api/sie/job_validation.py, services/api/src/api/sie/import_jobs.py and services/api/src/api/sie/fiscal_year.py; the RPCs it calls are services/api/src/api/sie/job_admission.py"
-src/lib/import/sie-legacy-recovery.ts,lib,api,133,import_export,import_export.api.11,done,"services/api/src/api/sie/legacy_recovery.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/sie-legacy-recovery.ts,lib,api,133,import_export,import_export.api.11,done,"services/api/src/api/sie/legacy_recovery.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/sie-legacy-recovery.ts (legacySIENextStep and the answer type, with its cases) (import_export.web.04)"
 src/lib/import/sie-live-corrections.ts,lib,api,120,import_export,import_export.api.20,done,"services/api/src/api/sie/live_corrections.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-merge.ts,lib,api,161,import_export,import_export.api.11,done,services/api/src/api/sie/merge.py
 src/lib/import/sie-object-balances.ts,lib,api,233,import_export,import_export.api.11,done,services/api/src/api/sie/object_balances.py
@@ -7994,7 +7994,7 @@ src/lib/import/suppliers/__tests__/column-detector.test.ts,test,api,107,import_e
 src/lib/import/suppliers/__tests__/parser.test.ts,test,api,173,import_export,import_export.api.12,done,services/api/src/api/tests/import_export/test_supplier_file_parser.py; cases 12/12
 src/lib/import/suppliers/column-detector.ts,lib,api,156,import_export,import_export.api.12,done,"services/api/src/api/sie/suppliers/column_detector.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/import/suppliers/parser.ts,lib,api,243,import_export,import_export.api.12,done,"services/api/src/api/sie/suppliers/parser.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/lib/import/suppliers/types.ts,lib,api,119,import_export,import_export.api.12,done,"services/api/src/api/sie/suppliers/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+src/lib/import/suppliers/types.ts,lib,api,119,import_export,import_export.api.12,done,"services/api/src/api/sie/suppliers/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/suppliers/types.ts (import_export.web.04)"
 src/lib/import/theater-model.ts,lib,api,145,import_export,import_export.api.12,done,services/api/src/api/sie/theater_model.py; the web keeps the types only: apps/web/src/lib/import/theater-model.ts
 src/lib/import/types.ts,lib,api,809,import_export,import_export.api.12,done,apps/web/src/lib/import/types.ts (what the browser receives; with ChartPlan in chart-plan.ts); server-only shapes are the dicts of services/api/src/api/sie
 src/lib/init.ts,lib,api,130,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +47/-25; services/api/src/api/common/init.py ensure_initialized at f55bc8614: ensure_observability() (ported early), the core consumers subscribed once by importing api.events.registry (PLAN 4.5), globalSingleton is module state (one copy per process); installEventOutbox and registerConnectPaymentsProvider are wired in by events.api.03 and banking.api.14 (FOLLOWUPS), their defaults (outbox off, no Connect key) are the head outcome meanwhile"
