@@ -27,6 +27,7 @@ from api.settings import settings
 from api.tests.import_export.arcim import Fakes, LogSpy, json_of, make_request
 from api.tests.import_export.backup_records import SCHEDULE, Records, move_versions
 from api.tests.tenancy.conftest import make_company
+from api.worker import broker
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
@@ -460,6 +461,11 @@ class TestFirstSync:
     await self.run(backup)
     assert backup.fakes.perform_sync.calls == []
     assert [args[0] for args in backup.log.of("info")] == ["initial google_drive sync left to the run already in progress"]
+
+  async def test_may_run_as_long_as_the_route_did_and_self_hosted_as_long_as_its_claim(self) -> None:
+    assert broker.get_actor("backup.first_sync").options["time_limit"] == 800_000
+    assert jobs.first_sync_time_limit_ms(self_hosted=False) == 800_000
+    assert jobs.first_sync_time_limit_ms(self_hosted=True) == 6 * 60 * 60 * 1000
 
   async def test_logs_a_failure(self, backup: Backup) -> None:
     backup.fakes.perform_sync.answer = RuntimeError("Drive quota exceeded")

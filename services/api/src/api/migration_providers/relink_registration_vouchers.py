@@ -50,7 +50,9 @@ def _link_input(row: Mapping[str, Any], dto: Mapping[str, Any], kind: str, total
 async def relink_registration_vouchers(session: AsyncSession, *, company_id: str, consent_id: str, dry_run: bool = False) -> dict[str, Any]:
   """The linker's counts and reports, with `providerInvoices` (both registers), `matched` (joined to an unlinked invoice
   here), `unmatched`, and `hydration`: an invoice whose detail form the budget did not reach is under `refNotFetched`,
-  and another run can still link it."""
+  and another run can still link it.
+
+  A real run commits after each link it writes, so a database error keeps the ones before it."""
   resolved = await provider_client.resolve_consent(session, company_id, consent_id)
   provider = resolved["consent"]["provider"]
   source = (provider, resolved["accessToken"], resolved.get("providerCompanyId"))
@@ -74,7 +76,7 @@ async def relink_registration_vouchers(session: AsyncSession, *, company_id: str
       if (row := supplier_rows.get(key))
     ),
   ]
-  links = await link_migrated_registration_vouchers(session, company_id=company_id, invoices=inputs, dry_run=dry_run)
+  links = await link_migrated_registration_vouchers(session, company_id=company_id, invoices=inputs, dry_run=dry_run, after_link=session.commit)
   listed = len(sales.invoices) + len(supplier.invoices)
   return {
     **links,

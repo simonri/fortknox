@@ -7,15 +7,19 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
+from api.invoices.link_migrated_registration_vouchers import link_migrated_registration_vouchers
 from api.migration_providers import provider_client, provider_data_fetcher
 from api.migration_providers import relink_registration_vouchers as relink_module
+from api.migration_providers.migration_run import keep_finished_writes
 from api.migration_providers.provider_data_fetcher import HydratedInvoices
 from api.migration_providers.relink_registration_vouchers import relink_registration_vouchers
 from api.models.user import User
 from api.tests.banking.match_fakes import insert_invoice, insert_supplier_invoice
-from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry
+from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_fiscal_period, insert_lines, insert_posted_journal_entry, post
 from api.tests.import_export.arcim import Fakes
+from api.tests.invoicing.conftest import refuse
 from api.tests.tenancy.conftest import make_company
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
@@ -170,3 +174,33 @@ async def test_reads_only_this_companys_issued_and_unlinked_invoices(books: Book
   await books.relink(dry_run=True)
   [(_, given)] = books.fakes.link_migrated_registration_vouchers.calls
   assert (given["invoices"], given["dry_run"]) == ([], True)
+
+
+async def test_a_link_that_fails_keeps_the_ones_before_it(books: Books, worker_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  monkeypatch.setattr(relink_module, "link_migrated_registration_vouchers", link_migrated_registration_vouchers)
+  seeded = Seeded(books.user.id, books.company, await insert_fiscal_period(books.session, books.user.id, books.company))
+  vouchers: list[UUID] = []
+  for number, lines in ((1, [Line("1510", 1000), Line("3001", 0, 1000)]), (2, [Line("5010", 1250), Line("2440", 0, 1250)])):
+    entry = await insert_draft_journal_entry(books.session, seeded, voucher_number=number)
+    await books.session.execute(
+      text("UPDATE journal_entries SET source_voucher_series = 'A', source_voucher_number = :n WHERE id = :id"), {"n": number, "id": entry}
+    )
+    await insert_lines(books.session, entry, lines)
+    await post(books.session, entry)
+    vouchers.append(entry)
+  books.provider(sales=[listed("1001", "2026-06-01", ("A", 1))], supplier=[listed("L-77", "2026-06-01", ("A", 2))])
+  await books.sale("1001", "2026-06-01")
+  await books.purchase("L-77", "2026-06-01")
+  linked = text("""SELECT (SELECT journal_entry_id FROM invoices WHERE company_id = :c),
+    (SELECT registration_journal_entry_id FROM supplier_invoices WHERE company_id = :c)""")
+
+  async with refuse(books.session, "supplier_invoices", "UPDATE"):
+    with pytest.raises(RuntimeError, match="Failed to link supplier invoice .*connection reset"):
+      await relink_registration_vouchers(worker_session, company_id=str(books.company), consent_id="consent-1")
+    await keep_finished_writes(worker_session)
+  assert tuple((await books.session.execute(linked, {"c": books.company})).one()) == (vouchers[0], None)
+
+  result = await relink_registration_vouchers(worker_session, company_id=str(books.company), consent_id="consent-1")
+  await worker_session.rollback()
+  assert result["linked"] == 1
+  assert tuple((await books.session.execute(linked, {"c": books.company})).one()) == tuple(vouchers)

@@ -29,7 +29,16 @@ from api.backup import alert, run_claim, sync
 from api.backup.alert import ALERT_FAILURE_THRESHOLD, BackupAlertInput, BackupAlertKind, should_send_backup_alert
 from api.backup.providers import CLOUD_PROVIDERS, CloudStorageProvider, get_provider
 from api.backup.run_claim import ScheduleKey, ScheduleRow
-from api.backup.schedule import epoch_ms, failures_after_failed_attempt, is_schedule_due, iso, last_turn_ms, left_over_runs_to_report, plan_scheduled_run
+from api.backup.schedule import (
+  claim_abandoned_after,
+  epoch_ms,
+  failures_after_failed_attempt,
+  is_schedule_due,
+  iso,
+  last_turn_ms,
+  left_over_runs_to_report,
+  plan_scheduled_run,
+)
 from api.backup.types import CloudConnection, CloudReauthReason, CloudSchedule
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
@@ -43,6 +52,8 @@ log = create_logger("cloud-backup")
 _OPERATION: Final = "cron.cloud_backup_auto_sync"
 # No company and no file starts after this: one archive with its documents has taken up to 140 s to build and upload.
 START_CUTOFF_MS: Final = 150_000
+# maxDuration of the extension route whose `after()` ran the first backup.
+FIRST_SYNC_TIME_LIMIT_MS: Final = 800_000
 
 
 def _now() -> datetime:
@@ -428,6 +439,14 @@ async def run_first_sync(user_id: str, company_id: str, provider_id: str, origin
         log.info(f"initial {provider_id} sync left to the run already in progress", {"companyId": company_id})
 
 
-@actor(actor_name="backup.first_sync", priority=TaskPriority.LOW, max_retries=0)
+def first_sync_time_limit_ms(*, self_hosted: bool) -> int:
+  """Accounted has no limit self-hosted, where a large backup runs for as long as it takes; here it ends when its claim
+  counts as abandoned, since another run may then start on the same destination."""
+  if self_hosted:
+    return int(claim_abandoned_after("manual", self_hosted=True).total_seconds() * 1000)
+  return FIRST_SYNC_TIME_LIMIT_MS
+
+
+@actor(actor_name="backup.first_sync", priority=TaskPriority.LOW, time_limit=first_sync_time_limit_ms(self_hosted=is_self_hosted()), max_retries=0)
 async def first_sync(user_id: str, company_id: str, provider_id: str, origin: str) -> None:
   await run_first_sync(user_id, company_id, provider_id, origin)

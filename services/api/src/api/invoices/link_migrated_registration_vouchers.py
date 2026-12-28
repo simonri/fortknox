@@ -29,7 +29,7 @@ totalSek, currencyCode, invoiceNumber, settlement}); the AP/AR nets are summed i
 """
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -353,14 +353,22 @@ async def _link(
 
 
 async def link_migrated_registration_vouchers(
-  session: AsyncSession, *, company_id: UUID | str, invoices: Sequence[Mapping[str, Any]], bounded: bool = False, dry_run: bool = False
+  session: AsyncSession,
+  *,
+  company_id: UUID | str,
+  invoices: Sequence[Mapping[str, Any]],
+  bounded: bool = False,
+  dry_run: bool = False,
+  after_link: Callable[[], Awaitable[None]] | None = None,
 ) -> dict[str, Any]:
   """Link every input whose ref resolves to exactly one posted, unclaimed, amount-corroborated verifikat. Returns the
   counts (scanned, linked, noRef, refNotFetched, unresolved, ambiguous, amountMismatch, alreadyLinked) and `reports`.
 
   A report also carries bookedSek and expectedSek for an amountMismatch with both sides known, sourceRate for a link at
   the source's rate and replacesJournalEntryId for a link moved from a reversed copy; a dry run reports the last two for
-  the caller to write."""
+  the caller to write.
+
+  `after_link` is awaited after each link written, for a caller that commits them one by one as Accounted did."""
   company = str(company_id)
   counts = _empty_counts()
   reports: list[dict[str, Any]] = []
@@ -581,6 +589,8 @@ async def link_migrated_registration_vouchers(
         else:
           report(input_, "linked", "would attach settlement evidence (dry run)" if dry_run else "settlement evidence attached", entry_id)
           reports[-1]["linkType"] = "settlement"
+          if after_link and not dry_run:
+            await after_link()
         continue
       # No AP/AR line at all: the provider named a voucher that is not a registration voucher for this kind of invoice
       # (a kontantmetod company books on payment, Dr cost / Cr bank, and may still name that voucher).
@@ -632,6 +642,8 @@ async def link_migrated_registration_vouchers(
           changed = "invoice already carried a registration link"
         report(input_, "alreadyLinked", f"{changed}, or its total changed since it was read" if source_rate else changed, entry_id)
         continue
+      if after_link:
+        await after_link()
       decided = f"registration voucher linked{' in place of its reversed copy' if replaces else ''}{at_rate}{issued}"
     report(input_, "linked", decided, entry_id)
     if source_rate:

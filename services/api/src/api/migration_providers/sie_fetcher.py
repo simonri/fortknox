@@ -248,7 +248,10 @@ class _WintFetcher:
     anchor_year = anchor.year if anchor else None
     wanted = [year.year for year in years if year.year is not None]
     chain = [*wanted, anchor_year] if anchor_year is not None else wanted
-    vouchers_by_year, fetch_errors = await self._vouchers([year for year in all_years if chain and year.year and min(chain) <= year.year <= max(chain)])
+    # Keyed by start year, the last wins: two fiscal years can start in one calendar year, and a failed read of the one
+    # that counts must not hide behind the other's vouchers.
+    to_read = {year.year: year for year in all_years if chain and year.year and min(chain) <= year.year <= max(chain)}
+    vouchers_by_year, fetch_errors = await self._vouchers(list(to_read.values()))
     anchor_ib = {account.account_number: account.ib for account in accounts if account.ib}
     return _WintLedger(
       company_name=company["Name"] if company.get("Name") is not None else "Okänt företag",

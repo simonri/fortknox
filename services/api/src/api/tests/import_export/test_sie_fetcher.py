@@ -317,6 +317,18 @@ class TestWint:
     assert "404" in failed.pop("error")
     assert failed == {"year": CY - 1, "code": "PROVIDER_SIE_FETCH_FAILED"}
 
+  async def test_fails_both_fiscal_years_of_a_start_year_whose_last_one_cannot_be_read(self, wire: Wire) -> None:
+    # A short year, then a changed one: both start in last year, and only the last of the two is read.
+    short, changed = (CY - 1, "01-01", f"{CY - 1}-06-30"), (CY - 1, "07-01", f"{CY}-12-31")
+    years = [{"Id": n, "Start": f"{start}-{first}T00:00:00", "End": f"{end}T00:00:00"} for n, (start, first, end) in enumerate((short, changed))]
+    company = ("/api/Auth", answers({"Id": 123, "Name": "Bolaget AB", "Org": "556699-0011", "FinancialYears": years}))
+    wire.answer(company, WINT_ACCOUNTS, WINT_LAST_YEAR, (f"BookingDateStart={CY - 1}-07-01", refuses(404, "gone")))
+    result = await fetch_provider_sie_files("wint", "jwt-token", None)
+    assert result["files"] == []
+    assert [failed["year"] for failed in result["failedYears"]] == [CY - 1, CY - 1]
+    assert all(failed["error"].startswith(f"WINT voucher fetch failed for fiscal year {CY - 1}: ") for failed in result["failedYears"])
+    assert len(wire.urls("/api/Voucher")) == 1
+
   async def test_fails_a_year_behind_the_missing_one(self, wire: Wire) -> None:
     older = (f"BookingDateStart={CY - 2}-01-01", wint_list(wint_sale(f"{CY - 2}-05-01", 10)))
     wire.answer(wint_company(2, 1, 0), WINT_ACCOUNTS, older, (WINT_LAST_YEAR[0], refuses(404, "gone")), WINT_THIS_YEAR)
