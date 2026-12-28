@@ -15,10 +15,6 @@ function stub(source: string): null {
 type Period = { periodId: string };
 type Ranged = Period & { dateRange: DateRangeValue };
 
-// reports.web.07
-export const INK3UnderlagView = (_props: Period) =>
-  stub("INK3UnderlagView.tsx:INK3UnderlagView");
-
 // reports.web.08
 export const DimensionCrossView = (_props: Ranged) =>
   stub("lazy-views/DimensionCrossView.tsx:default");

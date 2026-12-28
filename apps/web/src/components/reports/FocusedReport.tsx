@@ -128,7 +128,7 @@ const INK2DeclarationView = dynamic(
 );
 const INK3UnderlagView = dynamic(
   () =>
-    import("./report-view-stubs").then((module) => ({
+    import("./INK3UnderlagView").then((module) => ({
       default: module.INK3UnderlagView,
     })),
   { loading: ReportBodyLoading },

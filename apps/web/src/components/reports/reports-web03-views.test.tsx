@@ -122,6 +122,9 @@ vi.mock("./report-view-stubs", async (importOriginal) =>
     ]),
   ),
 );
+vi.mock("./INK3UnderlagView", () => ({
+  INK3UnderlagView: views.recorded("INK3UnderlagView"),
+}));
 vi.mock("./lazy-views/VatDeclarationView", () => ({
   default: views.recorded("VatDeclarationView"),
 }));
@@ -348,6 +351,13 @@ describe("FocusedReport", () => {
     shell("ne-declaration");
     await screen.findByTestId("NEDeclarationView");
     expect(views.props.NEDeclarationView).toEqual({ periodId: "p2025" });
+  });
+
+  it("opens the INK3 underlag for an ideell förening", async () => {
+    state.entityType = "ideell_forening";
+    shell("ink3-declaration");
+    await screen.findByTestId("INK3UnderlagView");
+    expect(views.props.INK3UnderlagView).toEqual({ periodId: "p2025" });
   });
 
   it("leaves the top bar to Moms, which needs no fiscal year", async () => {

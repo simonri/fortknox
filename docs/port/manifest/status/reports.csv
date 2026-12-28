@@ -459,7 +459,7 @@ files,src/lib/reports/ink3/field-table-2026P4.json,done,ported early by reports.
 files,src/lib/reports/ink3/field-table.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/field_table.py
 files,src/lib/reports/ink3/ink3-engine.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/engine.py
 files,src/lib/reports/ink3/layout.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/layout.py
-files,src/lib/reports/ink3/types.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/types.py
+files,src/lib/reports/ink3/types.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/types.py; also web: apps/web/src/lib/reports/ink3/types.ts (reports.web.07)
 files,src/lib/reports/ink3/inputs.ts,done,ported early by reports.api.04 and reports.api.10: services/api/src/api/reports/ink3/inputs.py; parity tests/parity/reports/ink3_inputs.expected.json.gz
 files,src/lib/reports/__tests__/dimension-cross.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_dimension_cross.py; cases 10/10
 tests,src/lib/reports/__tests__/dimension-cross.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_dimension_cross.py; cases 10/10
@@ -912,7 +912,7 @@ files,src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts
 tests,src/app/api/reports/ink3/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ink3_routes.py; cases 15/15
 tests,src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_account_days_cron.py; cases 11/13; not ported: the 401 without the cron secret (an actor has no route) and the run before the tag sets' migration (no counterpart)
 files,src/lib/reports/ink3/inputs-service.ts,done,ported early by reports.api.10: services/api/src/api/reports/ink3/inputs_service.py
-files,src/lib/reports/ink3/presentation.ts,done,ported early by reports.api.10: services/api/src/api/reports/ink3/presentation.py; parity tests/parity/reports/ink3_layout.expected.json.gz; the screen's web copy comes with its component
+files,src/lib/reports/ink3/presentation.ts,done,ported early by reports.api.10: services/api/src/api/reports/ink3/presentation.py; parity tests/parity/reports/ink3_layout.expected.json.gz; also web: apps/web/src/lib/reports/ink3/presentation.ts (reports.web.07), held to the same fixture in presentation.test.ts
 files,src/lib/reports/ink3/pdf-template.tsx,done,ported early by reports.api.10: services/api/src/api/reports/ink3/pdf.py and services/api/src/api/reports/templates/reports/ink3_underlag.html
 db_objects,function:build_ledger_account_days,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py build_ledger_account_days (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py
 db_objects,function:compact_ledger_account_days,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py compact_ledger_account_days (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py
@@ -1054,3 +1054,6 @@ tests,src/components/dashboard/__tests__/step-items.test.ts,done,ported early by
 stubs,web:apps/web/src/components/dashboard/StepItems.tsx,done,ported whole by reports.web.06
 stubs,web:apps/web/src/components/dashboard/StepItems.tsx StepItems,done,ported whole by reports.web.06
 chunks,reports.web.06,done,
+files,src/components/reports/INK3UnderlagView.tsx,done,apps/web/src/components/reports/INK3UnderlagView.tsx; Fortknox tests: apps/web/src/components/reports/INK3UnderlagView.test.tsx (no Accounted test renders it)
+stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.07,done,FocusedReport opens the ported view; the stub is deleted
+chunks,reports.web.07,done,

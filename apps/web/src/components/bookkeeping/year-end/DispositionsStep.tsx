@@ -2,7 +2,7 @@
 
 // Port of Accounted's src/components/bookkeeping/year-end/DispositionsStep.tsx, ported early by bookkeeping.web.02 for the
 // year-end wizard, at f55bc8614 by bookkeeping.delta.07. Fortknox: fetch('/api/...') goes through apiFetch (the API path
-// minus /api), next/link is the HrefLink (the /reports/ink3-declaration route is not ported yet), next-intl is use-intl.
+// minus /api), next/link is the HrefLink, next-intl is use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
