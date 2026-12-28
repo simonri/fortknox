@@ -199,7 +199,7 @@ files,src/app/api/import/opening-balance/parse/route.ts,done,services/api/src/ap
 files,src/app/api/import/opening-balance/execute/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py execute_opening_balance
 files,src/app/api/import/opening-balance/correct/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance
 files,src/app/api/import/opening-balance/correct-inline/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance_inline
-files,src/app/api/import/opening-balance/split-per-project/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py preview_opening_balance_split and split_opening_balance_per_project (the split service is a stub until import_export.api.08)
+files,src/app/api/import/opening-balance/split-per-project/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py preview_opening_balance_split and split_opening_balance_per_project
 routes,src/app/api/import/opening-balance/parse/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py parse_opening_balance
 routes,src/app/api/import/opening-balance/execute/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py execute_opening_balance
 routes,src/app/api/import/opening-balance/correct/route.ts,done,services/api/src/api/sie/opening_balance/endpoints.py correct_opening_balance
@@ -841,3 +841,20 @@ tests,src/lib/import/opening-balance/__tests__/parser.test.ts,done,services/api/
 files,src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
 tests,src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
 files,src/lib/import/opening-balance/__tests__/service.engine-input.json,done,"services/api/src/api/tests/import_export/fixtures/opening_balance_service.engine-input.json (verbatim), read by the engine-input test port"
+files,src/lib/import/opening-balance/split-per-project.ts,done,"services/api/src/api/sie/opening_balance/split_per_project.py, behind api.sie.service (preview_opening_balance_split, split_opening_balances_per_project with dry_run for the v1 and MCP doors); parity import_export/split_opening_balance"
+files,src/lib/import/opening-balance/__tests__/split-per-project.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_split_per_project.py; cases 34/34; plus a Python-only case of an IB edited under the split
+tests,src/lib/import/opening-balance/__tests__/split-per-project.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_split_per_project.py; cases 34/34; plus a Python-only case of an IB edited under the split
+files,src/lib/import/register-import-link.ts,done,web only: apps/web/src/lib/import/register-import-link.ts
+files,src/lib/import/__tests__/register-import-link.test.ts,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4
+tests,src/lib/import/__tests__/register-import-link.test.ts,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4
+files,src/lib/import/__tests__/register-runs.test.ts,done,services/api/src/api/tests/import_export/test_register_runs.py; cases 20/20
+tests,src/lib/import/__tests__/register-runs.test.ts,done,services/api/src/api/tests/import_export/test_register_runs.py; cases 20/20
+files,src/lib/import/shared/__tests__/classify.test.ts,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 14/14
+tests,src/lib/import/shared/__tests__/classify.test.ts,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 14/14
+files,src/lib/import/shared/__tests__/column-utils.test.ts,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 12/12
+tests,src/lib/import/shared/__tests__/column-utils.test.ts,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 12/12
+stubs,api.sie.service.preview_opening_balance_split,done,services/api/src/api/sie/opening_balance/split_per_project.py
+stubs,api.sie.service.split_opening_balances_per_project,done,services/api/src/api/sie/opening_balance/split_per_project.py
+stubs,api.sie.service.is_valid_registry_code,done,ported early by import_export.api.08: services/api/src/api/sie/object_balances.py
+chunks,import_export.api.08,done,
+files,src/lib/import/sie-object-balances.ts,todo,"isValidRegistryCode ported early by import_export.api.08: services/api/src/api/sie/object_balances.py; the rest is import_export.api.11's"

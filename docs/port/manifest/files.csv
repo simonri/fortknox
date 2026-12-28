@@ -1057,7 +1057,7 @@ src/app/api/import/opening-balance/execute/route.ts,route,api,50,import_export,i
 src/app/api/import/opening-balance/parse/__tests__/route.test.ts,test,api,102,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
 src/app/api/import/opening-balance/parse/route.ts,route,api,72,import_export,import_export.api.01,done,services/api/src/api/sie/opening_balance/endpoints.py parse_opening_balance
 src/app/api/import/opening-balance/split-per-project/__tests__/route.test.ts,test,api,124,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_opening_balance_import.py
-src/app/api/import/opening-balance/split-per-project/route.ts,route,api,59,import_export,import_export.api.01,done,services/api/src/api/sie/opening_balance/endpoints.py preview_opening_balance_split and split_opening_balance_per_project (the split service is a stub until import_export.api.08)
+src/app/api/import/opening-balance/split-per-project/route.ts,route,api,59,import_export,import_export.api.01,done,services/api/src/api/sie/opening_balance/endpoints.py preview_opening_balance_split and split_opening_balance_per_project
 src/app/api/import/registers/[id]/undo/__tests__/route.test.ts,test,api,170,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_register_import_history.py
 src/app/api/import/registers/[id]/undo/route.ts,route,api,60,import_export,import_export.api.01,done,services/api/src/api/sie/register_endpoints.py
 src/app/api/import/registers/__tests__/route.test.ts,test,api,87,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_register_import_history.py
@@ -7751,8 +7751,8 @@ src/lib/import/__tests__/notices.test.ts,test,api,85,import_export,import_export
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,api,70,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; cases 7/7
 src/lib/import/__tests__/rc-basis-pairs.test.ts,test,api,159,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
 src/lib/import/__tests__/register-import-flow.test.ts,test,api,361,import_export,import_export.api.19,todo,
-src/lib/import/__tests__/register-import-link.test.ts,test,api,32,import_export,import_export.api.08,todo,
-src/lib/import/__tests__/register-runs.test.ts,test,api,383,import_export,import_export.api.08,todo,
+src/lib/import/__tests__/register-import-link.test.ts,test,api,32,import_export,import_export.api.08,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4
+src/lib/import/__tests__/register-runs.test.ts,test,api,383,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_register_runs.py; cases 20/20
 src/lib/import/__tests__/sie-admission.test.ts,test,api,128,import_export,import_export.api.20,todo,
 src/lib/import/__tests__/sie-amounts-without-target.test.ts,test,api,189,import_export,import_export.api.20,todo,
 src/lib/import/__tests__/sie-append-years.test.ts,test,api,92,import_export,import_export.api.20,todo,
@@ -7908,8 +7908,8 @@ src/lib/import/opening-balance/__tests__/review.test.ts,test,api,198,import_expo
 src/lib/import/opening-balance/__tests__/service.engine-input.json,test,api,336,import_export,import_export.api.08,done,"services/api/src/api/tests/import_export/fixtures/opening_balance_service.engine-input.json (verbatim), read by the engine-input test port"
 src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,api,269,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
 src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,api,149,import_export,import_export.api.19,todo,
-src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,api,458,platform,import_export.api.08,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness (date OID parser, query object form), which Fortknox replaces with its AsyncSession; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py unchanged; cases 3/3, needs_stub api.sie.service.preview_opening_balance_split/split_opening_balances_per_project (import_export) and api.bookkeeping.service.correct_entry_lines_inline (bookkeeping)"
-src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,api,824,import_export,import_export.api.08,todo,
+src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,api,458,platform,import_export.api.08,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness (date OID parser, query object form), which Fortknox replaces with its AsyncSession; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py; cases 3/3, run since import_export.api.08 ported the service"
+src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,api,824,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_split_per_project.py; cases 34/34; plus a Python-only case of an IB edited under the split
 src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,api,87,import_export,import_export.api.19,todo,
 src/lib/import/opening-balance/amount-draft.ts,lib,api,21,import_export,import_export.api.19,todo,
 src/lib/import/opening-balance/cascade.ts,lib,api,436,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/cascade.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -7921,16 +7921,16 @@ src/lib/import/opening-balance/period-selection.ts,lib,api,34,import_export,impo
 src/lib/import/opening-balance/review.ts,lib,api,161,import_export,import_export.api.19,todo,
 src/lib/import/opening-balance/service.ts,lib,api,567,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/service.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/opening-balance/sie-file.ts,lib,api,118,import_export,import_export.api.19,todo,
-src/lib/import/opening-balance/split-per-project.ts,lib,api,1113,import_export,import_export.api.08,todo,
+src/lib/import/opening-balance/split-per-project.ts,lib,api,1113,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/split_per_project.py, behind api.sie.service (preview_opening_balance_split, split_opening_balances_per_project with dry_run for the v1 and MCP doors); parity import_export/split_opening_balance"
 src/lib/import/opening-balance/types.ts,lib,api,70,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/opening-balance/unlinked.ts,lib,api,52,import_export,import_export.api.19,todo,
 src/lib/import/opening-balance-defaults.ts,lib,api,81,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance_defaults.py; its first Python caller is sie-job-preparation's port (import_export.api.11), and the import wizard and the onboarding's SieStep need a web copy (their web chunks)"
 src/lib/import/rc-basis-pairs.ts,lib,api,197,import_export,import_export.api.19,done,services/api/src/api/sie/rc_basis_pairs.py; also web: apps/web/src/lib/import/rc-basis-pairs.ts (rcBasisPairFinding); ported early by import_export.api.06; parity import_export/source_vat_codes
 src/lib/import/register-import-flow.ts,lib,api,245,import_export,import_export.api.19,todo,
-src/lib/import/register-import-link.ts,lib,api,22,import_export,import_export.api.08,todo,
+src/lib/import/register-import-link.ts,lib,api,22,import_export,import_export.api.08,done,web only: apps/web/src/lib/import/register-import-link.ts
 src/lib/import/register-runs.ts,lib,api,280,import_export,import_export.api.08,done,"services/api/src/api/sie/register_runs.py and register_undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/shared/__tests__/classify.test.ts,test,api,107,import_export,import_export.api.08,todo,
-src/lib/import/shared/__tests__/column-utils.test.ts,test,api,99,import_export,import_export.api.08,todo,
+src/lib/import/shared/__tests__/classify.test.ts,test,api,107,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 14/14
+src/lib/import/shared/__tests__/column-utils.test.ts,test,api,99,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 12/12
 src/lib/import/shared/__tests__/encoding.test.ts,test,api,167,import_export,import_export.api.09,todo,
 src/lib/import/shared/__tests__/file-columns.test.ts,test,api,99,import_export,import_export.api.09,todo,
 src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,api,44,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_iso20022_xml.py; cases 6/6; ported early by import_export.api.06
@@ -7971,7 +7971,7 @@ src/lib/import/sie-jobs.ts,lib,api,658,import_export,import_export.api.11,todo,"
 src/lib/import/sie-legacy-recovery.ts,lib,api,133,import_export,import_export.api.11,done,"services/api/src/api/sie/legacy_recovery.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-live-corrections.ts,lib,api,120,import_export,import_export.api.20,done,"services/api/src/api/sie/live_corrections.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/sie-merge.ts,lib,api,161,import_export,import_export.api.11,todo,
-src/lib/import/sie-object-balances.ts,lib,api,233,import_export,import_export.api.11,todo,
+src/lib/import/sie-object-balances.ts,lib,api,233,import_export,import_export.api.11,todo,isValidRegistryCode ported early by import_export.api.08: services/api/src/api/sie/object_balances.py; the rest is import_export.api.11's
 src/lib/import/sie-parser.ts,lib,api,1624,import_export,import_export.api.11,todo,"services/api/src/api/sie/import_lookup.py holds calculateFileHash (import_export.api.01); services/api/src/api/sie/sie_encoding.py holds detectEncoding and decodeBuffer (import_export.api.05, with their test cases in test_sie_encoding.py)"
 src/lib/import/sie-period-read.ts,lib,api,70,import_export,import_export.api.11,todo,
 src/lib/import/sie-post-import-sweep.ts,lib,api,269,import_export,import_export.api.12,todo,

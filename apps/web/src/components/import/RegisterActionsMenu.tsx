@@ -1,5 +1,5 @@
+import type { RegisterImportEntity } from "@/lib/import/register-import-link";
 import { markPortStub } from "@/lib/port-stub";
-import type { RegisterImportEntity } from "./RegisterImportButton";
 
 /**
  * Stub of Accounted's src/components/import/RegisterActionsMenu.tsx (import_export.web.06), the import/export menu

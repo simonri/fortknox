@@ -3173,8 +3173,8 @@ src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,done,services/a
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; cases 7/7
 src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
 src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,todo,
-src/lib/import/__tests__/register-import-link.test.ts,test,import_export,4,32,todo,
-src/lib/import/__tests__/register-runs.test.ts,test,import_export,20,383,todo,
+src/lib/import/__tests__/register-import-link.test.ts,test,import_export,4,32,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4
+src/lib/import/__tests__/register-runs.test.ts,test,import_export,20,383,done,services/api/src/api/tests/import_export/test_register_runs.py; cases 20/20
 src/lib/import/__tests__/sie-admission.test.ts,test,import_export,8,128,todo,
 src/lib/import/__tests__/sie-amounts-without-target.test.ts,test,import_export,14,189,todo,
 src/lib/import/__tests__/sie-append-years.test.ts,test,import_export,5,92,todo,
@@ -3278,11 +3278,11 @@ src/lib/import/opening-balance/__tests__/period-selection.test.ts,test,import_ex
 src/lib/import/opening-balance/__tests__/review.test.ts,test,import_export,11,198,todo,
 src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,import_export,5,269,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
 src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,import_export,12,149,todo,
-src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,platform,3,458,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness, which Fortknox replaces; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py unchanged; cases 3/3, needs_stub api.sie.service.preview_opening_balance_split/split_opening_balances_per_project and api.bookkeeping.service.correct_entry_lines_inline"
-src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,import_export,34,824,todo,
+src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,platform,3,458,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness, which Fortknox replaces; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py; cases 3/3, run since import_export.api.08 ported the service"
+src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,import_export,34,824,done,services/api/src/api/tests/import_export/test_opening_balance_split_per_project.py; cases 34/34; plus a Python-only case of an IB edited under the split
 src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,import_export,4,87,todo,
-src/lib/import/shared/__tests__/classify.test.ts,test,import_export,14,107,todo,
-src/lib/import/shared/__tests__/column-utils.test.ts,test,import_export,12,99,todo,
+src/lib/import/shared/__tests__/classify.test.ts,test,import_export,14,107,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 14/14
+src/lib/import/shared/__tests__/column-utils.test.ts,test,import_export,12,99,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 12/12
 src/lib/import/shared/__tests__/encoding.test.ts,test,import_export,23,167,todo,
 src/lib/import/shared/__tests__/file-columns.test.ts,test,import_export,7,99,todo,
 src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,import_export,6,44,done,services/api/src/api/tests/import_export/test_iso20022_xml.py; cases 6/6; ported early by import_export.api.06

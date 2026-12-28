@@ -12,6 +12,7 @@ from api.sie import sie_encoding
 from api.sie.account_sync import build_sie_account_rows as build_sie_account_rows
 from api.sie.account_sync import sync_mapped_accounts as sync_mapped_accounts
 from api.sie.account_vat_treatment import apply_source_vat_codes as apply_source_vat_codes
+from api.sie.object_balances import is_valid_registry_code as is_valid_registry_code
 from api.sie.register_export import build_register_export as build_register_export
 from api.sie.register_export import parse_export_format as parse_export_format
 
@@ -37,17 +38,23 @@ async def preview_opening_balance_split(session: AsyncSession, company_id: UUID,
   (compute_object_closing_balances) would split per accumulating dimension. {ok: True, data: {journal_entry_id,
   source_fiscal_period_id, source_period_closed, accumulating_dimensions, accounts_to_change, can_apply, blocked,
   unresolved_dimensions, dimension_values, fingerprint, ...}} or {ok: False, code, ...}."""
-  raise PortStub("src/lib/import/opening-balance/split-per-project.ts:previewOpeningBalanceSplit")
+  from api.sie.opening_balance import split_per_project
+
+  return await split_per_project.preview_opening_balance_split(session, company_id, fiscal_period_id=fiscal_period_id)
 
 
 async def split_opening_balances_per_project(
-  session: AsyncSession, company_id: UUID, user_id: UUID, *, fiscal_period_id: UUID, expected_fingerprint: str | None = None
+  session: AsyncSession, company_id: UUID, user_id: UUID, *, fiscal_period_id: UUID, expected_fingerprint: str | None = None, dry_run: bool = False
 ) -> dict[str, Any]:
   """Split the IB verifikat in place through the bookkeeping engine's inline rättelse
   (api.bookkeeping.service.correct_entry_lines_inline, at most 100 new lines per call). {ok: True, data: {applied,
   accounts_changed, journal_entry_id, lines_struck, lines_added}} or {ok: False, code: 'OB_SPLIT_PERIOD_LOCKED' |
-  'OB_SPLIT_FAILED' | ..., details, partialPostedIds}."""
-  raise PortStub("src/lib/import/opening-balance/split-per-project.ts:splitOpeningBalancesPerProject")
+  'OB_SPLIT_FAILED' | ..., details, partialPostedIds}. A dry run writes nothing: {ok: True, dryRun: True, preview}."""
+  from api.sie.opening_balance import split_per_project
+
+  return await split_per_project.split_opening_balances_per_project(
+    session, company_id, user_id, fiscal_period_id=fiscal_period_id, expected_fingerprint=expected_fingerprint, dry_run=dry_run
+  )
 
 
 async def start_sie_import_job(
@@ -89,12 +96,6 @@ async def acknowledge_sie_opening_balance_review(
   RPC's sqlstate (`sqlstate` attribute, or a DBAPIError's `orig.sqlstate`): 42501 not owner/admin, P0002 period not
   found, 40001/55000/55P03 the snapshot changed or an import holds the period."""
   raise PortStub("function:acknowledge_sie_opening_balance_review")
-
-
-def is_valid_registry_code(code: str) -> bool:
-  """src/lib/import/sie-object-balances.ts isValidRegistryCode: the dimension_values.code CHECK (1-40 chars, none of
-  the characters `"{}`)."""
-  raise PortStub("src/lib/import/sie-object-balances.ts:isValidRegistryCode")
 
 
 async def replace_sie_import_job(
