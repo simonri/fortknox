@@ -1057,3 +1057,5 @@ chunks,reports.web.06,done,
 files,src/components/reports/INK3UnderlagView.tsx,done,apps/web/src/components/reports/INK3UnderlagView.tsx; Fortknox tests: apps/web/src/components/reports/INK3UnderlagView.test.tsx (no Accounted test renders it)
 stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.07,done,FocusedReport opens the ported view; the stub is deleted
 chunks,reports.web.07,done,
+files,src/components/reports/OssAccountsSection.tsx,done,apps/web/src/components/reports/OssAccountsSection.tsx; Fortknox tests: apps/web/src/components/reports/oss-underlag.test.tsx (no Accounted test renders it)
+files,src/components/reports/OssUnderlagView.tsx,done,apps/web/src/components/reports/OssUnderlagView.tsx (FocusedReport opens it); its routes are webshops.api.06; Fortknox tests: apps/web/src/components/reports/oss-underlag.test.tsx (no Accounted test renders it)

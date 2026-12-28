@@ -135,7 +135,7 @@ files,src/lib/vat/rc-basis-gap-classification.ts,done,web only (every importer i
 files,src/lib/vat/momsredovisning-marks.ts,done,services/api/src/api/vat/momsredovisning_marks.py; reads and writes in repository.py (VatMomsredovisningMarkRepository); VAT_MARK_NOT_READY not ported (DECISIONS); also web: apps/web/src/lib/vat/momsredovisning-marks.ts (MarkedMomsredovisningEntry; reports.web.04)
 files,src/lib/vat/moved-correction-vat.ts,done,services/api/src/api/vat/moved_correction_vat.py
 files,src/lib/vat/oss-account-countries.ts,done,services/api/src/api/vat/oss_account_countries.py; reads and writes in repository.py (OssAccountRepository)
-files,src/lib/vat/oss-accounts.ts,done,services/api/src/api/vat/oss_accounts.py
+files,src/lib/vat/oss-accounts.ts,done,services/api/src/api/vat/oss_accounts.py; also web: apps/web/src/lib/vat/oss-accounts.ts (OssAccountKind; OSS_ALL_EU_COUNTRIES; isOssVatRate)
 files,src/lib/vat/purchase-category-vat-nature.ts,done,services/api/src/api/vat/purchase_category_vat_nature.py
 files,src/lib/vat/rc-basis-supplier-default.ts,done,services/api/src/api/vat/rc_basis_supplier_default.py; reads in repository.py (RcBasisSourceRepository); the RcBasisGapWithDefault type comes with reports' gap list; also web: apps/web/src/lib/vat/rc-basis-supplier-default.ts (types)
 files,src/lib/vat/reverse-charge-box.ts,done,"services/api/src/api/vat/reverse_charge_box.py (ported whole by banking.delta.17, compared with the TS)"

@@ -114,7 +114,7 @@ const PeriodiskSammanstallningView = dynamic(
 );
 const OssUnderlagView = dynamic(
   () =>
-    import("./report-view-stubs").then((module) => ({
+    import("./OssUnderlagView").then((module) => ({
       default: module.OssUnderlagView,
     })),
   { loading: ReportBodyLoading },

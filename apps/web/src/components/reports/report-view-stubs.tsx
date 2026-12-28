@@ -18,5 +18,3 @@ type Ranged = Period & { dateRange: DateRangeValue };
 // reports.web.08
 export const DimensionCrossView = (_props: Ranged) =>
   stub("lazy-views/DimensionCrossView.tsx:default");
-export const OssUnderlagView = () =>
-  stub("OssUnderlagView.tsx:OssUnderlagView");

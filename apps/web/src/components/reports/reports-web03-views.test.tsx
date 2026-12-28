@@ -125,6 +125,9 @@ vi.mock("./report-view-stubs", async (importOriginal) =>
 vi.mock("./INK3UnderlagView", () => ({
   INK3UnderlagView: views.recorded("INK3UnderlagView"),
 }));
+vi.mock("./OssUnderlagView", () => ({
+  OssUnderlagView: views.recorded("OssUnderlagView"),
+}));
 vi.mock("./lazy-views/VatDeclarationView", () => ({
   default: views.recorded("VatDeclarationView"),
 }));
@@ -358,6 +361,12 @@ describe("FocusedReport", () => {
     shell("ink3-declaration");
     await screen.findByTestId("INK3UnderlagView");
     expect(views.props.INK3UnderlagView).toEqual({ periodId: "p2025" });
+  });
+
+  it("opens the OSS underlag, which picks its own quarter", async () => {
+    shell("oss-underlag");
+    await screen.findByTestId("OssUnderlagView");
+    expect(views.props.OssUnderlagView).toEqual({});
   });
 
   it("leaves the top bar to Moms, which needs no fiscal year", async () => {
