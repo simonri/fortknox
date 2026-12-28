@@ -129,7 +129,10 @@ import { Route as ExtensionsExtArcimMigrationCallbackRouteImport } from './route
 import { Route as ExtensionsExtSkatteverketAuthorizeRouteImport } from './routes/extensions/ext/skatteverket/authorize'
 import { Route as ExtensionsExtSkatteverketCallbackRouteImport } from './routes/extensions/ext/skatteverket/callback'
 import { Route as AppSalaryRunsIdIndexRouteImport } from './routes/_app/salary/runs/$id/index'
+import { Route as ExtensionsExtCloudBackupOauthCallbackRouteImport } from './routes/extensions/ext/cloud-backup/oauth/callback'
+import { Route as ExtensionsExtCloudBackupOauthCompleteRouteImport } from './routes/extensions/ext/cloud-backup/oauth/complete'
 import { Route as AppSalaryRunsIdEmployeesEmployeeIdRouteImport } from './routes/_app/salary/runs/$id/employees/$employeeId'
+import { Route as ExtensionsExtCloudBackupOauthDropboxCallbackRouteImport } from './routes/extensions/ext/cloud-backup/oauth/dropbox/callback'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -747,11 +750,29 @@ const AppSalaryRunsIdIndexRoute = AppSalaryRunsIdIndexRouteImport.update({
   path: '/salary/runs/$id/',
   getParentRoute: () => AppRoute,
 } as any)
+const ExtensionsExtCloudBackupOauthCallbackRoute =
+  ExtensionsExtCloudBackupOauthCallbackRouteImport.update({
+    id: '/extensions/ext/cloud-backup/oauth/callback',
+    path: '/extensions/ext/cloud-backup/oauth/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ExtensionsExtCloudBackupOauthCompleteRoute =
+  ExtensionsExtCloudBackupOauthCompleteRouteImport.update({
+    id: '/extensions/ext/cloud-backup/oauth/complete',
+    path: '/extensions/ext/cloud-backup/oauth/complete',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppSalaryRunsIdEmployeesEmployeeIdRoute =
   AppSalaryRunsIdEmployeesEmployeeIdRouteImport.update({
     id: '/salary/runs/$id/employees/$employeeId',
     path: '/salary/runs/$id/employees/$employeeId',
     getParentRoute: () => AppRoute,
+  } as any)
+const ExtensionsExtCloudBackupOauthDropboxCallbackRoute =
+  ExtensionsExtCloudBackupOauthDropboxCallbackRouteImport.update({
+    id: '/extensions/ext/cloud-backup/oauth/dropbox/callback',
+    path: '/extensions/ext/cloud-backup/oauth/dropbox/callback',
+    getParentRoute: () => rootRouteImport,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -873,8 +894,11 @@ export interface FileRoutesByFullPath {
   '/invoices/$id/': typeof AppInvoicesIdIndexRoute
   '/salary/employees/': typeof AppSalaryEmployeesIndexRoute
   '/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
+  '/extensions/ext/cloud-backup/oauth/callback': typeof ExtensionsExtCloudBackupOauthCallbackRoute
+  '/extensions/ext/cloud-backup/oauth/complete': typeof ExtensionsExtCloudBackupOauthCompleteRoute
   '/salary/runs/$id/': typeof AppSalaryRunsIdIndexRoute
   '/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
+  '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -994,8 +1018,11 @@ export interface FileRoutesByTo {
   '/invoices/$id': typeof AppInvoicesIdIndexRoute
   '/salary/employees': typeof AppSalaryEmployeesIndexRoute
   '/sales-orders/$id': typeof AppSalesOrdersIdIndexRoute
+  '/extensions/ext/cloud-backup/oauth/callback': typeof ExtensionsExtCloudBackupOauthCallbackRoute
+  '/extensions/ext/cloud-backup/oauth/complete': typeof ExtensionsExtCloudBackupOauthCompleteRoute
   '/salary/runs/$id': typeof AppSalaryRunsIdIndexRoute
   '/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
+  '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1118,8 +1145,11 @@ export interface FileRoutesById {
   '/_app/invoices/$id/': typeof AppInvoicesIdIndexRoute
   '/_app/salary/employees/': typeof AppSalaryEmployeesIndexRoute
   '/_app/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
+  '/extensions/ext/cloud-backup/oauth/callback': typeof ExtensionsExtCloudBackupOauthCallbackRoute
+  '/extensions/ext/cloud-backup/oauth/complete': typeof ExtensionsExtCloudBackupOauthCompleteRoute
   '/_app/salary/runs/$id/': typeof AppSalaryRunsIdIndexRoute
   '/_app/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
+  '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1242,8 +1272,11 @@ export interface FileRouteTypes {
     | '/invoices/$id/'
     | '/salary/employees/'
     | '/sales-orders/$id/'
+    | '/extensions/ext/cloud-backup/oauth/callback'
+    | '/extensions/ext/cloud-backup/oauth/complete'
     | '/salary/runs/$id/'
     | '/salary/runs/$id/employees/$employeeId'
+    | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -1363,8 +1396,11 @@ export interface FileRouteTypes {
     | '/invoices/$id'
     | '/salary/employees'
     | '/sales-orders/$id'
+    | '/extensions/ext/cloud-backup/oauth/callback'
+    | '/extensions/ext/cloud-backup/oauth/complete'
     | '/salary/runs/$id'
     | '/salary/runs/$id/employees/$employeeId'
+    | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
   id:
     | '__root__'
     | '/_app'
@@ -1486,8 +1522,11 @@ export interface FileRouteTypes {
     | '/_app/invoices/$id/'
     | '/_app/salary/employees/'
     | '/_app/sales-orders/$id/'
+    | '/extensions/ext/cloud-backup/oauth/callback'
+    | '/extensions/ext/cloud-backup/oauth/complete'
     | '/_app/salary/runs/$id/'
     | '/_app/salary/runs/$id/employees/$employeeId'
+    | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1515,6 +1554,9 @@ export interface RootRouteChildren {
   ExtensionsExtArcimMigrationCallbackRoute: typeof ExtensionsExtArcimMigrationCallbackRoute
   ExtensionsExtSkatteverketAuthorizeRoute: typeof ExtensionsExtSkatteverketAuthorizeRoute
   ExtensionsExtSkatteverketCallbackRoute: typeof ExtensionsExtSkatteverketCallbackRoute
+  ExtensionsExtCloudBackupOauthCallbackRoute: typeof ExtensionsExtCloudBackupOauthCallbackRoute
+  ExtensionsExtCloudBackupOauthCompleteRoute: typeof ExtensionsExtCloudBackupOauthCompleteRoute
+  ExtensionsExtCloudBackupOauthDropboxCallbackRoute: typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -2359,12 +2401,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalaryRunsIdIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/extensions/ext/cloud-backup/oauth/callback': {
+      id: '/extensions/ext/cloud-backup/oauth/callback'
+      path: '/extensions/ext/cloud-backup/oauth/callback'
+      fullPath: '/extensions/ext/cloud-backup/oauth/callback'
+      preLoaderRoute: typeof ExtensionsExtCloudBackupOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extensions/ext/cloud-backup/oauth/complete': {
+      id: '/extensions/ext/cloud-backup/oauth/complete'
+      path: '/extensions/ext/cloud-backup/oauth/complete'
+      fullPath: '/extensions/ext/cloud-backup/oauth/complete'
+      preLoaderRoute: typeof ExtensionsExtCloudBackupOauthCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/salary/runs/$id/employees/$employeeId': {
       id: '/_app/salary/runs/$id/employees/$employeeId'
       path: '/salary/runs/$id/employees/$employeeId'
       fullPath: '/salary/runs/$id/employees/$employeeId'
       preLoaderRoute: typeof AppSalaryRunsIdEmployeesEmployeeIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/extensions/ext/cloud-backup/oauth/dropbox/callback': {
+      id: '/extensions/ext/cloud-backup/oauth/dropbox/callback'
+      path: '/extensions/ext/cloud-backup/oauth/dropbox/callback'
+      fullPath: '/extensions/ext/cloud-backup/oauth/dropbox/callback'
+      preLoaderRoute: typeof ExtensionsExtCloudBackupOauthDropboxCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -2614,6 +2677,12 @@ const rootRouteChildren: RootRouteChildren = {
     ExtensionsExtSkatteverketAuthorizeRoute,
   ExtensionsExtSkatteverketCallbackRoute:
     ExtensionsExtSkatteverketCallbackRoute,
+  ExtensionsExtCloudBackupOauthCallbackRoute:
+    ExtensionsExtCloudBackupOauthCallbackRoute,
+  ExtensionsExtCloudBackupOauthCompleteRoute:
+    ExtensionsExtCloudBackupOauthCompleteRoute,
+  ExtensionsExtCloudBackupOauthDropboxCallbackRoute:
+    ExtensionsExtCloudBackupOauthDropboxCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

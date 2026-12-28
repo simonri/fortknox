@@ -58,3 +58,12 @@ api.migration_providers.provider_data_fetcher.hydrate_customers,import_export,im
 api.migration_providers.provider_data_fetcher.hydrate_suppliers,import_export,import_export.api.04,src/lib/providers/provider-data-fetcher.ts:hydrateSuppliers
 api.migration_providers.provider_data_fetcher.fetch_sales_invoices_hydrated,import_export,import_export.api.05,src/lib/providers/provider-data-fetcher.ts:fetchSalesInvoicesHydrated
 api.migration_providers.provider_data_fetcher.fetch_supplier_invoices_hydrated,import_export,import_export.api.05,src/lib/providers/provider-data-fetcher.ts:fetchSupplierInvoicesHydrated
+api.backup.google_provider.GoogleDriveProvider.exchange_code,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/google-provider.ts:exchangeCode
+api.backup.google_provider.GoogleDriveProvider.refresh_access_token,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/google-provider.ts:refreshAccessToken
+api.backup.google_provider.GoogleDriveProvider.prepare_target,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/google-provider.ts:prepareTarget
+api.backup.google_provider.GoogleDriveProvider.put_file,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/google-provider.ts:putFile
+api.backup.dropbox_provider.DropboxProvider.exchange_code,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:exchangeCode
+api.backup.dropbox_provider.DropboxProvider.revoke,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:revoke
+api.backup.dropbox_provider.DropboxProvider.refresh_access_token,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:refreshAccessToken
+api.backup.dropbox_provider.DropboxProvider.prepare_target,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:prepareTarget
+api.backup.dropbox_provider.DropboxProvider.put_file,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:putFile

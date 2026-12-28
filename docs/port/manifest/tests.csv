@@ -1317,18 +1317,18 @@ src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,test,im
 src/extensions/general/bolagsverket/__tests__/client.test.ts,test,company_lookup,12,100,todo,
 src/extensions/general/bolagsverket/__tests__/index.test.ts,test,company_lookup,17,363,todo,
 src/extensions/general/bolagsverket/__tests__/submission-service.test.ts,test,company_lookup,29,982,todo,
-src/extensions/general/cloud-backup/__tests__/provider-routes.test.ts,test,import_export,27,576,todo,
-src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,test,import_export,8,225,todo,
-src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,test,import_export,2,76,todo,
-src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,test,import_export,10,208,todo,
-src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,test,import_export,7,70,todo,
+src/extensions/general/cloud-backup/__tests__/provider-routes.test.ts,test,import_export,27,576,done,services/api/src/api/tests/import_export/test_backup_routes.py; cases 27/27 on real extension_data rows
+src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,test,import_export,8,225,done,services/api/src/api/tests/import_export/test_backup_routes.py TestSchedule; cases 8/8 on real extension_data rows
+src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,test,import_export,2,76,done,"ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_routes.py TestSyncNow; cases 2/2, plus each failure the route answers"
+src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,test,import_export,10,208,done,"services/api/src/api/tests/import_export/test_backup_alert.py; cases 10/10 (the member lookup is a stand-in, with one needs_stub case for the real one)"
+src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,test,import_export,7,70,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_crypto.py; cases 7/7
 src/extensions/general/cloud-backup/lib/__tests__/dropbox-client.test.ts,test,import_export,16,280,todo,
 src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts,test,import_export,10,187,todo,
 src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,test,import_export,26,493,todo,
 src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,import_export,14,194,todo,
 src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,import_export,2,23,todo,
-src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,import_export,17,263,todo,
-src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,import_export,0,58,todo,
+src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,import_export,17,263,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
+src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,import_export,0,58,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
 src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,import_export,29,320,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,import_export,9,295,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,32,835,todo,
@@ -2141,7 +2141,7 @@ src/lib/auth/__tests__/bankid-signer.test.ts,test,auth,2,41,done,"services/api/s
 src/lib/auth/__tests__/bankid.test.ts,test,auth,16,131,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 src/lib/auth/__tests__/brand-signup-gate.test.ts,test,auth,23,406,done,"delta b0b481b9d..f55bc8614: +89/-0; services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 27/27 (real brands, allowlist, company and byrå-team invitation rows; tenancy's brand resolution as a double)"
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,auth,7,73,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
-src/lib/auth/__tests__/callback-origin.test.ts,test,import_export,7,63,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/__tests__/callback-origin.test.ts (b0b481b9d..f55bc8614, similarity 100%)"
+src/lib/auth/__tests__/callback-origin.test.ts,test,import_export,7,63,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_callback_origin.py; cases 7/7
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,auth,5,61,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/clear-browser-storage.test.ts,test,auth,4,90,done,apps/web/src/lib/auth/clear-browser-storage.test.ts; cases 4/4 (+1 in session-client.test.ts: signOut clears the storage)
 src/lib/auth/__tests__/company-scoped-client.test.ts,test,auth,26,391,dropped,cases 0/26: company-scoped-client.ts is replaced (PostgREST URL filtering has no counterpart)

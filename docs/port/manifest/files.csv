@@ -4143,36 +4143,36 @@ src/extensions/general/bolagsverket/manifest.json,extension,api,26,company_looku
 src/extensions/general/bolagsverket/types.ts,extension,api,175,company_lookup,company_lookup.api.01,todo,
 src/extensions/general/calendar/index.ts,extension,api,7,tax,tax.api.01,done,services/api/src/api/integrations/catalog.py (the calendar entry; its UI-only extension registers nothing else)
 src/extensions/general/calendar/manifest.json,extension,api,19,tax,tax.api.01,done,services/api/src/api/integrations/catalog.py ACCOUNTED_DEFINITIONS calendar and integrations/i18n.py
-src/extensions/general/cloud-backup/__tests__/provider-routes.test.ts,test,api,576,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,test,api,225,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,test,api,76,import_export,import_export.api.06,todo,
+src/extensions/general/cloud-backup/__tests__/provider-routes.test.ts,test,api,576,import_export,import_export.api.05,done,services/api/src/api/tests/import_export/test_backup_routes.py; cases 27/27 on real extension_data rows
+src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,test,api,225,import_export,import_export.api.05,done,services/api/src/api/tests/import_export/test_backup_routes.py TestSchedule; cases 8/8 on real extension_data rows
+src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,test,api,76,import_export,import_export.api.06,done,"ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_routes.py TestSyncNow; cases 2/2, plus each failure the route answers"
 src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,extension,web,810,import_export,import_export.web.05,todo,
-src/extensions/general/cloud-backup/index.ts,extension,api,542,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,test,api,208,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,test,api,70,import_export,import_export.api.05,todo,
+src/extensions/general/cloud-backup/index.ts,extension,api,542,import_export,import_export.api.05,done,services/api/src/api/backup/extension.py and routes.py (actor backup.first_sync for after()); the OAuth pages apps/web/src/routes/extensions/ext/cloud-backup/oauth/ with lib/cloud-backup/oauth-hop.ts
+src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,test,api,208,import_export,import_export.api.05,done,"services/api/src/api/tests/import_export/test_backup_alert.py; cases 10/10 (the member lookup is a stand-in, with one needs_stub case for the real one)"
+src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,test,api,70,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_crypto.py; cases 7/7
 src/extensions/general/cloud-backup/lib/__tests__/dropbox-client.test.ts,test,api,280,import_export,import_export.api.05,todo,
 src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts,test,api,187,import_export,import_export.api.05,todo,
 src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,test,api,493,import_export,import_export.api.05,todo,
 src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,api,194,import_export,import_export.api.05,todo,
 src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,api,23,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,api,263,import_export,import_export.api.18,todo,
-src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,api,58,import_export,import_export.api.05,todo,
+src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,api,263,import_export,import_export.api.18,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
+src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,api,58,import_export,import_export.api.05,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
 src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,api,320,import_export,import_export.api.05,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,api,295,import_export,import_export.api.06,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,api,835,import_export,import_export.api.06,todo,
 src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,api,66,import_export,import_export.api.18,todo,
-src/extensions/general/cloud-backup/lib/backup-alert.ts,extension,api,143,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/cloud-provider.ts,extension,api,158,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/crypto.ts,extension,api,70,import_export,import_export.api.05,todo,
+src/extensions/general/cloud-backup/lib/backup-alert.ts,extension,api,143,import_export,import_export.api.05,done,services/api/src/api/backup/alert.py
+src/extensions/general/cloud-backup/lib/cloud-provider.ts,extension,api,158,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/cloud_provider.py
+src/extensions/general/cloud-backup/lib/crypto.ts,extension,api,70,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/crypto.py (key from CREDENTIALS_ENCRYPTION_KEY)
 src/extensions/general/cloud-backup/lib/dropbox-client.ts,extension,api,277,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/dropbox-oauth.ts,extension,api,195,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/dropbox-provider.ts,extension,api,146,import_export,import_export.api.05,todo,
+src/extensions/general/cloud-backup/lib/dropbox-oauth.ts,extension,api,195,import_export,import_export.api.05,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): the credentials and consent URL are in dropbox_provider.py; the exchange, refresh, revoke and account label are left"
+src/extensions/general/cloud-backup/lib/dropbox-provider.ts,extension,api,146,import_export,import_export.api.05,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): dropbox_provider.py has the class; exchange_code, revoke, refresh_access_token, prepare_target and put_file are stubs"
 src/extensions/general/cloud-backup/lib/folder-names.ts,extension,api,18,import_export,import_export.api.05,todo,
 src/extensions/general/cloud-backup/lib/google-drive.ts,extension,api,377,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/google-oauth.ts,extension,api,164,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/google-provider.ts,extension,api,158,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/provider-registry.ts,extension,api,33,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/run-claim.ts,extension,api,175,import_export,import_export.api.18,todo,
+src/extensions/general/cloud-backup/lib/google-oauth.ts,extension,api,164,import_export,import_export.api.05,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): the credentials, consent URL and revoke are in google_provider.py; the exchange, refresh and user e-mail are left"
+src/extensions/general/cloud-backup/lib/google-provider.ts,extension,api,158,import_export,import_export.api.05,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): google_provider.py has the class; exchange_code, refresh_access_token, prepare_target and put_file are stubs"
+src/extensions/general/cloud-backup/lib/provider-registry.ts,extension,api,33,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/providers.py
+src/extensions/general/cloud-backup/lib/run-claim.ts,extension,api,175,import_export,import_export.api.18,done,"services/api/src/api/backup/run_claim.py (the scheduled half by import_export.api.01, withManualRunClaim early by import_export.api.05)"
 src/extensions/general/cloud-backup/lib/schedule.ts,extension,api,260,import_export,import_export.api.05,done,services/api/src/api/backup/schedule.py; ported early by import_export.api.01 (its test row stays with import_export.api.05)
 src/extensions/general/cloud-backup/lib/sync.ts,extension,api,684,import_export,import_export.api.06,todo,
 src/extensions/general/cloud-backup/lib/upload-chunks.ts,extension,api,43,import_export,import_export.api.18,todo,
@@ -5482,7 +5482,7 @@ src/lib/auth/__tests__/bankid-signer.test.ts,test,api,41,auth,auth.api.04,done,"
 src/lib/auth/__tests__/bankid.test.ts,test,api,131,auth,auth.api.01,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 16/16
 src/lib/auth/__tests__/brand-signup-gate.test.ts,test,api,406,auth,auth.api.02,done,"delta b0b481b9d..f55bc8614: +89/-0; services/api/src/api/tests/auth/test_brand_signup_gate.py; cases 27/27 (real brands, allowlist, company and byrå-team invitation rows; tenancy's brand resolution as a double)"
 src/lib/auth/__tests__/browser-session-cookies.test.ts,test,api,73,auth,auth.api.02,replaced,cases 0/7: the sb-* cookie hygiene has no Auth0 counterpart (the SPA SDK's session is not in document.cookie)
-src/lib/auth/__tests__/callback-origin.test.ts,test,api,63,import_export,import_export.api.05,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/__tests__/callback-origin.test.ts (b0b481b9d..f55bc8614, similarity 100%)"
+src/lib/auth/__tests__/callback-origin.test.ts,test,api,63,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_callback_origin.py; cases 7/7
 src/lib/auth/__tests__/classify-auth-error.test.ts,test,api,61,auth,auth.api.02,done,services/api/src/api/tests/auth/test_auth_pure_libs.py; cases 5/5
 src/lib/auth/__tests__/clear-browser-storage.test.ts,test,api,90,auth,auth.api.04,done,apps/web/src/lib/auth/clear-browser-storage.test.ts; cases 4/4 (+1 in session-client.test.ts: signOut clears the storage)
 src/lib/auth/__tests__/company-scoped-client.test.ts,test,api,391,auth,auth.api.04,dropped,cases 0/26: company-scoped-client.ts is replaced (PostgREST URL filtering has no counterpart)
@@ -5533,7 +5533,7 @@ src/lib/auth/bankid-signer.ts,lib,api,89,auth,auth.api.04,done,services/api/src/
 src/lib/auth/bankid.ts,lib,api,124,auth,auth.api.01,done,"delta b0b481b9d..f55bc8614: +4/-21; services/api/src/api/auth/bankid.py unchanged: head moved the same iv|tag|ciphertext AES-256-GCM into lib/crypto/aes-gcm.ts (platform.api.09, todo), which the port already writes inline"
 src/lib/auth/brand-signup-gate.ts,lib,api,254,auth,auth.api.02,done,"delta b0b481b9d..f55bc8614: +46/-16; services/api/src/api/auth/brand_signup_gate.py (byrå-team invites through team_invitations, fail-closed per table, no fall-through on a company-invite error; tenancy's brand resolution stubs)"
 src/lib/auth/browser-session-cookies.ts,lib,api,116,auth,auth.api.02,done,"delta b0b481b9d..f55bc8614: +13/-11; scrubs duplicate sb-* Supabase auth cookies; the Auth0 SPA SDK keeps no auth cookies on the app's origin, so there is nothing to scrub"
-src/lib/auth/callback-origin.ts,lib,api,29,import_export,import_export.api.05,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/callback-origin.ts (b0b481b9d..f55bc8614, similarity 100%)"
+src/lib/auth/callback-origin.ts,lib,api,29,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/auth/callback_origin.py
 src/lib/auth/claims.ts,lib,api,65,auth,auth.api.02,done,"delta b0b481b9d..f55bc8614: +18/-1; services/api/src/api/auth/dependencies.py user_info_from_claims (Auth0 namespaced claims; pinning is decode_access_token's issuer/audience check). verifiedSessionAal reads getClaims' aal; Fortknox's assurance comes from the verified token's amr (api.auth.mfa) at every door, so it has no separate helper"
 src/lib/auth/classify-auth-error.ts,lib,api,62,auth,auth.api.02,done,services/api/src/api/auth/classify_auth_error.py (ported early by auth.api.01); also web: apps/web/src/lib/auth/classify-auth-error.ts (auth.web.01)
 src/lib/auth/clear-browser-storage.ts,lib,api,98,auth,auth.api.04,done,apps/web/src/lib/auth/clear-browser-storage.ts (called by session-client.ts signOut)

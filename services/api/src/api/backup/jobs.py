@@ -7,6 +7,8 @@ person's "Synka nu" uploads the same archives beside it. The rows read at the st
 order: the record is read again right before its claim, and every write lands only on the version read. Failures are
 counted per provider and mailed on a dead token (once per incident) and after three failed nights.
 
+`backup.first_sync` is no cron: the OAuth callback enqueues it.
+
 The records' reads and writes each take a session of their own, since every write is committed as it is made.
 """
 
@@ -25,17 +27,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.auth.dates import js_date_parse
 from api.backup import alert, run_claim, sync
 from api.backup.alert import ALERT_FAILURE_THRESHOLD, BackupAlertInput, BackupAlertKind, should_send_backup_alert
-from api.backup.providers import CLOUD_PROVIDERS, CloudStorageProvider
+from api.backup.providers import CLOUD_PROVIDERS, CloudStorageProvider, get_provider
 from api.backup.run_claim import ScheduleKey, ScheduleRow
 from api.backup.schedule import epoch_ms, failures_after_failed_attempt, is_schedule_due, iso, last_turn_ms, left_over_runs_to_report, plan_scheduled_run
 from api.backup.types import CloudConnection, CloudReauthReason, CloudSchedule
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
+from api.common.logger import create_logger
 from api.common.public_flags import is_self_hosted
 from api.settings import settings
 from api.worker import AsyncSessionMaker, TaskPriority, actor
 from api.worker.cron_placeholders import crontab_trigger
 
+log = create_logger("cloud-backup")
 _OPERATION: Final = "cron.cloud_backup_auto_sync"
 # No company and no file starts after this: one archive with its documents has taken up to 140 s to build and upload.
 START_CUTOFF_MS: Final = 150_000
@@ -397,3 +401,33 @@ async def run_auto_sync(ctx: CronContext) -> dict[str, Any]:
 @actor(actor_name="backup.auto_sync", priority=TaskPriority.LOW, cron_trigger=crontab_trigger("0 * * * *"), max_retries=0)
 async def auto_sync() -> None:
   await run_auto_sync()
+
+
+async def run_first_sync(user_id: str, company_id: str, provider_id: str, origin: str) -> None:
+  """The first backup after a connect, which the OAuth callback enqueues so that the person is back on the page while the
+  archive builds. Under the run claim: a new schedule is due at once, so the hourly cron can start on the same destination
+  meanwhile, and a first Drive upload has no file to update."""
+  provider = get_provider(provider_id)
+  assert provider is not None
+  company, user = UUID(company_id), UUID(user_id)
+  with db_context(DBContext(actor_type="system", actor_label="backup.first_sync")):
+    async with AsyncSessionMaker() as session:
+
+      async def back_up() -> sync.SyncDone | sync.SyncFailed:
+        return await sync.perform_sync(
+          session, company_id=company, user_id=user, origin=origin, provider=provider, include_documents=True, allow_document_fallback=True
+        )
+
+      try:
+        result = await run_claim.with_manual_run_claim(session, ScheduleKey(company, provider.keys.schedule), back_up)
+        await session.commit()
+      except Exception as err:
+        log.error(f"initial {provider_id} sync after connect failed", err, {"companyId": company_id})  # noqa: TRY400 - create_logger's error
+        return
+      if result is None:
+        log.info(f"initial {provider_id} sync left to the run already in progress", {"companyId": company_id})
+
+
+@actor(actor_name="backup.first_sync", priority=TaskPriority.LOW, max_retries=0)
+async def first_sync(user_id: str, company_id: str, provider_id: str, origin: str) -> None:
+  await run_first_sync(user_id, company_id, provider_id, origin)

@@ -20,6 +20,7 @@ from api.backup.schedule import epoch_ms, iso
 from api.backup.sync import SyncDone, SyncFailed
 from api.models.user import User
 from api.settings import settings
+from api.tests.import_export.backup_records import move_versions
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -88,11 +89,7 @@ class World:
 
 @pytest_asyncio.fixture
 async def _versioned(session: AsyncSession) -> None:
-  """A test is one transaction, where now() stands still; in production every write is its own."""
-  await session.execute(
-    text("CREATE FUNCTION pg_temp.move_version() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at = clock_timestamp(); RETURN NEW; END $$")
-  )
-  await session.execute(text("CREATE TRIGGER zz_move_version BEFORE UPDATE ON extension_data FOR EACH ROW EXECUTE FUNCTION pg_temp.move_version()"))
+  await move_versions(session)
 
 
 @pytest.fixture

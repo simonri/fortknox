@@ -32,7 +32,7 @@ def _parse_ms(value: Any) -> float:
   return (js_date_parse(value) or 0) if isinstance(value, str) else 0
 
 
-def _is_valid_hour(hour: Any) -> bool:
+def is_valid_hour(hour: Any) -> bool:
   return isinstance(hour, int | float) and not isinstance(hour, bool) and hour == int(hour) and 0 <= hour <= 23
 
 
@@ -47,9 +47,9 @@ def stockholm_hour_to_utc_hour(hour: int, now: datetime | None = None) -> int:
 
 def _slot_for_day(schedule: CloudSchedule, now: datetime) -> datetime | None:
   """Today's slot, or None when the schedule carries no valid hour. hour_local wins over the older hour_utc."""
-  if _is_valid_hour(schedule.get("hour_local")):
+  if is_valid_hour(schedule.get("hour_local")):
     return stockholm_slot_for_day(now, int(schedule["hour_local"]))
-  if _is_valid_hour(schedule.get("hour_utc")):
+  if is_valid_hour(schedule.get("hour_utc")):
     return now.astimezone(UTC).replace(hour=int(schedule["hour_utc"]), minute=0, second=0, microsecond=0)
   return None
 

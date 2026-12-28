@@ -1,9 +1,9 @@
 table,key,status,notes
 tests,tests/pg/mark-entry-as-opening-balance.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 8/15 (immutability retag carve-out, block_transaction_link_to_opening_balance); the other 7 test the mark_entry_as_opening_balance RPC (python_service, import_export) and move with its port"
 files,src/lib/providers/migration-contract.ts,todo,"also web: apps/web/src/lib/providers/migration-contract.ts (integrations_core.web.02; at the pin by integrations_core.delta.02, ProviderRefusalReason spelled inline)"
-files,src/lib/auth/__tests__/callback-origin.test.ts,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/__tests__/callback-origin.test.ts (b0b481b9d..f55bc8614, similarity 100%)"
-tests,src/lib/auth/__tests__/callback-origin.test.ts,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/__tests__/callback-origin.test.ts (b0b481b9d..f55bc8614, similarity 100%)"
-files,src/lib/auth/callback-origin.ts,todo,"renamed upstream from src/extensions/general/cloud-backup/lib/callback-origin.ts (b0b481b9d..f55bc8614, similarity 100%)"
+files,src/lib/auth/__tests__/callback-origin.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_callback_origin.py; cases 7/7
+tests,src/lib/auth/__tests__/callback-origin.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_callback_origin.py; cases 7/7
+files,src/lib/auth/callback-origin.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/auth/callback_origin.py
 files,src/lib/providers/__tests__/provider-load-fixtures.ts,todo,"renamed upstream from scripts/provider-migration/fixtures.ts (b0b481b9d..f55bc8614, similarity 100%)"
 files,scripts/migrate-sie-files-to-company-paths.ts,dropped,deleted upstream at f55bc8614
 files,scripts/parity-trial-balance-rpc.ts,dropped,deleted upstream at f55bc8614
@@ -654,3 +654,28 @@ stubs,api.migration_providers.sie_fetcher.fetch_provider_sie_files,done,ported b
 stubs,api.migration_providers.migration_run.relink_registration_vouchers,done,ported by import_export.api.05: services/api/src/api/migration_providers/relink_registration_vouchers.py
 stubs,web:apps/web/src/extensions/general/arcim-migration/types.ts,done,the web's copy of the result contract stays there (import_export.api.05)
 stubs,web:apps/web/src/extensions/general/arcim-migration/lib/sie-fetcher.ts,done,the web's copy of SieFetchFailure stays there (import_export.api.05)
+files,src/extensions/general/cloud-backup/index.ts,done,services/api/src/api/backup/extension.py and routes.py (actor backup.first_sync for after()); the OAuth pages apps/web/src/routes/extensions/ext/cloud-backup/oauth/ with lib/cloud-backup/oauth-hop.ts
+files,src/extensions/general/cloud-backup/lib/backup-alert.ts,done,services/api/src/api/backup/alert.py
+files,src/extensions/general/cloud-backup/lib/cloud-provider.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/cloud_provider.py
+files,src/extensions/general/cloud-backup/lib/crypto.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/crypto.py (key from CREDENTIALS_ENCRYPTION_KEY)
+files,src/extensions/general/cloud-backup/lib/provider-registry.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/providers.py
+files,src/extensions/general/cloud-backup/lib/run-claim.ts,done,"services/api/src/api/backup/run_claim.py (the scheduled half by import_export.api.01, withManualRunClaim early by import_export.api.05)"
+files,src/extensions/general/cloud-backup/__tests__/provider-routes.test.ts,done,services/api/src/api/tests/import_export/test_backup_routes.py; cases 27/27 on real extension_data rows
+tests,src/extensions/general/cloud-backup/__tests__/provider-routes.test.ts,done,services/api/src/api/tests/import_export/test_backup_routes.py; cases 27/27 on real extension_data rows
+files,src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,done,services/api/src/api/tests/import_export/test_backup_routes.py TestSchedule; cases 8/8 on real extension_data rows
+tests,src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,done,services/api/src/api/tests/import_export/test_backup_routes.py TestSchedule; cases 8/8 on real extension_data rows
+files,src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,done,"ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_routes.py TestSyncNow; cases 2/2, plus each failure the route answers"
+tests,src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,done,"ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_routes.py TestSyncNow; cases 2/2, plus each failure the route answers"
+files,src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,done,"services/api/src/api/tests/import_export/test_backup_alert.py; cases 10/10 (the member lookup is a stand-in, with one needs_stub case for the real one)"
+tests,src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,done,"services/api/src/api/tests/import_export/test_backup_alert.py; cases 10/10 (the member lookup is a stand-in, with one needs_stub case for the real one)"
+files,src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_crypto.py; cases 7/7
+tests,src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_crypto.py; cases 7/7
+files,src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
+tests,src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
+files,src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
+tests,src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
+files,src/extensions/general/cloud-backup/lib/google-oauth.ts,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): the credentials, consent URL and revoke are in google_provider.py; the exchange, refresh and user e-mail are left"
+files,src/extensions/general/cloud-backup/lib/google-provider.ts,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): google_provider.py has the class; exchange_code, refresh_access_token, prepare_target and put_file are stubs"
+files,src/extensions/general/cloud-backup/lib/dropbox-oauth.ts,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): the credentials and consent URL are in dropbox_provider.py; the exchange, refresh, revoke and account label are left"
+files,src/extensions/general/cloud-backup/lib/dropbox-provider.ts,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): dropbox_provider.py has the class; exchange_code, revoke, refresh_access_token, prepare_target and put_file are stubs"
+stubs,api.backup.alert.send_backup_failure_alert,done,ported by import_export.api.05: services/api/src/api/backup/alert.py
