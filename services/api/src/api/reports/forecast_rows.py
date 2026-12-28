@@ -262,7 +262,11 @@ async def create_manual_forecast_row(ctx: OperationContext, input_: CreateManual
 async def cancel_forecast_row(ctx: OperationContext, input_: CancelForecastRowInput, *, dry_run: bool) -> OperationOutcome:
   """cancelForecastRow: cancelling twice is once; a realised or superseded row cannot be cancelled."""
   repository = ForecastRowRepository(ctx.session, ctx.company_id)
-  row = await repository.named(input_)
+  try:
+    async with ctx.session.begin_nested():
+      row = await repository.named(input_)
+  except DBAPIError as error:
+    return OperationOutcome(ok=False, code="CASH_FORECAST_ROWS_READ_FAILED", details={"reason": pg_error_message(error)})
   if row is None:
     return OperationOutcome(ok=False, code="CASH_FORECAST_ROW_NOT_FOUND")
   row_id = row["cash_forecast_row_id"]

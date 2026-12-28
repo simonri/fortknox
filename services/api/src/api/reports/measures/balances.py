@@ -264,10 +264,7 @@ BANK_BALANCE = MeasureDefinition(
 
 async def _liquid_funds(ctx: MeasureContext, scope: AsOfScope) -> MeasureComputed[BalanceSource[list[str] | None]]:
   fiscal_period, rows = await _balance_at(ctx, scope.as_of)
-  try:
-    overrides = (await fetch_kpi_account_overrides(ctx.session, ctx.company_id)).get("cashPosition")
-  except DBAPIError as error:
-    raise db_error(error, "kpi preferences read failed") from error
+  overrides = (await fetch_kpi_account_overrides(ctx.session, ctx.company_id)).get("cashPosition")
   caveats: list[MeasureCaveat] = []
   if overrides:
     chosen = ", ".join(overrides)

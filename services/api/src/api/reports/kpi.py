@@ -118,12 +118,17 @@ def average_payment_days(totals: Mapping[str, Any]) -> int | None:
 
 
 async def fetch_kpi_account_overrides(session: AsyncSession, company_id: UUID | str) -> dict[str, list[str]]:
-  """fetchKpiAccountOverrides: the company's own accounts for cashPosition and vatLiability, empty when none are stored."""
-  row = await session.execute(
-    text("SELECT value FROM extension_data WHERE company_id = CAST(:c AS uuid) AND extension_id = 'core/kpi' AND key = 'preferences'"),
-    {"c": str(company_id)},
-  )
-  value = row.scalar_one_or_none()
+  """fetchKpiAccountOverrides: the company's own accounts for cashPosition and vatLiability, empty when none are stored or, as in the TS, when
+  they cannot be read."""
+  try:
+    async with session.begin_nested():
+      row = await session.execute(
+        text("SELECT value FROM extension_data WHERE company_id = CAST(:c AS uuid) AND extension_id = 'core/kpi' AND key = 'preferences'"),
+        {"c": str(company_id)},
+      )
+      value = row.scalar_one_or_none()
+  except DBAPIError:
+    return {}
   return (value.get("accountOverrides") if isinstance(value, dict) else None) or {}
 
 

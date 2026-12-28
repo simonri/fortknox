@@ -23,6 +23,7 @@ from api.reports.supplier_ledger import generate_supplier_ledger
 from api.reports.trial_balance import generate_trial_balance
 from api.reports.vat_declaration import calculate_vat_declaration
 from api.tests.parity.conftest import load_parity, parity_diff
+from api.tests.reconciliation.rows import failing_statements
 from api.tests.reports.conftest import Books
 from api.tests.reports.measure_world import CO, FP, NOW, SCENARIOS, TODAY, insert_world
 
@@ -123,6 +124,14 @@ class TestLiquidFundsEqualsTheKpiCashPosition:
     value = await measure(books, "liquid_funds", as_of_date="2026-12-31")
     assert value["value"] == (await kpi(books))["cashPosition"] == 55350
     assert [c["code"] for c in value["caveats"]] == ["KPI_CASH_ACCOUNTS_CHOSEN"]
+
+  async def test_an_unreadable_override_leaves_the_default_19xx_accounts_in_both(self, books: Books) -> None:
+    await insert_world(books)
+    await books.insert("extension_data", extension_id="core/kpi", key="preferences", value={"accountOverrides": {"cashPosition": ["1930"]}})
+    async with failing_statements(books.session, "'core/kpi'", "permission denied for table extension_data", "42501"):
+      value = await measure(books, "liquid_funds", as_of_date="2026-12-31")
+      assert value["value"] == (await kpi(books))["cashPosition"] == 62600
+    assert value["caveats"] == []
 
 
 @pytest.mark.asyncio

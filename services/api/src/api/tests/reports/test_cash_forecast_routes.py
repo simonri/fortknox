@@ -8,6 +8,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from api.reports import forecast_build
+from api.tests.reconciliation.rows import failing_statements
 from api.tests.reports.conftest import Books
 from sqlalchemy import text
 
@@ -136,3 +137,11 @@ class TestCancelRow:
     res = await client.post(f"{ROWS}/{row}/cancel")
     assert (res.status_code, res.json()["error"]["code"]) == (409, "CASH_FORECAST_ROW_NOT_OPEN")
     assert [r.status for r in await stored(books)] == ["realised"]
+
+  async def test_an_unreadable_row_answers_its_code_and_cancels_nothing(self, client: httpx.AsyncClient, books: Books) -> None:
+    row = await expected(books, "2026-11-20")
+    async with failing_statements(books.session, "FROM cash_forecast_rows", "permission denied for table cash_forecast_rows", "42501"):
+      res = await client.post(f"{ROWS}/{row}/cancel")
+    assert (res.status_code, res.json()["error"]["code"]) == (500, "CASH_FORECAST_ROWS_READ_FAILED")
+    # The read failed in the database; the caller's transaction still works.
+    assert [r.status for r in await stored(books)] == ["open"]
