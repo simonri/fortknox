@@ -670,7 +670,7 @@ pages,src/app/(dashboard)/reports/page.tsx,done,apps/web/src/routes/_app/reports
 files,src/components/reports/ReportLoading.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLoading.tsx
 files,src/components/reports/ReportPrintHeader.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/ReportPrintHeader.tsx
 files,src/components/reports/ReportLibrary.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLibrary.tsx
-files,src/components/reports/useRecentReports.ts,done,ported early by reports.web.01: apps/web/src/components/reports/useRecentReports.ts
+files,src/components/reports/useRecentReports.ts,done,ported early by reports.web.01: apps/web/src/components/reports/useRecentReports.ts; tests: apps/web/src/components/reports/reports-web04-hooks.test.ts
 files,src/components/reports/DimensionFilter.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/DimensionFilter.tsx
 files,src/components/kpi/KPIFreshness.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIFreshness.tsx
 files,src/components/kpi/KPIMonthsTable.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIMonthsTable.tsx
@@ -823,6 +823,8 @@ tests,src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,d
 files,src/components/reports/lazy-views/SupplierLedgerView.tsx,done,apps/web/src/components/reports/lazy-views/SupplierLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-balances.test.tsx and reskontra-aging-cell.test.tsx
 files,src/components/reports/lazy-views/TrialBalanceView.tsx,done,apps/web/src/components/reports/lazy-views/TrialBalanceView.tsx; tests: apps/web/src/components/reports/reports-web04-balances.test.tsx and drilldown-click.test.ts
 files,src/components/reports/lazy-views/VatDeclarationView.tsx,done,"apps/web/src/components/reports/lazy-views/VatDeclarationView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx and apps/web/src/lib/reports/vat-filing-gate.test.ts; its ""not momsredovisning"" marks wait for GET, POST and DELETE /reports/vat-declaration/not-momsredovisning (reports.api.10)"
-files,src/components/reports/use-vat-settlement-proposal.ts,done,ported early by reports.web.04 part 5 (VatDeclarationView reads it): apps/web/src/components/reports/use-vat-settlement-proposal.ts; tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx
+files,src/components/reports/use-vat-settlement-proposal.ts,done,ported early by reports.web.04 part 5 (VatDeclarationView reads it): apps/web/src/components/reports/use-vat-settlement-proposal.ts; tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx and apps/web/src/components/reports/reports-web04-hooks.test.ts
 files,src/components/reports/VatFiledChangesLine.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/VatFiledChangesLine.tsx (VatDeclarationView renders it); tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx
 stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.04,done,ported by reports.web.04 parts 1 to 5; FocusedReport imports the views and their stubs are deleted
+chunks,reports.web.04,done,
+stubs,web:source-pin suites waiting on reports.web.04,done,reports.web.04 is closed: the VatDeclarationView cases of dialog-escape.test.ts run and pass
