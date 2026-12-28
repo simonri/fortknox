@@ -350,7 +350,7 @@ files,src/lib/providers/fortnox/oauth-error.ts,done,"services/api/src/api/migrat
 files,src/lib/providers/fortnox/vat-codes.ts,done,"services/api/src/api/migration_providers/fortnox_vat_codes.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 files,src/lib/providers/bjornlunden/activation.ts,done,"services/api/src/api/migration_providers/lundify.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 files,src/lib/providers/unfinished-connect.ts,done,"services/api/src/api/migration_providers/unfinished_connect.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-files,src/extensions/general/arcim-migration/lib/provider-client.ts,todo,"services/api/src/api/migration_providers/provider_client.py: consents, one-time codes, hand-off and open logins ported by import_export.api.02; open: ensureConsentSourceIdentity, bokioCompanyIdFrom and the stubs getAuthUrl, exchangeAuthToken, submitProviderToken"
+files,src/extensions/general/arcim-migration/lib/provider-client.ts,done,"services/api/src/api/migration_providers/provider_client.py, with the provider logins in provider_oauth.py; resolve_consent and fetch_accounting_accounts_direct, which it re-exports, stay stubs of import_export.api.15"
 files,src/extensions/general/arcim-migration/lib/sie-fetcher.ts,todo,"services/api/src/api/migration_providers/sie_fetcher.py: classifySieFetchFailure, getAllowedFiscalYears, the year limit and FiscalYearSelectionError ported by import_export.api.02 (providerSupportsSie in provider_catalog.py); open: fetchProviderSieFiles (stub)"
 files,src/extensions/general/arcim-migration/lib/entity-mapper.ts,done,"services/api/src/api/migration_providers/entity_mapper.py; the invoice mappers and VAT resolution by import_export.api.02, the party mappers, type inference and buildFxRateIndex by import_export.api.03 (parity: tests/parity/import_export map_customer, map_supplier, map_*_invoice)"
 files,src/extensions/general/arcim-migration/lib/import-documents.ts,done,"services/api/src/api/migration_providers/import_documents.py (the sweep) and services/api/src/api/migration_providers/underlag_sources.py (the Bokio, Visma and Fortnox sources)"
@@ -403,7 +403,7 @@ tests,src/extensions/general/arcim-migration/__tests__/sie-data-source-system-ac
 files,src/extensions/general/arcim-migration/__tests__/intake-storage.ts,done,replaced by the suite temporary file storage (api/tests/conftest.py)
 tests,src/extensions/general/arcim-migration/__tests__/intake-storage.ts,done,"helper, no cases"
 env,FORTNOX_REDIRECT_URI,done,"FORTKNOX_FORTNOX_REDIRECT_URI (api.settings, read by api/migration_providers/connect_routes.py; unset means the web callback page)"
-env,FORTNOX_DOCUMENT_SCOPES_APPROVED,done,"FORTKNOX_FORTNOX_DOCUMENT_SCOPES_APPROVED (api.settings, read by api/migration_providers/import_documents.py)"
+env,FORTNOX_DOCUMENT_SCOPES_APPROVED,done,"FORTKNOX_FORTNOX_DOCUMENT_SCOPES_APPROVED (api.settings, read by api/migration_providers/provider_oauth.py)"
 env,BJORN_LUNDEN_ACTIVATION_KEY,done,"FORTKNOX_BJORN_LUNDEN_ACTIVATION_KEY (api.settings, read by api/migration_providers/lundify.py)"
 files,src/extensions/general/arcim-migration/lib/bokio-supplier-source.ts,done,services/api/src/api/migration_providers/bokio_supplier_source.py
 files,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts,done,services/api/src/api/migration_providers/complete_bokio_supplier_invoices.py (called by migrate_routes.reconcile and jobs.run_complete_invoice_lines)
@@ -586,3 +586,53 @@ files,src/extensions/general/arcim-migration/__tests__/migration-step-errors.tes
 tests,src/extensions/general/arcim-migration/__tests__/migration-step-errors.test.ts,done,services/api/src/api/tests/import_export/test_migration_orchestrator.py; cases 16/16
 stubs,api.migration_providers.service.run_provider_migration_worker,done,ported by import_export.api.04: services/api/src/api/migration_providers/service.py over migration_job_worker.py
 stubs,api.migration_providers.migration_run.execute_migration,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_run.py
+files,src/extensions/general/arcim-migration/lib/refresh-migrated-payment-state.ts,done,services/api/src/api/migration_providers/refresh_migrated_payment_state.py
+files,src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,done,services/api/src/api/tests/import_export/test_provider_client.py TestDocumentScopesAreOptIn and test_provider_logins.py TestFortnoxScopes; cases 5/5
+tests,src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,done,services/api/src/api/tests/import_export/test_provider_client.py TestDocumentScopesAreOptIn and test_provider_logins.py TestFortnoxScopes; cases 5/5
+files,src/extensions/general/arcim-migration/__tests__/provider-client-exchange-company-guard.test.ts,done,services/api/src/api/tests/import_export/test_provider_client.py TestExchangeAuthToken; cases 7/7
+tests,src/extensions/general/arcim-migration/__tests__/provider-client-exchange-company-guard.test.ts,done,services/api/src/api/tests/import_export/test_provider_client.py TestExchangeAuthToken; cases 7/7
+files,src/extensions/general/arcim-migration/__tests__/provider-client-oauth-state.test.ts,done,services/api/src/api/tests/import_export/test_provider_client.py (real rows in place of the asserted predicates); cases 34/34
+tests,src/extensions/general/arcim-migration/__tests__/provider-client-oauth-state.test.ts,done,services/api/src/api/tests/import_export/test_provider_client.py (real rows in place of the asserted predicates); cases 34/34
+files,src/extensions/general/arcim-migration/lib/__tests__/oauth-persistence.test.ts,done,services/api/src/api/tests/import_export/test_provider_client.py TestExchangeAuthToken; cases 1/1
+tests,src/extensions/general/arcim-migration/lib/__tests__/oauth-persistence.test.ts,done,services/api/src/api/tests/import_export/test_provider_client.py TestExchangeAuthToken; cases 1/1
+files,src/extensions/general/arcim-migration/lib/__tests__/provider-client.test.ts,done,"services/api/src/api/tests/import_export/test_provider_client.py TestConsentOwnership, TestBokio, TestBjornLunden, TestWint; cases 30/30"
+tests,src/extensions/general/arcim-migration/lib/__tests__/provider-client.test.ts,done,"services/api/src/api/tests/import_export/test_provider_client.py TestConsentOwnership, TestBokio, TestBjornLunden, TestWint; cases 30/30"
+files,src/extensions/general/arcim-migration/lib/__tests__/refresh-migrated-payment-state.test.ts,done,services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py; cases 15/15
+tests,src/extensions/general/arcim-migration/lib/__tests__/refresh-migrated-payment-state.test.ts,done,services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py; cases 15/15
+files,src/lib/providers/briox/__tests__/client.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 12/12
+tests,src/lib/providers/briox/__tests__/client.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 12/12
+files,src/lib/providers/briox/__tests__/oauth.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
+tests,src/lib/providers/briox/__tests__/oauth.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
+files,src/lib/providers/bjornlunden/__tests__/client.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 13/13
+tests,src/lib/providers/bjornlunden/__tests__/client.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 13/13
+files,src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 2/2
+tests,src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 2/2
+files,src/lib/providers/wint/__tests__/client.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
+tests,src/lib/providers/wint/__tests__/client.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
+files,src/lib/providers/wint/__tests__/oauth.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 11/11
+tests,src/lib/providers/wint/__tests__/oauth.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 11/11
+files,src/lib/providers/fortnox/__tests__/oauth.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 7/7
+tests,src/lib/providers/fortnox/__tests__/oauth.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 7/7
+files,src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py TestSupplierInvoiceIdentity; cases 2/2
+tests,src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py TestSupplierInvoiceIdentity; cases 2/2
+files,src/extensions/general/arcim-migration/lib/supplier-invoice-identity.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/supplier_invoice_identity.py
+files,src/lib/providers/bjornlunden/client.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/bjornlunden_client.py
+files,src/lib/providers/briox/client.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/briox_client.py
+files,src/lib/providers/wint/client.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/wint_client.py
+files,src/lib/providers/fortnox/oauth.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
+files,src/lib/providers/visma/oauth.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
+files,src/lib/providers/bjornlunden/oauth.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
+files,src/lib/providers/briox/oauth.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
+files,src/lib/providers/wint/oauth.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
+files,src/lib/providers/oauth-config.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
+stubs,api.migration_providers.provider_client.get_auth_url,done,ported by import_export.api.04: services/api/src/api/migration_providers/provider_client.py
+stubs,api.migration_providers.provider_client.exchange_auth_token,done,ported by import_export.api.04: services/api/src/api/migration_providers/provider_client.py
+stubs,api.migration_providers.provider_client.submit_provider_token,done,ported by import_export.api.04: services/api/src/api/migration_providers/provider_client.py
+stubs,api.migration_providers.provider_client.fetch_company_info_direct,done,ported by import_export.api.04: services/api/src/api/migration_providers/company_information.py
+stubs,api.migration_providers.migration_run.refresh_migrated_supplier_payment_state,done,ported by import_export.api.04: services/api/src/api/migration_providers/refresh_migrated_payment_state.py
+env,FORTNOX_CLIENT_ID,done,"FORTKNOX_FORTNOX_CLIENT_ID (api.settings, read by api/migration_providers/provider_oauth.py)"
+env,FORTNOX_CLIENT_SECRET,done,"FORTKNOX_FORTNOX_CLIENT_SECRET (api.settings, read by api/migration_providers/provider_oauth.py)"
+env,FORTNOX_ASSET_SCOPES_APPROVED,done,"FORTKNOX_FORTNOX_ASSET_SCOPES_APPROVED (api.settings, read by api/migration_providers/provider_oauth.py)"
+env,BJORN_LUNDEN_CLIENT_ID,done,"FORTKNOX_BJORN_LUNDEN_CLIENT_ID (api.settings, read by api/migration_providers/provider_oauth.py)"
+env,BJORN_LUNDEN_CLIENT_SECRET,done,"FORTKNOX_BJORN_LUNDEN_CLIENT_SECRET (api.settings, read by api/migration_providers/provider_oauth.py)"
+chunks,import_export.api.04,done,see the file rows

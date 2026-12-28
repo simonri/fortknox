@@ -4012,7 +4012,7 @@ src/extensions/general/arcim-migration/__tests__/bokio-supplier-worker.test.ts,t
 src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,test,api,148,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py
 src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,api,256,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_fx.py
 src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,api,447,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
-src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,test,api,80,import_export,import_export.api.04,todo,
+src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,test,api,80,import_export,import_export.api.04,done,services/api/src/api/tests/import_export/test_provider_client.py TestDocumentScopesAreOptIn and test_provider_logins.py TestFortnoxScopes; cases 5/5
 src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,api,43,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_handoff_crypto.py
 src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,api,736,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_underlag_fortnox_supplier_invoices.py
 src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,api,969,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_arcim_import_documents.py
@@ -4035,8 +4035,8 @@ src/extensions/general/arcim-migration/__tests__/oauth-callback-state.test.ts,te
 src/extensions/general/arcim-migration/__tests__/preview-provider-errors.test.ts,test,api,126,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
 src/extensions/general/arcim-migration/__tests__/preview-sie-errors.test.ts,test,api,281,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
 src/extensions/general/arcim-migration/__tests__/provider-catalog.test.ts,test,api,17,import_export,import_export.api.05,todo,
-src/extensions/general/arcim-migration/__tests__/provider-client-exchange-company-guard.test.ts,test,api,180,import_export,import_export.api.04,todo,
-src/extensions/general/arcim-migration/__tests__/provider-client-oauth-state.test.ts,test,api,582,import_export,import_export.api.04,todo,
+src/extensions/general/arcim-migration/__tests__/provider-client-exchange-company-guard.test.ts,test,api,180,import_export,import_export.api.04,done,services/api/src/api/tests/import_export/test_provider_client.py TestExchangeAuthToken; cases 7/7
+src/extensions/general/arcim-migration/__tests__/provider-client-oauth-state.test.ts,test,api,582,import_export,import_export.api.04,done,services/api/src/api/tests/import_export/test_provider_client.py (real rows in place of the asserted predicates); cases 34/34
 src/extensions/general/arcim-migration/__tests__/provider-client-source-identity.test.ts,test,api,181,import_export,import_export.api.04,done,services/api/src/api/tests/import_export/test_provider_source_identity.py; cases 10/10; ported early by import_export.api.03
 src/extensions/general/arcim-migration/__tests__/provider-refusal-log-level.test.ts,test,api,197,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_migrate.py
 src/extensions/general/arcim-migration/__tests__/provider-sie-server-side.test.ts,test,api,275,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
@@ -4046,7 +4046,7 @@ src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,test,ap
 src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,test,api,162,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
 src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,test,api,188,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
 src/extensions/general/arcim-migration/__tests__/status-route.test.ts,test,api,577,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_status.py
-src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,test,api,16,import_export,import_export.api.05,todo,
+src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,test,api,16,import_export,import_export.api.05,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py TestSupplierInvoiceIdentity; cases 2/2
 src/extensions/general/arcim-migration/index.ts,extension,api,2516,import_export,import_export.api.02,done,"services/api/src/api/migration_providers/extension.py (the 22 routes), connect_routes.py, sie_routes.py, document_routes.py, status_route.py, migrate_routes.py, route_common.py; the callback's browser hop: apps/web/src/routes/extensions/ext/arcim-migration/callback.tsx, apps/web/src/lib/providers/oauth-callback.ts"
 src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,api,36,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,api,147,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
@@ -4086,10 +4086,10 @@ src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-budget
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-parked.test.ts,test,api,56,import_export,import_export.api.04,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestAJobTheClaimParked; cases 2/2
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-token-refresh.test.ts,test,api,288,import_export,import_export.api.04,done,services/api/src/api/tests/import_export/test_migration_job_worker_token_refresh.py; cases 7/7 (faked at resolve_consent and the fetcher until import_export.api.13 to api.15)
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker.test.ts,test,api,1680,import_export,import_export.api.04,done,services/api/src/api/tests/import_export/test_migration_job_worker.py; cases 90/91 (dropped: the PGRST202 fallback for a function not yet deployed)
-src/extensions/general/arcim-migration/lib/__tests__/oauth-persistence.test.ts,test,api,23,import_export,import_export.api.04,todo,
+src/extensions/general/arcim-migration/lib/__tests__/oauth-persistence.test.ts,test,api,23,import_export,import_export.api.04,done,services/api/src/api/tests/import_export/test_provider_client.py TestExchangeAuthToken; cases 1/1
 src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completion.test.ts,test,api,175,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_plan_invoice_line_completion.py
-src/extensions/general/arcim-migration/lib/__tests__/provider-client.test.ts,test,api,704,import_export,import_export.api.04,todo,
-src/extensions/general/arcim-migration/lib/__tests__/refresh-migrated-payment-state.test.ts,test,api,339,import_export,import_export.api.04,todo,
+src/extensions/general/arcim-migration/lib/__tests__/provider-client.test.ts,test,api,704,import_export,import_export.api.04,done,"services/api/src/api/tests/import_export/test_provider_client.py TestConsentOwnership, TestBokio, TestBjornLunden, TestWint; cases 30/30"
+src/extensions/general/arcim-migration/lib/__tests__/refresh-migrated-payment-state.test.ts,test,api,339,import_export,import_export.api.04,done,services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py; cases 15/15
 src/extensions/general/arcim-migration/lib/__tests__/relink-registration-vouchers.test.ts,test,api,263,import_export,import_export.api.05,todo,
 src/extensions/general/arcim-migration/lib/__tests__/repair-fortnox-supplier-numbers.test.ts,test,api,327,import_export,import_export.api.18,todo,
 src/extensions/general/arcim-migration/lib/__tests__/repair-imported-registers.test.ts,test,api,531,import_export,import_export.api.18,todo,
@@ -4122,14 +4122,14 @@ src/extensions/general/arcim-migration/lib/migrate-plan.ts,extension,api,81,impo
 src/extensions/general/arcim-migration/lib/migration-job-routes.ts,extension,api,345,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/migration_job_routes.py; after() is the actor migration_providers.run_job, sent after the commit; the worker it runs is api.04's stub"
 src/extensions/general/arcim-migration/lib/migration-job-worker.ts,extension,api,931,import_export,import_export.api.04,done,"services/api/src/api/migration_providers/migration_job_worker.py (its RPCs in migration_job_rpc.py, migrationRetrySeconds in migration_contract.py)"
 src/extensions/general/arcim-migration/lib/migration-orchestrator.ts,extension,api,294,import_export,import_export.api.04,done,services/api/src/api/migration_providers/migration_run.py execute_migration
-src/extensions/general/arcim-migration/lib/provider-client.ts,extension,api,1177,import_export,import_export.api.04,todo,"services/api/src/api/migration_providers/provider_client.py: consents, one-time codes, hand-off and open logins ported by import_export.api.02; open: ensureConsentSourceIdentity, bokioCompanyIdFrom and the stubs getAuthUrl, exchangeAuthToken, submitProviderToken"
-src/extensions/general/arcim-migration/lib/refresh-migrated-payment-state.ts,extension,api,203,import_export,import_export.api.04,todo,
+src/extensions/general/arcim-migration/lib/provider-client.ts,extension,api,1177,import_export,import_export.api.04,done,"services/api/src/api/migration_providers/provider_client.py, with the provider logins in provider_oauth.py; resolve_consent and fetch_accounting_accounts_direct, which it re-exports, stay stubs of import_export.api.15"
+src/extensions/general/arcim-migration/lib/refresh-migrated-payment-state.ts,extension,api,203,import_export,import_export.api.04,done,services/api/src/api/migration_providers/refresh_migrated_payment_state.py
 src/extensions/general/arcim-migration/lib/relink-registration-vouchers.ts,extension,api,204,import_export,import_export.api.05,todo,
 src/extensions/general/arcim-migration/lib/repair-fortnox-supplier-numbers.ts,extension,api,412,import_export,import_export.api.18,todo,
 src/extensions/general/arcim-migration/lib/repair-imported-registers.ts,extension,api,909,import_export,import_export.api.18,todo,
 src/extensions/general/arcim-migration/lib/replaced-copy-underlag.ts,extension,api,46,import_export,import_export.api.18,done,"services/api/src/api/migration_providers/status_route.py count_underlag_on_replaced_copies; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/extensions/general/arcim-migration/lib/sie-fetcher.ts,extension,api,536,import_export,import_export.api.05,todo,"services/api/src/api/migration_providers/sie_fetcher.py: classifySieFetchFailure, getAllowedFiscalYears, the year limit and FiscalYearSelectionError ported by import_export.api.02 (providerSupportsSie in provider_catalog.py); open: fetchProviderSieFiles (stub)"
-src/extensions/general/arcim-migration/lib/supplier-invoice-identity.ts,extension,api,33,import_export,import_export.api.05,todo,
+src/extensions/general/arcim-migration/lib/supplier-invoice-identity.ts,extension,api,33,import_export,import_export.api.05,done,ported early by import_export.api.04: services/api/src/api/migration_providers/supplier_invoice_identity.py
 src/extensions/general/arcim-migration/manifest.json,extension,api,32,import_export,import_export.api.05,todo,
 src/extensions/general/arcim-migration/types.ts,extension,api,225,import_export,import_export.api.05,todo,
 src/extensions/general/bolagsverket/__tests__/client.test.ts,test,api,100,company_lookup,company_lookup.api.01,todo,
@@ -9398,7 +9398,7 @@ src/lib/posting/types.ts,lib,api,411,bookkeeping,bookkeeping.api.18,done,"servic
 src/lib/processing-history/__tests__/append.test.ts,test,api,121,platform,platform.api.06,done,services/api/src/api/tests/platform/test_processing_history.py; cases 6/6; real Postgres rows and FK refusal; the @ts-expect-error case checks every catalog type against processing_event_types
 src/lib/processing-history/append.ts,lib,api,205,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +3/-49; services/api/src/api/audit/processing_history.py (the service client is a sessionmaker; the session variant writes in a savepoint); at f55bc8614: BankTransactionTwinsIgnored, InvoiceDeductionMigrated, VoucherWarningsAcknowledged in the catalog (registered by the baseline seed); append_processing_history_batch removed with appendProcessingHistoryBatch (no caller), its two Fortknox-only tests with it"
 src/lib/providers/__tests__/amounts.test.ts,test,api,124,import_export,import_export.api.13,todo,
-src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,api,22,import_export,import_export.api.13,todo,
+src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,api,22,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 2/2
 src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,api,94,import_export,import_export.api.15,todo,
 src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,api,228,import_export,import_export.api.15,todo,
 src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,test,api,133,import_export,import_export.api.15,todo,
@@ -9437,13 +9437,13 @@ src/lib/providers/__tests__/with-provider-call.test.ts,test,api,386,import_expor
 src/lib/providers/__tests__/year-selection.test.ts,test,api,87,import_export,import_export.api.21,todo,
 src/lib/providers/amounts.ts,lib,api,140,import_export,import_export.api.13,done,"services/api/src/api/migration_providers/amounts.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,api,56,import_export,import_export.api.13,todo,
-src/lib/providers/bjornlunden/__tests__/client.test.ts,test,api,202,import_export,import_export.api.13,todo,
+src/lib/providers/bjornlunden/__tests__/client.test.ts,test,api,202,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 13/13
 src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,api,314,import_export,import_export.api.13,todo,
 src/lib/providers/bjornlunden/activation.ts,lib,api,52,import_export,import_export.api.13,done,"services/api/src/api/migration_providers/lundify.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/lib/providers/bjornlunden/client.ts,lib,api,222,import_export,import_export.api.13,todo,
+src/lib/providers/bjornlunden/client.ts,lib,api,222,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/migration_providers/bjornlunden_client.py
 src/lib/providers/bjornlunden/config.ts,lib,api,80,import_export,import_export.api.13,todo,
 src/lib/providers/bjornlunden/mapper.ts,lib,api,409,import_export,import_export.api.13,todo,
-src/lib/providers/bjornlunden/oauth.ts,lib,api,53,import_export,import_export.api.13,todo,
+src/lib/providers/bjornlunden/oauth.ts,lib,api,53,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/bokio/__tests__/client.test.ts,test,api,280,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
 src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,api,77,import_export,import_export.api.13,todo,
 src/lib/providers/bokio/__tests__/mapper.test.ts,test,api,473,import_export,import_export.api.13,todo,
@@ -9453,13 +9453,13 @@ src/lib/providers/bokio/client.ts,lib,api,354,import_export,import_export.api.13
 src/lib/providers/bokio/config.ts,lib,api,78,import_export,import_export.api.13,todo,
 src/lib/providers/bokio/mapper.ts,lib,api,698,import_export,import_export.api.13,todo,
 src/lib/providers/bokio/supplier-evidence.ts,lib,api,79,import_export,import_export.api.13,todo,
-src/lib/providers/briox/__tests__/client.test.ts,test,api,220,import_export,import_export.api.13,todo,
+src/lib/providers/briox/__tests__/client.test.ts,test,api,220,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 12/12
 src/lib/providers/briox/__tests__/mapper.test.ts,test,api,330,import_export,import_export.api.14,todo,
-src/lib/providers/briox/__tests__/oauth.test.ts,test,api,113,import_export,import_export.api.14,todo,
-src/lib/providers/briox/client.ts,lib,api,223,import_export,import_export.api.13,todo,
+src/lib/providers/briox/__tests__/oauth.test.ts,test,api,113,import_export,import_export.api.14,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
+src/lib/providers/briox/client.ts,lib,api,223,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/migration_providers/briox_client.py
 src/lib/providers/briox/config.ts,lib,api,79,import_export,import_export.api.13,todo,
 src/lib/providers/briox/mapper.ts,lib,api,389,import_export,import_export.api.14,todo,
-src/lib/providers/briox/oauth.ts,lib,api,84,import_export,import_export.api.14,todo,
+src/lib/providers/briox/oauth.ts,lib,api,84,import_export,import_export.api.14,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/catalog.ts,lib,api,73,import_export,import_export.api.20,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/catalog.ts (integrations_core.delta.02)
 src/lib/providers/consent-tokens.ts,lib,api,201,import_export,import_export.api.20,done,services/api/src/api/migration_providers/consent_tokens.py; ported early by import_export.api.01 (its test row stays with import_export.api.20)
 src/lib/providers/document-state.ts,lib,api,90,import_export,import_export.api.20,todo,
@@ -9476,7 +9476,7 @@ src/lib/providers/fortnox/__tests__/mapper-supplier-bank.test.ts,test,api,38,imp
 src/lib/providers/fortnox/__tests__/mapper-supplier-number.test.ts,test,api,55,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/mapper-terms-of-payment.test.ts,test,api,22,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/mapper-vat.test.ts,test,api,284,import_export,import_export.api.14,todo,
-src/lib/providers/fortnox/__tests__/oauth.test.ts,test,api,108,import_export,import_export.api.14,todo,
+src/lib/providers/fortnox/__tests__/oauth.test.ts,test,api,108,import_export,import_export.api.14,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 7/7
 src/lib/providers/fortnox/__tests__/permission-error.test.ts,test,api,109,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,test,api,40,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,test,api,41,import_export,import_export.api.14,todo,
@@ -9487,12 +9487,12 @@ src/lib/providers/fortnox/completion-failure.ts,lib,api,19,import_export,import_
 src/lib/providers/fortnox/config.ts,lib,api,97,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/mapper.ts,lib,api,633,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/oauth-error.ts,lib,api,25,import_export,import_export.api.14,done,"services/api/src/api/migration_providers/provider_errors.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/lib/providers/fortnox/oauth.ts,lib,api,193,import_export,import_export.api.14,todo,
+src/lib/providers/fortnox/oauth.ts,lib,api,193,import_export,import_export.api.14,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/fortnox/supplier-invoice-voucher.ts,lib,api,91,import_export,import_export.api.20,done,services/api/src/api/migration_providers/fortnox_supplier_invoice_voucher.py; ported early by import_export.api.03
 src/lib/providers/fortnox/vat-codes.ts,lib,api,72,import_export,import_export.api.14,done,"services/api/src/api/migration_providers/fortnox_vat_codes.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/migration-contract.ts,lib,api,445,import_export,import_export.api.14,todo,"also web: apps/web/src/lib/providers/migration-contract.ts (integrations_core.web.02; at the pin by integrations_core.delta.02, ProviderRefusalReason spelled inline)"
 src/lib/providers/migration-payload.ts,lib,api,24,import_export,import_export.api.14,done,services/api/src/api/migration_providers/migration_payload.py; ported early by import_export.api.03
-src/lib/providers/oauth-config.ts,lib,api,51,import_export,import_export.api.14,todo,
+src/lib/providers/oauth-config.ts,lib,api,51,import_export,import_export.api.14,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/preview-counts.ts,lib,api,61,import_export,import_export.api.20,todo,also web: apps/web/src/lib/providers/preview-counts.ts (integrations_core.delta.02)
 src/lib/providers/provider-data-fetcher.ts,lib,api,1142,import_export,import_export.api.15,todo,
 src/lib/providers/provider-text.ts,lib,api,43,import_export,import_export.api.15,done,services/api/src/api/migration_providers/provider_text.py; ported early by import_export.api.03
@@ -9520,15 +9520,15 @@ src/lib/providers/visma/client.ts,lib,api,165,import_export,import_export.api.15
 src/lib/providers/visma/config.ts,lib,api,80,import_export,import_export.api.15,todo,
 src/lib/providers/visma/housework.ts,lib,api,201,import_export,import_export.api.20,todo,
 src/lib/providers/visma/mapper.ts,lib,api,528,import_export,import_export.api.15,todo,
-src/lib/providers/visma/oauth.ts,lib,api,109,import_export,import_export.api.15,todo,
-src/lib/providers/wint/__tests__/client.test.ts,test,api,104,import_export,import_export.api.15,todo,
+src/lib/providers/visma/oauth.ts,lib,api,109,import_export,import_export.api.15,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
+src/lib/providers/wint/__tests__/client.test.ts,test,api,104,import_export,import_export.api.15,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
 src/lib/providers/wint/__tests__/mapper.test.ts,test,api,221,import_export,import_export.api.15,todo,
-src/lib/providers/wint/__tests__/oauth.test.ts,test,api,137,import_export,import_export.api.15,todo,
+src/lib/providers/wint/__tests__/oauth.test.ts,test,api,137,import_export,import_export.api.15,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 11/11
 src/lib/providers/wint/__tests__/sie-builder.test.ts,test,api,275,import_export,import_export.api.16,todo,
-src/lib/providers/wint/client.ts,lib,api,167,import_export,import_export.api.15,todo,
+src/lib/providers/wint/client.ts,lib,api,167,import_export,import_export.api.15,done,ported early by import_export.api.04: services/api/src/api/migration_providers/wint_client.py
 src/lib/providers/wint/config.ts,lib,api,56,import_export,import_export.api.15,todo,
 src/lib/providers/wint/mapper.ts,lib,api,284,import_export,import_export.api.15,todo,
-src/lib/providers/wint/oauth.ts,lib,api,155,import_export,import_export.api.15,todo,
+src/lib/providers/wint/oauth.ts,lib,api,155,import_export,import_export.api.15,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/wint/sie-builder.ts,lib,api,375,import_export,import_export.api.16,todo,
 src/lib/providers/with-provider-call.ts,lib,api,310,import_export,import_export.api.16,done,"services/api/src/api/migration_providers/provider_errors.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/year-selection.ts,lib,api,76,import_export,import_export.api.21,todo,also web: apps/web/src/lib/providers/year-selection.ts (integrations_core.delta.02)
