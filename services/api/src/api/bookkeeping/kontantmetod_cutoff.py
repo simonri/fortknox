@@ -83,6 +83,7 @@ from api.invoices import service as invoicing
 from api.invoices.matchable_statuses import OWED_INVOICE_STATUSES
 from api.money import js_math_round, round_ore_double
 from api.reports import service as reports
+from api.reports.reskontra_payments import PaymentsAsOf
 
 log = structlog.get_logger("kontantmetod-cutoff")
 
@@ -1190,7 +1191,7 @@ class _CustomerAsOf:
   basis: str
 
 
-def _customer_outstanding_as_of(row: dict[str, Any], payments: dict[str, Any], as_of: str) -> _CustomerAsOf:
+def _customer_outstanding_as_of(row: dict[str, Any], payments: PaymentsAsOf, as_of: str) -> _CustomerAsOf:
   """A customer invoice's outstanding on `as_of`, in its own currency: the reskontra's as-of rule measured against the
   customer share (under ROT/RUT the customer owes the total less the skattereduktion, #2248), floored for ROT/RUT."""
   total_own = _js_num(row.get("total"))
@@ -1219,7 +1220,7 @@ class _SupplierAsOf:
   basis: str
 
 
-def _supplier_outstanding_as_of(row: dict[str, Any], payments: dict[str, Any], as_of: str) -> _SupplierAsOf:
+def _supplier_outstanding_as_of(row: dict[str, Any], payments: PaymentsAsOf, as_of: str) -> _SupplierAsOf:
   """A supplier invoice's outstanding on `as_of`. The live outstanding is the maintained remaining_amount, a magnitude
   like the payment rows; both credit paths apply a kreditfaktura there and leave the credit note itself at 0."""
   sign = -1 if row.get("is_credit_note") else 1
@@ -1229,21 +1230,21 @@ def _supplier_outstanding_as_of(row: dict[str, Any], payments: dict[str, Any], a
   return _SupplierAsOf(total_abs * sign, total_abs, round_ore_double(outstanding_abs * sign), outstanding_abs, as_of_result["basis"])
 
 
-def _resolve_as_of(row: dict[str, Any], total: float, live: float, payments: dict[str, Any], as_of: str) -> dict[str, Any]:
+def _resolve_as_of(row: dict[str, Any], total: float, live: float, payments: PaymentsAsOf, as_of: str) -> dict[str, Any]:
   return reports.resolve_outstanding_as_of({"id": row["id"], "paid_at": row.get("paid_at")}, total, live, payments, as_of)
 
 
-async def _payments_as_of(session: AsyncSession, side: CarrySide, company_id: UUID | str, as_of: str) -> dict[str, Any]:
+async def _payments_as_of(session: AsyncSession, side: CarrySide, company_id: UUID | str, as_of: str) -> PaymentsAsOf:
   if side == "customer":
     return await reports.fetch_payments_as_of(session, "invoice_payments", "invoice_id", company_id, as_of)
   return await reports.fetch_payments_as_of(session, "supplier_invoice_payments", "supplier_invoice_id", company_id, as_of)
 
 
-async def _with_credits_after(session: AsyncSession, side: CarrySide, company_id: UUID | str, as_of: str, payments: dict[str, Any]) -> dict[str, Any]:
+async def _with_credits_after(session: AsyncSession, side: CarrySide, company_id: UUID | str, as_of: str, payments: PaymentsAsOf) -> PaymentsAsOf:
   """A kreditfaktura dated after the day settled its original only then, so on the day the original was still open; the
   live state may already carry that credit, which would otherwise read as a settlement on the day."""
   credited = await reports.fetch_credited_after(session, "invoices" if side == "customer" else "supplier_invoices", company_id, as_of)
-  return {**payments, "creditedAfter": credited}
+  return replace(payments, credited_after=frozenset(credited))
 
 
 # Every supplier_invoices status in which the invoice can still be owed on period end; only 'reversed' (the registration
@@ -1441,7 +1442,7 @@ def _collect_receivable(
   candidates: list[_CarryCandidate],
   deduction_share_rows: list[dict[str, Any]],
   row: dict[str, Any],
-  payments: dict[str, Any],
+  payments: PaymentsAsOf,
   company_id: UUID | str,
   period_end: str,
   per_invoice: bool,
@@ -1530,7 +1531,7 @@ def _collect_payable(
   collection: CutoffCollection,
   candidates: list[_CarryCandidate],
   row: dict[str, Any],
-  payments: dict[str, Any],
+  payments: PaymentsAsOf,
   chart: dict[str, dict[str, Any]],
   period_end: str,
   per_invoice: bool,

@@ -3,7 +3,6 @@ the stub's body still raises PortStub (fake_if_stubbed), so the cases run the re
 fake is the TS function it stands in for, translated line for line.
 """
 
-from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -138,7 +137,7 @@ def escape_like_pattern(value: str) -> str:
   return truncated.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-# src/lib/reports/reskontra-payments.ts fetchPaymentsAsOf, resolveOutstandingAsOf/outstandingAsOf, todayIsoDate
+# src/lib/reports/reskontra-payments.ts fetchPaymentsAsOf, resolveOutstandingAsOf/outstandingAsOf
 def _num(value: Any) -> float:
   """`Number(value) || 0`."""
   if value is None:
@@ -176,10 +175,6 @@ def outstanding_as_of(invoice: dict[str, Any], total: Decimal, live_outstanding:
   return live_outstanding
 
 
-def today_iso_date() -> str:
-  return date.today().isoformat()
-
-
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, agent_service, "session_failure_response", session_failure_response)
   fake_if_stubbed(monkeypatch, vat_service, "is_vat_treatment_allowed_for_account_class", is_vat_treatment_allowed_for_account_class)
@@ -189,4 +184,3 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, onboarding_service, "guard_sandbox", guard_sandbox)
   fake_if_stubbed(monkeypatch, reports_service, "fetch_payments_as_of", fetch_payments_as_of)
   fake_if_stubbed(monkeypatch, reports_service, "outstanding_as_of", outstanding_as_of)
-  fake_if_stubbed(monkeypatch, reports_service, "today_iso_date", today_iso_date)

@@ -7,8 +7,7 @@ use the legacy shapes: the opening row has no vacation_as_of_date and no *_days_
 no line items, and the payslip has a numeric ytd_net.
 
 The TS answered per-table queues; here the ledger and liability fixtures are rows (the ledger's upsert payload is the
-employee's employee_vacation_balances rows). The liability report is reports' generateVacationLiability, not ported
-yet: that case waits for the stub's owner.
+employee's employee_vacation_balances rows).
 """
 
 from typing import Any
@@ -16,7 +15,7 @@ from uuid import UUID
 
 import pytest
 from api.models.user import User
-from api.reports import service as reports_service
+from api.reports import vacation_liability
 from api.salary.payslips import build_payslip_data as payslip_module
 from api.salary.payslips.build_payslip_data import build_payslip_data
 from api.tests.salary.test_vacation_ledger import Ledger, booked
@@ -89,12 +88,11 @@ class TestLedgerSyncWithoutCategorizedFields:
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.reports.service.generate_vacation_liability")
 class TestVacationLiabilityWithoutCategorizedFields:
   async def test_reports_the_same_rows_and_totals(self, session: AsyncSession, user: User, company: UUID) -> None:
     ledger = await legacy_world(session, user, company)
     await ledger.sync("2026-09-13")
-    report = await reports_service.generate_vacation_liability(session, company, "2026-12-31")
+    report = await vacation_liability.generate_vacation_liability(session, company, "2026-12-31")
     assert {k: report["totals"][k] for k in NEW_LIABILITY_TOTALS_DEFAULTS} == NEW_LIABILITY_TOTALS_DEFAULTS
     for row in report["rows"]:
       assert {k: row[k] for k in NEW_LIABILITY_ROW_DEFAULTS} == NEW_LIABILITY_ROW_DEFAULTS

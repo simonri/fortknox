@@ -661,7 +661,6 @@ class TestRefundToACustomer:
 # The momsdeklaration is a projection of account balances (ACCOUNT_RUTA in lib/reports/vat-declaration.ts: a
 # credit-side account counts credit minus debit), with no tag on the line. So the refund's debits must land on the very
 # accounts the sale credited, or the boxes would not come back down.
-RUTOR = "api.reports.service.rutor_from_totals (src/lib/reports/vat-declaration.ts, reports)"
 
 
 def _totals_of(rows: list[tuple[str, float, str]]) -> dict[str, dict[str, Decimal]]:
@@ -690,7 +689,6 @@ class TestTheMomsdeklarationReadsARefundBackOutOfTheBoxesTheSaleFilled:
       ("reverse_charge", {"ruta39": 1125}),
     ],
   )
-  @pytest.mark.needs_stub(RUTOR)
   def test_a_sale_of_1250_and_a_refund_of_125_leave_only_the_difference(self, vat: str, expected: dict[str, Any]) -> None:
     rutor = rutor_from_totals(_totals_of([("income_services", 1250, vat), ("income_services", -125, vat)]))
     filled = {box: Decimal(str(value)) for box, value in rutor.items() if value != 0 and box != "ruta49"}
@@ -700,7 +698,6 @@ class TestTheMomsdeklarationReadsARefundBackOutOfTheBoxesTheSaleFilled:
     assert Decimal(str(rutor["ruta49"])) == Decimal(str(expected.get("ruta10", 0) + expected.get("ruta11", 0) + expected.get("ruta12", 0)))
 
   @pytest.mark.parametrize("vat", ["standard_25", "reduced_12", "reduced_6", "exempt", "export", "reverse_charge"])
-  @pytest.mark.needs_stub(RUTOR)
   def test_a_full_refund_empties_every_box(self, vat: str) -> None:
     rutor = rutor_from_totals(_totals_of([("income_services", 125, vat), ("income_services", -125, vat)]))
     assert all(value == 0 for value in rutor.values())

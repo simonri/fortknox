@@ -1,7 +1,7 @@
 """The manual adapter: every other balance account, reconciled against a system specification (reskontra,
 semesterskuld) or the balance the signer states (port of src/lib/reconciliation/manual-reconciliation.ts, ported early
 by reconciliation.api.01). The balances come from reports' trial balance and the specifications from reports' AR and AP
-ledgers and vacation reader (their stubs until reports lands, RULINGS 14), each read as of the balansdag."""
+ledgers and vacation reader, each read as of the balansdag."""
 
 from dataclasses import dataclass, field
 from datetime import date
@@ -16,7 +16,7 @@ from api.common.logger import create_logger
 from api.money import round_ore
 from api.reconciliation import db
 from api.reconciliation.schemas import manual_account_key
-from api.reports import ledgers
+from api.reports import ledgers, vacation_liability
 from api.reports import service as reports
 
 log = create_logger("reconciliation/manual")
@@ -120,7 +120,7 @@ async def _read_specification_amounts(
   if wants("2920") or wants("2940"):
     try:
       async with session.begin_nested():
-        r = await reports.generate_vacation_liability(session, company_id, snapshot.as_of)
+        r = await vacation_liability.generate_vacation_liability(session, company_id, snapshot.as_of)
       if wants("2920"):
         out["2920"] = {"amount": round_ore(-db.num(r["totals"]["accruedAmount"])), "unconverted_fx_count": 0}
       if wants("2940"):

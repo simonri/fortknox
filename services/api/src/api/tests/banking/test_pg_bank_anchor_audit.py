@@ -2,9 +2,7 @@
 to another verifikat or is released leaves an audit_log row, on the pointer (transactions.journal_entry_id) and on the
 junction (transaction_voucher_links, with role and allocated_amount), under the person who moved it. These run the
 statements the correction, the storno (release_reversed_entry_transactions plus the engine's junction cleanup) and
-delete_last_voucher issue. A first booking and every other update of the row write nothing.
-
-The behandlingshistorik case waits for reports.api.03's port of the RPC (needs_stub)."""
+delete_last_voucher issue. A first booking and every other update of the row write nothing."""
 
 import json
 import re
@@ -149,7 +147,6 @@ class TestBankAnchorAudit:
     assert subset(junction["old_state"], {"transaction_id": str(tx), "journal_entry_id": str(entry), "role": "bank_line"})
     assert junction["old_state"]["allocated_amount"] == 700
 
-  @pytest.mark.needs_stub("api.reports.behandlingshistorik.behandlingshistorik_sources")
   async def test_behandlingshistorik_sources_returns_the_rows(self, w: World) -> None:
     original = await w.bank_entry()
     tx, link = await w.booked_row(original)

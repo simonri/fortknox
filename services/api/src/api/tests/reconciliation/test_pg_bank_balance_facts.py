@@ -15,6 +15,7 @@ import pytest
 import pytest_asyncio
 from api.reconciliation.bank_balance_check import check_bank_balance, get_bank_balance_facts
 from api.tests.banking.pg_world import subset
+from api.tests.fixtures.accounted_opening_sql import use_accounted_opening_sql
 from api.tests.fixtures.nested_plans import main_tree_scans, statement_plans
 from api.tests.fixtures.pg import Seeded, as_user, insert_user, seed_company
 from api.tests.reconciliation.rows import L, bank_lines, cash_account, entry, fiscal_year, junction, transaction
@@ -120,8 +121,10 @@ class TestGetBankBalanceFacts:
 
 
 class TestCheckBankBalanceOverTheRealBooks:
-  @pytest.mark.needs_stub("api.reports.service.generate_trial_balance")
-  async def test_splits_the_difference_from_the_balance_sheet_into_its_parts_to_the_ore(self, session: AsyncSession, books: Books) -> None:
+  async def test_splits_the_difference_from_the_balance_sheet_into_its_parts_to_the_ore(
+    self, session: AsyncSession, books: Books, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    use_accounted_opening_sql(monkeypatch)
     # The books carry 5 000 into 2026: the derived opening balance.
     await books.verifikat("2025-12-15", *bank_lines(5000, other="2081"))
     # The bank's rows: a booked deposit, an unbooked payment, and a real deposit the user ignored.

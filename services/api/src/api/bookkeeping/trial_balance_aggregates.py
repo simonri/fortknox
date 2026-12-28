@@ -33,7 +33,7 @@ from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.journal_rpc import RpcError
-from api.closing.service import result_closing_entry_ids, year_end_chain_entry_ids
+from api.closing.year_end_entries import result_closing_entry_ids, year_end_chain_entry_ids
 
 ClosingEntryMode = Literal["include", "exclude-final", "exclude-all-year-end"]
 CLOSING_ENTRY_MODES: tuple[str, ...] = ("include", "exclude-final", "exclude-all-year-end")

@@ -1,12 +1,15 @@
 "use client";
 
-import { Link, useRouter } from "@tanstack/react-router";
-import type { AnchorHTMLAttributes } from "react";
+import { useRouter } from "@tanstack/react-router";
+import type { AnchorHTMLAttributes, Ref } from "react";
+import { Link } from "@/components/auth/HrefLink";
 import { warmRoute } from "@/lib/navigation/warm-route";
 
 type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   /** Accounted's next/link href: an app path, query string included. */
   href: string;
+  /** Handed on to the anchor (a Radix `asChild` parent measures it). */
+  ref?: Ref<HTMLAnchorElement>;
   /** Asked at each warm-up; answering false skips it (the sidebar: the page already showing). */
   warmWhen?: () => boolean;
 };
@@ -31,8 +34,9 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
  * prefetch, hence the explicit call. The sidebar's NavLink is this link
  * plus its own rules (components/dashboard/NavLink.tsx).
  *
- * Fortknox: TanStack's Link with `preload={false}` (no viewport or hover preload of its own) and router.preloadRoute
- * on intent (lib/navigation/warm-route), which loads the target's code and loaders as router.prefetch warmed the RSC
+ * Fortknox: the next/link counterpart (HrefLink), which has no preload of its own and, as next/link, marks no link
+ * as the current page (TanStack's Link forces aria-current on every path prefix match), with router.preloadRoute on
+ * intent (lib/navigation/warm-route), which loads the target's code and loaders as router.prefetch warmed the RSC
  * payload.
  */
 export function IntentLink({
@@ -52,8 +56,7 @@ export function IntentLink({
 
   return (
     <Link
-      to={href}
-      preload={false}
+      href={href}
       onMouseEnter={(e) => {
         warm();
         onMouseEnter?.(e);

@@ -50,19 +50,14 @@ class Books:
 
 
 @pytest.fixture(autouse=True)
-def books(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> Books:
+def books(monkeypatch: pytest.MonkeyPatch) -> Books:
   books = Books()
 
   async def trial_balance(_session: Any, _company_id: Any, _period_id: Any, *, closing_entry: str = "exclude") -> Row:
     books.closing_entries.append(closing_entry)
     return {"rows": books.rows_for(closing_entry)}
 
-  async def adjustments(*_: Any, **__: Any) -> Row:
-    return {"items": [], "nonDeductibleExpenses": Decimal(0), "nonTaxableIncome": Decimal(0)}
-
   monkeypatch.setattr(reports, "generate_trial_balance", trial_balance)
-  if request.node.get_closest_marker("needs_stub") is None:
-    monkeypatch.setattr(reports, "load_booked_tax_adjustments", adjustments)
   return books
 
 
@@ -244,7 +239,6 @@ class TestAteforingOfEarlierPeriodiseringsfonder:
     assert any("senast i 2024 års deklaration" in warning for warning in ateforing["warnings"])
 
 
-@pytest.mark.needs_stub("api.reports.service.load_booked_tax_adjustments")
 async def test_adds_non_deductible_representation_back_and_takes_tax_free_income_out_before_every_later_ruta(firm: Firm, books: Books) -> None:
   # R11 = 203 850 + 150 - 4 000 = 200 000 (each ruta öre-truncated).
   books.rows_for = lambda _: [row("3001", "203850.6"), row("6072", "-4000.6"), row("8314", 150)]

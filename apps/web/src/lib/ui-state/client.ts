@@ -46,6 +46,10 @@ export interface UserUiState {
    * device: a sign-out empties the browser's storage, so it is kept here.
    */
   journal_density?: "compact" | "comfortable";
+  /** Hem's first-thing block closed by this user, keyed per company (companyId -> ISO timestamp of the close). */
+  first_thing_closed?: Record<string, string>;
+  /** When this user last went through Hem's question walk, keyed per company (companyId -> ISO timestamp). */
+  hem_questions_passed?: Record<string, string>;
 }
 
 export const UI_STATE_ENDPOINT = "/user/ui-state";

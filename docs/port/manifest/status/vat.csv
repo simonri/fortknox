@@ -8,7 +8,7 @@ files,src/lib/vat/country-codes.ts,done,"services/api/src/api/vat/country_codes.
 files,src/lib/vat/eu-countries.ts,done,services/api/src/api/vat/eu_countries.py; also web: apps/web/src/lib/vat/eu-countries.ts
 files,src/lib/vat/filed-periods-reopened.ts,done,services/api/src/api/vat/service.py filed_vat_periods_reopened_by (tenancy.delta.02)
 files,src/lib/vat/filing-record-store.ts,done,services/api/src/api/vat/filing_record_store.py over repository.py and filing_settings_repository.py
-files,src/lib/vat/filing-record.ts,done,ported early by vat.api.01 part 1 (the store needs it): services/api/src/api/vat/filing_record.py
+files,src/lib/vat/filing-record.ts,done,"ported early by vat.api.01 part 1 (the store needs it): services/api/src/api/vat/filing_record.py; also web: apps/web/src/lib/vat/filing-record.ts, in part (the record type, its period key, tax period and dates)"
 files,src/app/api/vat/validate/__tests__/route.test.ts,done,services/api/src/api/tests/vat/test_validate_endpoint.py
 tests,src/app/api/vat/validate/__tests__/route.test.ts,done,cases 10/10 (test_validate_endpoint.py)
 files,src/lib/vat/__tests__/account-vat-box.test.ts,done,services/api/src/api/tests/vat/test_account_vat_box.py
@@ -46,8 +46,8 @@ stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts AccountVatTreatment,done
 stubs,web:apps/web/src/lib/vat/country-codes.ts countryCodeOfPrintedName,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
 stubs,web:apps/web/src/lib/vat/account-vat-treatment.ts,done,ported: the web file is the f55bc8614 text; vat owns it (vat.api.01)
 files,src/lib/vat/moms-box-mapping.ts,done,services/api/src/api/vat/moms_box_mapping.py; also web: apps/web/src/lib/vat/moms-box-mapping.ts (the f55bc8614 text)
-files,src/lib/vat/period-defaults.ts,done,services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service); its web readers copy the TS with reports' web chunks
-files,src/lib/vat/period-selection.ts,done,"services/api/src/api/vat/period_selection.py; its only reader, VatDeclarationView, copies the TS with reports' web chunk"
+files,src/lib/vat/period-defaults.ts,done,services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service); also web: apps/web/src/lib/vat/period-defaults.ts (reports.web.03)
+files,src/lib/vat/period-selection.ts,done,services/api/src/api/vat/period_selection.py; also web: apps/web/src/lib/vat/period-selection.ts (reports.web.04)
 files,src/lib/vat/supplier-invoice-line-checks.ts,done,"services/api/src/api/vat/supplier_invoice_line_checks.py; also web: apps/web/src/lib/vat/supplier-invoice-line-checks.ts (isForeignSupplierType comes with port/purchasing's purchasing.delta.04, which holds the f55bc8614 text)"
 files,src/lib/vat/vat-number.ts,done,services/api/src/api/vat/vat_number.py (re-exported by api.vat.service); also web: apps/web/src/lib/vat/vat-number.ts (whole file)
 files,src/lib/vat/vat-rate-unit.ts,done,services/api/src/api/vat/vat_rate_unit.py; also web: apps/web/src/lib/vat/vat-rate-unit.ts
@@ -101,19 +101,19 @@ tests,src/lib/vat/__tests__/check-review-service.test.ts,done,"cases 9/9 (test_c
 files,src/lib/vat/check-review-store.ts,done,services/api/src/api/vat/check_review_store.py (rows: vat/repository.py VatCheckReviewRepository)
 files,src/lib/vat/__tests__/check-review-store.test.ts,done,services/api/src/api/tests/vat/test_check_review_store.py
 tests,src/lib/vat/__tests__/check-review-store.test.ts,done,cases 4/4 (test_check_review_store.py)
-files,src/lib/vat/check-reviews.ts,done,services/api/src/api/vat/check_reviews.py
+files,src/lib/vat/check-reviews.ts,done,services/api/src/api/vat/check_reviews.py; also web: apps/web/src/lib/vat/check-reviews.ts (held to the same Node recording: check-reviews.test.ts)
 files,src/lib/vat/__tests__/check-reviews.test.ts,done,services/api/src/api/tests/vat/test_check_reviews.py
 tests,src/lib/vat/__tests__/check-reviews.test.ts,done,"cases 14/14 (test_check_reviews.py; findings recorded from Accounted, reports' checks are not ported)"
 files,src/lib/vat/document-vat.ts,done,services/api/src/api/vat/document_vat.py
 files,src/lib/vat/__tests__/document-vat.test.ts,done,services/api/src/api/tests/vat/test_document_vat.py
 tests,src/lib/vat/__tests__/document-vat.test.ts,done,cases 19/19 (test_document_vat.py; the same 19 over the web copy in apps/web/src/lib/vat/document-vat.test.ts)
-files,src/lib/vat/filed-period-changes.ts,done,services/api/src/api/vat/filed_period_changes.py + filed_period_changes_repository.py; VatFilingChangeSchema: vat/schemas.py
+files,src/lib/vat/filed-period-changes.ts,done,services/api/src/api/vat/filed_period_changes.py + filed_period_changes_repository.py; VatFilingChangeSchema: vat/schemas.py; also web: apps/web/src/lib/vat/filed-period-changes.ts (the shapes; reports.web.04)
 files,src/lib/vat/__tests__/filed-period-changes.test.ts,done,services/api/src/api/tests/vat/test_filed_period_changes.py
 tests,src/lib/vat/__tests__/filed-period-changes.test.ts,done,cases 22/22 (test_filed_period_changes.py; special entries compared with Accounted's SQL twin; dynamic accounts and deferral shares faked as the TS mocked them)
 files,src/lib/vat/filed-period-for-date.ts,done,services/api/src/api/vat/filed_period_for_date.py
 files,src/lib/vat/__tests__/filed-period-for-date.test.ts,done,services/api/src/api/tests/vat/test_filed_period_for_date.py
 tests,src/lib/vat/__tests__/filed-period-for-date.test.ts,done,cases 8/8 (test_filed_period_for_date.py)
-files,src/lib/vat/filed-period-lock.ts,done,services/api/src/api/vat/filed_period_lock.py
+files,src/lib/vat/filed-period-lock.ts,done,services/api/src/api/vat/filed_period_lock.py; also web: apps/web/src/lib/vat/filed-period-lock.ts (filedPeriodLock)
 files,src/lib/vat/__tests__/filed-period-lock.test.ts,done,services/api/src/api/tests/vat/test_filed_period_lock.py
 tests,src/lib/vat/__tests__/filed-period-lock.test.ts,done,cases 18/18 (test_filed_period_lock.py)
 files,src/lib/vat/kontantmetod-cutoff-preflight.ts,done,services/api/src/api/vat/kontantmetod_cutoff_preflight.py
@@ -132,12 +132,12 @@ stubs,api.vat.country_codes,done,services/api/src/api/vat/country_codes.py (vat.
 files,src/lib/vat/landing-step.ts,done,web only (every importer is a component): apps/web/src/lib/vat/landing-step.ts
 files,src/lib/vat/partly-settled-rest.ts,done,"web only (every importer is a component): apps/web/src/lib/vat/partly-settled-rest.ts, with its own test; its cases on built proposals are in reports' vat-settlement-match.test.ts"
 files,src/lib/vat/rc-basis-gap-classification.ts,done,web only (every importer is a component): apps/web/src/lib/vat/rc-basis-gap-classification.ts
-files,src/lib/vat/momsredovisning-marks.ts,done,services/api/src/api/vat/momsredovisning_marks.py; reads and writes in repository.py (VatMomsredovisningMarkRepository); VAT_MARK_NOT_READY not ported (DECISIONS)
+files,src/lib/vat/momsredovisning-marks.ts,done,services/api/src/api/vat/momsredovisning_marks.py; reads and writes in repository.py (VatMomsredovisningMarkRepository); VAT_MARK_NOT_READY not ported (DECISIONS); also web: apps/web/src/lib/vat/momsredovisning-marks.ts (MarkedMomsredovisningEntry; reports.web.04)
 files,src/lib/vat/moved-correction-vat.ts,done,services/api/src/api/vat/moved_correction_vat.py
 files,src/lib/vat/oss-account-countries.ts,done,services/api/src/api/vat/oss_account_countries.py; reads and writes in repository.py (OssAccountRepository)
-files,src/lib/vat/oss-accounts.ts,done,services/api/src/api/vat/oss_accounts.py
+files,src/lib/vat/oss-accounts.ts,done,services/api/src/api/vat/oss_accounts.py; also web: apps/web/src/lib/vat/oss-accounts.ts (OssAccountKind; OSS_ALL_EU_COUNTRIES; isOssVatRate)
 files,src/lib/vat/purchase-category-vat-nature.ts,done,services/api/src/api/vat/purchase_category_vat_nature.py
-files,src/lib/vat/rc-basis-supplier-default.ts,done,services/api/src/api/vat/rc_basis_supplier_default.py; reads in repository.py (RcBasisSourceRepository); the RcBasisGapWithDefault type comes with reports' gap list
+files,src/lib/vat/rc-basis-supplier-default.ts,done,services/api/src/api/vat/rc_basis_supplier_default.py; reads in repository.py (RcBasisSourceRepository); the RcBasisGapWithDefault type comes with reports' gap list; also web: apps/web/src/lib/vat/rc-basis-supplier-default.ts (types)
 files,src/lib/vat/reverse-charge-box.ts,done,"services/api/src/api/vat/reverse_charge_box.py (ported whole by banking.delta.17, compared with the TS)"
 files,src/lib/vat/voucher-vat-impact.ts,done,ported early by vat.api.02 part 2 (moved-correction-vat.ts reads it): services/api/src/api/vat/voucher_vat_impact.py (whole file)
 files,src/lib/vat/__tests__/landing-step.test.ts,done,apps/web/src/lib/vat/landing-step.test.ts
@@ -193,7 +193,7 @@ tests,tests/pg/vat-momsredovisning-marks.pg.test.ts,done,"cases 5/5 (test_pg_vat
 files,tests/pg/vat-net-shape-sales-base.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_net_shape_sales_base.py
 tests,tests/pg/vat-net-shape-sales-base.pg.test.ts,done,cases 17/17 (test_pg_vat_net_shape_sales_base.py; every answer compared with Accounted's SQL as pg_temp twins)
 files,tests/pg/vat-settlement-live-unique.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_settlement_live_unique.py
-tests,tests/pg/vat-settlement-live-unique.pg.test.ts,done,cases 4/4 (test_pg_vat_settlement_live_unique.py; the race on a scratch database; reports' vat_settlement_source_id stood in for while a stub)
+tests,tests/pg/vat-settlement-live-unique.pg.test.ts,done,cases 4/4 (test_pg_vat_settlement_live_unique.py; the race on a scratch database)
 files,tests/pg/vat-totals-carried-entries.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_totals_carried_entries.py
 tests,tests/pg/vat-totals-carried-entries.pg.test.ts,done,cases 9/9 (test_pg_vat_totals_carried_entries.py; every answer compared with Accounted's SQL as pg_temp twins)
 files,tests/pg/vat-totals-shape-pass.pg.test.ts,done,services/api/src/api/tests/vat/test_pg_vat_totals_shape_pass.py

@@ -189,7 +189,7 @@ const definition: ExtensionDefinition = {
 };
 
 describe("ExtensionWorkspaceLoader", () => {
-  it("pads the shell with Accounted's canvas (PADDED_CANVAS_CLASS, a value stub of MainContainer)", async () => {
+  it("pads the shell with Accounted's canvas (MainContainer's PADDED_CANVAS_CLASS)", async () => {
     const { PADDED_CANVAS_CLASS } = await import(
       "@/components/dashboard/MainContainer"
     );

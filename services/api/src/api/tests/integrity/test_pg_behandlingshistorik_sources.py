@@ -6,11 +6,10 @@ Each result is compared with the reader's rules applied directly (no pruning), s
 TypeScript reader used to fetch, minus only the rows no event can come from. The fiscal year is 2020 so every row the
 fixtures' triggers write (created now) is logged after the window, like a storno or bokslut after year end.
 
-Both functions are python_service (db_objects) and the report's AUDITED_TABLES / GLOBAL_ACTIONS are reports'; all are
-stubs in api.reports.behandlingshistorik until reports.api.03 ports them, so every case is needs_stub. The history-index
+Both functions are python_service (db_objects): api.reports.behandlingshistorik_repository. The history-index
 cases read the plans of the statements the call runs through auto_explain (api.tests.fixtures.nested_plans' method),
 which reports the Python port's statements as it reported the plpgsql function's: the port keeps the two audit reads'
-markers ('SELECT coalesce(json_agg(a)' for the window, 'outside_window AS' for the rows outside it) or updates them here.
+markers ('SELECT coalesce(json_agg(a)' for the window, 'outside_window AS' for the rows outside it).
 
 Accounted's withUserContext is `as_user`, runAsServiceRole the user-less server path. The TS's beforeAll world is the
 `world` fixture, built in each test's transaction.
@@ -28,6 +27,7 @@ import pytest
 import pytest_asyncio
 from api.common.db import DBContext, set_session_context
 from api.reports import behandlingshistorik as bh
+from api.reports.behandlingshistorik_labels import AUDITED_TABLES, GLOBAL_ACTIONS
 from api.tests.fixtures.nested_plans import PlanNode
 from api.tests.fixtures.pg import (
   Seeded,
@@ -44,10 +44,7 @@ from api.tests.fixtures.pg import (
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  pytest.mark.needs_stub("api.reports.behandlingshistorik.behandlingshistorik_sources/behandlingshistorik_decisions"),
-]
+pytestmark = pytest.mark.asyncio
 
 
 def at(iso: str) -> datetime:
@@ -211,8 +208,8 @@ async def expected_audit_ids(
       "f": from_at,
       "t": to_at,
       "fy": fiscal_year,
-      "tables": list(bh.audited_tables()),
-      "actions": list(bh.global_actions()),
+      "tables": list(AUDITED_TABLES),
+      "actions": list(GLOBAL_ACTIONS),
     },
   )
   return strs(rows.scalars())
@@ -267,9 +264,9 @@ async def world(session: AsyncSession) -> World:
       audit[key] = audit_id
 
   # Inside the window: one row per audited table and per global action.
-  for table in bh.audited_tables():
+  for table in AUDITED_TABLES:
     await log(f"table:{table}", action="DELETE", table=table, at_iso="2020-02-10T08:00:00Z", old_state={"name": table, "status": "posted"})
-  for action in bh.global_actions():
+  for action in GLOBAL_ACTIONS:
     await log(f"action:{action}", action=action, table="parties", at_iso="2020-02-11T08:00:00Z", description=action)
   # A global action on an audited table, and one on no table: the window read keeps each once, through the global
   # actions (20261123104000).
@@ -411,7 +408,7 @@ class TestBehandlingshistorikSources:
     assert all(as_datetime(r["created_at"]) < FROM or as_datetime(r["created_at"]) > TO for r in result["audit_outside"])
 
     every = {str(r["id"]) for r in got}
-    present = [f"table:{t}" for t in bh.audited_tables()] + [f"action:{a}" for a in bh.global_actions()]
+    present = [f"table:{t}" for t in AUDITED_TABLES] + [f"action:{a}" for a in GLOBAL_ACTIONS]
     present += ["postedEdit", "mayReverse", "mayGuard", "lateReverse", "lateGuard", "chunk", "earlyEdit", "mayCommitLateReverse"]
     present += ["globalOnAudited", "globalOnNoTable"]
     for key in present:
@@ -642,7 +639,7 @@ class TestHistoryIndexes:
     # a filter when the table is nearly empty, so the index condition is checked on 17 and later, and on every version
     # that no condition holds the table list together with the global actions.
     index_condition = int(await scalar(session, "SHOW server_version_num")) >= 170000
-    global_actions = f"action = ANY ('{{{','.join(bh.global_actions())}}}'"
+    global_actions = f"action = ANY ('{{{','.join(GLOBAL_ACTIONS)}}}'"
     for settings in (["enable_indexscan = off"], ["enable_bitmapscan = off"]):
       for from_at, to_at, fiscal_year in RANGES:
         _, plans = await call(session, world, from_at, to_at, fiscal_year, "history", settings)

@@ -3,9 +3,7 @@
 // its describe block ("navRollouts: the agent picture") is ported to services/api/src/api/tests/web_shell/
 // test_nav_rollouts.py. Here each case spells out the two flags navRollouts answers for the env the original stubbed:
 // agentPictureEnabled (AGENT_PICTURE_COMPANY_IDS names the company, or is *) and assistantChatEnabled (on while
-// ASSISTANT_CHAT_ENABLED is unset or on, or while some company keeps the chat). The Agenter area is reports' nav-v3
-// (reports.web.07), an empty stub until reports lands: every case is it.fails (needs_stub) and must pass, with the mark
-// removed, once the tree is ported.
+// ASSISTANT_CHAT_ENABLED is unset or on, or while some company keeps the chat).
 
 /**
  * The agent picture into the shell's Agenter area: the menu and the
@@ -79,7 +77,7 @@ function agentsMenu(rollouts: Rollouts, agentConnection = true) {
 }
 
 describe("the Agenter area", () => {
-  it.fails("is unchanged for a company outside the switch (needs_stub reports.web.07)", () => {
+  it("is unchanged for a company outside the switch", () => {
     // AGENT_PICTURE_COMPANY_IDS names another company.
     expect(agentsMenu({ agentPicture: false, chat: true })).toEqual({
       create: "/settings/api",
@@ -103,7 +101,7 @@ describe("the Agenter area", () => {
     });
   });
 
-  it.fails("is Koppla en agent, Kontext and Bokföringsregler with no group label where the picture is on, then Chatt while the chat is on (needs_stub reports.web.07)", () => {
+  it("is Koppla en agent, Kontext and Bokföringsregler with no group label where the picture is on, then Chatt while the chat is on", () => {
     expect(agentsMenu({ agentPicture: true, chat: true })).toEqual({
       create: "/settings/api",
       groups: [
@@ -114,7 +112,7 @@ describe("the Agenter area", () => {
     });
   });
 
-  it.fails("keeps Chatt by the chat switch alone where the picture is on (needs_stub reports.web.07)", () => {
+  it("keeps Chatt by the chat switch alone where the picture is on", () => {
     // ASSISTANT_CHAT_ENABLED unset and on: the row is there.
     expect(agentsMenu({ agentPicture: true, chat: true }).rows).toEqual([
       "/wiki",
@@ -129,7 +127,7 @@ describe("the Agenter area", () => {
     });
   });
 
-  it.fails("has the picture's row only where the installation has the agent connection, as Koppla en agent does (needs_stub reports.web.07)", () => {
+  it("has the picture's row only where the installation has the agent connection, as Koppla en agent does", () => {
     expect(agentsMenu({ agentPicture: true, chat: true }, true)).toMatchObject({
       create: "/settings/api",
       rows: ["/wiki", "/rules", "/chat"],
@@ -144,7 +142,7 @@ describe("the Agenter area", () => {
     ]);
   });
 
-  it.fails("keeps the row for every company while some company keeps the chat, with the picture on or off (needs_stub reports.web.07)", () => {
+  it("keeps the row for every company while some company keeps the chat, with the picture on or off", () => {
     // ASSISTANT_CHAT_ENABLED=false, ASSISTANT_CHAT_COMPANY_IDS names another company: navRollouts still answers true.
     expect(agentsMenu({ agentPicture: true, chat: true }).rows).toEqual([
       "/wiki",
@@ -156,7 +154,7 @@ describe("the Agenter area", () => {
     );
   });
 
-  it.fails("keeps Chatt by the chat switch alone for a company outside the switch (needs_stub reports.web.07)", () => {
+  it("keeps Chatt by the chat switch alone for a company outside the switch", () => {
     expect(agentsMenu({ agentPicture: false, chat: true }).rows).toContain(
       "/chat",
     );

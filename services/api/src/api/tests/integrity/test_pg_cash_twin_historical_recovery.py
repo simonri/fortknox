@@ -6,8 +6,7 @@ Both RPCs are python_service. report_historical_cash_twin_repairs is reports'; i
 its helper and moves with it (PLAN 4.1 step 5); its db_objects row's module is reports too, through the
 historical_cash_twin keyword in modules.toml (DECISIONS 2026-11-15).
 The cases also drive banking's promote_psd2_cash_account and plan_cash_account_twins and bookkeeping's
-commit_journal_entry, so every case waits for those ports (needs_stub) and calls them as the trusted server path the
-RPCs' service-role caller was.
+commit_journal_entry, called as the trusted server path the RPCs' service-role caller was.
 
 Dropped under PLAN 4.1 step 4: 'denies both historical report functions to anon/authenticated' (no such roles; the
 API is the only database client). 'allows service inspection while enforcing explicit company scope' keeps both of
@@ -29,12 +28,7 @@ from api.tests.fixtures.pg import Seeded, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  pytest.mark.needs_stub("api.reports.service.inspect_historical_cash_twin_repair"),
-  pytest.mark.needs_stub("api.reports.service.report_historical_cash_twin_repairs"),
-  pytest.mark.needs_stub("api.cash_accounts.service.promote_psd2_cash_account"),
-]
+pytestmark = pytest.mark.asyncio
 
 IBAN = "SE0000000000000000000111"
 UID = "historical-provider-uid"
@@ -386,13 +380,13 @@ class TestHistoricalStartedEventInspection:
     assert len(await fx.inventory()) == 1
     with pytest.raises(Exception) as raised:
       await fx.inspect(uuid4())
-    assert getattr(raised.value, "sqlstate", None) == "P0002"
+    assert getattr(raised.value, "code", None) == "P0002"
 
   async def test_requires_company_scope_for_a_specific_event_even_through_the_service_role(self, fx: Fixture) -> None:
     await fx.record()
     with pytest.raises(Exception) as raised:
       await fx.inventory(None, fx.started_id)
-    assert getattr(raised.value, "sqlstate", None) == "22023"
+    assert getattr(raised.value, "code", None) == "22023"
 
   async def test_runs_in_a_read_only_transaction_and_writes_no_verification_or_recovery_marker(self, fx: Fixture) -> None:
     await fx.record()

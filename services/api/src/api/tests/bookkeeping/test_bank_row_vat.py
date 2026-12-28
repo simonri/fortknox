@@ -16,8 +16,6 @@ from api.tests.fixtures.accounted_rows import make_transaction
 
 Line = tuple[str, float, float]
 
-RUTOR = "api.reports.service.rutor_from_totals (src/lib/reports/vat-declaration.ts, reports)"
-
 
 @pytest.fixture(autouse=True)
 def _owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -103,13 +101,11 @@ def _boxes(rutor: dict[str, Any], *names: str) -> dict[str, Decimal]:
 
 
 class TestTheMomsdeklarationReadsTheSameSaleFromEitherSource:
-  @pytest.mark.needs_stub(RUTOR)
   def test_ruta_05_and_ruta_10_of_a_sale(self) -> None:
     rutor = _rutor_of([_on_catalog(1250)])
     assert _boxes(rutor, "ruta05", "ruta10", "ruta49") == {"ruta05": 1000, "ruta10": 250, "ruta49": 250}
     assert rutor == _rutor_of([_on_category(1250)])
 
-  @pytest.mark.needs_stub(RUTOR)
   def test_a_refund_comes_back_out_of_the_same_boxes(self) -> None:
     rutor = _rutor_of([_on_category(1250), _on_category(-250)])
     assert _boxes(rutor, "ruta05", "ruta10", "ruta49") == {"ruta05": 800, "ruta10": 200, "ruta49": 200}

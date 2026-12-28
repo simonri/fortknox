@@ -10,8 +10,8 @@ production code against the real schema:
 
 Every staging goes through the MCP tool gnubok_create_supplier_invoice_from_inbox and the dispatcher's grant door, every
 approval through commitPendingOperation, the detector is the bus subscription, switched on with GRANT_SUGGESTIONS. As in
-slice 1 (test_pg_grants_exit_check.py) none of that is ported yet: the tool registry and the grant door are mcp's, commit,
-the suggestions and the grant RPCs agent's and the behandlingshistorik reports'. The walk is written against their stubs
+slice 1 (test_pg_grants_exit_check.py) only the behandlingshistorik is ported yet: the tool registry and the grant door are mcp's, commit,
+the suggestions and the grant RPCs agent's. The walk is written against their stubs
 and waits for them (needs_stub). The PostgREST shim has no counterpart: the services take the session. GRANT_SUGGESTIONS is
 read as the setting of the same name (env row GRANT_SUGGESTIONS, platform, not yet added).
 """

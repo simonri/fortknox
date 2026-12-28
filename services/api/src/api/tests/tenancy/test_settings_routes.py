@@ -274,18 +274,7 @@ class TestCounterpartyTemplatesRename:
 
 # ── /settings/eu-trade-signal and /settings/ku-signal ────────────────────────────────────────────────────────
 
-EU_TRADE_PURCHASE_RUTOR = ("ruta20", "ruta21", "ruta37")
-EU_TRADE_SALES_RUTOR = ("ruta35", "ruta38", "ruta39")
 EMPTY_RUTOR = {f"ruta{n:02d}": 0 for n in (5, 6, 7, 8, 10, 11, 12, 20, 21, 22, 23, 24, 30, 31, 32, 35, 36, 37, 38, 39, 40, 41, 42, 48, 49, 50, 60, 61, 62)}
-
-
-def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-  """lib/reports/eu-trade.ts euTradeInRutor (reports' stub): the EU-trade boxes that carry an amount."""
-
-  def boxes(keys: tuple[str, ...]) -> list[dict[str, Any]]:
-    return [{"ruta": key[4:], "amount": rutor[key]} for key in keys if (rutor.get(key) or 0) != 0]
-
-  return {"purchases": boxes(EU_TRADE_PURCHASE_RUTOR), "sales": boxes(EU_TRADE_SALES_RUTOR)}
 
 
 @dataclass
@@ -296,7 +285,7 @@ class VatLedger:
 
 @pytest.fixture
 def vat_ledger(monkeypatch: pytest.MonkeyPatch) -> VatLedger:
-  """loadVatDeclarationLedger as the TS mocked it; euTradeInRutor faked only while it is reports' stub."""
+  """loadVatDeclarationLedger as the TS mocked it."""
   fake = VatLedger()
 
   async def load(_session: AsyncSession, company_id: Any, start: str, end: str) -> dict[str, Any]:
@@ -304,7 +293,6 @@ def vat_ledger(monkeypatch: pytest.MonkeyPatch) -> VatLedger:
     return {"rutor": fake.rutor}
 
   monkeypatch.setattr(settings_endpoints.reports, "load_vat_declaration_ledger", load)
-  fake_while_stubbed(monkeypatch, settings_endpoints.reports, "eu_trade_in_rutor", eu_trade_in_rutor, {})
   return fake
 
 
@@ -338,7 +326,7 @@ class TestEuTradeSignal:
   async def test_reports_eu_purchases_from_rutor_20_21_37_and_not_purchases_outside_the_eu_ruta_22(
     self, client: httpx.AsyncClient, company: UUID, vat_ledger: VatLedger
   ) -> None:
-    vat_ledger.rutor = {**EMPTY_RUTOR, "ruta21": 448.41, "ruta22": 16061.04}
+    vat_ledger.rutor = {**EMPTY_RUTOR, "ruta21": Decimal("448.41"), "ruta22": Decimal("16061.04")}
     response = await client.get("/settings/eu-trade-signal")
     assert response.status_code == 200
     assert response.json() == {"data": {"has_eu_sales": False, "has_eu_purchases": True, "eu_trade_rutor": [{"ruta": "21", "amount": 448.41}]}}

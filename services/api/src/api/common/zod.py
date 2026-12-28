@@ -849,7 +849,7 @@ def _n(value: float) -> str:
 
 def _utf16_len(value: Any) -> int:
   if isinstance(value, str):
-    return len(value.encode("utf-16-le", "surrogatepass")) // 2
+    return js_length(value)
   return len(value)
 
 
@@ -1121,6 +1121,11 @@ def url(message: str | None = None) -> AfterValidator:
 # String.prototype.trim's characters: WhiteSpace (with U+FEFF) and LineTerminator. Python's str.strip() differs:
 # it strips U+001C-U+001F and U+0085 and keeps U+FEFF (pinned against Node by parity/platform/js_trim).
 _JS_WS = " \t\n\v\f\r\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+
+
+def js_length(value: str) -> int:
+  """String.prototype.length: UTF-16 units."""
+  return len(value.encode("utf-16-le", "surrogatepass")) // 2
 
 
 def js_trim(value: str) -> str:

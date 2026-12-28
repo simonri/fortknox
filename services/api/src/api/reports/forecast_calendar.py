@@ -1,8 +1,5 @@
-"""The ISO-week and month helpers of src/lib/forecast/calendar.ts (reports.api.11), copied verbatim ahead of reports by
-tenancy.api.05 for the byrå tasks (api.teams.tasks): pure functions, so a raising stub would break every week view.
-A stub row of reports (stubs/tenancy.csv), pinned by tests/tenancy/test_byra_task_schedule.py; reports replaces it
-with its port of the file.
-"""
+"""ISO 8601 weeks and months on `YYYY-MM-DD` strings (port of src/lib/forecast/calendar.ts): accounting dates have no wall-clock part,
+so no DST edge can move a day."""
 
 import calendar
 from datetime import date
@@ -29,6 +26,11 @@ def iso_week_label(iso: str) -> str:
   return f"{year}-W{ordinal // 7 + 1:02d}"
 
 
+def forecast_end(today: str, weeks: int) -> str:
+  """The last day of a forecast of `weeks` ISO weeks, the current week counted first."""
+  return add_days_iso(start_of_iso_week(today), 7 * weeks - 1)
+
+
 def month_of(iso: str) -> str:
   """`YYYY-MM` of a date."""
   return iso[:7]
@@ -47,3 +49,13 @@ def add_months(month: str, delta: int) -> str:
   index = year * 12 + (m - 1) + delta
   shifted_year = index // 12
   return f"{shifted_year}-{index - shifted_year * 12 + 1:02d}"
+
+
+def months_between(from_: str, to: str) -> list[str]:
+  """Every `YYYY-MM` from `from_` through `to`, inclusive."""
+  months = []
+  month = from_
+  while month <= to:
+    months.append(month)
+    month = add_months(month, 1)
+  return months

@@ -20,9 +20,7 @@ import { Route as ReconciliationRoute } from "@/routes/_app/reconciliation";
  * it still opens that account's reconciliation.
  *
  * Fortknox: Accounted's src/lib/navigation/__tests__/reconciliation-redirect.test.ts (web_shell.delta.03). The
- * next.config.ts redirect it read is the /reconciliation route's beforeLoad, so the first case drives that. The menus
- * are reports' (nav-v2 NAV_V2_TOP/NAV_V2_COMPANY, nav-v3; reports.web.02/07), empty stubs until reports lands: those
- * two cases are `it.fails` (needs_stub) and must pass, with the mark removed, once the trees are ported.
+ * next.config.ts redirect it read is the /reconciliation route's beforeLoad, so the first case drives that.
  */
 
 type BeforeLoad = (ctx: { location: { searchStr: string } }) => unknown;
@@ -71,7 +69,7 @@ describe("/reconciliation after the Konton merge", () => {
     expect(redirectOf("?account=&account=1930")).toBeNull();
   });
 
-  it.fails("keeps one Konton entry in both menus and no Avstämning list entry (needs_stub reports.web.02/07)", () => {
+  it("keeps one Konton entry in both menus and no Avstämning list entry", () => {
     const sidebar = (items: NavV2Item[]) =>
       items.flatMap((item) => [
         item.href,
@@ -85,7 +83,7 @@ describe("/reconciliation after the Konton merge", () => {
     }
   });
 
-  it.fails("lights the Konton row while one account is being reconciled (needs_stub reports.web.07)", () => {
+  it("lights the Konton row while one account is being reconciled", () => {
     expect(resolveNavPlace("/reconciliation", "account=1930")).toEqual({
       area: "money",
       href: "/accounts",

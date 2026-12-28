@@ -1,0 +1,51 @@
+{#- Balansrapport (port of BalansrapportPDF in src/lib/reports/operational-report-pdf-template.tsx). -#}
+{% extends "reports/statement_base.html" %}
+{% set page_margin = "145pt 40pt 60pt 40pt" %}
+{% set amount_width = "84pt" %}
+{% block report_style %}
+.num { font-size: 9pt; }
+.muted { color: #666; }
+th { font-size: 9pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.5pt; padding: 4pt 0; border-bottom: 0.5pt solid #1a1a1a; }
+.group-heading td { font-size: 11pt; font-weight: 700; padding: 12pt 0 3pt; border-bottom: 0.5pt solid #888; }
+.section-heading td { font-weight: 700; padding: 8pt 0 2pt; }
+.subsection-heading td { font-weight: 700; color: #444; padding: 6pt 0 2pt 12pt; }
+.group-heading, .section-heading, .subsection-heading, .note { page-break-after: avoid; }
+.note td { font-size: 8pt; color: #666; padding-bottom: 3pt; }
+.total td { font-style: italic; color: #444; border-top: 0.5pt solid #bbb; }
+.outer td { border-top-color: #888; padding: 4pt 0; }
+.class-total td { font-style: italic; border-top: 0.5pt solid #888; padding: 4pt 0; }
+.class-total .label { font-style: normal; font-weight: 700; }
+.summary { margin-top: 18pt; padding-top: 10pt; border-top: 1pt solid #1a1a1a; page-break-inside: avoid; }
+.summary td { padding: 3pt 0; }
+.verdict { display: flex; justify-content: space-between; margin-top: 8pt; padding: 6pt 10pt; border-radius: 3pt; font-size: 11pt; font-weight: 700; }
+.verdict.ok { background: #ecfdf5; border: 0.5pt solid #059669; }
+.verdict.bad { background: #fef2f2; border: 0.5pt solid #dc2626; }
+.ok .badge { color: #065f46; font-size: 10pt; }
+.bad .badge { color: #991b1b; font-size: 10pt; }
+.diagnosis { font-size: 8pt; color: #666; margin-top: 4pt; }
+{% endblock %}
+{% macro amounts(values) %}{% for value in values %}<td class="num{% if not loop.last %} muted{% endif %}">{{ value }}</td>{% endfor %}{% endmacro %}
+{% macro render_section(section, nested) %}
+<tr class="{{ 'subsection-heading' if nested else 'section-heading' }}"><td colspan="6">{{ section.label }}</td></tr>
+{% if section.note %}<tr class="note"><td colspan="6">{{ section.note }}</td></tr>{% endif %}
+{% for child in section.sections %}{{ render_section(child, true) }}{% endfor %}
+{% for row in section.rows %}<tr><td class="account">{{ row.account_number }}</td><td>{{ row.account_name }}</td>{{ amounts(row.amounts) }}</tr>
+{% endfor %}
+<tr class="total{% if section.sections %} outer{% endif %}"><td></td><td>{{ section.total_label }}</td>{{ amounts(section.subtotals) }}</tr>
+{% endmacro %}
+{% block header_notes %}{% if latest_vouchers %}<div class="period">{{ latest_vouchers }}</div>{% endif %}{% endblock %}
+{% block report %}
+<table>
+  <tr><th class="account">Konto</th><th>Kontonamn</th><th class="num">Ing. balans</th><th class="num">Ing. saldo</th><th class="num">Förändring</th><th class="num">Utg. balans</th></tr>
+  {% for group in groups %}
+  <tr class="group-heading"><td colspan="6">{{ group.label }}</td></tr>
+  {% for section in group.sections %}{{ render_section(section, false) }}{% endfor %}
+  <tr class="class-total"><td></td><td class="label">Summa {{ group.label }}</td>{{ amounts(group.subtotals) }}</tr>
+  {% endfor %}
+</table>
+<div class="summary">
+  <table>{% for label, amount in summary %}<tr><td>{{ label }}</td><td class="num">{{ amount }}</td></tr>{% endfor %}</table>
+  <div class="verdict {{ 'ok' if is_balanced else 'bad' }}"><span>Balanscheck</span><span class="badge">{{ "Balanserar" if is_balanced else "Balanserar ej" }}</span></div>
+  {% if diagnosis %}<div class="diagnosis">{{ diagnosis }}</div>{% endif %}
+</div>
+{% endblock %}

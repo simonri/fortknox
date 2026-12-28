@@ -5,7 +5,7 @@
 - tests/pg/party-promotion.pg.test.ts (6 cases): promote_parties, undo_party_promotions
 - tests/pg/record-party-facts.pg.test.ts (2 cases)
 - tests/pg/party-suggestions.pg.test.ts (12 cases): apply_party_suggestions (5), decide_parties (2),
-  undo_party_decisions (2); the 3 get_ledger_key_evidence cases are needs_stub on reports' RPC
+  undo_party_decisions (2); the 3 get_ledger_key_evidence cases (reports' RPC)
 - tests/pg/articles.pg.test.ts (12 cases; 11 ported, 1 dropped): generate_article_number and the table's constraints
 - tests/pg/customers-personal-number-ciphertext.pg.test.ts (9 cases)
 
@@ -657,7 +657,7 @@ class TestUndoPartyDecisions:
     assert await scalar(session, "SELECT status FROM parties WHERE id = :p", p=pid) == "confirmed"
 
 
-# get_ledger_key_evidence is reports' RPC (a PortStub until reports lands): its three cases run then.
+# get_ledger_key_evidence is reports' RPC.
 
 
 async def link_document(session: AsyncSession, c: Seeded, journal_entry_id: UUID, supplier: dict[str, Any]) -> None:
@@ -688,7 +688,6 @@ async def loopia_voucher(session: AsyncSession, c: Seeded, n: int, entry_date: s
   )
 
 
-@pytest.mark.needs_stub("api.reports.service.get_ledger_key_evidence")
 class TestGetLedgerKeyEvidence:
   async def test_aggregates_hard_keys_per_ledger_key_and_counts_own_org_documents_as_self_docs_only(self, session: AsyncSession) -> None:
     c = await seed_company(session)

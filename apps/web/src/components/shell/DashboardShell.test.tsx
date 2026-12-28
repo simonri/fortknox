@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TooltipProvider } from "@fortknox/ui/components/tooltip-provider";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -12,6 +13,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
@@ -48,7 +50,7 @@ vi.mock("@/lib/analytics/identify", () => ({
     return input.analyticsOn;
   },
 }));
-// The route shell (reports' stub renders its children) swaps in its onboarding branch on the books path only; the
+// The route shell swaps in its onboarding branch on the books path only; the
 // test drives it with a flag.
 const routeShell = vi.hoisted(() => ({ books: false }));
 vi.mock("@/components/dashboard/DashboardRouteShell", () => ({
@@ -64,6 +66,10 @@ vi.mock("@/components/dashboard/DashboardRouteShell", () => ({
 // renders without an auth provider or an API, so it stands in as nothing, as its stub rendered.
 vi.mock("@/components/auth/SessionTimeoutController", () => ({
   SessionTimeoutController: () => null,
+}));
+// The sidebar and its user menu sign out through the auth provider; no test here signs out.
+vi.mock("@/providers/auth", () => ({
+  useAuth: () => ({ getAccessToken: async () => undefined, logout: () => {} }),
 }));
 vi.mock("@/components/dashboard/DashboardNav", async (importOriginal) => {
   const mod =
@@ -194,7 +200,9 @@ async function renderInRouter(ui: () => ReactNode) {
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <IntlProvider locale="sv" messages={sv} onError={() => {}}>
-        <RouterProvider router={router} />
+        <TooltipProvider>
+          <RouterProvider router={router} />
+        </TooltipProvider>
       </IntlProvider>
     </QueryClientProvider>,
   );
@@ -291,7 +299,11 @@ describe("DashboardShell", () => {
       { timeout: 10_000 },
     );
     fireEvent.change(input, { target: { value: "faktura" } });
-    expect(screen.getByText("Ny faktura")).toBeTruthy();
+    // The area's create button carries the same words, outside the palette.
+    const palette = input.closest<HTMLElement>("[role=dialog]")!;
+    expect(within(palette).getAllByText("Ny faktura").length).toBeGreaterThan(
+      0,
+    );
     // The verified assistant takes the question too, under its own name.
     expect(screen.getByText('Fråga Anna istället: "faktura"')).toBeTruthy();
   });

@@ -4,8 +4,8 @@ The year before a räkenskapsår ends the day before it starts; a year across a 
 (api.bookkeeping.period_service.resolve_previous_fiscal_period). Each door here answered "the nearest earlier year" or
 read the year itself: 2024 is missing, 92 years in production sit behind such a gap.
 
-The doors belong to closing, import_export and reports; import_export and reports have not ported theirs, so those cases are
-needs_stub on the door, whose owner calls resolve_previous_fiscal_period.
+The doors belong to closing, import_export and reports; a case is needs_stub while its owner has not ported the door, which
+calls resolve_previous_fiscal_period.
 """
 
 from datetime import date
@@ -21,6 +21,7 @@ from api.settings import settings
 from api.sie import service as sie
 from api.tax.ink2 import engine as ink2_engine
 from api.tests.bookkeeping.test_period_service import journal_entry, period
+from api.tests.fixtures.accounted_opening_sql import use_accounted_opening_sql
 from api.tests.fixtures.pg import Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_user
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -112,8 +113,11 @@ class TestSieImportChainLink:
     assert await self.inserted_link(session, s) is None
 
 
-@pytest.mark.needs_stub("api.reports.service.generate_kassaflodesanalys_with_statement")
 class TestKassaflodesanalysComparisonColumn:
+  @pytest.fixture(autouse=True)
+  def opening_sql(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    use_accounted_opening_sql(monkeypatch)
+
   async def status_of(self, session: AsyncSession, s: Seeded, current: UUID) -> str:
     report = await reports.generate_kassaflodesanalys_with_statement(session, s.company_id, str(current), include_previous_year=True)
     return report["statement"]["previous_status"]

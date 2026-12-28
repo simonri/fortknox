@@ -1,11 +1,18 @@
 import { luhnValidate } from "@/lib/bankgiro/luhn";
-import { looksLikeSwedishPersonalNumber } from "@/lib/customers/personal-number-shape";
+import { usesPersonnummerAsOrgNumber } from "@/lib/company/entity-type";
+import {
+  expandPersonnummerTo12,
+  looksLikeSwedishPersonalNumber,
+} from "@/lib/customers/personal-number-shape";
+import { getErrorEntry } from "@/lib/errors/structured-errors";
+import type { EntityType } from "@/types";
 
 /**
  * Copy of Accounted's src/lib/invariants/org-number.ts (platform, services/api api.common.invariants.org_number), the
  * functions the parties pages and forms call, copied by parties.web.01 and brought to f55bc8614 by platform.delta.07:
  * stripOrgNumberFormatting, isOrgNumberShaped, orgNumberKey, normalizeOrgNumber and formatOrgNumberDisplay, verbatim.
  * swedishNumberKind and isLegalPersonOrgNumber added by parties.delta.02 for PartyDossier and PartyFactsSection.
+ * FilingIdentityError and toRedovisare12 added by reports.web.04 for the momsdeklaration's SkatteverketPanel.
  * luhnValidate is the web copy in lib/bankgiro/luhn.ts (purchasing's file).
  */
 
@@ -164,4 +171,53 @@ export function partyOrgKey(value: string | null | undefined): string | null {
     orgNumberKey(value) ??
     (value.replace(/[^0-9A-Za-z]/g, "").toUpperCase() || null)
   );
+}
+
+/**
+ * The stored number cannot carry a filing or a payment under the company's
+ * legal form. The registry code takes the refusal to the screen, with its way
+ * out: a valid number is locked and a change of form needs empty books, so
+ * for most of these support is the only door.
+ */
+export class FilingIdentityError extends Error {
+  readonly code = "FILING_IDENTITY_REFUSED";
+
+  constructor() {
+    super(getErrorEntry("FILING_IDENTITY_REFUSED")?.message_sv);
+    this.name = "FilingIdentityError";
+  }
+}
+
+/**
+ * The 12-digit identity a filing carries for the company, the one conversion
+ * every Skatteverket-bound door uses: the VAT and AGI APIs, the AGI file, both
+ * SRU files and the skattekonto OCR.
+ *
+ * Whom the number belongs to decides ({@link swedishNumberKind}), and the
+ * identity has to fit the legal form:
+ *
+ * - A legal person's number takes `16` (5020000013 -> 165020000013) under every
+ *   form: the number names its owner, and a handelsbolag has no form of its own
+ *   here, so it sits on enskild firma.
+ * - A natural person's number is the identity of a form that files on one, an
+ *   enskild firma: the century stored, the exact answer, else the one from
+ *   {@link expandPersonnummerTo12}.
+ * - Everything else is refused, not converted. An AB holding a personnummer
+ *   would file and pay under that person, and 16 in front of it names nobody.
+ *
+ * No check-digit validation: see the module docblock for why.
+ *
+ * @throws {FilingIdentityError} when the number does not fit.
+ */
+export function toRedovisare12(
+  orgNumber: string,
+  entityType: EntityType,
+): string {
+  const kind = swedishNumberKind(orgNumber);
+  if (kind === "legal_person") return `16${orgNumberKey(orgNumber)}`;
+  if (kind !== "person" || !usesPersonnummerAsOrgNumber(entityType))
+    throw new FilingIdentityError();
+
+  // The value as written: it holds the plus that says the owner has turned 100.
+  return expandPersonnummerTo12(orgNumber) as string;
 }

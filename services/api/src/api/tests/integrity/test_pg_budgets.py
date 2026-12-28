@@ -8,10 +8,8 @@ never zero. The writer-role trigger: a writing member saves, a viewer cannot. Ev
 direct UPDATE of a year's dates refuses to leave a budget month outside it, and a dimension value or dimension a budget
 line uses cannot be deleted. These run against the kept triggers and constraints.
 
-The RPCs are python_service and not ported yet, so their cases are needs_stub:
-- upsert_budget_lines, its preview and get_account_month_actuals: api.reports.budgets (reports.api.10);
-- get_account_budget_line_counts: api.accounts.budget_line_counts (ledger, the prune route); get_account_usage_counts
-  is ported (api.accounts.usage).
+The RPCs are python_service: upsert_budget_lines, its preview and get_account_month_actuals (api.reports.budgets),
+get_account_usage_counts (api.accounts.usage) and get_account_budget_line_counts (api.accounts.budget_line_counts).
 RLS for a session (withUserContext) is the CompanyScoped hook, company_scope (PLAN 4.2). Dropped: the preview's
 `provolatile = 's'` (a SQL function's volatility; the Python preview has none, its "writes nothing" half stays).
 """
@@ -51,8 +49,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-UPSERT = pytest.mark.needs_stub("api.reports.budgets.upsert_budget_lines")
-ACTUALS = pytest.mark.needs_stub("api.reports.budgets.get_account_month_actuals")
 
 P_AND_L = ["3010", "4010", "5010", "6110", "8999"]
 
@@ -278,7 +274,6 @@ class TestBudgetLines:
 
 
 class TestBudgetsUnderRlsAndTheWriterRole:
-  @UPSERT
   async def test_a_writing_member_saves_a_viewer_cannot_write_and_an_outsider_sees_nothing(self, session: AsyncSession) -> None:
     c = await seed_budget_company(session)
     await set_active_company(session, c.user_id, c.company_id)
@@ -320,7 +315,6 @@ class TestBudgetsUnderRlsAndTheWriterRole:
       assert subset(answer, {"ok": False, "code": "BUDGET_NOT_FOUND"})
 
 
-@UPSERT
 class TestUpsertBudgetLines:
   async def test_saves_the_cells_and_counts_what_changed_0_removes_a_cell(self, session: AsyncSession) -> None:
     c = await seed_budget_company(session)
@@ -438,7 +432,6 @@ async def summaries_ready(session: AsyncSession, company_id: UUID, ready: bool) 
     await run(session, "DELETE FROM ledger_account_days_companies WHERE company_id = :c", c=company_id)
 
 
-@ACTUALS
 class TestGetAccountMonthActuals:
   async def test_reads_the_summaries_and_the_lines_alike_debit_minus_credit_without_the_year_end_chain(self, session: AsyncSession) -> None:
     c = await seed_actuals(session)

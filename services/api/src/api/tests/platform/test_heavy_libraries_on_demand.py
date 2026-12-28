@@ -30,7 +30,6 @@ class TestHeavyLibrariesLoadOnDemand:
   def test_importing_the_modules_that_every_route_or_the_invoice_editor_reaches_loads_none_of_them(self) -> None:
     assert loaded_after_importing(REACHED_BY_EVERY_ROUTE) == []
 
-  @pytest.mark.needs_stub("api.reports.service.report_to_workbook")
   @pytest.mark.asyncio
   async def test_loads_xlsx_when_a_workbook_is_built(self) -> None:
     from api.reports.service import report_to_workbook

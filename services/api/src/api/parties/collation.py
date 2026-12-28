@@ -7,6 +7,7 @@ ranked by the database once: equal strings under the collation get one rank, so 
 Array.prototype.sort's order for ties, as localeCompare returning 0 did.
 """
 
+import re
 from collections.abc import Callable, Iterable
 from typing import Literal
 
@@ -43,6 +44,19 @@ async def sv_key(values: Iterable[str], session: AsyncSession | None = None) -> 
   """A sort key that orders `values` as localeCompare(…, 'sv') does. Without a session (a caller with no database
   work of its own, such as the onboarding company search) one short read runs on a session of its own."""
   return await _key(values, session, "sv-SE-x-icu")
+
+
+async def sv_numeric_key(values: Iterable[str], session: AsyncSession | None = None) -> SvKey:
+  """sv_key for localeCompare(…, 'sv', { numeric: true }): each run of digits is one number ("2-1" before "10-1", "A-01" equal to
+  "A-1"). Digits padded to one width order as their numbers under the plain collation."""
+  distinct = set(values)
+  width = max((len(run) for value in distinct for run in re.findall(r"\d+", value)), default=0)
+
+  def padded(value: str) -> str:
+    return re.sub(r"\d+", lambda run: str(int(run[0])).zfill(width), value)
+
+  key = await sv_key((padded(value) for value in distinct), session)
+  return lambda value: key(padded(value))
 
 
 async def en_key(values: Iterable[str], session: AsyncSession | None = None) -> SvKey:

@@ -44,7 +44,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 DOORS = ", ".join(
   (
-    "api.reports.vat_settlement_booking.book_vat_settlement",
     "api.skatteverket.skattekonto_booking.bokfor_skattekonto_transaction",
     "api.skatteverket.skattekonto_booking.bokfor_skattekonto_transactions_batch",
     "api.skatteverket.service.create_skattekonto_transfer_draft",

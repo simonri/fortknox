@@ -89,8 +89,6 @@ async def company(session: AsyncSession, request: pytest.FixtureRequest, monkeyp
     return {"explicitAccounts": set(), "mappingByAccount": {}}
 
   monkeypatch.setattr(vat_revenue_accounts, "fetch_dynamic_vat_accounts", no_accounts_of_its_own)
-  if request.node.get_closest_marker("needs_stub") is None:
-    monkeypatch.setattr(vat_revenue_accounts, "resolve_revenue_declaration_box", lambda _: None)
   seed = await seed_company(session)
   await elect_k3(session, seed.company_id, seed.fiscal_period_id)
   await insert_accounts(session, seed.company_id, seed.user_id, "1471", "1620", "2290", "2431", "2450", "4970", "6330")
@@ -114,10 +112,8 @@ class TestSaveContractRevenueSettings:
       ("3211", {}),
       ("3090", {"default_vat_treatment": "exempt"}),
       ("3090", {"default_vat_rate": D("0.25")}),
-      pytest.param("3001", {}, marks=pytest.mark.needs_stub("api.reports.vat_revenue_accounts.resolve_revenue_declaration_box")),
-      pytest.param(
-        "3011", {"account_name": "Försäljning 25 % moms"}, marks=pytest.mark.needs_stub("api.reports.vat_revenue_accounts.resolve_revenue_declaration_box")
-      ),
+      ("3001", {}),
+      ("3011", {"account_name": "Försäljning 25 % moms"}),
     ],
     ids=["never in ruta 05", "momskod", "momssats", "fixed map", "inference"],
   )

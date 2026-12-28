@@ -1,14 +1,66 @@
-import { markPortStub } from "@/lib/port-stub";
+"use client";
+
+// Port of Accounted's src/components/dashboard/NewClientCompanyDialog.tsx (ported early by reports.web.01).
+
+import { Button } from "@fortknox/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@fortknox/ui/components/dialog";
+import { useState } from "react";
+import { useTranslations } from "use-intl";
+import { useAppRouter } from "@/lib/navigation/app-router";
 
 /**
- * Stub of Accounted's src/components/dashboard/NewClientCompanyDialog.tsx (reports.web.02), the "Nytt klientbolag"
- * confirm the cockpit's NewClientCompanyButton (tenancy.web.01) opens: renders nothing until the owner ports it.
- * Row: docs/port/manifest/stubs/tenancy.csv.
+ * The "Nytt klientbolag" confirm (WL-15, design convention 10): states that
+ * the company is added to the byrå's agreement (+1 on the monthly invoice)
+ * BEFORE routing into today's company creation flow with the explicit byrå
+ * team binding (/companies/new-client). Shared by every entry point (the
+ * cockpit header button, the sidebar user menu) so none of them can skip the
+ * confirm. Callers render it only for byrå owner/admin;
+ * the page and the create RPC enforce the same gate.
  */
-export default function NewClientCompanyDialog(_props: {
+export default function NewClientCompanyDialog({
+  open,
+  onOpenChange,
+}: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  markPortStub("src/components/dashboard/NewClientCompanyDialog.tsx:default");
-  return null;
+  const t = useTranslations("clients");
+  const router = useAppRouter();
+  const [navigating, setNavigating] = useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("new_client_company")}</DialogTitle>
+          <DialogDescription>{t("added_to_agreement")}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={navigating}
+          >
+            {t("cancel")}
+          </Button>
+          <Button
+            disabled={navigating}
+            onClick={() => {
+              setNavigating(true);
+              router.push("/companies/new-client");
+            }}
+          >
+            {t("continue")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

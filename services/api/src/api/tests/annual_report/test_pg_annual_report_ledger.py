@@ -31,7 +31,6 @@ pytestmark = pytest.mark.asyncio
 TODAY = "2026-02-01"
 GENERATED_AT = "2026-02-01T10:00:00.000Z"
 
-needs_trial_balance = pytest.mark.needs_stub("api.reports.service.generate_trial_balance")
 needs_share_register = pytest.mark.needs_stub("api.corporate.service.load_share_capital_reconciliation")
 
 type Books = dict[str, list[LedgerRow]]
@@ -77,7 +76,6 @@ async def _books_without_framework_records(session: AsyncSession, form: BooksFor
 
 
 class TestAYearNotClosedYet:
-  @needs_trial_balance
   async def test_shows_the_statements_the_close_books_and_no_false_balance_errors(self, session: AsyncSession) -> None:
     closed = (await build(session, await seed_report_books(session, report_books("aktiebolag"))))["report"]
     model = await build(session, await seed_report_books(session, before_close(report_books("aktiebolag"))))
@@ -101,18 +99,15 @@ class TestAYearNotClosedYet:
     (result,) = [row["current"] for row in report["resultatrakning"] if row.get("semantic_key") == "income_statement_result"]
     assert js_math_round(report["result_pending_close"]["result"]) == result
 
-  @needs_trial_balance
   async def test_its_two_documents_still_agree(self, session: AsyncSession) -> None:
     model = await build(session, await seed_report_books(session, before_close(report_books("aktiebolag"))), include_ixbrl=True)
     assert "AR-IXBRL-STATEMENT-MISMATCH" not in codes(model)
 
-  @needs_trial_balance
   async def test_cannot_be_locked_for_signing_until_the_close_is_booked(self, session: AsyncSession) -> None:
     model = await build(session, await seed_report_books(session, before_close(report_books("aktiebolag"))), stage="signing")
     assert issue(model, "AR-YEAR-NOT-CLOSED")["severity"] == "error"
     assert model["validation"]["ok"] is False
 
-  @needs_trial_balance
   async def test_cannot_be_filed_the_ixbrl_preflight_still_says_the_result_is_not_booked(self, session: AsyncSession) -> None:
     open_year = await build(session, await seed_report_books(session, before_close(report_books("aktiebolag"))), include_ixbrl=True)
     closed = await build(session, await seed_report_books(session, report_books("aktiebolag")), include_ixbrl=True)
@@ -121,7 +116,6 @@ class TestAYearNotClosedYet:
     assert "ACC-2099" not in errors[1]
     assert "year_not_closed" not in closed["ixbrl"]
 
-  @needs_trial_balance
   async def test_reads_a_closed_year_as_booked_nothing_derived_nothing_said(self, session: AsyncSession) -> None:
     model = await build(session, await seed_report_books(session, report_books("aktiebolag")))
     assert "result_pending_close" not in model["report"]
@@ -129,13 +123,11 @@ class TestAYearNotClosedYet:
 
 
 class TestTheFrameworkTheReportIsBuiltUnder:
-  @needs_trial_balance
   async def test_a_company_default_is_not_a_confirmed_choice_for_the_year(self, session: AsyncSession) -> None:
     model = await build(session, await _books_without_framework_records(session, "aktiebolag"))
     assert model["report"]["accounting_framework"] == "k2"
     assert (model["framework_source"], model["framework_confirmed"]) == ("company_fallback", False)
 
-  @needs_trial_balance
   async def test_an_election_for_the_year_is(self, session: AsyncSession) -> None:
     company = await seed_report_books(session, report_books("aktiebolag"))
     await session.execute(
@@ -176,7 +168,6 @@ class TestTheAktiekapitalNoteAgainstTheAktiebok:
   async def test_says_nothing_when_they_agree(self, session: AsyncSession) -> None:
     assert self.MISMATCH not in codes(await self._model(session, 250))
 
-  @needs_trial_balance
   async def test_says_nothing_when_no_aktiebok_is_kept_here(self, session: AsyncSession) -> None:
     assert self.MISMATCH not in codes(await self._model(session, None))
 
@@ -203,14 +194,12 @@ class TestAnEkonomiskForening:
       )
     return books
 
-  @needs_trial_balance
   async def test_prints_medlemsinsatser_and_forlagsinsatser_and_no_aktiekapital(self, session: AsyncSession) -> None:
     model = await build(session, await seed_report_books(session, report_books("ekonomisk_forening")))
     labels = {row["label"] for row in model["report"]["balansrakning"]["equity_liabilities"]}
     assert {"Medlemsinsatser", "Förlagsinsatser"} <= labels
     assert "Aktiekapital" not in labels
 
-  @needs_trial_balance
   async def test_versions_the_ixbrl_input_carries_the_same_forening_statements_as_the_pdf(self, session: AsyncSession) -> None:
     model = await build(session, await seed_report_books(session, report_books("ekonomisk_forening")), include_ixbrl=True)
     # The statement integrity errors that refuse a version (version-service.ts).
@@ -221,7 +210,6 @@ class TestAnEkonomiskForening:
     assert "Aktiekapital" not in br
     assert not any("redovisas under Reservfond" in warning for warning in model["ixbrl"]["warnings"])
 
-  @needs_trial_balance
   async def test_computes_every_flerarsoversikt_year_on_the_forening_equity_table(self, session: AsyncSession) -> None:
     company = await seed_report_books(session, self._books_with_aktiekapital())
     rows = {row["year"]: row for row in (await build(session, company))["report"]["forvaltningsberattelse"]["flerarsoversikt"]}
@@ -283,7 +271,6 @@ def _expected(title: str, company: BooksCompany) -> Any:
 
 @pytest.mark.parametrize("form", ["aktiebolag", "enskild_firma"])
 class TestAnnualReportOverALedger:
-  @needs_trial_balance
   async def test_builds_the_canonical_model_ixbrl_input_included_unchanged(self, session: AsyncSession, form: BooksForm) -> None:
     company = await _books_without_framework_records(session, form)
     model = await build(session, company, include_ixbrl=True)
@@ -291,20 +278,17 @@ class TestAnnualReportOverALedger:
     expected = _expected(f"annual report over a ledger: {form} > builds the canonical model, iXBRL input included, unchanged", company)
     assert parity_diff(model, expected, signed_zero=False) == []
 
-  @needs_trial_balance
   async def test_builds_the_canonical_model_without_the_ixbrl_input_unchanged(self, session: AsyncSession, form: BooksForm) -> None:
     company = await _books_without_framework_records(session, form)
     expected = _expected(f"annual report over a ledger: {form} > builds the canonical model, iXBRL input included, unchanged", company)
     assert parity_diff(await build(session, company), {**expected, "ixbrl": None}, signed_zero=False) == []
 
-  @needs_trial_balance
   async def test_builds_the_ixbrl_input_on_its_own_unchanged(self, session: AsyncSession, form: BooksForm) -> None:
     company = await seed_report_books(session, report_books(form))
     ixbrl = await closing.build_ixbrl_input(session, company.company_id, str(company.ids["fp-2025"]), today_iso=TODAY, signature_requests=[])
     expected = _expected(f"annual report over a ledger: {form} > builds the iXBRL input on its own (the file and preflight path) unchanged", company)
     assert parity_diff(ixbrl, expected, signed_zero=False) == []
 
-  @pytest.mark.needs_stub("api.reports.service.generate_balance_sheet")
   async def test_builds_the_balance_sheet_of_every_year_unchanged(self, session: AsyncSession, form: BooksForm) -> None:
     company = await seed_report_books(session, report_books(form))
     for period in ("fp-2023", "fp-2024", "fp-2025"):

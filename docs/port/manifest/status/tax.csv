@@ -34,7 +34,7 @@ files,src/lib/deadlines/completion.ts,done,services/api/src/api/deadlines/comple
 files,src/lib/deadlines/open.ts,done,services/api/src/api/deadlines/open.py; ported early by tax.api.01; also web: apps/web/src/lib/deadlines/open.ts (tax.web.01)
 files,src/lib/deadlines/removal.ts,done,services/api/src/api/deadlines/removal.py; ported early by tax.api.01
 files,src/lib/tax/annual-report-deadlines.ts,done,services/api/src/api/tax/annual_report_deadlines.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/annual-report-deadlines.ts with its suite (tax.web.01)
-files,src/lib/tax/deadline-config.ts,done,services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02
+files,src/lib/tax/deadline-config.ts,done,"services/api/src/api/tax/deadline_config.py; ported early by tax.api.01 (parity fixtures tax/configs and tax/schedule); its test files are tax.api.02; also web: apps/web/src/lib/tax/deadline-config.ts, in part (the räkenskapsår helpers by reports.web.04)"
 files,src/lib/tax/deadline-generator.ts,done,services/api/src/api/tax/deadline_generator.py; ported early by tax.api.01 (parity fixture tax/detection); deadline-generator.test.ts is tax.api.03
 files,src/lib/tax/fiscal-year-eu-trade.ts,done,services/api/src/api/tax/fiscal_year_eu_trade.py; ported early by tax.api.01
 files,src/lib/tax/swedish-holidays.ts,done,services/api/src/api/tax/swedish_holidays.py; ported early by tax.api.01; also web: apps/web/src/lib/tax/swedish-holidays.ts
@@ -139,10 +139,10 @@ files,src/lib/reports/ne-bilaga/ne-engine.ts,done,services/api/src/api/tax/ne_bi
 files,src/lib/reports/ne-bilaga/sru-generator.ts,done,services/api/src/api/tax/ne_bilaga/sru_generator.py; parity fixtures tax/ne_tables and ne_declaration
 files,src/lib/reports/ne-bilaga/types.ts,done,services/api/src/api/tax/ne_bilaga/types.py; parity fixture tax/ne_tables
 files,src/lib/reports/sru-encoding.ts,done,services/api/src/api/tax/sru/encoding.py; parity fixture tax/ne_sru_encoding
-files,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
+files,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (plus 4)
 files,src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
 files,src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
-tests,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
+tests,src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (plus 4)
 tests,src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
 tests,src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
 stubs,api.tax.service.generate_ne_sru_submission,done,api.tax.ne_bilaga.sru_generator.generate_ne_sru_submission (the service stub is gone)

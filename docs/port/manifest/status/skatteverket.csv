@@ -67,7 +67,7 @@ files,src/lib/skatteverket/sync-order.ts,done,ported early by skatteverket.api.0
 files,src/lib/skatteverket/connection-state.ts,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/service.py read_skatteverket_connection
 files,src/extensions/general/skatteverket/lib/agi-client.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/agi_client.py
 files,src/extensions/general/skatteverket/lib/skattekonto-match.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_match.py
-files,src/lib/skatteverket/format.ts,done,ported early by skatteverket.api.01 and .02: services/api/src/api/skatteverket/format.py and service.py format_redovisare
+files,src/lib/skatteverket/format.ts,done,ported early by skatteverket.api.01 and .02: services/api/src/api/skatteverket/format.py and service.py format_redovisare; also web: apps/web/src/lib/skatteverket/format.ts
 files,src/lib/skatteverket/skattekonto-dedup.ts,done,services/api/src/api/skatteverket/skattekonto_dedup.py; parity record_skatteverket.py
 files,src/lib/skatteverket/skattekonto-link.ts,done,ported early by skatteverket.api.02: services/api/src/api/skatteverket/skattekonto_link.py
 env,SKATTEVERKET_ENABLED,done,FORTKNOX_SKATTEVERKET_ENABLED (services/api/src/api/settings.py)

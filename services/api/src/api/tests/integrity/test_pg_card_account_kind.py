@@ -8,8 +8,8 @@
   api.transactions.bank_booking_state) and guard_bank_booking_context alike;
 - a card purchase D 6540 / K 2890 passes guard_bank_booking_context, the wrong side is refused, and the card's payment
   D 2890 / K 1930 passes;
-- get_ledger_usage_stats and get_ledger_deep_context leave the card ledger out of a counterparty's dominant account:
-  python_service RPCs not ported yet (api.agent.ledger_context, agent.api.02), so those two cases are needs_stub.
+- get_ledger_usage_stats and get_ledger_deep_context leave the card ledger out of a counterparty's dominant account
+  (python_service RPCs, api.agent.ledger_context).
 
 Each posting runs `commit_checks()` where the TS's commit fired the deferred balance checks.
 """
@@ -222,7 +222,6 @@ class TestBookingACardRow:
 
 
 class TestLedgerStatisticsLeaveTheCardLedgerOut:
-  @pytest.mark.needs_stub("api.agent.ledger_context.get_ledger_usage_stats")
   async def test_reports_the_cost_account_not_2890_as_a_card_merchants_dominant_account(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await insert_cash_account(session, s.company_id, "1930", is_primary=True)
@@ -240,7 +239,6 @@ class TestLedgerStatisticsLeaveTheCardLedgerOut:
     assert entity["dominant_account_number"] == "6540"
     assert Decimal(str(entity["dominant_account_total"])) == 1
 
-  @pytest.mark.needs_stub("api.agent.ledger_context.get_ledger_usage_stats")
   async def test_still_counts_2890_for_a_company_that_has_no_card_on_it(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await insert_cash_account(session, s.company_id, "1930", is_primary=True)

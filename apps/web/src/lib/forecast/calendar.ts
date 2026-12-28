@@ -1,10 +1,6 @@
 /**
  * ISO 8601 weeks on `YYYY-MM-DD` strings, in pure UTC like lib/dates/iso.ts:
  * accounting dates have no wall-clock part, so no DST edge can move a day.
- *
- * Fortknox: src/lib/forecast/calendar.ts (reports.api.11) copied verbatim ahead into the web for the byrå tasks
- * (lib/byra/tasks, tenancy.web.08), as api.reports.forecast_calendar is on the server. reports keeps it when it
- * ports the forecast (stubs/tenancy.csv).
  */
 import { addDaysIso } from "@/lib/dates/iso";
 

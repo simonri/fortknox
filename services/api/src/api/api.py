@@ -44,10 +44,32 @@ from api.invoices import rot_rut_endpoints as invoice_rot_rut_endpoints  # noqa:
 from api.invoices import self_billed_endpoints as invoice_self_billed_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import send_endpoints as invoice_send_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices.endpoints import router as invoices_router
+from api.kpi.endpoints import router as kpi_router
 from api.mcp.endpoints import router as mcp_router
 from api.open_banking.endpoints import router as open_banking_router
 from api.parties.endpoints import router as parties_router
 from api.reconciliation.endpoints import router as reconciliation_router
+from api.reports import ar_ledger_endpoints as report_ar_ledger_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import archive_endpoints as report_archive_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import balance_endpoints as report_balance_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import budget_endpoints as report_budget_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import cash_forecast_endpoints as report_cash_forecast_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import dimension_cross_endpoints as report_dimension_cross_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import dimension_pnl_endpoints as report_dimension_pnl_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import filing_endpoints as report_filing_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import ink3_endpoints as report_ink3_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import ledger_page_endpoints as report_ledger_page_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import rc_basis_fix_endpoints as report_rc_basis_fix_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import register_endpoints as report_register_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import result_endpoints as report_result_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import step_items_endpoints as report_step_items_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import supplier_ledger_endpoints as report_supplier_ledger_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import systemdokumentation_endpoints as report_systemdokumentation_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import trial_balance_endpoints as report_trial_balance_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import vacation_liability_endpoints as report_vacation_liability_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import vat_endpoints as report_vat_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import vat_review_endpoints as report_vat_review_endpoints  # noqa: F401 - registers on the reports router
+from api.reports.endpoints import router as reports_router
 from api.salary.endpoints import router as salary_router
 from api.sales_orders.endpoints import router as sales_orders_router
 from api.skatteverket.endpoints import router as skatteverket_router
@@ -123,3 +145,5 @@ router.include_router(skatteverket_router)
 router.include_router(deadlines_router)
 router.include_router(tax_router)
 router.include_router(vat_router)
+router.include_router(reports_router)
+router.include_router(kpi_router)

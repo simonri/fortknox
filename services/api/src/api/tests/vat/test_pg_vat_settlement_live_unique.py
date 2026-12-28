@@ -1,21 +1,17 @@
 """Port of tests/pg/vat-settlement-live-unique.pg.test.ts (accounted#58): journal_entries_vat_settlement_live_unique
 (migration 20261101002920), one live (draft or posted) momsredovisning per (company, source_id). bookVatSettlement writes
 source_id = vatSettlementSourceId(company, period), so two bookings of the same period that both passed the "already posted"
-read cannot both post.
-
-vat_settlement_source_id is reports' (reports.api.09): while it is a stub, a key of the same inputs stands in.
-"""
+read cannot both post."""
 
 from collections.abc import Mapping
 from datetime import date
 from typing import Any
-from uuid import NAMESPACE_OID, UUID, uuid5
+from uuid import UUID
 
 import pytest
 from api.reports import vat_settlement_booking
 from api.tests.fixtures.kontantmetod_carry import CashCompany, storno_entry
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_posted_journal_entry, refused, seed_company
-from api.tests.parties.owner_fakes import fake_if_stubbed
 from api.tests.vat.race import committed
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -27,14 +23,6 @@ INDEX = "journal_entries_vat_settlement_live_unique"
 LINES = (Line("2611", debit_amount=2500), Line("2650", credit_amount=2500))
 Q1 = {"start": "2026-01-01", "end": "2026-03-31"}
 Q2 = {"start": "2026-04-01", "end": "2026-06-30"}
-
-
-@pytest.fixture(autouse=True)
-def source_ids(monkeypatch: pytest.MonkeyPatch) -> None:
-  def keyed(company_id: str, period: Mapping[str, Any]) -> str:
-    return str(uuid5(NAMESPACE_OID, f"{company_id}:{period['start']}:{period['end']}"))
-
-  fake_if_stubbed(monkeypatch, vat_settlement_booking, "vat_settlement_source_id", keyed)
 
 
 def header(seeded: Seeded, period: Mapping[str, str] = Q1) -> dict[str, Any]:

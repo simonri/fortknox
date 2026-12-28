@@ -39,9 +39,11 @@ log: Logger = structlog.get_logger()
 # response, as Accounted's same-origin routes (withRouteContext) did, and openApiFile (lib/bookkeeping/api-file.ts)
 # saves or opens a file route's body as its Content-Disposition says, as Accounted's same-origin links did.
 # The X-Invoice-* headers are the invoice editor's live PDF preview meta (POST /invoices/preview-pdf), read by the web
-# app's readPdfPreviewMeta; a cross-origin response hides every header not listed here.
+# app's readPdfPreviewMeta. X-Active-Company-Id names the company a route acted on, which the web app's cross-tab
+# company guard (CompanyTabSync) compares with the tab's. A cross-origin response hides every header not listed here.
 CORS_EXPOSE_HEADERS = [
   "X-Request-Id",
+  "X-Active-Company-Id",
   "Content-Disposition",
   "X-Invoice-Page-Count",
   "X-Invoice-Qr",
@@ -77,7 +79,8 @@ def configure_cors(app: FastAPI) -> None:
       allow_origins=["*"],
       allow_credentials=False,
       allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allow_headers=["Authorization", "Content-Type"],
+      # X-Tab-Company-Id labels every request of a signed-in tab, so without it no page works from another dev port.
+      allow_headers=["Authorization", "Content-Type", "X-Tab-Company-Id"],
       expose_headers=CORS_EXPOSE_HEADERS,
     )
     configs.append(api_config)

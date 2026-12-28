@@ -59,7 +59,7 @@ api.closing.service.calculate_sarskild_loneskatt,closing,bookkeeping.api.01,src/
 api.closing.service.get_periodiseringsfond_cohort_account,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:getPeriodiseringsfondCohortAccount
 api.closing.service.list_existing_periodiseringsfonder,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:listExistingPeriodiseringsfonder
 api.closing.service.propose_ateforing,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:proposeAteforing
-api.closing.service.resolve_schablonintakt_rate,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:resolveSchablonintaktRate
+api.closing.service.resolve_schablonintakt_rate,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:resolveSchablonintaktRate (real body ported ahead by reports.api.04)
 api.closing.service.SchablonintaktRateNotConfiguredError,closing,bookkeeping.api.01,src/lib/bokslut/reserves/periodiseringsfond-service.ts:SchablonintaktRateNotConfiguredError (value stub: the TS class body)
 api.closing.service.propose_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-service.ts:proposeOveravskrivningar
 api.closing.service.calculate_overavskrivningar,closing,bookkeeping.api.01,src/lib/bokslut/reserves/overavskrivningar-calculator.ts:calculateOveravskrivningar

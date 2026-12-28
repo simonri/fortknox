@@ -43,9 +43,7 @@ from api.supplier_invoices.register_booked import (
 )
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import replica
-from api.tests.bookkeeping import year_end_fakes
 from api.tests.bookkeeping.conftest import refuse_writes
-from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.purchasing.si_fakes import insert_si, insert_supplier
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
@@ -697,19 +695,17 @@ class TestRegister:
     assert {name: payment[name] for name in expected} == expected
     assert len(await books.items(result.supplier_invoice_id)) == 2
 
-  async def test_keeps_the_as_of_reskontra_right_once_the_rest_is_paid(self, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_if_stubbed(monkeypatch, reports, "resolve_outstanding_as_of", year_end_fakes.resolve_outstanding_as_of)
+  async def test_keeps_the_as_of_reskontra_right_once_the_rest_is_paid(self, books: Books) -> None:
     result = await books.register(**PARTLY_PAID)
     (before,) = await books.payments()
-    resolve: Any = reports.resolve_outstanding_as_of
     # The rest is paid later, as every payment path records it: a row of its own.
-    rows = [(before["payment_date"], before["amount"]), ("2026-05-15", 4000)]
+    rows = [(before["payment_date"], Decimal(str(before["amount"]))), ("2026-05-15", Decimal(4000))]
     invoice = {"id": result.supplier_invoice_id, "paid_at": "2026-05-15T12:00:00.000Z"}
 
     def outstanding_at(as_of: str) -> Any:
-      paid = float(sum(amount for day, amount in rows if day <= as_of))
-      payments: Any = {"paidThrough": {invoice["id"]: paid}, "hasRows": {invoice["id"]}}
-      return resolve(invoice, 10000.0, 0.0, payments, as_of)["outstanding"]
+      paid = sum((amount for day, amount in rows if day <= as_of), Decimal(0))
+      payments = reports.PaymentsAsOf(paid_through={invoice["id"]: paid}, has_rows={invoice["id"]})
+      return reports.resolve_outstanding_as_of(invoice, Decimal(10000), Decimal(0), payments, as_of)["outstanding"]
 
     assert outstanding_at("2026-03-15") == 10000
     assert outstanding_at("2026-04-30") == 4000

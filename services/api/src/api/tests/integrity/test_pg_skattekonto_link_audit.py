@@ -237,7 +237,6 @@ class TestAuditSkattekontoTransactionsLink:
     assert await scalar(session, "SELECT journal_entry_id FROM skattekonto_transactions WHERE id = :id", id=b.row_id) == b.entry_id
     assert await audit_rows(session, b.row_id) == []
 
-  @pytest.mark.needs_stub("api.reports.behandlingshistorik.behandlingshistorik_sources")
   async def test_behandlingshistorik_sources_hands_the_rows_to_the_report(self, session: AsyncSession) -> None:
     b = await books_with_row(session)
     await write(session, LINK, id=b.row_id, e=b.entry_id)

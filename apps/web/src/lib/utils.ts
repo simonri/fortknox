@@ -120,6 +120,21 @@ export function formatAmount(amount: number): string {
 }
 
 /**
+ * Whole-krona amount, no decimals, sv-SE grouping: `1234.56` → `1 235`. For
+ * compact KPI tiles and rounded summaries.
+ *
+ * NOTE: not for statutory output. INK2 / NE-bilaga / SRU require *truncation*
+ * (`Math.trunc`) per SFL 22:1, not rounding: use the dedicated SRU formatter
+ * for those surfaces.
+ */
+export function formatWholeKr(amount: number): string {
+  return new Intl.NumberFormat("sv-SE", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+/**
  * currencyFractionDigits of Accounted's src/lib/utils.ts at the pin (platform), copied with formatRowAmount: two
  * decimals when there are öre, none on a whole krona.
  */

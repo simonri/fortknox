@@ -83,10 +83,10 @@ async def set_registry(session: AsyncSession, company_id: UUID, value: dict[str,
   )
 
 
-async def seed(session: AsyncSession) -> Seed:
+async def seed(session: AsyncSession, owner_id: UUID | None = None) -> Seed:
   """A company whose 2025 is closed with a bokslut, 2026 holds the IB and the 2099 -> 2098 omföring, and an unsigned
   årsredovisning for 2025 waits for one signature. Bolagsverket (TIC) has nothing registered."""
-  owner_id = await insert_user(session)
+  owner_id = owner_id or await insert_user(session)
   company_id = await insert_company(session, owner_id)
   await insert_company_member(session, company_id, owner_id, "owner")
   await set_active_company(session, owner_id, company_id)

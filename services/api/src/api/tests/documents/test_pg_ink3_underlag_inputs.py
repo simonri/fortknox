@@ -91,7 +91,6 @@ class TestAccess:
         await insert_inputs(session, s.company_id, s.fiscal_period_id, viewer)
     assert refusal.sqlstate == "42501"
 
-  @pytest.mark.needs_stub("route:PUT /api/reports/ink3/inputs")
   async def test_never_writes_in_someone_elses_name(self, session: AsyncSession, client: httpx.AsyncClient, user: User) -> None:
     company = await make_company(session, user, role="member", entity_type="ideell_forening")
     owner = await insert_user(session)
