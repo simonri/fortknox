@@ -85,3 +85,9 @@ class TestMultiplyIfBothPresent:
   def test_returns_nothing_when_either_factor_is_missing(self) -> None:
     assert multiply_if_both_present(100, None) is None
     assert multiply_if_both_present(None, 3) is None
+
+
+def test_completes_a_triple_in_the_doubles_the_ts_subtracted_in() -> None:
+  # 10.075 - 7 is 3.0749999999999993 as a double, so the öre rounding goes down.
+  assert resolve_vat_triple(gross=Decimal("10.075"), vat=Decimal(7)).net == Decimal("3.07")
+  assert resolve_vat_triple(gross=Decimal("10.075"), net=Decimal(7)).vat == Decimal("3.07")

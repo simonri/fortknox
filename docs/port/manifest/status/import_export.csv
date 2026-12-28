@@ -1081,3 +1081,17 @@ tests,src/lib/providers/bjornlunden/__tests__/activation.test.ts,done,services/a
 files,src/lib/providers/bjornlunden/__tests__/mapper.test.ts,done,services/api/src/api/tests/import_export/test_bjornlunden_mapper.py; cases 23/23
 tests,src/lib/providers/bjornlunden/__tests__/mapper.test.ts,done,services/api/src/api/tests/import_export/test_bjornlunden_mapper.py; cases 23/23
 files,src/lib/providers/__tests__/fixtures/party-schemas.json,done,services/api/src/api/tests/import_export/provider_party_schemas.json (read by import_export.api.14's provider-party-schemas suite)
+files,src/lib/providers/bokio/config.ts,done,services/api/src/api/migration_providers/bokio_config.py (base URL and rate limit in bokio_client.py)
+files,src/lib/providers/bokio/mapper.ts,done,services/api/src/api/migration_providers/bokio_mapper.py; parity import_export/bokio_mapper
+files,src/lib/providers/bokio/supplier-evidence.ts,done,services/api/src/api/migration_providers/bokio_supplier_evidence.py; parity import_export/bokio_supplier_evidence
+files,src/lib/providers/briox/config.ts,done,"services/api/src/api/migration_providers/briox_config.py (base URL and rate limit in briox_client.py, the refresh URL in provider_oauth.py)"
+files,src/lib/providers/briox/mapper.ts,done,services/api/src/api/migration_providers/briox_mapper.py; parity import_export/briox_mapper; ported early by import_export.api.13
+files,src/lib/providers/bokio/__tests__/mapper-party.test.ts,done,services/api/src/api/tests/import_export/test_bokio_mapper_party.py; cases 9/9
+tests,src/lib/providers/bokio/__tests__/mapper-party.test.ts,done,services/api/src/api/tests/import_export/test_bokio_mapper_party.py; cases 9/9
+files,src/lib/providers/bokio/__tests__/mapper.test.ts,done,services/api/src/api/tests/import_export/test_bokio_mapper.py; cases 31/31
+tests,src/lib/providers/bokio/__tests__/mapper.test.ts,done,services/api/src/api/tests/import_export/test_bokio_mapper.py; cases 31/31
+files,src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,done,services/api/src/api/tests/import_export/test_bokio_supplier_evidence.py; cases 8/8
+tests,src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,done,services/api/src/api/tests/import_export/test_bokio_supplier_evidence.py; cases 8/8
+files,src/lib/providers/briox/__tests__/mapper.test.ts,done,services/api/src/api/tests/import_export/test_briox_mapper.py; cases 27/27; ported early by import_export.api.13
+tests,src/lib/providers/briox/__tests__/mapper.test.ts,done,services/api/src/api/tests/import_export/test_briox_mapper.py; cases 27/27; ported early by import_export.api.13
+chunks,import_export.api.13,done,all rows closed (parts 1-2)

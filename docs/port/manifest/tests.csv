@@ -4044,11 +4044,11 @@ src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,import_export,5,
 src/lib/providers/bjornlunden/__tests__/client.test.ts,test,import_export,13,202,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 13/13
 src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,import_export,23,314,done,services/api/src/api/tests/import_export/test_bjornlunden_mapper.py; cases 23/23
 src/lib/providers/bokio/__tests__/client.test.ts,test,import_export,19,280,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 19/19; ported early by import_export.api.03
-src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,import_export,9,77,todo,
-src/lib/providers/bokio/__tests__/mapper.test.ts,test,import_export,31,473,todo,
-src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,test,import_export,8,85,todo,
+src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,import_export,9,77,done,services/api/src/api/tests/import_export/test_bokio_mapper_party.py; cases 9/9
+src/lib/providers/bokio/__tests__/mapper.test.ts,test,import_export,31,473,done,services/api/src/api/tests/import_export/test_bokio_mapper.py; cases 31/31
+src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,test,import_export,8,85,done,services/api/src/api/tests/import_export/test_bokio_supplier_evidence.py; cases 8/8
 src/lib/providers/briox/__tests__/client.test.ts,test,import_export,12,220,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 12/12
-src/lib/providers/briox/__tests__/mapper.test.ts,test,import_export,27,330,todo,
+src/lib/providers/briox/__tests__/mapper.test.ts,test,import_export,27,330,done,services/api/src/api/tests/import_export/test_briox_mapper.py; cases 27/27; ported early by import_export.api.13
 src/lib/providers/briox/__tests__/oauth.test.ts,test,import_export,6,113,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
 src/lib/providers/fortnox/__tests__/attachments.test.ts,test,import_export,17,383,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 17/17; ported early by import_export.api.03
 src/lib/providers/fortnox/__tests__/client.test.ts,test,import_export,2,54,done,"services/api/src/api/tests/import_export/test_provider_transport.py; cases 2/2 (+2: paging, retry delays); ported early by import_export.api.03"

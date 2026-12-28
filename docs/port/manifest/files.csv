@@ -9445,20 +9445,20 @@ src/lib/providers/bjornlunden/config.ts,lib,api,80,import_export,import_export.a
 src/lib/providers/bjornlunden/mapper.ts,lib,api,409,import_export,import_export.api.13,done,services/api/src/api/migration_providers/bjornlunden_mapper.py; parity import_export/bjornlunden_mapper
 src/lib/providers/bjornlunden/oauth.ts,lib,api,53,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/bokio/__tests__/client.test.ts,test,api,280,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
-src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,api,77,import_export,import_export.api.13,todo,
-src/lib/providers/bokio/__tests__/mapper.test.ts,test,api,473,import_export,import_export.api.13,todo,
-src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,test,api,85,import_export,import_export.api.13,todo,
+src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,api,77,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_bokio_mapper_party.py; cases 9/9
+src/lib/providers/bokio/__tests__/mapper.test.ts,test,api,473,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_bokio_mapper.py; cases 31/31
+src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,test,api,85,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_bokio_supplier_evidence.py; cases 8/8
 src/lib/providers/bokio/attachments.ts,lib,api,152,import_export,import_export.api.13,done,services/api/src/api/migration_providers/bokio_attachments.py; ported early by import_export.api.03
 src/lib/providers/bokio/client.ts,lib,api,354,import_export,import_export.api.13,done,services/api/src/api/migration_providers/bokio_client.py; the error type and the price plan refusal are in provider_errors.py; ported early by import_export.api.03
-src/lib/providers/bokio/config.ts,lib,api,78,import_export,import_export.api.13,todo,
-src/lib/providers/bokio/mapper.ts,lib,api,698,import_export,import_export.api.13,todo,
-src/lib/providers/bokio/supplier-evidence.ts,lib,api,79,import_export,import_export.api.13,todo,
+src/lib/providers/bokio/config.ts,lib,api,78,import_export,import_export.api.13,done,services/api/src/api/migration_providers/bokio_config.py (base URL and rate limit in bokio_client.py)
+src/lib/providers/bokio/mapper.ts,lib,api,698,import_export,import_export.api.13,done,services/api/src/api/migration_providers/bokio_mapper.py; parity import_export/bokio_mapper
+src/lib/providers/bokio/supplier-evidence.ts,lib,api,79,import_export,import_export.api.13,done,services/api/src/api/migration_providers/bokio_supplier_evidence.py; parity import_export/bokio_supplier_evidence
 src/lib/providers/briox/__tests__/client.test.ts,test,api,220,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 12/12
-src/lib/providers/briox/__tests__/mapper.test.ts,test,api,330,import_export,import_export.api.14,todo,
+src/lib/providers/briox/__tests__/mapper.test.ts,test,api,330,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_briox_mapper.py; cases 27/27; ported early by import_export.api.13
 src/lib/providers/briox/__tests__/oauth.test.ts,test,api,113,import_export,import_export.api.14,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
 src/lib/providers/briox/client.ts,lib,api,223,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/migration_providers/briox_client.py
-src/lib/providers/briox/config.ts,lib,api,79,import_export,import_export.api.13,todo,
-src/lib/providers/briox/mapper.ts,lib,api,389,import_export,import_export.api.14,todo,
+src/lib/providers/briox/config.ts,lib,api,79,import_export,import_export.api.13,done,"services/api/src/api/migration_providers/briox_config.py (base URL and rate limit in briox_client.py, the refresh URL in provider_oauth.py)"
+src/lib/providers/briox/mapper.ts,lib,api,389,import_export,import_export.api.14,done,services/api/src/api/migration_providers/briox_mapper.py; parity import_export/briox_mapper; ported early by import_export.api.13
 src/lib/providers/briox/oauth.ts,lib,api,84,import_export,import_export.api.14,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/catalog.ts,lib,api,73,import_export,import_export.api.20,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/catalog.ts (integrations_core.delta.02)
 src/lib/providers/consent-tokens.ts,lib,api,201,import_export,import_export.api.20,done,services/api/src/api/migration_providers/consent_tokens.py; ported early by import_export.api.01 (its test row stays with import_export.api.20)

@@ -10,7 +10,9 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
+from api.common.js_error import js_str, js_trim
 from api.common.js_json import js_to_number
+from api.migration_providers.amounts import ResolvedVat
 from api.money import Number, from_double, to_double
 
 type Raw = Mapping[str, Any]
@@ -75,6 +77,61 @@ def pick(raw: Raw, fields: Mapping[str, str]) -> Dto:
   return {field: raw[key] for field, key in fields.items() if key in raw}
 
 
+def pick_first(raw: Raw, field: str, *keys: str) -> Dto:
+  """`{ [field]: raw[a] ?? raw[b] }`: left out when nothing is stated, null when the last key says so."""
+  value = nullish(*(raw.get(key) for key in keys))
+  return pick(raw, {field: keys[-1]}) if value is None else {field: value}
+
+
 def stated(**fields: Any) -> Dto:
   """The fields that have a value: the TS wrote undefined for the others."""
   return {field: value for field, value in fields.items() if value is not None}
+
+
+def stated_document_number(value: Any) -> str:
+  """statedDocumentNumber: the number a provider states for a document, trimmed; "" when it states none."""
+  return "" if value is None else js_trim(js_str(value))
+
+
+def sales_document_number(number: Any, record_id: Any, status: str) -> str:
+  """salesDocumentNumber: a provider numbers a document when it is issued, and its record id is not an invoice number, so
+  a draft or cancelled document without one gets "" (NULL at the insert). An issued document needs a number to be
+  stored at all, so it keeps the record id."""
+  document_number = stated_document_number(number)
+  if document_number or status in ("draft", "cancelled"):
+    return document_number
+  return js_str(nullish(record_id, ""))
+
+
+def company_party(name: Any, org_number: Any = None) -> Dto:
+  """A party under its organisationsnummer, when it states one."""
+  if not org_number:
+    return {"name": name, "identifications": []}
+  return {
+    "name": name,
+    "identifications": [{"id": org_number, "schemeId": "SE:ORGNR"}],
+    "legalEntity": {"registrationName": name, "companyId": org_number, "companyIdSchemeId": "SE:ORGNR"},
+  }
+
+
+def document_totals(total: Decimal, vat: ResolvedVat, currency: str) -> Dto:
+  """A document's header totals; a net or VAT the payload did not establish is left out, never the gross or zero."""
+  return {
+    **stated(taxTotal=None if vat.vat is None else {"taxAmount": amount(vat.vat, currency)}),
+    "legalMonetaryTotal": {
+      **stated(lineExtensionAmount=None if vat.net is None else amount(vat.net, currency)),
+      "taxInclusiveAmount": amount(total, currency),
+      "payableAmount": amount(total, currency),
+    },
+  }
+
+
+def bas_account_type(number: float) -> str | None:
+  """The account type of a BAS number, by its class."""
+  if 1000 <= number < 2000:
+    return "asset"
+  if 2000 <= number < 3000:
+    return "liability"
+  if 3000 <= number < 4000:
+    return "revenue"
+  return "expense" if 4000 <= number < 9000 else None

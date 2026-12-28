@@ -7,7 +7,20 @@ from typing import Any, Final
 from api.common.js_error import js_str
 from api.migration_providers.amounts import read_number, resolve_vat_triple
 from api.migration_providers.document_state import DocumentState, StatedPayment, document_payment, document_state
-from api.migration_providers.provider_dto import Dto, Raw, amount, decimal, nullish, pick, stated, subtract, to_number
+from api.migration_providers.provider_dto import (
+  Dto,
+  Raw,
+  amount,
+  bas_account_type,
+  company_party,
+  decimal,
+  document_totals,
+  nullish,
+  pick,
+  stated,
+  subtract,
+  to_number,
+)
 from api.money import from_double, to_double
 
 _VAT_KEYS: Final = ("vatAmountInLocalCurrency", "vatAmount", "vat", "totalVat")
@@ -77,12 +90,7 @@ def _invoice(raw: Raw, total: Decimal, remaining: Decimal, parties: Dto) -> Dto:
     "status": document.status or _invoice_status(raw, payment.paid),
     **parties,
     "lines": [],
-    **stated(taxTotal=None if vat.vat is None else {"taxAmount": amount(vat.vat, currency)}),
-    "legalMonetaryTotal": {
-      **stated(lineExtensionAmount=None if vat.net is None else amount(vat.net, currency)),
-      "taxInclusiveAmount": amount(total, currency),
-      "payableAmount": amount(total, currency),
-    },
+    **document_totals(total, vat, currency),
     "paymentStatus": {"paid": payment.paid, "balance": amount(payment.balance, currency)},
     "_raw": raw,
   }
@@ -113,12 +121,9 @@ def map_bl_to_supplier_invoice(raw: Raw) -> Dto:
 
 
 def _register_party(raw: Raw, org_number: Any, address: dict[str, str]) -> Dto:
-  name = nullish(raw.get("name"), "")
   return {
-    "name": name,
-    "identifications": [{"id": org_number, "schemeId": "SE:ORGNR"}] if org_number else [],
+    **company_party(nullish(raw.get("name"), ""), org_number),
     "postalAddress": pick(raw, address),
-    **({"legalEntity": {"registrationName": name, "companyId": org_number, "companyIdSchemeId": "SE:ORGNR"}} if org_number else {}),
     "contact": pick(raw, {"telephone": "phone", "email": "email"}),
   }
 
@@ -190,14 +195,7 @@ def _account_type(raw: Raw) -> str | None:
   stated_type = _ACCOUNT_TYPES.get(js_str(nullish(raw.get("type"), "")).lower())
   if stated_type:
     return stated_type
-  number = to_number(raw["id"]) if "id" in raw else math.nan
-  if 1000 <= number < 2000:
-    return "asset"
-  if 2000 <= number < 3000:
-    return "liability"
-  if 3000 <= number < 4000:
-    return "revenue"
-  return "expense" if 4000 <= number < 9000 else None
+  return bas_account_type(to_number(raw.get("id")))
 
 
 def map_bl_to_accounting_account(raw: Raw) -> Dto:

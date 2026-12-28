@@ -48,9 +48,9 @@ def resolve_vat_triple(*, gross: Decimal, net: Decimal | None = None, vat: Decim
   is unrounded, so the two differ by up to 50 öre; the VAT must survive intact (it reaches the momsdeklaration), so the gap
   is absorbed into the net."""
   if vat is not None:
-    return ResolvedVat(round_ore(gross - vat), vat)
+    return ResolvedVat(round_ore(to_double(gross) - to_double(vat)), vat)
   if net is not None:
-    return ResolvedVat(net, round_ore(gross - net))
+    return ResolvedVat(net, round_ore(to_double(gross) - to_double(net)))
   return ResolvedVat()
 
 
