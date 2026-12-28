@@ -5,7 +5,7 @@ the key the provider migration payloads are already sealed with, with its own KD
 
 A stored token is either `pct1:<base64url>` (sealed) or a legacy plaintext value written before the seal. No provider
 token contains a colon (JWTs, UUIDs and base64 never do), so the prefix tells them apart. Reads accept both, writes
-always seal, and resolveConsent reseals a legacy row the first time it serves one; seal_legacy_consent_tokens (run by
+always seal, and resolve_consent reseals a legacy row the first time it serves one; seal_legacy_consent_tokens (run by
 the provider OAuth cleanup cron) seals the rows nobody reads.
 """
 
@@ -98,7 +98,7 @@ class ConsentTokenInput(TypedDict):
   provider_company_id: NotRequired[str]
 
 
-_CASTS = {"consent_id": "uuid", "token_expires_at": "timestamptz"}
+_CASTS = {"consent_id": "uuid", "credential_revision": "uuid", "token_expires_at": "timestamptz"}
 
 
 def _placeholder(column: str) -> str:
@@ -126,16 +126,20 @@ class ConsentTokenPatch(TypedDict):
   token_expires_at: NotRequired[str]
 
 
-async def update_consent_tokens(session: AsyncSession, consent_id: str, patch: ConsentTokenPatch, *, credential_revision: str | None = None) -> DbResult:
-  """An update of the consent's token row with any new token sealed, guarded on `credential_revision` when given.
-  Answers the updated row's consent_id and credential_revision, or no row when the guard did not hold."""
+async def update_consent_tokens(
+  session: AsyncSession, consent_id: str, patch: ConsentTokenPatch, *, credential_revision: str | None = None, token_expires_at: str | None = None
+) -> DbResult:
+  """An update of the consent's token row with any new token sealed, guarded on the `credential_revision` or the
+  `token_expires_at` it replaces when given. Answers the updated row's consent_id and credential_revision, or no row
+  when a guard did not hold."""
   sealed = _seal_columns({c: patch[c] for c in ConsentTokenPatch.__annotations__ if c in patch})  # type: ignore[literal-required]
-  guard = " AND credential_revision = CAST(CAST(:guard AS text) AS uuid)" if credential_revision is not None else ""
+  held = {c: v for c, v in (("credential_revision", credential_revision), ("token_expires_at", token_expires_at)) if v is not None}
+  guards = "".join(f" AND {c} = CAST(CAST(:held_{c} AS text) AS {_CASTS[c]})" for c in held)
   return await attempt(
     session,
     f"UPDATE provider_consent_tokens SET {', '.join(f'{c} = {_placeholder(c)}' for c in sealed)} "
-    + f"WHERE consent_id = CAST(CAST(:consent AS text) AS uuid){guard} RETURNING consent_id::text, credential_revision::text",
-    {**sealed, "consent": consent_id, **({"guard": credential_revision} if credential_revision is not None else {})},
+    + f"WHERE consent_id = CAST(CAST(:consent AS text) AS uuid){guards} RETURNING consent_id::text, credential_revision::text",
+    {**sealed, "consent": consent_id, **{f"held_{c}": v for c, v in held.items()}},
   )
 
 

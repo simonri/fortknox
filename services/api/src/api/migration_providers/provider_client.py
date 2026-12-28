@@ -1,6 +1,6 @@
 """Consents, OAuth one-time codes and the provider doors of the migration (port of
 src/extensions/general/arcim-migration/lib/provider-client.ts and handoff-crypto.ts, started early by
-import_export.api.02 for the routes; resolve_consent and fetch_accounting_accounts_direct are import_export.api.15's).
+import_export.api.02 for the routes; it re-exports resolve_consent and fetch_accounting_accounts_direct).
 
 The TS module ran on the service client, which bypasses RLS, so its predicates were the only tenant boundary. The
 statements here are raw SQL for the same reason and keep every one of those predicates. The routes call this module's
@@ -24,14 +24,16 @@ from api.common.aes_gcm import open_aes_gcm, seal_aes_gcm, sha256_key
 from api.common.invariants.org_number import normalize_org_number, org_number_key
 from api.common.js_error import js_str, js_trim
 from api.common.logger import create_logger
-from api.common.port_stub import PortStub
 from api.companies.org_number import check_source_org_number
 from api.migration_providers import provider_oauth
 from api.migration_providers.bjornlunden_client import BjornLundenApiError, BjornLundenClient, is_bjorn_lunden_scope_error
 from api.migration_providers.bokio_client import BokioClient, bokio_error_code, normalize_bokio_access_token
 from api.migration_providers.briox_client import BrioxApiError
 from api.migration_providers.company_information import fetch_company_info_direct
+from api.migration_providers.consent_resolution import ResolvedConsent as ResolvedConsent
+from api.migration_providers.consent_resolution import resolve_consent as resolve_consent
 from api.migration_providers.consent_tokens import ConsentTokenInput, save_consent_tokens
+from api.migration_providers.provider_data_fetcher import fetch_accounting_accounts_direct as fetch_accounting_accounts_direct
 from api.migration_providers.provider_errors import BokioApiError, is_bokio_price_plan_error, subscription_refusal
 from api.migration_providers.wint_client import WintApiError, WintClient
 from api.settings import settings
@@ -643,26 +645,6 @@ async def submit_provider_token(
     row["provider_company_id"] = credentials.provider_company_id
   # The TS never read the upsert's error.
   await save_consent_tokens(session, row)
-
-
-class ResolvedConsent(TypedDict):
-  consent: dict[str, Any]
-  accessToken: str
-  providerCompanyId: NotRequired[str | None]
-  credentialRevision: NotRequired[str]
-  """The revision of the credentials used, for a caller that records their failure."""
-
-
-async def resolve_consent(session: AsyncSession, company_id: str, consent_id: str, *, rejected_access_token: str | None = None) -> ResolvedConsent:
-  """The company's consent with a live access token, refreshed when it has expired, or when the token held is
-  `rejected_access_token`: the one the provider just answered 401 to. Every `throw { status, message }` of the TS is a
-  ConsentResolutionError, a missing consent (404) included; failure_code and the reconcile route read its status."""
-  raise PortStub("src/lib/providers/resolve-consent.ts:resolveConsent")
-
-
-async def fetch_accounting_accounts_direct(provider: str, access_token: str) -> list[dict[str, Any]]:
-  """The provider's chart as `{accountNumber, name, vatCode?, active}`; empty for a provider that reports no codes."""
-  raise PortStub("src/lib/providers/provider-data-fetcher.ts:fetchAccountingAccountsDirect")
 
 
 # ── Source identity ──────────────────────────────────────────────────────────────────────────────────────────────
