@@ -81,7 +81,7 @@ _METHOD_PHRASES = (
 )
 
 
-def _grant_names_counterparty(expression: str) -> str:
+def names_counterparty_sql(expression: str) -> str:
   """grant_names_counterparty(expression) as SQL: a letter is left once the payment-method phrases are gone."""
   sql = f"lower(coalesce({expression}, ''))"
   for phrase in _METHOD_PHRASES:
@@ -97,7 +97,7 @@ _BOOKING_PRECEDENTS_SQL = f"""
   WITH named AS MATERIALIZED (
     SELECT d.raw_name, public.normalize_counterparty_key(d.raw_name) AS counterparty_key
     FROM (SELECT DISTINCT u.raw_name FROM unnest(CAST(:names AS text[])) AS u(raw_name) WHERE u.raw_name IS NOT NULL AND u.raw_name <> '') d
-    WHERE {_grant_names_counterparty("d.raw_name")}
+    WHERE {names_counterparty_sql("d.raw_name")}
   ),
   keys AS MATERIALIZED (
     SELECT DISTINCT counterparty_key FROM named WHERE char_length(counterparty_key) >= 2
@@ -113,7 +113,7 @@ _BOOKING_PRECEDENTS_SQL = f"""
         AND public.normalize_counterparty_key({_ROW_TEXT}) = k.counterparty_key
         AND t.journal_entry_id IS NOT NULL
         AND t.date >= CAST(:from_date AS date)
-        AND {_grant_names_counterparty(_ROW_TEXT)}
+        AND {names_counterparty_sql(_ROW_TEXT)}
         AND je.company_id = CAST(:c AS uuid)
         AND je.status = 'posted'
         AND je.source_type <> 'storno'

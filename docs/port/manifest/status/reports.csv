@@ -828,3 +828,14 @@ files,src/components/reports/VatFiledChangesLine.tsx,done,ported early by report
 stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.04,done,ported by reports.web.04 parts 1 to 5; FocusedReport imports the views and their stubs are deleted
 chunks,reports.web.04,done,
 stubs,web:source-pin suites waiting on reports.web.04,done,reports.web.04 is closed: the VatDeclarationView cases of dialog-escape.test.ts run and pass
+files,tests/pg/kpi-report-aggregates-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_kpi_aggregates_pg.py; cases 11/11; subject services/api/src/api/reports/kpi_aggregates.py
+tests,tests/pg/kpi-report-aggregates-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_kpi_aggregates_pg.py; cases 11/11
+files,tests/pg/ledger-deep-context-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_ledger_deep_context_pg.py; cases 11/11; subject services/api/src/api/agent/ledger_context.py
+tests,tests/pg/ledger-deep-context-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_ledger_deep_context_pg.py; cases 11/11
+files,tests/pg/ledger-usage-stats-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_ledger_usage_stats_pg.py; cases 20/20; subject services/api/src/api/agent/ledger_context.py
+tests,tests/pg/ledger-usage-stats-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_ledger_usage_stats_pg.py; cases 20/20
+db_objects,function:get_ledger_usage_stats,done,"services/api/src/api/agent/ledger_context.py get_ledger_usage_stats; tests/reports/test_ledger_usage_stats_pg.py, tests/integrity/test_pg_card_account_kind.py"
+stubs,api.agent.ledger_context.get_ledger_usage_stats,done,ported by reports.tests.01: services/api/src/api/agent/ledger_context.py
+db_objects,function:get_ledger_deep_context,done,"services/api/src/api/agent/ledger_context.py get_ledger_deep_context; tests/reports/test_ledger_deep_context_pg.py, tests/integrity/test_pg_card_account_kind.py"
+stubs,api.agent.ledger_context.get_ledger_deep_context,done,ported by reports.tests.01: services/api/src/api/agent/ledger_context.py
+chunks,reports.tests.01,done,
