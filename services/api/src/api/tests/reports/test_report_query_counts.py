@@ -74,3 +74,4 @@ async def test_one_sie_export_reads_the_year_before_as_sums_whatever_its_size(
   assert len(reads) == 21
   # The current year's, the IB verifikat's and the resultatavslut's lines, not those of the vouchers of the year before.
   assert 0 < sum(rows for statement, rows in reads if "journal_entry_lines" in statement) < 100
+  assert 0 < sum(rows for statement, rows in reads if "journal_entries" in statement) < 100

@@ -7,6 +7,7 @@ from typing import Any
 from api.common.format import intl_decimal
 from api.common.pdf.render import render_pdf
 from api.reports.behandlingshistorik import format_stockholm_timestamp
+from api.reports.pdf_text import arrows_and_minus, arrows_and_minus_deep
 from api.reports.reskontra_pdf import TEMPLATES_DIR, company_header
 
 _ENTITY = {"enskild_firma": "Enskild firma", "aktiebolag": "Aktiebolag", "ideell_forening": "Ideell förening"}
@@ -50,15 +51,18 @@ def _limit(value: float | None) -> str:
   return "inget" if value is None else f"{intl_decimal(value, locale='sv-SE', minimum_fraction_digits=2, maximum_fraction_digits=2)} kr"
 
 
-async def render_systemdokumentation_pdf(report: Mapping[str, Any]) -> bytes:
-  """`report` is build_systemdokumentation's."""
+def systemdokumentation_pdf_context(recorded: Mapping[str, Any]) -> dict[str, Any]:
+  """What the template prints of build_systemdokumentation's report. The header names the year as it is stored."""
+  report = {**arrows_and_minus_deep(recorded), "period": recorded["period"]}
   generated, company = format_stockholm_timestamp(report["generated_at"]), report["company"]
   per_source_type = report["verifikationsserier"]["per_source_type"]
-  context = {
+  return {
+    "author": recorded["company"]["name"] or "",
     "title": f"Systemdokumentation {report['period']['name']}",
     "company": company_header({"company_name": company["name"], "org_number": company["org_number"]}),
     "generated": generated,
     "report": report,
+    "footer_period": arrows_and_minus(report["period"]["name"]),
     "meta": _meta(report, generated),
     "classes": [(row["account_class"], _CLASS.get(row["account_class"], ""), row["count"]) for row in report["kontoplan"]["class_summary"]],
     "series": [
@@ -68,4 +72,8 @@ async def render_systemdokumentation_pdf(report: Mapping[str, Any]) -> bytes:
     "members": [(member["label"], _named(_ROLE, member["role"]), member["joined_at"][:10]) for member in report["behorigheter"]["members"]],
     "api_keys": [{**key, "limit": _limit(key["unattended_commit_limit"])} for key in report["behorigheter"]["api_keys"]],
   }
-  return await render_pdf("reports/systemdokumentation.html", context, [TEMPLATES_DIR])
+
+
+async def render_systemdokumentation_pdf(report: Mapping[str, Any]) -> bytes:
+  """`report` is build_systemdokumentation's."""
+  return await render_pdf("reports/systemdokumentation.html", systemdokumentation_pdf_context(report), [TEMPLATES_DIR])

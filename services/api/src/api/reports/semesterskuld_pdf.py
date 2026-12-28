@@ -5,33 +5,38 @@ from collections.abc import Mapping
 from typing import Any
 
 from api.common.format import intl_decimal
-from api.common.pdf.number_text import pdf_number_text
 from api.common.pdf.render import render_pdf
 from api.money import round_ore_double
+from api.reports.pdf_text import minus_and_spaces
 from api.reports.reskontra_pdf import TEMPLATES_DIR, company_header
 
 _DAY_COLUMNS = ("vacationDaysEntitled", "vacationDaysTaken", "vacationDaysRemaining", "vacationDaysSaved", "liabilityDays")
 
 
 def _amount(value: float) -> str:
-  return pdf_number_text(intl_decimal(value, locale="sv-SE", minimum_fraction_digits=2, maximum_fraction_digits=2))
+  return minus_and_spaces(intl_decimal(value, locale="sv-SE", minimum_fraction_digits=2, maximum_fraction_digits=2))
 
 
 def _days(value: float) -> str:
-  return pdf_number_text(intl_decimal(value, locale="sv-SE", maximum_fraction_digits=2))
+  return minus_and_spaces(intl_decimal(value, locale="sv-SE", maximum_fraction_digits=2))
 
 
-async def render_semesterskuld_pdf(*, report: Mapping[str, Any], check: Mapping[str, float] | None, company: Mapping[str, Any]) -> bytes:
-  """`report` and `check` are generate_vacation_liability's and vacation_liability_check's, `company` {name, org_number}."""
+def semesterskuld_pdf_context(*, report: Mapping[str, Any], check: Mapping[str, float] | None, company: Mapping[str, Any]) -> dict[str, Any]:
+  """What the template prints. `report` and `check` are generate_vacation_liability's and vacation_liability_check's, `company` {name, org_number}."""
   totals = report["totals"]
 
   def row(line: Mapping[str, Any]) -> dict[str, Any]:
     computed = (line["dayValue"], line["computedLiability"], line["computedAvgifter"], round_ore_double(line["computedLiability"] + line["computedAvgifter"]))
-    return {"name": line["employeeName"], "days": [_days(line[key]) for key in _DAY_COLUMNS], "amounts": [_amount(value) for value in computed]}
+    return {
+      "name": minus_and_spaces(line["employeeName"]),
+      "days": [_days(line[key]) for key in _DAY_COLUMNS],
+      "amounts": [_amount(value) for value in computed],
+    }
 
-  context = {
+  return {
+    "author": company["name"],
     "title": f"Semesterskuld {report['asOfDate']}",
-    "company": company_header({"company_name": company["name"], **company}),
+    "company": company_header({"company_name": minus_and_spaces(company["name"]), "org_number": company["org_number"]}),
     "as_of": report["asOfDate"],
     "year_start": report["vacationYearStart"],
     "rows": [row(line) for line in report["rows"]],
@@ -44,4 +49,8 @@ async def render_semesterskuld_pdf(*, report: Mapping[str, Any], check: Mapping[
     ],
     "advance_debt": _amount(totals["advanceVacationDebt"]) if totals["advanceVacationDebt"] else None,
   }
-  return await render_pdf("reports/semesterskuld.html", context, [TEMPLATES_DIR])
+
+
+async def render_semesterskuld_pdf(**printed: Any) -> bytes:
+  """The `report`, `check` and `company` of semesterskuld_pdf_context as a PDF."""
+  return await render_pdf("reports/semesterskuld.html", semesterskuld_pdf_context(**printed), [TEMPLATES_DIR])

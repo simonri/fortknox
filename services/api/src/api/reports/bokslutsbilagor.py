@@ -24,6 +24,7 @@ from api.common.pdf.render import render_pdf
 from api.invoices.rows import select_one
 from api.money import round_ore
 from api.reports.behandlingshistorik import format_stockholm_timestamp
+from api.reports.pdf_text import arrows_minus_and_spaces as pdf_text
 from api.reports.repository import ReportRepository
 from api.reports.reskontra_pdf import TEMPLATES_DIR
 
@@ -196,14 +197,6 @@ _GROUP_LABELS = {
   "kontroll": "Kontroller",
   "rapportering": "Rapportering",
 }
-
-
-_PDF_TEXT = str.maketrans({"→": "->", "−": "-", "\u00a0": " ", "\u202f": " ", "\u2009": " "})
-
-
-def pdf_text(value: str) -> str:
-  """pdfText of the bokslutsbilagor's template: unlike the behandlingshistorik's, it also makes the narrow and hard spaces plain."""
-  return value.translate(_PDF_TEXT)
 
 
 def _note(value: str | None) -> str:

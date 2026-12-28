@@ -8,14 +8,8 @@ from typing import Any
 from api.common.pdf.render import render_pdf
 from api.reports.behandlingshistorik import format_stockholm_timestamp
 from api.reports.behandlingshistorik_types import BEHANDLINGSHISTORIK_CATEGORIES, BEHANDLINGSHISTORIK_CATEGORY_LABELS, BehandlingshistorikEvent
+from api.reports.pdf_text import arrows_and_minus as pdf_text
 from api.reports.reskontra_pdf import TEMPLATES_DIR, company_header
-
-_ASCII = str.maketrans({"→": "->", "−": "-"})
-
-
-def pdf_text(value: str) -> str:
-  """pdfText: an arrow or a true minus in ASCII, as Accounted prints them."""
-  return value.translate(_ASCII)
 
 
 def _row(event: BehandlingshistorikEvent) -> dict[str, str]:

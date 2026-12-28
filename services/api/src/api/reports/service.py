@@ -1,11 +1,10 @@
-"""Report services. Stubs for the parts other modules need before reports is ported (PLAN 4.10)."""
+"""The report services other modules call."""
 
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.reports.app_releases import record_app_release
 from api.reports.app_version import current_app_version
 from api.reports.ar_reconciliation import generate_ar_reconciliation
@@ -71,9 +70,11 @@ __all__ = [
   "generate_trial_balance",
   "generate_vacation_liability",
   "get_dashboard_nav_flags",
+  "get_ledger_key_evidence",
   "get_opening_balances",
   "has_eu_trade",
   "helarsmoms_has_eu_trade",
+  "inspect_historical_cash_twin_repair",
   "integer_column",
   "load_booked_tax_adjustments",
   "load_vat_declaration_ledger",
@@ -81,6 +82,7 @@ __all__ = [
   "parse_ledger_as_of_date",
   "realise_forecast_rows",
   "record_app_release",
+  "report_historical_cash_twin_repairs",
   "report_to_workbook",
   "resolve_outstanding_as_of",
   "resolve_period_dates",
@@ -101,24 +103,20 @@ async def generate_vacation_liability(session: AsyncSession, company_id: UUID | 
 
 
 async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:
-  """The get_ledger_key_evidence RPC (python_service, reports): hard keys (org, VAT, bankgiro, plusgiro, printed name)
-  per ledger_key from documents linked to posted vouchers, as its JSON array of {key, docs, self_docs, orgs,
-  vat_numbers, names, bankgiro, plusgiro}. Self-extracted documents (supplier org = own org) count only in self_docs."""
-  raise PortStub("supabase/migrations:get_ledger_key_evidence (RPC called by src/lib/parties/suggest.ts:suggestPartiesForCompany)")
+  # The parties' suggestions, which key the descriptions, import this module.
+  from api.reports import ledger_key_evidence
+
+  return await ledger_key_evidence.get_ledger_key_evidence(session, company_id)
 
 
 async def report_historical_cash_twin_repairs(session: AsyncSession, company_id: UUID | None, started_event_id: UUID | None) -> list[dict[str, Any]]:
-  """The `report_historical_cash_twin_repairs(p_company_id, p_started_event_id)` RPC (db_objects: reports,
-  python_service; called by src/lib/cash-accounts/heal-twins.ts), read-only: one inspect_historical_cash_twin_repair
-  report per CashAccountTwinsMerged started event without a paired completion (every company when company_id is
-  None). Naming a started event requires a company (22023)."""
-  raise PortStub("function:report_historical_cash_twin_repairs")
+  # Its caller, the cash accounts' twin repair, imports this module.
+  from api.reports import cash_twin_recovery
+
+  return await cash_twin_recovery.report_historical_cash_twin_repairs(session, company_id, started_event_id)
 
 
 async def inspect_historical_cash_twin_repair(session: AsyncSession, company_id: UUID, started_event_id: UUID) -> dict[str, Any]:
-  """The `inspect_historical_cash_twin_repair(p_company_id, p_started_event_id)` RPC (db_objects: python_service,
-  the helper of report_historical_cash_twin_repairs that moves with it, PLAN 4.1 step 5), read-only: classifies one
-  started event against the current rows ('partial', 'consistent-with-completion', 'contradictory',
-  'insufficient-evidence') with its issues, limitations and redacted retired-row facts. An unknown company or event
-  is P0002."""
-  raise PortStub("function:inspect_historical_cash_twin_repair")
+  from api.reports import cash_twin_recovery
+
+  return await cash_twin_recovery.inspect_historical_cash_twin_repair(session, company_id, started_event_id)

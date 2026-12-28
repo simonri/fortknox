@@ -9,6 +9,7 @@ GET /reports/monthly-breakdown, /reports/kpi           ?period_id and a dimensio
 GET /reports/statement-reconciliation                  ?period_id; årets resultat from every surface
 """
 
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -194,18 +195,27 @@ async def get_salary_journal_xlsx(request: Request, ctx: RouteContext) -> Respon
       ]
     )
     # The end month's last day, near enough to order the files by.
-    filename = xlsx_filename("lonejournal", company_name, f"{report['period']['year']}-{12 if month_to is None else month_to:02d}-31")
+    end_month = "12" if month_to is None else "NaN" if math.isnan(month_to) else f"{month_to:02.0f}"
+    filename = xlsx_filename("lonejournal", company_name, f"{report['period']['year']}-{end_month}-31")
     return file_response(workbook, filename=filename, content_type=XLSX_CONTENT_TYPE)
   except Exception as error:
     return user_error(error)
 
 
-async def _salary_journal(request: Request, ctx: RouteContext) -> tuple[dict[str, Any], int | None]:
+def _month(raw: str | None) -> int | float | None:
+  """parseInt of a month that was given. Text that is no number stays NaN: it limits nothing and is null in the answer."""
+  if not raw:
+    return None
+  month = js_parse_int(raw)
+  return math.nan if month is None else month
+
+
+async def _salary_journal(request: Request, ctx: RouteContext) -> tuple[dict[str, Any], int | float | None]:
   """The asked for journal, and its last month when the request named one."""
   year = js_parse_int(search_param(request, "year") or str(stockholm_year_month()["year"]))
   if year is None:
     raise db_error({"message": 'invalid input syntax for type integer: "NaN"', "code": "22P02"}, None)
-  month_from, month_to = (js_parse_int(search_param(request, name) or "") for name in ("month_from", "month_to"))
+  month_from, month_to = (_month(search_param(request, name)) for name in ("month_from", "month_to"))
   return await salary_journal.generate_salary_journal(ctx.session, ctx.company_id, year, month_from, month_to), month_to
 
 

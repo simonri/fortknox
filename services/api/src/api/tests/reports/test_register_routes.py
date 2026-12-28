@@ -246,6 +246,14 @@ class TestSalaryJournalXlsx:
     res = await client.get(f"{SALARY}/xlsx", params={"year": "2026", "month_to": "0"})
     assert 'filename="lonejournal-testbolaget-ab-20260031.xlsx"' in res.headers["content-disposition"]
 
+  async def test_a_month_that_is_no_number_limits_nothing(self, client: httpx.AsyncClient, books: Books, add_salary: AddSalary) -> None:
+    await add_salary("Anna Ek", 1_000, year=2026, month=2)
+    params = {"year": "2026", "month_from": "abc", "month_to": "abc"}
+    data = (await client.get(SALARY, params=params)).json()["data"]
+    assert (len(data["rows"]), data["period"]) == (1, {"year": 2026, "monthFrom": None, "monthTo": None})
+    res = await client.get(f"{SALARY}/xlsx", params=params)
+    assert 'filename="lonejournal-testbolaget-ab-2026NaN31.xlsx"' in res.headers["content-disposition"]
+
   async def test_puts_the_category_after_anstallning_and_leaves_it_empty_for_owners(
     self, client: httpx.AsyncClient, add_salary: AddSalary, ledger_leases: list[str]
   ) -> None:

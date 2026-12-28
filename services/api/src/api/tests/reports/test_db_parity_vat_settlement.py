@@ -10,6 +10,7 @@ import pytest
 from api.invoices import service as invoices_service
 from api.reports.vat_settlement import balance_left_to_clear, build_vat_settlement_proposal, rest_left_to_clear
 from api.reports.vat_settlement_booking import proposal_fingerprint, vat_settlement_source_id
+from api.reports.vat_settlement_match import settles_period
 from api.tests.parity.conftest import ParityCase, load_parity, parity_diff
 from api.tests.parties.owner_fakes import fake_if_stubbed
 from api.tests.reports.conftest import Books
@@ -88,3 +89,9 @@ def test_what_is_left_to_clear_is_accounteds() -> None:
     rows = [{key: value if key == "natural" else Decimal(value) for key, value in row.items()} for row in case.args[0]]
     made = {"alone": [balance_left_to_clear(**row) for row in rows], "together": rest_left_to_clear(rows)}  # type: ignore[arg-type]
     assert parity_diff(made, case.result, signed_zero=False) == [], rows
+
+
+def test_settles_a_period_as_accounted_also_a_krona_apart() -> None:
+  for case in load_parity("reports/vat_settles_period.expected.json.gz").cases:
+    settlement, period = ({key: Decimal(value) for key, value in side.items()} for side in case.args)
+    assert settles_period(settlement, period) is case.result, case.args  # type: ignore[arg-type]

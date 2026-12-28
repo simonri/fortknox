@@ -18,7 +18,7 @@ from api.common.validate import ValidationFailed, validate_query
 from api.common.zod import OMIT
 from api.money import round_ore_double
 from api.reports import vacation_liability
-from api.reports.endpoints import data_response, refused, router
+from api.reports.endpoints import data_response, refused, router, search_param
 from api.reports.repository import ReportRepository
 from api.reports.semesterskuld_pdf import render_semesterskuld_pdf
 from api.reports.xlsx_export import XLSX_CONTENT_TYPE, currency_column, decimal_column, export_filename, report_to_workbook, text_column
@@ -28,7 +28,7 @@ __all__ = ["router"]
 
 
 @router.get("/reports/vacation-liability", summary="Semesterlöneskuld per employee (2920 and 2940) as of a date", response_model=None)
-@with_route_context("report.vacation_liability", require_complete_ledger=lambda request: request.query_params.get("format") in ("pdf", "xlsx"))
+@with_route_context("report.vacation_liability", require_complete_ledger=lambda request: search_param(request, "format") in ("pdf", "xlsx"))
 async def get_vacation_liability(request: Request, ctx: RouteContext) -> Response:
   """As of `as_of`, else the end of the räkenskapsår `period_id` (today while it runs), else December 31 of `year` (default the
   current one). `check` is the booked 2920/2940 against the specification and the computed liability, null when no räkenskapsår

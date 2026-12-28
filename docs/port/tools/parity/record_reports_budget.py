@@ -46,12 +46,15 @@ def record(function: str, cases: list[list[Any]], name: str) -> None:
 
 def main() -> None:
   lengths = [12, 12, 12, 6, 7, 18, 1]
-  record("budgetSpread", [[amount() + 0, year(rng.choice(lengths)), actuals()] for _ in range(600)], "budget_spread.expected.json.gz")
+  spreads = [[amount() + 0, year(rng.choice(lengths)), actuals()] for _ in range(600)]
   copies = []
   for _ in range(300):
     accounts = rng.sample(["3001", "3010", "4010", "5010", "8410", "8990", "8999"], rng.randint(1, 4))
     rows = [row for account in accounts for row in actuals(account)]
     copies.append([rows, year(rng.choice(lengths)), rng.choice([0, 5, -10, 2.5, -100, 1000, 0.1, 3.333, rng.randint(-1000, 5000) / 100])])
+  # Yearly amounts finer than an öre, whose last month can land on an exact half öre.
+  fine = [1.005, 1234.565, 12000.015, *(rng.choice([1, -1]) * rng.randint(1, 90_000_000) / 1000 for _ in range(300))]
+  record("budgetSpread", [*spreads, *([total, year(12), actuals()] for total in fine)], "budget_spread.expected.json.gz")
   record("budgetCopy", copies, "budget_copy.expected.json.gz")
 
 

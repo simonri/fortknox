@@ -16,6 +16,7 @@ import {
   proposalFingerprint,
   vatSettlementSourceId,
 } from "@/lib/reports/vat-settlement-booking";
+import { settlesPeriod } from "@/lib/reports/vat-settlement-match";
 import type { VatPeriodType } from "@/types";
 
 const COMPANY = "00000000-0000-4000-8000-00000000c0de";
@@ -96,4 +97,11 @@ export function restLeft(
     ),
     together: restLeftToClear(rows),
   };
+}
+
+export function settles(
+  settlement: Parameters<typeof settlesPeriod>[0],
+  period: Parameters<typeof settlesPeriod>[1],
+) {
+  return settlesPeriod(settlement, period);
 }

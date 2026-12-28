@@ -1,7 +1,7 @@
 """Records buildVatSettlementProposal and restLeftToClear (reports.api.09) against Node (reports_vat_settlement_oracle.ts):
 
   docs/port/tools/parity/setup.sh                                     # once: the Accounted copy and its node_modules
-  python3 -I docs/port/tools/parity/record_reports_vat_settlement.py  # writes vat_settlement and vat_rest_left.expected.json.gz
+  python3 -I docs/port/tools/parity/record_reports_vat_settlement.py  # writes vat_{settlement,rest_left,settles_period}.expected.json.gz
 
 Every ledger comes from a seeded generator, so a re-record against the same Accounted commit reproduces the file. All of them end
 in 2025, so that no answer depends on the day it is recorded. A momsredovisning is generated in one of the two shapes the SQL
@@ -247,6 +247,17 @@ def rest_case() -> list[Any]:
   return [rows]
 
 
+def settles_case(number: int) -> list[Any]:
+  """A verifikat and a period whose amounts are the same, a krona apart or about one."""
+
+  def pair() -> tuple[float, float]:
+    ore = rng.randint(-30_000 if number % 2 else -5_000_000, 30_000 if number % 2 else 5_000_000)
+    return ore / 100, (ore + rng.choice([0, 50, 99, 100, 100, 100, -100, -100, -100, 101])) / 100
+
+  (cleared, owed), (net, filed) = pair(), pair()
+  return [{"cleared": cleared, "net": net}, {"cleared": owed, "filed_net": filed}]
+
+
 def record(function: str, cases: list[list[Any]], name: str) -> None:
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / "cases.json"
@@ -259,6 +270,8 @@ def record(function: str, cases: list[list[Any]], name: str) -> None:
 def main() -> None:
   record("settlementProposals", [case() for _ in range(160)], "vat_settlement.expected.json.gz")
   record("restLeft", [rest_case() for _ in range(1500)], "vat_rest_left.expected.json.gz")
+  known = [[{"cleared": 4.1, "net": 3}, {"cleared": 3.1, "filed_net": 3}], [{"cleared": 256.09, "net": 32.98}, {"cleared": 255.09, "filed_net": 31.98}]]
+  record("settles", [*known, *(settles_case(n) for n in range(4000))], "vat_settles_period.expected.json.gz")
 
 
 if __name__ == "__main__":

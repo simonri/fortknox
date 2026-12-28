@@ -32,6 +32,7 @@ from api.tax.ink2 import engine as ink2_engine
 from api.tax.ink2 import sru_generator as ink2_sru
 from api.tax.ne_bilaga import engine as ne_engine
 from api.tax.ne_bilaga import sru_generator as ne_sru
+from api.tax.sru.encoding import encode_iso_8859_1
 
 
 def _reason(error: Exception) -> dict[str, Any]:
@@ -80,8 +81,8 @@ def build_sru_zip(submission: Mapping[str, str]) -> bytes:
   rejected at upload), zipped."""
   packed = io.BytesIO()
   with zipfile.ZipFile(packed, "w") as archive:
-    archive.writestr("INFO.SRU", submission["infoSru"].encode("latin-1", "replace"))
-    archive.writestr("BLANKETTER.SRU", submission["blanketterSru"].encode("latin-1", "replace"))
+    archive.writestr("INFO.SRU", encode_iso_8859_1(submission["infoSru"]))
+    archive.writestr("BLANKETTER.SRU", encode_iso_8859_1(submission["blanketterSru"]))
   return packed.getvalue()
 
 

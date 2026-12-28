@@ -1,7 +1,7 @@
 """Spreading a yearly budget amount over the months of a budget year (port of src/lib/budgets/spread.ts).
 
-Every month gets whole öre and the last month takes what is left, so the months add up to the yearly amount exactly. The product
-with a month's weight is taken in doubles, as the TS did: round_ore lands on the TS's öre."""
+Every month gets whole öre and the last month takes what is left, so the months add up to the yearly amount exactly. The products
+with the months' weights and the last month's remainder are taken in doubles, as the TS did: round_ore lands on the TS's öre."""
 
 import math
 from collections.abc import Iterable, Mapping, Sequence
@@ -31,7 +31,7 @@ def _spread_by_weights(total: Decimal, months: Sequence[str], weights: Sequence[
   spread: list[MonthAmount] = []
   assigned = _ZERO
   for i, (month, weight) in enumerate(zip(months, weights, strict=True)):
-    amount = round_ore(total - assigned) if i == len(months) - 1 else round_ore(to_double(total) * weight)
+    amount = round_ore(to_double(total) - to_double(assigned)) if i == len(months) - 1 else round_ore(to_double(total) * weight)
     assigned = round_ore(assigned + amount)
     # A revenue total (negative) times a zero share is -0: a month is 0.
     spread.append({"month": month, "amount": amount or _ZERO})

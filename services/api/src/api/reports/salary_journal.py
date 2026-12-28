@@ -1,6 +1,7 @@
 """Lönejournal: the per-employee salary register, underlag for the AGI reconciliation and part of the systemdokumentation per
 BFNAR 2013:2 (port of src/lib/reports/salary-journal.ts). On doubles, as the salary module's figures are."""
 
+import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 from uuid import UUID
@@ -33,10 +34,10 @@ _BOOKED_ROWS = text("""
 
 
 async def generate_salary_journal(
-  session: AsyncSession, company_id: UUID | str, year: int, month_from: int | None = None, month_to: int | None = None
+  session: AsyncSession, company_id: UUID | str, year: int, month_from: float | None = None, month_to: float | None = None
 ) -> dict[str, Any]:
   """generateSalaryJournal: {rows, totals, groupTotals, period {year, monthFrom?, monthTo?}} of the year's booked runs, by month
-  and name."""
+  and name. A month that is NaN limits nothing and is null in the period."""
   rows = []
   for found in (await session.execute(_BOOKED_ROWS, {"c": str(company_id), "year": year})).mappings():
     if (month_from and found["run_month"] < month_from) or (month_to and found["run_month"] > month_to):
@@ -51,7 +52,7 @@ async def generate_salary_journal(
     rows.append(to_salary_journal_row({**found, "employee_id": str(found["employee_id"]), "employee": employee}, run))
   name_key = await en_key({r["employeeName"] for r in rows}, session)
   rows.sort(key=lambda r: (r["periodMonth"], name_key(r["employeeName"])))
-  months = {key: month for key, month in (("monthFrom", month_from), ("monthTo", month_to)) if month is not None}
+  months = {key: None if math.isnan(month) else month for key, month in (("monthFrom", month_from), ("monthTo", month_to)) if month is not None}
   return {"rows": rows, "totals": salary_journal_totals(rows), "groupTotals": salary_journal_group_totals(rows), "period": {"year": year, **months}}
 
 

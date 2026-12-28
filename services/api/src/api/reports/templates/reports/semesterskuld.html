@@ -1,6 +1,10 @@
 {#- The semesterskuld per employee (port of src/lib/reports/semesterskuld-pdf-template.tsx). -#}
 {% extends "pdf/base.html" %}
 {% set page_margin = "100pt 40pt 54pt 40pt" %}
+{% block head %}
+<meta name="author" content="{{ author }}">
+<meta name="description" content="Semesterlöneskuld per anställd">
+{% endblock %}
 {% block style %}
 html { color: #1a1a1a; font-size: 8.5pt; }
 @page { size: A4 landscape; @top-left { content: element(header); width: 100%; vertical-align: top; padding-top: 36pt; } @bottom-left { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 22pt; } }

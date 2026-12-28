@@ -16,7 +16,7 @@ from starlette.responses import Response
 from api.common.invariants.account_number import is_account_number
 from api.common.invariants.uuid import is_uuid
 from api.common.route_context import RouteContext, with_route_context
-from api.common.zod import js_trim
+from api.common.zod import js_length, js_trim
 from api.reports import general_ledger, journal_register
 from api.reports.balance_endpoints import PERIOD_ID_REQUIRED
 from api.reports.date_range import DateRangeError, parse_report_date_range
@@ -48,7 +48,7 @@ async def get_general_ledger_lines(request: Request, ctx: RouteContext) -> Respo
     sort = parse_ledger_row_sort(sort_param)
     if sort_param and sort is None:
       return plain_error("sort must be date, voucher, debit or credit followed by _asc or _desc", 400)
-    if search and len(search) > MAX_SEARCH_LENGTH:
+    if search and js_length(search) > MAX_SEARCH_LENGTH:
       return plain_error(f"search must be at most {MAX_SEARCH_LENGTH} characters", 400)
     if offset_param and not re.fullmatch(r"[0-9]{1,7}", offset_param):
       return plain_error("offset must be a non-negative integer", 400)
@@ -85,7 +85,7 @@ async def get_journal_register_page(request: Request, ctx: RouteContext) -> Resp
   series, number, entry_id = (search_param(request, name) for name in ("after_series", "after_number", "after_id"))
   after = None
   if series is not None or number is not None or entry_id is not None:
-    if not series or len(series) > 100 or not number or not re.fullmatch(r"[0-9]+", number) or not entry_id or not is_uuid(entry_id):
+    if not series or js_length(series) > 100 or not number or not re.fullmatch(r"[0-9]+", number) or not entry_id or not is_uuid(entry_id):
       return plain_error("after_series, after_number and after_id go together", 400)
     after = {"voucher_series": series, "voucher_number": int(number), "id": entry_id}
   return data_response(await journal_register.generate_journal_register_page(ctx.session, ctx.company_id, period_id, after=after))

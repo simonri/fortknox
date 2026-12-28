@@ -37,7 +37,6 @@ from api.reports import (
   reskontra_payments,
   salary_journal,
   sie_export,
-  systemdokumentation,
   vacation_liability,
   vat_declaration,
   vat_eskd_file,
@@ -46,6 +45,7 @@ from api.reports import (
   xlsx_export,
 )
 from api.tests.parity.conftest import UNDEFINED, ParityFixture, Throws, load_parity, parity_diff
+from api.tests.parity.reports.system_facts import our_texts, systemdokumentation_report
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 from starlette.datastructures import QueryParams
@@ -356,39 +356,8 @@ class TestFiles:
     assert_parity(files, parity_fixture("reports/archive_csv.expected.json.gz"))
 
   def test_the_systemdokumentation(self, parity_fixture: Load) -> None:
-    names = {"cashPartialPayments": "cash_partial_payments", "customerLoss": "customer_loss", "counterpartySetoff": "counterparty_setoff"}
-    names |= {"collections": "collection_settlement", "collectionSettlement": "collection_settlement"}
-
-    def report(facts: dict[str, Any]) -> dict[str, Any]:
-      return systemdokumentation.build_systemdokumentation(
-        {
-          **facts,
-          "cash_accounts": facts["cashAccounts"],
-          "api_keys": facts["apiKeys"],
-          "dimensions": [d["name"] for d in facts["dimensions"]],
-          "connections": {key for key, on in facts["connections"].items() if on},
-          "switched_rules": {side: {names[key] for key, on in flags.items() if on} for side, flags in facts["switchedRules"].items()},
-          "env": {re.sub("([A-Z])", r"_\1", key).lower(): value for key, value in facts["env"].items()},
-        }
-      )
-
-    # Two texts name what Fortknox runs on instead, and the product is Fortknox.
-    renamed = {
-      "databasfunktionen commit_journal_entry": "programmets bokföringsfunktion (commit_entry)",
-      "Supabase Storage (krypterad)": "Objektlagring (S3-kompatibel)",
-      "Accounteds egna": "Accounteds egna",
-      "Accounted": "Fortknox",
-    }
-
-    def ours(value: Any) -> Any:
-      if isinstance(value, str):
-        return re.sub("|".join(map(re.escape, renamed)), lambda m: renamed[m[0]], value)
-      if isinstance(value, dict):
-        return {key: ours(item) for key, item in value.items()}
-      return [ours(item) for item in value] if isinstance(value, list) else value
-
     for case in parity_fixture("reports/systemdokumentation.expected.json.gz").cases:
-      assert parity_diff(report(*case.args), ours(case.result)) == []
+      assert parity_diff(systemdokumentation_report(*case.args), our_texts(case.result)) == []
 
   def test_the_booked_semesterskuld(self, parity_fixture: Load, assert_parity: Assert, monkeypatch: pytest.MonkeyPatch) -> None:
     def spec(recorded: dict[str, list[dict[str, Any]]], as_of: str) -> dict[str, Any]:

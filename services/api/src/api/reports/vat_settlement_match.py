@@ -20,7 +20,8 @@ from api.accounts.account_roles import PINNED_JURISDICTION, resolve_account_role
 from api.bookkeeping.entry_lines import fetch_entry_lines
 from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.common.dates import add_days_iso
-from api.money import round_ore
+from api.common.zod import js_trim
+from api.money import round_ore, to_double
 from api.reports.repository import VatSettlementRepository
 from api.reports.trial_balance import generate_trial_balance
 from api.reports.vat_accounts import VAT_SETTLEMENT_NET_ACCOUNTS
@@ -67,7 +68,8 @@ class SettlementVerifikat(TypedDict):
 
 
 def near_filed(a: Decimal, b: Decimal) -> bool:
-  return abs(a - b) < FILED_ROUNDING
+  """nearFiled: within the krona a filed amount is cut by, in doubles as the TS compares."""
+  return abs(to_double(a) - to_double(b)) < FILED_ROUNDING
 
 
 def settles_period(settlement: SettlementVerifikat, period: PeriodVatBalance) -> bool:
@@ -127,7 +129,7 @@ def _settlement(entry_id: str, lines: Sequence[Mapping[str, Any]]) -> Settlement
     "source_type": head["source_type"],
     "voucher_series": head["voucher_series"],
     "voucher_number": head["voucher_number"],
-    "label": f"{voucher} {head['description'] or ''}".strip(),
+    "label": js_trim(f"{voucher} {head['description'] or ''}"),
     "cleared": round_ore(sum((_debit_less_credit(line) for line in rest if is_moms_account(line["account_number"])), _ZERO)),
     "net": round_ore(sum((-_debit_less_credit(line) for line in on_net or on_other), _ZERO)),
     "via": "net_account" if on_net else "tax_account",

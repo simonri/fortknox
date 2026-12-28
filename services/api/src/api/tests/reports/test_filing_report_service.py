@@ -187,6 +187,15 @@ class TestTheSruFiles:
     assert list(made) == ["INFO.SRU", "BLANKETTER.SRU"]
     assert "Göteborg".encode("latin-1") in made["INFO.SRU"]
 
+  async def test_a_character_outside_the_bmp_is_two_question_marks(
+    self, ctx: OperationContext, books: Books, period: str, generators: dict[str, AsyncMock]
+  ) -> None:
+    form = ink2()
+    form["companyInfo"]["companyName"] = "Kaffe \U0001f600 AB"
+    generators["INK2"].return_value = form
+    await books.settings(entity_type="aktiebolag")
+    assert b"#NAMN Kaffe ?? AB" in files(await service.get_ink2_sru_file(ctx, period))["BLANKETTER.SRU"]
+
   async def test_ne_keeps_the_personnummer_exact_since_the_file_is_the_filing(
     self, ctx: OperationContext, books: Books, period: str, generators: dict[str, AsyncMock]
   ) -> None:

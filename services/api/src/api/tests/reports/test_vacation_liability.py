@@ -340,6 +340,9 @@ class TestRoute:
     assert f"{data['totals']['computedTotal']:,.2f}".replace(",", " ").replace(".", ",") in printed
     assert "Förskottsskuld (fordran på anställda, ingår inte i 2920 och 2940): 1 500,00" in printed
     assert len(ledger_leases) == 1
+    # Of a repeated format the lease reads the first, the answer the last, as in Accounted.
+    assert (await client.get(f"{REPORT}?year=2026&format=json&format=pdf")).content.startswith(b"%PDF-")
+    assert len(ledger_leases) == 1
 
   async def test_downloads_an_empty_pdf_without_a_check(self, client: httpx.AsyncClient, books: Books) -> None:
     printed = pdf_text(await client.get(REPORT, params={"year": "2031", "format": "pdf"}))

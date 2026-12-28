@@ -245,7 +245,6 @@ async def test_heal_nothing_to_merge(session: AsyncSession) -> None:
 
 
 @asyncio_test
-@pytest.mark.needs_stub("api.reports.service.report_historical_cash_twin_repairs")
 async def test_heal_inspect_history_is_read_only(session: AsyncSession) -> None:
   owner = await seed_company(session)
   cap = Capture()

@@ -1,6 +1,10 @@
 {#- The systemdokumentation (port of src/lib/reports/systemdokumentation-pdf-template.tsx). -#}
 {% extends "pdf/base.html" %}
 {% set page_margin = "100pt 40pt 54pt 40pt" %}
+{% block head %}
+<meta name="author" content="{{ author }}">
+<meta name="description" content="Systemdokumentation enligt BFL 5 kap. 11 § och BFNAR 2013:2 kap. 9">
+{% endblock %}
 {% block style %}
 html { color: #1a1a1a; font-size: 8.5pt; }
 @page { @top-left { content: element(header); width: 100%; vertical-align: top; padding-top: 36pt; } @bottom-left { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 22pt; } }
@@ -46,7 +50,7 @@ li::before { content: "-"; display: inline-block; width: 10pt; text-indent: 0; }
     {% if company.org_number %}<div class="company-meta">Org.nr: {{ company.org_number }}</div>{% endif %}
   </div>
 </div>
-<div class="footer"><span>{{ company.name }}{% if company.org_number %} · {{ company.org_number }}{% endif %} · Systemdokumentation {{ period.name }}</span><span class="pages">Genererad {{ generated }} · </span></div>
+<div class="footer"><span>{{ company.name }}{% if company.org_number %} · {{ company.org_number }}{% endif %} · Systemdokumentation {{ footer_period }}</span><span class="pages">Genererad {{ generated }} · </span></div>
 <div class="meta">{% for label, value in meta %}<div><span>{{ label }}</span>{{ value }}</div>{% endfor %}</div>
 
 {{ section("1. Bokföringssystemet", "BFNAR 2013:2 punkt 9.2 och 9.5: systemets uppbyggnad och organisation.") }}

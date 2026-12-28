@@ -52,7 +52,7 @@ COLLECTIONS = {
 
 
 def facts(settings: dict[str, Any] | None = SETTINGS, **overrides: Any) -> dict[str, Any]:
-  key = {"name": "Byråns assistent", "key_prefix": "gnubok_sk_ab12", "user_id": "u-owner", "scopes": ["bookkeeping:write", "reports:read"]}
+  key = {"name": "Claude → bokföring", "key_prefix": "gnubok_sk_ab12", "user_id": "u-owner", "scopes": ["bookkeeping:write", "reports:read"]}
   account = {"account_name": "Konto", "sru_code": None}
   cash = {"source": "manual", "enabled": True}
   return {
@@ -254,7 +254,7 @@ class TestBuild:
     assert access["mfa_required"] is True
     assert [(m["role"], m["label"]) for m in access["members"]] == [("owner", "anna@example.se"), ("member", "Bo Bokförare")]
     [key] = access["api_keys"]
-    assert (key["name"], key["owner_label"], key["unattended_commit_limit"]) == ("Byråns assistent", "anna@example.se", 5000)
+    assert (key["name"], key["owner_label"], key["unattended_commit_limit"]) == ("Claude → bokföring", "anna@example.se", 5000)
     assert key["scopes"] == ["Bokföring: skriv", "Rapporter: läs"]
 
   def test_falls_back_to_defaults_when_the_company_has_no_settings_row(self) -> None:
@@ -346,7 +346,14 @@ class TestPdf:
     printed = " ".join(" ".join(page.get_textpage().get_text_bounded() for page in document).split())
     for part in (
       *("Räkenskapsår 2026 (2026-01-01 till 2026-12-31)", "2026-09-25 12:00:00", "Kontantmetoden", "Registrerad, Helår", "Org.nr: 556000-0000"),
-      *("140 aktiva konton", "Serie A Redovisning: A1 till A340", "Sparkonto (1940): serie F Kassa", "flyttas automatiskt 40 dagar", "5 000,00 kr"),
+      *(
+        "140 aktiva konton",
+        "Serie A Redovisning: A1 till A340",
+        "Sparkonto (1940): serie F Kassa",
+        "flyttas automatiskt 40 dagar",
+        "5 000,00 kr",
+        "Claude -> bokföring",
+      ),
       *("Finns i programmet men används inte av företaget: Webbutiker", "Bilaga A. Kontoplan", f"Konto {numbers[-1]} med ett långt namn"),
       f"Sida 1 av {len(document)}",
     ):

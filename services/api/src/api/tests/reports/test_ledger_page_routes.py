@@ -105,7 +105,7 @@ class TestGeneralLedgerLines:
     "wrong",
     [
       *({"sort": sort} for sort in ("balance_asc", "date", "date_up", "date_asc,voucher_asc", "date_asc' or 1=1")),
-      {"search": "a" * 201},
+      *({"search": search} for search in ("a" * 201, "\U0001f600" * 101)),
       *({"sort": "date_desc", "offset": offset} for offset in ("-1", "1.5", "ten", "12345678")),
       *({**CURSOR, **arrangement} for arrangement in ({"sort": "date_desc"}, {"search": "hyra"}, {"offset": "500"})),
     ],
@@ -164,7 +164,7 @@ class TestJournalRegisterPage:
       {"after_series": "A", "after_number": "x", "after_id": LINE_ID},
       {"after_series": "A", "after_number": "12", "after_id": "not-a-uuid"},
       {"after_series": "", "after_number": "12", "after_id": LINE_ID},
-      {"after_series": "A" * 101, "after_number": "12", "after_id": LINE_ID},
+      *({"after_series": series, "after_number": "12", "after_id": LINE_ID} for series in ("A" * 101, "\U0001f600" * 51)),
     ],
   )
   async def test_400_for_a_partial_or_malformed_cursor(self, client: httpx.AsyncClient, books: Books, cursor: dict[str, str]) -> None:

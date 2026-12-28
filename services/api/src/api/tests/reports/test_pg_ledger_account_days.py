@@ -32,8 +32,8 @@ from api.companies.scoping import company_scope
 from api.dimensions.cross_report import get_dimension_pnl_buckets
 from api.dimensions.retag_service import retag_line_dimensions
 from api.models.ledger import LedgerDimensionDay
-from api.models.reports import LedgerAccountDay, LedgerAccountDaysCompany, LedgerAccountEntry
-from api.reports import general_ledger, ledger_account_days
+from api.models.reports import LedgerAccountDay, LedgerAccountDaysCompany, LedgerAccountEntry, LedgerTagsetDay, LedgerTagsetDaysCompany
+from api.reports import general_ledger, ledger_account_days, ledger_tagset_days
 from api.reports.kpi_aggregates import fetch_kpi_aggregates
 from api.tests.fixtures.pg import Line, Seeded, as_user, commit_checks, insert_draft_journal_entry, insert_fiscal_period, insert_lines, scalar, seed_company
 from api.tests.fixtures.pg import post as post_entry
@@ -544,7 +544,15 @@ class TestHuvudbokAndGrundbokPages:
 
 async def test_lets_a_member_read_the_own_company_and_no_other(session: AsyncSession) -> None:
   w, other = await world(session), await seed_company(session)
-  summaries: tuple[Any, ...] = (LedgerAccountDay, LedgerAccountDaysCompany, LedgerAccountEntry, LedgerDimensionDay)
+  await ledger_tagset_days.build_ledger_tagset_days(session, w.company_id)
+  summaries: tuple[Any, ...] = (
+    LedgerAccountDay,
+    LedgerAccountDaysCompany,
+    LedgerAccountEntry,
+    LedgerDimensionDay,
+    LedgerTagsetDay,
+    LedgerTagsetDaysCompany,
+  )
   scope = scope_of(w, (None, None), None)
 
   async def readable() -> list[bool]:
@@ -556,11 +564,11 @@ async def test_lets_a_member_read_the_own_company_and_no_other(session: AsyncSes
     return [bool(read) for read in (*rows, sums, kpi["tb"], counts, page["lines"])]
 
   async with company_scope(session, other.user_id, other.company_id):
-    assert await readable() == [False] * 8
+    assert await readable() == [False] * 10
     for model in summaries:
       removed = await session.execute(delete(model).where(model.company_id == w.company_id).execution_options(synchronize_session=False))
       assert isinstance(removed, CursorResult)
       assert removed.rowcount == 0
   async with company_scope(session, w.seeded.user_id, w.company_id):
-    assert await readable() == [True] * 8
+    assert await readable() == [True] * 10
   assert await w.drift() == []

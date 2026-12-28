@@ -18,6 +18,7 @@ from api.reports.vat_settlement import (
   first_bookable_settlement_date,
   vat_settlement_booking_status,
 )
+from api.reports.vat_settlement_match import summarize_settlements
 from api.tests.reports.conftest import Books
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -56,6 +57,11 @@ def lines(proposal: VatSettlementProposal) -> list[tuple[Any, ...]]:
     (line["account_number"], line["debit_amount"] - line["credit_amount"], *([line["line_description"]] if "line_description" in line else []))
     for line in proposal["lines"]
   ]
+
+
+async def books_settlement(books: Books, description: str) -> str:
+  columns = {"source_type": "vat_settlement", "voucher_number": 7, "description": description}
+  return await book(books, "2026-03-31", ("2611", 100), ("2650", -100), **columns)
 
 
 def d(amount: str) -> Decimal:
@@ -112,6 +118,11 @@ class TestBuildVatSettlementProposal:
     assert (await self.propose(empty))["existing_entries"] == [
       {"id": tagged, "status": "posted", "entry_date": "2026-03-31", "source_type": "vat_settlement", "voucher_series": "M", "voucher_number": 3}
     ]
+
+  async def test_labels_a_settlement_without_the_byte_order_mark_js_trims(self, empty: Books) -> None:
+    entry = await books_settlement(empty, "\ufeffMoms Q1\ufeff")
+    [settlement] = await summarize_settlements(empty.session, empty.company_id, [entry])
+    assert settlement["label"] == "A7 \ufeffMoms Q1"
 
   async def test_lists_every_posted_settlement_and_caps_only_the_drafts(self, empty: Books) -> None:
     """#3646."""
