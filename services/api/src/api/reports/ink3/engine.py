@@ -25,6 +25,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.closing import service as closing
+from api.common.js_json import js_key_order
+from api.common.zod import js_trim
 from api.companies.entity_type import files_income_return, resolve_company_entity_type, result_closing_accounts
 from api.money import sum_ore, to_double, whole_krona_percentage
 from api.reports import trial_balance
@@ -265,7 +267,7 @@ def compute_ink3_underlag(given: Ink3EngineInput) -> Ink3Result:
 
   # Fields, in Skatteverket's order.
   overrides = inputs["fieldOverrides"]
-  unknown = sorted(code for code in overrides if code not in table.by_code or code in INK3_DERIVED_CODES)
+  unknown = [code for code in js_key_order(overrides) if code not in table.by_code or code in INK3_DERIVED_CODES]
   if unknown:
     warnings.append(f"Sparade värden för fältkod {', '.join(unknown)} används inte: koden finns inte för {table.beskattningsperiod} eller är en summa.")
   schablon = _schablonintakt(given.closing_year, given.fonder, warnings)
@@ -381,7 +383,7 @@ def compute_ink3_underlag(given: Ink3EngineInput) -> Ink3Result:
       continue
     if value is True:
       filing[code] = "X"
-    elif (isinstance(value, str) and value.strip()) or value_of(code):
+    elif (isinstance(value, str) and js_trim(value)) or value_of(code):
       filing[code] = value
 
   return {

@@ -981,3 +981,5 @@ stubs,api.reports.service.has_eu_trade,done,"ported by reports.api.12: services/
 stubs,api.reports.service.helarsmoms_has_eu_trade,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
 stubs,api.reports.service.eu_trade_in_rutor,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
 chunks,reports.api.12,done,"all 22 file rows closed, over two parts"
+stubs,route:PUT /api/reports/ink3/inputs,done,"implemented by reports.api.10: services/api/src/api/reports/ink3_endpoints.py; updated_by is the caller (tests/reports/test_ink3_routes.py)"
+chunks,reports.api.13,done,"all 15 file rows closed, ported early by reports.api.01, .04, .10 and invoicing.delta.15; checked against the pin"

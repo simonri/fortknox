@@ -1,5 +1,5 @@
 """Ports of src/lib/reports/ink3/__tests__/ink3-engine.test.ts and the generator's cases of generate.test.ts (the PDF and the inputs
-service come with reports.api.13).
+service are in test_ink3_routes.py).
 
 A closed calendar year 2026 for an ideell förening. Balance (closed books): 1930 50 000 D, 2068 20 000 C, 2069 18 000 C, 2440
 12 000 C. Result (before the resultatavslut): 3901 42 000 C (medlemsavgifter), 3010 120 000 C, 3990 10 000 C, 4010 60 000 D, 5010
@@ -129,6 +129,9 @@ class TestTheTaxableColumn:
     assert field(r, "8695")["overridable"] is False
     assert "8663, 8695 används inte" in said(r)
 
+  def test_unused_codes_are_listed_in_the_order_js_enumerates_them(self) -> None:
+    assert "fältkod 1000, 9999, 0999 används inte" in said(run(classified({"0999": 1, "9999": 1, "1000": 1})))
+
   def test_an_override_replaces_a_books_figure_in_the_bookkeeping_column_too(self) -> None:
     r = run(classified({"8654": 9_000}))
     entered = field(r, "8654")
@@ -194,6 +197,10 @@ class TestInk3sufAndTheFilingMap:
     filing = run(classified({"8771": 0, **self.SUF}))["filing"]
     assert filing.items() >= {"8730": 50_000, "8650": 42_000, "8653": 120_000, "8673": 120_000, "8663": 18_000, "8695": 60_000}.items()
     assert not filing.keys() & {"8674", "8763"}
+
+  def test_it_leaves_out_only_the_text_js_trims_to_nothing(self) -> None:
+    assert "8620" not in run(classified({"8620": "\ufeff "}))["filing"]
+    assert run(classified({"8620": "\x1c"}))["filing"]["8620"] == "\x1c"
 
   def test_it_asks_for_the_allmannyttig_statement_until_it_is_made(self) -> None:
     r = run()
