@@ -35,7 +35,7 @@ class TestLabel:
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.sie.service.parse_sie_file")
+@pytest.mark.usefixtures("parser")
 class TestManifest:
   @staticmethod
   async def submitted(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, actor: CommitActor | None, **source: Any) -> dict[str, Any]:

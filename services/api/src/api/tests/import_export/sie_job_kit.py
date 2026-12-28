@@ -1,7 +1,6 @@
 """An SIE import job on real Postgres for the suites of src/lib/import/__tests__/sie-job*.test.ts."""
 
 import hashlib
-import json
 import re
 from datetime import date
 from typing import Any

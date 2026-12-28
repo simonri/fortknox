@@ -284,16 +284,16 @@ def test_a_verifikat_that_is_the_opening_balance_leaves_nothing_to_derive() -> N
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.sie.service.parse_sie_file")
+@pytest.mark.usefixtures("parser")
 async def test_the_job_seals_the_forenings_account_and_books_the_difference_on_it(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-  from api.tests.bookkeeping.sie_jobs import job_manifest, seed_sie_job
+  from api.tests.bookkeeping.sie_jobs import FISCAL_YEAR, job_manifest, seed_sie_job
 
   job = await seed_sie_job(session)
   await session.execute(text("UPDATE companies SET entity_type = 'ideell_forening' WHERE id = :c"), {"c": job.s.company_id})
   source = "#RAR 0 20260101 20261231\n#IB 0 1930 5000\n#IB 0 2010 -4000"
   file_hash = hashlib.sha256(source.encode()).hexdigest()
   options = {"filename": "formen.si", "createFiscalPeriod": False, "importOpeningBalances": True, "importTransactions": False}
-  given = {"version": 1, "sourceHash": file_hash, "mappings": [mapping("1930", "1930"), mapping("2010", "2010")], "options": options}
+  given = {"version": 1, "sourceHash": file_hash, "mappings": [mapping("1930", "1930"), mapping("2010", "2010")], "options": options, "fiscalYear": FISCAL_YEAR}
   await job.start(file_hash, job_manifest(input=given))
   row = await job.claim()
   assert row is not None

@@ -15,6 +15,7 @@ import pytest_asyncio
 from api.bookkeeping.journal_rpc import RpcError
 from api.common.user_facing import user_facing
 from api.models.user import User
+from api.settings import settings
 from api.sie import import_endpoints, import_jobs, service
 from api.tests.fixtures.pg import insert_fiscal_period, seed_company
 from api.tests.ledger.owner_fakes import fake_if_stubbed
@@ -653,12 +654,11 @@ class TestExecute:
     assert (spoken["message"], "1000-8999" in spoken["message_en"]) == ("Egen mening.", True)
 
 
-@pytest.mark.needs_stub("api.sie.service.parse_sie_file")
 class TestExecuteThroughTheRealSubmission:
   """The cases that run submitSIEJob and the upload's own mapping decision for real."""
 
   @pytest.fixture(autouse=True)
-  def admitted(self, monkeypatch: pytest.MonkeyPatch) -> None:
+  def admitted(self, monkeypatch: pytest.MonkeyPatch, parser: None) -> None:
     monkeypatch.setattr(settings, "SIE_IMPORT_JOBS", "true")
 
   async def _nothing_admitted(self, session: AsyncSession, company: UUID) -> bool:
@@ -690,6 +690,7 @@ class TestExecuteThroughTheRealSubmission:
     assert (details["file_org_number"], details["company_org_number"], details["file_company_name"]) == ("556677-8899", "5599887766", "Other AB")
     assert await self._nothing_admitted(session, company)
 
+  @pytest.mark.needs_stub("api.sie.service.suggest_sie_mappings")
   async def test_overrides_a_stored_class_9_mapping(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
