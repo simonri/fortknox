@@ -10,7 +10,7 @@ from api.invoices import completion_work
 from api.migration_providers.invoice_completion_routes import invoice_completion_routes, retry, status
 from api.models.user import User
 from api.parties.rpc import RpcError
-from api.tests.import_export.arcim import Fakes, context, insert_consent, json_of, make_request
+from api.tests.import_export.arcim import Fakes, context, insert_bare_invoice, insert_consent, json_of, make_request
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -99,6 +99,7 @@ class TestRetry:
 class TestStatus:
   async def test_returns_the_persisted_block_without_caching_it(self, session: AsyncSession, user: User, company: UUID) -> None:
     consent, block = await blocked(session, user, company)
+    await insert_bare_invoice(session, company, user.id, "1")
     response = await status(make_request("https://example.test/status"), context(session, user_id=user.id, company_id=company))
     assert (response.status_code, response.headers["cache-control"]) == (200, "no-store")
     data = json_of(response)["data"]

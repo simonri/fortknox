@@ -195,10 +195,10 @@ class _CompanyRun:
         await self.session.commit()
         return connection
 
-      self.connection = await _stage(self.session, self.stage, self.provider_deadline, self.fields, resolve)
-      consent = self.connection["consent"]
+      self.connection = connection = await _stage(self.session, self.stage, self.provider_deadline, self.fields, resolve)
+      consent = connection["consent"]
       org_number = "".join(c for c in str(consent.get("org_number") or "") if c.isascii() and c.isalnum())
-      account = org_number or self.connection.get("providerCompanyId") or str(self.work["consent_id"])
+      account = org_number or connection.get("providerCompanyId") or str(self.work["consent_id"])
       if consent["provider"] != self.work["provider"] or account != self.work["account_key"]:
         raise RuntimeError("MIGRATION_SOURCE_IDENTITY_CHANGED")
     return self.connection
@@ -314,31 +314,28 @@ class _CompanyRun:
   async def _discover(self) -> None:
     """List the rest of the provider's register, from the saved page. No fallback match is acted on until all pages have
     established uniqueness."""
-    work = self.work
     connection = await self._connected()
-    deadline = self.deadline - 3000
-    while (page := work["next_page"]) is not None:
-      part = work["part"]
-      self.stage = "provider-listing"
-      listed = await _stage(
-        self.session,
-        self.stage,
-        self.provider_deadline,
-        {**self.fields, "page": page, "part": part},
-        lambda part=part, page=page: provider_data_fetcher.fetch_invoice_completion_page(
-          work["provider"], connection["accessToken"], connection.get("providerCompanyId"), part, page
-        ),
+    while (page := self.work["next_page"]) is not None:
+      await self._list_page(connection, self.work["part"], page)
+
+  async def _list_page(self, connection: provider_client.ResolvedConsent, part: str, page: int) -> None:
+    work, deadline = self.work, self.deadline - 3000
+    self.stage = "provider-listing"
+
+    def fetch() -> Awaitable[dict[str, Any]]:
+      return provider_data_fetcher.fetch_invoice_completion_page(work["provider"], connection["accessToken"], connection.get("providerCompanyId"), part, page)
+
+    listed = await _stage(self.session, self.stage, self.provider_deadline, {**self.fields, "page": page, "part": part}, fetch)
+    self.stage = "discovery-checkpoint"
+
+    def save() -> Awaitable[None]:
+      return completion_work.save_invoice_completion_page(
+        self.session, self.company_id, self.worker_id, work["scan_id"], part, page, listed["sources"], listed["nextPage"], listed["nextPart"]
       )
-      self.stage = "discovery-checkpoint"
 
-      def save(part: str = part, page: int = page, listed: dict[str, Any] = listed) -> Awaitable[None]:
-        return completion_work.save_invoice_completion_page(
-          self.session, self.company_id, self.worker_id, work["scan_id"], part, page, listed["sources"], listed["nextPage"], listed["nextPart"]
-        )
-
-      await _stage(self.session, self.stage, deadline, self.fields, lambda save=save: _rpc(self.session, "save_invoice_completion_page", save, deadline))
-      self.summary["pages"] += 1
-      work["next_page"], work["part"] = listed["nextPage"], listed["nextPart"]
+    await _stage(self.session, self.stage, deadline, self.fields, lambda: _rpc(self.session, "save_invoice_completion_page", save, deadline))
+    self.summary["pages"] += 1
+    work["next_page"], work["part"] = listed["nextPage"], listed["nextPart"]
 
   async def _interrupted(self, error: Exception) -> None:
     self.summary["companiesFailed"] += 1
@@ -470,6 +467,13 @@ async def complete_invoice_completion_work(session: AsyncSession, work: InvoiceC
   return await _CompanyRun(session, work, deadline).run()
 
 
+async def _claim(session: AsyncSession, visited: list[UUID], deadline: float) -> Any:
+  def claim() -> Awaitable[dict[str, Any] | None]:
+    return completion_work.claim_invoice_completion_work(session, uuid4(), visited)
+
+  return await _stage(session, "company-selection", deadline, {}, lambda: _rpc(session, "claim_invoice_completion_work", claim, deadline))
+
+
 async def run_invoice_completion(session: AsyncSession, deadline: float) -> Summary:
   """runInvoiceCompletion: the due companies, longest due first, until `deadline`."""
   summary = empty_completion_summary()
@@ -483,18 +487,7 @@ async def run_invoice_completion(session: AsyncSession, deadline: float) -> Summ
       lambda: _rpc(session, "enqueue_invoice_completion_work", lambda: completion_work.enqueue_invoice_completion_work(session), deadline),
     )
     while _now_ms() < deadline - WRITE_RESERVE_MS - 5000:
-      worker_id, claim_deadline = uuid4(), deadline - 5000
-
-      def claim(worker_id: UUID = worker_id) -> Awaitable[dict[str, Any] | None]:
-        return completion_work.claim_invoice_completion_work(session, worker_id, visited)
-
-      work: Any = await _stage(
-        session,
-        "company-selection",
-        claim_deadline,
-        {},
-        lambda claim=claim, until=claim_deadline: _rpc(session, "claim_invoice_completion_work", claim, until),
-      )
+      work = await _claim(session, visited, deadline - 5000)
       if not work:
         break
       visited.append(work["company_id"])

@@ -1,10 +1,9 @@
-import { PortStub } from "@/lib/port-stub";
-
 /**
- * Stub of Accounted's src/extensions/general/arcim-migration/lib/mapping-step.ts (import_export.api.03): whether the
- * migration wizard (ArcimMigrationWorkspace, integrations_core.web.02) may skip its account mapping page. The
- * import_export module ports the file (with src/lib/import/sie-preview-mappings.ts obsAccountsOf).
+ * When the migration wizard may go straight from the preview to the options
+ * step without showing its account mapping page.
  */
+
+import { obsAccountsOf } from "@/lib/import/sie-preview-mappings";
 
 /** The fields of a /sie-data mapping row, after the wizard's VAT enrichment, that this reads. */
 export interface MappingStepRow {
@@ -15,11 +14,28 @@ export interface MappingStepRow {
   vatTreatmentReviewed?: boolean;
 }
 
+/**
+ * The page is skipped only when it has nothing to ask: no blank target, no
+ * VAT treatment waiting for confirmation, and no class 9 account the server
+ * sent to 2999 OBS-konto. That last one is a suggestion made from the file's
+ * usage (sie-preview-mappings.ts) and is posted as is once the import runs,
+ * so the page shows it for review instead of applying it unseen (#3312).
+ * A run where every file is already imported has nothing to map.
+ */
 export function canSkipMappingStep(
-  _rows: readonly MappingStepRow[],
-  _counts: { unmapped: number; allImported?: boolean },
+  rows: readonly MappingStepRow[],
+  {
+    unmapped,
+    allImported = false,
+  }: { unmapped: number; allImported?: boolean },
 ): boolean {
-  throw new PortStub(
-    "src/extensions/general/arcim-migration/lib/mapping-step.ts:canSkipMappingStep",
-  );
+  if (allImported) return true;
+  if (unmapped > 0) return false;
+  if (
+    rows.some(
+      (row) => row.requiresVatTreatmentReview && !row.vatTreatmentReviewed,
+    )
+  )
+    return false;
+  return obsAccountsOf(rows).length === 0;
 }

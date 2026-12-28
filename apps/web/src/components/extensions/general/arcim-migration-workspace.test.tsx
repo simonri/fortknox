@@ -24,7 +24,6 @@ import {
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MigrationResults } from "@/extensions/general/arcim-migration/types";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import type { ProviderMigrationStatus } from "@/lib/providers/migration-contract";
 import sv from "@/messages/sv.json";
@@ -53,30 +52,6 @@ const track = vi.hoisted(() => ({ clicked: vi.fn(), finished: vi.fn() }));
 vi.mock("./arcim-connect-track", () => ({
   trackMigrationConnectClicked: track.clicked,
   trackMigrationConnectFinished: track.finished,
-}));
-// migrate-plan.ts as the TS wrote it (import_export.api.03 ports it): one request per selected step, results folded.
-vi.mock("@/extensions/general/arcim-migration/lib/migrate-plan", () => ({
-  buildMigrateRequests: (
-    consentId: string,
-    selected: Record<string, boolean>,
-  ) =>
-    ["importCompanyInfo", "importAssets"]
-      .filter((step) => selected[step] === true)
-      .map((step, index, steps) => ({
-        step,
-        label: "Hämtar företagsinformation...",
-        body: {
-          consentId,
-          importCompanyInfo: step === "importCompanyInfo",
-          importAssets: step === "importAssets",
-          reconcileVouchers: index === steps.length - 1,
-          suggestParties: index === steps.length - 1,
-        },
-      })),
-  mergeMigrationResults: (
-    into: MigrationResults,
-    next: MigrationResults | null | undefined,
-  ) => (next ? { ...into, ...next } : into),
 }));
 
 const { default: ArcimMigrationWorkspace } = await import(

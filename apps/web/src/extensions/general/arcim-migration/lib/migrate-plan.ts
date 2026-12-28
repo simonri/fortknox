@@ -1,18 +1,27 @@
-import { PortStub } from "@/lib/port-stub";
+/**
+ * How the wizard drives /migrate: one request per selected step, so each gets
+ * the endpoint's whole time budget. When every step shared one request, a
+ * company with a few thousand invoices ran out of it before the first invoice
+ * row was written, and a retry died at the same place (#2469).
+ *
+ * Steps that need everything else in place (payment reconciliation, the
+ * party suggestions) run only in the last request.
+ */
+
 import type { MigrationResults } from "../types";
 
-/**
- * Stub of Accounted's src/extensions/general/arcim-migration/lib/migrate-plan.ts (import_export.api.03): the
- * migration wizard (ArcimMigrationWorkspace, integrations_core.web.02) splits a run into one /migrate request per
- * step and folds the results. The import_export module ports the file and keeps these shapes.
- */
-export type MigrateStepKey =
-  | "importCompanyInfo"
-  | "importCustomers"
-  | "importSuppliers"
-  | "importSalesInvoices"
-  | "importSupplierInvoices"
-  | "importAssets";
+export type MigrateStepKey = "importCompanyInfo" | "importAssets";
+
+/** Order the steps run in. The registers go through the background import (/migration-jobs). */
+export const MIGRATE_STEP_ORDER: readonly MigrateStepKey[] = [
+  "importCompanyInfo",
+  "importAssets",
+];
+
+export const MIGRATE_STEP_LABELS: Record<MigrateStepKey, string> = {
+  importCompanyInfo: "Hämtar företagsinformation...",
+  importAssets: "Importerar anläggningstillgångar...",
+};
 
 export interface MigrateRequestBody extends Record<MigrateStepKey, boolean> {
   consentId: string;
@@ -26,20 +35,45 @@ export interface MigrateRequest {
   body: MigrateRequestBody;
 }
 
+/**
+ * One request per selected step, in run order. Empty when nothing is
+ * selected. Only the final request carries the finishing work.
+ */
 export function buildMigrateRequests(
-  _consentId: string,
-  _selected: Partial<Record<MigrateStepKey, boolean>>,
+  consentId: string,
+  selected: Partial<Record<MigrateStepKey, boolean>>,
 ): MigrateRequest[] {
-  throw new PortStub(
-    "src/extensions/general/arcim-migration/lib/migrate-plan.ts:buildMigrateRequests",
-  );
+  const steps = MIGRATE_STEP_ORDER.filter((step) => selected[step] === true);
+  return steps.map((step, index) => {
+    const isLast = index === steps.length - 1;
+    const flags = Object.fromEntries(
+      MIGRATE_STEP_ORDER.map((key) => [key, key === step]),
+    ) as Record<MigrateStepKey, boolean>;
+    return {
+      step,
+      label: MIGRATE_STEP_LABELS[step],
+      body: {
+        consentId,
+        ...flags,
+        reconcileVouchers: isLast,
+        suggestParties: isLast,
+      },
+    };
+  });
 }
 
+/**
+ * Fold one request's results into the run total. Step results are keyed by
+ * step, so a shallow merge keeps each; the error list is the union.
+ */
 export function mergeMigrationResults(
-  _into: MigrationResults,
-  _next: MigrationResults | null | undefined,
+  into: MigrationResults,
+  next: MigrationResults | null | undefined,
 ): MigrationResults {
-  throw new PortStub(
-    "src/extensions/general/arcim-migration/lib/migrate-plan.ts:mergeMigrationResults",
-  );
+  if (!next) return into;
+  const { stepErrors: nextErrors, ...rest } = next;
+  const merged: MigrationResults = { ...into, ...rest };
+  const errors = [...(into.stepErrors ?? []), ...(nextErrors ?? [])];
+  if (errors.length > 0) merged.stepErrors = errors;
+  return merged;
 }

@@ -5,6 +5,7 @@ the real client meet in test_arcim_routes_e2e.py."""
 import inspect
 import json
 from collections.abc import Callable
+from datetime import date
 from types import SimpleNamespace
 from typing import Any
 from urllib.parse import urlencode, urlsplit
@@ -176,3 +177,26 @@ def visma_module_refusal() -> ProviderApiError:
   """What Visma answers a company whose API module is not activated (prod, 2026-11-18)."""
   body = '{"ErrorCode":4002,"DeveloperErrorMessage":"ForbiddenRequestException - No access to module: api_standard","ErrorId":"x","Errors":[]}'
   return ProviderApiError("Visma API error: 403 Forbidden", 403, body)
+
+
+async def insert_bare_invoice(session: AsyncSession, company_id: UUID, user_id: UUID, number: str) -> UUID:
+  """An issued 1 250 kr invoice of 2026-09-01 as the pre-#1745 import left it: no rows, no VAT split."""
+  customer = await insert_row(session, "customers", company_id=company_id, user_id=user_id, name="Synthetic customer", customer_type="swedish_business")
+  return await insert_row(
+    session,
+    "invoices",
+    company_id=company_id,
+    user_id=user_id,
+    customer_id=customer,
+    invoice_number=number,
+    document_type="invoice",
+    invoice_date=date(2026, 9, 1),
+    due_date=date(2026, 10, 1),
+    currency="SEK",
+    subtotal=1250,
+    vat_amount=0,
+    total=1250,
+    vat_treatment="standard_25",
+    vat_rate=None,
+    status="sent",
+  )
