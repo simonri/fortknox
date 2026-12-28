@@ -13,6 +13,7 @@ from api.reports.ar_reconciliation import generate_ar_reconciliation
 from api.reports.balance_sheet import generate_balance_sheet
 from api.reports.behandlingshistorik import generate_behandlingshistorik, resolve_user_labels_from_profiles
 from api.reports.continuity_check import validate_balance_continuity
+from api.reports.eu_trade import eu_trade_in_rutor, has_eu_trade, helarsmoms_has_eu_trade
 from api.reports.forecast_realise import realise_forecast_rows
 from api.reports.income_statement import generate_income_statement
 from api.reports.kassaflodesanalys import generate_kassaflodesanalys, generate_kassaflodesanalys_with_statement
@@ -55,6 +56,7 @@ __all__ = [
   "current_app_version",
   "customer_loss_vat_adjustment",
   "decimal_column",
+  "eu_trade_in_rutor",
   "fetch_credited_after",
   "fetch_kpi_aggregates",
   "fetch_payments_as_of",
@@ -70,6 +72,8 @@ __all__ = [
   "generate_vacation_liability",
   "get_dashboard_nav_flags",
   "get_opening_balances",
+  "has_eu_trade",
+  "helarsmoms_has_eu_trade",
   "integer_column",
   "load_vat_declaration_ledger",
   "outstanding_as_of",
@@ -127,23 +131,3 @@ async def load_booked_tax_adjustments(
   {items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward, financialWriteDowns, dividends}, amounts as Decimal;
   each item: {sourceKey, source, adjustmentType, description, accountNumber, amount, included}."""
   raise PortStub("src/lib/reports/tax-adjustments.ts:loadBookedTaxAdjustments")
-
-
-def eu_trade_in_rutor(rutor: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-  """src/lib/reports/eu-trade.ts euTradeInRutor (re-exported by lib/vat/eu-trade.ts): the EU-trade boxes ({ruta, amount}) that carry
-  an amount, {purchases (20, 21, 37), sales (35, 38, 39)}. Stub (PLAN 4.10) for tenancy.delta.02."""
-  raise PortStub("src/lib/reports/eu-trade.ts:euTradeInRutor")
-
-
-def has_eu_trade(rutor: dict[str, Any]) -> bool:
-  """src/lib/reports/eu-trade.ts hasEuTrade (behaving stub until reports.api.12, over eu_trade_in_rutor): True when any
-  EU-trade box carries an amount. For tax.api.01 (the nightly helårsmoms pass)."""
-  found = eu_trade_in_rutor(rutor)
-  return bool(found["purchases"] or found["sales"])
-
-
-def helarsmoms_has_eu_trade(setting: bool | None, books_show_eu_trade: bool) -> bool:
-  """src/lib/reports/eu-trade.ts helarsmomsHasEuTrade (behaving stub until reports.api.12): whether a helårsmoms period
-  has the earlier EU-trade due date: the company says it trades with other EU countries (vat_has_eu_trade), or the
-  räkenskapsår's own rutor show it. For tax.api.01 (the deadline schedule)."""
-  return setting is True or books_show_eu_trade

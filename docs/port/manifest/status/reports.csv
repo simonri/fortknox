@@ -968,3 +968,15 @@ tests,src/lib/measures/__tests__/fixtures.ts,done,"a helper, no cases; see its f
 stubs,api.reports.measures.registry.get_measure,done,ported by reports.api.11: services/api/src/api/reports/measures/registry.py
 stubs,api.reports.measures.explain.page_of,done,ported by reports.api.11: services/api/src/api/reports/measures/explain.py
 chunks,reports.api.11,done,"all file rows closed, over two parts"
+files,src/lib/reports/closing-reconciliation.ts,done,services/api/src/api/reports/closing_reconciliation.py
+files,src/lib/reports/eu-trade.ts,done,"services/api/src/api/reports/eu_trade.py (has_eu_trade, helarsmoms_has_eu_trade and eu_trade_in_rutor re-exported by api.reports.service); 400 declarations against Node (reports/eu_trade.expected.json.gz)"
+files,src/lib/reports/__tests__/class-8-groups.test.ts,done,services/api/src/api/tests/reports/test_class_8_groups.py; cases 5/5
+tests,src/lib/reports/__tests__/class-8-groups.test.ts,done,services/api/src/api/tests/reports/test_class_8_groups.py; cases 5/5
+files,src/lib/reports/__tests__/credit-note-settlement.test.ts,done,services/api/src/api/tests/reports/test_credit_note_settlement.py; cases 15/15; 800 sets of rows against Node (reports/credit_used.expected.json.gz)
+tests,src/lib/reports/__tests__/credit-note-settlement.test.ts,done,services/api/src/api/tests/reports/test_credit_note_settlement.py; cases 15/15; 800 sets of rows against Node (reports/credit_used.expected.json.gz)
+files,src/lib/reports/__tests__/reskontra-population-reads.test.ts,done,"services/api/src/api/tests/reports/test_reskontra_population_reads.py; cases 5/5, over real invoices"
+tests,src/lib/reports/__tests__/reskontra-population-reads.test.ts,done,"services/api/src/api/tests/reports/test_reskontra_population_reads.py; cases 5/5, over real invoices"
+stubs,api.reports.closing_reconciliation.ClosingReconciliation,done,ported by reports.api.12: services/api/src/api/reports/closing_reconciliation.py
+stubs,api.reports.service.has_eu_trade,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
+stubs,api.reports.service.helarsmoms_has_eu_trade,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
+stubs,api.reports.service.eu_trade_in_rutor,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"

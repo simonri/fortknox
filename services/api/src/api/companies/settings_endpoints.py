@@ -42,7 +42,7 @@ from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
 from api.common.file_response import file_response
 from api.common.invariants.uuid import is_uuid
-from api.common.js_json import json_parse
+from api.common.js_json import json_parse, to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.sparse_patch import sparse_patch_body
 from api.common.validate import ValidationFailed, validate_body
@@ -637,7 +637,7 @@ async def eu_trade_signal(ctx: RouteContext) -> Response:
   ledger = await reports.load_vat_declaration_ledger(ctx.session, ctx.company_id, lookback_since(today), today)
   trade = reports.eu_trade_in_rutor(ledger["rutor"])
   purchases, sales = trade["purchases"], trade["sales"]
-  return JSONResponse({"data": {"has_eu_sales": len(sales) > 0, "has_eu_purchases": len(purchases) > 0, "eu_trade_rutor": [*purchases, *sales]}})
+  return JSONResponse({"data": {"has_eu_sales": len(sales) > 0, "has_eu_purchases": len(purchases) > 0, "eu_trade_rutor": to_js_value([*purchases, *sales])}})
 
 
 @router.get("/settings/ku-signal", summary="Whether the ledger shows kontrolluppgift-relevant postings", response_model=None)
