@@ -3,8 +3,8 @@
 R1-R11 are an income statement. The resultatavslut zeroes every P&L account at year-end, and NE-bilaga is always filed after
 bokslut, so a raw journal scan once reported an empty näringsverksamhet.
 
-The company and its räkenskapsår are real rows; the trial balance (reports' stub) is planted, as in the TS. The tax adjustments
-are read by the real reports function in the two cases that detect them (needs_stub), and planted in the others.
+The company and its räkenskapsår are real rows and the tax adjustments are detected by reports; the trial balance is planted, as in
+the TS.
 """
 
 import re
@@ -25,8 +25,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-BOOKED_ADJUSTMENTS = pytest.mark.needs_stub("api.reports.service.load_booked_tax_adjustments")
 
 type Row = dict[str, Any]
 
@@ -66,43 +64,23 @@ ADJUSTED_ROWS = [
 ]
 
 
-def item(account_number: str | None, adjustment_type: str, amount: str, *, included: bool = True) -> Row:
-  return {
-    "sourceKey": f"account:{account_number}" if account_number else f"manual:{adjustment_type}",
-    "source": "detected" if account_number else "manual",
-    "adjustmentType": adjustment_type,
-    "description": f"Justering {account_number}",
-    "accountNumber": account_number,
-    "amount": Decimal(amount),
-    "included": included,
-  }
-
-
 class Books:
-  """What the planted stubs answer, and what they were asked."""
+  """The planted trial balance, and how it was read."""
 
   def __init__(self) -> None:
     self.rows = PRE_CLOSING_ROWS
-    self.adjustments: Row = {"items": [], "nonDeductibleExpenses": Decimal(0), "nonTaxableIncome": Decimal(0)}
     self.trial_balance_calls: list[tuple[UUID, str, str]] = []
-    self.adjustment_calls: list[tuple[str, Any]] = []
 
 
 @pytest.fixture
-def books(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> Books:
+def books(monkeypatch: pytest.MonkeyPatch) -> Books:
   books = Books()
 
   async def trial_balance(_session: Any, company_id: UUID, period_id: str, *, closing_entry: str = "exclude") -> Row:
     books.trial_balance_calls.append((company_id, period_id, closing_entry))
     return {"rows": books.rows}
 
-  async def adjustments(_session: Any, _company_id: Any, _period_id: str, form: str, trial_balance_rows: Any = None) -> Row:
-    books.adjustment_calls.append((form, trial_balance_rows))
-    return books.adjustments
-
   monkeypatch.setattr(reports, "generate_trial_balance", trial_balance)
-  if request.node.get_closest_marker("needs_stub") is None:
-    monkeypatch.setattr(reports, "load_booked_tax_adjustments", adjustments)
   return books
 
 
@@ -146,7 +124,6 @@ def blanketter(declaration: NEDeclaration) -> str:
 
 
 class TestSida2FromTheTaxAdjustments:
-  @BOOKED_ADJUSTMENTS
   async def test_adds_back_representation_and_kostnadsranta_on_r13_takes_out_the_inkomstranta_on_r14_and_files_both(
     self, books: Books, declare: Declare
   ) -> None:
@@ -161,9 +138,10 @@ class TestSida2FromTheTaxAdjustments:
     assert "#UPPGIFT 7601 4120" in blanketter(result)
     assert "#UPPGIFT 7700 49" in blanketter(result)
 
-  @BOOKED_ADJUSTMENTS
   async def test_leaves_out_an_adjustment_the_owner_unticked_for_the_year(self, books: Books, company: Company, declare: Declare) -> None:
     books.rows = ADJUSTED_ROWS
+    # Saved before the year was closed: a closed year takes no choices.
+    await company.session.execute(text("SET LOCAL session_replication_role = replica"))
     await company.session.execute(
       text("""
         INSERT INTO fiscal_period_tax_adjustments
@@ -172,6 +150,7 @@ class TestSida2FromTheTaxAdjustments:
       """),
       {"u": company.user_id, "c": company.id, "p": company.period_id},
     )
+    await company.session.execute(text("SET LOCAL session_replication_role = origin"))
     assert (await declare())["sida2"]["R13"] == 120
 
   async def test_has_nothing_on_r13_or_r14_for_books_without_such_accounts(self, declare: Declare) -> None:
@@ -181,35 +160,17 @@ class TestSida2FromTheTaxAdjustments:
     assert "#UPPGIFT 7700" not in blanketter(result)
 
   async def test_shows_the_included_adjustments_with_an_amount_and_truncates_the_totals(self, books: Books, declare: Declare) -> None:
-    """The two cases above over planted adjustments, live until reports' function lands."""
     books.rows = ADJUSTED_ROWS
-    books.adjustments = {
-      "items": [
-        item("6072", "non_deductible_expense", "4000.60"),
-        item("6992", "non_deductible_expense", "0"),
-        item("8423", "non_deductible_expense", "120"),
-        item("6982", "non_deductible_expense", "75", included=False),
-        item("8314", "non_taxable_income", "49"),
-        item(None, "deficit_carryforward", "10"),
-      ],
-      "nonDeductibleExpenses": Decimal("4120.60"),
-      "nonTaxableIncome": Decimal("49.00"),
-    }
-    result = await declare()
-    assert books.adjustment_calls == [("enskild_firma", ADJUSTED_ROWS)]
-    assert result["sida2"] == {"R12": result["rutor"]["R11"], "R13": 4_120, "R14": 49}
-    assert result["sida2Breakdown"] == {
+    assert (await declare())["sida2Breakdown"] == {
       "R13": {
         "items": [
-          {"accountNumber": "6072", "description": "Justering 6072", "amount": Decimal("4000.60")},
-          {"accountNumber": "8423", "description": "Justering 8423", "amount": Decimal(120)},
+          {"accountNumber": "6072", "description": "Representation, ej avdragsgill", "amount": Decimal("4000.60")},
+          {"accountNumber": "8423", "description": "Räntekostnader för skatter och avgifter", "amount": Decimal(120)},
         ],
         "total": 4_120,
       },
-      "R14": {"items": [{"accountNumber": "8314", "description": "Justering 8314", "amount": Decimal(49)}], "total": 49},
+      "R14": {"items": [{"accountNumber": "8314", "description": "Skattefria ränteintäkter", "amount": Decimal(49)}], "total": 49},
     }
-    assert "#UPPGIFT 7601 4120" in blanketter(result)
-    assert "#UPPGIFT 7700 49" in blanketter(result)
 
 
 class TestWhoFiles:

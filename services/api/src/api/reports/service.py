@@ -1,6 +1,5 @@
 """Report services. Stubs for the parts other modules need before reports is ported (PLAN 4.10)."""
 
-from collections.abc import Mapping, Sequence
 from typing import Any
 from uuid import UUID
 
@@ -25,6 +24,7 @@ from api.reports.opening_balances import get_opening_balances
 from api.reports.reskontra_payments import PaymentsAsOf, fetch_credited_after, fetch_payments_as_of, outstanding_as_of, resolve_outstanding_as_of
 from api.reports.salary_journal import salary_journal_totals, to_salary_journal_row
 from api.reports.supplier_reconciliation import generate_supplier_reconciliation
+from api.reports.tax_adjustments import load_booked_tax_adjustments
 from api.reports.trial_balance import fetch_trial_balance_chart, generate_trial_balance
 from api.reports.vat_accounts import ACCOUNT_RUTA, VAT_ACCOUNTS, VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS
 from api.reports.vat_declaration import (
@@ -75,6 +75,7 @@ __all__ = [
   "has_eu_trade",
   "helarsmoms_has_eu_trade",
   "integer_column",
+  "load_booked_tax_adjustments",
   "load_vat_declaration_ledger",
   "outstanding_as_of",
   "parse_ledger_as_of_date",
@@ -121,13 +122,3 @@ async def inspect_historical_cash_twin_repair(session: AsyncSession, company_id:
   'insufficient-evidence') with its issues, limitations and redacted retired-row facts. An unknown company or event
   is P0002."""
   raise PortStub("function:inspect_historical_cash_twin_repair")
-
-
-async def load_booked_tax_adjustments(
-  session: AsyncSession, company_id: UUID | str, fiscal_period_id: str, form: str, trial_balance_rows: Sequence[Mapping[str, Any]] | None = None
-) -> dict[str, Any]:
-  """src/lib/reports/tax-adjustments.ts loadBookedTaxAdjustments: the adjustments a form without an underskottsregister files,
-  detected from the exclude-final trial balance (its own when no rows are passed) and the year's saved choices.
-  {items, nonDeductibleExpenses, nonTaxableIncome, deficitCarryforward, financialWriteDowns, dividends}, amounts as Decimal;
-  each item: {sourceKey, source, adjustmentType, description, accountNumber, amount, included}."""
-  raise PortStub("src/lib/reports/tax-adjustments.ts:loadBookedTaxAdjustments")

@@ -1,6 +1,5 @@
 """Ports of src/lib/bokslut/__tests__/tax-adjustment-service.test.ts (15 cases) and tax-adjustment-loss-register.test.ts (9), over a
-company in Postgres with the trial balance planted. The detection is api.reports.tax_adjustments, still a stub: the cases about it
-wait for reports.api.14, and the save and the register's part of the snapshot run on a planted detection."""
+company in Postgres with the trial balance planted. What the register hands to the detection is tested on a planted one."""
 
 from collections.abc import Callable
 from decimal import Decimal
@@ -10,7 +9,6 @@ from uuid import UUID
 import pytest
 from api.closing.tax_adjustments import load_tax_adjustment_snapshot, save_tax_adjustments
 from api.common.errors import is_period_lock_refusal
-from api.reports import service as reports
 from api.reports import tax_adjustments as ledger
 from api.settings import settings
 from api.tests.fixtures.pg import Seeded, seed_company
@@ -20,8 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 type Row = dict[str, Any]
 
 pytestmark = pytest.mark.asyncio
-
-needs_detection = pytest.mark.needs_stub("api.reports.tax_adjustments.build_tax_adjustment_items")
 
 
 @pytest.fixture(autouse=True)
@@ -35,7 +31,7 @@ def balances(monkeypatch: pytest.MonkeyPatch) -> Row:
     books["asked"] = [*asked, closing_entry]
     return {"rows": rows}
 
-  monkeypatch.setattr(reports, "generate_trial_balance", trial_balance)
+  monkeypatch.setattr(ledger, "generate_trial_balance", trial_balance)
   return books
 
 
@@ -83,7 +79,6 @@ def detected(snapshot: Row, account: str) -> tuple[str, Any, bool]:
   return item["adjustmentType"], item["amount"], item["included"]
 
 
-@needs_detection
 class TestLoadTaxAdjustmentSnapshot:
   async def test_reads_every_voucher_of_the_year_but_the_resultatavslut(self, session: AsyncSession, balances: Row) -> None:
     # A kontantmetod year-end carry or an accrual is a year_end voucher: its 6072 representation is the year's cost like any other.
@@ -147,7 +142,6 @@ class TestLoadTaxAdjustmentSnapshot:
     assert (detected(snapshot, "3901")[1], snapshot["nonTaxableIncome"]) == (0, 0)
 
 
-@needs_detection
 class TestDividendsOnSharesInAnAktiebolag:
   @pytest.fixture(autouse=True)
   def _dividends(self, balances: Row) -> None:
@@ -177,7 +171,6 @@ class TestDividendsOnSharesInAnAktiebolag:
     assert on_account(await load(session, await seed_company(session), "ekonomisk_forening"), "8210") is None
 
 
-@needs_detection
 class TestWriteDownsOfFinancialAssets:
   async def test_adds_a_write_down_back_on_4_3b_and_takes_its_reversal_out(self, session: AsyncSession, balances: Row) -> None:
     book(balances, on_6992=1_000, on_8271=1_250_000, on_8370=12_500, on_8281=-40_000)
@@ -222,7 +215,6 @@ def switch(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
   return lambda companies: monkeypatch.setattr(settings, "BOLAGET_COMPANY_IDS", companies)
 
 
-@needs_detection
 class TestTheSnapshotWithTheUnderskottsregister:
   async def test_reads_nothing_from_the_register_while_the_switch_is_off(self, session: AsyncSession, switch: Callable[[str], None]) -> None:
     switch("")
@@ -270,7 +262,7 @@ class TestTheSnapshotWithTheUnderskottsregister:
 
 @pytest.fixture
 def detection(monkeypatch: pytest.MonkeyPatch) -> Row:
-  """A detection that finds 2 994 on 6992 and nothing on 6072, planted for the stub; `register` holds what the snapshot handed it of
+  """A detection that finds 2 994 on 6992 and nothing on 6072, planted; `register` holds what the snapshot handed it of
   the underskottsregister."""
   planted: Row = {"register": []}
   accounts = [

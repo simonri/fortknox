@@ -2,13 +2,12 @@
 where the TS planted trial balances or an in-memory ledger."""
 
 import re
-from collections.abc import Callable
 from decimal import Decimal
 from uuid import uuid4
 
 import pytest
 from api.money import from_double, js_math_round
-from api.tests.reports.cash_flow_books import Line, assert_sections_add_up, cash_flow, pair, post_all, report
+from api.tests.reports.cash_flow_books import Line, assert_sections_add_up, cash_flow, pair, post_all, prng, report
 from api.tests.reports.conftest import Books
 from sqlalchemy import text
 
@@ -93,20 +92,6 @@ POOL = """
   6996 7010 7412 7510 7533 7732 7832 7973 8012 8020 8222 8272 8282 8311 8350 8370 8410 8811 8820 8830 8853 8910 8930 8940
   8999 9999
 """.split()
-
-
-def prng(seed: int) -> Callable[[], float]:
-  """The TS test's generator (mulberry32), so the ledgers are the ones it drew."""
-  mask = 0xFFFFFFFF
-
-  def draw() -> float:
-    nonlocal seed
-    seed = (seed + 0x6D2B79F5) & mask
-    t = ((seed ^ (seed >> 15)) * (1 | seed)) & mask
-    t = ((t + (((t ^ (t >> 7)) * (61 | t)) & mask)) & mask) ^ t
-    return (t ^ (t >> 14)) / 4294967296
-
-  return draw
 
 
 class TestEveryAccountIsClassified:

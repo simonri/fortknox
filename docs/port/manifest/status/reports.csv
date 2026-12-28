@@ -983,3 +983,28 @@ stubs,api.reports.service.eu_trade_in_rutor,done,"ported by reports.api.12: serv
 chunks,reports.api.12,done,"all 22 file rows closed, over two parts"
 stubs,route:PUT /api/reports/ink3/inputs,done,"implemented by reports.api.10: services/api/src/api/reports/ink3_endpoints.py; updated_by is the caller (tests/reports/test_ink3_routes.py)"
 chunks,reports.api.13,done,"all 15 file rows closed, ported early by reports.api.01, .04, .10 and invoicing.delta.15; checked against the pin"
+files,src/lib/reports/missing-underlag-errands.ts,done,services/api/src/api/reports/missing_underlag_errands.py; wired in api.common.composition.missing_underlag_errands
+files,src/lib/reports/reconciliation-signoffs.ts,done,services/api/src/api/reports/reconciliation_signoffs.py; wired in api.common.composition.reconciliation_signoffs
+files,src/lib/reports/report-data.ts,done,web: apps/web/src/lib/reports/report-data.ts (client-side code; fetchReportData sends the bearer token to the API origin)
+files,src/lib/reports/report-range-preset.ts,done,"web: apps/web/src/lib/reports/report-range-preset.ts (client-side code, verbatim)"
+files,src/lib/reports/tax-adjustments.ts,done,"services/api/src/api/reports/tax_adjustments.py; parity tests/parity/reports/test_parity_tax_adjustments.py (tax_adjustment_accounts, tax_adjustments)"
+files,src/lib/reports/__tests__/kassaflodesanalys-statement.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_statement.py; cases 13/13, booked as verifikat, the 150 generated ledgers drawn by the TS generator"
+tests,src/lib/reports/__tests__/kassaflodesanalys-statement.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_statement.py; cases 13/13, booked as verifikat, the 150 generated ledgers drawn by the TS generator"
+files,src/lib/reports/__tests__/ledger-as-of.test.ts,done,services/api/src/api/tests/reports/test_ledger_as_of.py; cases 5/5
+tests,src/lib/reports/__tests__/ledger-as-of.test.ts,done,services/api/src/api/tests/reports/test_ledger_as_of.py; cases 5/5
+files,src/lib/reports/__tests__/report-data.test.ts,done,apps/web/src/lib/reports/report-data.test.ts; cases 18/18
+tests,src/lib/reports/__tests__/report-data.test.ts,done,apps/web/src/lib/reports/report-data.test.ts; cases 18/18
+files,src/lib/reports/__tests__/report-range-preset.test.ts,done,apps/web/src/lib/reports/report-range-preset.test.ts; cases 10/10
+tests,src/lib/reports/__tests__/report-range-preset.test.ts,done,apps/web/src/lib/reports/report-range-preset.test.ts; cases 10/10
+stubs,api.reports.tax_adjustments.detected_tax_adjustment_accounts,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.resolve_form_for_adjustments,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.load_tax_adjustment_trial_balance,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.load_persisted_tax_adjustments,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.build_tax_adjustment_items,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.summarize_tax_adjustments,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.MEMBERSHIP_FEE_ACCOUNT,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.service.load_booked_tax_adjustments,done,"ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py, re-exported from the service"
+stubs,api.reports.missing_underlag_errands.MissingUnderlagErrands,done,ported by reports.api.14: services/api/src/api/reports/missing_underlag_errands.py
+stubs,api.reports.reconciliation_signoffs.ReconciliationSignoffs,done,ported by reports.api.14: services/api/src/api/reports/reconciliation_signoffs.py
+stubs,web:apps/web/src/lib/reports/report-range-preset.ts,done,ported by reports.api.14: the web copy is the pinned file
+stubs,web:apps/web/src/lib/reports/report-data.ts,done,ported by reports.api.14: the web copy is the pinned file but for the API origin and bearer token

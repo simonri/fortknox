@@ -2222,7 +2222,7 @@ src/lib/bokslut/__tests__/depreciation-engine.test.ts,test,closing,11,154,done,s
 src/lib/bokslut/__tests__/development-fund.test.ts,test,closing,16,286,done,services/api/src/api/tests/closing/test_pg_development_fund.py; cases 16/16
 src/lib/bokslut/__tests__/dispositions-preview-equals-booked.test.ts,test,closing,1,111,done,services/api/src/api/tests/closing/test_dispositions_preview_equals_booked.py; cases 1/1
 src/lib/bokslut/__tests__/dispositions-proposal-builder.test.ts,test,closing,23,560,done,services/api/src/api/tests/closing/test_pg_dispositions_proposal.py; cases 23/23
-src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,test,closing,23,480,done,services/api/src/api/tests/closing/test_pg_ef_declaration_preview.py; cases 23/23; 1 waits on api.reports.service.load_booked_tax_adjustments
+src/lib/bokslut/__tests__/ef-declaration-preview.test.ts,test,closing,23,480,done,services/api/src/api/tests/closing/test_pg_ef_declaration_preview.py; cases 23/23
 src/lib/bokslut/__tests__/ef-periodiseringsfond-and-expansionsfond.test.ts,test,closing,25,295,done,services/api/src/api/tests/closing/test_ef_periodiseringsfond_and_expansionsfond.py; cases 25/25
 src/lib/bokslut/__tests__/egenavgifter-calculator.test.ts,test,closing,7,60,done,services/api/src/api/tests/closing/test_egenavgifter.py; cases 7/7
 src/lib/bokslut/__tests__/framework-for-year.test.ts,test,closing,4,50,done,services/api/src/api/tests/closing/test_pg_framework_for_year.py; cases 4/4
@@ -2237,8 +2237,8 @@ src/lib/bokslut/__tests__/readiness-aggregator.test.ts,test,closing,25,753,done,
 src/lib/bokslut/__tests__/result-before-tax.test.ts,test,closing,6,93,done,cases 6/6 (tests/closing/test_year_result.py)
 src/lib/bokslut/__tests__/rounding.test.ts,test,closing,6,65,done,services/api/src/api/tests/closing/test_rounding.py; cases 6/6
 src/lib/bokslut/__tests__/sarskild-loneskatt-calculator.test.ts,test,closing,9,272,done,services/api/src/api/tests/closing/test_pg_sarskild_loneskatt.py; cases 9/9 (16/16 with the it.each rows)
-src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,test,closing,9,154,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 9/9; the 6 about the detection wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
-src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,closing,15,385,done,"services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 15/15; needs_stub, wait on reports' detection (api.reports.tax_adjustments, reports.api.14)"
+src/lib/bokslut/__tests__/tax-adjustment-loss-register.test.ts,test,closing,9,154,done,services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 9/9
+src/lib/bokslut/__tests__/tax-adjustment-service.test.ts,test,closing,15,385,done,services/api/src/api/tests/closing/test_pg_tax_adjustments.py; cases 15/15
 src/lib/bokslut/__tests__/tax-depreciation-service.test.ts,test,closing,10,267,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
 src/lib/bokslut/__tests__/tax-depreciation.test.ts,test,closing,10,172,done,services/api/src/api/tests/closing/test_tax_depreciation.py; cases 10/10
 src/lib/bokslut/__tests__/zeroed-tax.test.ts,test,closing,6,79,done,"cases 6/6 (tests/closing/test_zeroed_tax.py; all 6 also in apps/web/src/lib/bokslut/zeroed-tax.test.ts, the message catalogues' 2 only there)"
@@ -4212,14 +4212,14 @@ src/lib/reports/__tests__/invoice-register-coverage.test.ts,test,reports,15,246,
 src/lib/reports/__tests__/journal-register.test.ts,test,reports,10,389,done,"services/api/src/api/tests/reports/test_journal_register.py; cases 10/10, on real verifikat; plus Node parity in test_db_parity_company_reports.py"
 src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,test,reports,9,327,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 9/9, booked as verifikat, the 200 generated ledgers the same as the TS drew"
 src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,test,reports,3,146,done,services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)
-src/lib/reports/__tests__/kassaflodesanalys-statement.test.ts,test,reports,13,408,todo,
+src/lib/reports/__tests__/kassaflodesanalys-statement.test.ts,test,reports,13,408,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_statement.py; cases 13/13, booked as verifikat, the 150 generated ledgers drawn by the TS generator"
 src/lib/reports/__tests__/kassaflodesanalys-tax.test.ts,test,reports,18,340,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_tax.py; cases 18/18, booked as verifikat"
 src/lib/reports/__tests__/kassaflodesanalys.test.ts,test,reports,11,457,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 11/11, booked as verifikat"
 src/lib/reports/__tests__/kpi-aggregates.test.ts,test,reports,12,267,done,services/api/src/api/tests/reports/test_kpi_aggregates.py; cases 12/12; plus 300 generated balances against Node (reports/kpi_balance_rows.expected.json.gz)
 src/lib/reports/__tests__/kpi-definitions.test.ts,test,reports,5,57,done,services/api/src/api/tests/reports/test_kpi.py (TestPreferences); cases 5/5
 src/lib/reports/__tests__/kpi.test.ts,test,reports,32,375,done,services/api/src/api/tests/reports/test_kpi.py; cases 32/32
 src/lib/reports/__tests__/latest-vouchers.test.ts,test,reports,11,151,done,services/api/src/api/tests/reports/test_latest_vouchers.py; cases 11/11
-src/lib/reports/__tests__/ledger-as-of.test.ts,test,reports,5,38,todo,
+src/lib/reports/__tests__/ledger-as-of.test.ts,test,reports,5,38,done,services/api/src/api/tests/reports/test_ledger_as_of.py; cases 5/5
 src/lib/reports/__tests__/monthly-breakdown.test.ts,test,reports,14,356,done,"services/api/src/api/tests/reports/test_monthly_breakdown.py; cases 14/14, each class rule on both the aggregate and the line path; plus 300 generated periods against Node (reports/months.expected.json.gz)"
 src/lib/reports/__tests__/opening-balances.test.ts,test,reports,28,542,done,"services/api/src/api/tests/reports/test_opening_balances.py; cases 28/28, booked as verifikat"
 src/lib/reports/__tests__/operational-report-pdf-template.test.ts,test,reports,7,302,done,services/api/src/api/tests/reports/test_operational_report_pdf.py; cases 7/7; plus the dimension cross and 38 PDFs against Node (reports/operational_pdf.expected.json.gz)
@@ -4229,10 +4229,10 @@ src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_exp
 src/lib/reports/__tests__/public-doc-templates.test.ts,test,reports,3,50,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
-src/lib/reports/__tests__/report-data.test.ts,test,reports,18,267,todo,
+src/lib/reports/__tests__/report-data.test.ts,test,reports,18,267,done,apps/web/src/lib/reports/report-data.test.ts; cases 18/18
 src/lib/reports/__tests__/report-drilldown.test.ts,test,reports,11,118,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
 src/lib/reports/__tests__/report-query-counts.test.ts,test,reports,2,95,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads: the årsredovisning's one chart read
-src/lib/reports/__tests__/report-range-preset.test.ts,test,reports,10,100,todo,
+src/lib/reports/__tests__/report-range-preset.test.ts,test,reports,10,100,done,apps/web/src/lib/reports/report-range-preset.test.ts; cases 10/10
 src/lib/reports/__tests__/report-search.test.ts,test,reports,7,61,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
 src/lib/reports/__tests__/reskontra-payments.test.ts,test,reports,8,102,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8
 src/lib/reports/__tests__/reskontra-pdf-template.test.ts,test,reports,7,238,done,services/api/src/api/tests/reports/test_reskontra_pdf.py; cases 7/7; the text against Node in tests/parity/reports/test_parity_operational.py

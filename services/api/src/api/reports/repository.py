@@ -59,6 +59,21 @@ class ReportRepository:
       {"id": supplier_id, "c": str(company_id)},
     )
 
+  async def tax_adjustments(self, company_id: UUID | str, fiscal_period_id: str) -> list[dict[str, Any]]:
+    """The year's saved skattemässiga justeringar. A failed read raises and is never read as none; the transaction stays usable."""
+    try:
+      async with self.session.begin_nested():
+        rows = await self.session.execute(
+          text("""
+            SELECT source_key, adjustment_type, source, description, account_number, amount, included FROM fiscal_period_tax_adjustments
+            WHERE company_id = CAST(:c AS uuid) AND fiscal_period_id = CAST(:p AS uuid)
+          """),
+          {"c": str(company_id), "p": str(fiscal_period_id)},
+        )
+    except DBAPIError as error:
+      raise RuntimeError(f"Failed to load tax adjustments: {pg_error_message(error)}") from error
+    return [dict(row) for row in rows.mappings()]
+
   async def account(self, company_id: UUID | str, account_number: str) -> dict[str, Any] | None:
     return await select_one(
       self.session,

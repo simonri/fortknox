@@ -1,6 +1,3 @@
-// Web copy of Accounted's src/lib/reports/report-range-preset.ts (reports.api.14), verbatim: ReportDateRange
-// (web_shell.delta.02) and its report-date-range test read it before reports lands. Reports replaces this file with
-// its port and closes the row in stubs/web_shell.csv.
 import { isSaneDateString } from "@/lib/invariants/iso-date";
 import {
   type DrilldownWindow,

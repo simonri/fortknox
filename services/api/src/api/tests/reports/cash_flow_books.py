@@ -1,7 +1,7 @@
 """Cash flow scenarios as verifikat of the `books` company, and the invariant every kassaflödesanalys keeps."""
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -84,3 +84,17 @@ def assert_sections_add_up(report: Mapping[str, Any]) -> None:
   reconciliation = report["reconciliation"]
   assert report["total_cash_flow"] == reconciliation["delta_calculated"] == reconciliation["delta_actual"]
   assert (reconciliation["mismatch_amount"], reconciliation["is_reconciled"]) == (0, True)
+
+
+def prng(seed: int) -> Callable[[], float]:
+  """The TS test's generator (mulberry32), so the ledgers are the ones it drew."""
+  mask = 0xFFFFFFFF
+
+  def draw() -> float:
+    nonlocal seed
+    seed = (seed + 0x6D2B79F5) & mask
+    t = ((seed ^ (seed >> 15)) * (1 | seed)) & mask
+    t = ((t + (((t ^ (t >> 7)) * (61 | t)) & mask)) & mask) ^ t
+    return (t ^ (t >> 14)) / 4294967296
+
+  return draw
