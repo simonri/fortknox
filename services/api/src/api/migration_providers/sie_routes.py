@@ -13,6 +13,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from api.accounts.ops import attempt
+from api.bookkeeping.rows import pg_value
 from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.common.errors import error_response, error_response_from_code
 from api.common.js_error import UNDEFINED, truthy
@@ -249,7 +250,7 @@ async def _sie_data(ctx: ExtensionContext, consent_id: str, years: list[int] | N
       "theater": sie_service.build_theater_model(merged),
       "mappings": mappings,
       "mappingStats": mapping_stats,
-      "preview": preview,
+      "preview": pg_value(preview),
       "validation": validation,
       "fileStatuses": statuses,
       "allImported": False,

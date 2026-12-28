@@ -18,9 +18,7 @@ from api.sie.account_mapper import is_system_account, suggest_mappings
 from api.sie.import_jobs import SIEJobValidationError
 from api.sie.service import merge_parsed_sie_files, parse_sie_file, prepare_sie_vouchers, suggest_sie_mappings, validate_sie_job_input
 
-pytestmark = pytest.mark.needs_stub(
-  "api.sie.service: parse_sie_file, merge_parsed_sie_files, suggest_sie_mappings, validate_sie_job_input, prepare_sie_vouchers"
-)
+pytestmark = pytest.mark.needs_stub("api.sie.service: parse_sie_file, merge_parsed_sie_files, suggest_sie_mappings, validate_sie_job_input")
 
 CHART = """#KONTO 1930 "Företagskonto"
 #KONTO 2099 "Årets resultat"

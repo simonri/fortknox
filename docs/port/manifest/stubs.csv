@@ -671,7 +671,7 @@ api.documents.underlag_bank_candidates.underlag_total_sek,documents,bookkeeping.
 api.supplier_invoices.attest_policy.invoice_total_sek,purchasing,bookkeeping.delta.11,src/lib/supplier-invoices/attest-policy.ts:invoiceTotalSek,done,ported: services/api/src/api/supplier_invoices/attest_policy.py
 api.vat.filing_record.vat_filing_date_problem,vat,bookkeeping.delta.11,src/lib/vat/filing-record.ts:vatFilingDateProblem,done,ported: services/api/src/api/vat/filing_record.py
 api.onboarding.service.closable_imported_years,onboarding,bookkeeping.delta.11,src/lib/onboarding/closable-imported-years.ts:closableImportedYears,todo,
-api.sie.service.precheck_fiscal_period,import_export,bookkeeping.delta.11,src/lib/import/sie-import.ts:precheckFiscalPeriod,todo,
+api.sie.service.precheck_fiscal_period,import_export,bookkeeping.delta.11,src/lib/import/sie-import.ts:precheckFiscalPeriod,done,ported: services/api/src/api/sie/import_fiscal_year.py
 api.bookkeeping.sql_posting_business_events.batch_allocation_settled_amount,bookkeeping,bookkeeping.delta.13,"src/lib/bookkeeping/sql-posting-business-events.ts:batchAllocationSettledAmount (same module, bookkeeping.api.15)",done,ported: services/api/src/api/bookkeeping/sql_posting_business_events.py
 api.bookkeeping.proposal_preview.to_proposal_lines,bookkeeping,bookkeeping.delta.13,"src/lib/bookkeeping/proposal-preview.ts:toProposalLines (same module, bookkeeping.api.15)",done,ported: services/api/src/api/bookkeeping/proposal_preview.py
 api.cash_accounts.primary.payment_bank_row,banking,bookkeeping.delta.14,src/lib/cash-accounts/primary.ts:paymentBankRow (the mirror of resolvePrimaryBankAccountRow; banking.delta.09),done,ported: services/api/src/api/cash_accounts/primary.py (banking gate)
@@ -696,7 +696,7 @@ api.cash_accounts.load_card_ledgers.needs_card_ledgers,banking,bookkeeping.delta
 api.vat.moms_box_mapping.vat_basis_account,vat,bookkeeping.delta.23,"src/lib/vat/moms-box-mapping.ts:vatBasisAccount (owner-module value, RULINGS 1: copied verbatim for vat-entries.ts pickBasisAccount)",done,ported: services/api/src/api/vat/moms_box_mapping.py
 api.closing.service.propose_loss_carryforward,closing,bookkeeping.delta.24,src/lib/bokslut/loss-carryforward/proposal.ts:proposeLossCarryforward (test_previous_year_doors.py),done,implemented by closing.api.15
 api.sie.service.previous_year_has_bookkeeping,import_export,bookkeeping.delta.24,src/lib/import/opening-balance/sie-file.ts:previousYearHasBookkeeping (test_previous_year_doors.py),todo,
-api.sie.service.ensure_sie_fiscal_period,import_export,bookkeeping.delta.24,src/lib/import/sie-import.ts:ensureFiscalPeriod (test_previous_year_doors.py),todo,
+api.sie.service.ensure_sie_fiscal_period,import_export,bookkeeping.delta.24,src/lib/import/sie-import.ts:ensureFiscalPeriod (test_previous_year_doors.py),done,ported: services/api/src/api/sie/import_fiscal_year.py
 api.reports.service.generate_ink2_declaration,reports,bookkeeping.delta.24,src/lib/reports/ink2/ink2-engine.ts:generateINK2Declaration (test_previous_year_doors.py replaces it),done,ported by tax.api.01: api.tax.ink2.engine.generate_ink2_declaration
 api.reports.service.generate_kassaflodesanalys_with_statement,reports,bookkeeping.delta.24,src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalysWithStatement (test_previous_year_doors.py),todo,
 api.sie.opening_balance_existing.find_existing_opening_balance,import_export,bookkeeping.delta.28,"src/lib/import/opening-balance/existing.ts (whole file, ported ahead; import_export.api.19 closes the file)",todo,
@@ -801,7 +801,7 @@ api.corporate.disposition_sentence,corporate,closing.api.02,src/lib/bolaget/meet
 api.sie.service.read_sie_job_source,import_export,closing.api.02,src/lib/import/sie-jobs.ts:readSIEJobSource,todo,
 api.sie.service.apply_sie_fiscal_year,import_export,closing.api.02,src/lib/import/sie-jobs.ts:applySIEFiscalYear,todo,
 api.sie.service.parse_sie_file,import_export,closing.api.02,src/lib/import/sie-parser.ts:parseSIEFile,todo,
-api.sie.service.get_effective_opening_balances,import_export,closing.api.02,src/lib/import/sie-parser.ts:getEffectiveOpeningBalances,todo,
+api.sie.service.get_effective_opening_balances,import_export,closing.api.02,src/lib/import/sie-parser.ts:getEffectiveOpeningBalances,done,ported: services/api/src/api/sie/effective_balances.py
 api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,corporate,closing.api.02,src/lib/bolaget/reconcile.ts:ShareCapitalReconciliation and ShareCapitalStatus (value stub; reconcileWithSettings is not ported),todo,
 api.closing.service.build_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput (same module, closing.api.05)",done,ported by closing.api.05: delegates to services/api/src/api/annual_report/ixbrl/build_input.py
 api.closing.service.get_version_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/arsredovisning/version-ixbrl.ts:getVersionIxbrlInput (same module, closing.api.03)",done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_ixbrl.py
@@ -1123,7 +1123,7 @@ api.sie.service.submit_sie_job,import_export,import_export.api.01,src/lib/import
 api.sie.service.run_sie_worker,import_export,import_export.api.01,src/lib/import/sie-job-worker.ts:runSIEWorker,todo,
 api.invoices.service.check_invoice_payment_row_invariant,invoicing,import_export.api.01,src/lib/invoices/payment-row-invariant.ts:checkInvoicePaymentRowInvariant,done,ported: services/api/src/api/invoices/payment_row_invariant.py
 api.sie.service.detect_sie_encoding,import_export,import_export.api.01,src/lib/import/sie-parser.ts:detectEncoding,done,ported by import_export.api.05: services/api/src/api/sie/sie_encoding.py
-api.sie.service.generate_import_preview,import_export,import_export.api.01,src/lib/import/sie-import.ts:generateImportPreview,todo,
+api.sie.service.generate_import_preview,import_export,import_export.api.01,src/lib/import/sie-import.ts:generateImportPreview,done,ported: services/api/src/api/sie/import_preview.py
 api.sie.service.diagnose_opening_balance_continuity,import_export,import_export.api.01,src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity,todo,
 api.sie.service.run_pending_sie_bank_sweeps,import_export,import_export.api.01,src/lib/import/sie-post-import-sweep.ts:runPendingSIEBankSweeps,todo,
 api.skatteverket.service.assign_file_dedup_keys,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:assignFileDedupKeys,done,ported: services/api/src/api/skatteverket/skattekonto_dedup.py
@@ -1191,9 +1191,11 @@ api.sie.bank_file.formats.wise,import_export,import_export.api.06,src/lib/import
 api.sie.bank_file.formats.wise_statement,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise-statement.ts:wiseStatementFormat,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/wise_statement.py
 api.sie.bank_file.formats.generic_csv,import_export,import_export.api.06,src/lib/import/bank-file/formats/generic-csv.ts:genericCSVFormat,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/generic_csv.py
 api.sie.service.validate_sie_job_input,import_export,import_export.api.06,src/lib/import/sie-jobs.ts:validateSIEJobInput (tests: sie-class9-every-entry),todo,
-api.sie.service.prepare_sie_vouchers,import_export,import_export.api.06,src/lib/import/sie-import.ts:prepareSIEVouchers (tests: sie-class9-every-entry),todo,
+api.sie.service.prepare_sie_vouchers,import_export,import_export.api.06,src/lib/import/sie-import.ts:prepareSIEVouchers (tests: sie-class9-every-entry),done,ported: services/api/src/api/sie/voucher_preparation.py
 api.reports.service.SIE_RESERVED_DIMENSIONS,reports,import_export.api.09,src/lib/reports/sie-export.ts:SIE_RESERVED_DIMENSIONS (owner value),todo,
 api.reports.service.generate_sie_export,reports,import_export.api.09,src/lib/reports/sie-export.ts:generateSIEExport (sie-dimensions-roundtrip.test.ts; needs_stub),todo,
+api.sie.service.write_sie_job_entries,import_export,import_export.api.10,function:write_sie_job_entries (sie-import-atomic.pg.test.ts; needs_stub),todo,
+api.sie.service.prepare_sie_job,import_export,import_export.api.10,src/lib/import/sie-job-preparation.ts:prepareSIEJob (sie-import-legal-form-difference-account.test.ts; needs_stub),todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
@@ -1858,7 +1860,7 @@ api.onboarding.service.build_sandbox_vat_deadline,onboarding,platform.delta.04,s
 api.deadlines.service.generate_tax_deadlines_for_user,tax,platform.delta.04,src/lib/tax/deadline-generator.ts:generateTaxDeadlinesForUser (swedish-calendar-doors.test.ts; needs_stub),done,services/api/src/api/tax/deadline_generator.py
 api.vat.service.current_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:currentVatPeriod (swedish-calendar-doors.test.ts; needs_stub),done,ported: services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service)
 api.vat.service.most_recent_ended_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:mostRecentEndedVatPeriod (swedish-calendar-doors.test.ts; needs_stub),done,ported: services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service)
-api.sie.service.build_sie_opening_balance_entry,import_export,platform.delta.04,src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.sie.service.build_sie_opening_balance_entry,import_export,platform.delta.04,src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry (swedish-calendar-doors.test.ts; needs_stub),done,ported: services/api/src/api/sie/import_entries.py
 api.sie.service.validate_sie_file,import_export,platform.delta.04,src/lib/import/sie-parser.ts:validateSIEFile (swedish-calendar-doors.test.ts; needs_stub),todo,
 api.tax.service.build_info_sru,tax,platform.delta.04,src/lib/reports/sru/envelope.ts:buildInfoSru (swedish-calendar-doors.test.ts; needs_stub),done,ported by tax.api.01: api.tax.sru.envelope.build_info_sru
 api.transactions.sync_hold_message.sync_hold_message,banking,platform.delta.05,"src/lib/bank-sync/sync-hold-message.ts:syncHoldMessage (non-throwing: answers None, get_error_message asks it about every structured error)",done,ported: banking.api.13

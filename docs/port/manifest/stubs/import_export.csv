@@ -90,3 +90,5 @@ api.sie.service.validate_sie_job_input,import_export,import_export.api.06,src/li
 api.sie.service.prepare_sie_vouchers,import_export,import_export.api.06,src/lib/import/sie-import.ts:prepareSIEVouchers (tests: sie-class9-every-entry)
 api.reports.service.SIE_RESERVED_DIMENSIONS,reports,import_export.api.09,src/lib/reports/sie-export.ts:SIE_RESERVED_DIMENSIONS (owner value)
 api.reports.service.generate_sie_export,reports,import_export.api.09,src/lib/reports/sie-export.ts:generateSIEExport (sie-dimensions-roundtrip.test.ts; needs_stub)
+api.sie.service.write_sie_job_entries,import_export,import_export.api.10,function:write_sie_job_entries (sie-import-atomic.pg.test.ts; needs_stub)
+api.sie.service.prepare_sie_job,import_export,import_export.api.10,src/lib/import/sie-job-preparation.ts:prepareSIEJob (sie-import-legal-form-difference-account.test.ts; needs_stub)

@@ -5,9 +5,9 @@ räkenskapsår is at most 18 months counted one way, an enskild firma keeps the 
 is not a first year. The doors are real Postgres rows; the TS's Date faking is today moved in api.common.dates.
 
 Owners: the year-end service is bookkeeping's port at the previous pin (year-end-service.ts in bookkeeping.delta.28):
-the cases it does not yet answer as at f55bc8614 are strict xfails behind that row. The VAT filing record (vat.api.01), the
-imported years to klarmarkera (onboarding.api.02) and the SIE precheck (import_export.api.10) are not ported: their cases
-are needs_stub, and a TS case that walks a ported door and an unported one is split in two. The year picker (resolveInitialFiscalScope) is web:
+the cases it does not yet answer as at f55bc8614 are strict xfails behind that row. The VAT filing record (vat.api.01) and
+the imported years to klarmarkera (onboarding.api.02) are not ported: their cases are needs_stub, and a TS case that
+walks a ported door and an unported one is split in two. The year picker (resolveInitialFiscalScope) is web:
 apps/web/src/lib/reference-data/fiscal-scope-law-doors.test.ts.
 """
 
@@ -37,7 +37,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 CLOSABLE_YEARS = "api.onboarding.service.closable_imported_years"
-SIE_PRECHECK = "api.sie.service.precheck_fiscal_period"
 
 LAST_DAY = "2026-12-31"
 DAY_AFTER = "2027-01-01"
@@ -226,31 +225,26 @@ class TestAnEnskildFirmaKeepsTheCalendarYearOnEveryDoor:
     outcome = await create_fiscal_period(books.ctx(), year_input("2026-07-01", "2027-06-30"), dry_run=True)
     assert (outcome.ok, outcome.dry_run) == (True, True)
 
-  @pytest.mark.needs_stub(SIE_PRECHECK)
   async def test_refuses_the_same_year_through_the_sie_door_before_anything_is_written(self, session: AsyncSession) -> None:
     verdict = await sie_precheck(await company(session, "enskild_firma", existing()), "2027-01-01", "2027-06-30")
     assert verdict["verdict"] == "invalid"
     assert "31 december" in verdict["message"]
 
-  @pytest.mark.needs_stub(SIE_PRECHECK)
   async def test_refuses_a_broken_year_file_for_a_new_company_too(self, session: AsyncSession) -> None:
     verdict = await sie_precheck(await company(session, "enskild_firma", []), "2021-09-01", "2022-08-31")
     assert verdict["verdict"] == "invalid"
 
-  @pytest.mark.needs_stub(SIE_PRECHECK)
   async def test_does_not_count_the_empty_seed_the_import_deletes_as_a_year_before_the_file(self, session: AsyncSession) -> None:
     books = await company(session, "enskild_firma", [("seed", "2025-01-01", "2025-12-31")])
     verdict = await sie_precheck(books, "2025-07-01", "2026-12-31")
     assert verdict["verdict"] == "create"
     assert books.name_of(verdict["replacesEmptyPeriodId"]) == "seed"
 
-  @pytest.mark.needs_stub(SIE_PRECHECK)
   async def test_still_counts_a_year_the_import_keeps(self, session: AsyncSession) -> None:
     books = await company(session, "enskild_firma", [("kept", "2023-01-01", "2023-12-31"), ("seed", "2025-01-01", "2025-12-31")])
     verdict = await sie_precheck(books, "2025-07-01", "2026-12-31")
     assert verdict["verdict"] == "invalid"
 
-  @pytest.mark.needs_stub(SIE_PRECHECK)
   async def test_leaves_the_sie_door_open_for_an_aktiebolag_on_the_same_dates(self, session: AsyncSession) -> None:
     verdict = await sie_precheck(await company(session, "aktiebolag", []), "2021-09-01", "2022-08-31")
     assert verdict["verdict"] == "create"
@@ -286,7 +280,6 @@ class TestAnEnskildFirmaKeepsTheCalendarYearOnEveryDoor:
     books = await company(session, "aktiebolag", [("fy", "2024-01-01", "2024-12-31"), ("later", "2026-01-01", "2026-12-31")])
     assert "NEXT_PERIOD_OVERLAPS" not in blocker_codes(await readiness(books, "fy"))
 
-  @pytest.mark.needs_stub(SIE_PRECHECK)
   async def test_with_broken_years_already_stored_still_reads_its_own_years_through_the_sie_door(self, session: AsyncSession) -> None:
     books = await company(session, "enskild_firma", [("fy", "2024-09-01", "2025-08-31")])
     verdict = await sie_precheck(books, "2024-09-01", "2025-08-31")
@@ -310,15 +303,13 @@ class TestAnEnskildFirmaKeepsTheCalendarYearOnEveryDoor:
     assert "31 December" in computed.error
 
 
-# Each TS case walks the create door (fiscal-year-service.ts) and then the SIE door (import_export.api.10): split, so
-# the create half runs while the SIE half waits for its owner.
+# Each TS case walks the create door (fiscal-year-service.ts) and then the SIE door: one case each here.
 class TestAYearAfterAGapIsNotAFirstYear:
   async def test_still_may_not_start_mid_month_on_the_create_door(self, session: AsyncSession) -> None:
     books = await company(session, "aktiebolag", [("fy2023", "2023-01-01", "2023-12-31")])
     created = await create_fiscal_period(books.ctx(), year_input("2025-03-14", "2025-12-31"), dry_run=True)
     assert (created.ok, created.code) == (False, "FISCAL_PERIOD_START_NOT_FIRST_OF_MONTH")
 
-  @pytest.mark.needs_stub(SIE_PRECHECK)
   async def test_still_may_not_start_mid_month_on_the_sie_door(self, session: AsyncSession) -> None:
     books = await company(session, "aktiebolag", [("fy2023", "2023-01-01", "2023-12-31")])
     assert (await sie_precheck(books, "2025-03-14", "2025-12-31"))["verdict"] == "invalid"
@@ -328,7 +319,6 @@ class TestAYearAfterAGapIsNotAFirstYear:
     created = await create_fiscal_period(books.ctx(), year_input("2024-03-14", "2024-12-31"), dry_run=True)
     assert (created.ok, created.dry_run) == (True, True)
 
-  @pytest.mark.needs_stub(SIE_PRECHECK)
   async def test_starts_mid_month_on_the_sie_door_when_no_year_starts_before_it_whatever_comes_later(self, session: AsyncSession) -> None:
     books = await company(session, "aktiebolag", [("fy2025", "2025-01-01", "2025-12-31")])
     assert (await sie_precheck(books, "2024-03-14", "2024-12-31"))["verdict"] == "create"

@@ -314,7 +314,7 @@ files,src/lib/import/__tests__/sie-artifact-scan.test.ts,done,services/api/src/a
 tests,src/lib/import/__tests__/sie-artifact-scan.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 8/8; ported early by import_export.api.01
 files,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py
 tests,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
-files,src/lib/import/sie-import.ts,todo,"services/api/src/api/sie/import_lookup.py holds checkDuplicateImport, findOverlappingPeriodImports, checkDuplicatePeriodImport and loadMappings (import_export.api.01)"
+files,src/lib/import/sie-import.ts,done,"services/api/src/api/sie/: import_preview.py, import_lookup.py, import_fiscal_year.py, import_entries.py, voucher_preparation.py; parity import_export/sie_entries"
 files,src/lib/import/sie-parser.ts,todo,"services/api/src/api/sie/import_lookup.py holds calculateFileHash (import_export.api.01); services/api/src/api/sie/sie_encoding.py holds detectEncoding and decodeBuffer (import_export.api.05, with their test cases in test_sie_encoding.py)"
 files,src/lib/import/skattekonto-file/import-file.ts,todo,services/api/src/api/sie/skattekonto_file/import_file.py holds recordSkattekontoFileImport (import_export.api.01); importSkattekontoFile is import_export.api.12's
 chunks,import_export.api.01,done,
@@ -873,3 +873,28 @@ tests,src/lib/import/shared/__tests__/register-match.test.ts,done,services/api/s
 files,src/lib/import/shared/__tests__/workbook-reader.test.ts,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
 tests,src/lib/import/shared/__tests__/workbook-reader.test.ts,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
 chunks,import_export.api.09,done,
+files,src/lib/import/__tests__/sie-import-atomic.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12, 11 needs_stub on write_sie_job_entries (import_export.api.11)"
+tests,src/lib/import/__tests__/sie-import-atomic.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12, 11 needs_stub on write_sie_job_entries (import_export.api.11)"
+files,src/lib/import/__tests__/sie-import-commit-actor.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_commit_actor.py; cases 7/7, 3 needs_stub on submit_sie_job"
+tests,src/lib/import/__tests__/sie-import-commit-actor.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_commit_actor.py; cases 7/7, 3 needs_stub on submit_sie_job"
+files,src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_entries.py; cases 2/2, 1 needs_stub on prepare_sie_job"
+tests,src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_entries.py; cases 2/2, 1 needs_stub on prepare_sie_job"
+files,src/lib/import/__tests__/sie-import-prior-imports.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 5/5
+tests,src/lib/import/__tests__/sie-import-prior-imports.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 5/5
+files,src/lib/import/__tests__/sie-import.load-mappings.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 4/4
+tests,src/lib/import/__tests__/sie-import.load-mappings.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 4/4
+files,src/lib/import/__tests__/sie-import.save-mappings.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 11/11
+tests,src/lib/import/__tests__/sie-import.save-mappings.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 11/11
+files,src/lib/import/__tests__/sie-import.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_preview.py, test_sie_import_entries.py, test_sie_fiscal_period.py, test_sie_voucher_preparation.py; cases 92/92"
+tests,src/lib/import/__tests__/sie-import.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_preview.py, test_sie_import_entries.py, test_sie_fiscal_period.py, test_sie_voucher_preparation.py; cases 92/92"
+files,src/lib/import/__tests__/sie-replace-linked-year.test.ts,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
+tests,src/lib/import/__tests__/sie-replace-linked-year.test.ts,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
+files,src/lib/import/__tests__/sie-user-facing-errors.test.ts,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
+tests,src/lib/import/__tests__/sie-user-facing-errors.test.ts,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
+stubs,api.sie.service.get_effective_opening_balances,done,ported: services/api/src/api/sie/effective_balances.py
+stubs,api.sie.service.precheck_fiscal_period,done,ported: services/api/src/api/sie/import_fiscal_year.py
+stubs,api.sie.service.ensure_sie_fiscal_period,done,ported: services/api/src/api/sie/import_fiscal_year.py
+stubs,api.sie.service.generate_import_preview,done,ported: services/api/src/api/sie/import_preview.py
+stubs,api.sie.service.prepare_sie_vouchers,done,ported: services/api/src/api/sie/voucher_preparation.py
+stubs,api.sie.service.build_sie_opening_balance_entry,done,ported: services/api/src/api/sie/import_entries.py
+chunks,import_export.api.10,done,

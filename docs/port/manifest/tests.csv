@@ -3191,16 +3191,16 @@ src/lib/import/__tests__/sie-file-extensions.test.ts,test,import_export,9,110,do
 src/lib/import/__tests__/sie-final-ordinals.test.ts,test,import_export,4,38,todo,
 src/lib/import/__tests__/sie-history-poll.test.ts,test,import_export,8,145,todo,
 src/lib/import/__tests__/sie-holds-client.test.ts,test,import_export,11,212,todo,
-src/lib/import/__tests__/sie-import-atomic.pg.test.ts,pg_test,import_export,12,585,todo,
-src/lib/import/__tests__/sie-import-commit-actor.test.ts,test,import_export,7,97,todo,
+src/lib/import/__tests__/sie-import-atomic.pg.test.ts,pg_test,import_export,12,585,done,"services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12, 11 needs_stub on write_sie_job_entries (import_export.api.11)"
+src/lib/import/__tests__/sie-import-commit-actor.test.ts,test,import_export,7,97,done,"services/api/src/api/tests/import_export/test_sie_import_commit_actor.py; cases 7/7, 3 needs_stub on submit_sie_job"
 src/lib/import/__tests__/sie-import-invariants.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 9/9; ported early by import_export.api.01
 src/lib/import/__tests__/sie-import-learning.test.ts,test,import_export,12,180,todo,
-src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,test,import_export,2,144,todo,
-src/lib/import/__tests__/sie-import-prior-imports.test.ts,test,import_export,5,102,todo,
-src/lib/import/__tests__/sie-import.load-mappings.test.ts,test,import_export,4,76,todo,
+src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,test,import_export,2,144,done,"services/api/src/api/tests/import_export/test_sie_import_entries.py; cases 2/2, 1 needs_stub on prepare_sie_job"
+src/lib/import/__tests__/sie-import-prior-imports.test.ts,test,import_export,5,102,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 5/5
+src/lib/import/__tests__/sie-import.load-mappings.test.ts,test,import_export,4,76,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 4/4
 src/lib/import/__tests__/sie-import.replace.pg.test.ts,pg_test,import_export,2,23,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestRetiredRpcs; cases 2/2 (the legacy import needs_stub on replace_sie_import_job)
-src/lib/import/__tests__/sie-import.save-mappings.test.ts,test,import_export,11,247,todo,
-src/lib/import/__tests__/sie-import.test.ts,test,import_export,92,1854,todo,
+src/lib/import/__tests__/sie-import.save-mappings.test.ts,test,import_export,11,247,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 11/11
+src/lib/import/__tests__/sie-import.test.ts,test,import_export,92,1854,done,"services/api/src/api/tests/import_export/test_sie_import_preview.py, test_sie_import_entries.py, test_sie_fiscal_period.py, test_sie_voucher_preparation.py; cases 92/92"
 src/lib/import/__tests__/sie-import.undone-slot.pg.test.ts,pg_test,import_export,3,115,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestFileSlot; cases 3/3
 src/lib/import/__tests__/sie-intake.test.ts,test,import_export,14,160,todo,
 src/lib/import/__tests__/sie-job-actions.test.ts,test,import_export,17,190,todo,
@@ -3229,10 +3229,10 @@ src/lib/import/__tests__/sie-post-import-sweep.test.ts,test,import_export,15,321
 src/lib/import/__tests__/sie-preview-mappings.test.ts,test,import_export,25,252,todo,
 src/lib/import/__tests__/sie-reimport-closed-year.test.ts,test,import_export,9,180,todo,
 src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,test,import_export,6,99,todo,
-src/lib/import/__tests__/sie-replace-linked-year.test.ts,test,import_export,5,199,todo,
+src/lib/import/__tests__/sie-replace-linked-year.test.ts,test,import_export,5,199,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
 src/lib/import/__tests__/sie-result-transfer.test.ts,test,import_export,17,227,todo,
 src/lib/import/__tests__/sie-source-vouchers-read.test.ts,test,import_export,2,42,todo,
-src/lib/import/__tests__/sie-user-facing-errors.test.ts,test,import_export,5,131,todo,
+src/lib/import/__tests__/sie-user-facing-errors.test.ts,test,import_export,5,131,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
 src/lib/import/__tests__/sie-valuta.test.ts,test,import_export,7,84,todo,
 src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
 src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
