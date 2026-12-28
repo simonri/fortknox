@@ -4,6 +4,7 @@
 from decimal import Decimal
 from typing import Any
 
+import pytest
 from api.migration_providers.fortnox_vat_codes import fortnox_vat_code_to_treatment
 from api.sie.account_vat_treatment import apply_source_vat_codes
 from api.sie.bank_file.formats import get_format
@@ -27,8 +28,9 @@ def _read_bank_csv(format_id: BankFileFormatId, content: str, mapping: GenericCS
   return {"detected": bank.detect(content, "export.csv"), "parsed": {**parsed, "issues": issues}}
 
 
-def test_a_banks_csv_is_claimed_and_read_as_accounted_does(parity_fixture: Any, assert_parity: Any) -> None:
-  assert_parity(_read_bank_csv, parity_fixture("import_export/read_bank_csv.expected.json.gz"), signed_zero=False)
+@pytest.mark.parametrize("recorded", ["read_bank_csv", "read_swedish_bank_csv"])
+def test_a_banks_csv_is_claimed_and_read_as_accounted_does(parity_fixture: Any, assert_parity: Any, recorded: str) -> None:
+  assert_parity(_read_bank_csv, parity_fixture(f"import_export/{recorded}.expected.json.gz"), signed_zero=False)
 
 
 def _source_vat_codes(vouchers: list[dict[str, Any]], mappings: list[dict[str, Any]], codes: dict[str, str]) -> list[dict[str, Any]]:

@@ -7839,7 +7839,7 @@ src/lib/import/bank-file/__tests__/card-statement.test.ts,test,api,89,import_exp
 src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,api,44,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
 src/lib/import/bank-file/__tests__/date-utils.test.ts,test,api,92,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
 src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,api,166,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
-src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,api,259,import_export,import_export.api.07,todo,
+src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,api,259,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_bank_file_lansforsakringar.py; cases 21/21
 src/lib/import/bank-file/__tests__/mynt.test.ts,test,api,245,import_export,import_export.api.18,todo,
 src/lib/import/bank-file/__tests__/parser.test.ts,test,api,3266,import_export,import_export.api.07,todo,
 src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,api,262,import_export,import_export.api.06,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
@@ -7855,15 +7855,15 @@ src/lib/import/bank-file/formats/camt053.ts,lib,api,253,import_export,import_exp
 src/lib/import/bank-file/formats/generic-csv.ts,lib,api,484,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/formats/generic_csv.py (parseGenericCSV, genericCSVFormat); web: apps/web/src/lib/import/bank-file/formats/generic-csv.ts (all but genericCSVFormat, what the mapping step runs); parity import_export/read_bank_csv"
 src/lib/import/bank-file/formats/handelsbanken.ts,lib,api,240,import_export,import_export.api.06,done,services/api/src/api/sie/bank_file/formats/handelsbanken.py; parity import_export/read_bank_csv
 src/lib/import/bank-file/formats/ica-banken.ts,lib,api,193,import_export,import_export.api.06,done,services/api/src/api/sie/bank_file/formats/ica_banken.py; parity import_export/read_bank_csv
-src/lib/import/bank-file/formats/lansforsakringar.ts,lib,api,428,import_export,import_export.api.07,todo,
-src/lib/import/bank-file/formats/lunar.ts,lib,api,205,import_export,import_export.api.07,todo,
+src/lib/import/bank-file/formats/lansforsakringar.ts,lib,api,428,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/lansforsakringar.py; parity import_export/read_swedish_bank_csv
+src/lib/import/bank-file/formats/lunar.ts,lib,api,205,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/lunar.py; parity import_export/read_swedish_bank_csv
 src/lib/import/bank-file/formats/mynt.ts,lib,api,255,import_export,import_export.api.18,todo,
-src/lib/import/bank-file/formats/nordea-business.ts,lib,api,233,import_export,import_export.api.07,todo,
-src/lib/import/bank-file/formats/nordea.ts,lib,api,152,import_export,import_export.api.07,todo,
-src/lib/import/bank-file/formats/northmill.ts,lib,api,163,import_export,import_export.api.07,todo,
-src/lib/import/bank-file/formats/seb.ts,lib,api,231,import_export,import_export.api.07,todo,
-src/lib/import/bank-file/formats/skandia.ts,lib,api,151,import_export,import_export.api.07,todo,
-src/lib/import/bank-file/formats/swedbank.ts,lib,api,223,import_export,import_export.api.07,todo,
+src/lib/import/bank-file/formats/nordea-business.ts,lib,api,233,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/nordea_business.py; parity import_export/read_swedish_bank_csv
+src/lib/import/bank-file/formats/nordea.ts,lib,api,152,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/nordea.py; parity import_export/read_swedish_bank_csv; its parseCSVLine is api.sie.bank_file.columns parse_csv_line
+src/lib/import/bank-file/formats/northmill.ts,lib,api,163,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/northmill.py; parity import_export/read_swedish_bank_csv
+src/lib/import/bank-file/formats/seb.ts,lib,api,231,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/seb.py; parity import_export/read_swedish_bank_csv
+src/lib/import/bank-file/formats/skandia.ts,lib,api,151,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/skandia.py; parity import_export/read_swedish_bank_csv
+src/lib/import/bank-file/formats/swedbank.ts,lib,api,223,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/swedbank.py; parity import_export/read_swedish_bank_csv
 src/lib/import/bank-file/formats/wise-statement.ts,lib,api,281,import_export,import_export.api.07,todo,
 src/lib/import/bank-file/formats/wise.ts,lib,api,256,import_export,import_export.api.07,todo,
 src/lib/import/bank-file/formats.ts,lib,api,80,import_export,import_export.api.06,done,services/api/src/api/sie/bank_file/formats/__init__.py; the formats not yet ported are stubs in its registry

@@ -3252,9 +3252,9 @@ src/lib/import/bank-file/__tests__/card-statement.test.ts,test,import_export,8,8
 src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,import_export,3,44,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
 src/lib/import/bank-file/__tests__/date-utils.test.ts,test,import_export,15,92,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
 src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
-src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,import_export,21,259,todo,
+src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,import_export,21,259,done,services/api/src/api/tests/import_export/test_bank_file_lansforsakringar.py; cases 21/21
 src/lib/import/bank-file/__tests__/mynt.test.ts,test,import_export,16,245,todo,
-src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,todo,"services/api/src/api/tests/import_export/test_bank_file_camt053.py, test_bank_file_csv.py (Handelsbanken, ICA Banken, the mapped CSV) and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 80/278 (the other banks' own are import_export.api.07's)"
+src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,todo,"services/api/src/api/tests/import_export/test_bank_file_camt053.py, test_bank_file_csv.py (Handelsbanken, ICA Banken, the mapped CSV), test_bank_file_banks.py (the other banks and what holds for all), test_bank_file_lansforsakringar.py and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 257/278 (the 21 of the two Wise formats are import_export.api.07 part 2's)"
 src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_export,16,262,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
 src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,todo,
 src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,todo,

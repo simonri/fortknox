@@ -1,4 +1,4 @@
-"""Record the bank file and source momskod parity fixtures from Accounted (PLAN 6.2; import_export.api.06).
+"""Record the bank file and source momskod parity fixtures from Accounted (PLAN 6.2; import_export.api.06, api.07).
 
   docs/port/tools/parity/setup.sh                                         # once: the Accounted copy
   python3 -I docs/port/tools/parity/record_import_export_file_formats.py  # writes import_export/*.expected.json.gz
@@ -8,6 +8,9 @@
 | parse_camt053                  | bank-file/formats/camt053.ts camt053Format.parse      | api.sie.bank_file.formats.camt053                    |
 | read_bank_csv                  | bank-file/formats/handelsbanken.ts, ica-banken.ts,    | api.sie.bank_file.formats.{handelsbanken,ica_banken,  |
 |                                | generic-csv.ts, through the oracle                    | generic_csv}                                         |
+| read_swedish_bank_csv          | lansforsakringar.ts, lunar.ts, nordea.ts,             | api.sie.bank_file.formats.{lansforsakringar,lunar,   |
+|                                | nordea-business.ts, northmill.ts, seb.ts, skandia.ts, | nordea,nordea_business,northmill,seb,skandia,        |
+|                                | swedbank.ts, through the same oracle                  | swedbank}                                            |
 | detect_camt053                 | the same format's detect                              | the same                                             |
 | source_vat_codes               | rc-basis-pairs.ts and account-vat-treatment.ts,       | api.sie.rc_basis_pairs, api.sie.account_vat_treatment |
 |                                | through the oracle                                    |                                                      |
@@ -211,6 +214,89 @@ def _generic_csv(rng: random.Random) -> list[Any]:
   return ["generic_csv", "\n".join(lines), mapping if rng.random() < 0.9 else None]
 
 
+SWEDISH_HEADERS = {
+  "nordea": ["Datum,Transaktion,Kategori,Belopp,Saldo", '"DATUM",Transaktion,Kategori,"Belopp"', "Datum,Transaktions-ID,Titel,Belopp,Saldo", "Datum;Transaktion;Kategori;Belopp"],
+  "nordea_business": [
+    *("Bokföringsdag;Belopp;Avsändare;Mottagare;Namn;Rubrik;Saldo;Valuta", "Bokföringsdag;Värdedag;Betalningstyp;Betalare/Mottagare;Meddelande/Referens;Belopp;Saldo"),
+    *("Bokföringsdatum;Valutadatum;Text;Belopp;Saldo", '"Bokforingsdatum";"Avsandare";"Mottagare";"Belopp"', "Datum;Typ;Text;Belopp", "Datum;Text;Summa"),
+    *("Datum;Belopp;Avsändare;Mottagare;Namn;Ytterligare detaljer;Meddelande;Egna anteckningar;Saldo;Valuta;", "Bokföringsdag;Transaktionsdag;Text;Belopp"),
+  ],
+  "seb": [
+    *("Bokföringsdag;Valutadag;Verifikationsnummer;Text;Belopp;Saldo", "Bokförd;Valutadatum;Text;Typ;Insättningar;Uttag;Bokfört saldo"),
+    *("Bokförd;Valutadatum;Text;Typ;Insättningar/uttag;Bokfört saldo", "Bokforingsdatum,Valutadatum,Text/mottagare,Belopp,Saldo", "Datum;Text;Belopp;Saldo"),
+    *("Valutadatum;Insattning;Uttag;Bokford", "Bokförd;Typ;Insättningar / Uttag", "Bokföringsdag;Valutadag;Insättning/Uttag;Bokfört saldo", "Bokförd;Valutadag;Uttag;Saldo"),
+  ],
+  "swedbank": [
+    *("Radnr,Clnr,Kontonr,Produkt,Valuta,Bokfdag,Transdag,Valutadag,Referens,Text,Belopp,Saldo", "Clearingnummer,Kontonummer,Datum,Text,Belopp,Saldo"),
+    *('"Radnr","Kontonr","Bokfdag","Referens","Beskrivning","Belopp"', "Bokfdag,Text,Belopp", "Radnummer,Text,Summa", "Bokföringsdatum,Text,Belopp"),
+  ],
+  "skandia": ["Datum;Beskrivning;Belopp;Saldo", "Datum;Beskrivning;Belopp;Saldo;Bankkategori", '"Datum";"Text";"Belopp"', "Bankkategori;Belopp;Saldo", "Datum,Beskrivning,Belopp"],
+  "lunar": [
+    *("Date,Time,Title,Amount,Balance,Transaction ID", "Date,Text,Amount,Balance", "Datum,Tid,Titel,Belopp,Balans,Transaktions-ID,Utländska belopp"),
+    *("Date;Time;Title;Amount;Balance", "Date\tTitle\tText\tAmount\tBalance", "Date,Description,Amount,Running balance", "Titel,Balans,Datum"),
+  ],
+  "northmill": ["Bokföringsdag,Beskrivning,Belopp,Saldo,Valuta", '"Bokföringsdag","Beskrivning","Belopp"', "Bokföringsdag,Beskrivning Belopp", "Belopp,Bokföringsdag,Beskrivning", "Datum,Belopp"],
+  "lansforsakringar": [
+    *("Bokföringsdag;Transaktionsdag;Transaktionstyp;Meddelande;Belopp;Saldo", '"Datum";"Bokföringsdag";"Typ";"Text";"Belopp";"Saldo"', "Datum;Typ;Belopp"),
+    *("Bokföringsdag,Transaktionsdag,Transaktionstyp,Meddelande,Belopp,Saldo", "Bokföringsdag;Transaktionsdag;Text;Insättning;Uttag;Saldo", "Bokförd;Datum;Belopp (kr)"),
+    *("Transaktionsdatum;Datum;Specifikation;Beskrivning;Belopp SEK:;Bokfört saldo", "Bokföringsdag;Transaktionsdag;Valutadag;Text;Belopp", "Dag;Vad;Summa kronor"),
+  ],
+}
+SWEDISH_PREAMBLE = {
+  "swedbank": ["* Transaktionsrapport Period 2026-01-01 - 2026-01-31", "Kontouppgifter"],
+  "northmill": ["Kontonummer,9750-8770139", "kontonummer ,12", 'Saldo,"251495,41",SEK', "Org. Nr,559538-6219", "", "Period,2025-10-01,2026-04-07"],
+  "lansforsakringar": ["Kontoutdrag oktober 2025;;;;;", ";;;;;", '"Kontonummer";"Kontonamn";"";"Saldo"', '"90230000000";"Företagskonto";"";"54 000,00"', "Kontonummer: 9023 000 000", ""],
+}
+SWEDISH_STYLES = {"swedbank": ["dot", "dot", "comma", "undecided"], "seb": ["comma", "dot", "three", "undecided"]}
+SWEDISH_AMOUNTS = {
+  **CSV_AMOUNTS,
+  "three": ["-349.000", "1422.190", "-5000.000", "0.500", "7724.690"],
+  "spreadsheet": ["(2 000,00)", "300,00-", "\u22125,5", "12 500 kr", "-1234.5", "-500", "25000", "(-5,00)", "7,00 \u2212", "-1\u00a0234,56", "0,00-", "SEK", "()", "+3 000,00"],
+}
+SWEDISH_TEXTS = [*CSV_TEXTS, "Reserverat köp CLAS OHLSON", "Ingående saldo", "Summa", "Kortköp", "  "]
+SPREADSHEET_DAYS = ["10/3/2025", "10/16/2025", "03/10/2025", "16/10/2025", "2025-10-03 14:05", "2025-10-03T14:05:09", "2025-13-40"]
+
+
+def _swedish_cell(rng: random.Random, bank: str, label: str, style: str, delimiter: str) -> str:
+  lower = label.lower()
+  if any(word in lower for word in ("belopp", "amount", "saldo", "balan", "insätt", "insatt", "uttag", "summa")):
+    empty = 0.45 if "uttag" in lower or "ins" in lower else 0.03
+    cell = "" if rng.random() < empty else rng.choice(SWEDISH_AMOUNTS["broken" if rng.random() < 0.05 else style])
+  elif "dat" in lower or "dag" in lower or "bokf" in lower:
+    days = SPREADSHEET_DAYS if bank == "lansforsakringar" and rng.random() < 0.4 else CSV_DAYS
+    cell = rng.choice(CSV_DAYS[:4]) if rng.random() < 0.6 else rng.choice(days)
+  elif lower in ("clnr", "clearingnummer", "kontonr", "kontonummer"):
+    cell = rng.choice(["8327", "8327", "8327", "1234567", ""]) if rng.random() < 0.15 else "12345678"
+  elif lower == "valuta":
+    cell = rng.choice(["SEK", "SEK", "EUR", ""])
+  else:
+    cell = rng.choice(SWEDISH_TEXTS)
+  return f'"{cell}"' if '"' not in cell and (rng.random() < 0.2 or (delimiter in cell and rng.random() < 0.97)) else cell
+
+
+def _swedish_bank_csv(rng: random.Random, bank: str) -> str:
+  headers = SWEDISH_HEADERS[bank]
+  header = rng.choice(headers[:1] * 2 + headers)
+  delimiter = next(d for d in (";", "\t", ",") if d in header)
+  labels = [cell.strip('"') for cell in header.split(delimiter)]
+  style = rng.choice(SWEDISH_STYLES.get(bank, ["comma", "comma", "comma", "dot", "undecided"] + ["spreadsheet"] * 4 * (bank == "lansforsakringar")))
+  lines = []
+  if bank == "northmill" or rng.random() < (0.5 if bank in SWEDISH_PREAMBLE else 0.05):
+    preamble = SWEDISH_PREAMBLE.get(bank, CSV_PREAMBLE)
+    lines = [preamble[0] if rng.random() < 0.7 else rng.choice(preamble)] + [rng.choice(preamble) for _ in range(rng.choice([0, 0, 1, 2, 7, 20]))]
+  if rng.random() < (0.75 if bank == "lansforsakringar" else 0.97):
+    lines.append(header)
+  swapped = rng.random() < 0.5
+  for _ in range(rng.randint(0, 8)):
+    cells = [_swedish_cell(rng, bank, label, style, delimiter) for label in labels]
+    if bank == "lansforsakringar" and header not in lines and len(cells) > 2:
+      cells[:2] = rng.choice([("2025-04-28", "2025-04-26"), ("2025-04-25", "2025-04-25"), ("2025-04-28", "2025-04-27")])[:: -1 if swapped else 1]
+    lines.append(delimiter.join(cells if rng.random() < 0.95 else cells[: rng.randint(0, len(cells))]))
+    if rng.random() < 0.08:
+      lines.append(rng.choice([" ", header, "Oktober 2025", delimiter * 3]))
+  return rng.choice(["", "", "", "\ufeff", "ï»¿", "sep=;\n"]) + rng.choice(["\n", "\r\n"]).join(lines)
+
+
 def main() -> None:
   rng = random.Random(20261228)
   documents = [_document(rng) for _ in range(1200)]
@@ -225,6 +311,8 @@ def main() -> None:
     csv = [[bank, _bank_csv(rng, bank), None] for bank in CSV_HEADERS for _ in range(700)]
     csv += [_generic_csv(rng) for _ in range(900)]
     run("parity:import_export_bank_csv_oracle.ts", "readBankCsv", csv, "read_bank_csv", tmp)
+    swedish = [[bank, _swedish_bank_csv(rng, bank), None] for bank in SWEDISH_HEADERS for _ in range(600)]
+    run("parity:import_export_bank_csv_oracle.ts", "readBankCsv", swedish, "read_swedish_bank_csv", tmp)
 
 
 if __name__ == "__main__":

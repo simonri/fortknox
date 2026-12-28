@@ -1,5 +1,5 @@
 """POST /import/bank-file/parse (port of src/app/api/import/bank-file/parse/__tests__/route.test.ts). Requests run on the
-database and the documents bucket is faked; the bank formats and the redirect detectors are parser_fakes' until ported."""
+database and the documents bucket is faked; the redirect detectors are parser_fakes' until ported."""
 
 from datetime import date
 from typing import Any

@@ -745,7 +745,7 @@ files,src/lib/import/bank-file/__tests__/currency-summary.test.ts,done,services/
 tests,src/lib/import/bank-file/__tests__/currency-summary.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
 files,src/lib/import/bank-file/__tests__/date-utils.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
 tests,src/lib/import/bank-file/__tests__/date-utils.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
-tests,src/lib/import/bank-file/__tests__/parser.test.ts,todo,"services/api/src/api/tests/import_export/test_bank_file_camt053.py, test_bank_file_csv.py (Handelsbanken, ICA Banken, the mapped CSV) and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 80/278 (the other banks' own are import_export.api.07's)"
+tests,src/lib/import/bank-file/__tests__/parser.test.ts,todo,"services/api/src/api/tests/import_export/test_bank_file_camt053.py, test_bank_file_csv.py (Handelsbanken, ICA Banken, the mapped CSV), test_bank_file_banks.py (the other banks and what holds for all), test_bank_file_lansforsakringar.py and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 257/278 (the 21 of the two Wise formats are import_export.api.07 part 2's)"
 tests,src/lib/import/__tests__/source-vat-code-order.test.ts,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
 stubs,api.sie.bank_file.formats.get_format,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/__init__.py
 stubs,api.sie.bank_file.formats.get_all_formats,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/__init__.py
@@ -788,3 +788,21 @@ files,src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,done,apps/w
 tests,src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.test.ts; cases 17/17; ported early by import_export.api.06
 tests,src/lib/import/__tests__/notices.test.ts,todo,apps/web/src/lib/import/notices.test.ts has all 85 lines for the web copy; the cases for api.sie.notices are import_export.api.07's
 chunks,import_export.api.06,done,
+files,src/lib/import/bank-file/formats/lansforsakringar.ts,done,services/api/src/api/sie/bank_file/formats/lansforsakringar.py; parity import_export/read_swedish_bank_csv
+stubs,api.sie.bank_file.formats.lansforsakringar,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/lansforsakringar.py
+files,src/lib/import/bank-file/formats/lunar.ts,done,services/api/src/api/sie/bank_file/formats/lunar.py; parity import_export/read_swedish_bank_csv
+stubs,api.sie.bank_file.formats.lunar,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/lunar.py
+files,src/lib/import/bank-file/formats/nordea-business.ts,done,services/api/src/api/sie/bank_file/formats/nordea_business.py; parity import_export/read_swedish_bank_csv
+stubs,api.sie.bank_file.formats.nordea_business,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/nordea_business.py
+files,src/lib/import/bank-file/formats/nordea.ts,done,services/api/src/api/sie/bank_file/formats/nordea.py; parity import_export/read_swedish_bank_csv; its parseCSVLine is api.sie.bank_file.columns parse_csv_line
+stubs,api.sie.bank_file.formats.nordea,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/nordea.py
+files,src/lib/import/bank-file/formats/northmill.ts,done,services/api/src/api/sie/bank_file/formats/northmill.py; parity import_export/read_swedish_bank_csv
+stubs,api.sie.bank_file.formats.northmill,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/northmill.py
+files,src/lib/import/bank-file/formats/seb.ts,done,services/api/src/api/sie/bank_file/formats/seb.py; parity import_export/read_swedish_bank_csv
+stubs,api.sie.bank_file.formats.seb,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/seb.py
+files,src/lib/import/bank-file/formats/skandia.ts,done,services/api/src/api/sie/bank_file/formats/skandia.py; parity import_export/read_swedish_bank_csv
+stubs,api.sie.bank_file.formats.skandia,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/skandia.py
+files,src/lib/import/bank-file/formats/swedbank.ts,done,services/api/src/api/sie/bank_file/formats/swedbank.py; parity import_export/read_swedish_bank_csv
+stubs,api.sie.bank_file.formats.swedbank,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/swedbank.py
+files,src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_lansforsakringar.py; cases 21/21
+tests,src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_lansforsakringar.py; cases 21/21

@@ -5,8 +5,8 @@ semicolon exports."""
 from api.common.zod import js_trim
 from api.sie.bank_file.account_identity import preamble_account_identity
 from api.sie.bank_file.columns import empty_parse_result
-from api.sie.bank_file.csv_rows import BankColumns, filled_lines, parse_result, read_bank_row, unquoted
-from api.sie.bank_file.types import BankFileFormat, BankFileParseIssue, BankFileParseResult, ParsedBankTransaction
+from api.sie.bank_file.csv_rows import BankColumns, filled_lines, header_labels, parse_result, read_bank_row, split_reads, unquoted
+from api.sie.bank_file.types import BankFileFormat, BankFileParseResult
 
 _NAME = "ICA Banken"
 _HEADER_SCAN_LIMIT = 10
@@ -32,23 +32,15 @@ def _parse(content: str) -> BankFileParseResult:
   if header_idx is None:
     return empty_parse_result("ica_banken", _NAME, {"row": 1, "message": "Could not find ICA Banken header row", "severity": "error"})
 
-  headers = [js_trim(cell).lower().replace('"', "") for cell in lines[header_idx].split(";")]
+  headers = header_labels(lines[header_idx].split(";"))
   date, amount, description, balance = (headers.index(label) if label in headers else None for label in ("datum", "belopp", "text", "saldo"))
   if date is None or amount is None:
     message = "Could not identify required columns (datum, belopp)"
     return empty_parse_result("ica_banken", _NAME, {"row": header_idx + 1, "message": message, "severity": "error"})
   columns = BankColumns(date=date, amount=amount, description=description, balance=balance)
-  transactions: list[ParsedBankTransaction] = []
-  issues: list[BankFileParseIssue] = []
-  for index, source in enumerate(lines[header_idx + 1 :], header_idx + 2):
-    line = js_trim(source)
-    read = read_bank_row(unquoted(line.split(";")), columns, index, line)
-    if "severity" in read:
-      issues.append(read)
-    else:
-      transactions.append(read)
-
-  result = parse_result("ica_banken", _NAME, transactions, issues, total_rows=len(lines) - header_idx - 1, skipped_rows=len(issues))
+  rows = [js_trim(line) for line in lines[header_idx + 1 :]]
+  transactions, issues = split_reads(read_bank_row(unquoted(line.split(";")), columns, row, line) for row, line in enumerate(rows, header_idx + 2))
+  result = parse_result("ica_banken", _NAME, transactions, issues, total_rows=len(rows), skipped_rows=len(issues))
   result["account"] = preamble_account_identity(lines, header_idx)
   return result
 

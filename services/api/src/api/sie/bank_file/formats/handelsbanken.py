@@ -5,11 +5,10 @@ the account may precede it, and a quoted text may hold a semicolon."""
 
 from collections.abc import Sequence
 
-from api.common.js_regex import js_re
 from api.common.zod import js_trim
 from api.sie.bank_file.account_identity import preamble_account_identity
 from api.sie.bank_file.columns import empty_parse_result, header_like_cells, parse_csv_line, unrecognized_columns_messages
-from api.sie.bank_file.csv_rows import BankColumns, cell_at, filled_lines, parse_result, read_bank_row, row_cells
+from api.sie.bank_file.csv_rows import BOOKING_DATE_LABEL, BankColumns, cell_at, filled_lines, header_labels, parse_result, read_bank_row, row_cells
 from api.sie.bank_file.types import BankFileFormat, BankFileParseIssue, BankFileParseResult, ExpectedColumns, ParsedBankTransaction, UnrecognizedColumns
 from api.sie.shared.encoding import prepare_content
 
@@ -26,7 +25,6 @@ _BOOKING_DATE = ("reskontradatum", "ledger date")
 _TRANSACTION_DATE = ("transaktionsdatum", "transaction date")
 _AMOUNT = ("belopp", "amount")
 _BALANCE = ("saldo", "balance")
-_BOKFORINGSDAG = js_re(r"bokf(ö|o)ringsda(g|tum)")
 
 
 def _mentions(text: str, labels: Sequence[str]) -> bool:
@@ -40,7 +38,7 @@ def _is_header(line: str) -> bool:
   if ";" not in lower:
     return False
   booked = _mentions(lower, _BOOKING_DATE)
-  if not booked and _BOKFORINGSDAG.search(lower):
+  if not booked and BOOKING_DATE_LABEL.search(lower):
     return False
   return (booked or "transaktionsdatum" in lower) and _mentions(lower, _AMOUNT)
 
@@ -61,7 +59,7 @@ def _parse(content: str) -> BankFileParseResult:
     message, _ = unrecognized_columns_messages(_NAME, columns)
     return empty_parse_result("handelsbanken", _NAME, {"row": 0, "message": message, "severity": "error"}, columns)
 
-  headers = [js_trim(cell).lower().replace('"', "") for cell in parse_csv_line(lines[header_idx], ";")]
+  headers = header_labels(parse_csv_line(lines[header_idx], ";"))
   # The booking date, not the card swipe's: the PSD2 feed keys the same account's rows on it, so a row dated on the swipe
   # escapes the dedup and is imported twice, and Saldo ties to it.
   date = _column(headers, _BOOKING_DATE)

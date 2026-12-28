@@ -1,5 +1,5 @@
 """Handelsbanken's, ICA Banken's and the mapped CSV (port of their cases in src/lib/import/bank-file/__tests__/
-parser.test.ts; the other banks' come with their formats)."""
+parser.test.ts; the other banks' are in test_bank_file_banks.py)."""
 
 from decimal import Decimal
 from typing import Any

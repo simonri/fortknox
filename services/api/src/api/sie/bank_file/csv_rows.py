@@ -2,9 +2,11 @@
 a row read by its columns, and the result with its period and totals."""
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 
+from api.common.js_regex import js_re
 from api.common.zod import js_trim
 from api.money import DecimalMark, js_round2, parse_swedish_amount
 from api.sie.bank_file.columns import parse_csv_line
@@ -13,10 +15,23 @@ from api.sie.bank_file.types import BankFileFormatId, BankFileParseIssue, BankFi
 from api.sie.shared.encoding import prepare_content
 
 _OUTER_QUOTE = re.compile(r'\A"|"\Z')
+BOOKING_DATE_LABEL = js_re(r"bokf(ö|o)ringsda(g|tum)")
 
 
 def filled_lines(content: str) -> list[str]:
   return [line for line in prepare_content(content).split("\n") if js_trim(line)]
+
+
+def first_line(content: str) -> str:
+  return prepare_content(content).split("\n")[0]
+
+
+def header_labels(cells: Sequence[str]) -> list[str]:
+  return [js_trim(cell).lower().replace('"', "") for cell in cells]
+
+
+def column_index(headers: Sequence[str], matches: Callable[[str], object]) -> int | None:
+  return next((i for i, header in enumerate(headers) if matches(header)), None)
 
 
 def unquoted(cells: Sequence[str]) -> list[str]:
@@ -51,22 +66,58 @@ def read_bank_row(
   date, amount_text, balance = (cell_at(cells, index) for index in (columns.date, columns.amount, columns.balance))
   if missing := missing_cells(row, date, amount_text):
     return missing
-  amount = parse_swedish_amount(amount_text, mark)
+  return bank_row(
+    row,
+    raw_line,
+    date=date,
+    description=js_trim(cell_at(cells, columns.description) or "Unknown"),
+    amount=parse_swedish_amount(amount_text, mark),
+    amount_text=amount_text,
+    balance=parse_swedish_amount(balance, mark) if balance else None,
+  )
+
+
+def bank_row(
+  row: int,
+  raw_line: str,
+  *,
+  date: str | None,
+  description: str,
+  amount: Decimal | None,
+  amount_text: str | None,
+  balance: Decimal | None,
+  currency: str = "SEK",
+  counterparty: str | None = None,
+  invalid: tuple[str, str] = ("Invalid amount", "Invalid date"),
+) -> ParsedBankTransaction | BankFileParseIssue:
+  """What a row's cells were read as, or the warning that its amount, else its date, is none (`invalid`: how the bank's
+  parser words the two)."""
   if amount is None:
-    return {"row": row, "message": f"Invalid amount: {amount_text}", "severity": "warning"}
+    return {"row": row, "message": f"{invalid[0]}: {amount_text}", "severity": "warning"}
   day = normalize_date(date)
   if day is None:
-    return {"row": row, "message": f"Invalid date: {date}", "severity": "warning"}
+    return {"row": row, "message": f"{invalid[1]}: {date}", "severity": "warning"}
   return {
     "date": day,
-    "description": js_trim(cell_at(cells, columns.description) or "Unknown"),
+    "description": description,
     "amount": amount,
-    "currency": "SEK",
-    "balance": parse_swedish_amount(balance, mark) if balance else None,
+    "currency": currency,
+    "balance": balance,
     "reference": None,
-    "counterparty": None,
+    "counterparty": counterparty,
     "raw_line": raw_line,
   }
+
+
+def split_reads(reads: Iterable[ParsedBankTransaction | BankFileParseIssue]) -> tuple[list[ParsedBankTransaction], list[BankFileParseIssue]]:
+  transactions: list[ParsedBankTransaction] = []
+  issues: list[BankFileParseIssue] = []
+  for read in reads:
+    if "severity" in read:
+      issues.append(read)
+    else:
+      transactions.append(read)
+  return transactions, issues
 
 
 def parse_result(
