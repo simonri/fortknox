@@ -1117,7 +1117,7 @@ api.backup.sync.perform_sync,import_export,import_export.api.01,src/extensions/g
 api.sie.service.resume_sie_import_job,import_export,import_export.api.01,function:resume_sie_import_job,done,ported: services/api/src/api/sie/job_admission.py
 api.sie.service.parse_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:parseSIEFile,done,ported: services/api/src/api/sie/parser.py
 api.sie.service.decode_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:decodeBuffer,done,ported by import_export.api.05: services/api/src/api/sie/sie_encoding.py
-api.sie.service.suggest_sie_mappings,import_export,import_export.api.01,src/lib/import/sie-preview-mappings.ts:suggestSIEMappings,todo,
+api.sie.service.suggest_sie_mappings,import_export,import_export.api.01,src/lib/import/sie-preview-mappings.ts:suggestSIEMappings,done,ported: services/api/src/api/sie/preview_mappings.py
 api.sie.service.load_mappings,import_export,import_export.api.01,src/lib/import/sie-import.ts:loadMappings,done,ported: services/api/src/api/sie/import_lookup.py load_mappings
 api.sie.service.submit_sie_job,import_export,import_export.api.01,src/lib/import/sie-jobs.ts:submitSIEJob,done,ported: services/api/src/api/sie/job_submission.py
 api.sie.service.run_sie_worker,import_export,import_export.api.01,src/lib/import/sie-job-worker.ts:runSIEWorker,done,ported: services/api/src/api/sie/job_worker.py
@@ -1125,7 +1125,7 @@ api.invoices.service.check_invoice_payment_row_invariant,invoicing,import_export
 api.sie.service.detect_sie_encoding,import_export,import_export.api.01,src/lib/import/sie-parser.ts:detectEncoding,done,ported by import_export.api.05: services/api/src/api/sie/sie_encoding.py
 api.sie.service.generate_import_preview,import_export,import_export.api.01,src/lib/import/sie-import.ts:generateImportPreview,done,ported: services/api/src/api/sie/import_preview.py
 api.sie.service.diagnose_opening_balance_continuity,import_export,import_export.api.01,src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity,todo,
-api.sie.service.run_pending_sie_bank_sweeps,import_export,import_export.api.01,src/lib/import/sie-post-import-sweep.ts:runPendingSIEBankSweeps,todo,
+api.sie.service.run_pending_sie_bank_sweeps,import_export,import_export.api.01,src/lib/import/sie-post-import-sweep.ts:runPendingSIEBankSweeps,done,ported: services/api/src/api/sie/post_import_sweep.py
 api.skatteverket.service.assign_file_dedup_keys,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:assignFileDedupKeys,done,ported: services/api/src/api/skatteverket/skattekonto_dedup.py
 api.skatteverket.service.partition_file_rows,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:partitionFileRows,done,ported: services/api/src/api/skatteverket/skattekonto_dedup.py
 api.skatteverket.service.ensure_skattekonto_account_derived,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-account.ts:ensureSkattekontoAccountDerived,done,ported: services/api/src/api/skatteverket/skattekonto_account.py
@@ -1204,7 +1204,7 @@ api.sie.append.append_invalid_refusal,import_export,import_export.api.11,src/lib
 api.sie.append.append_nothing_new_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendNothingNewRefusal,todo,
 api.sie.result_transfer.book_file_result_transfer,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:bookFileResultTransfer,todo,
 api.sie.result_transfer.result_transfer_notice,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:resultTransferNotice,todo,
-api.sie.service.sweep_bank_rows_after_sie_import,import_export,import_export.api.11,src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport,todo,
+api.sie.service.sweep_bank_rows_after_sie_import,import_export,import_export.api.11,src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport,done,ported: services/api/src/api/sie/post_import_sweep.py
 api.sie.service.read_sie_undo_lock_refusal,import_export,import_export.api.11,src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal (function:sie_undo_lock_refusal),done,ported: services/api/src/api/sie/period_read.py
 api.reports.service.find_untransferred_results,reports,import_export.api.11,src/lib/reports/imbalance-diagnosis.ts:findUntransferredResults,todo,
 api.sie.append.plan_sie_append,import_export,import_export.api.11,src/lib/import/sie-append.ts:planSIEAppend,todo,
@@ -1907,7 +1907,7 @@ api.salary.service.build_fora_file,salary,platform.delta.07,src/lib/salary/fora/
 api.invoices.service.beslut_file_is_for_company,invoicing,platform.delta.07,src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany (tests only),done,services/api/src/api/invoices/rot_rut_beslut_import.py beslut_file_is_for_company; invoicing.delta.11 part 2
 api.arkiv.service.settings_mismatches,arkiv,platform.delta.07,src/lib/arkiv/lint/checks.ts:settingsMismatches (tests only),todo,
 api.migration_providers.service.classify_customer,import_export,platform.delta.07,src/lib/import/shared/classify.ts:classifyCustomer (tests only),done,ported: services/api/src/api/sie/shared/classify.py classify_customer (stub removed)
-api.migration_providers.service.import_skattekonto_file,import_export,platform.delta.07,src/lib/import/skattekonto-file/import-file.ts:importSkattekontoFile (tests only),todo,
+api.migration_providers.service.import_skattekonto_file,import_export,platform.delta.07,src/lib/import/skattekonto-file/import-file.ts:importSkattekontoFile (tests only),done,ported: services/api/src/api/sie/skattekonto_file/import_file.py (moved there; the stub is gone)
 api.companies.service.bank_file_id_org,tenancy,platform.delta.07,src/lib/company/org-number.ts:bankFileIdOrg (tests only),todo,
 api.companies.service.company_org_number,tenancy,platform.delta.07,src/lib/company/org-number.ts:companyOrgNumber (tests only),todo,
 api.companies.service.decide_org_number_change,tenancy,platform.delta.07,src/lib/company/org-number-rule.ts:decideOrgNumberChange (tests only),todo,

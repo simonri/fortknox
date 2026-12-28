@@ -403,7 +403,7 @@ src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,import_export,4,26
 src/app/api/import/sie/__tests__/route.test.ts,test,import_export,5,143,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 5/5
 src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,import_export,6,116,todo,
 src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,import_export,8,153,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 8/8
-src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,import_export,27,363,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 27/27 (1 of them needs_stub api.sie.service.suggest_sie_mappings)
+src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,import_export,27,363,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 27/27
 src/app/api/import/sie/parse/__tests__/route.test.ts,test,import_export,22,519,done,"services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22 (3 of them needs_stub: precheck_fiscal_period, diagnose_opening_balance_continuity; the parser's stand-ins are sie_fakes.py)"
 src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,import_export,13,132,done,"services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 12/13 (the CRON_SECRET case, run for both routes, has no counterpart: crons are actors)"
 src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,import_export,7,183,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py; cases 7/7
@@ -1262,8 +1262,8 @@ src/extensions/general/arcim-migration/__tests__/provider-refusal-log-level.test
 src/extensions/general/arcim-migration/__tests__/provider-sie-server-side.test.ts,test,import_export,10,275,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 10/10
 src/extensions/general/arcim-migration/__tests__/reconcile-route.test.ts,test,import_export,12,247,done,services/api/src/api/tests/import_export/test_arcim_migrate.py; cases 12/12
 src/extensions/general/arcim-migration/__tests__/register-import-posts-nothing.test.ts,test,import_export,1,48,done,services/api/src/api/tests/import_export/test_arcim_register_posts_nothing.py; cases 1/1
-src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,test,import_export,3,246,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3 (needs_stub api.sie.service.suggest_sie_mappings: the real mapper)
-src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,test,import_export,3,162,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3 (needs_stub api.sie.service.suggest_sie_mappings: the real mapper)
+src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,test,import_export,3,246,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
+src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,test,import_export,3,162,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
 src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,test,import_export,3,188,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
 src/extensions/general/arcim-migration/__tests__/status-route.test.ts,test,import_export,20,577,done,services/api/src/api/tests/import_export/test_arcim_status.py; cases 20/20
 src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,test,import_export,2,16,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py TestSupplierInvoiceIdentity; cases 2/2
@@ -1807,7 +1807,7 @@ src/extensions/general/skatteverket/__tests__/skattekonto-buckets.test.ts,test,s
 src/extensions/general/skatteverket/__tests__/skattekonto-client.test.ts,test,skatteverket,8,103,done,cases 8/8 (test_skattekonto_client.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-company-read.test.ts,test,skatteverket,9,180,done,cases 9/9 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-direct.test.ts,test,skatteverket,21,344,done,cases 21/21 (test_skattekonto_direct.py)
-src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,tax,8,169,done,"services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8 ('binds user_id to the authenticated user' is needs_stub on import_export's import_skattekonto_file, the door that records the caller); ported early by the tax gate"
+src/extensions/general/skatteverket/__tests__/skattekonto-file-imports.pg.test.ts,pg_test,tax,8,169,done,services/api/src/api/tests/tax/test_pg_skattekonto_file_imports.py; cases 8/8; ported early by the tax gate
 src/extensions/general/skatteverket/__tests__/skattekonto-group-match-route.test.ts,test,skatteverket,12,292,done,cases 13/13 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-ignore-route.test.ts,test,skatteverket,8,126,done,cases 8/8 (test_skattekonto_routes.py)
 src/extensions/general/skatteverket/__tests__/skattekonto-list-more-than-1000.test.ts,test,skatteverket,1,55,done,cases 1/1 (test_skattekonto_routes.py)
@@ -3181,8 +3181,8 @@ src/lib/import/__tests__/sie-append-years.test.ts,test,import_export,5,92,todo,
 src/lib/import/__tests__/sie-append.test.ts,test,import_export,25,332,todo,
 src/lib/import/__tests__/sie-arrival.test.ts,test,import_export,6,120,todo,
 src/lib/import/__tests__/sie-artifact-scan.test.ts,test,import_export,8,161,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 8/8; ported early by import_export.api.01
-src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,import_export,4,153,done,"services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4, needs_stub api.sie.service.suggest_sie_mappings"
-src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,pg_test,import_export,1,146,done,services/api/src/api/tests/import_export/test_pg_sie_class9_provider_year.py; cases 1/1: the job on real Postgres; that the fetch decides on its mappings is needs_stub api.sie.service.suggest_sie_mappings
+src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,import_export,4,153,done,services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4
+src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,pg_test,import_export,1,146,done,services/api/src/api/tests/import_export/test_pg_sie_class9_provider_year.py; cases 1/1
 src/lib/import/__tests__/sie-continuity.test.ts,test,import_export,33,506,todo,
 src/lib/import/__tests__/sie-dimension-value-events.test.ts,test,import_export,4,111,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 4/4
 src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,test,import_export,3,231,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub api.reports.service.generate_sie_export)
@@ -3225,8 +3225,8 @@ src/lib/import/__tests__/sie-org-number.test.ts,test,import_export,11,142,done,s
 src/lib/import/__tests__/sie-parser-pbudget.test.ts,test,import_export,5,69,done,services/api/src/api/tests/import_export/test_sie_period_budgets.py; cases 5/5
 src/lib/import/__tests__/sie-parser.test.ts,test,import_export,114,1809,done,"services/api/src/api/tests/import_export/test_sie_parser.py, test_sie_file_validation.py and test_sie_encoding.py; cases 114/114, and 700 damaged files in tests/parity/import_export/test_parity_sie_parser.py"
 src/lib/import/__tests__/sie-period-read.test.ts,test,import_export,8,61,done,services/api/src/api/tests/import_export/test_sie_period_read.py; cases 8/8 on real Postgres
-src/lib/import/__tests__/sie-post-import-sweep.test.ts,test,import_export,15,321,todo,
-src/lib/import/__tests__/sie-preview-mappings.test.ts,test,import_export,25,252,todo,
+src/lib/import/__tests__/sie-post-import-sweep.test.ts,test,import_export,15,321,done,"services/api/src/api/tests/import_export/test_sie_post_import_sweep.py; cases 16/16, on real rows"
+src/lib/import/__tests__/sie-preview-mappings.test.ts,test,import_export,25,252,done,services/api/src/api/tests/import_export/test_sie_preview_mappings.py; cases 25/25; parity preview_mappings
 src/lib/import/__tests__/sie-reimport-closed-year.test.ts,test,import_export,9,180,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub api.reports.service.generate_sie_export"
 src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,test,import_export,6,99,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
 src/lib/import/__tests__/sie-replace-linked-year.test.ts,test,import_export,5,199,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
@@ -3289,7 +3289,7 @@ src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,import_export,6,44,don
 src/lib/import/shared/__tests__/register-match.test.ts,test,import_export,24,242,done,services/api/src/api/tests/import_export/test_register_match.py; cases 24/24
 src/lib/import/shared/__tests__/stated-fields.test.ts,test,import_export,13,85,todo,
 src/lib/import/shared/__tests__/workbook-reader.test.ts,test,import_export,18,286,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
-src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,import_export,29,316,todo,
+src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,import_export,29,316,done,services/api/src/api/tests/import_export/test_skattekonto_file_parser.py; cases 29/29
 src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,import_export,33,551,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
 src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export,18,176,done,apps/web/src/lib/import/source-chart/parse-chart-csv.test.ts; cases 18/18; ported early by import_export.api.06
 src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,import_export,17,177,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.test.ts; cases 17/17; ported early by import_export.api.06

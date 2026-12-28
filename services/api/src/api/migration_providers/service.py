@@ -77,12 +77,6 @@ async def compute_prior_opening_balances(session: Any, company_id: Any, period_s
   raise PortStub("function:compute_prior_opening_balances")
 
 
-async def import_skattekonto_file(ctx: Any, file: Any, *, dry_run: bool = False) -> Any:
-  """src/lib/import/skattekonto-file/import-file.ts importSkattekontoFile: import a skattekonto CSV, refused with
-  SKATTEKONTO_FILE_ORG_NUMBER_MISMATCH when its header names another company. Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/import/skattekonto-file/import-file.ts:importSkattekontoFile")
-
-
 RUN_WORKER_ACTOR = "migration_providers.run_job"
 
 

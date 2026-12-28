@@ -1,11 +1,12 @@
-"""Recording a skattekontoutdrag's rows (recordSkattekontoFileImport of src/lib/import/skattekonto-file/import-file.ts, and
-import-service.ts; the door that receives the file itself, importSkattekontoFile, is import_export.api.12's).
+"""The import of a skattekontoutdrag file (port of src/lib/import/skattekonto-file/import-file.ts and import-service.ts), for
+a company without a Skatteverket connection. The dashboard sends the rows its preview confirmed
+(record_skattekonto_file_import), the API the file itself (import_skattekonto_file).
 
 It books nothing: the rows land in skattekonto_transactions (source file_import) and are booked later through the
 skattekonto rules, exactly as rows from Skatteverket's API are."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any, Final
 from uuid import UUID
@@ -14,9 +15,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.ops import OperationOutcome, attempt, db_message, failure, sqlstate
 from api.bookkeeping.fiscal_year_service import OperationContext
+from api.bookkeeping.rows import pg_value
 from api.common.error_messages import get_error_message
+from api.companies.org_number import check_source_org_number
+from api.mailer.standard_webhook import node_base64_decode
 from api.parties.rows import insert_many_returning, json_rows
+from api.sie.bank_file.parser import generate_file_hash
+from api.sie.shared.encoding import decode_file_content
+from api.sie.skattekonto_file.parser import detect_skattekonto_file, parse_skattekonto_file
 from api.skatteverket import service as skatteverket
+
+SKATTEKONTO_FILE_MAX_BYTES: Final = 10 * 1024 * 1024
 
 _BATCH_SIZE: Final = 200
 _UNIQUE_VIOLATION: Final = "23505"
@@ -184,3 +193,72 @@ async def record_skattekonto_file_import(ctx: OperationContext, input_: Mapping[
       "closing_saldo": closing_saldo,
     },
   )
+
+
+async def import_skattekonto_file(ctx: OperationContext, input_: Mapping[str, Any], *, dry_run: bool = False) -> OperationOutcome:
+  """importSkattekontoFile: parse a whole statement (`filename`, `content_base64`), apply the file's rules and record it. A
+  file already imported is refused, and so are, unless confirmed, the two things the dashboard's preview asks about: a header
+  naming another company (`confirm_org_number_mismatch`) and a statement that does not sum (`confirm_sum_mismatch`). A dry
+  run counts and writes nothing."""
+  session, company_id, filename = ctx.session, ctx.company_id, input_["filename"]
+  data = node_base64_decode(input_["content_base64"])
+  if len(data) > SKATTEKONTO_FILE_MAX_BYTES:
+    return failure("SKATTEKONTO_FILE_TOO_LARGE", details={"size_bytes": len(data)})
+  if not data:
+    return failure("SKATTEKONTO_FILE_NOT_RECOGNIZED")
+
+  try:
+    content = decode_file_content(data)
+    file_hash = generate_file_hash(content)
+    earlier = await attempt(
+      session,
+      "SELECT id AS import_id, status, imported_count, created_at AS imported_at FROM skattekonto_file_imports WHERE company_id = :c AND file_hash = :h",
+      {"c": company_id, "h": file_hash},
+    )
+    if earlier.first is not None and earlier.first.pop("status") == "completed":
+      return failure("SKATTEKONTO_FILE_DUPLICATE", details=pg_value(earlier.first))
+    # A bank's CSV sent here could read well enough to land bank rows on the skattekonto.
+    if not detect_skattekonto_file(content, filename):
+      return failure("SKATTEKONTO_FILE_NOT_RECOGNIZED")
+    parsed = parse_skattekonto_file(content, filename)
+  except Exception as error:
+    ctx.log.exception("skattekonto file parse failed")
+    return failure("SKATTEKONTO_FILE_PARSE_FAILED", details={"reason": get_error_message(error)})
+
+  date_from, date_to = parsed["date_from"], parsed["date_to"]
+  if date_from is None or date_to is None:
+    return failure("SKATTEKONTO_FILE_NO_ROWS")
+  source = await check_source_org_number(session, company_id, parsed["org_number"])
+  if source.mismatch and not input_.get("confirm_org_number_mismatch"):
+    details = {"file_org_number": parsed["org_number"], "file_company_name": parsed["company_name"]}
+    return failure("SKATTEKONTO_FILE_ORG_NUMBER_MISMATCH", details=details)
+  if parsed["sum_valid"] is False and not input_.get("confirm_sum_mismatch"):
+    sums = {key: parsed[key] for key in ("opening_saldo", "closing_saldo", "events_sum", "sum_difference")}
+    return failure("SKATTEKONTO_FILE_SUM_MISMATCH", details=pg_value(sums))
+
+  rows = parsed["rows"]
+  about = {"file_hash": file_hash, "variant": parsed["variant"], "row_count": len(rows)}
+  if dry_run:
+    existing = await fetch_existing_skattekonto_rows(session, company_id, date_from, date_to)
+    partition = skatteverket.partition_file_rows(skatteverket.assign_file_dedup_keys(rows), existing)
+    return OperationOutcome(
+      ok=True,
+      dry_run=True,
+      preview={
+        "filename": filename,
+        **about,
+        "date_from": date_from,
+        "date_to": date_to,
+        "opening_saldo": parsed["opening_saldo"],
+        "closing_saldo": parsed["closing_saldo"],
+        "sum_valid": parsed["sum_valid"],
+        "org_number_mismatch": source.mismatch,
+        "would_import": len(partition.to_insert),
+        "would_skip_duplicates": len(partition.duplicates),
+        "would_promote": len(partition.promotions),
+        "issues": parsed["issues"][:20],
+      },
+    )
+
+  recorded = await record_skattekonto_file_import(ctx, {"rows": rows, "filename": filename, "closing_saldo": parsed["closing_saldo"], **about})
+  return replace(recorded, data={**recorded.data, **about}) if recorded.ok else recorded

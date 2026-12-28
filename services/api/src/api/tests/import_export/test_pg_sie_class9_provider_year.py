@@ -3,10 +3,9 @@ class 9 amounts, for a company whose earlier year left what the provider step us
 mappings and the 9xxx rows in the chart. The class check refused the year at admission. It must complete with every
 verifikat balanced, nothing posted on class 9, and the stored mappings moved to 2999, so that the next fetch starts there.
 
-The job runs on MAPPINGS; that GET /sie-data decides on them from what the earlier year left waits for the suggestions."""
+The job runs on MAPPINGS, which the last test has GET /sie-data's rule decide from what the earlier year left."""
 
 from typing import Any
-from unittest.mock import AsyncMock
 
 import pytest
 from api.accounts.bas_reference import BAS_REFERENCE
@@ -16,7 +15,6 @@ from api.tests.bookkeeping.sie_jobs import SieJob
 from api.tests.import_export.sie_files import mapping
 from api.tests.import_export.sie_job_kit import add_account, prepared_job, rows, run, submitted_job
 from api.tests.import_export.test_sie_class9_every_entry import FY2025, FY2026
-from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,8 +44,7 @@ async def of_company(job: SieJob, statement: str) -> list[dict[str, Any]]:
   return await rows(job.session, statement, c=job.s.company_id)
 
 
-async def test_completes_with_class_9_amounts_on_2999_and_every_verifikat_balanced(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-  fake_if_stubbed(monkeypatch, service, "sweep_bank_rows_after_sie_import", AsyncMock(return_value=None))
+async def test_completes_with_class_9_amounts_on_2999_and_every_verifikat_balanced(session: AsyncSession) -> None:
   job = await submitted_job(session, FY2026, MAPPINGS, updateAccountNames=True, markImportedNoDocRequired=False, onExistingPeriod="block")
   await leave_the_earlier_year(job)
   await prepared_job(job)
@@ -72,7 +69,6 @@ async def test_completes_with_class_9_amounts_on_2999_and_every_verifikat_balanc
   assert stored == [{"source_account": number, "target_account": "2999", "match_type": "class"} for number in CLASS_9]
 
 
-@pytest.mark.needs_stub("api.sie.service.suggest_sie_mappings")
 async def test_the_fetch_decides_on_these_mappings_from_what_the_earlier_year_left(session: AsyncSession) -> None:
   job = await submitted_job(session, FY2026, MAPPINGS)
   await leave_the_earlier_year(job)

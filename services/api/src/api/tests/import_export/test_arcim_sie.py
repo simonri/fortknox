@@ -5,8 +5,7 @@ import-sie-no-direct-savemappings.test.ts (2), sie-data-class9.test.ts (3) and
 sie-data-source-system-accounts.test.ts (3): GET /preview, GET /sie-data and POST /import-sie.
 
 The provider's answers and the job submission are replaced, as in the TS; the consents, the imports, the stored files
-and the class 9 mapping rows are real. The mapping suggestions are a later chunk's and faked while they are a stub
-(sie_fakes); the two suites that are about those rules wait for them (needs_stub)."""
+and the class 9 mapping rows are real, and so are the mapping suggestions."""
 
 import re
 from collections.abc import Callable
@@ -24,6 +23,7 @@ from api.migration_providers import import_assets, provider_client, sie_fetcher,
 from api.migration_providers.provider_errors import FortnoxApiError
 from api.migration_providers.sie_fetcher import MAX_SELECTED_FISCAL_YEARS, FiscalYearSelectionError
 from api.models.user import User
+from api.settings import settings
 from api.sie import intake, service
 from api.sie.import_jobs import SIEJobDatabaseError, SIEJobValidationError, job_database_error
 from api.sie.live_corrections import LiveCorrection, live_correction_sentence
@@ -785,14 +785,14 @@ FORTNOX_YEAR = [
 ]
 
 
-@pytest.mark.needs_stub("api.sie.service.suggest_sie_mappings")
 class TestRealJobAdmission:
   """sie-data-class9.test.ts (#3312) and sie-data-source-system-accounts.test.ts: the parser, the mapper and the job's
-  own validator, which later import_export chunks port, so every service here is the real one."""
+  own validator, every service the real one."""
 
   @pytest.fixture(autouse=True)
   def _real(self, kit: Sie, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service, "submit_sie_job", REAL_SUBMIT)
+    monkeypatch.setattr(settings, "SIE_IMPORT_JOBS", "true")
 
   async def submit(self, kit: Sie, file: dict[str, Any], mappings: list[dict[str, Any]]) -> tuple[int, dict[str, Any]]:
     options = {"createFiscalPeriod": True, "importOpeningBalances": True, "importTransactions": True}

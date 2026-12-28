@@ -23,7 +23,7 @@ OPENING = ["#IB 0 1470 5000.00", "#IB 0 2081 -5000.00"]
 
 @pytest.fixture(autouse=True)
 def sweep(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
-  """The bank sweep after an import is import_export.api.12's."""
+  """The bank sweep after an import, which test_sie_post_import_sweep.py covers."""
   mock = AsyncMock(return_value=None)
   monkeypatch.setattr(service, "sweep_bank_rows_after_sie_import", mock)
   return mock

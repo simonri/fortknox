@@ -629,3 +629,50 @@ async def complete_sie_import_job(
           AND (phase IN ('vouchers', 'finalize') OR (phase = 'prepare' AND chunk_no > 100000 AND chunk_no < 200000))""",
     i=job["id"],
   )
+
+
+# ── The bank sweep after an import ───────────────────────────────────
+
+SIE_BANK_SWEEP_MAX_ATTEMPTS: Final = 5
+"""How many claims claim_sie_import_bank_sweep grants one import."""
+
+
+@as_rpc_error
+async def claim_sie_import_bank_sweep(session: AsyncSession, company_id: Id, import_id: Id) -> bool:
+  """`claim_sie_import_bank_sweep`: whether this caller may run the matcher for a completed import. A claim older than ten
+  minutes is a dead run's (none lasts beyond five) and may be taken over, up to the last attempt."""
+  claimed = await _row(
+    session,
+    """
+    UPDATE sie_imports SET bank_sweep = jsonb_build_object('state', 'running', 'started_at', clock_timestamp(),
+                                                           'attempt', coalesce((bank_sweep->>'attempt')::integer, 0) + 1)
+     WHERE id = :i AND company_id = :c AND job_state = 'completed' AND job_kind = 'import'
+       AND (bank_sweep IS NULL OR (bank_sweep->>'state' = 'running'
+         AND (bank_sweep->>'started_at')::timestamptz < clock_timestamp() - interval '10 minutes'
+         AND coalesce((bank_sweep->>'attempt')::integer, 0) < :attempts))
+    RETURNING id
+    """,
+    i=uid(import_id),
+    c=uid(company_id),
+    attempts=SIE_BANK_SWEEP_MAX_ATTEMPTS,
+  )
+  return claimed is not None
+
+
+@as_rpc_error
+async def record_sie_import_bank_sweep(session: AsyncSession, company_id: Id, import_id: Id, summary: Mapping[str, Any]) -> bool:
+  """`record_sie_import_bank_sweep`: the finished sweep's receipt, which keeps its claim's attempt. Only a claimed sweep can
+  be recorded."""
+  recorded = await _row(
+    session,
+    """
+    UPDATE sie_imports SET bank_sweep = CAST(:summary AS jsonb)
+             || jsonb_build_object('state', 'done', 'attempt', coalesce((bank_sweep->>'attempt')::integer, 1))
+     WHERE id = :i AND company_id = :c AND bank_sweep->>'state' = 'running'
+    RETURNING id
+    """,
+    summary=as_json(summary),
+    i=uid(import_id),
+    c=uid(company_id),
+  )
+  return recorded is not None

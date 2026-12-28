@@ -24,11 +24,9 @@ from api.sie.bank_file.parser import generate_file_hash
 from api.sie.endpoints import router
 from api.sie.shared.encoding import decode_file_content
 from api.sie.shared.register_parse_route import size_mb
-from api.sie.skattekonto_file.import_file import fetch_existing_skattekonto_rows, record_skattekonto_file_import
+from api.sie.skattekonto_file.import_file import SKATTEKONTO_FILE_MAX_BYTES, fetch_existing_skattekonto_rows, record_skattekonto_file_import
 from api.sie.skattekonto_file.parser import detect_skattekonto_file, parse_skattekonto_file
 from api.skatteverket import service as skatteverket
-
-_MAX_FILE_SIZE = 10 * 1024 * 1024
 
 
 @router.post("/import/skattekonto-file/parse", summary="Parse a skattekonto statement", response_model=None)
@@ -41,7 +39,7 @@ async def parse_skattekonto_file_upload(request: Request, ctx: RouteContext) -> 
   if not isinstance(file, UploadFile):
     return error_response_from_code("SKATTEKONTO_FILE_NO_FILE", ctx.log, request_id=ctx.request_id)
   data = await file.read()
-  if len(data) > _MAX_FILE_SIZE:
+  if len(data) > SKATTEKONTO_FILE_MAX_BYTES:
     return error_response_from_code("SKATTEKONTO_FILE_TOO_LARGE", ctx.log, request_id=ctx.request_id, details={"sizeMb": size_mb(len(data))})
   filename = file.filename or ""
   log = ctx.log.bind(filename=filename, sizeBytes=len(data))

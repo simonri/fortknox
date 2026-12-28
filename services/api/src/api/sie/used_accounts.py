@@ -1,7 +1,7 @@
 """The accounts an SIE file uses, and an import of only those (#63; sieUsedAccounts and onlyUsedSIEMappings of
-src/lib/import/sie-preview-mappings.ts, whose other functions are import_export.api.12's)."""
+src/lib/import/sie-preview-mappings.ts, whose other functions are api.sie.preview_mappings')."""
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from typing import Any, Final
 
 from api.accounts.bas_reference import is_standard_bas_account
@@ -25,8 +25,14 @@ def sie_used_accounts(parsed: Mapping[str, Any]) -> set[str]:
   return {account for account in named() if account}
 
 
+def left_out_when_only_used(account: str, used: Collection[str]) -> bool:
+  """Whether "only the accounts the file uses" leaves a definition out: an unused BAS account, which the catalog can add
+  whenever it is needed. An unused account outside BAS is the company's own (BFNAR 2013:2 p. 9.2), which no catalog has, so
+  it is kept."""
+  return account not in used and is_standard_bas_account(account)
+
+
 def only_used_sie_mappings(parsed: Mapping[str, Any], mappings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-  """The mappings without every BAS account the file does not use, which the BAS catalog can add whenever it is needed. An
-  unused account outside BAS is the company's own (BFNAR 2013:2 p. 9.2), which no catalog has, so it is kept."""
+  """The mappings without the accounts the option leaves out."""
   used = sie_used_accounts(parsed)
-  return [mapping for mapping in mappings if mapping["sourceAccount"] in used or not is_standard_bas_account(mapping["sourceAccount"])]
+  return [mapping for mapping in mappings if not left_out_when_only_used(mapping["sourceAccount"], used)]

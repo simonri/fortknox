@@ -690,7 +690,6 @@ class TestExecuteThroughTheRealSubmission:
     assert (details["file_org_number"], details["company_org_number"], details["file_company_name"]) == ("556677-8899", "5599887766", "Other AB")
     assert await self._nothing_admitted(session, company)
 
-  @pytest.mark.needs_stub("api.sie.service.suggest_sie_mappings")
   async def test_overrides_a_stored_class_9_mapping(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:

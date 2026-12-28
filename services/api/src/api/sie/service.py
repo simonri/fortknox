@@ -27,6 +27,7 @@ from api.sie.period_read import finish_sie_period_read as finish_sie_period_read
 from api.sie.period_read import read_sie_undo_lock_refusal as read_sie_undo_lock_refusal
 from api.sie.period_read import with_sie_external_report as with_sie_external_report
 from api.sie.period_read import with_sie_period_read as with_sie_period_read
+from api.sie.preview_mappings import suggest_sie_mappings as suggest_sie_mappings
 from api.sie.register_export import build_register_export as build_register_export
 from api.sie.register_export import parse_export_format as parse_export_format
 from api.sie.voucher_preparation import prepare_sie_vouchers as prepare_sie_vouchers
@@ -444,14 +445,6 @@ def decode_sie_file(data: bytes) -> str:
   return sie_encoding.decode_sie(data, sie_encoding.detect_sie_encoding(data))
 
 
-def suggest_sie_mappings(
-  parsed: Any, targets: list[dict[str, Any]], stored: list[dict[str, Any]] | None = None, accounts: list[dict[str, Any]] | None = None
-) -> dict[str, Any]:
-  """src/lib/import/sie-preview-mappings.ts suggestSIEMappings: {mappings: AccountMapping[], ...} for `accounts` (the
-  parsed file's own when left out). Stub (PLAN 4.10), needed by import_export.api.01."""
-  raise PortStub("src/lib/import/sie-preview-mappings.ts:suggestSIEMappings")
-
-
 def validate_sie_job_input(content: str, parsed: Any, mappings: list[dict[str, Any]], options: dict[str, Any]) -> None:
   """src/lib/import/sie-jobs.ts validateSIEJobInput: raises SIEJobValidationError (api.sie.import_jobs) for a file or a
   mapping no job may start on."""
@@ -521,16 +514,22 @@ async def run_sie_worker(import_id: str | None = None) -> dict[str, Any]:
 
 
 async def sweep_bank_rows_after_sie_import(session: AsyncSession, job: dict[str, Any]) -> dict[str, Any] | None:
-  """src/lib/import/sie-post-import-sweep.ts sweepBankRowsAfterSIEImport: match the company's bank rows with a completed
-  import's verifikat, once per import; the receipt, or None. Stub (PLAN 4.10), needed by import_export.api.11."""
-  raise PortStub("src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport")
+  """sweepBankRowsAfterSIEImport: match the company's bank rows with a completed import's verifikat, once per import, on a
+  worker's session, where each step commits; the receipt, or None. Never raises."""
+  from api.sie.post_import_sweep import sweep_bank_rows_after_sie_import as port
+
+  return await port(session, job)
 
 
 async def run_pending_sie_bank_sweeps() -> dict[str, int]:
-  """src/lib/import/sie-post-import-sweep.ts runPendingSIEBankSweeps, in sessions of its own: finish the bank sweep of
-  completed imports without a finished receipt, `{considered, swept}`. Never raises. Stub (PLAN 4.10), needed by
-  import_export.api.01."""
-  raise PortStub("src/lib/import/sie-post-import-sweep.ts:runPendingSIEBankSweeps")
+  """runPendingSIEBankSweeps, in a session of its own: finish the bank sweep of completed imports without a finished
+  receipt, `{considered, swept}`. Never raises."""
+  from api.sie import post_import_sweep
+  from api.worker import AsyncSessionMaker
+
+  with db_context(DBContext(actor_type="cron", actor_label="sie-post-import-sweep")):
+    async with AsyncSessionMaker() as session:
+      return await post_import_sweep.run_pending_sie_bank_sweeps(session)
 
 
 RUN_WORKER_ACTOR = "sie.run_import"
