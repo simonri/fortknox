@@ -243,5 +243,5 @@ stubs,api.corporate.beneficial_owners.confirm_beneficial_owners,done,ported by c
 stubs,api.corporate.capital.contributions.create_shareholder_contribution,done,ported by corporate.api.01: services/api/src/api/corporate/capital/contributions.py
 stubs,api.corporate.capital.capital_changes.create_capital_change,done,ported by corporate.api.01: services/api/src/api/corporate/capital/capital_changes.py
 stubs,api.corporate.capital.capital_changes.book_capital_change,done,ported by corporate.api.01: services/api/src/api/corporate/capital/capital_changes.py
-chunks,corporate.api.01,done,part 1 and part 2
+chunks,corporate.api.01,done,part 1 and part 2; fix round: signer-door database errors and the blank person email
 stubs,api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,done,ported early by corporate.api.01 with reconcile_with_settings: services/api/src/api/corporate/share_capital_reconciliation.py

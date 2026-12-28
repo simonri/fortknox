@@ -120,6 +120,11 @@ class Ceremony:
     return call
 
 
+async def statement_timeout(scope: ceremony.SignerScope, **_: Any) -> Any:
+  """A ceremony call whose statement PostgreSQL cancels, which aborts the transaction."""
+  await scope.session.execute(text("DO $$ BEGIN RAISE EXCEPTION 'canceling statement due to statement timeout' USING ERRCODE = '57014'; END $$"))
+
+
 @pytest.fixture(autouse=True)
 def bankid(monkeypatch: pytest.MonkeyPatch) -> Ceremony:
   fake = Ceremony()
@@ -281,6 +286,11 @@ class TestCeremonyRoutes:
     assert (res.status_code, res.json()["data"]["declined"]) == (200, True)
     assert bankid.calls[0][2] == {"reason": "Fel belopp"}
 
+  async def test_answers_a_database_error_as_itself_not_as_the_aborted_transaction(self, signing: Signing, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ceremony, "start_signature", statement_timeout)
+    res = await signing.call("POST", "/start")
+    assert (res.status_code, error_code(res)) == (503, "TRANSIENT_ERROR")
+
 
 @pytest.mark.asyncio
 class TestMemberDoor:
@@ -316,6 +326,13 @@ class TestMemberDoor:
     ((_, scope, kwargs),) = bankid.calls
     assert (scope.signer["id"], scope.signer["user_id"], scope.request["id"]) == (str(member), str(user.id), str(signing.request_id))
     assert kwargs["end_user_ip"] == "198.51.100.7"
+
+  async def test_answers_a_database_error_as_itself_not_as_the_aborted_transaction(
+    self, client: httpx.AsyncClient, member: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(ceremony, "start_signature", statement_timeout)
+    res = await client.post(f"/signing/me/{member}/start")
+    assert (res.status_code, error_code(res)) == (503, "TRANSIENT_ERROR")
 
 
 @pytest.mark.asyncio

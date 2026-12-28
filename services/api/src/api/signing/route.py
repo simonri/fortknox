@@ -12,7 +12,7 @@ Past the door both act for the request's company as the TS's service role did: n
 """
 
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID, uuid4
@@ -63,13 +63,18 @@ async def _as_request_company(session: AsyncSession, company_id: str) -> AsyncIt
   scope_session(session, UUID(company_id))
   try:
     yield
+  except BaseException:
+    # As sanctioned(): the transaction may be aborted, and the caller needs the original error, not the reset's.
+    with suppress(Exception):
+      await set_session_context(session, context or DBContext())
+    raise
+  else:
+    await set_session_context(session, context or DBContext())
   finally:
     if scope is None:
       clear_scope(session)
     else:
       scope_session(session, scope.company_id)
-    if session.is_active:
-      await set_session_context(session, context or DBContext())
 
 
 async def _handle(handler: SignerHandler, request: Request, session: AsyncSession, resolved: ceremony.ResolvedSigner, log: Logger, request_id: str) -> Response:

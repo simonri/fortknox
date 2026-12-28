@@ -244,6 +244,17 @@ class TestPeople:
     assert await status(client, "PATCH", PERSON, {"name": "  "}) == 400
     assert renamed == []
 
+  async def test_clears_the_email_only_for_an_empty_string_and_trims_an_address(
+    self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    saved = answers(monkeypatch, people, "save_person_private", done({"party_id": ANNA, "personnummer_masked": None}))
+    res = await client.patch(PERSON, json={"email": "  "})
+    assert (res.status_code, saved) == (400, [])
+    assert res.json()["errors"] == [{"field": "email", "message": "Invalid email address", "code": "invalid_format"}]
+    for sent in ("", " a@b.se "):
+      assert await status(client, "PATCH", PERSON, {"email": sent}) == 200
+    assert [call[2] for call in saved] == [{"email": ""}, {"email": "a@b.se"}]
+
 
 class TestSetup:
   async def test_returns_401_when_not_authenticated(self, app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:

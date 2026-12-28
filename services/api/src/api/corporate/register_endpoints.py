@@ -21,7 +21,7 @@ from api.common.api_schemas._shared import literal_or
 from api.common.dates import today_iso_stockholm
 from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
 from api.common.route_context import RouteContext, with_route_context
-from api.common.zod import OMIT, ZBool, ZInt, ZString, email, gte, max_len, min_len, regex, run_checks, trim
+from api.common.zod import OMIT, ZBool, ZInt, ZString, email, gte, js_trim, max_len, min_len, regex, run_checks, trim
 from api.corporate import beneficial_owners, csv_export, pdf, pdf_data, people, register_state, roles, share_register, view
 from api.corporate import service as corporate
 from api.corporate.csv_export import AktiebokCsvView
@@ -148,7 +148,7 @@ async def get_holder_extract(request: Request, ctx: RouteContext, party_id: str)
 
 
 def _email(value: str) -> str:
-  return str(run_checks(value, email(), max_len(254)))
+  return str(run_checks(js_trim(value), email(), max_len(254)))
 
 
 class PersonBody(StrictBody):
@@ -163,7 +163,8 @@ class PersonBody(StrictBody):
   postal_code: Annotated[ZString, trim(), max_len(20)] | None = None
   city: Annotated[ZString, trim(), max_len(100)] | None = None
   country: Annotated[ZString, trim(), regex(r"^[A-Za-z]{2}$")] | None = None
-  email: Annotated[ZString, trim(), AfterValidator(literal_or(_email))] | None = None
+  # Untrimmed for the union: only a literal '' clears the address, a blank string is no email.
+  email: Annotated[ZString, AfterValidator(literal_or(_email))] | None = None
   phone: Annotated[ZString, trim(), max_len(40)] | None = None
 
 
