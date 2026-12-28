@@ -1094,7 +1094,7 @@ api.migration_providers.provider_client.resolve_consent,import_export,import_exp
 api.migration_providers.provider_client.fetch_company_info_direct,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:fetchCompanyInfoDirect,todo,
 api.migration_providers.provider_client.fetch_accounting_accounts_direct,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:fetchAccountingAccountsDirect,todo,
 api.migration_providers.sie_fetcher.fetch_provider_sie_files,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/sie-fetcher.ts:fetchProviderSieFiles,todo,
-api.migration_providers.sie_fetcher.fetch_fortnox_asset_preview,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/import-assets.ts:fetchFortnoxAssetPreview,todo,
+api.migration_providers.sie_fetcher.fetch_fortnox_asset_preview,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/import-assets.ts:fetchFortnoxAssetPreview,done,ported: services/api/src/api/migration_providers/import_assets.py fetch_fortnox_asset_preview (stub removed)
 api.migration_providers.import_documents.import_provider_documents,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/import-documents.ts:importProviderDocuments,todo,
 api.migration_providers.status_route.read_fortnox_topup,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/fortnox-topup.ts:readFortnoxTopup,todo,
 api.migration_providers.migration_run.execute_migration,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/migration-orchestrator.ts:executeMigration,todo,
@@ -1550,9 +1550,9 @@ api.payment_files.service.luhn_validate,purchasing,platform.api.06,src/lib/bankg
 api.companies.service.uses_personnummer_as_org_number,tenancy,platform.api.06,src/lib/company/entity-type.ts:usesPersonnummerAsOrgNumber,done,ported: services/api/src/api/companies/entity_type.py
 api.webhooks.service.validate_webhook_url,events,platform.api.06,src/lib/webhooks/url-guard.ts:validateWebhookUrl,done,ported early by events.api.01: services/api/src/api/webhooks/service.py
 api.agent.service.check_and_increment_agent_quota,agent,platform.api.06,"function:check_and_increment_agent_quota (RPC, db_objects python_service)",todo,
-api.migration_providers.service.with_retry,import_export,platform.api.06,src/lib/providers/retry.ts:withRetry (tests only),todo,
-api.migration_providers.service.TokenBucketRateLimiter,import_export,platform.api.06,src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter (tests only; a class whose constructor raises PortStub),todo,
-api.migration_providers.service.FortnoxClient,import_export,platform.api.06,src/lib/providers/fortnox/client.ts:FortnoxClient (tests only; a class whose constructor raises PortStub),todo,
+api.migration_providers.service.with_retry,import_export,platform.api.06,src/lib/providers/retry.ts:withRetry (tests only),done,ported: services/api/src/api/migration_providers/provider_retry.py (stub removed)
+api.migration_providers.service.TokenBucketRateLimiter,import_export,platform.api.06,src/lib/providers/rate-limiter.ts:TokenBucketRateLimiter (tests only; a class whose constructor raises PortStub),done,ported: services/api/src/api/migration_providers/rate_limiter.py (stub removed)
+api.migration_providers.service.FortnoxClient,import_export,platform.api.06,src/lib/providers/fortnox/client.ts:FortnoxClient (tests only; a class whose constructor raises PortStub),done,ported: services/api/src/api/migration_providers/fortnox_client.py (stub removed)
 api.skatteverket.service.format_redovisare,skatteverket,platform.api.06,src/lib/skatteverket/format.ts:formatRedovisare (tests only),todo,
 api.salary.service.generate_ku10_xml,salary,platform.api.06,src/lib/salary/ku/ku10-generator.ts:generateKU10Xml (tests only),done,"ported by salary.api.01, then removed with upstream's ku10-generator.ts by salary.delta.07; nothing calls it"
 api.salary.service.generate_agi_xml,salary,platform.api.06,src/lib/salary/agi/xml-generator.ts:generateAGIXml (tests only),done,ported: services/api/src/api/salary/agi/xml_generator.py (salary.api.01; re-exported from api.salary.service)

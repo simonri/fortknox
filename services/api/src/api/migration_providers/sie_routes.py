@@ -20,7 +20,7 @@ from api.common.js_json import js_to_number
 from api.common.structured_errors import get_error_entry
 from api.common.user_facing import user_facing_code
 from api.integrations.types import ExtensionContext
-from api.migration_providers import provider_client, sie_fetcher
+from api.migration_providers import import_assets, provider_client, sie_fetcher
 from api.migration_providers.entity_mapper import map_company_info
 from api.migration_providers.fortnox_vat_codes import fortnox_vat_code_to_treatment
 from api.migration_providers.mapping_targets import build_mapping_targets
@@ -129,7 +129,7 @@ async def _asset_stats(ctx: ExtensionContext, resolved: ResolvedConsent) -> dict
   if resolved["consent"]["provider"] != "fortnox":
     return None
   try:
-    return await sie_fetcher.fetch_fortnox_asset_preview(resolved["accessToken"])
+    return await import_assets.fetch_fortnox_asset_preview(resolved["accessToken"])
   except Exception as error:
     ctx.log.info("Asset preview failed:", str(error))
     return None

@@ -65,8 +65,3 @@ async def fetch_provider_sie_files(
   """SIE type 4 exports, one file per selected fiscal year (the default window without `years`). Raises
   FiscalYearSelectionError for a year the source does not have."""
   raise PortStub("src/extensions/general/arcim-migration/lib/sie-fetcher.ts:fetchProviderSieFiles")
-
-
-async def fetch_fortnox_asset_preview(access_token: str) -> dict[str, int] | None:
-  """`{total, importable}` of the Fortnox asset register, None when the consent lacks the scope or licence."""
-  raise PortStub("src/extensions/general/arcim-migration/lib/import-assets.ts:fetchFortnoxAssetPreview")

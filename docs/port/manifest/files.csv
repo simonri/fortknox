@@ -4073,7 +4073,7 @@ src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-vat.test.ts,t
 src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-visma-currency.test.ts,test,api,49,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_vat.py
 src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup-routes.test.ts,test,api,178,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup.test.ts,test,api,527,import_export,import_export.api.17,todo,
-src/extensions/general/arcim-migration/lib/__tests__/import-assets.test.ts,test,api,579,import_export,import_export.api.03,todo,
+src/extensions/general/arcim-migration/lib/__tests__/import-assets.test.ts,test,api,579,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_import_assets.py
 src/extensions/general/arcim-migration/lib/__tests__/invoice-completion-routes.test.ts,test,api,57,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/lib/__tests__/invoice-completion-worker.test.ts,test,api,392,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/lib/__tests__/invoice-scope.test.ts,test,api,150,import_export,import_export.api.03,todo,
@@ -4110,7 +4110,7 @@ src/extensions/general/arcim-migration/lib/entity-mapper.ts,extension,api,1436,i
 src/extensions/general/arcim-migration/lib/fortnox-topup-routes.ts,extension,api,69,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/fortnox-topup.ts,extension,api,784,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/handoff-crypto.ts,extension,api,19,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/provider_client.py encrypt_handoff_value, decrypt_handoff_value; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/extensions/general/arcim-migration/lib/import-assets.ts,extension,api,468,import_export,import_export.api.03,todo,
+src/extensions/general/arcim-migration/lib/import-assets.ts,extension,api,468,import_export,import_export.api.03,done,services/api/src/api/migration_providers/import_assets.py (parity: tests/parity/import_export map_fortnox_asset); importProviderAssets waits for closing's create_asset
 src/extensions/general/arcim-migration/lib/import-documents.ts,extension,api,1837,import_export,import_export.api.03,todo,services/api/src/api/migration_providers/import_documents.py: the two refusal errors ported by import_export.api.02; open: importProviderDocuments (stub)
 src/extensions/general/arcim-migration/lib/invoice-completion-routes.ts,extension,api,46,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts,extension,api,323,import_export,import_export.api.03,todo,
@@ -7729,7 +7729,7 @@ src/lib/hooks/use-ui-state.ts,lib,web,30,web_shell,web_shell.web.03,done,"delta 
 src/lib/hooks/use-unsaved-changes.ts,lib,web,39,web_shell,web_shell.web.03,done,delta b0b481b9d..f55bc8614: +17/-0; apps/web/src/lib/hooks/use-unsaved-changes.ts; at f55bc8614 by web_shell.delta.03: useHoldSoftNavigation over deploy-navigation holdSoftNavigation
 src/lib/hooks/use-url-sort.ts,lib,web,59,web_shell,web_shell.web.07,done,apps/web/src/lib/hooks/use-url-sort.ts (next/navigation: useAppRouter and lib/navigation/use-search-params)
 src/lib/hooks/use-worklist-badges.ts,lib,web,121,web_shell,web_shell.web.03,done,"delta b0b481b9d..f55bc8614: +97/-48; apps/web/src/lib/hooks/use-worklist-badges.ts; at f55bc8614 by web_shell.delta.03: reads GET /worklist/badges (agent.api.15, a route stub until it lands: the badges stay 0) with the SWR options as TanStack options, refreshWorklistBadges, badgesAreStale, nudge; the GET /dashboard/worklist-badges port of the removed head counts is gone (api/web_shell/worklist.py and its 9 pytest cases)"
-src/lib/http/__tests__/execution-budget.test.ts,test,api,96,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 needs_stub (import_export withRetry, TokenBucketRateLimiter, FortnoxClient), each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout; at f55bc8614 the limiter case acquires per connection (acquire('connection')), the import_export stub signature follows"
+src/lib/http/__tests__/execution-budget.test.ts,test,api,96,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +3/-3; services/api/src/api/tests/platform/test_execution_budget.py; cases 7/7; 4 drive import_export's with_retry, TokenBucketRateLimiter and FortnoxClient, each with a counterpart on the budget primitive it goes through; plus a real Postgres statement timeout; at f55bc8614 the limiter case acquires per connection (acquire('connection')), the import_export stub signature follows"
 src/lib/http/__tests__/fetch-with-timeout.test.ts,test,api,124,platform,platform.api.06,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport
 src/lib/http/__tests__/require-https.test.ts,test,api,46,platform,platform.api.10,done,services/api/src/api/tests/platform/test_require_https.py; cases 6/6
 src/lib/http/__tests__/safe-fetch.test.ts,test,api,249,platform,platform.api.06,done,services/api/src/api/tests/platform/test_safe_fetch.py; cases 12/12
@@ -9422,10 +9422,10 @@ src/lib/providers/__tests__/preview-counts.test.ts,test,api,47,import_export,imp
 src/lib/providers/__tests__/provider-data-fetcher.test.ts,test,api,119,import_export,import_export.api.15,todo,
 src/lib/providers/__tests__/provider-load-fixtures.ts,test,script,37,import_export,import_export.script.01,todo,"renamed upstream from scripts/provider-migration/fixtures.ts (b0b481b9d..f55bc8614, similarity 100%)"
 src/lib/providers/__tests__/provider-party-schemas.test.ts,test,api,156,import_export,import_export.api.14,todo,
-src/lib/providers/__tests__/provider-text.test.ts,test,api,46,import_export,import_export.api.15,todo,
-src/lib/providers/__tests__/rate-limiter-budget.test.ts,test,api,56,import_export,import_export.api.15,todo,
-src/lib/providers/__tests__/rate-limiter-credentials.test.ts,test,api,109,import_export,import_export.api.15,todo,
-src/lib/providers/__tests__/rate-limiter.test.ts,test,api,67,import_export,import_export.api.15,todo,
+src/lib/providers/__tests__/provider-text.test.ts,test,api,46,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
+src/lib/providers/__tests__/rate-limiter-budget.test.ts,test,api,56,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
+src/lib/providers/__tests__/rate-limiter-credentials.test.ts,test,api,109,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
+src/lib/providers/__tests__/rate-limiter.test.ts,test,api,67,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
 src/lib/providers/__tests__/read-refusal.test.ts,test,api,46,import_export,import_export.api.20,todo,
 src/lib/providers/__tests__/register-page-timeout.test.ts,test,api,85,import_export,import_export.api.14,todo,
 src/lib/providers/__tests__/resolve-consent.pg.test.ts,pg_test,api,63,platform,import_export.api.15,done,services/api/src/api/tests/integrity/test_pg_resolve_consent.py; cases 2/2
@@ -9465,7 +9465,7 @@ src/lib/providers/consent-tokens.ts,lib,api,201,import_export,import_export.api.
 src/lib/providers/document-state.ts,lib,api,90,import_export,import_export.api.20,todo,
 src/lib/providers/dto.ts,lib,api,538,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/attachments.test.ts,test,api,383,import_export,import_export.api.14,todo,
-src/lib/providers/fortnox/__tests__/client.test.ts,test,api,54,import_export,import_export.api.14,todo,
+src/lib/providers/fortnox/__tests__/client.test.ts,test,api,54,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
 src/lib/providers/fortnox/__tests__/completion-failure.test.ts,test,api,24,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/mapper-country.test.ts,test,api,27,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/mapper-customer-metadata.test.ts,test,api,42,import_export,import_export.api.14,todo,
@@ -9482,7 +9482,7 @@ src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,test,api,40,import_ex
 src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,test,api,41,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/vat-codes.test.ts,test,api,102,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/attachments.ts,lib,api,395,import_export,import_export.api.14,todo,
-src/lib/providers/fortnox/client.ts,lib,api,369,import_export,import_export.api.14,todo,
+src/lib/providers/fortnox/client.ts,lib,api,369,import_export,import_export.api.14,done,"services/api/src/api/migration_providers/fortnox_client.py, with FORTNOX_BASE_URL and FORTNOX_RATE_LIMIT of fortnox/config.ts; the error type and the reading of a refusal are in provider_errors.py (import_export.api.02); ported early by import_export.api.03"
 src/lib/providers/fortnox/completion-failure.ts,lib,api,19,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/config.ts,lib,api,97,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/mapper.ts,lib,api,633,import_export,import_export.api.14,todo,
@@ -9495,11 +9495,11 @@ src/lib/providers/migration-payload.ts,lib,api,24,import_export,import_export.ap
 src/lib/providers/oauth-config.ts,lib,api,51,import_export,import_export.api.14,todo,
 src/lib/providers/preview-counts.ts,lib,api,61,import_export,import_export.api.20,todo,also web: apps/web/src/lib/providers/preview-counts.ts (integrations_core.delta.02)
 src/lib/providers/provider-data-fetcher.ts,lib,api,1142,import_export,import_export.api.15,todo,
-src/lib/providers/provider-text.ts,lib,api,43,import_export,import_export.api.15,todo,
-src/lib/providers/rate-limiter.ts,lib,api,154,import_export,import_export.api.15,todo,
+src/lib/providers/provider-text.ts,lib,api,43,import_export,import_export.api.15,done,services/api/src/api/migration_providers/provider_text.py; ported early by import_export.api.03
+src/lib/providers/rate-limiter.ts,lib,api,154,import_export,import_export.api.15,done,"services/api/src/api/migration_providers/rate_limiter.py over the HTTP limiter's Redis window (api.auth.rate_limit_http), an in-memory bucket without Redis; ported early by import_export.api.03"
 src/lib/providers/read-refusal.ts,lib,api,36,import_export,import_export.api.20,todo,
 src/lib/providers/resolve-consent.ts,lib,api,281,import_export,import_export.api.15,todo,
-src/lib/providers/retry.ts,lib,api,53,import_export,import_export.api.15,todo,
+src/lib/providers/retry.ts,lib,api,53,import_export,import_export.api.15,done,services/api/src/api/migration_providers/provider_retry.py; ported early by import_export.api.03
 src/lib/providers/settlement.ts,lib,api,96,import_export,import_export.api.20,done,"services/api/src/api/migration_providers/settlement.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/source-voucher.ts,lib,api,59,import_export,import_export.api.15,todo,
 src/lib/providers/types.ts,lib,api,62,import_export,import_export.api.15,todo,also web: apps/web/src/lib/providers/types.ts (integrations_core.delta.02)

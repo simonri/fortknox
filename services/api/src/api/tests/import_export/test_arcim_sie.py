@@ -20,7 +20,7 @@ import pytest
 import pytest_asyncio
 from api.common.file_storage import file_storage
 from api.common.user_facing import user_facing
-from api.migration_providers import provider_client, sie_fetcher, sie_routes
+from api.migration_providers import import_assets, provider_client, sie_fetcher, sie_routes
 from api.migration_providers.provider_errors import FortnoxApiError
 from api.migration_providers.sie_fetcher import MAX_SELECTED_FISCAL_YEARS, FiscalYearSelectionError
 from api.models.user import User
@@ -113,7 +113,7 @@ async def kit(session: AsyncSession, user: User, company: UUID, monkeypatch: pyt
   fakes.patch(provider_client, "fetch_company_info_direct")
   fakes.patch(provider_client, "fetch_accounting_accounts_direct", [])
   fakes.patch(sie_fetcher, "fetch_provider_sie_files", fetched((CY, sie(CY)), source=[BROKEN_FIRST_YEAR, CURRENT_YEAR], omitted=[BROKEN_FIRST_YEAR]))
-  fakes.patch(sie_fetcher, "fetch_fortnox_asset_preview")
+  fakes.patch(import_assets, "fetch_fortnox_asset_preview")
   fakes.patch(service, "submit_sie_job", {"id": "job-1", "job_state": "queued"})
   monkeypatch.setattr(service, "run_sie_worker_after_commit", lambda _id: None)
   kit = Sie(session, user, company, fakes)
