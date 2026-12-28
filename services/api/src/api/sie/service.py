@@ -1,6 +1,5 @@
 """SIE services. Stubs for the parts other modules need before import_export ports src/lib/import (PLAN 4.10)."""
 
-from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
@@ -14,6 +13,7 @@ from api.sie.account_sync import build_sie_account_rows as build_sie_account_row
 from api.sie.account_sync import sync_mapped_accounts as sync_mapped_accounts
 from api.sie.account_vat_treatment import apply_source_vat_codes as apply_source_vat_codes
 from api.sie.effective_balances import get_effective_opening_balances as get_effective_opening_balances
+from api.sie.file_validation import validate_sie_file as validate_sie_file
 from api.sie.import_entries import build_sie_opening_balance_entry as build_sie_opening_balance_entry
 from api.sie.import_fiscal_year import ensure_sie_fiscal_period as ensure_sie_fiscal_period
 from api.sie.import_fiscal_year import precheck_fiscal_period as precheck_fiscal_period
@@ -21,17 +21,15 @@ from api.sie.import_lookup import load_mappings as load_mappings
 from api.sie.import_preview import generate_import_preview as generate_import_preview
 from api.sie.merge import merge_parsed_sie_files as merge_parsed_sie_files
 from api.sie.object_balances import is_valid_registry_code as is_valid_registry_code
+from api.sie.parser import parse_sie_file as parse_sie_file
+from api.sie.period_read import acquire_sie_period_read as acquire_sie_period_read
+from api.sie.period_read import finish_sie_period_read as finish_sie_period_read
+from api.sie.period_read import read_sie_undo_lock_refusal as read_sie_undo_lock_refusal
+from api.sie.period_read import with_sie_external_report as with_sie_external_report
+from api.sie.period_read import with_sie_period_read as with_sie_period_read
 from api.sie.register_export import build_register_export as build_register_export
 from api.sie.register_export import parse_export_format as parse_export_format
 from api.sie.voucher_preparation import prepare_sie_vouchers as prepare_sie_vouchers
-
-
-async def with_sie_period_read[T](
-  session: AsyncSession, company_id: UUID, purpose: Literal["report_export", "vat_submission"], fn: Callable[[], Awaitable[T]]
-) -> T:
-  """Run `fn` under a ledger read lease: refused with 409 while the company has an unfinished SIE import, and the
-  lease is checked to still hold before the result is returned (begin/finish_sie_period_read)."""
-  raise PortStub("src/lib/import/sie-period-read.ts:withSIEPeriodRead")
 
 
 async def mark_entry_as_opening_balance(session: AsyncSession, company_id: UUID, entry_id: UUID) -> dict[str, Any]:
@@ -83,19 +81,6 @@ async def start_sie_import_job(
   from api.sie.job_admission import start_sie_import_job as port
 
   return await port(session, company_id, actor, period_id, filename, file_hash, manifest, supersedes_import_id)
-
-
-async def acquire_sie_period_read(session: AsyncSession, company_id: UUID, purpose: str) -> UUID:
-  """The `acquire_sie_period_read(p_company_id, p_purpose)` RPC (db_objects: import_export, python_service): take a
-  report read lease on the company's SIE periods and return its token. Under a lock_timeout it fails with 55P03
-  behind an uncommitted import hold."""
-  raise PortStub("function:acquire_sie_period_read")
-
-
-async def finish_sie_period_read(session: AsyncSession, company_id: UUID, token: UUID, require_valid: bool = True) -> None:
-  """The `finish_sie_period_read(p_company_id, p_token, p_require_valid)` RPC (db_objects: import_export,
-  python_service): release a report read lease."""
-  raise PortStub("function:finish_sie_period_read")
 
 
 async def acknowledge_sie_opening_balance_review(
@@ -390,10 +375,6 @@ async def apply_invoice_reminder_provider_status(
   raise PortStub("function:apply_invoice_reminder_provider_status")
 
 
-def validate_sie_file(parsed: Any) -> dict[str, Any]:
-  raise PortStub("src/lib/import/sie-parser.ts:validateSIEFile")
-
-
 def _operation(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, log: Any) -> Any:
   from api.bookkeeping.fiscal_year_service import OperationContext
 
@@ -455,12 +436,6 @@ async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID 
   stated and its continuation import did not book, `{import_id, filename, lines, total_debit, total_credit}`, or None.
   Stub (PLAN 4.10), needed by bookkeeping.api.13."""
   raise PortStub("src/lib/import/opening-balance/sie-file.ts:readSIEFileOpeningBalance")
-
-
-def parse_sie_file(content: str) -> Any:
-  """src/lib/import/sie-parser.ts parseSIEFile: the ParsedSIEFile as a dict under its TS keys ({header, accounts, vouchers,
-  openingBalances, ..., stats, issues}), a voucher's `date` as a date or None. Stub (PLAN 4.10), needed by import_export.api.01 and closing.api.02."""
-  raise PortStub("src/lib/import/sie-parser.ts:parseSIEFile")
 
 
 def decode_sie_file(data: bytes) -> str:
@@ -549,13 +524,6 @@ async def sweep_bank_rows_after_sie_import(session: AsyncSession, job: dict[str,
   """src/lib/import/sie-post-import-sweep.ts sweepBankRowsAfterSIEImport: match the company's bank rows with a completed
   import's verifikat, once per import; the receipt, or None. Stub (PLAN 4.10), needed by import_export.api.11."""
   raise PortStub("src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport")
-
-
-async def read_sie_undo_lock_refusal(session: AsyncSession, company_id: UUID | str, import_id: UUID | str) -> str | None:
-  """src/lib/import/sie-period-read.ts readSIEUndoLockRefusal (sie_undo_lock_refusal): the refusal the undo of an import
-  would get for a closed or locked year or a lock date, None when nothing is locked. Stub (PLAN 4.10), needed by
-  import_export.api.11's dry runs."""
-  raise PortStub("src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal")
 
 
 async def run_pending_sie_bank_sweeps() -> dict[str, int]:
