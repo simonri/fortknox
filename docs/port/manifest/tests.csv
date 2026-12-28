@@ -1234,9 +1234,9 @@ src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,i
 src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,import_export,14,447,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 14/14
 src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,test,import_export,5,80,todo,
 src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,import_export,5,43,done,services/api/src/api/tests/import_export/test_handoff_crypto.py; cases 5/5
-src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,import_export,25,736,todo,
-src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,import_export,37,969,todo,
-src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,test,import_export,112,2468,todo,
+src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,import_export,25,736,done,services/api/src/api/tests/import_export/test_underlag_fortnox_supplier_invoices.py; cases 25/25
+src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,import_export,37,969,done,services/api/src/api/tests/import_export/test_arcim_import_documents.py; cases 37/37
+src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,test,import_export,112,2468,done,services/api/src/api/tests/import_export/test_underlag_sweep.py and test_underlag_invoice_copies.py; cases 112/112 (against the real schema instead of the Supabase mock)
 src/extensions/general/arcim-migration/__tests__/import-sie-mojibake-tripwire.test.ts,test,import_export,3,145,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
 src/extensions/general/arcim-migration/__tests__/import-sie-no-direct-savemappings.test.ts,test,import_export,2,32,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 2/2
 src/extensions/general/arcim-migration/__tests__/import-sie-refusal.test.ts,test,import_export,13,189,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 13/13
@@ -1268,7 +1268,7 @@ src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,test,i
 src/extensions/general/arcim-migration/__tests__/status-route.test.ts,test,import_export,20,577,done,services/api/src/api/tests/import_export/test_arcim_status.py; cases 20/20
 src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,test,import_export,2,16,todo,
 src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,import_export,3,36,todo,
-src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,import_export,10,147,todo,
+src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,import_export,10,147,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 10/10; ported early by import_export.api.03
 src/extensions/general/arcim-migration/lib/__tests__/customer-match.test.ts,test,import_export,32,322,todo,
 src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,test,import_export,20,267,done,services/api/src/api/tests/import_export/test_customer_metadata.py; cases 20/20
 src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,test,import_export,9,158,todo,
@@ -4043,14 +4043,14 @@ src/lib/providers/__tests__/year-selection.test.ts,test,import_export,13,87,todo
 src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,import_export,5,56,todo,
 src/lib/providers/bjornlunden/__tests__/client.test.ts,test,import_export,13,202,todo,
 src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,import_export,23,314,todo,
-src/lib/providers/bokio/__tests__/client.test.ts,test,import_export,19,280,todo,
+src/lib/providers/bokio/__tests__/client.test.ts,test,import_export,19,280,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 19/19; ported early by import_export.api.03
 src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,import_export,9,77,todo,
 src/lib/providers/bokio/__tests__/mapper.test.ts,test,import_export,31,473,todo,
 src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,test,import_export,8,85,todo,
 src/lib/providers/briox/__tests__/client.test.ts,test,import_export,12,220,todo,
 src/lib/providers/briox/__tests__/mapper.test.ts,test,import_export,27,330,todo,
 src/lib/providers/briox/__tests__/oauth.test.ts,test,import_export,6,113,todo,
-src/lib/providers/fortnox/__tests__/attachments.test.ts,test,import_export,17,383,todo,
+src/lib/providers/fortnox/__tests__/attachments.test.ts,test,import_export,17,383,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 17/17; ported early by import_export.api.03
 src/lib/providers/fortnox/__tests__/client.test.ts,test,import_export,2,54,done,"services/api/src/api/tests/import_export/test_provider_transport.py; cases 2/2 (+2: paging, retry delays); ported early by import_export.api.03"
 src/lib/providers/fortnox/__tests__/completion-failure.test.ts,test,import_export,2,24,todo,
 src/lib/providers/fortnox/__tests__/mapper-country.test.ts,test,import_export,4,27,todo,
@@ -4067,8 +4067,8 @@ src/lib/providers/fortnox/__tests__/permission-error.test.ts,test,import_export,
 src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,test,import_export,3,40,todo,
 src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,test,import_export,6,41,todo,
 src/lib/providers/fortnox/__tests__/vat-codes.test.ts,test,import_export,5,102,todo,
-src/lib/providers/visma/__tests__/attachments.test.ts,test,import_export,7,100,todo,
-src/lib/providers/visma/__tests__/client.test.ts,test,import_export,5,121,todo,
+src/lib/providers/visma/__tests__/attachments.test.ts,test,import_export,7,100,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 7/7; ported early by import_export.api.03
+src/lib/providers/visma/__tests__/client.test.ts,test,import_export,5,121,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 5/5; ported early by import_export.api.03
 src/lib/providers/visma/__tests__/housework.test.ts,test,import_export,9,120,todo,
 src/lib/providers/visma/__tests__/mapper-household-deduction.test.ts,test,import_export,22,292,todo,
 src/lib/providers/visma/__tests__/mapper-invoice-currency.test.ts,test,import_export,10,153,todo,

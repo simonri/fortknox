@@ -4014,9 +4014,9 @@ src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,test,a
 src/extensions/general/arcim-migration/__tests__/fiscal-year-scope.test.ts,test,api,447,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
 src/extensions/general/arcim-migration/__tests__/fortnox-document-scopes.test.ts,test,api,80,import_export,import_export.api.04,todo,
 src/extensions/general/arcim-migration/__tests__/handoff-crypto.test.ts,test,api,43,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_handoff_crypto.py
-src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,api,736,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,api,969,import_export,import_export.api.03,todo,
-src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,test,api,2468,import_export,import_export.api.03,todo,
+src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,test,api,736,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_underlag_fortnox_supplier_invoices.py
+src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,test,api,969,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_arcim_import_documents.py
+src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,test,api,2468,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_underlag_sweep.py and test_underlag_invoice_copies.py
 src/extensions/general/arcim-migration/__tests__/import-sie-mojibake-tripwire.test.ts,test,api,145,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
 src/extensions/general/arcim-migration/__tests__/import-sie-no-direct-savemappings.test.ts,test,api,32,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
 src/extensions/general/arcim-migration/__tests__/import-sie-refusal.test.ts,test,api,189,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_sie.py
@@ -4049,7 +4049,7 @@ src/extensions/general/arcim-migration/__tests__/status-route.test.ts,test,api,5
 src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,test,api,16,import_export,import_export.api.05,todo,
 src/extensions/general/arcim-migration/index.ts,extension,api,2516,import_export,import_export.api.02,done,"services/api/src/api/migration_providers/extension.py (the 22 routes), connect_routes.py, sie_routes.py, document_routes.py, status_route.py, migrate_routes.py, route_common.py; the callback's browser hop: apps/web/src/routes/extensions/ext/arcim-migration/callback.tsx, apps/web/src/lib/providers/oauth-callback.ts"
 src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,api,36,import_export,import_export.api.17,todo,
-src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,api,147,import_export,import_export.api.17,todo,
+src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,api,147,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
 src/extensions/general/arcim-migration/lib/__tests__/customer-match.test.ts,test,api,322,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,test,api,267,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_customer_metadata.py
 src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,test,api,158,import_export,import_export.api.17,todo,
@@ -4099,7 +4099,7 @@ src/extensions/general/arcim-migration/lib/bokio-supplier-source.ts,extension,ap
 src/extensions/general/arcim-migration/lib/company-mismatch-message.ts,extension,api,35,import_export,import_export.api.17,done,"services/api/src/api/migration_providers/company_mismatch.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts,extension,api,337,import_export,import_export.api.02,done,services/api/src/api/migration_providers/complete_bokio_supplier_invoices.py (called by migrate_routes.reconcile and jobs.run_complete_invoice_lines)
 src/extensions/general/arcim-migration/lib/complete-invoice-lines.ts,extension,api,174,import_export,import_export.api.02,done,services/api/src/api/migration_providers/complete_invoice_lines.py; parity: tests/parity/import_export plan_invoice_line_completion
-src/extensions/general/arcim-migration/lib/customer-invoice-copy-refusals.ts,extension,api,158,import_export,import_export.api.17,todo,
+src/extensions/general/arcim-migration/lib/customer-invoice-copy-refusals.ts,extension,api,158,import_export,import_export.api.17,done,services/api/src/api/migration_providers/customer_invoice_copy_refusals.py; ported early by import_export.api.03
 src/extensions/general/arcim-migration/lib/customer-match.ts,extension,api,325,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/customer-metadata.ts,extension,api,295,import_export,import_export.api.02,done,services/api/src/api/migration_providers/customer_metadata.py
 src/extensions/general/arcim-migration/lib/deduction-backfill-routes.ts,extension,api,111,import_export,import_export.api.17,todo,
@@ -4111,7 +4111,7 @@ src/extensions/general/arcim-migration/lib/fortnox-topup-routes.ts,extension,api
 src/extensions/general/arcim-migration/lib/fortnox-topup.ts,extension,api,784,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/handoff-crypto.ts,extension,api,19,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/provider_client.py encrypt_handoff_value, decrypt_handoff_value; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/extensions/general/arcim-migration/lib/import-assets.ts,extension,api,468,import_export,import_export.api.03,done,services/api/src/api/migration_providers/import_assets.py (parity: tests/parity/import_export map_fortnox_asset)
-src/extensions/general/arcim-migration/lib/import-documents.ts,extension,api,1837,import_export,import_export.api.03,todo,services/api/src/api/migration_providers/import_documents.py: the two refusal errors ported by import_export.api.02; open: importProviderDocuments (stub)
+src/extensions/general/arcim-migration/lib/import-documents.ts,extension,api,1837,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/import_documents.py (the sweep) and services/api/src/api/migration_providers/underlag_sources.py (the Bokio, Visma and Fortnox sources)"
 src/extensions/general/arcim-migration/lib/invoice-completion-routes.ts,extension,api,46,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts,extension,api,323,import_export,import_export.api.03,todo,
 src/extensions/general/arcim-migration/lib/invoice-scope.ts,extension,api,112,import_export,import_export.api.03,todo,
@@ -9444,12 +9444,12 @@ src/lib/providers/bjornlunden/client.ts,lib,api,222,import_export,import_export.
 src/lib/providers/bjornlunden/config.ts,lib,api,80,import_export,import_export.api.13,todo,
 src/lib/providers/bjornlunden/mapper.ts,lib,api,409,import_export,import_export.api.13,todo,
 src/lib/providers/bjornlunden/oauth.ts,lib,api,53,import_export,import_export.api.13,todo,
-src/lib/providers/bokio/__tests__/client.test.ts,test,api,280,import_export,import_export.api.13,todo,
+src/lib/providers/bokio/__tests__/client.test.ts,test,api,280,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
 src/lib/providers/bokio/__tests__/mapper-party.test.ts,test,api,77,import_export,import_export.api.13,todo,
 src/lib/providers/bokio/__tests__/mapper.test.ts,test,api,473,import_export,import_export.api.13,todo,
 src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,test,api,85,import_export,import_export.api.13,todo,
-src/lib/providers/bokio/attachments.ts,lib,api,152,import_export,import_export.api.13,todo,
-src/lib/providers/bokio/client.ts,lib,api,354,import_export,import_export.api.13,todo,
+src/lib/providers/bokio/attachments.ts,lib,api,152,import_export,import_export.api.13,done,services/api/src/api/migration_providers/bokio_attachments.py; ported early by import_export.api.03
+src/lib/providers/bokio/client.ts,lib,api,354,import_export,import_export.api.13,done,services/api/src/api/migration_providers/bokio_client.py; the error type and the price plan refusal are in provider_errors.py; ported early by import_export.api.03
 src/lib/providers/bokio/config.ts,lib,api,78,import_export,import_export.api.13,todo,
 src/lib/providers/bokio/mapper.ts,lib,api,698,import_export,import_export.api.13,todo,
 src/lib/providers/bokio/supplier-evidence.ts,lib,api,79,import_export,import_export.api.13,todo,
@@ -9464,7 +9464,7 @@ src/lib/providers/catalog.ts,lib,api,73,import_export,import_export.api.20,done,
 src/lib/providers/consent-tokens.ts,lib,api,201,import_export,import_export.api.20,done,services/api/src/api/migration_providers/consent_tokens.py; ported early by import_export.api.01 (its test row stays with import_export.api.20)
 src/lib/providers/document-state.ts,lib,api,90,import_export,import_export.api.20,todo,
 src/lib/providers/dto.ts,lib,api,538,import_export,import_export.api.14,todo,
-src/lib/providers/fortnox/__tests__/attachments.test.ts,test,api,383,import_export,import_export.api.14,todo,
+src/lib/providers/fortnox/__tests__/attachments.test.ts,test,api,383,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
 src/lib/providers/fortnox/__tests__/client.test.ts,test,api,54,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
 src/lib/providers/fortnox/__tests__/completion-failure.test.ts,test,api,24,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/mapper-country.test.ts,test,api,27,import_export,import_export.api.14,todo,
@@ -9481,14 +9481,14 @@ src/lib/providers/fortnox/__tests__/permission-error.test.ts,test,api,109,import
 src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,test,api,40,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,test,api,41,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/vat-codes.test.ts,test,api,102,import_export,import_export.api.14,todo,
-src/lib/providers/fortnox/attachments.ts,lib,api,395,import_export,import_export.api.14,todo,
+src/lib/providers/fortnox/attachments.ts,lib,api,395,import_export,import_export.api.14,done,services/api/src/api/migration_providers/fortnox_attachments.py; ported early by import_export.api.03
 src/lib/providers/fortnox/client.ts,lib,api,369,import_export,import_export.api.14,done,"services/api/src/api/migration_providers/fortnox_client.py, with FORTNOX_BASE_URL and FORTNOX_RATE_LIMIT of fortnox/config.ts; the error type and the reading of a refusal are in provider_errors.py (import_export.api.02); ported early by import_export.api.03"
 src/lib/providers/fortnox/completion-failure.ts,lib,api,19,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/config.ts,lib,api,97,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/mapper.ts,lib,api,633,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/oauth-error.ts,lib,api,25,import_export,import_export.api.14,done,"services/api/src/api/migration_providers/provider_errors.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/fortnox/oauth.ts,lib,api,193,import_export,import_export.api.14,todo,
-src/lib/providers/fortnox/supplier-invoice-voucher.ts,lib,api,91,import_export,import_export.api.20,todo,
+src/lib/providers/fortnox/supplier-invoice-voucher.ts,lib,api,91,import_export,import_export.api.20,done,services/api/src/api/migration_providers/fortnox_supplier_invoice_voucher.py; ported early by import_export.api.03
 src/lib/providers/fortnox/vat-codes.ts,lib,api,72,import_export,import_export.api.14,done,"services/api/src/api/migration_providers/fortnox_vat_codes.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/migration-contract.ts,lib,api,445,import_export,import_export.api.14,todo,"also web: apps/web/src/lib/providers/migration-contract.ts (integrations_core.web.02; at the pin by integrations_core.delta.02, ProviderRefusalReason spelled inline)"
 src/lib/providers/migration-payload.ts,lib,api,24,import_export,import_export.api.14,todo,
@@ -9505,8 +9505,8 @@ src/lib/providers/source-voucher.ts,lib,api,59,import_export,import_export.api.1
 src/lib/providers/types.ts,lib,api,62,import_export,import_export.api.15,todo,also web: apps/web/src/lib/providers/types.ts (integrations_core.delta.02)
 src/lib/providers/underlag-import.ts,lib,api,20,import_export,import_export.api.15,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/underlag-import.ts (at the pin by integrations_core.delta.02)
 src/lib/providers/unfinished-connect.ts,lib,api,95,import_export,import_export.api.15,done,"services/api/src/api/migration_providers/unfinished_connect.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/lib/providers/visma/__tests__/attachments.test.ts,test,api,100,import_export,import_export.api.20,todo,
-src/lib/providers/visma/__tests__/client.test.ts,test,api,121,import_export,import_export.api.15,todo,
+src/lib/providers/visma/__tests__/attachments.test.ts,test,api,100,import_export,import_export.api.20,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
+src/lib/providers/visma/__tests__/client.test.ts,test,api,121,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
 src/lib/providers/visma/__tests__/housework.test.ts,test,api,120,import_export,import_export.api.20,todo,
 src/lib/providers/visma/__tests__/mapper-household-deduction.test.ts,test,api,292,import_export,import_export.api.15,todo,
 src/lib/providers/visma/__tests__/mapper-invoice-currency.test.ts,test,api,153,import_export,import_export.api.15,todo,
@@ -9515,8 +9515,8 @@ src/lib/providers/visma/__tests__/mapper-payment-status.test.ts,test,api,202,imp
 src/lib/providers/visma/__tests__/mapper-source-voucher.test.ts,test,api,74,import_export,import_export.api.15,todo,
 src/lib/providers/visma/__tests__/mapper-supplier-rows.test.ts,test,api,45,import_export,import_export.api.15,todo,
 src/lib/providers/visma/__tests__/mapper-vat.test.ts,test,api,78,import_export,import_export.api.15,todo,
-src/lib/providers/visma/attachments.ts,lib,api,106,import_export,import_export.api.20,todo,
-src/lib/providers/visma/client.ts,lib,api,165,import_export,import_export.api.15,todo,
+src/lib/providers/visma/attachments.ts,lib,api,106,import_export,import_export.api.20,done,services/api/src/api/migration_providers/visma_attachments.py; ported early by import_export.api.03
+src/lib/providers/visma/client.ts,lib,api,165,import_export,import_export.api.15,done,services/api/src/api/migration_providers/visma_client.py; ported early by import_export.api.03
 src/lib/providers/visma/config.ts,lib,api,80,import_export,import_export.api.15,todo,
 src/lib/providers/visma/housework.ts,lib,api,201,import_export,import_export.api.20,todo,
 src/lib/providers/visma/mapper.ts,lib,api,528,import_export,import_export.api.15,todo,

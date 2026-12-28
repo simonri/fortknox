@@ -353,7 +353,7 @@ files,src/lib/providers/unfinished-connect.ts,done,"services/api/src/api/migrati
 files,src/extensions/general/arcim-migration/lib/provider-client.ts,todo,"services/api/src/api/migration_providers/provider_client.py: consents, one-time codes, hand-off and open logins ported by import_export.api.02; open: ensureConsentSourceIdentity, bokioCompanyIdFrom and the stubs getAuthUrl, exchangeAuthToken, submitProviderToken"
 files,src/extensions/general/arcim-migration/lib/sie-fetcher.ts,todo,"services/api/src/api/migration_providers/sie_fetcher.py: classifySieFetchFailure, getAllowedFiscalYears, the year limit and FiscalYearSelectionError ported by import_export.api.02 (providerSupportsSie in provider_catalog.py); open: fetchProviderSieFiles (stub)"
 files,src/extensions/general/arcim-migration/lib/entity-mapper.ts,done,"services/api/src/api/migration_providers/entity_mapper.py; the invoice mappers and VAT resolution by import_export.api.02, the party mappers, type inference and buildFxRateIndex by import_export.api.03 (parity: tests/parity/import_export map_customer, map_supplier, map_*_invoice)"
-files,src/extensions/general/arcim-migration/lib/import-documents.ts,todo,services/api/src/api/migration_providers/import_documents.py: the two refusal errors ported by import_export.api.02; open: importProviderDocuments (stub)
+files,src/extensions/general/arcim-migration/lib/import-documents.ts,done,"services/api/src/api/migration_providers/import_documents.py (the sweep) and services/api/src/api/migration_providers/underlag_sources.py (the Bokio, Visma and Fortnox sources)"
 files,src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py
 tests,src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py; cases 11/11
 files,src/extensions/general/arcim-migration/__tests__/connect-again-keeps-open-login.test.ts,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py
@@ -486,3 +486,28 @@ stubs,api.skatteverket.service.assign_file_dedup_keys,done,ported: services/api/
 stubs,api.skatteverket.service.partition_file_rows,done,ported: services/api/src/api/skatteverket/skattekonto_dedup.py
 stubs,api.skatteverket.service.ensure_skattekonto_account_derived,done,ported: services/api/src/api/skatteverket/skattekonto_account.py
 stubs,api.sie.register_runs.undo_register_import,done,ported: services/api/src/api/sie/register_undo.py undo_register_import_rows (stub removed)
+files,src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,done,services/api/src/api/tests/import_export/test_underlag_sweep.py and test_underlag_invoice_copies.py
+tests,src/extensions/general/arcim-migration/__tests__/import-documents.test.ts,done,services/api/src/api/tests/import_export/test_underlag_sweep.py and test_underlag_invoice_copies.py; cases 112/112 (against the real schema instead of the Supabase mock)
+files,src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,done,services/api/src/api/tests/import_export/test_underlag_fortnox_supplier_invoices.py
+tests,src/extensions/general/arcim-migration/__tests__/import-documents-fortnox-supplier-invoices.test.ts,done,services/api/src/api/tests/import_export/test_underlag_fortnox_supplier_invoices.py; cases 25/25
+files,src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,done,services/api/src/api/tests/import_export/test_arcim_import_documents.py
+tests,src/extensions/general/arcim-migration/__tests__/import-documents-route.test.ts,done,services/api/src/api/tests/import_export/test_arcim_import_documents.py; cases 37/37
+files,src/extensions/general/arcim-migration/lib/customer-invoice-copy-refusals.ts,done,services/api/src/api/migration_providers/customer_invoice_copy_refusals.py; ported early by import_export.api.03
+files,src/lib/providers/bokio/client.ts,done,services/api/src/api/migration_providers/bokio_client.py; the error type and the price plan refusal are in provider_errors.py; ported early by import_export.api.03
+files,src/lib/providers/bokio/attachments.ts,done,services/api/src/api/migration_providers/bokio_attachments.py; ported early by import_export.api.03
+files,src/lib/providers/visma/client.ts,done,services/api/src/api/migration_providers/visma_client.py; ported early by import_export.api.03
+files,src/lib/providers/visma/attachments.ts,done,services/api/src/api/migration_providers/visma_attachments.py; ported early by import_export.api.03
+files,src/lib/providers/fortnox/attachments.ts,done,services/api/src/api/migration_providers/fortnox_attachments.py; ported early by import_export.api.03
+files,src/lib/providers/fortnox/supplier-invoice-voucher.ts,done,services/api/src/api/migration_providers/fortnox_supplier_invoice_voucher.py; ported early by import_export.api.03
+files,src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
+tests,src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 10/10; ported early by import_export.api.03
+files,src/lib/providers/bokio/__tests__/client.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
+tests,src/lib/providers/bokio/__tests__/client.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 19/19; ported early by import_export.api.03
+files,src/lib/providers/visma/__tests__/client.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
+tests,src/lib/providers/visma/__tests__/client.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 5/5; ported early by import_export.api.03
+files,src/lib/providers/visma/__tests__/attachments.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
+tests,src/lib/providers/visma/__tests__/attachments.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 7/7; ported early by import_export.api.03
+files,src/lib/providers/fortnox/__tests__/attachments.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
+tests,src/lib/providers/fortnox/__tests__/attachments.test.ts,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 17/17; ported early by import_export.api.03
+stubs,api.migration_providers.import_documents.import_provider_documents,done,ported: services/api/src/api/migration_providers/import_documents.py
+stubs,web:apps/web/src/extensions/general/arcim-migration/lib/import-documents.ts,done,the result types checked against the TS at f55bc8614; the sweep itself is api.migration_providers.import_documents
