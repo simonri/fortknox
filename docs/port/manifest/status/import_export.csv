@@ -314,7 +314,6 @@ files,src/lib/import/__tests__/sie-artifact-scan.test.ts,done,services/api/src/a
 tests,src/lib/import/__tests__/sie-artifact-scan.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 8/8; ported early by import_export.api.01
 files,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py
 tests,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
-files,src/lib/import/account-mapper.ts,todo,"services/api/src/api/sie/account_mapper.py is complete but for resolveAccountMatch and applyMappingOverride, which only the web uses (import_export.api.01 and .03); its test file is open"
 files,src/lib/import/sie-import.ts,todo,"services/api/src/api/sie/import_lookup.py holds checkDuplicateImport, findOverlappingPeriodImports, checkDuplicatePeriodImport and loadMappings (import_export.api.01)"
 files,src/lib/import/sie-parser.ts,todo,"services/api/src/api/sie/import_lookup.py holds calculateFileHash (import_export.api.01); services/api/src/api/sie/sie_encoding.py holds detectEncoding and decodeBuffer (import_export.api.05, with their test cases in test_sie_encoding.py)"
 files,src/lib/import/skattekonto-file/import-file.ts,todo,services/api/src/api/sie/skattekonto_file/import_file.py holds recordSkattekontoFileImport (import_export.api.01); importSkattekontoFile is import_export.api.12's
@@ -707,3 +706,21 @@ tests,src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,do
 files,src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats"
 tests,src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats"
 chunks,import_export.api.05,done,see the file rows
+files,src/extensions/general/cloud-backup/lib/sync.ts,done,services/api/src/api/backup/sync.py
+files,src/extensions/general/cloud-backup/manifest.json,done,the cloud-backup entry of services/api/src/api/integrations/catalog.py; the entry point is api.integrations.loader's; the env vars are settings.py's GOOGLE_CLIENT_* and DROPBOX_*
+files,src/lib/export/register-export.ts,done,services/api/src/api/sie/register_export.py (todayIso: api.common.dates.today_iso_stockholm)
+files,src/lib/import/account-mapper.ts,done,services/api/src/api/sie/account_mapper.py; also web: apps/web/src/lib/import/account-mapper.ts (what the mapping step runs); parity import_export/suggest_mappings
+files,src/lib/import/account-sync.ts,done,services/api/src/api/sie/account_sync.py; parity import_export/build_sie_account_rows
+stubs,api.backup.sync.perform_sync,done,ported by import_export.api.06: services/api/src/api/backup/sync.py
+stubs,api.sie.service.parse_export_format,done,ported by import_export.api.06: services/api/src/api/sie/register_export.py
+stubs,api.sie.service.build_register_export,done,"ported by import_export.api.06: services/api/src/api/sie/register_export.py (async, as report_to_workbook is)"
+stubs,api.sie.service.sync_mapped_accounts,done,ported by import_export.api.06: services/api/src/api/sie/account_sync.py
+stubs,api.sie.service.build_sie_account_rows,done,ported by import_export.api.06: services/api/src/api/sie/account_sync.py
+files,src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,done,services/api/src/api/tests/import_export/test_backup_sync.py; cases 32/32
+tests,src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,done,services/api/src/api/tests/import_export/test_backup_sync.py; cases 32/32
+files,src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,done,services/api/src/api/tests/import_export/test_backup_sync.py TestAnotherProvider; cases 9/9
+tests,src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,done,services/api/src/api/tests/import_export/test_backup_sync.py TestAnotherProvider; cases 9/9
+files,src/lib/import/__tests__/account-mapper.test.ts,done,"services/api/src/api/tests/import_export/test_account_mapper.py and apps/web/src/lib/import/account-mapper.test.ts (applyMappingOverride, resolveAccountMatch); cases 43/43"
+tests,src/lib/import/__tests__/account-mapper.test.ts,done,"services/api/src/api/tests/import_export/test_account_mapper.py and apps/web/src/lib/import/account-mapper.test.ts (applyMappingOverride, resolveAccountMatch); cases 43/43"
+files,src/lib/import/__tests__/account-sync.test.ts,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
+tests,src/lib/import/__tests__/account-sync.test.ts,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26

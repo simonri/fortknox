@@ -5,7 +5,7 @@ from typing import Any, Literal
 
 from starlette.responses import Response
 
-from api.common.dates import today_iso_utc
+from api.common.dates import today_iso_stockholm
 from api.common.file_response import file_response
 from api.common.route_context import RouteContext
 from api.parties.rows import select_rows
@@ -18,7 +18,7 @@ async def register_export(ctx: RouteContext, *, sheet: dict[str, Any], fmt: Lite
   company = await select_rows(ctx.session, "company_settings", {"company_id": ctx.company_id}, columns="company_name")
   # .single(): anything but exactly one row reads as no row.
   company_name = (company.rows[0]["company_name"] if company.error is None and len(company.rows) == 1 else None) or ""
-  return register.build_register_export([sheet], export_format=fmt, slug=slug, company_name=company_name, date=today_iso_utc())
+  return await register.build_register_export([sheet], export_format=fmt, slug=slug, company_name=company_name, date=today_iso_stockholm())
 
 
 def export_response(built: dict[str, Any]) -> Response:

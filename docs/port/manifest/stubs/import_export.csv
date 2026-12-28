@@ -67,3 +67,8 @@ api.backup.dropbox_provider.DropboxProvider.revoke,import_export,import_export.a
 api.backup.dropbox_provider.DropboxProvider.refresh_access_token,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:refreshAccessToken
 api.backup.dropbox_provider.DropboxProvider.prepare_target,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:prepareTarget
 api.backup.dropbox_provider.DropboxProvider.put_file,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:putFile
+api.reports.full_archive_export.stream_base_data_archive,reports,import_export.api.06,src/lib/reports/full-archive-export.ts:streamBaseDataArchive (the cloud backup's Grunddata.zip)
+api.reports.full_archive_export.ARCHIVE_OVERHEAD_BYTES,reports,import_export.api.06,"src/lib/reports/full-archive-export.ts:ARCHIVE_OVERHEAD_BYTES (owner-value stub, RULINGS 1, pinned by tests/parity/import_export/test_parity_accounts.py)"
+api.reports.archive_readme.build_drive_folder_readme,reports,import_export.api.06,src/lib/reports/archive-readme.ts:buildDriveFolderReadme
+api.reports.service.export_filename,reports,import_export.api.06,src/lib/reports/xlsx-export.ts:exportFilename
+api.reports.service.UTF8_BOM,reports,import_export.api.06,"src/lib/reports/xlsx-export.ts:UTF8_BOM (owner-value stub, RULINGS 1, pinned by tests/parity/import_export/test_parity_accounts.py)"

@@ -9,6 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
 from api.sie import sie_encoding
+from api.sie.account_sync import build_sie_account_rows as build_sie_account_rows
+from api.sie.account_sync import sync_mapped_accounts as sync_mapped_accounts
+from api.sie.register_export import build_register_export as build_register_export
+from api.sie.register_export import parse_export_format as parse_export_format
 
 
 async def with_sie_period_read[T](
@@ -273,37 +277,6 @@ async def commit_opening_balance_replacement(
     event_ids=event_ids,
     event_mode=event_mode,
   )
-
-
-async def sync_mapped_accounts(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, mappings: list[dict[str, Any]], update_account_names: bool
-) -> dict[str, Any]:
-  """src/lib/import/account-sync.ts syncMappedAccounts: make sure every mapping's targetAccount exists in the
-  company's chart (inserted with BAS metadata, or derived from the number outside BAS; named desiredName, the BAS
-  name, targetName/sourceName, else `Konto <n>`), optionally renaming identity-mapped accounts. Mappings are
-  {sourceAccount, sourceName, targetAccount, targetName, confidence, matchType, isOverride}. Returns the
-  AccountSyncResult {created, activated, renamed, ..., error}; `error` set (not raised) on failure. Stub (PLAN 4.10)
-  for banking.api.01's manual bank account create."""
-  raise PortStub("src/lib/import/account-sync.ts:syncMappedAccounts")
-
-
-def build_sie_account_rows(company_id: UUID | str, user_id: UUID | str, mappings: list[dict[str, Any]]) -> list[dict[str, Any]]:
-  """src/lib/import/account-sync.ts buildSIEAccountRows: one chart_of_accounts insert row per distinct targetAccount
-  (the last mapping wins), named by the BAS reference, else targetName/sourceName, else `Konto <n>`, with BAS
-  metadata or metadata derived from the number (buildInsertRow) and the reviewed VAT defaults. Stub (PLAN 4.10) for
-  banking.api.01's Enable Banking callback (cash-accounts/configuration.ts buildBankChartAccounts)."""
-  raise PortStub("src/lib/import/account-sync.ts:buildSIEAccountRows")
-
-
-def parse_export_format(raw: str | None) -> Literal["xlsx", "csv"]:
-  """src/lib/export/register-export.ts parseExportFormat: 'csv' when asked for, otherwise 'xlsx'."""
-  raise PortStub("src/lib/export/register-export.ts:parseExportFormat")
-
-
-def build_register_export(spec: list[dict[str, Any]], *, export_format: Literal["xlsx", "csv"], slug: str, company_name: str, date: str) -> dict[str, Any]:
-  """src/lib/export/register-export.ts buildRegisterExport: {"buffer": bytes, "content_type": str, "filename": str}
-  for a register export. `spec` is reportToWorkbook's sheets ({"name", "columns", "rows", "map_row"})."""
-  raise PortStub("src/lib/export/register-export.ts:buildRegisterExport")
 
 
 def ledger_claims(cash_accounts: list[dict[str, Any]], connection_id: str | None = None) -> dict[str, Any]:

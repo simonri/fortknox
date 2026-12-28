@@ -512,6 +512,9 @@ ARCHIVE_EXCLUDED_TABLES: Final = MappingProxyType(
 
 type ArchiveScope = Literal["period", "all"]
 
+ARCHIVE_OVERHEAD_BYTES: Final = 8 * 1024 * 1024
+"""What an archive holds besides its documents (owner-value stub, RULINGS 1): the SIE file and the reports."""
+
 
 @dataclass(frozen=True, slots=True)
 class ArchiveSizeEstimate:
@@ -542,3 +545,10 @@ def stream_full_archive(company_id: UUID, *, scope: ArchiveScope, period_id: UUI
   session of its own (Accounted's service client): the stream outlives the request's session, which commits and
   closes before the response body is sent."""
   raise PortStub("src/lib/reports/full-archive-export.ts:streamFullArchive")
+
+
+def stream_base_data_archive(company_id: UUID, *, include_documents: bool = True) -> AsyncIterator[bytes]:
+  """The cloud backup's Grunddata.zip as it is written (src/lib/reports/full-archive-export.ts:streamBaseDataArchive): the
+  registers, the SIE originals, the documents linked to no entry and the whole audit trail. It reads through a session of
+  its own, as stream_full_archive does."""
+  raise PortStub("src/lib/reports/full-archive-export.ts:streamBaseDataArchive")

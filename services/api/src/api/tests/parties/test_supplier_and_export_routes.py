@@ -30,7 +30,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-REGISTER_EXPORT = "api.sie.service.build_register_export"
+REGISTER_EXPORT = "api.reports.service.report_to_workbook"
 
 
 def xlsx_rows(content: bytes) -> list[list[Any]]:
@@ -410,7 +410,7 @@ class TestExportOrder:
   def exported(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
     ids: list[str] = []
 
-    def build(spec: list[dict[str, Any]], **_: Any) -> dict[str, Any]:
+    async def build(spec: list[dict[str, Any]], **_: Any) -> dict[str, Any]:
       ids.extend(r["id"] for r in spec[0]["rows"])
       return {"buffer": b"x", "content_type": "text/csv; charset=utf-8", "filename": "register.csv"}
 

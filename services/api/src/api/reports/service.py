@@ -3,7 +3,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,11 +25,21 @@ async def record_app_release(raw_version: str | None) -> str | None:
   raise PortStub("src/lib/reports/app-releases.ts:recordAppRelease")
 
 
-async def report_to_workbook(sheets: list[dict[str, Any]]) -> bytes:
+async def report_to_workbook(sheets: list[dict[str, Any]], *, book_type: Literal["xlsx", "csv"] = "xlsx") -> bytes:
   """src/lib/reports/xlsx-export.ts reportToWorkbook: the xlsx bytes of a report's sheets ({name, columns, rows,
-  map_row}), loading the workbook library only when one is built. Stub (PLAN 4.10), needed by platform.delta.01
-  (heavy-libraries-on-demand.test.ts)."""
+  map_row}), loading the workbook library only when one is built; 'csv' writes the first sheet alone, without a BOM.
+  Stub (PLAN 4.10), needed by platform.delta.01 (heavy-libraries-on-demand.test.ts) and import_export.api.06."""
   raise PortStub("src/lib/reports/xlsx-export.ts:reportToWorkbook")
+
+
+UTF8_BOM: Final = "\ufeff"
+"""src/lib/reports/xlsx-export.ts UTF8_BOM (owner-value stub, RULINGS 1): put first so that Excel reads å, ä and ö."""
+
+
+def export_filename(slug: str, company_name: str, export_date: str, ext: Literal["xlsx", "csv"]) -> str:
+  """src/lib/reports/xlsx-export.ts exportFilename: `<slug>-<company slug>-<YYYYMMDD>.<ext>`. Stub (PLAN 4.10), needed by
+  import_export.api.06 (the register exports)."""
+  raise PortStub("src/lib/reports/xlsx-export.ts:exportFilename")
 
 
 async def get_ledger_key_evidence(session: AsyncSession, company_id: UUID | str) -> list[dict[str, Any]]:

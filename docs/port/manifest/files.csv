@@ -4158,8 +4158,8 @@ src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,api
 src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,api,263,import_export,import_export.api.18,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
 src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,api,58,import_export,import_export.api.05,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
 src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,api,320,import_export,import_export.api.05,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats"
-src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,api,295,import_export,import_export.api.06,todo,
-src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,api,835,import_export,import_export.api.06,todo,
+src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,api,295,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_backup_sync.py TestAnotherProvider; cases 9/9
+src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,api,835,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_backup_sync.py; cases 32/32
 src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,api,66,import_export,import_export.api.18,done,"ported early by import_export.api.05 part 2: services/api/src/api/tests/import_export/test_backup_upload_chunks.py; cases 5/5, plus closing the source when an upload ends early"
 src/extensions/general/cloud-backup/lib/backup-alert.ts,extension,api,143,import_export,import_export.api.05,done,services/api/src/api/backup/alert.py
 src/extensions/general/cloud-backup/lib/cloud-provider.ts,extension,api,158,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/cloud_provider.py
@@ -4174,9 +4174,9 @@ src/extensions/general/cloud-backup/lib/google-provider.ts,extension,api,158,imp
 src/extensions/general/cloud-backup/lib/provider-registry.ts,extension,api,33,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/providers.py
 src/extensions/general/cloud-backup/lib/run-claim.ts,extension,api,175,import_export,import_export.api.18,done,"services/api/src/api/backup/run_claim.py (the scheduled half by import_export.api.01, withManualRunClaim early by import_export.api.05)"
 src/extensions/general/cloud-backup/lib/schedule.ts,extension,api,260,import_export,import_export.api.05,done,services/api/src/api/backup/schedule.py; ported early by import_export.api.01 (its test row stays with import_export.api.05)
-src/extensions/general/cloud-backup/lib/sync.ts,extension,api,684,import_export,import_export.api.06,todo,
+src/extensions/general/cloud-backup/lib/sync.ts,extension,api,684,import_export,import_export.api.06,done,services/api/src/api/backup/sync.py
 src/extensions/general/cloud-backup/lib/upload-chunks.ts,extension,api,43,import_export,import_export.api.18,done,ported early by import_export.api.05 part 2: services/api/src/api/backup/upload_chunks.py
-src/extensions/general/cloud-backup/manifest.json,extension,api,24,import_export,import_export.api.06,todo,
+src/extensions/general/cloud-backup/manifest.json,extension,api,24,import_export,import_export.api.06,done,the cloud-backup entry of services/api/src/api/integrations/catalog.py; the entry point is api.integrations.loader's; the env vars are settings.py's GOOGLE_CLIENT_* and DROPBOX_*
 src/extensions/general/cloud-backup/types.ts,extension,api,233,import_export,import_export.api.06,done,services/api/src/api/backup/types.py; ported early by import_export.api.01
 src/extensions/general/document-extraction/__tests__/handler.test.ts,test,api,251,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_extraction_extension.py; cases 17/17 (the Underlag items, the mirror and the stamps are real rows)"
 src/extensions/general/document-extraction/index.ts,extension,api,228,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/extraction_extension.py (company-scoped download through bookkeeping.download_document_object_of_company; extract_and_mirror and carry_reading_to_queued_items from api.documents.inbox_extraction, ported early for documents.api.04; failed:exception stamped then raised; registered in api.integrations.loader FIRST_PARTY_ENTRY_POINTS)"
@@ -7595,7 +7595,7 @@ src/lib/expenses/expense-claims-service.ts,lib,api,1096,purchasing,purchasing.ap
 src/lib/expenses/expense-payout-candidates.ts,lib,api,143,purchasing,purchasing.api.04,done,at f55bc8614 (purchasing.delta.08): services/api/src/api/expenses/payout_candidates.py (ExpensePayoutDue from the agent owner stub); also web: apps/web/src/lib/expenses/expense-payout-candidates.ts; parity services/api/src/api/tests/parity/purchasing/test_parity_purchasing_api04.py
 src/lib/expenses/learned-account.ts,lib,api,73,purchasing,purchasing.api.08,done,"apps/web/src/lib/expenses/learned-account.ts (verbatim; web only: its one importer is use-learned-expense-account.ts, purchasing.web.05)"
 src/lib/expenses/payer.ts,lib,api,106,purchasing,purchasing.api.04,done,at f55bc8614 (purchasing.delta.08): services/api/src/api/expenses/payer.py; also web: apps/web/src/lib/expenses/payer.ts
-src/lib/export/register-export.ts,lib,api,45,import_export,import_export.api.06,todo,
+src/lib/export/register-export.ts,lib,api,45,import_export,import_export.api.06,done,services/api/src/api/sie/register_export.py (todayIso: api.common.dates.today_iso_stockholm)
 src/lib/extensions/__tests__/completion-log.test.ts,test,api,40,integrations_core,integrations_core.api.02,done,services/api/src/api/tests/integrations_core/test_completion_log.py; cases 5/5
 src/lib/extensions/__tests__/context-factory.test.ts,test,api,157,integrations_core,integrations_core.api.01,done,"delta b0b481b9d..f55bc8614: +0/-8 ported: services/api/src/api/tests/integrations_core/test_context_factory.py; cases 12/12 (the storage cases left with ctx.storage in delta.05; +2: is_anonymous, no storage or cash-account services)"
 src/lib/extensions/__tests__/i18n.test.ts,test,api,61,integrations_core,integrations_core.delta.04,done,"new upstream, ported: apps/web/src/lib/extensions/i18n.test.ts; cases 34/34 (17 manifest icons pinned as a fixture: Fortknox has no manifest files; 16 enabled from ENABLED_EXTENSION_IDS); also services/api/src/api/tests/integrations_core/test_i18n.py (2)"
@@ -7737,8 +7737,8 @@ src/lib/http/execution-budget.ts,lib,api,122,platform,platform.api.06,done,"delt
 src/lib/http/fetch-with-timeout.ts,lib,api,54,platform,platform.api.06,done,"services/api/src/api/common/fetch_with_timeout.py (TimeoutError is FetchTimeoutError, a builtin TimeoutError whose name reads 'TimeoutError'); global fetch is api.common.fetch over httpx; also web: apps/web/src/lib/http/fetch-with-timeout.ts (web_shell.api.01)"
 src/lib/http/require-https.ts,lib,api,43,platform,platform.api.10,done,services/api/src/api/common/require_https.py (NODE_ENV test/development is settings.ENV testing/development; new URL is api.common.whatwg_url)
 src/lib/http/safe-fetch.ts,lib,api,224,platform,platform.api.06,done,services/api/src/api/common/safe_fetch.py; validateWebhookUrl is the events stub api.webhooks.service.validate_webhook_url
-src/lib/import/__tests__/account-mapper.test.ts,test,api,627,import_export,import_export.api.06,todo,
-src/lib/import/__tests__/account-sync.test.ts,test,api,625,import_export,import_export.api.06,todo,
+src/lib/import/__tests__/account-mapper.test.ts,test,api,627,import_export,import_export.api.06,done,"services/api/src/api/tests/import_export/test_account_mapper.py and apps/web/src/lib/import/account-mapper.test.ts (applyMappingOverride, resolveAccountMatch); cases 43/43"
+src/lib/import/__tests__/account-sync.test.ts,test,api,625,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
 src/lib/import/__tests__/account-vat-treatment.test.ts,test,api,607,import_export,import_export.api.06,todo,
 src/lib/import/__tests__/chart-plan.test.ts,test,api,111,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; ported early by import_export.api.01
 src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,api,95,bookkeeping,import_export.api.06,done,"delta b0b481b9d..f55bc8614: +2/-2 (the first years start 07-15, not 06-15); services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_start_day.py at the pin; cases 4/4 (ported early by the bookkeeping gate, ahead of import_export.api.06: the fiscal_periods trigger only)"
@@ -7819,8 +7819,8 @@ src/lib/import/__tests__/theater-model.test.ts,test,api,108,import_export,import
 src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,api,260,import_export,import_export.api.07,todo,
 src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,api,34,import_export,import_export.api.07,todo,
 src/lib/import/__tests__/upload-step-dropzone.test.ts,test,api,42,import_export,import_export.api.06,todo,
-src/lib/import/account-mapper.ts,lib,api,349,import_export,import_export.api.06,todo,"services/api/src/api/sie/account_mapper.py is complete but for resolveAccountMatch and applyMappingOverride, which only the web uses (import_export.api.01 and .03); its test file is open"
-src/lib/import/account-sync.ts,lib,api,347,import_export,import_export.api.06,todo,
+src/lib/import/account-mapper.ts,lib,api,349,import_export,import_export.api.06,done,services/api/src/api/sie/account_mapper.py; also web: apps/web/src/lib/import/account-mapper.ts (what the mapping step runs); parity import_export/suggest_mappings
+src/lib/import/account-sync.ts,lib,api,347,import_export,import_export.api.06,done,services/api/src/api/sie/account_sync.py; parity import_export/build_sie_account_rows
 src/lib/import/account-vat-treatment.ts,lib,api,452,import_export,import_export.api.06,todo,
 src/lib/import/articles/__tests__/browser-parse.test.ts,test,api,164,import_export,import_export.api.18,todo,
 src/lib/import/articles/__tests__/bulk-update.test.ts,test,api,84,import_export,import_export.api.18,todo,

@@ -1330,8 +1330,8 @@ src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,imp
 src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,import_export,17,263,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
 src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,import_export,0,58,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
 src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,import_export,29,320,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats"
-src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,import_export,9,295,todo,
-src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,32,835,todo,
+src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,import_export,9,295,done,services/api/src/api/tests/import_export/test_backup_sync.py TestAnotherProvider; cases 9/9
+src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,32,835,done,services/api/src/api/tests/import_export/test_backup_sync.py; cases 32/32
 src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,import_export,5,66,done,"ported early by import_export.api.05 part 2: services/api/src/api/tests/import_export/test_backup_upload_chunks.py; cases 5/5, plus closing the source when an upload ends early"
 src/extensions/general/document-extraction/__tests__/handler.test.ts,test,documents,17,251,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_extraction_extension.py; cases 17/17
 src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,tenancy,11,328,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin write cases are split: the predicate and the owner's write run, the member/outsider refusals are needs_stub on channels' api.mail.service sending-domain writers)"
@@ -3161,8 +3161,8 @@ src/lib/http/__tests__/execution-budget.test.ts,test,platform,7,96,done,"delta b
 src/lib/http/__tests__/fetch-with-timeout.test.ts,test,platform,5,124,done,services/api/src/api/tests/platform/test_fetch_with_timeout.py; cases 5/5; plus api.common.fetch over a hanging transport
 src/lib/http/__tests__/require-https.test.ts,test,platform,6,46,done,services/api/src/api/tests/platform/test_require_https.py; cases 6/6
 src/lib/http/__tests__/safe-fetch.test.ts,test,platform,12,249,done,services/api/src/api/tests/platform/test_safe_fetch.py; cases 12/12
-src/lib/import/__tests__/account-mapper.test.ts,test,import_export,43,627,todo,
-src/lib/import/__tests__/account-sync.test.ts,test,import_export,26,625,todo,
+src/lib/import/__tests__/account-mapper.test.ts,test,import_export,43,627,done,"services/api/src/api/tests/import_export/test_account_mapper.py and apps/web/src/lib/import/account-mapper.test.ts (applyMappingOverride, resolveAccountMatch); cases 43/43"
+src/lib/import/__tests__/account-sync.test.ts,test,import_export,26,625,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
 src/lib/import/__tests__/account-vat-treatment.test.ts,test,import_export,27,607,todo,
 src/lib/import/__tests__/chart-plan.test.ts,test,import_export,6,111,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 6/6; ported early by import_export.api.01
 src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,bookkeeping,4,95,done,"delta b0b481b9d..f55bc8614: +2/-2 (the first years start 07-15, not 06-15); services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_start_day.py at the pin; cases 4/4 (ported early by the bookkeeping gate, ahead of import_export.api.06: the fiscal_periods trigger only)"

@@ -3,7 +3,8 @@ Exact number match first, then an account in the BAS range is carried over under
 user's to map.
 
 A mapping is `{sourceAccount, sourceName, targetAccount, targetName, confidence, matchType, isOverride}`. How the mapping
-step names a match (resolveAccountMatch) and a user's override (applyMappingOverride) are the web's."""
+step names a match (resolveAccountMatch) and a user's override (applyMappingOverride) are the web's:
+apps/web/src/lib/import/account-mapper.ts."""
 
 import re
 from collections import Counter
@@ -68,7 +69,7 @@ def suggest_mappings(
         "isOverride": True,
       }
     if number in targets:
-      target = targets.get(_GROUP_HEADER_REDIRECTS.get(number, "")) or targets[number]
+      target = targets.get(_GROUP_HEADER_REDIRECTS.get(number, number)) or targets[number]
       return _mapping(source, target["account_number"], target["account_name"], 1.0, "exact")
     # A standard sub-account outside our reference (1241 Personbilar), or one a source system kept outside BAS (4599). A
     # missing name is no reason to refuse: an account only #TRANS or #IB names arrives nameless, and the importer calls it
