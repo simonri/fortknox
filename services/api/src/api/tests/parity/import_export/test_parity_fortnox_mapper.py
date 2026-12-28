@@ -1,14 +1,13 @@
 """The Fortnox mapper, and the booking voucher a provider names, against Accounted's
 (docs/port/tools/parity/record_import_export_fortnox_mapper.py)."""
 
-from decimal import Decimal
 from typing import Any
 
 from api.migration_providers import fortnox_mapper
 from api.migration_providers.fortnox_config import FORTNOX_RESOURCE_CONFIGS
 from api.migration_providers.provider_dto import ResourceType
 from api.migration_providers.source_voucher import parse_source_voucher_ref, source_voucher_from_parts
-from api.tests.import_export.provider_dtos import provider_dto
+from api.tests.import_export.provider_dtos import as_json, provider_dto
 from api.tests.import_export.provider_wires import WIRES
 
 _MAPPERS = {
@@ -33,19 +32,8 @@ _RESOURCES = {
 }
 
 
-def _as_json(value: Any) -> Any:
-  """JSON.stringify writes NaN as null, and -0 as 0."""
-  if isinstance(value, dict):
-    return {key: _as_json(item) for key, item in value.items()}
-  if isinstance(value, list):
-    return [_as_json(item) for item in value]
-  if not isinstance(value, Decimal):
-    return value
-  return None if value.is_nan() else value or Decimal(0)
-
-
 def test_every_mapper(parity_fixture: Any, assert_parity: Any) -> None:
-  assert_parity(lambda name, raw: _as_json(_MAPPERS[name](raw)), parity_fixture("import_export/fortnox_mapper.expected.json.gz"))
+  assert_parity(lambda name, raw: as_json(_MAPPERS[name](raw)), parity_fixture("import_export/fortnox_mapper.expected.json.gz"))
 
 
 def test_source_voucher(parity_fixture: Any, assert_parity: Any) -> None:
@@ -58,7 +46,7 @@ def test_the_payloads_the_entity_mapper_suites_import() -> None:
   assert len(names) > 20
   for name in names:
     mapper, wire = WIRES[name]
-    dto = _as_json(_MAPPERS[mapper.removeprefix("fortnox.")](wire))
+    dto = as_json(_MAPPERS[mapper.removeprefix("fortnox.")](wire))
     assert dto | {"_raw": None} == provider_dto(name) | {"_raw": None}, name
 
 

@@ -14,18 +14,19 @@ from decimal import Decimal
 from typing import Any, NoReturn
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
-from api.common.abort import race_signal
-from api.common.execution_budget import ExecutionBudgetExceeded, execution_budget_signal
+from api.common import fetch as fetch_module
+from api.common.execution_budget import ExecutionBudgetExceeded
 from api.customers.protect_personal_number import encrypt_customer_personal_number
 from api.migration_providers import migration_job_worker as worker
 from api.migration_providers.migration_job_worker import MigrationDeadlineError, invoice_party_source_id, pair_migrated_credit_notes
-from api.migration_providers.provider_data_fetcher import HydratedInvoices, HydratedParties
+from api.migration_providers.provider_data_fetcher import HydratedInvoices, HydratedParties, fetch_migration_page
 from api.migration_providers.provider_errors import BokioApiError, ConsentResolutionError, FortnoxApiError
-from api.migration_providers.provider_retry import with_retry
 from api.parties.rpc import RpcError
 from api.tests.import_export.arcim import ProviderApiError, insert_row, insert_sie_import
 from api.tests.import_export.migration_worker import MigrationJob, customer_dto, invoice_dto, line, page_of, sek, supplier_dto
+from api.tests.import_export.provider_site import provider_site
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -1233,30 +1234,40 @@ class TestAnInvoiceOnlyImportIntoAHandMadeCustomerRegister:
 
 class TestTheWorkerDeadlineReachesTheProviderRequest:
   """migration-job-worker-budget.test.ts. With only the outer wait, a 60 s register-page attempt (and its two retries) kept
-  running after the job was released, next to the cron minute that resumed the same page. The Visma client is
-  import_export.api.15's; the request here is one made through with_retry under the worker's budget, as the client's is."""
+  running after the job was released, next to the cron minute that resumed the same page. The fetcher and
+  the Visma client are the real ones here."""
 
   async def test_aborts_the_register_page_at_the_deadline_releases_the_job_as_a_stall_and_starts_no_retry_afterwards(
     self, job: MigrationJob, monkeypatch: pytest.MonkeyPatch
   ) -> None:
     short_reserves(monkeypatch)
     await job.start("visma", "supplierInvoices", next_page=4)
-    signals = []
+    requested: list[str] = []
+    aborted: list[bool] = []
 
-    async def request() -> NoReturn:
-      signals.append(execution_budget_signal())
-      await race_signal(asyncio.Event().wait(), signals[-1])
+    async def unanswered(request: httpx.Request) -> NoReturn:
+      requested.append(str(request.url))
+      try:
+        await asyncio.Event().wait()
+      except asyncio.CancelledError:
+        aborted.append(True)
+        raise
       raise AssertionError("unreachable")
 
-    job.fakes.fetch_migration_page.answer = lambda *_args, **_kwargs: with_retry(request)
+    provider_site(monkeypatch)
+    monkeypatch.setattr(fetch_module, "_client", httpx.AsyncClient(transport=httpx.MockTransport(unanswered), timeout=None))
+    job.fakes.fetch_migration_page.answer = fetch_migration_page
     await job.run(600)
-    assert [signal.aborted for signal in signals if signal] == [True]
+    [url] = requested
+    assert "/supplierinvoices?%24page=4&%24pagesize=1000" in url
+    assert aborted == [True]
     assert await job.is_(state="retry_wait", next_page=4, failures=1, error_code="MIGRATION_STALLED")
     assert await job.chunks() == {}
     [yielded] = job.logged("migration yielded")
     assert {"code": "MIGRATION_STALLED", "needsAttention": False, "resource": "supplierInvoices", "page": 4}.items() <= yielded.items()
-    await asyncio.sleep(0.3)
-    assert len(signals) == 1
+    # Past the backoff of a failed attempt (1 s): no second one.
+    await asyncio.sleep(1.5)
+    assert len(requested) == 1
 
   async def test_accepts_a_register_page_that_answers_after_20_s_beyond_the_old_15_s_limit(self, job: MigrationJob) -> None:
     await job.start()

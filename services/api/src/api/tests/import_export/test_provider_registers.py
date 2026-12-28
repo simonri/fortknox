@@ -21,7 +21,6 @@ from api.tests.import_export.provider_site import ProviderSite, provider_site
 pytestmark = pytest.mark.asyncio
 
 TIMEOUT = 60_000
-needs_visma_mapper = pytest.mark.needs_stub("api.migration_providers.visma_mapper")
 
 
 @pytest.fixture
@@ -77,7 +76,6 @@ OPEN_IDS = ["3611", "3612", "3613"]
 
 
 class TestDurableListing:
-  @needs_visma_mapper
   async def test_fetches_only_the_requested_visma_page_at_its_documented_limit(self, clients: Clients) -> None:
     clients.page.answer = page_of([{"Id": "customer-1", "Name": "Example"}], 3, 24, 23001)
     result = await fetcher.fetch_migration_page("visma", "token", None, "customers", 3)
@@ -213,7 +211,7 @@ def _load_invoice(provider: str, index: int) -> dict[str, Any]:
   }
 
 
-@pytest.mark.parametrize("provider", [pytest.param("visma", marks=needs_visma_mapper), "bokio"])
+@pytest.mark.parametrize("provider", ["visma", "bokio"])
 async def test_reads_all_25_000_invoices_through_the_real_client_and_mapper(site: ProviderSite, provider: str) -> None:
   count = 25_000
   size, host = (1000, "eaccountingapi.vismaonline.com") if provider == "visma" else (50, "api.bokio.se")

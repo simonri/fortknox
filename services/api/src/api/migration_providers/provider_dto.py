@@ -68,6 +68,11 @@ def nested(raw: Raw, key: str) -> Raw:
   return value if isinstance(value, dict) else {}
 
 
+def non_empty_string(value: Any) -> str | None:
+  """nonEmptyString: a text trimmed; None when it is blank or no text."""
+  return (js_trim(value) or None) if isinstance(value, str) else None
+
+
 def to_number(value: Any) -> float:
   """`Number(value)` for a JSON number, string, boolean or null."""
   if value is None:

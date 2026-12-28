@@ -11,7 +11,7 @@ from api.migration_providers.bokio_config import BOKIO_RESOURCE_CONFIGS
 from api.migration_providers.bokio_supplier_evidence import enrich_bokio_supplier_invoice
 from api.migration_providers.briox_config import BRIOX_RESOURCE_CONFIGS
 from api.migration_providers.provider_dto import ResourceType
-from api.tests.import_export.provider_dtos import provider_dto
+from api.tests.import_export.provider_dtos import as_json, provider_dto
 from api.tests.import_export.provider_wires import WIRES
 
 _BOKIO = {
@@ -44,20 +44,9 @@ _RESOURCES = {
 }
 
 
-def _as_json(value: Any) -> Any:
-  """JSON.stringify writes NaN (a text where a number belongs) as null, and -0 as 0."""
-  if isinstance(value, dict):
-    return {key: _as_json(item) for key, item in value.items()}
-  if isinstance(value, list):
-    return [_as_json(item) for item in value]
-  if not isinstance(value, Decimal):
-    return value
-  return None if value.is_nan() else value or Decimal(0)
-
-
 @pytest.mark.parametrize(("fixture", "mappers"), [("bokio_mapper", _BOKIO), ("briox_mapper", _BRIOX)])
 def test_every_mapper(parity_fixture: Any, assert_parity: Any, fixture: str, mappers: dict[str, Any]) -> None:
-  assert_parity(lambda name, raw: _as_json(mappers[name](raw)), parity_fixture(f"import_export/{fixture}.expected.json.gz"))
+  assert_parity(lambda name, raw: as_json(mappers[name](raw)), parity_fixture(f"import_export/{fixture}.expected.json.gz"))
 
 
 def _as_served(item: dict[str, Any]) -> dict[str, Any]:
@@ -78,7 +67,7 @@ def _enriched(raw: dict[str, Any], entry: dict[str, Any] | None) -> dict[str, An
 
 def test_the_evidence_of_a_bokio_voucher(parity_fixture: Any, assert_parity: Any) -> None:
   fixture = parity_fixture("import_export/bokio_supplier_evidence.expected.json.gz")
-  assert_parity(lambda raw, entry: _as_json(_enriched(raw, entry)), fixture)
+  assert_parity(lambda raw, entry: as_json(_enriched(raw, entry)), fixture)
   evidence = [case.result["supplierEvidence"] for case in fixture.cases]
   assert {row["vatReason"] for row in evidence} == {
     "corroborated",

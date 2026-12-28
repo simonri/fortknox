@@ -24,6 +24,7 @@ from api.migration_providers.provider_dto import (
   company_party,
   decimal,
   document_totals,
+  non_empty_string,
   nullish,
   pick,
   stated,
@@ -57,12 +58,8 @@ def _net_of_vat(value: Decimal, vat_included: bool, rate_percent: Decimal | None
   return from_double(net)
 
 
-def _non_empty(value: Any) -> str | None:
-  return (js_trim(value) or None) if isinstance(value, str) else None
-
-
 def _first_non_empty(raw: Raw, keys: Sequence[str]) -> str | None:
-  return nullish(*(_non_empty(raw.get(key)) for key in keys))
+  return nullish(*(non_empty_string(raw.get(key)) for key in keys))
 
 
 def _terms_of_payment_days(code: Any) -> int | None:
@@ -339,11 +336,11 @@ def map_fortnox_to_supplier(raw: Raw) -> Dto:
     **_register_entry(raw, "supplierNumber", "SupplierNumber", _SUPPLIER_EMAIL),
     **pick(raw, {"bankAccount": "BankAccountNumber", "bankGiro": "BG", "plusGiro": "PG"}),
     **stated(
-      clearingNumber=_non_empty(raw.get("ClearingNumber")),
-      iban=_non_empty(raw.get("IBAN")),
-      bic=_non_empty(raw.get("BIC")),
-      currencyCode=_non_empty(raw.get("Currency")),
-      defaultExpenseAccount=_non_empty(raw.get("PreDefinedAccount")),
+      clearingNumber=non_empty_string(raw.get("ClearingNumber")),
+      iban=non_empty_string(raw.get("IBAN")),
+      bic=non_empty_string(raw.get("BIC")),
+      currencyCode=non_empty_string(raw.get("Currency")),
+      defaultExpenseAccount=non_empty_string(raw.get("PreDefinedAccount")),
     ),
   }
 

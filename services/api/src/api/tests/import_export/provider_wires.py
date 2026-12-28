@@ -1,8 +1,8 @@
 """The provider payloads the entity mapper suites import, each beside the provider mapper it goes through.
 
-The provider mappers themselves are import_export.api.13 to api.15's, so what each makes of its payload is recorded from
-Accounted (docs/port/tools/parity/record_import_export_party_mappers.py) and read back by `provider_dto`. Data only: the
-recorder loads this file on its own."""
+What each mapper makes of its payload is recorded from Accounted (docs/port/tools/parity/record_import_export_party_mappers.py)
+and read back by `provider_dto`; the parity tests of the provider mappers assert the ports against the same recording. Data
+only: the recorder loads this file on its own."""
 
 from typing import Any
 

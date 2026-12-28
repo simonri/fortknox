@@ -1301,7 +1301,7 @@ src/extensions/general/arcim-migration/lib/__tests__/key-use.test.ts,test,import
 src/extensions/general/arcim-migration/lib/__tests__/migrate-plan.test.ts,test,import_export,8,82,done,apps/web/src/extensions/general/arcim-migration/lib/__tests__/migrate-plan.test.ts; cases 8/8
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-review.test.ts,test,import_export,15,247,done,services/api/src/api/tests/import_export/test_migration_job_routes.py; cases 15/15 (against real jobs and records)
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-routes.test.ts,test,import_export,15,186,done,services/api/src/api/tests/import_export/test_migration_job_routes.py; cases 15/15 (against the ported RPCs)
-src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-budget.test.ts,test,import_export,2,109,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestTheWorkerDeadlineReachesTheProviderRequest; cases 2/2 (the Visma client is replaced until import_export.api.15)
+src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-budget.test.ts,test,import_export,2,109,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestTheWorkerDeadlineReachesTheProviderRequest; cases 2/2 (over the real fetcher and Visma client)
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-parked.test.ts,test,import_export,2,56,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestAJobTheClaimParked; cases 2/2
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-token-refresh.test.ts,test,import_export,7,288,done,services/api/src/api/tests/import_export/test_migration_job_worker_token_refresh.py; cases 7/7 (faked at resolve_consent and the fetcher until import_export.api.13 to api.15)
 src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker.test.ts,test,import_export,91,1680,done,services/api/src/api/tests/import_export/test_migration_job_worker.py; cases 90/91 (dropped: the PGRST202 fallback for a function not yet deployed)
@@ -4010,7 +4010,7 @@ src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,import_export,8,228,
 src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,test,import_export,9,133,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 9/9
 src/lib/providers/__tests__/catalog-token-credentials.test.ts,test,import_export,4,34,todo,
 src/lib/providers/__tests__/consent-tokens.test.ts,test,import_export,21,238,todo,
-src/lib/providers/__tests__/credit-note-contract.test.ts,test,import_export,16,479,done,services/api/src/api/tests/import_export/test_credit_note_contract.py; cases 16/16; needs_stub for visma and wint until import_export.api.15 empties _UNPORTED
+src/lib/providers/__tests__/credit-note-contract.test.ts,test,import_export,16,479,done,services/api/src/api/tests/import_export/test_credit_note_contract.py; cases 16/16
 src/lib/providers/__tests__/document-number.test.ts,test,import_export,5,39,done,services/api/src/api/tests/import_export/test_provider_dto.py; cases 5/5
 src/lib/providers/__tests__/document-state-doors.test.ts,test,import_export,10,144,todo,
 src/lib/providers/__tests__/document-state.test.ts,test,import_export,8,52,done,services/api/src/api/tests/import_export/test_document_state.py; cases 8/8; ported early by import_export.api.13
@@ -4020,13 +4020,13 @@ src/lib/providers/__tests__/hydrate-invoices.test.ts,test,import_export,13,358,d
 src/lib/providers/__tests__/hydrate-suppliers.test.ts,test,import_export,4,129,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 4/4
 src/lib/providers/__tests__/invoice-completion-pages.test.ts,test,import_export,5,66,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 5/5
 src/lib/providers/__tests__/migration-contract.test.ts,test,import_export,27,279,done,apps/web/src/lib/providers/migration-contract.test.ts; cases 27/27 (its subjects are the wizard's half)
-src/lib/providers/__tests__/migration-load-pages.test.ts,test,import_export,1,44,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1 (Visma needs_stub until part 2 ports its mapper; Bokio runs)
-src/lib/providers/__tests__/migration-pages.test.ts,test,import_export,14,107,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 14/14 (the Visma mapper case needs_stub until part 2)
+src/lib/providers/__tests__/migration-load-pages.test.ts,test,import_export,1,44,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
+src/lib/providers/__tests__/migration-pages.test.ts,test,import_export,14,107,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 14/14
 src/lib/providers/__tests__/migration-payload.test.ts,test,import_export,2,29,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 2/2; ported early by import_export.api.03
 src/lib/providers/__tests__/preview-counts.test.ts,test,import_export,8,47,todo,
 src/lib/providers/__tests__/provider-data-fetcher.test.ts,test,import_export,6,119,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 6/6 (the company read with nothing to fetch in test_provider_logins.py)
 src/lib/providers/__tests__/provider-load-fixtures.ts,test,import_export,0,37,done,services/api/src/api/tests/import_export/test_provider_registers.py _load_invoice (a test helper; no cases)
-src/lib/providers/__tests__/provider-party-schemas.test.ts,test,import_export,6,156,done,services/api/src/api/tests/import_export/test_provider_party_schemas.py; cases 6/6 (needs_stub for the visma and wint mappers until import_export.api.15 removes the markers)
+src/lib/providers/__tests__/provider-party-schemas.test.ts,test,import_export,6,156,done,services/api/src/api/tests/import_export/test_provider_party_schemas.py; cases 6/6
 src/lib/providers/__tests__/provider-text.test.ts,test,import_export,5,46,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 5/5; ported early by import_export.api.03
 src/lib/providers/__tests__/rate-limiter-budget.test.ts,test,import_export,3,56,done,"services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 (the Upstash client options retry, timeout and analytics have no counterpart); ported early by import_export.api.03"
 src/lib/providers/__tests__/rate-limiter-credentials.test.ts,test,import_export,6,109,done,"services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/6 (the 3 cases that choose between Upstash's REST credential pairs have no counterpart: one Redis setting, as in test_rate_limit_http.py); ported early by import_export.api.03"
@@ -4069,16 +4069,16 @@ src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,test,import_ex
 src/lib/providers/fortnox/__tests__/vat-codes.test.ts,test,import_export,5,102,done,services/api/src/api/tests/import_export/test_fortnox_vat_codes.py; cases 6/6
 src/lib/providers/visma/__tests__/attachments.test.ts,test,import_export,7,100,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 7/7; ported early by import_export.api.03
 src/lib/providers/visma/__tests__/client.test.ts,test,import_export,5,121,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; cases 5/5; ported early by import_export.api.03
-src/lib/providers/visma/__tests__/housework.test.ts,test,import_export,9,120,todo,
-src/lib/providers/visma/__tests__/mapper-household-deduction.test.ts,test,import_export,22,292,todo,
-src/lib/providers/visma/__tests__/mapper-invoice-currency.test.ts,test,import_export,10,153,todo,
-src/lib/providers/visma/__tests__/mapper-party.test.ts,test,import_export,8,112,todo,
-src/lib/providers/visma/__tests__/mapper-payment-status.test.ts,test,import_export,22,202,todo,
-src/lib/providers/visma/__tests__/mapper-source-voucher.test.ts,test,import_export,6,74,todo,
-src/lib/providers/visma/__tests__/mapper-supplier-rows.test.ts,test,import_export,3,45,todo,
-src/lib/providers/visma/__tests__/mapper-vat.test.ts,test,import_export,5,78,todo,
+src/lib/providers/visma/__tests__/housework.test.ts,test,import_export,9,120,done,services/api/src/api/tests/import_export/test_visma_housework.py; cases 9/9; ported early by import_export.api.15
+src/lib/providers/visma/__tests__/mapper-household-deduction.test.ts,test,import_export,22,292,done,services/api/src/api/tests/import_export/test_visma_housework.py; cases 22/22
+src/lib/providers/visma/__tests__/mapper-invoice-currency.test.ts,test,import_export,10,153,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 10/10
+src/lib/providers/visma/__tests__/mapper-party.test.ts,test,import_export,8,112,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 8/8
+src/lib/providers/visma/__tests__/mapper-payment-status.test.ts,test,import_export,22,202,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 22/22
+src/lib/providers/visma/__tests__/mapper-source-voucher.test.ts,test,import_export,6,74,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 6/6
+src/lib/providers/visma/__tests__/mapper-supplier-rows.test.ts,test,import_export,3,45,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 3/3
+src/lib/providers/visma/__tests__/mapper-vat.test.ts,test,import_export,5,78,done,services/api/src/api/tests/import_export/test_visma_mapper.py; cases 5/5
 src/lib/providers/wint/__tests__/client.test.ts,test,import_export,6,104,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 6/6
-src/lib/providers/wint/__tests__/mapper.test.ts,test,import_export,16,221,todo,
+src/lib/providers/wint/__tests__/mapper.test.ts,test,import_export,16,221,done,services/api/src/api/tests/import_export/test_wint_mapper.py; cases 16/16
 src/lib/providers/wint/__tests__/oauth.test.ts,test,import_export,11,137,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 11/11
 src/lib/providers/wint/__tests__/sie-builder.test.ts,test,import_export,14,275,done,ported early by import_export.api.05: services/api/src/api/tests/import_export/test_wint_sie_builder.py; cases 14/14 (what the 4 cases read through our own parser is one test; the text itself is asserted whole)
 src/lib/questions/__tests__/amounts.test.ts,test,agent,14,104,todo,

@@ -82,22 +82,16 @@ def unknown_reads(mapper: Callable[[Any], Any], fields: Fields) -> list[str]:
   return sorted(unknown)
 
 
-def _case(provider: str, resource: str) -> Any:
-  # Visma's and WINT's mappers are import_export.api.15's.
-  marks = [pytest.mark.needs_stub(f"api.migration_providers.{provider}_mapper")] if provider in ("visma", "wint") else []
-  return pytest.param(provider, resource, marks=marks)
-
-
 @pytest.mark.parametrize(
   ("provider", "resource"),
   [
-    _case("fortnox", "customers"),
-    _case("fortnox", "suppliers"),
-    _case("visma", "customers"),
-    _case("visma", "suppliers"),
-    _case("bokio", "customers"),
-    _case("bokio", "suppliers"),
-    _case("wint", "customers"),
+    ("fortnox", "customers"),
+    ("fortnox", "suppliers"),
+    ("visma", "customers"),
+    ("visma", "suppliers"),
+    ("bokio", "customers"),
+    ("bokio", "suppliers"),
+    ("wint", "customers"),
   ],
 )
 def test_a_mapper_reads_only_fields_the_provider_publishes(provider: str, resource: str) -> None:

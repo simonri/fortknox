@@ -24,3 +24,14 @@ def _recorded() -> dict[str, dict[str, Any]]:
 
 def provider_dto(name: str) -> dict[str, Any]:
   return copy.deepcopy(_recorded()[name])
+
+
+def as_json(value: Any) -> Any:
+  """A DTO as JSON.stringify writes it: NaN (a text where a number belongs) as null, and -0 as 0."""
+  if isinstance(value, dict):
+    return {key: as_json(item) for key, item in value.items()}
+  if isinstance(value, list):
+    return [as_json(item) for item in value]
+  if not isinstance(value, Decimal):
+    return value
+  return None if value.is_nan() else value or Decimal(0)

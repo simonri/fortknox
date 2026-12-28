@@ -35,18 +35,10 @@ _CONFIGS = {
   "bjornlunden": "BL_RESOURCE_CONFIGS",
   "wint": "WINT_RESOURCE_CONFIGS",
 }
-_UNPORTED = ("visma", "wint")
-"""Providers whose mapper and config wait for their port: import_export.api.15."""
-
-
-def _marks(provider: str) -> tuple[pytest.MarkDecorator, ...]:
-  return (pytest.mark.needs_stub(f"api.migration_providers.{provider}_mapper"),) if provider in _UNPORTED else ()
 
 
 def _cases(*needed: str) -> pytest.MarkDecorator:
-  return pytest.mark.parametrize(
-    "case", [pytest.param(case, id=case["mapper"], marks=_marks(case["provider"])) for case in SALES + SUPPLIER if all(case.get(key) for key in needed)]
-  )
+  return pytest.mark.parametrize("case", [pytest.param(case, id=case["mapper"]) for case in SALES + SUPPLIER if all(case.get(key) for key in needed)])
 
 
 def _map(case: Case, payload: dict[str, Any]) -> Dto:
@@ -54,7 +46,7 @@ def _map(case: Case, payload: dict[str, Any]) -> Dto:
 
 
 class TestEveryMapper:
-  @pytest.mark.parametrize("provider", [pytest.param(name, marks=_marks(name)) for name in _CONFIGS])
+  @pytest.mark.parametrize("provider", _CONFIGS)
   def test_has_a_case_for_every_mapper_a_provider_registers(self, provider: str) -> None:
     configs = getattr(import_module(f"api.migration_providers.{provider}_config"), _CONFIGS[provider])
     for cases, resources in ((SALES, _SALES_RESOURCES), (SUPPLIER, (ResourceType.SUPPLIER_INVOICES,))):
