@@ -127,7 +127,9 @@ class TestPaymentOrders:
       total_amount=700,
       currency="SEK",
     )
-    signing = await self.order(books, "awaiting_signature", "2026-11-06", batch_id=batch, purpose="skattekonto", supplier_invoice_id=None, payee_source="skatteverket", amount=700)
+    signing = await self.order(
+      books, "awaiting_signature", "2026-11-06", batch_id=batch, purpose="skattekonto", supplier_invoice_id=None, payee_source="skatteverket", amount=700
+    )
     draft = await self.order(books, "draft")
     lately = await self.order(books, "executed", batch_id=batch, executed_at="2026-10-14T00:00:00+00:00")
     await self.order(books, "executed", executed_at="2026-10-13T23:59:59+00:00")

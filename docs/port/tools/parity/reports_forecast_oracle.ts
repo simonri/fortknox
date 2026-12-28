@@ -3,7 +3,10 @@ import {
   type ForecastRowForProjection,
   forecastRowFlows,
 } from "@/lib/forecast/adapters/forecast-rows";
-import { payableFlows, receivableFlows } from "@/lib/forecast/adapters/invoices";
+import {
+  payableFlows,
+  receivableFlows,
+} from "@/lib/forecast/adapters/invoices";
 import {
   type OpeningCashAccountRow,
   openingFromBankBalances,
