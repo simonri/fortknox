@@ -4150,32 +4150,32 @@ src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,extension,web
 src/extensions/general/cloud-backup/index.ts,extension,api,542,import_export,import_export.api.05,done,services/api/src/api/backup/extension.py and routes.py (actor backup.first_sync for after()); the OAuth pages apps/web/src/routes/extensions/ext/cloud-backup/oauth/ with lib/cloud-backup/oauth-hop.ts
 src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,test,api,208,import_export,import_export.api.05,done,"services/api/src/api/tests/import_export/test_backup_alert.py; cases 10/10 (the member lookup is a stand-in, with one needs_stub case for the real one)"
 src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,test,api,70,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_crypto.py; cases 7/7
-src/extensions/general/cloud-backup/lib/__tests__/dropbox-client.test.ts,test,api,280,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts,test,api,187,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,test,api,493,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,api,194,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,api,23,import_export,import_export.api.05,todo,
+src/extensions/general/cloud-backup/lib/__tests__/dropbox-client.test.ts,test,api,280,import_export,import_export.api.05,done,services/api/src/api/tests/import_export/test_backup_dropbox_client.py; cases 16/16 through the real fetch
+src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts,test,api,187,import_export,import_export.api.05,done,"services/api/src/api/tests/import_export/test_backup_dropbox_provider.py; cases 10/10, plus the OAuth calls, which had no test"
+src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,test,api,493,import_export,import_export.api.05,done,"services/api/src/api/tests/import_export/test_backup_google_drive.py; cases 26/26 through the real fetch, plus google-provider.ts (folder pair, in place or new)"
+src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,api,194,import_export,import_export.api.05,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py; cases 14/14
+src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,api,23,import_export,import_export.api.05,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py TestRevoke; cases 2/2
 src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,api,263,import_export,import_export.api.18,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
 src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,api,58,import_export,import_export.api.05,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
 src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,api,320,import_export,import_export.api.05,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,api,295,import_export,import_export.api.06,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,api,835,import_export,import_export.api.06,todo,
-src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,api,66,import_export,import_export.api.18,todo,
+src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,api,66,import_export,import_export.api.18,done,"ported early by import_export.api.05 part 2: services/api/src/api/tests/import_export/test_backup_upload_chunks.py; cases 5/5, plus closing the source when an upload ends early"
 src/extensions/general/cloud-backup/lib/backup-alert.ts,extension,api,143,import_export,import_export.api.05,done,services/api/src/api/backup/alert.py
 src/extensions/general/cloud-backup/lib/cloud-provider.ts,extension,api,158,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/cloud_provider.py
 src/extensions/general/cloud-backup/lib/crypto.ts,extension,api,70,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/crypto.py (key from CREDENTIALS_ENCRYPTION_KEY)
-src/extensions/general/cloud-backup/lib/dropbox-client.ts,extension,api,277,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/dropbox-oauth.ts,extension,api,195,import_export,import_export.api.05,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): the credentials and consent URL are in dropbox_provider.py; the exchange, refresh, revoke and account label are left"
-src/extensions/general/cloud-backup/lib/dropbox-provider.ts,extension,api,146,import_export,import_export.api.05,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): dropbox_provider.py has the class; exchange_code, revoke, refresh_access_token, prepare_target and put_file are stubs"
-src/extensions/general/cloud-backup/lib/folder-names.ts,extension,api,18,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/google-drive.ts,extension,api,377,import_export,import_export.api.05,todo,
-src/extensions/general/cloud-backup/lib/google-oauth.ts,extension,api,164,import_export,import_export.api.05,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): the credentials, consent URL and revoke are in google_provider.py; the exchange, refresh and user e-mail are left"
-src/extensions/general/cloud-backup/lib/google-provider.ts,extension,api,158,import_export,import_export.api.05,todo,"services/api/src/api/backup/ (part 1 of import_export.api.05): google_provider.py has the class; exchange_code, refresh_access_token, prepare_target and put_file are stubs"
+src/extensions/general/cloud-backup/lib/dropbox-client.ts,extension,api,277,import_export,import_export.api.05,done,services/api/src/api/backup/dropbox_client.py; parity import_export/sanitize_dropbox_name and dropbox_ascii_json
+src/extensions/general/cloud-backup/lib/dropbox-oauth.ts,extension,api,195,import_export,import_export.api.05,done,services/api/src/api/backup/dropbox_oauth.py
+src/extensions/general/cloud-backup/lib/dropbox-provider.ts,extension,api,146,import_export,import_export.api.05,done,services/api/src/api/backup/dropbox_provider.py (DROPBOX_APP_FOLDER_NAME is FORTKNOX_DROPBOX_APP_FOLDER_NAME)
+src/extensions/general/cloud-backup/lib/folder-names.ts,extension,api,18,import_export,import_export.api.05,done,services/api/src/api/backup/folder_names.py
+src/extensions/general/cloud-backup/lib/google-drive.ts,extension,api,377,import_export,import_export.api.05,done,services/api/src/api/backup/google_drive.py
+src/extensions/general/cloud-backup/lib/google-oauth.ts,extension,api,164,import_export,import_export.api.05,done,services/api/src/api/backup/google_oauth.py
+src/extensions/general/cloud-backup/lib/google-provider.ts,extension,api,158,import_export,import_export.api.05,done,services/api/src/api/backup/google_provider.py
 src/extensions/general/cloud-backup/lib/provider-registry.ts,extension,api,33,import_export,import_export.api.05,done,ported early by import_export.api.05 part 1: services/api/src/api/backup/providers.py
 src/extensions/general/cloud-backup/lib/run-claim.ts,extension,api,175,import_export,import_export.api.18,done,"services/api/src/api/backup/run_claim.py (the scheduled half by import_export.api.01, withManualRunClaim early by import_export.api.05)"
 src/extensions/general/cloud-backup/lib/schedule.ts,extension,api,260,import_export,import_export.api.05,done,services/api/src/api/backup/schedule.py; ported early by import_export.api.01 (its test row stays with import_export.api.05)
 src/extensions/general/cloud-backup/lib/sync.ts,extension,api,684,import_export,import_export.api.06,todo,
-src/extensions/general/cloud-backup/lib/upload-chunks.ts,extension,api,43,import_export,import_export.api.18,todo,
+src/extensions/general/cloud-backup/lib/upload-chunks.ts,extension,api,43,import_export,import_export.api.18,done,ported early by import_export.api.05 part 2: services/api/src/api/backup/upload_chunks.py
 src/extensions/general/cloud-backup/manifest.json,extension,api,24,import_export,import_export.api.06,todo,
 src/extensions/general/cloud-backup/types.ts,extension,api,233,import_export,import_export.api.06,done,services/api/src/api/backup/types.py; ported early by import_export.api.01
 src/extensions/general/document-extraction/__tests__/handler.test.ts,test,api,251,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_extraction_extension.py; cases 17/17 (the Underlag items, the mirror and the stamps are real rows)"

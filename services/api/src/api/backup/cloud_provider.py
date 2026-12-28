@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncIterable, Callable
 from dataclasses import dataclass
 
-from api.backup.types import CloudConnection, CloudProviderId
+from api.backup.types import CloudConnection, CloudConnectionPatch, CloudProviderId
 
 
 class CloudTokenRefreshError(Exception):
@@ -60,7 +60,7 @@ class CloudTarget:
 @dataclass(frozen=True, slots=True)
 class PreparedTarget:
   target: CloudTarget
-  connection_patch: CloudConnection | None
+  connection_patch: CloudConnectionPatch | None
   """The connection's fields that preparing the target changed (a folder created again in Drive), or None."""
 
 

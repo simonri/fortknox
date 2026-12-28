@@ -1322,17 +1322,17 @@ src/extensions/general/cloud-backup/__tests__/schedule-route.test.ts,test,import
 src/extensions/general/cloud-backup/__tests__/sync-route.test.ts,test,import_export,2,76,done,"ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_routes.py TestSyncNow; cases 2/2, plus each failure the route answers"
 src/extensions/general/cloud-backup/lib/__tests__/backup-alert.test.ts,test,import_export,10,208,done,"services/api/src/api/tests/import_export/test_backup_alert.py; cases 10/10 (the member lookup is a stand-in, with one needs_stub case for the real one)"
 src/extensions/general/cloud-backup/lib/__tests__/crypto.test.ts,test,import_export,7,70,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_crypto.py; cases 7/7
-src/extensions/general/cloud-backup/lib/__tests__/dropbox-client.test.ts,test,import_export,16,280,todo,
-src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts,test,import_export,10,187,todo,
-src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,test,import_export,26,493,todo,
-src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,import_export,14,194,todo,
-src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,import_export,2,23,todo,
+src/extensions/general/cloud-backup/lib/__tests__/dropbox-client.test.ts,test,import_export,16,280,done,services/api/src/api/tests/import_export/test_backup_dropbox_client.py; cases 16/16 through the real fetch
+src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts,test,import_export,10,187,done,"services/api/src/api/tests/import_export/test_backup_dropbox_provider.py; cases 10/10, plus the OAuth calls, which had no test"
+src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,test,import_export,26,493,done,"services/api/src/api/tests/import_export/test_backup_google_drive.py; cases 26/26 through the real fetch, plus google-provider.ts (folder pair, in place or new)"
+src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,import_export,14,194,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py; cases 14/14
+src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,import_export,2,23,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py TestRevoke; cases 2/2
 src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,import_export,17,263,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
 src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,import_export,0,58,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
 src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,import_export,29,320,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,import_export,9,295,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,32,835,todo,
-src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,import_export,5,66,todo,
+src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,import_export,5,66,done,"ported early by import_export.api.05 part 2: services/api/src/api/tests/import_export/test_backup_upload_chunks.py; cases 5/5, plus closing the source when an upload ends early"
 src/extensions/general/document-extraction/__tests__/handler.test.ts,test,documents,17,251,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_extraction_extension.py; cases 17/17
 src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,tenancy,11,328,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin write cases are split: the predicate and the owner's write run, the member/outsider refusals are needs_stub on channels' api.mail.service sending-domain writers)"
 src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,channels,25,491,todo,

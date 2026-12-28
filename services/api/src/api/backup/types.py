@@ -25,6 +25,14 @@ class CloudConnection(TypedDict):
   needs_reauth_reason: NotRequired[CloudReauthReason]
 
 
+class CloudConnectionPatch(TypedDict, total=False):
+  """What preparing the target changed in the connection."""
+
+  root_folder_id: str
+  company_folder_id: str
+  company_folder_path: str
+
+
 class CloudFileState(TypedDict):
   """One file in the company's backup folder, updated in place."""
 

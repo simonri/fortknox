@@ -333,6 +333,8 @@ class Settings(BaseSettings):
   GOOGLE_CLIENT_SECRET: str = ""
   DROPBOX_APP_KEY: str = ""
   DROPBOX_APP_SECRET: str = ""
+  # The name the Dropbox app was registered with, for a link straight to the company's folder; empty links to Apps/.
+  DROPBOX_APP_FOLDER_NAME: str = ""
   # The migration connections (api.migration_providers), Accounted's names. The redirect overrides let a development
   # environment route an OAuth login through one registered URI; empty means the web app's callback page. WINT is offered
   # only when WINT_MIGRATION_ENABLED is exactly "true". BJORN_LUNDEN_ACTIVATION_KEY is the integration key Björn Lundén
