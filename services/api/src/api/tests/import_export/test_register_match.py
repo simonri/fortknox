@@ -3,13 +3,7 @@
 from typing import Any
 
 import pytest
-from api.sie.shared.register_match import (
-  NAME_MATCH_POLICY,
-  RegisterMatcher,
-  customer_match_row,
-  normalize_customer_number,
-  normalize_name_for_match,
-)
+from api.sie.shared.register_match import NAME_MATCH_POLICY, RegisterMatcher, customer_match_row, normalize_customer_number, normalize_name_for_match
 
 _EMPTY = {"org_number": None, "email": None, "customer_number": None}
 
@@ -148,9 +142,7 @@ class TestCustomerMatchRow:
 
 
 class TestIndividualsAndBusinesses:
-  FIRM = _record(
-    "firm", name="Bengtsson Bygg AB", customer_type="swedish_business", org_number="5560217780", email="shared@b.se", customer_number="1001"
-  )
+  FIRM = _record("firm", name="Bengtsson Bygg AB", customer_type="swedish_business", org_number="5560217780", email="shared@b.se", customer_number="1001")
   PERSON = _record("person", name="Bertil Bengtsson", customer_type="individual", email="shared@b.se", customer_number="2001")
 
   @staticmethod

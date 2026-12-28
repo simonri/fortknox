@@ -10,7 +10,8 @@ import { SIE_RESERVED_DIMENSIONS } from "@/lib/reports/sie-export";
 
 export function usage(content: string): unknown {
   const parsed = parseSIEFile(content);
-  const { dims, values, taggedLines, invalidCodes } = collectSIEDimensionUsage(parsed);
+  const { dims, values, taggedLines, invalidCodes } =
+    collectSIEDimensionUsage(parsed);
   return JSON.parse(
     JSON.stringify({
       parsed: {
@@ -22,8 +23,16 @@ export function usage(content: string): unknown {
         objectOpeningBalances: parsed.objectOpeningBalances,
         objectClosingBalances: parsed.objectClosingBalances,
       },
-      dims: [...dims].map(([number, { name, parent }]) => [number, name, parent ?? null]),
-      values: [...values.values()].map(({ sieDimNo, code, name }) => [sieDimNo, code, name]),
+      dims: [...dims].map(([number, { name, parent }]) => [
+        number,
+        name,
+        parent ?? null,
+      ]),
+      values: [...values.values()].map(({ sieDimNo, code, name }) => [
+        sieDimNo,
+        code,
+        name,
+      ]),
       taggedLines,
       invalidCodes: [...invalidCodes].sort(),
     }),
@@ -31,9 +40,7 @@ export function usage(content: string): unknown {
 }
 
 export function reserved(): unknown {
-  return Object.entries(SIE_RESERVED_DIMENSIONS).map(([number, { name, parent }]) => [
-    Number(number),
-    name,
-    parent ?? null,
-  ]);
+  return Object.entries(SIE_RESERVED_DIMENSIONS).map(
+    ([number, { name, parent }]) => [Number(number), name, parent ?? null],
+  );
 }

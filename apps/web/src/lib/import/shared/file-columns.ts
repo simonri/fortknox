@@ -1,4 +1,4 @@
-import { cellOrNull } from './column-utils'
+import { cellOrNull } from "./column-utils";
 
 /**
  * One column of an uploaded register file (customers, suppliers, articles), as
@@ -7,11 +7,11 @@ import { cellOrNull } from './column-utils'
  */
 export interface FileColumnUse<K extends string> {
   /** 0-based position in the file. */
-  index: number
+  index: number;
   /** Header as written in the file, trimmed; '' when the header cell is blank. */
-  header: string
+  header: string;
   /** Fields read from this column, in the order of `fields`. Empty: not imported. */
-  fields: K[]
+  fields: K[];
 }
 
 /**
@@ -30,25 +30,34 @@ export function describeFileColumns<K extends string>(
   columns: Readonly<Record<K, number | null>>,
   fields: readonly K[],
 ): FileColumnUse<K>[] {
-  const width = Math.max(headers.length, ...previewRows.map((row) => row.length))
+  const width = Math.max(
+    headers.length,
+    ...previewRows.map((row) => row.length),
+  );
 
-  const fieldsByIndex = new Map<number, K[]>()
+  const fieldsByIndex = new Map<number, K[]>();
   for (const field of fields) {
-    const index = columns[field]
+    const index = columns[field];
     // Detection writes -1 for a name column it could not find.
-    if (index === null || !Number.isInteger(index) || index < 0 || index >= width) continue
-    const list = fieldsByIndex.get(index) ?? []
-    list.push(field)
-    fieldsByIndex.set(index, list)
+    if (
+      index === null ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= width
+    )
+      continue;
+    const list = fieldsByIndex.get(index) ?? [];
+    list.push(field);
+    fieldsByIndex.set(index, list);
   }
 
-  const out: FileColumnUse<K>[] = []
+  const out: FileColumnUse<K>[] = [];
   for (let index = 0; index < width; index++) {
-    const header = cellOrNull(headers[index]) ?? ''
-    const used = fieldsByIndex.get(index) ?? []
-    const hasData = previewRows.some((row) => cellOrNull(row[index]) !== null)
-    if (used.length === 0 && header === '' && !hasData) continue
-    out.push({ index, header, fields: used })
+    const header = cellOrNull(headers[index]) ?? "";
+    const used = fieldsByIndex.get(index) ?? [];
+    const hasData = previewRows.some((row) => cellOrNull(row[index]) !== null);
+    if (used.length === 0 && header === "" && !hasData) continue;
+    out.push({ index, header, fields: used });
   }
-  return out
+  return out;
 }

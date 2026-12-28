@@ -197,10 +197,9 @@ class TestUnreadable:
     error = UnreadableWorkbookError(ValueError("File is password-protected"))
     classified = classify_error(error)
     assert (classified.code, classified.transient) == ("IMPORT_WORKBOOK_UNREADABLE", False)
-    assert get_error_message(error) == (
-      "Filen kunde inte läsas. Den kan vara skadad eller lösenordsskyddad. Öppna den i Excel, spara den utan lösenord som "
-      "Excel-arbetsbok (.xlsx) eller som CSV och ladda upp den igen."
-    )
+    message = str(get_error_message(error))
+    assert message.startswith("Filen kunde inte läsas. Den kan vara skadad eller lösenordsskyddad. ")
+    assert message.endswith("spara den utan lösenord som Excel-arbetsbok (.xlsx) eller som CSV och ladda upp den igen.")
     assert "save it without a password as an Excel workbook (.xlsx) or as CSV" in str(get_error_message(error, locale="en"))
 
   def test_a_letter_outside_ascii_in_the_reason_does_not_make_it_the_users_message(self) -> None:

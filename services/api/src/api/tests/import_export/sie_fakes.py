@@ -14,7 +14,6 @@ from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
 _OBJECT_LIST = re.compile(r"\{(.*?)\}")
 
 
