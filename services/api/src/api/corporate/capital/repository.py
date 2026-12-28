@@ -6,13 +6,14 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_value
 from api.models.bookkeeping import FiscalPeriod
 from api.models.closing import ArsredovisningNarrative
 from api.models.corporate import Dividend, DividendDistribution, ShareholderContribution
-from api.models.platform import CapitalChange
+from api.models.platform import CapitalChange, Ku31Filing, Ku31SpecificationNumber
 from api.models.tenancy import CompanySettings
 
 _CONTRIBUTION = tuple(
@@ -36,6 +37,10 @@ _DIVIDEND = tuple(
     "id company_id decided_on decided_by decision_id document_id origin share_class_ids amount_per_share total_amount record_date "
     + "record_date_basis payment_date source_account prudence_confirmed equity_check status decision_entry_id payout_entry_id paid_on note created_at"
   ).split()
+)
+_KU31_FILING = tuple(
+  getattr(Ku31Filing, name)
+  for name in "famansforetag famansforetag_derived famansforetag_confirmed_at contact_name contact_phone contact_email last_generated_at".split()
 )
 
 
@@ -166,3 +171,31 @@ async def free_fund_issues_after(session: AsyncSession, company_id: UUID, day: s
     CapitalChange.source_account.in_(("2091", "2097")),
   )
   return list(await session.scalars(statement))
+
+
+async def ku31_filing(session: AsyncSession, company_id: UUID, income_year: int) -> dict[str, Any] | None:
+  statement = select(*_KU31_FILING).where(Ku31Filing.company_id == company_id, Ku31Filing.income_year == income_year)
+  row = (await session.execute(statement)).mappings().one_or_none()
+  return _row(row) if row is not None else None
+
+
+async def insert_ku31_filing(session: AsyncSession, company_id: UUID, income_year: int, **values: Any) -> None:
+  await session.execute(insert(Ku31Filing).values(company_id=company_id, income_year=income_year, **values))
+
+
+async def update_ku31_filing(session: AsyncSession, company_id: UUID, income_year: int, **values: Any) -> None:
+  await session.execute(update(Ku31Filing).where(Ku31Filing.company_id == company_id, Ku31Filing.income_year == income_year).values(**values))
+
+
+async def ku31_specification_numbers(session: AsyncSession, company_id: UUID, income_year: int) -> dict[str, int]:
+  """Field 570 per party."""
+  row = Ku31SpecificationNumber
+  statement = select(row.party_id, row.specification_number).where(row.company_id == company_id, row.income_year == income_year)
+  return {str(party_id): number for party_id, number in (await session.execute(statement)).tuples()}
+
+
+async def insert_ku31_specification_number(session: AsyncSession, company_id: UUID, income_year: int, party_id: str, number: int) -> bool:
+  """False when the recipient or the number is already taken for the year."""
+  row = Ku31SpecificationNumber
+  values = {"company_id": company_id, "income_year": income_year, "party_id": UUID(party_id), "specification_number": number}
+  return await session.scalar(pg_insert(row).values(**values).on_conflict_do_nothing().returning(row.id)) is not None

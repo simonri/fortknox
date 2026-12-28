@@ -1,13 +1,12 @@
 """The wording of the board's proposal for the disposition of the result when the board has written none of its own
-(src/lib/bolaget/meetings/disposition-sentence.ts, value stub until corporate.api.02; ÅRL 6 kap. 2 § första stycket): the
-sentence above the table under "Förslag till resultatdisposition", and the board_proposal_text the årsstämma decides on.
+(port of src/lib/bolaget/meetings/disposition-sentence.ts; ÅRL 6 kap. 2 § första stycket): the sentence above the table under
+"Förslag till resultatdisposition", and the board_proposal_text the årsstämma decides on.
 
 It lives with the meetings, which the årsredovisning may read, so both read one wording: the årsredovisning formats the
 amounts and builds the sentence (api.annual_report.disposition_text), the årsstämma template knows a generated sentence
 from the board's own words."""
 
-import re
-
+from api.common.js_regex import js_re
 from api.common.zod import js_trim
 from api.money import Number, js_math_round, to_double
 
@@ -15,9 +14,7 @@ from api.money import Number, js_math_round, to_double
 NO_DIVIDEND_DISPOSITION_TEXT = "Styrelsen föreslår att årets resultat balanseras i ny räkning."
 
 # The dividend sentence as dividend_disposition_sentence writes it, for any amounts.
-_DIVIDEND_SENTENCE = re.compile(
-  r"Styrelsen föreslår att vinstmedlen disponeras så att [0-9][0-9\s]* kr delas ut och -?[0-9][0-9\s]* kr balanseras i ny räkning\."
-)
+_DIVIDEND_SENTENCE = js_re(r"Styrelsen föreslår att vinstmedlen disponeras så att \d[\d\s]* kr delas ut och -?\d[\d\s]* kr balanseras i ny räkning\.")
 
 
 def stated_dividend(proposed_dividend: Number) -> int:

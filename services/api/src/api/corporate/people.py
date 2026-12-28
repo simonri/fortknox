@@ -55,6 +55,12 @@ async def load_register_parties(session: AsyncSession, company_id: UUID, party_i
   raise PortStub("src/lib/bolaget/people.ts:loadRegisterParties")
 
 
+async def load_full_personnummer(session: AsyncSession, company_id: UUID, party_ids: Sequence[str]) -> dict[str, str]:
+  """loadFullPersonnummer: The full personnummer (YYYYMMDD-NNNN) by party id, for the tax returns: only for an owner or admin. Stub
+  (PLAN 4.10)."""
+  raise PortStub("src/lib/bolaget/people.ts:loadFullPersonnummer")
+
+
 async def load_full_identity(session: AsyncSession, company_id: UUID, party_ids: Sequence[str]) -> dict[str, str]:
   """loadFullIdentity: Full personnummer (or foreign id) by party id: only for an owner or admin. Stub (PLAN 4.10)."""
   raise PortStub("src/lib/bolaget/people.ts:loadFullIdentity")

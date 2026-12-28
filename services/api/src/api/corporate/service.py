@@ -11,12 +11,6 @@ from api.corporate import repository
 from api.corporate.share_capital_reconciliation import ShareCapitalReconciliation
 
 
-async def company_identity(ctx: Any) -> Any:
-  """src/lib/bolaget/capital/ku31.ts companyIdentity: the company name and org_number for KU31.
-  Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/bolaget/capital/ku31.ts:companyIdentity")
-
-
 async def create_share_class(ctx: Any, input_: Any, *, dry_run: bool = False) -> Any:
   """src/lib/bolaget/share-register.ts createShareClass (updateShareClass writes the same rows). The port carries the
   share_classes INSERT/UPDATE/DELETE policies' user_is_company_admin, which no trigger holds (aa_enforce_company_

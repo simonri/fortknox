@@ -2,9 +2,8 @@
  * The wording of the board's proposal for the disposition of the result when
  * the board has written none of its own (Accounted's
  * src/lib/bolaget/meetings/disposition-sentence.ts; ÅRL 6 kap. 2 § första
- * stycket). A value stub of corporate (corporate.api.02) with the parts
- * bokslut/arsredovisning/disposition-text.ts needs; the server's copy is
- * api.corporate.disposition_sentence.
+ * stycket): the parts bokslut/arsredovisning/disposition-text.ts needs. The
+ * whole file is api.corporate.disposition_sentence on the server.
  */
 
 /** The sentence when no dividend is proposed, as every report has printed it. */
