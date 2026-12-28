@@ -17,7 +17,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.closing.k2_sections import K2_BR_LAYOUT, k2_br_section_for_account, k2_legal_form_for
+from api.annual_report.ixbrl.k2_mapper import K2_BR_LAYOUT, K2BrHeading, K2BrSection, k2_br_section_for_account, k2_legal_form_for
 from api.companies.entity_type import prepares_arsredovisning, resolve_company_entity_type
 from api.money import round_ore, sum_ore
 from api.reports.balance_sheet import computed_result
@@ -93,7 +93,7 @@ async def generate_balansrapport(
         }
       )
     if rows:
-      sections = _build_sections(rows, K2_BR_LAYOUT["assets"] if klass == 1 else _equity_liability_layout(split_equity), section_of)
+      sections = _build_sections(rows, K2_BR_LAYOUT.assets if klass == 1 else _equity_liability_layout(split_equity), section_of)
       groups.append({"class": klass, "class_label": CLASS_LABELS[klass], "sections": sections, **_subtotals([_parts_of(s) for s in sections])})
 
   assets_ub, equity_liabilities_ub = (next((g["subtotal_ub"] for g in groups if g["class"] == klass), _ZERO) for klass in (1, 2))
@@ -113,40 +113,43 @@ async def generate_balansrapport(
   }
 
 
-def _equity_liability_layout(split_equity: bool) -> list[dict[str, Any]]:
-  layout = K2_BR_LAYOUT["equityLiabilities"]
+def _equity_liability_layout(split_equity: bool) -> Sequence[K2BrSection | K2BrHeading]:
+  layout = K2_BR_LAYOUT.equity_liabilities
   if split_equity:
     return layout
-  return [{"key": node["key"], "label": node["label"]} if node["key"] == "egetKapital" else node for node in layout]
+  return [K2BrSection(node.key, node.label, ()) if node.key == "egetKapital" else node for node in layout]
 
 
-def _build_sections(rows: Sequence[dict[str, Any]], layout: Sequence[Mapping[str, Any]], section_of: Callable[[str], str | None]) -> list[dict[str, Any]]:
+def _build_sections(
+  rows: Sequence[dict[str, Any]], layout: Sequence[K2BrSection | K2BrHeading], section_of: Callable[[str], str | None]
+) -> list[dict[str, Any]]:
   """Every row under its heading in layout order, empty headings dropped. A row whose heading is not in this class's layout is
   unclassified, so the sections always add up to the class."""
-  leaf_keys = {leaf["key"] for node in layout for leaf in node.get("sections", [node])}
+  leaf_keys = {leaf.key for node in layout for leaf in (node.sections if isinstance(node, K2BrHeading) else (node,))}
   rows_by_key: dict[str, list[dict[str, Any]]] = {}
   for row in rows:
     key = section_of(row["account_number"])
     rows_by_key.setdefault(key if key is not None and key in leaf_keys else UNCLASSIFIED["key"], []).append(row)
 
   sections = []
-  for node in (*layout, UNCLASSIFIED):
-    if "sections" in node:
-      children = [_section(leaf, rows_by_key[leaf["key"]], []) for leaf in node["sections"] if leaf["key"] in rows_by_key]
+  for node in layout:
+    if isinstance(node, K2BrHeading):
+      children = [_section(leaf.key, leaf.label, rows_by_key[leaf.key], []) for leaf in node.sections if leaf.key in rows_by_key]
       if children:
-        sections.append(_section(node, [], children))
-    elif node["key"] in rows_by_key:
-      sections.append(_section(node, rows_by_key[node["key"]], []))
+        sections.append(_section(node.key, node.label, [], children))
+    elif node.key in rows_by_key:
+      sections.append(_section(node.key, node.label, rows_by_key[node.key], []))
+  if UNCLASSIFIED["key"] in rows_by_key:
+    sections.append(_section(UNCLASSIFIED["key"], UNCLASSIFIED["label"], rows_by_key[UNCLASSIFIED["key"]], [], note=UNCLASSIFIED["note"]))
   return sections
 
 
-def _section(node: Mapping[str, Any], rows: list[dict[str, Any]], children: list[dict[str, Any]]) -> dict[str, Any]:
-  label = node["label"]
+def _section(key: str, label: str, rows: list[dict[str, Any]], children: list[dict[str, Any]], note: str | None = None) -> dict[str, Any]:
   return {
-    "key": node["key"],
+    "key": key,
     "label": label,
     "total_label": f"Summa {label[0].lower()}{label[1:]}",
-    **({"note": node["note"]} if "note" in node else {}),
+    **({"note": note} if note else {}),
     "rows": rows,
     "sections": children,
     **_subtotals([(r["year_ib"], r["ib"], r["ub"]) for r in rows] or [_parts_of(c) for c in children]),

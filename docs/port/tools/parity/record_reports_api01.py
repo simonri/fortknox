@@ -21,7 +21,7 @@
 | ps_csv                            | psCsv                         | periodisk_sammanstallning_csv                           |
 | cp437                             | cp437                         | sie_export.encode_sie_to_cp437                          |
 
-It also writes tests/reports/k2_br_sections.expected.json (k2BrSections), the runs api.closing.k2_sections is pinned by.
+It also writes tests/reports/k2_br_sections.expected.json (k2BrSections), the runs k2_br_section_for_account is pinned by.
 
 Every case comes from a seeded generator, so a re-record against the same Accounted commit reproduces the files.
 """

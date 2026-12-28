@@ -14,7 +14,7 @@ import httpx
 import pytest
 import pytest_asyncio
 import structlog
-from api.closing.k2_sections import k2_br_section_for_account
+from api.annual_report.ixbrl.k2_mapper import k2_br_section_for_account
 from api.reports import balance_sheet, balansrapport, data_status
 from api.reports.repository import ReportRepository
 from api.tests.reports.conftest import Books, pdf_text

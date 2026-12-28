@@ -1102,3 +1102,14 @@ stubs,web:apps/web/src/lib/reports/data-status.ts,done,"the file's web half (typ
 stubs,api.reports.service.get_ledger_key_evidence,done,ported at the module gate: services/api/src/api/reports/ledger_key_evidence.py
 stubs,api.reports.service.inspect_historical_cash_twin_repair,done,ported at the module gate: services/api/src/api/reports/cash_twin_recovery.py
 stubs,api.reports.service.report_historical_cash_twin_repairs,done,ported at the module gate: services/api/src/api/reports/cash_twin_recovery.py
+stubs,api.closing.k2_sections.K2_BR_LAYOUT,done,ported by closing in services/api/src/api/annual_report/ixbrl/k2_mapper.py; the copy api.closing.k2_sections is gone and balansrapport.py reads the mapper
+stubs,api.closing.k2_sections.k2_br_section_for_account,done,ported by closing in services/api/src/api/annual_report/ixbrl/k2_mapper.py; the copy api.closing.k2_sections is gone and balansrapport.py reads the mapper
+stubs,api.closing.k2_sections.k2_legal_form_for,done,ported by closing in services/api/src/api/annual_report/ixbrl/k2_mapper.py; the copy api.closing.k2_sections is gone and balansrapport.py reads the mapper
+stubs,api.tax.service.ink2_zip_filename,done,ported by tax: api.tax.ink2.sru_generator.get_zip_filename (the service stub is gone)
+stubs,api.tax.service.ne_zip_filename,done,ported by tax: api.tax.ne_bilaga.sru_generator.get_zip_filename (the service stub is gone)
+stubs,api.tax.service.generate_ne_declaration,done,ported by tax: api.tax.ne_bilaga.engine.generate_ne_declaration (the service stub is gone)
+stubs,web:apps/web/src/components/reminders/reminder-batch-client.ts,done,the real file since invoicing.web.11; the Att göra row opens the dialog in place
+stubs,web:apps/web/src/components/collections/HandoverBatchDialog.tsx,done,the real file since invoicing.web.08
+stubs,web:apps/web/src/components/reminders/ReminderBatchDialog.tsx,done,the real file since invoicing.web.11
+stubs,web:apps/web/src/lib/collections/batch-dialog.ts,done,the real file since invoicing.api.16
+stubs,web:apps/web/src/lib/reminders/batch-dialog.ts,done,the real file since invoicing.api.27
