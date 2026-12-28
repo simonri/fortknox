@@ -243,14 +243,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/bookkeeping/tax-loss-carryforwards,GET POST,src/app/api/bookkeeping/tax-loss-carryforwards/route.ts,bookkeeping,,route_context,,44,done,services/api/src/api/bookkeeping/tax_loss_endpoints.py (GET and POST /bookkeeping/tax-loss-carryforwards); the register is a closing stub (api.closing.loss_carryforward)
 /api/bookkeeping/voucher-gaps,GET POST,src/app/api/bookkeeping/voucher-gaps/route.ts,bookkeeping,,route_context,,87,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py; ported early by bookkeeping.delta.04
 /api/bookkeeping/voucher-sequences/next,GET,src/app/api/bookkeeping/voucher-sequences/next/route.ts,bookkeeping,,route_context,,108,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py; at head by bookkeeping.delta.05
-/api/budgets/[id]/copy-actuals,POST,src/app/api/budgets/[id]/copy-actuals/route.ts,reports,,route_context,,25,todo,
-/api/budgets/[id]/grid,GET,src/app/api/budgets/[id]/grid/route.ts,reports,,route_context,,22,todo,
-/api/budgets/[id]/import/preview,POST,src/app/api/budgets/[id]/import/preview/route.ts,reports,,route_context,,17,todo,
-/api/budgets/[id]/import,POST,src/app/api/budgets/[id]/import/route.ts,reports,,route_context,,19,todo,
-/api/budgets/[id]/lines,POST,src/app/api/budgets/[id]/lines/route.ts,reports,,route_context,,25,todo,
-/api/budgets/[id],DELETE PATCH,src/app/api/budgets/[id]/route.ts,reports,,route_context,,42,todo,
-/api/budgets/[id]/spread,POST,src/app/api/budgets/[id]/spread/route.ts,reports,,route_context,,25,todo,
-/api/budgets,GET POST,src/app/api/budgets/route.ts,reports,,route_context,,33,todo,
+/api/budgets/[id]/copy-actuals,POST,src/app/api/budgets/[id]/copy-actuals/route.ts,reports,,route_context,,25,done,POST /budgets/{id}/copy-actuals: services/api/src/api/reports/budget_endpoints.py
+/api/budgets/[id]/grid,GET,src/app/api/budgets/[id]/grid/route.ts,reports,,route_context,,22,done,GET /budgets/{id}/grid: services/api/src/api/reports/budget_endpoints.py
+/api/budgets/[id]/import/preview,POST,src/app/api/budgets/[id]/import/preview/route.ts,reports,,route_context,,17,done,POST /budgets/{id}/import/preview: services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+/api/budgets/[id]/import,POST,src/app/api/budgets/[id]/import/route.ts,reports,,route_context,,19,done,POST /budgets/{id}/import: services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+/api/budgets/[id]/lines,POST,src/app/api/budgets/[id]/lines/route.ts,reports,,route_context,,25,done,POST /budgets/{id}/lines: services/api/src/api/reports/budget_endpoints.py
+/api/budgets/[id],DELETE PATCH,src/app/api/budgets/[id]/route.ts,reports,,route_context,,42,done,PATCH DELETE /budgets/{id}: services/api/src/api/reports/budget_endpoints.py
+/api/budgets/[id]/spread,POST,src/app/api/budgets/[id]/spread/route.ts,reports,,route_context,,25,done,POST /budgets/{id}/spread: services/api/src/api/reports/budget_endpoints.py
+/api/budgets,GET POST,src/app/api/budgets/route.ts,reports,,route_context,,33,done,GET POST /budgets: services/api/src/api/reports/budget_endpoints.py
 /api/byra/brand/logo,DELETE POST,src/app/api/byra/brand/logo/route.ts,tenancy,,custom,,143,done,services/api/src/api/teams/endpoints.py (POST/DELETE /byra/brand/logo)
 /api/byra/brand,GET PATCH,src/app/api/byra/brand/route.ts,tenancy,,custom,,96,done,services/api/src/api/teams/endpoints.py (GET/PATCH /byra/brand)
 /api/byra/tasks/rules/[id]/done/[date],DELETE PUT,src/app/api/byra/tasks/rules/[id]/done/[date]/route.ts,tenancy,,custom,,52,done,services/api/src/api/teams/task_endpoints.py PUT/DELETE /byra/tasks/rules/{rule_id}/done/{date}
@@ -648,18 +648,18 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/balansrapport/xlsx,GET,src/app/api/reports/balansrapport/xlsx/route.ts,reports,,route_context,,188,done,GET /reports/balansrapport/xlsx: services/api/src/api/reports/balance_endpoints.py
 /api/reports/behandlingshistorik,GET,src/app/api/reports/behandlingshistorik/route.ts,reports,,route_context,,128,done,"GET /reports/behandlingshistorik: services/api/src/api/reports/archive_endpoints.py; over the reports.api.03 stubs of the generator, the csv/xlsx export and the PDF"
 /api/reports/bokslutsbilagor,GET,src/app/api/reports/bokslutsbilagor/route.ts,reports,,route_context,,62,done,GET /reports/bokslutsbilagor: services/api/src/api/reports/archive_endpoints.py; answers 500 until api.closing.service.build_bokslut_checklist is ported (closing.api.04)
-/api/reports/cash-forecast,GET,src/app/api/reports/cash-forecast/route.ts,reports,,route_context,,44,todo,
-/api/reports/cash-forecast/rows/[id]/cancel,POST,src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,reports,,route_context,,25,todo,
-/api/reports/cash-forecast/rows,POST,src/app/api/reports/cash-forecast/rows/route.ts,reports,,route_context,,24,todo,
-/api/reports/dimension-cross/lines,GET,src/app/api/reports/dimension-cross/lines/route.ts,reports,,route_context,,43,todo,
-/api/reports/dimension-cross/pdf,GET,src/app/api/reports/dimension-cross/pdf/route.ts,reports,,route_context,,46,todo,
-/api/reports/dimension-cross,GET,src/app/api/reports/dimension-cross/route.ts,reports,,route_context,,22,todo,
-/api/reports/dimension-cross/xlsx,GET,src/app/api/reports/dimension-cross/xlsx/route.ts,reports,,route_context,,59,todo,
+/api/reports/cash-forecast,GET,src/app/api/reports/cash-forecast/route.ts,reports,,route_context,,44,done,GET /reports/cash-forecast: services/api/src/api/reports/cash_forecast_endpoints.py; the projection is the stub api.reports.forecast_build.build_cash_forecast (reports.api.11)
+/api/reports/cash-forecast/rows/[id]/cancel,POST,src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,reports,,route_context,,25,done,POST /reports/cash-forecast/rows/{id}/cancel: services/api/src/api/reports/cash_forecast_endpoints.py
+/api/reports/cash-forecast/rows,POST,src/app/api/reports/cash-forecast/rows/route.ts,reports,,route_context,,24,done,POST /reports/cash-forecast/rows: services/api/src/api/reports/cash_forecast_endpoints.py
+/api/reports/dimension-cross/lines,GET,src/app/api/reports/dimension-cross/lines/route.ts,reports,,route_context,,43,done,GET /reports/dimension-cross/lines: services/api/src/api/reports/dimension_cross_endpoints.py
+/api/reports/dimension-cross/pdf,GET,src/app/api/reports/dimension-cross/pdf/route.ts,reports,,route_context,,46,done,GET /reports/dimension-cross/pdf: services/api/src/api/reports/dimension_cross_endpoints.py
+/api/reports/dimension-cross,GET,src/app/api/reports/dimension-cross/route.ts,reports,,route_context,,22,done,GET /reports/dimension-cross: services/api/src/api/reports/dimension_cross_endpoints.py
+/api/reports/dimension-cross/xlsx,GET,src/app/api/reports/dimension-cross/xlsx/route.ts,reports,,route_context,,59,done,GET /reports/dimension-cross/xlsx: services/api/src/api/reports/dimension_cross_endpoints.py
 /api/reports/dimension-pnl,GET,src/app/api/reports/dimension-pnl/route.ts,reports,,route_context,,66,done,GET /reports/dimension-pnl: services/api/src/api/reports/dimension_pnl_endpoints.py
 /api/reports/dimension-pnl/xlsx,GET,src/app/api/reports/dimension-pnl/xlsx/route.ts,reports,,route_context,,157,done,GET /reports/dimension-pnl/xlsx: services/api/src/api/reports/dimension_pnl_endpoints.py
 /api/reports/full-archive,GET,src/app/api/reports/full-archive/route.ts,reports,,route_context,,136,done,GET /reports/full-archive: services/api/src/api/reports/archive_endpoints.py; over the reports.api.05 stubs of the archive and its size
 /api/reports/general-ledger/accounts,GET,src/app/api/reports/general-ledger/accounts/route.ts,reports,,route_context,,64,done,GET /reports/general-ledger/accounts: services/api/src/api/reports/dimension_pnl_endpoints.py
-/api/reports/general-ledger/lines,GET,src/app/api/reports/general-ledger/lines/route.ts,reports,,route_context,,129,todo,
+/api/reports/general-ledger/lines,GET,src/app/api/reports/general-ledger/lines/route.ts,reports,,route_context,,129,done,GET /reports/general-ledger/lines: services/api/src/api/reports/ledger_page_endpoints.py
 /api/reports/general-ledger/xlsx,GET,src/app/api/reports/general-ledger/xlsx/route.ts,reports,,route_context,,195,done,GET /reports/general-ledger/xlsx: services/api/src/api/reports/register_endpoints.py
 /api/reports/income-statement/pdf,GET,src/app/api/reports/income-statement/pdf/route.ts,reports,,route_context,,96,done,GET /reports/income-statement/pdf: services/api/src/api/reports/result_endpoints.py
 /api/reports/income-statement,GET,src/app/api/reports/income-statement/route.ts,reports,,route_context,,74,done,GET /reports/income-statement: services/api/src/api/reports/result_endpoints.py
@@ -667,7 +667,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/ink2,GET,src/app/api/reports/ink2/route.ts,reports,,route_context,,68,done,GET /reports/ink2: services/api/src/api/reports/filing_endpoints.py
 /api/reports/ink3/inputs,GET PUT,src/app/api/reports/ink3/inputs/route.ts,reports,,route_context,,53,todo,
 /api/reports/ink3,GET,src/app/api/reports/ink3/route.ts,reports,,route_context,,51,todo,
-/api/reports/journal-register/page,GET,src/app/api/reports/journal-register/page/route.ts,reports,,route_context,,33,todo,
+/api/reports/journal-register/page,GET,src/app/api/reports/journal-register/page/route.ts,reports,,route_context,,33,done,GET /reports/journal-register/page: services/api/src/api/reports/ledger_page_endpoints.py
 /api/reports/journal-register/xlsx,GET,src/app/api/reports/journal-register/xlsx/route.ts,reports,,route_context,,105,done,GET /reports/journal-register/xlsx: services/api/src/api/reports/register_endpoints.py
 /api/reports/kassaflodesanalys/pdf,GET,src/app/api/reports/kassaflodesanalys/pdf/route.ts,reports,,route_context,,69,done,"GET /reports/kassaflodesanalys/pdf: services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
 /api/reports/kassaflodesanalys,GET,src/app/api/reports/kassaflodesanalys/route.ts,reports,,route_context,,23,done,"GET /reports/kassaflodesanalys: services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
@@ -693,10 +693,10 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/trial-balance,GET,src/app/api/reports/trial-balance/route.ts,reports,,route_context,,56,done,GET /reports/trial-balance: services/api/src/api/reports/trial_balance_endpoints.py
 /api/reports/trial-balance/xlsx,GET,src/app/api/reports/trial-balance/xlsx/route.ts,reports,,route_context,,90,done,GET /reports/trial-balance/xlsx: services/api/src/api/reports/trial_balance_endpoints.py
 /api/reports/vacation-liability,GET,src/app/api/reports/vacation-liability/route.ts,reports,,route_context,,154,done,GET /reports/vacation-liability: services/api/src/api/reports/vacation_liability_endpoints.py
-/api/reports/vat-declaration/check-reviews,DELETE GET POST,src/app/api/reports/vat-declaration/check-reviews/route.ts,reports,,route_context,,89,todo,
+/api/reports/vat-declaration/check-reviews,DELETE GET POST,src/app/api/reports/vat-declaration/check-reviews/route.ts,reports,,route_context,,89,done,DELETE GET POST /reports/vat-declaration/check-reviews: services/api/src/api/reports/vat_review_endpoints.py
 /api/reports/vat-declaration/eskd,GET,src/app/api/reports/vat-declaration/eskd/route.ts,reports,,route_context,,58,done,GET /reports/vat-declaration/eskd: services/api/src/api/reports/vat_endpoints.py
 /api/reports/vat-declaration/filings,DELETE GET POST,src/app/api/reports/vat-declaration/filings/route.ts,reports,,route_context,,79,done,GET POST DELETE /reports/vat-declaration/filings: services/api/src/api/reports/vat_endpoints.py
-/api/reports/vat-declaration/not-momsredovisning,DELETE GET POST,src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,reports,,route_context,,74,todo,
+/api/reports/vat-declaration/not-momsredovisning,DELETE GET POST,src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,reports,,route_context,,74,done,DELETE GET POST /reports/vat-declaration/not-momsredovisning: services/api/src/api/reports/vat_review_endpoints.py
 /api/reports/vat-declaration/pdf,GET,src/app/api/reports/vat-declaration/pdf/route.ts,reports,,route_context,,80,done,GET /reports/vat-declaration/pdf: services/api/src/api/reports/vat_endpoints.py
 /api/reports/vat-declaration/rc-basis-gaps/fix,POST,src/app/api/reports/vat-declaration/rc-basis-gaps/fix/route.ts,reports,,route_context,,382,done,POST /reports/vat-declaration/rc-basis-gaps/fix: services/api/src/api/reports/rc_basis_fix_endpoints.py
 /api/reports/vat-declaration/rc-basis-gaps,GET,src/app/api/reports/vat-declaration/rc-basis-gaps/route.ts,reports,,route_context,,72,done,GET /reports/vat-declaration/rc-basis-gaps: services/api/src/api/reports/vat_endpoints.py

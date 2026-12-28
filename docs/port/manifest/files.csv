@@ -697,15 +697,15 @@ src/app/api/bookkeeping/voucher-gaps/__tests__/route.test.ts,test,api,382,bookke
 src/app/api/bookkeeping/voucher-gaps/route.ts,route,api,87,bookkeeping,bookkeeping.api.02,done,services/api/src/api/bookkeeping/journal_entry_endpoints.py over voucher_gaps (the RLS owner/admin team gate is the service's write_allowed); ported early by bookkeeping.delta.04
 src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,test,api,340,bookkeeping,bookkeeping.api.02,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 14/14
 src/app/api/bookkeeping/voucher-sequences/next/route.ts,route,api,108,bookkeeping,bookkeeping.api.02,done,"services/api/src/api/bookkeeping/journal_entry_endpoints.py (today is todayIsoStockholm, api.common.dates.today_iso_stockholm; at head by bookkeeping.delta.05)"
-src/app/api/budgets/[id]/copy-actuals/route.ts,route,api,25,reports,reports.api.10,todo,
-src/app/api/budgets/[id]/grid/route.ts,route,api,22,reports,reports.api.10,todo,
-src/app/api/budgets/[id]/import/preview/route.ts,route,api,17,reports,reports.api.10,todo,
-src/app/api/budgets/[id]/import/route.ts,route,api,19,reports,reports.api.10,todo,
-src/app/api/budgets/[id]/lines/route.ts,route,api,25,reports,reports.api.10,todo,
-src/app/api/budgets/[id]/route.ts,route,api,42,reports,reports.api.10,todo,
-src/app/api/budgets/[id]/spread/route.ts,route,api,25,reports,reports.api.10,todo,
-src/app/api/budgets/__tests__/budgets.test.ts,test,api,236,reports,reports.api.10,todo,
-src/app/api/budgets/route.ts,route,api,33,reports,reports.api.10,todo,
+src/app/api/budgets/[id]/copy-actuals/route.ts,route,api,25,reports,reports.api.10,done,services/api/src/api/reports/budget_endpoints.py
+src/app/api/budgets/[id]/grid/route.ts,route,api,22,reports,reports.api.10,done,services/api/src/api/reports/budget_endpoints.py
+src/app/api/budgets/[id]/import/preview/route.ts,route,api,17,reports,reports.api.10,done,services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+src/app/api/budgets/[id]/import/route.ts,route,api,19,reports,reports.api.10,done,services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+src/app/api/budgets/[id]/lines/route.ts,route,api,25,reports,reports.api.10,done,services/api/src/api/reports/budget_endpoints.py
+src/app/api/budgets/[id]/route.ts,route,api,42,reports,reports.api.10,done,services/api/src/api/reports/budget_endpoints.py
+src/app/api/budgets/[id]/spread/route.ts,route,api,25,reports,reports.api.10,done,services/api/src/api/reports/budget_endpoints.py
+src/app/api/budgets/__tests__/budgets.test.ts,test,api,236,reports,reports.api.10,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
+src/app/api/budgets/route.ts,route,api,33,reports,reports.api.10,done,services/api/src/api/reports/budget_endpoints.py
 src/app/api/byra/brand/__tests__/route.test.ts,test,api,179,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/byra/brand/logo/__tests__/route.test.ts,test,api,197,tenancy,tenancy.api.01,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/byra/brand/logo/route.ts,route,api,143,tenancy,tenancy.api.01,done,services/api/src/api/teams/endpoints.py (POST/DELETE /byra/brand/logo)
@@ -1442,15 +1442,15 @@ src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,test,api,221,rep
 src/app/api/reports/behandlingshistorik/route.ts,route,api,128,reports,reports.api.01,done,"services/api/src/api/reports/archive_endpoints.py; over the reports.api.03 stubs of the generator, the csv/xlsx export and the PDF"
 src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,test,api,104,reports,reports.api.01,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 5/5
 src/app/api/reports/bokslutsbilagor/route.ts,route,api,62,reports,reports.api.01,done,services/api/src/api/reports/archive_endpoints.py; answers 500 until api.closing.service.build_bokslut_checklist is ported (closing.api.04)
-src/app/api/reports/cash-forecast/__tests__/routes.test.ts,test,api,233,reports,reports.api.10,todo,
-src/app/api/reports/cash-forecast/route.ts,route,api,44,reports,reports.api.10,todo,
-src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,route,api,25,reports,reports.api.10,todo,
-src/app/api/reports/cash-forecast/rows/route.ts,route,api,24,reports,reports.api.10,todo,
-src/app/api/reports/dimension-cross/__tests__/route.test.ts,test,api,243,reports,reports.api.10,todo,
-src/app/api/reports/dimension-cross/lines/route.ts,route,api,43,reports,reports.api.10,todo,
-src/app/api/reports/dimension-cross/pdf/route.ts,route,api,46,reports,reports.api.10,todo,
-src/app/api/reports/dimension-cross/route.ts,route,api,22,reports,reports.api.10,todo,
-src/app/api/reports/dimension-cross/xlsx/route.ts,route,api,59,reports,reports.api.10,todo,
+src/app/api/reports/cash-forecast/__tests__/routes.test.ts,test,api,233,reports,reports.api.10,done,services/api/src/api/tests/reports/test_cash_forecast_routes.py; cases 12/12
+src/app/api/reports/cash-forecast/route.ts,route,api,44,reports,reports.api.10,done,services/api/src/api/reports/cash_forecast_endpoints.py; the projection is the stub api.reports.forecast_build.build_cash_forecast (reports.api.11)
+src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,route,api,25,reports,reports.api.10,done,services/api/src/api/reports/cash_forecast_endpoints.py
+src/app/api/reports/cash-forecast/rows/route.ts,route,api,24,reports,reports.api.10,done,services/api/src/api/reports/cash_forecast_endpoints.py
+src/app/api/reports/dimension-cross/__tests__/route.test.ts,test,api,243,reports,reports.api.10,done,services/api/src/api/tests/reports/test_dimension_cross_routes.py; cases 15/15
+src/app/api/reports/dimension-cross/lines/route.ts,route,api,43,reports,reports.api.10,done,services/api/src/api/reports/dimension_cross_endpoints.py
+src/app/api/reports/dimension-cross/pdf/route.ts,route,api,46,reports,reports.api.10,done,services/api/src/api/reports/dimension_cross_endpoints.py
+src/app/api/reports/dimension-cross/route.ts,route,api,22,reports,reports.api.10,done,services/api/src/api/reports/dimension_cross_endpoints.py
+src/app/api/reports/dimension-cross/xlsx/route.ts,route,api,59,reports,reports.api.10,done,services/api/src/api/reports/dimension_cross_endpoints.py
 src/app/api/reports/dimension-pnl/__tests__/route.test.ts,test,api,227,reports,reports.api.01,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 11/11
 src/app/api/reports/dimension-pnl/route.ts,route,api,66,reports,reports.api.01,done,services/api/src/api/reports/dimension_pnl_endpoints.py
 src/app/api/reports/dimension-pnl/xlsx/route.ts,route,api,157,reports,reports.api.01,done,services/api/src/api/reports/dimension_pnl_endpoints.py
@@ -1458,8 +1458,8 @@ src/app/api/reports/full-archive/__tests__/route.test.ts,test,api,344,reports,re
 src/app/api/reports/full-archive/route.ts,route,api,136,reports,reports.api.01,done,services/api/src/api/reports/archive_endpoints.py; over the reports.api.05 stubs of the archive and its size
 src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,test,api,90,reports,reports.api.01,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 5/5
 src/app/api/reports/general-ledger/accounts/route.ts,route,api,64,reports,reports.api.01,done,services/api/src/api/reports/dimension_pnl_endpoints.py
-src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,test,api,263,reports,reports.api.10,todo,
-src/app/api/reports/general-ledger/lines/route.ts,route,api,129,reports,reports.api.10,todo,
+src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,test,api,263,reports,reports.api.10,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 16/16
+src/app/api/reports/general-ledger/lines/route.ts,route,api,129,reports,reports.api.10,done,services/api/src/api/reports/ledger_page_endpoints.py
 src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,test,api,141,reports,reports.api.01,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
 src/app/api/reports/general-ledger/xlsx/route.ts,route,api,195,reports,reports.api.01,done,services/api/src/api/reports/register_endpoints.py
 src/app/api/reports/income-statement/__tests__/route.test.ts,test,api,166,reports,reports.api.01,done,services/api/src/api/tests/reports/test_result_routes.py; cases 8/8
@@ -1472,8 +1472,8 @@ src/app/api/reports/ink2/route.ts,route,api,68,reports,reports.api.01,done,servi
 src/app/api/reports/ink3/__tests__/route.test.ts,test,api,210,reports,reports.api.10,todo,
 src/app/api/reports/ink3/inputs/route.ts,route,api,53,reports,reports.api.10,todo,
 src/app/api/reports/ink3/route.ts,route,api,51,reports,reports.api.10,todo,
-src/app/api/reports/journal-register/page/__tests__/route.test.ts,test,api,84,reports,reports.api.10,todo,
-src/app/api/reports/journal-register/page/route.ts,route,api,33,reports,reports.api.10,todo,
+src/app/api/reports/journal-register/page/__tests__/route.test.ts,test,api,84,reports,reports.api.10,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 4/4
+src/app/api/reports/journal-register/page/route.ts,route,api,33,reports,reports.api.10,done,services/api/src/api/reports/ledger_page_endpoints.py
 src/app/api/reports/journal-register/xlsx/route.ts,route,api,105,reports,reports.api.01,done,services/api/src/api/reports/register_endpoints.py
 src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,test,api,243,reports,reports.api.01,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 7/7
 src/app/api/reports/kassaflodesanalys/pdf/route.ts,route,api,69,reports,reports.api.01,done,"services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
@@ -1516,14 +1516,14 @@ src/app/api/reports/trial-balance/xlsx/route.ts,route,api,90,reports,reports.api
 src/app/api/reports/vacation-liability/__tests__/route.test.ts,test,api,207,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
 src/app/api/reports/vacation-liability/route.ts,route,api,154,reports,reports.api.02,done,services/api/src/api/reports/vacation_liability_endpoints.py
 src/app/api/reports/vat-declaration/__tests__/route.test.ts,test,api,298,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 12/12
-src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,test,api,238,reports,reports.api.10,todo,
-src/app/api/reports/vat-declaration/check-reviews/route.ts,route,api,89,reports,reports.api.10,todo,
+src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,test,api,238,reports,reports.api.10,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+src/app/api/reports/vat-declaration/check-reviews/route.ts,route,api,89,reports,reports.api.10,done,services/api/src/api/reports/vat_review_endpoints.py
 src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,test,api,141,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 5/5
 src/app/api/reports/vat-declaration/eskd/route.ts,route,api,58,reports,reports.api.02,done,services/api/src/api/reports/vat_endpoints.py
 src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,test,api,350,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 17/17
 src/app/api/reports/vat-declaration/filings/route.ts,route,api,79,reports,reports.api.02,done,services/api/src/api/reports/vat_endpoints.py
-src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,test,api,190,reports,reports.api.10,todo,
-src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,route,api,74,reports,reports.api.10,todo,
+src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,test,api,190,reports,reports.api.10,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,route,api,74,reports,reports.api.10,done,services/api/src/api/reports/vat_review_endpoints.py
 src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,test,api,129,reports,reports.api.02,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
 src/app/api/reports/vat-declaration/pdf/route.ts,route,api,80,reports,reports.api.02,done,services/api/src/api/reports/vat_endpoints.py
 src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.json,test,api,213,reports,reports.api.02,done,services/api/src/api/tests/reports/rc_basis_fix.engine-input.json
@@ -6566,20 +6566,20 @@ src/lib/browser/pdf-embed.ts,lib,api,61,web_shell,web_shell.api.02,done,"apps/we
 src/lib/browser/post-action.ts,lib,api,74,web_shell,web_shell.api.01,done,apps/web/src/lib/browser/post-action.ts (bearer token via apps/web/src/lib/browser/api-auth.ts)
 src/lib/browser/stale-deploy.ts,lib,api,56,web_shell,web_shell.api.02,done,"ported early by web_shell.delta.02: apps/web/src/lib/browser/stale-deploy.ts (installStaleDeployListener waits for platform's instrumentation-client at f55bc8614, platform.delta.01)"
 src/lib/browser/visible-poller.ts,lib,api,120,web_shell,web_shell.api.02,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/visible-poller.ts
-src/lib/budgets/__tests__/budget-vs-actual.test.ts,test,api,84,reports,reports.api.10,todo,
-src/lib/budgets/__tests__/copy.test.ts,test,api,77,reports,reports.api.10,todo,
-src/lib/budgets/__tests__/grid.test.ts,test,api,63,reports,reports.api.10,todo,
-src/lib/budgets/__tests__/report-budget.test.ts,test,api,109,reports,reports.api.10,todo,
-src/lib/budgets/__tests__/spread.test.ts,test,api,108,reports,reports.api.10,todo,
+src/lib/budgets/__tests__/budget-vs-actual.test.ts,test,api,84,reports,reports.api.10,done,services/api/src/api/tests/reports/test_budget_vs_actual.py; cases 8/8
+src/lib/budgets/__tests__/copy.test.ts,test,api,77,reports,reports.api.10,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 7/7
+src/lib/budgets/__tests__/grid.test.ts,test,api,63,reports,reports.api.10,done,apps/web/src/lib/budgets/grid.test.ts; cases 4/4
+src/lib/budgets/__tests__/report-budget.test.ts,test,api,109,reports,reports.api.10,done,services/api/src/api/tests/reports/test_report_budget.py; cases 7/7
+src/lib/budgets/__tests__/spread.test.ts,test,api,108,reports,reports.api.10,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 10/10
 src/lib/budgets/budget-vs-actual.ts,lib,api,114,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/budget_vs_actual.py
-src/lib/budgets/copy.ts,lib,api,55,reports,reports.api.10,todo,
-src/lib/budgets/grid.ts,lib,api,114,reports,reports.api.10,todo,
+src/lib/budgets/copy.ts,lib,api,55,reports,reports.api.10,done,services/api/src/api/reports/budget_copy.py; parity tests/parity/reports/budget_copy.expected.json.gz
+src/lib/budgets/grid.ts,lib,api,114,reports,reports.api.10,done,web: apps/web/src/lib/budgets/grid.ts (browser code: only the /budget page reads it)
 src/lib/budgets/months.ts,lib,api,54,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/budget_months.py
 src/lib/budgets/report-budget.ts,lib,api,142,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/report_budget.py
-src/lib/budgets/schemas.ts,lib,api,174,reports,reports.api.10,todo,
-src/lib/budgets/service.ts,lib,api,758,reports,reports.api.10,todo,
-src/lib/budgets/session.ts,lib,api,31,reports,reports.api.10,todo,
-src/lib/budgets/spread.ts,lib,api,76,reports,reports.api.10,todo,
+src/lib/budgets/schemas.ts,lib,api,174,reports,reports.api.10,done,services/api/src/api/reports/budget_schemas.py
+src/lib/budgets/service.ts,lib,api,758,reports,reports.api.10,todo,"part 1 ported services/api/src/api/reports/budget_service.py: every operation but getBudget and budgetVsActual (its table is budget_vs_actual.py, its input BudgetVsActualInput); reports.api.10's part 2 adds those two and closes"
+src/lib/budgets/session.ts,lib,api,31,reports,reports.api.10,done,"services/api/src/api/reports/budget_endpoints.py (WithBudgetId, _is_dry_run, _operation)"
+src/lib/budgets/spread.ts,lib,api,76,reports,reports.api.10,done,services/api/src/api/reports/budget_spread.py; parity tests/parity/reports/budget_spread.expected.json.gz
 src/lib/budgets/sums.ts,lib,api,69,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/budget_sums.py
 src/lib/byra/__tests__/kpi-aggregate.test.ts,test,api,185,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 src/lib/byra/brand-access.ts,lib,api,41,tenancy,tenancy.api.02,done,services/api/src/api/teams/byra.py require_byra_brand_access (ported early by tenancy.api.01)
@@ -7642,7 +7642,7 @@ src/lib/forecast/calendar.ts,lib,api,58,reports,reports.api.11,todo,
 src/lib/forecast/project.ts,lib,api,89,reports,reports.api.11,todo,
 src/lib/forecast/realise.ts,lib,api,163,reports,reports.api.11,todo,
 src/lib/forecast/report-view.ts,lib,api,141,reports,reports.api.11,todo,
-src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,todo,
+src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,todo,"listing, a person's row and cancelling ported early by reports.api.10: services/api/src/api/reports/forecast_rows.py; upsertForecastRows and its RPC stub are reports.api.11's"
 src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,todo,
 src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,todo,
 src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,todo,
@@ -9853,7 +9853,7 @@ src/lib/reports/credit-note-settlement.ts,lib,api,127,reports,reports.api.12,don
 src/lib/reports/credited-pairs.ts,lib,api,101,reports,reports.api.12,done,ported early by reports.api.01: services/api/src/api/reports/credited_pairs.py
 src/lib/reports/data-status.ts,lib,api,365,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/data_status.py
 src/lib/reports/date-range.ts,lib,api,55,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/date_range.py
-src/lib/reports/dimension-cross-request.ts,lib,api,61,reports,reports.api.12,todo,
+src/lib/reports/dimension-cross-request.ts,lib,api,61,reports,reports.api.12,done,"ported early by reports.api.10: services/api/src/api/reports/dimension_cross_endpoints.py (_read_request, _failure)"
 src/lib/reports/dimension-cross.ts,lib,api,332,reports,reports.api.12,done,ported early by reports.api.04: services/api/src/api/reports/dimension_cross.py
 src/lib/reports/dimension-filter.ts,lib,api,118,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/dimension_filter.py
 src/lib/reports/dimension-labels.ts,lib,api,45,reports,reports.api.04,done,ported early by reports.api.01: services/api/src/api/reports/dimension_labels.py

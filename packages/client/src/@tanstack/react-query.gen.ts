@@ -18,6 +18,7 @@ import {
   accrualsPost,
   accrualsPreview,
   activateAccounts,
+  addCashForecastRow,
   addComponent,
   addRosterCandidates,
   addRunEmployee,
@@ -89,6 +90,7 @@ import {
   byraTasks,
   calculateRun,
   cancel,
+  cancelCashForecastRow,
   cancelInvoice,
   cancelOrder,
   cancelPaymentBatch,
@@ -116,6 +118,7 @@ import {
   confirmSuggestions,
   convertInvoice,
   convertInvoiceToOrder,
+  copyActuals,
   correctJournalEntry,
   correctMetadata,
   correctRun,
@@ -128,6 +131,7 @@ import {
   createBenefit,
   createBlock,
   createBookingTemplate,
+  createBudget,
   createByraTaskRules,
   createCashAccount,
   createChartAccount,
@@ -182,6 +186,7 @@ import {
   deleteAttestSubstitute,
   deleteBenefit,
   deleteBookingTemplate,
+  deleteBudget,
   deleteByraLogo,
   deleteChartAccount,
   deleteCompany,
@@ -284,7 +289,9 @@ import {
   getBehandlingshistorik,
   getBokslutsbilagor,
   getBookingScreen,
+  getBudgetGrid,
   getByraBrand,
+  getCashForecast,
   getCollectionsSettings,
   getConnectInvitePage,
   getConnection,
@@ -296,6 +303,10 @@ import {
   getDeadline,
   getDecisionReceipts,
   getDeferredTax,
+  getDimensionCross,
+  getDimensionCrossLines,
+  getDimensionCrossPdf,
+  getDimensionCrossXlsx,
   getDimensionPnl,
   getDimensionPnlXlsx,
   getDocument,
@@ -310,6 +321,7 @@ import {
   getForenklatArsbokslut,
   getFullArchive,
   getGeneralLedgerAccounts,
+  getGeneralLedgerLines,
   getGeneralLedgerXlsx,
   getHeartbeat,
   getIncomeStatement,
@@ -325,6 +337,7 @@ import {
   getInvoiceRelatedDocuments,
   getInvoiceRotRut,
   getJournalEntry,
+  getJournalRegisterPage,
   getJournalRegisterXlsx,
   getK3Transition,
   getKassaflodesanalys,
@@ -407,6 +420,7 @@ import {
   ignoreTransaction,
   importBeslut,
   importBookingTemplates,
+  importBudget,
   importExisting,
   inboxAvailable,
   inline,
@@ -439,9 +453,11 @@ import {
   listBenefits,
   listBlocks,
   listBookingTemplates,
+  listBudgets,
   listCarBenefits,
   listCashAccounts,
   listChartAccounts,
+  listCheckReviews,
   listCompanies,
   listConnections,
   listCounterpartyTemplates,
@@ -474,6 +490,7 @@ import {
   listLinkVoucherCandidates,
   listMembers,
   listNotices,
+  listNotMomsredovisning,
   listOrders,
   listPayeeAlerts,
   listPayeeDefaults,
@@ -509,8 +526,10 @@ import {
   lookupCreditor,
   makePrimary,
   manifest,
+  markCheckReviewed,
   markInvoicePaid,
   markInvoiceSent,
+  markNotMomsredovisning,
   markOpeningBalance,
   markPreviousSystem,
   markRunPaid,
@@ -567,6 +586,7 @@ import {
   postSessionGate,
   prepareOrders,
   prepareSkattekonto,
+  previewBudgetImport,
   previewContractRevenueYear,
   previewCreditNoteVoucher,
   previewEditorVoucher,
@@ -660,6 +680,7 @@ import {
   rotRutSignal,
   runRecurringScheduleNow,
   salaryPush,
+  saveBudgetLines,
   saveDeferredTax,
   saveTaxLossCarryforward,
   searchCompanies,
@@ -692,6 +713,7 @@ import {
   signup,
   skattekontoTransferDraft,
   splitAtTransition,
+  spreadBudget,
   stagePeppolDocument,
   startConnection,
   startK3Transition,
@@ -754,6 +776,7 @@ import {
   updateAsset,
   updateBenefit,
   updateBookingTemplate,
+  updateBudget,
   updateByraTaskRule,
   updateCashAccount,
   updateChartAccount,
@@ -805,6 +828,8 @@ import {
   validateVatNumber,
   version,
   voucherCandidates,
+  withdrawCheckReview,
+  withdrawNotMomsredovisning,
   yearEndExecute,
   yearEndPreview,
 } from "../sdk.gen.js";
@@ -824,6 +849,7 @@ import type {
   AccrualsPreviewData,
   AccrualsPreviewError,
   ActivateAccountsData,
+  AddCashForecastRowData,
   AddComponentData,
   AddComponentError,
   AddRosterCandidatesData,
@@ -937,6 +963,8 @@ import type {
   ByraTasksData,
   CalculateRunData,
   CalculateRunError,
+  CancelCashForecastRowData,
+  CancelCashForecastRowError,
   CancelData,
   CancelError,
   CancelInvoiceData,
@@ -981,6 +1009,8 @@ import type {
   ConvertInvoiceError,
   ConvertInvoiceToOrderData,
   ConvertInvoiceToOrderError,
+  CopyActualsData,
+  CopyActualsError,
   CorrectJournalEntryData,
   CorrectJournalEntryError,
   CorrectMetadataData,
@@ -998,6 +1028,7 @@ import type {
   CreateBenefitError,
   CreateBlockData,
   CreateBookingTemplateData,
+  CreateBudgetData,
   CreateByraTaskRulesData,
   CreateCashAccountData,
   CreateChartAccountData,
@@ -1069,6 +1100,8 @@ import type {
   DeleteBenefitData,
   DeleteBenefitError,
   DeleteBookingTemplateData,
+  DeleteBudgetData,
+  DeleteBudgetError,
   DeleteByraLogoData,
   DeleteChartAccountData,
   DeleteChartAccountError,
@@ -1239,7 +1272,10 @@ import type {
   GetBehandlingshistorikData,
   GetBokslutsbilagorData,
   GetBookingScreenData,
+  GetBudgetGridData,
+  GetBudgetGridError,
   GetByraBrandData,
+  GetCashForecastData,
   GetCollectionsSettingsData,
   GetConnectInvitePageData,
   GetConnectInvitePageError,
@@ -1257,6 +1293,10 @@ import type {
   GetDecisionReceiptsError,
   GetDeferredTaxData,
   GetDeferredTaxError,
+  GetDimensionCrossData,
+  GetDimensionCrossLinesData,
+  GetDimensionCrossPdfData,
+  GetDimensionCrossXlsxData,
   GetDimensionPnlData,
   GetDimensionPnlXlsxData,
   GetDocumentData,
@@ -1278,6 +1318,7 @@ import type {
   GetForenklatArsbokslutError,
   GetFullArchiveData,
   GetGeneralLedgerAccountsData,
+  GetGeneralLedgerLinesData,
   GetGeneralLedgerXlsxData,
   GetHeartbeatData,
   GetIncomeStatementData,
@@ -1299,6 +1340,7 @@ import type {
   GetInvoiceRotRutError,
   GetJournalEntryData,
   GetJournalEntryError,
+  GetJournalRegisterPageData,
   GetJournalRegisterXlsxData,
   GetK3TransitionData,
   GetKassaflodesanalysData,
@@ -1419,6 +1461,8 @@ import type {
   IgnoreTransactionError,
   ImportBeslutData,
   ImportBookingTemplatesData,
+  ImportBudgetData,
+  ImportBudgetError,
   ImportExistingData,
   InboxAvailableData,
   InlineData,
@@ -1462,9 +1506,11 @@ import type {
   ListBenefitsError,
   ListBlocksData,
   ListBookingTemplatesData,
+  ListBudgetsData,
   ListCarBenefitsData,
   ListCashAccountsData,
   ListChartAccountsData,
+  ListCheckReviewsData,
   ListCompaniesData,
   ListConnectionsData,
   ListCounterpartyTemplatesData,
@@ -1506,6 +1552,7 @@ import type {
   ListLinkVoucherCandidatesError,
   ListMembersData,
   ListNoticesData,
+  ListNotMomsredovisningData,
   ListOrdersData,
   ListPayeeAlertsData,
   ListPayeeDefaultsData,
@@ -1548,10 +1595,12 @@ import type {
   MakePrimaryData,
   MakePrimaryError,
   ManifestData,
+  MarkCheckReviewedData,
   MarkInvoicePaidData,
   MarkInvoicePaidError,
   MarkInvoiceSentData,
   MarkInvoiceSentError,
+  MarkNotMomsredovisningData,
   MarkOpeningBalanceData,
   MarkPreviousSystemData,
   MarkRunPaidData,
@@ -1634,6 +1683,8 @@ import type {
   PostSessionGateData,
   PrepareOrdersData,
   PrepareSkattekontoData,
+  PreviewBudgetImportData,
+  PreviewBudgetImportError,
   PreviewContractRevenueYearData,
   PreviewCreditNoteVoucherData,
   PreviewEditorVoucherData,
@@ -1773,6 +1824,8 @@ import type {
   RunRecurringScheduleNowData,
   RunRecurringScheduleNowError,
   SalaryPushData,
+  SaveBudgetLinesData,
+  SaveBudgetLinesError,
   SaveDeferredTaxData,
   SaveDeferredTaxError,
   SaveTaxLossCarryforwardData,
@@ -1824,6 +1877,8 @@ import type {
   SkattekontoTransferDraftData,
   SplitAtTransitionData,
   SplitAtTransitionError,
+  SpreadBudgetData,
+  SpreadBudgetError,
   StagePeppolDocumentData,
   StagePeppolDocumentError,
   StartConnectionData,
@@ -1916,6 +1971,8 @@ import type {
   UpdateBenefitError,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
+  UpdateBudgetData,
+  UpdateBudgetError,
   UpdateByraTaskRuleData,
   UpdateByraTaskRuleError,
   UpdateCashAccountData,
@@ -2006,6 +2063,8 @@ import type {
   VersionData,
   VoucherCandidatesData,
   VoucherCandidatesError,
+  WithdrawCheckReviewData,
+  WithdrawNotMomsredovisningData,
   YearEndExecuteData,
   YearEndExecuteError,
   YearEndPreviewData,
@@ -23377,6 +23436,458 @@ export const getBalansrapportXlsxOptions = (
     queryKey: getBalansrapportXlsxQueryKey(options),
   });
 
+export const listBudgetsQueryKey = (options?: Options<ListBudgetsData>) =>
+  createQueryKey("listBudgets", options);
+
+/**
+ * The budgets of the company, or of one fiscal year
+ */
+export const listBudgetsOptions = (options?: Options<ListBudgetsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listBudgetsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBudgets({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBudgetsQueryKey(options),
+  });
+
+/**
+ * Create a named budget
+ */
+export const createBudgetMutation = (
+  options?: Partial<Options<CreateBudgetData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateBudgetData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateBudgetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createBudget({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a budget and its amounts
+ */
+export const deleteBudgetMutation = (
+  options?: Partial<Options<DeleteBudgetData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteBudgetError,
+  Options<DeleteBudgetData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteBudgetError,
+    Options<DeleteBudgetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteBudget({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Rename, make default, archive or restore a budget
+ */
+export const updateBudgetMutation = (
+  options?: Partial<Options<UpdateBudgetData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateBudgetError,
+  Options<UpdateBudgetData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateBudgetError,
+    Options<UpdateBudgetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateBudget({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getBudgetGridQueryKey = (options: Options<GetBudgetGridData>) =>
+  createQueryKey("getBudgetGrid", options);
+
+/**
+ * A budget as an account by month grid
+ */
+export const getBudgetGridOptions = (options: Options<GetBudgetGridData>) =>
+  queryOptions<
+    unknown,
+    GetBudgetGridError,
+    unknown,
+    ReturnType<typeof getBudgetGridQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBudgetGrid({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBudgetGridQueryKey(options),
+  });
+
+/**
+ * Save the grid's changed cells, all or none
+ */
+export const saveBudgetLinesMutation = (
+  options?: Partial<Options<SaveBudgetLinesData>>,
+): UseMutationOptions<
+  unknown,
+  SaveBudgetLinesError,
+  Options<SaveBudgetLinesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SaveBudgetLinesError,
+    Options<SaveBudgetLinesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await saveBudgetLines({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Spread an account's yearly amount over the months
+ */
+export const spreadBudgetMutation = (
+  options?: Partial<Options<SpreadBudgetData>>,
+): UseMutationOptions<
+  unknown,
+  SpreadBudgetError,
+  Options<SpreadBudgetData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SpreadBudgetError,
+    Options<SpreadBudgetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await spreadBudget({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Copy a year's booked result into the budget
+ */
+export const copyActualsMutation = (
+  options?: Partial<Options<CopyActualsData>>,
+): UseMutationOptions<unknown, CopyActualsError, Options<CopyActualsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CopyActualsError,
+    Options<CopyActualsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await copyActuals({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Preview a budget file import
+ */
+export const previewBudgetImportMutation = (
+  options?: Partial<Options<PreviewBudgetImportData>>,
+): UseMutationOptions<
+  unknown,
+  PreviewBudgetImportError,
+  Options<PreviewBudgetImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PreviewBudgetImportError,
+    Options<PreviewBudgetImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewBudgetImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Import a budget file
+ */
+export const importBudgetMutation = (
+  options?: Partial<Options<ImportBudgetData>>,
+): UseMutationOptions<
+  unknown,
+  ImportBudgetError,
+  Options<ImportBudgetData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ImportBudgetError,
+    Options<ImportBudgetData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await importBudget({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getCashForecastQueryKey = (
+  options?: Options<GetCashForecastData>,
+) => createQueryKey("getCashForecast", options);
+
+/**
+ * The liquidity forecast
+ */
+export const getCashForecastOptions = (
+  options?: Options<GetCashForecastData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCashForecastQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCashForecast({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCashForecastQueryKey(options),
+  });
+
+/**
+ * Add expected money to the liquidity forecast
+ */
+export const addCashForecastRowMutation = (
+  options?: Partial<Options<AddCashForecastRowData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<AddCashForecastRowData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AddCashForecastRowData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addCashForecastRow({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Cancel a row of the liquidity forecast
+ */
+export const cancelCashForecastRowMutation = (
+  options?: Partial<Options<CancelCashForecastRowData>>,
+): UseMutationOptions<
+  unknown,
+  CancelCashForecastRowError,
+  Options<CancelCashForecastRowData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelCashForecastRowError,
+    Options<CancelCashForecastRowData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelCashForecastRow({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getDimensionCrossQueryKey = (
+  options?: Options<GetDimensionCrossData>,
+) => createQueryKey("getDimensionCross", options);
+
+/**
+ * The result across two dimensions
+ */
+export const getDimensionCrossOptions = (
+  options?: Options<GetDimensionCrossData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getDimensionCrossQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDimensionCross({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDimensionCrossQueryKey(options),
+  });
+
+export const getDimensionCrossLinesQueryKey = (
+  options?: Options<GetDimensionCrossLinesData>,
+) => createQueryKey("getDimensionCrossLines", options);
+
+/**
+ * The lines behind one cell, a page at a time
+ */
+export const getDimensionCrossLinesOptions = (
+  options?: Options<GetDimensionCrossLinesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getDimensionCrossLinesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDimensionCrossLines({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDimensionCrossLinesQueryKey(options),
+  });
+
+export const getDimensionCrossXlsxQueryKey = (
+  options?: Options<GetDimensionCrossXlsxData>,
+) => createQueryKey("getDimensionCrossXlsx", options);
+
+/**
+ * The result across two dimensions as xlsx
+ */
+export const getDimensionCrossXlsxOptions = (
+  options?: Options<GetDimensionCrossXlsxData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getDimensionCrossXlsxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDimensionCrossXlsx({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDimensionCrossXlsxQueryKey(options),
+  });
+
+export const getDimensionCrossPdfQueryKey = (
+  options?: Options<GetDimensionCrossPdfData>,
+) => createQueryKey("getDimensionCrossPdf", options);
+
+/**
+ * The result across two dimensions as a PDF
+ */
+export const getDimensionCrossPdfOptions = (
+  options?: Options<GetDimensionCrossPdfData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getDimensionCrossPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDimensionCrossPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDimensionCrossPdfQueryKey(options),
+  });
+
 export const getDimensionPnlQueryKey = (
   options?: Options<GetDimensionPnlData>,
 ) => createQueryKey("getDimensionPnl", options);
@@ -23648,6 +24159,62 @@ export const getSieExportOptions = (options?: Options<GetSieExportData>) =>
       return data;
     },
     queryKey: getSieExportQueryKey(options),
+  });
+
+export const getGeneralLedgerLinesQueryKey = (
+  options?: Options<GetGeneralLedgerLinesData>,
+) => createQueryKey("getGeneralLedgerLines", options);
+
+/**
+ * One account's huvudbok lines, a page at a time
+ */
+export const getGeneralLedgerLinesOptions = (
+  options?: Options<GetGeneralLedgerLinesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getGeneralLedgerLinesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getGeneralLedgerLines({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getGeneralLedgerLinesQueryKey(options),
+  });
+
+export const getJournalRegisterPageQueryKey = (
+  options?: Options<GetJournalRegisterPageData>,
+) => createQueryKey("getJournalRegisterPage", options);
+
+/**
+ * The grundbok, a page at a time
+ */
+export const getJournalRegisterPageOptions = (
+  options?: Options<GetJournalRegisterPageData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getJournalRegisterPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getJournalRegisterPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getJournalRegisterPageQueryKey(options),
   });
 
 /**
@@ -24568,6 +25135,170 @@ export const getRcBasisGapsOptions = (options?: Options<GetRcBasisGapsData>) =>
     },
     queryKey: getRcBasisGapsQueryKey(options),
   });
+
+/**
+ * Take back a VAT warning's review
+ */
+export const withdrawCheckReviewMutation = (
+  options?: Partial<Options<WithdrawCheckReviewData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<WithdrawCheckReviewData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<WithdrawCheckReviewData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await withdrawCheckReview({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listCheckReviewsQueryKey = (
+  options?: Options<ListCheckReviewsData>,
+) => createQueryKey("listCheckReviews", options);
+
+/**
+ * The reviewed warnings of a VAT period
+ */
+export const listCheckReviewsOptions = (
+  options?: Options<ListCheckReviewsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCheckReviewsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCheckReviews({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCheckReviewsQueryKey(options),
+  });
+
+/**
+ * Mark a VAT period's warning reviewed
+ */
+export const markCheckReviewedMutation = (
+  options?: Partial<Options<MarkCheckReviewedData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<MarkCheckReviewedData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<MarkCheckReviewedData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markCheckReviewed({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take back the mark on a verifikat
+ */
+export const withdrawNotMomsredovisningMutation = (
+  options?: Partial<Options<WithdrawNotMomsredovisningData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<WithdrawNotMomsredovisningData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<WithdrawNotMomsredovisningData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await withdrawNotMomsredovisning({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listNotMomsredovisningQueryKey = (
+  options?: Options<ListNotMomsredovisningData>,
+) => createQueryKey("listNotMomsredovisning", options);
+
+/**
+ * The period's verifikat marked as no momsredovisning
+ */
+export const listNotMomsredovisningOptions = (
+  options?: Options<ListNotMomsredovisningData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listNotMomsredovisningQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listNotMomsredovisning({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listNotMomsredovisningQueryKey(options),
+  });
+
+/**
+ * Mark a verifikat as no momsredovisning
+ */
+export const markNotMomsredovisningMutation = (
+  options?: Partial<Options<MarkNotMomsredovisningData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<MarkNotMomsredovisningData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<MarkNotMomsredovisningData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markNotMomsredovisning({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getKpiPreferencesQueryKey = (
   options?: Options<GetKpiPreferencesData>,

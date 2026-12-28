@@ -34,6 +34,8 @@ import type {
   AccrualsPreviewResponses,
   ActivateAccountsData,
   ActivateAccountsResponses,
+  AddCashForecastRowData,
+  AddCashForecastRowResponses,
   AddComponentData,
   AddComponentErrors,
   AddComponentResponses,
@@ -217,6 +219,9 @@ import type {
   CalculateRunData,
   CalculateRunErrors,
   CalculateRunResponses,
+  CancelCashForecastRowData,
+  CancelCashForecastRowErrors,
+  CancelCashForecastRowResponses,
   CancelData,
   CancelErrors,
   CancelInvoiceData,
@@ -289,6 +294,9 @@ import type {
   ConvertInvoiceToOrderData,
   ConvertInvoiceToOrderErrors,
   ConvertInvoiceToOrderResponses,
+  CopyActualsData,
+  CopyActualsErrors,
+  CopyActualsResponses,
   CorrectJournalEntryData,
   CorrectJournalEntryErrors,
   CorrectJournalEntryResponses,
@@ -318,6 +326,8 @@ import type {
   CreateBlockResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  CreateBudgetData,
+  CreateBudgetResponses,
   CreateByraTaskRulesData,
   CreateByraTaskRulesResponses,
   CreateCashAccountData,
@@ -443,6 +453,9 @@ import type {
   DeleteBenefitResponses,
   DeleteBookingTemplateData,
   DeleteBookingTemplateResponses,
+  DeleteBudgetData,
+  DeleteBudgetErrors,
+  DeleteBudgetResponses,
   DeleteByraLogoData,
   DeleteByraLogoResponses,
   DeleteChartAccountData,
@@ -715,8 +728,13 @@ import type {
   GetBokslutsbilagorResponses,
   GetBookingScreenData,
   GetBookingScreenResponses,
+  GetBudgetGridData,
+  GetBudgetGridErrors,
+  GetBudgetGridResponses,
   GetByraBrandData,
   GetByraBrandResponses,
+  GetCashForecastData,
+  GetCashForecastResponses,
   GetCollectionsSettingsData,
   GetCollectionsSettingsResponses,
   GetConnectInvitePageData,
@@ -745,6 +763,14 @@ import type {
   GetDeferredTaxData,
   GetDeferredTaxErrors,
   GetDeferredTaxResponses,
+  GetDimensionCrossData,
+  GetDimensionCrossLinesData,
+  GetDimensionCrossLinesResponses,
+  GetDimensionCrossPdfData,
+  GetDimensionCrossPdfResponses,
+  GetDimensionCrossResponses,
+  GetDimensionCrossXlsxData,
+  GetDimensionCrossXlsxResponses,
   GetDimensionPnlData,
   GetDimensionPnlResponses,
   GetDimensionPnlXlsxData,
@@ -780,6 +806,8 @@ import type {
   GetFullArchiveResponses,
   GetGeneralLedgerAccountsData,
   GetGeneralLedgerAccountsResponses,
+  GetGeneralLedgerLinesData,
+  GetGeneralLedgerLinesResponses,
   GetGeneralLedgerXlsxData,
   GetGeneralLedgerXlsxResponses,
   GetHeartbeatData,
@@ -816,6 +844,8 @@ import type {
   GetJournalEntryData,
   GetJournalEntryErrors,
   GetJournalEntryResponses,
+  GetJournalRegisterPageData,
+  GetJournalRegisterPageResponses,
   GetJournalRegisterXlsxData,
   GetJournalRegisterXlsxResponses,
   GetK3TransitionData,
@@ -1015,6 +1045,9 @@ import type {
   ImportBeslutResponses,
   ImportBookingTemplatesData,
   ImportBookingTemplatesResponses,
+  ImportBudgetData,
+  ImportBudgetErrors,
+  ImportBudgetResponses,
   ImportExistingData,
   ImportExistingResponses,
   InboxAvailableData,
@@ -1090,12 +1123,16 @@ import type {
   ListBlocksResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
+  ListBudgetsData,
+  ListBudgetsResponses,
   ListCarBenefitsData,
   ListCarBenefitsResponses,
   ListCashAccountsData,
   ListCashAccountsResponses,
   ListChartAccountsData,
   ListChartAccountsResponses,
+  ListCheckReviewsData,
+  ListCheckReviewsResponses,
   ListCompaniesData,
   ListCompaniesResponses,
   ListConnectionsData,
@@ -1169,6 +1206,8 @@ import type {
   ListMembersResponses,
   ListNoticesData,
   ListNoticesResponses,
+  ListNotMomsredovisningData,
+  ListNotMomsredovisningResponses,
   ListOrdersData,
   ListOrdersResponses,
   ListPayeeAlertsData,
@@ -1246,12 +1285,16 @@ import type {
   MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
+  MarkCheckReviewedData,
+  MarkCheckReviewedResponses,
   MarkInvoicePaidData,
   MarkInvoicePaidErrors,
   MarkInvoicePaidResponses,
   MarkInvoiceSentData,
   MarkInvoiceSentErrors,
   MarkInvoiceSentResponses,
+  MarkNotMomsredovisningData,
+  MarkNotMomsredovisningResponses,
   MarkOpeningBalanceData,
   MarkOpeningBalanceResponses,
   MarkPreviousSystemData,
@@ -1389,6 +1432,9 @@ import type {
   PrepareOrdersResponses,
   PrepareSkattekontoData,
   PrepareSkattekontoResponses,
+  PreviewBudgetImportData,
+  PreviewBudgetImportErrors,
+  PreviewBudgetImportResponses,
   PreviewContractRevenueYearData,
   PreviewContractRevenueYearResponses,
   PreviewCreditNoteVoucherData,
@@ -1621,6 +1667,9 @@ import type {
   RunRecurringScheduleNowResponses,
   SalaryPushData,
   SalaryPushResponses,
+  SaveBudgetLinesData,
+  SaveBudgetLinesErrors,
+  SaveBudgetLinesResponses,
   SaveDeferredTaxData,
   SaveDeferredTaxErrors,
   SaveDeferredTaxResponses,
@@ -1704,6 +1753,9 @@ import type {
   SplitAtTransitionData,
   SplitAtTransitionErrors,
   SplitAtTransitionResponses,
+  SpreadBudgetData,
+  SpreadBudgetErrors,
+  SpreadBudgetResponses,
   StagePeppolDocumentData,
   StagePeppolDocumentErrors,
   StagePeppolDocumentResponses,
@@ -1858,6 +1910,9 @@ import type {
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
+  UpdateBudgetData,
+  UpdateBudgetErrors,
+  UpdateBudgetResponses,
   UpdateByraTaskRuleData,
   UpdateByraTaskRuleErrors,
   UpdateByraTaskRuleResponses,
@@ -1998,6 +2053,10 @@ import type {
   VoucherCandidatesData,
   VoucherCandidatesErrors,
   VoucherCandidatesResponses,
+  WithdrawCheckReviewData,
+  WithdrawCheckReviewResponses,
+  WithdrawNotMomsredovisningData,
+  WithdrawNotMomsredovisningResponses,
   YearEndExecuteData,
   YearEndExecuteErrors,
   YearEndExecuteResponses,
@@ -16183,6 +16242,286 @@ export const getBalansrapportXlsx = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The budgets of the company, or of one fiscal year
+ */
+export const listBudgets = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBudgetsData, ThrowOnError>,
+): RequestResult<ListBudgetsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListBudgetsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets",
+    ...options,
+  });
+
+/**
+ * Create a named budget
+ */
+export const createBudget = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateBudgetData, ThrowOnError>,
+): RequestResult<CreateBudgetResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateBudgetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets",
+    ...options,
+  });
+
+/**
+ * Delete a budget and its amounts
+ */
+export const deleteBudget = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteBudgetData, ThrowOnError>,
+): RequestResult<DeleteBudgetResponses, DeleteBudgetErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteBudgetResponses,
+    DeleteBudgetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}",
+    ...options,
+  });
+
+/**
+ * Rename, make default, archive or restore a budget
+ */
+export const updateBudget = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateBudgetData, ThrowOnError>,
+): RequestResult<UpdateBudgetResponses, UpdateBudgetErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateBudgetResponses,
+    UpdateBudgetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}",
+    ...options,
+  });
+
+/**
+ * A budget as an account by month grid
+ */
+export const getBudgetGrid = <ThrowOnError extends boolean = false>(
+  options: Options<GetBudgetGridData, ThrowOnError>,
+): RequestResult<GetBudgetGridResponses, GetBudgetGridErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetBudgetGridResponses,
+    GetBudgetGridErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/grid",
+    ...options,
+  });
+
+/**
+ * Save the grid's changed cells, all or none
+ */
+export const saveBudgetLines = <ThrowOnError extends boolean = false>(
+  options: Options<SaveBudgetLinesData, ThrowOnError>,
+): RequestResult<
+  SaveBudgetLinesResponses,
+  SaveBudgetLinesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SaveBudgetLinesResponses,
+    SaveBudgetLinesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/lines",
+    ...options,
+  });
+
+/**
+ * Spread an account's yearly amount over the months
+ */
+export const spreadBudget = <ThrowOnError extends boolean = false>(
+  options: Options<SpreadBudgetData, ThrowOnError>,
+): RequestResult<SpreadBudgetResponses, SpreadBudgetErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SpreadBudgetResponses,
+    SpreadBudgetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/spread",
+    ...options,
+  });
+
+/**
+ * Copy a year's booked result into the budget
+ */
+export const copyActuals = <ThrowOnError extends boolean = false>(
+  options: Options<CopyActualsData, ThrowOnError>,
+): RequestResult<CopyActualsResponses, CopyActualsErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CopyActualsResponses,
+    CopyActualsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/copy-actuals",
+    ...options,
+  });
+
+/**
+ * Preview a budget file import
+ */
+export const previewBudgetImport = <ThrowOnError extends boolean = false>(
+  options: Options<PreviewBudgetImportData, ThrowOnError>,
+): RequestResult<
+  PreviewBudgetImportResponses,
+  PreviewBudgetImportErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    PreviewBudgetImportResponses,
+    PreviewBudgetImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/import/preview",
+    ...options,
+  });
+
+/**
+ * Import a budget file
+ */
+export const importBudget = <ThrowOnError extends boolean = false>(
+  options: Options<ImportBudgetData, ThrowOnError>,
+): RequestResult<ImportBudgetResponses, ImportBudgetErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ImportBudgetResponses,
+    ImportBudgetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/import",
+    ...options,
+  });
+
+/**
+ * The liquidity forecast
+ */
+export const getCashForecast = <ThrowOnError extends boolean = false>(
+  options?: Options<GetCashForecastData, ThrowOnError>,
+): RequestResult<GetCashForecastResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetCashForecastResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/cash-forecast",
+    ...options,
+  });
+
+/**
+ * Add expected money to the liquidity forecast
+ */
+export const addCashForecastRow = <ThrowOnError extends boolean = false>(
+  options?: Options<AddCashForecastRowData, ThrowOnError>,
+): RequestResult<AddCashForecastRowResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AddCashForecastRowResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/cash-forecast/rows",
+    ...options,
+  });
+
+/**
+ * Cancel a row of the liquidity forecast
+ */
+export const cancelCashForecastRow = <ThrowOnError extends boolean = false>(
+  options: Options<CancelCashForecastRowData, ThrowOnError>,
+): RequestResult<
+  CancelCashForecastRowResponses,
+  CancelCashForecastRowErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CancelCashForecastRowResponses,
+    CancelCashForecastRowErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/cash-forecast/rows/{id}/cancel",
+    ...options,
+  });
+
+/**
+ * The result across two dimensions
+ */
+export const getDimensionCross = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionCrossData, ThrowOnError>,
+): RequestResult<GetDimensionCrossResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionCrossResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-cross",
+    ...options,
+  });
+
+/**
+ * The lines behind one cell, a page at a time
+ */
+export const getDimensionCrossLines = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionCrossLinesData, ThrowOnError>,
+): RequestResult<GetDimensionCrossLinesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionCrossLinesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-cross/lines",
+    ...options,
+  });
+
+/**
+ * The result across two dimensions as xlsx
+ */
+export const getDimensionCrossXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionCrossXlsxData, ThrowOnError>,
+): RequestResult<GetDimensionCrossXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionCrossXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-cross/xlsx",
+    ...options,
+  });
+
+/**
+ * The result across two dimensions as a PDF
+ */
+export const getDimensionCrossPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionCrossPdfData, ThrowOnError>,
+): RequestResult<GetDimensionCrossPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionCrossPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-cross/pdf",
+    ...options,
+  });
+
+/**
  * The result per project or cost centre, its values as columns
  */
 export const getDimensionPnl = <ThrowOnError extends boolean = false>(
@@ -16341,6 +16680,38 @@ export const getSieExport = <ThrowOnError extends boolean = false>(
       ...options,
     },
   );
+
+/**
+ * One account's huvudbok lines, a page at a time
+ */
+export const getGeneralLedgerLines = <ThrowOnError extends boolean = false>(
+  options?: Options<GetGeneralLedgerLinesData, ThrowOnError>,
+): RequestResult<GetGeneralLedgerLinesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetGeneralLedgerLinesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/general-ledger/lines",
+    ...options,
+  });
+
+/**
+ * The grundbok, a page at a time
+ */
+export const getJournalRegisterPage = <ThrowOnError extends boolean = false>(
+  options?: Options<GetJournalRegisterPageData, ThrowOnError>,
+): RequestResult<GetJournalRegisterPageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetJournalRegisterPageResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/journal-register/page",
+    ...options,
+  });
 
 /**
  * Add the missing reverse-charge basis of a verifikat
@@ -16903,6 +17274,104 @@ export const getRcBasisGaps = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/reports/vat-declaration/rc-basis-gaps",
+    ...options,
+  });
+
+/**
+ * Take back a VAT warning's review
+ */
+export const withdrawCheckReview = <ThrowOnError extends boolean = false>(
+  options?: Options<WithdrawCheckReviewData, ThrowOnError>,
+): RequestResult<WithdrawCheckReviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    WithdrawCheckReviewResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/check-reviews",
+    ...options,
+  });
+
+/**
+ * The reviewed warnings of a VAT period
+ */
+export const listCheckReviews = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCheckReviewsData, ThrowOnError>,
+): RequestResult<ListCheckReviewsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCheckReviewsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/check-reviews",
+    ...options,
+  });
+
+/**
+ * Mark a VAT period's warning reviewed
+ */
+export const markCheckReviewed = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkCheckReviewedData, ThrowOnError>,
+): RequestResult<MarkCheckReviewedResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkCheckReviewedResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/check-reviews",
+    ...options,
+  });
+
+/**
+ * Take back the mark on a verifikat
+ */
+export const withdrawNotMomsredovisning = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<WithdrawNotMomsredovisningData, ThrowOnError>,
+): RequestResult<WithdrawNotMomsredovisningResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    WithdrawNotMomsredovisningResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/not-momsredovisning",
+    ...options,
+  });
+
+/**
+ * The period's verifikat marked as no momsredovisning
+ */
+export const listNotMomsredovisning = <ThrowOnError extends boolean = false>(
+  options?: Options<ListNotMomsredovisningData, ThrowOnError>,
+): RequestResult<ListNotMomsredovisningResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListNotMomsredovisningResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/not-momsredovisning",
+    ...options,
+  });
+
+/**
+ * Mark a verifikat as no momsredovisning
+ */
+export const markNotMomsredovisning = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkNotMomsredovisningData, ThrowOnError>,
+): RequestResult<MarkNotMomsredovisningResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkNotMomsredovisningResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/not-momsredovisning",
     ...options,
   });
 

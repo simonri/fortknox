@@ -16,9 +16,9 @@ import pytest
 ROOT = Path(api.__file__).parent
 PARSER = "parse_dimension_filter_params"
 
-# The routes that parse the filter: exactly the P&L-safe reports. Accounted's list also holds GET /reports/general-ledger/lines
-# (reports.api.10) and the v1 income statement, general ledger and monthly breakdown (public_api.api.06), whose bodies disclose
-# the partial view; each joins this list when it lands.
+# The routes that parse the filter: exactly the P&L-safe reports. Accounted's list also holds the v1 income
+# statement, general ledger and monthly breakdown (public_api.api.06), whose bodies disclose the partial view; each joins this list
+# when it lands.
 FILTERED_ROUTES = {
   "/reports/resultatrapport",
   "/reports/resultatrapport/xlsx",
@@ -27,6 +27,7 @@ FILTERED_ROUTES = {
   "/reports/income-statement/xlsx",
   "/reports/income-statement/pdf",
   "/reports/general-ledger/accounts",
+  "/reports/general-ledger/lines",
   "/reports/general-ledger/xlsx",
   "/reports/kpi",
   "/reports/monthly-breakdown",

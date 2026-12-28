@@ -839,3 +839,73 @@ stubs,api.agent.ledger_context.get_ledger_usage_stats,done,ported by reports.tes
 db_objects,function:get_ledger_deep_context,done,"services/api/src/api/agent/ledger_context.py get_ledger_deep_context; tests/reports/test_ledger_deep_context_pg.py, tests/integrity/test_pg_card_account_kind.py"
 stubs,api.agent.ledger_context.get_ledger_deep_context,done,ported by reports.tests.01: services/api/src/api/agent/ledger_context.py
 chunks,reports.tests.01,done,
+files,src/app/api/budgets/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/route.ts,done,GET POST /budgets: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/route.ts,done,PATCH DELETE /budgets/{id}: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/copy-actuals/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/copy-actuals/route.ts,done,POST /budgets/{id}/copy-actuals: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/lines/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/lines/route.ts,done,POST /budgets/{id}/lines: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/spread/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/spread/route.ts,done,POST /budgets/{id}/spread: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/grid/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/grid/route.ts,done,GET /budgets/{id}/grid: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/import/route.ts,done,services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+routes,src/app/api/budgets/[id]/import/route.ts,done,POST /budgets/{id}/import: services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+files,src/app/api/budgets/[id]/import/preview/route.ts,done,services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+routes,src/app/api/budgets/[id]/import/preview/route.ts,done,POST /budgets/{id}/import/preview: services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+files,src/app/api/reports/dimension-cross/route.ts,done,services/api/src/api/reports/dimension_cross_endpoints.py
+routes,src/app/api/reports/dimension-cross/route.ts,done,GET /reports/dimension-cross: services/api/src/api/reports/dimension_cross_endpoints.py
+files,src/app/api/reports/dimension-cross/lines/route.ts,done,services/api/src/api/reports/dimension_cross_endpoints.py
+routes,src/app/api/reports/dimension-cross/lines/route.ts,done,GET /reports/dimension-cross/lines: services/api/src/api/reports/dimension_cross_endpoints.py
+files,src/app/api/reports/dimension-cross/xlsx/route.ts,done,services/api/src/api/reports/dimension_cross_endpoints.py
+routes,src/app/api/reports/dimension-cross/xlsx/route.ts,done,GET /reports/dimension-cross/xlsx: services/api/src/api/reports/dimension_cross_endpoints.py
+files,src/app/api/reports/dimension-cross/pdf/route.ts,done,services/api/src/api/reports/dimension_cross_endpoints.py
+routes,src/app/api/reports/dimension-cross/pdf/route.ts,done,GET /reports/dimension-cross/pdf: services/api/src/api/reports/dimension_cross_endpoints.py
+files,src/app/api/reports/general-ledger/lines/route.ts,done,services/api/src/api/reports/ledger_page_endpoints.py
+routes,src/app/api/reports/general-ledger/lines/route.ts,done,GET /reports/general-ledger/lines: services/api/src/api/reports/ledger_page_endpoints.py
+files,src/app/api/reports/journal-register/page/route.ts,done,services/api/src/api/reports/ledger_page_endpoints.py
+routes,src/app/api/reports/journal-register/page/route.ts,done,GET /reports/journal-register/page: services/api/src/api/reports/ledger_page_endpoints.py
+files,src/app/api/reports/vat-declaration/check-reviews/route.ts,done,services/api/src/api/reports/vat_review_endpoints.py
+routes,src/app/api/reports/vat-declaration/check-reviews/route.ts,done,DELETE GET POST /reports/vat-declaration/check-reviews: services/api/src/api/reports/vat_review_endpoints.py
+files,src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,done,services/api/src/api/reports/vat_review_endpoints.py
+routes,src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,done,DELETE GET POST /reports/vat-declaration/not-momsredovisning: services/api/src/api/reports/vat_review_endpoints.py
+files,src/app/api/reports/cash-forecast/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py; the projection is the stub api.reports.forecast_build.build_cash_forecast (reports.api.11)
+routes,src/app/api/reports/cash-forecast/route.ts,done,GET /reports/cash-forecast: services/api/src/api/reports/cash_forecast_endpoints.py; the projection is the stub api.reports.forecast_build.build_cash_forecast (reports.api.11)
+files,src/app/api/reports/cash-forecast/rows/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py
+routes,src/app/api/reports/cash-forecast/rows/route.ts,done,POST /reports/cash-forecast/rows: services/api/src/api/reports/cash_forecast_endpoints.py
+files,src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py
+routes,src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,done,POST /reports/cash-forecast/rows/{id}/cancel: services/api/src/api/reports/cash_forecast_endpoints.py
+files,src/lib/budgets/schemas.ts,done,services/api/src/api/reports/budget_schemas.py
+files,src/lib/budgets/copy.ts,done,services/api/src/api/reports/budget_copy.py; parity tests/parity/reports/budget_copy.expected.json.gz
+files,src/lib/budgets/spread.ts,done,services/api/src/api/reports/budget_spread.py; parity tests/parity/reports/budget_spread.expected.json.gz
+files,src/lib/budgets/session.ts,done,"services/api/src/api/reports/budget_endpoints.py (WithBudgetId, _is_dry_run, _operation)"
+files,src/lib/budgets/grid.ts,done,web: apps/web/src/lib/budgets/grid.ts (browser code: only the /budget page reads it)
+files,src/lib/budgets/service.ts,todo,"part 1 ported services/api/src/api/reports/budget_service.py: every operation but getBudget and budgetVsActual (its table is budget_vs_actual.py, its input BudgetVsActualInput); reports.api.10's part 2 adds those two and closes"
+files,src/lib/reports/dimension-cross-request.ts,done,"ported early by reports.api.10: services/api/src/api/reports/dimension_cross_endpoints.py (_read_request, _failure)"
+files,src/lib/forecast/rows.ts,todo,"listing, a person's row and cancelling ported early by reports.api.10: services/api/src/api/reports/forecast_rows.py; upsertForecastRows and its RPC stub are reports.api.11's"
+files,src/app/api/budgets/__tests__/budgets.test.ts,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
+tests,src/app/api/budgets/__tests__/budgets.test.ts,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
+files,src/app/api/reports/cash-forecast/__tests__/routes.test.ts,done,services/api/src/api/tests/reports/test_cash_forecast_routes.py; cases 12/12
+tests,src/app/api/reports/cash-forecast/__tests__/routes.test.ts,done,services/api/src/api/tests/reports/test_cash_forecast_routes.py; cases 12/12
+files,src/app/api/reports/dimension-cross/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_cross_routes.py; cases 15/15
+tests,src/app/api/reports/dimension-cross/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_cross_routes.py; cases 15/15
+files,src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 16/16
+tests,src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 16/16
+files,src/app/api/reports/journal-register/page/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 4/4
+tests,src/app/api/reports/journal-register/page/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 4/4
+files,src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+tests,src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+files,src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+tests,src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+files,src/lib/budgets/__tests__/budget-vs-actual.test.ts,done,services/api/src/api/tests/reports/test_budget_vs_actual.py; cases 8/8
+tests,src/lib/budgets/__tests__/budget-vs-actual.test.ts,done,services/api/src/api/tests/reports/test_budget_vs_actual.py; cases 8/8
+files,src/lib/budgets/__tests__/copy.test.ts,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 7/7
+tests,src/lib/budgets/__tests__/copy.test.ts,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 7/7
+files,src/lib/budgets/__tests__/spread.test.ts,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 10/10
+tests,src/lib/budgets/__tests__/spread.test.ts,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 10/10
+files,src/lib/budgets/__tests__/report-budget.test.ts,done,services/api/src/api/tests/reports/test_report_budget.py; cases 7/7
+tests,src/lib/budgets/__tests__/report-budget.test.ts,done,services/api/src/api/tests/reports/test_report_budget.py; cases 7/7
+files,src/lib/budgets/__tests__/grid.test.ts,done,apps/web/src/lib/budgets/grid.test.ts; cases 4/4
+tests,src/lib/budgets/__tests__/grid.test.ts,done,apps/web/src/lib/budgets/grid.test.ts; cases 4/4

@@ -220,7 +220,7 @@ src/app/api/bookkeeping/proposal-preview/__tests__/route.test.ts,test,bookkeepin
 src/app/api/bookkeeping/tax-loss-carryforwards/__tests__/route.test.ts,test,bookkeeping,16,174,done,services/api/src/api/tests/bookkeeping/test_tax_loss_routes.py; cases 16/16
 src/app/api/bookkeeping/voucher-gaps/__tests__/route.test.ts,test,bookkeeping,15,382,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 15/15 (+1 extra)
 src/app/api/bookkeeping/voucher-sequences/next/__tests__/route.test.ts,test,bookkeeping,14,340,done,services/api/src/api/tests/bookkeeping/test_journal_entry_routes.py; cases 14/14
-src/app/api/budgets/__tests__/budgets.test.ts,test,reports,13,236,todo,
+src/app/api/budgets/__tests__/budgets.test.ts,test,reports,13,236,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
 src/app/api/byra/brand/__tests__/route.test.ts,test,tenancy,11,179,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/byra/brand/logo/__tests__/route.test.ts,test,tenancy,11,197,done,services/api/src/api/tests/tenancy/test_byra_routes.py; cases 11/11
 src/app/api/byra/tasks/rules/[id]/__tests__/route.test.ts,test,tenancy,15,206,done,"services/api/src/api/tests/tenancy/test_byra_task_routes.py TestUpdateRule, TestEndRule; cases 15/15 (+1: an ended rule under the row lock)"
@@ -559,18 +559,18 @@ src/app/api/reports/balance-sheet/__tests__/route.test.ts,test,reports,7,153,don
 src/app/api/reports/balansrapport/xlsx/__tests__/route.test.ts,test,reports,6,205,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 6/6
 src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,test,reports,12,221,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 12/12
 src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,test,reports,5,104,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 5/5
-src/app/api/reports/cash-forecast/__tests__/routes.test.ts,test,reports,12,233,todo,
-src/app/api/reports/dimension-cross/__tests__/route.test.ts,test,reports,15,243,todo,
+src/app/api/reports/cash-forecast/__tests__/routes.test.ts,test,reports,12,233,done,services/api/src/api/tests/reports/test_cash_forecast_routes.py; cases 12/12
+src/app/api/reports/dimension-cross/__tests__/route.test.ts,test,reports,15,243,done,services/api/src/api/tests/reports/test_dimension_cross_routes.py; cases 15/15
 src/app/api/reports/dimension-pnl/__tests__/route.test.ts,test,reports,11,227,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 11/11
 src/app/api/reports/full-archive/__tests__/route.test.ts,test,reports,14,344,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
 src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,test,reports,5,90,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 5/5
-src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,test,reports,16,263,todo,
+src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,test,reports,16,263,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 16/16
 src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,test,reports,4,141,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
 src/app/api/reports/income-statement/__tests__/route.test.ts,test,reports,8,166,done,services/api/src/api/tests/reports/test_result_routes.py; cases 8/8
 src/app/api/reports/income-statement/__tests__/xlsx.test.ts,test,reports,4,131,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
 src/app/api/reports/ink2/__tests__/route.test.ts,test,reports,6,139,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 6/6
 src/app/api/reports/ink3/__tests__/route.test.ts,test,reports,15,210,todo,
-src/app/api/reports/journal-register/page/__tests__/route.test.ts,test,reports,4,84,todo,
+src/app/api/reports/journal-register/page/__tests__/route.test.ts,test,reports,4,84,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 4/4
 src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,test,reports,7,243,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 7/7
 src/app/api/reports/kpi/__tests__/route.test.ts,test,reports,15,510,done,services/api/src/api/tests/reports/test_kpi_route.py; cases 15/15
 src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,test,reports,13,225,todo,
@@ -588,10 +588,10 @@ src/app/api/reports/trial-balance/account/[accountNumber]/sources/__tests__/rout
 src/app/api/reports/trial-balance/xlsx/__tests__/route.test.ts,test,reports,6,131,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 6/6
 src/app/api/reports/vacation-liability/__tests__/route.test.ts,test,reports,10,207,done,services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
 src/app/api/reports/vat-declaration/__tests__/route.test.ts,test,reports,12,298,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 12/12
-src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,test,reports,13,238,todo,
+src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,test,reports,13,238,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
 src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,test,reports,5,141,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 5/5
 src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,test,reports,17,350,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 17/17
-src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,test,reports,13,190,todo,
+src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,test,reports,13,190,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
 src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,test,reports,4,129,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
 src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,test,reports,5,213,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
 src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,test,reports,23,676,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters)
@@ -2651,11 +2651,11 @@ src/lib/browser/__tests__/pdf-embed.test.ts,test,web_shell,9,99,done,apps/web/sr
 src/lib/browser/__tests__/post-action.test.ts,test,web_shell,9,157,done,delta b0b481b9d..f55bc8614: +2/-2; apps/web/src/lib/browser/post-action.test.ts; cases 9/9 at f55bc8614 by web_shell.delta.03 (the network message is it.fails behind_pin platform.delta.05)
 src/lib/browser/__tests__/stale-deploy.test.ts,test,web_shell,8,97,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/stale-deploy.test.ts; cases 8/8 (quote-agnostic patterns; the instrumentation-client case waits for platform.delta.01)
 src/lib/browser/__tests__/visible-poller.test.ts,test,web_shell,8,186,done,ported early by web_shell.delta.02: apps/web/src/lib/browser/visible-poller.test.ts; cases 8/8
-src/lib/budgets/__tests__/budget-vs-actual.test.ts,test,reports,8,84,todo,
-src/lib/budgets/__tests__/copy.test.ts,test,reports,7,77,todo,
-src/lib/budgets/__tests__/grid.test.ts,test,reports,4,63,todo,
-src/lib/budgets/__tests__/report-budget.test.ts,test,reports,7,109,todo,
-src/lib/budgets/__tests__/spread.test.ts,test,reports,10,108,todo,
+src/lib/budgets/__tests__/budget-vs-actual.test.ts,test,reports,8,84,done,services/api/src/api/tests/reports/test_budget_vs_actual.py; cases 8/8
+src/lib/budgets/__tests__/copy.test.ts,test,reports,7,77,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 7/7
+src/lib/budgets/__tests__/grid.test.ts,test,reports,4,63,done,apps/web/src/lib/budgets/grid.test.ts; cases 4/4
+src/lib/budgets/__tests__/report-budget.test.ts,test,reports,7,109,done,services/api/src/api/tests/reports/test_report_budget.py; cases 7/7
+src/lib/budgets/__tests__/spread.test.ts,test,reports,10,108,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 10/10
 src/lib/byra/__tests__/kpi-aggregate.test.ts,test,tenancy,20,185,done,services/api/src/api/tests/tenancy/test_byra_aggregates.py; cases 20/20
 src/lib/byra/tasks/__tests__/format.test.ts,test,tenancy,4,27,done,apps/web/src/lib/byra/tasks/format.test.ts (vitest); cases 4/4
 src/lib/byra/tasks/__tests__/load.test.ts,test,tenancy,11,207,done,"services/api/src/api/tests/tenancy/test_byra_task_load.py; cases 9/11 (the two available:false cases need a database without the task tables or byra_task_clients_for, which Fortknox's schema always has; +1: the wire shape)"
@@ -5083,7 +5083,7 @@ tests/pg/bostadsrattsforening-foundation.pg.test.ts,pg_test,platform,6,137,done,
 tests/pg/brand-signup-allowlist.pg.test.ts,pg_test,platform,12,336,done,"services/api/src/api/tests/integrity/test_pg_brand_signup_allowlist.py; cases 9/12 (5 run: signup_mode default/CHECK, allowlist CHECK/unique/cascade; 4 needs_stub api.companies.service.create_company_for_brand_signup; 3 dropped under PLAN 4.1 step 4: the two RLS cases, which become api/companies/permissions.py checks with the brand_signup_allowlist policy rows left open for tenancy, and 'not executable by authenticated sessions')"
 tests/pg/brands.pg.test.ts,pg_test,platform,11,237,done,"services/api/src/api/tests/integrity/test_pg_brands.py; cases 9/11 (9 run: defaults, team cascade, unique team/domain, hex/hostname/status CHECKs; the 2 RLS cases dropped under PLAN 4.1 step 4, policy row brands.brands_select left open for tenancy)"
 tests/pg/budget-line-sums.pg.test.ts,pg_test,platform,5,159,done,services/api/src/api/tests/integrity/test_pg_budget_line_sums.py; cases 4/5 against the port in reports/budget_sums.py; the anon grant case dropped (PLAN 4.1 step 4)
-tests/pg/budgets.pg.test.ts,pg_test,platform,25,614,done,"services/api/src/api/tests/integrity/test_pg_budgets.py; cases 25/25, 8 needs_stub (reports.api.10, ledger)"
+tests/pg/budgets.pg.test.ts,pg_test,platform,25,614,done,"services/api/src/api/tests/integrity/test_pg_budgets.py; cases 25/25, all run (the RPCs ported by ledger and reports.api.10)"
 tests/pg/building-tax-plan.pg.test.ts,pg_test,billing,5,138,todo,
 tests/pg/bulk-book-cash-account-ledger.pg.test.ts,pg_test,banking,15,367,done,services/api/src/api/tests/banking/test_pg_bulk_book_cash_account_ledger.py; cases 15/15
 tests/pg/bulk-book-commit-attribution.pg.test.ts,pg_test,bookkeeping,4,175,done,services/api/src/api/tests/banking/test_pg_bulk_book_commit_attribution.py; cases 4/4
