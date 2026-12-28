@@ -858,3 +858,18 @@ stubs,api.sie.service.split_opening_balances_per_project,done,services/api/src/a
 stubs,api.sie.service.is_valid_registry_code,done,ported early by import_export.api.08: services/api/src/api/sie/object_balances.py
 chunks,import_export.api.08,done,
 files,src/lib/import/sie-object-balances.ts,todo,"isValidRegistryCode ported early by import_export.api.08: services/api/src/api/sie/object_balances.py; the rest is import_export.api.11's"
+files,src/lib/import/shared/file-columns.ts,done,apps/web/src/lib/import/shared/file-columns.ts (web only: just RegisterReviewDetails uses it); its cellOrNull is in shared/column-utils.ts
+files,src/lib/import/sie-dimensions.ts,done,services/api/src/api/sie/dimensions.py; parity import_export/collect_sie_dimension_usage
+files,src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub api.reports.service.generate_sie_export)
+tests,src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub api.reports.service.generate_sie_export)
+files,src/lib/import/__tests__/sie-file-extensions.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 7/9; the 2 that read SieStep.tsx's source move with it to onboarding.web.03 (FOLLOWUPS)
+tests,src/lib/import/__tests__/sie-file-extensions.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 7/9; the 2 that read SieStep.tsx's source move with it to onboarding.web.03 (FOLLOWUPS)
+files,src/lib/import/shared/__tests__/encoding.test.ts,done,services/api/src/api/tests/import_export/test_import_encoding.py; cases 23/23
+tests,src/lib/import/shared/__tests__/encoding.test.ts,done,services/api/src/api/tests/import_export/test_import_encoding.py; cases 23/23
+files,src/lib/import/shared/__tests__/file-columns.test.ts,done,apps/web/src/lib/import/shared/file-columns.test.ts; cases 7/7
+tests,src/lib/import/shared/__tests__/file-columns.test.ts,done,apps/web/src/lib/import/shared/file-columns.test.ts; cases 7/7
+files,src/lib/import/shared/__tests__/register-match.test.ts,done,services/api/src/api/tests/import_export/test_register_match.py; cases 24/24
+tests,src/lib/import/shared/__tests__/register-match.test.ts,done,services/api/src/api/tests/import_export/test_register_match.py; cases 24/24
+files,src/lib/import/shared/__tests__/workbook-reader.test.ts,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
+tests,src/lib/import/shared/__tests__/workbook-reader.test.ts,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
+chunks,import_export.api.09,done,

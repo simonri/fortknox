@@ -1,18 +1,32 @@
-"""The SIE import's pure helpers (ports of src/lib/import/__tests__/chart-plan.test.ts, sie-artifact-scan.test.ts and the
-isVoucherOnlySIE cases of sie-voucher-only.test.ts). The mojibake literals (CP437 bytes read as Windows-1252) are the
+"""The SIE import's pure helpers (ports of src/lib/import/__tests__/chart-plan.test.ts, sie-artifact-scan.test.ts,
+sie-file-extensions.test.ts and the isVoucherOnlySIE cases of sie-voucher-only.test.ts). The mojibake literals (CP437 bytes read as Windows-1252) are the
 subject under test and must stay byte-exact."""
 
+import json
+import re
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 import pytest
+from api.common.structured_errors import get_error_entry
 from api.sie import service
 from api.sie.account_mapper import get_mapping_stats
 from api.sie.artifact_scan import SIE_ARTIFACT_THRESHOLD, SieArtifactScan, format_sie_artifact_warning, scan_sie_for_cp1252_artifacts
 from api.sie.chart_plan import plan_chart_changes
+from api.sie.file_extensions import (
+  SIE_FILE_EXTENSION_PATTERN_SOURCE,
+  SIE_FILE_EXTENSIONS,
+  SIE_FILE_EXTENSIONS_EN,
+  SIE_FILE_EXTENSIONS_SV,
+  has_sie_file_extension,
+  lacks_file_extension,
+)
 from api.sie.voucher_only import is_voucher_only_sie
 from api.tests.import_export import sie_fakes
 from api.tests.import_export.test_sie_parse_route import CLEAN_SIE, MOJIBAKE_SIE
+
+_MESSAGES = Path(__file__).resolve().parents[6] / "apps" / "web" / "src" / "messages"
 
 
 def _mapping(source: str, target: str, **values: Any) -> dict[str, Any]:
@@ -143,3 +157,41 @@ class TestArtifactScan:
     bare = format_sie_artifact_warning(SieArtifactScan(2, []))
     assert "till exempel" not in bare
     assert "2 textfält" in bare
+
+
+class TestFileExtensions:
+  """One list and every sentence that names it: they were separate literals once and drifted (#2546, `.si`)."""
+
+  @pytest.mark.parametrize("extension", [".se", ".sie", ".si"])
+  def test_accepts_every_sie_extension_in_any_case(self, extension: str) -> None:
+    assert SIE_FILE_EXTENSIONS == (".se", ".sie", ".si")
+    assert has_sie_file_extension(f"bokforing{extension}")
+    assert has_sie_file_extension(f"BOKFORING{extension.upper()}")
+
+  @pytest.mark.parametrize("filename", ["bokforing.txt", "bokforing.zip", "bokforing.sie.zip", "bokforing", ".se.pdf"])
+  def test_rejects_other_extensions(self, filename: str) -> None:
+    assert not has_sie_file_extension(filename)
+
+  def test_the_published_pattern_gives_the_same_verdict(self) -> None:
+    assert SIE_FILE_EXTENSION_PATTERN_SOURCE == r"\.(se|sie|si)$"
+    names = "bokforing.se|BOKFORING.SI|export.sie|bokforing.txt|bokforing.zip|bokforing.sie.zip|bokforing|.se.pdf|Bokföring 2025|bokforing.sek"
+    for name in names.split("|"):
+      assert bool(re.search(SIE_FILE_EXTENSION_PATTERN_SOURCE, name, re.IGNORECASE)) == has_sie_file_extension(name), name
+
+  def test_tells_a_file_saved_without_an_extension_from_one_with_another(self) -> None:
+    for name in ("bokforing", "Bokföring 2025", "export 2024-12-31", "SIE4 export."):
+      assert lacks_file_extension(name), name
+    for name in ("bokforing.se", "bokforing.si", "bokforing.txt", "bokforing.zip", "bokforing.pdf"):
+      assert not lacks_file_extension(name), name
+
+  def test_every_sentence_names_every_extension(self) -> None:
+    entry = get_error_entry("SIE_PARSE_INVALID_TYPE")
+    assert entry is not None
+    for sentence in (SIE_FILE_EXTENSIONS_SV, SIE_FILE_EXTENSIONS_EN, entry.message_sv, entry.message_en):
+      assert [extension for extension in SIE_FILE_EXTENSIONS if extension not in sentence] == []
+
+  @pytest.mark.parametrize("locale", ["sv", "en"])
+  def test_the_onboardings_turn_away_reasons_exist(self, locale: str) -> None:
+    books = json.loads((_MESSAGES / f"{locale}.json").read_text())["books"]
+    assert "{extensions}" in books["sie_wrong_type"]
+    assert ".se" in books["sie_no_extension"]

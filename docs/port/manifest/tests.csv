@@ -3185,9 +3185,9 @@ src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,import_export,4,153
 src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,pg_test,import_export,1,146,todo,
 src/lib/import/__tests__/sie-continuity.test.ts,test,import_export,33,506,todo,
 src/lib/import/__tests__/sie-dimension-value-events.test.ts,test,import_export,4,111,todo,
-src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,test,import_export,3,231,todo,
+src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,test,import_export,3,231,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub api.reports.service.generate_sie_export)
 src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,test,import_export,5,128,todo,
-src/lib/import/__tests__/sie-file-extensions.test.ts,test,import_export,9,110,todo,
+src/lib/import/__tests__/sie-file-extensions.test.ts,test,import_export,9,110,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 7/9; the 2 that read SieStep.tsx's source move with it to onboarding.web.03 (FOLLOWUPS)
 src/lib/import/__tests__/sie-final-ordinals.test.ts,test,import_export,4,38,todo,
 src/lib/import/__tests__/sie-history-poll.test.ts,test,import_export,8,145,todo,
 src/lib/import/__tests__/sie-holds-client.test.ts,test,import_export,11,212,todo,
@@ -3283,12 +3283,12 @@ src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,import_e
 src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,import_export,4,87,todo,
 src/lib/import/shared/__tests__/classify.test.ts,test,import_export,14,107,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 14/14
 src/lib/import/shared/__tests__/column-utils.test.ts,test,import_export,12,99,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 12/12
-src/lib/import/shared/__tests__/encoding.test.ts,test,import_export,23,167,todo,
-src/lib/import/shared/__tests__/file-columns.test.ts,test,import_export,7,99,todo,
+src/lib/import/shared/__tests__/encoding.test.ts,test,import_export,23,167,done,services/api/src/api/tests/import_export/test_import_encoding.py; cases 23/23
+src/lib/import/shared/__tests__/file-columns.test.ts,test,import_export,7,99,done,apps/web/src/lib/import/shared/file-columns.test.ts; cases 7/7
 src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,import_export,6,44,done,services/api/src/api/tests/import_export/test_iso20022_xml.py; cases 6/6; ported early by import_export.api.06
-src/lib/import/shared/__tests__/register-match.test.ts,test,import_export,24,242,todo,
+src/lib/import/shared/__tests__/register-match.test.ts,test,import_export,24,242,done,services/api/src/api/tests/import_export/test_register_match.py; cases 24/24
 src/lib/import/shared/__tests__/stated-fields.test.ts,test,import_export,13,85,todo,
-src/lib/import/shared/__tests__/workbook-reader.test.ts,test,import_export,18,286,todo,
+src/lib/import/shared/__tests__/workbook-reader.test.ts,test,import_export,18,286,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
 src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,import_export,29,316,todo,
 src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,import_export,33,551,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
 src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export,18,176,done,apps/web/src/lib/import/source-chart/parse-chart-csv.test.ts; cases 18/18; ported early by import_export.api.06

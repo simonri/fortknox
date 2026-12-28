@@ -2,6 +2,7 @@
 route's tests. Each is installed only while the real one is still a stub (docs/port/manifest/stubs/import_export.csv), so
 the tests move onto the real ones by themselves."""
 
+import re
 import shlex
 from datetime import date, datetime
 from typing import Any
@@ -14,6 +15,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
+_OBJECT_LIST = re.compile(r"\{(.*?)\}")
+
+
 def _day(value: str) -> date:
   return datetime.strptime(value, "%Y%m%d").date()
 
@@ -21,7 +25,7 @@ def _day(value: str) -> date:
 def parse_sie_file(content: str) -> dict[str, Any]:
   parsed: dict[str, Any] = {
     "header": {"companyName": None, "orgNumber": None, "fiscalYears": []},
-    **{key: [] for key in ("accounts", "openingBalances", "closingBalances", "resultBalances", "vouchers", "issues")},
+    **{key: [] for key in ("accounts", "openingBalances", "closingBalances", "resultBalances", "vouchers", "dimensions", "dimensionValues", "issues")},
   }
   balances = {"#IB": "openingBalances", "#UB": "closingBalances", "#RES": "resultBalances"}
   for line in content.splitlines():
@@ -41,7 +45,15 @@ def parse_sie_file(content: str) -> dict[str, Any]:
     elif tag == "#VER":
       parsed["vouchers"].append({"series": fields[0], "number": int(fields[1]), "date": _day(fields[2]), "description": fields[3], "lines": []})
     elif tag == "#TRANS":
-      parsed["vouchers"][-1]["lines"].append({"account": fields[0], "amount": float(fields[2])})
+      objects = shlex.split(match[1]) if (match := _OBJECT_LIST.search(line)) else []
+      account, _, amount, *_ = shlex.split(_OBJECT_LIST.sub("{}", line))[1:]
+      dimensions = {"dimensions": dict(zip(objects[::2], objects[1::2], strict=True))} if objects else {}
+      parsed["vouchers"][-1]["lines"].append({"account": account, "amount": float(amount), **dimensions})
+    elif tag in ("#DIM", "#UNDERDIM"):
+      parent = {"parentSieDimNo": int(fields[2])} if tag == "#UNDERDIM" else {}
+      parsed["dimensions"].append({"sieDimNo": int(fields[0]), "name": fields[1], **parent})
+    elif tag == "#OBJEKT":
+      parsed["dimensionValues"].append({"sieDimNo": int(fields[0]), "code": fields[1], "name": fields[2]})
   year = next((year for year in parsed["header"]["fiscalYears"] if year["yearIndex"] == 0), {"start": None, "end": None})
   parsed["stats"] = {
     "totalAccounts": len(parsed["accounts"]),

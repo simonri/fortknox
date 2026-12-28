@@ -1192,6 +1192,8 @@ api.sie.bank_file.formats.wise_statement,import_export,import_export.api.06,src/
 api.sie.bank_file.formats.generic_csv,import_export,import_export.api.06,src/lib/import/bank-file/formats/generic-csv.ts:genericCSVFormat,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/generic_csv.py
 api.sie.service.validate_sie_job_input,import_export,import_export.api.06,src/lib/import/sie-jobs.ts:validateSIEJobInput (tests: sie-class9-every-entry),todo,
 api.sie.service.prepare_sie_vouchers,import_export,import_export.api.06,src/lib/import/sie-import.ts:prepareSIEVouchers (tests: sie-class9-every-entry),todo,
+api.reports.service.SIE_RESERVED_DIMENSIONS,reports,import_export.api.09,src/lib/reports/sie-export.ts:SIE_RESERVED_DIMENSIONS (owner value),todo,
+api.reports.service.generate_sie_export,reports,import_export.api.09,src/lib/reports/sie-export.ts:generateSIEExport (sie-dimensions-roundtrip.test.ts; needs_stub),todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)

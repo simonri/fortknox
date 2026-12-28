@@ -32,6 +32,31 @@ async def report_to_workbook(sheets: list[dict[str, Any]], *, book_type: Literal
   raise PortStub("src/lib/reports/xlsx-export.ts:reportToWorkbook")
 
 
+@dataclass(frozen=True, slots=True)
+class ReservedSieDimension:
+  name: str
+  parent: int | None = None
+
+
+SIE_RESERVED_DIMENSIONS: Final[Mapping[int, ReservedSieDimension]] = {
+  1: ReservedSieDimension("Kostnadsställe"),
+  2: ReservedSieDimension("Kostnadsbärare", parent=1),
+  6: ReservedSieDimension("Projekt"),
+  7: ReservedSieDimension("Anställd"),
+  8: ReservedSieDimension("Kund"),
+  9: ReservedSieDimension("Leverantör"),
+  10: ReservedSieDimension("Faktura"),
+}
+"""src/lib/reports/sie-export.ts SIE_RESERVED_DIMENSIONS (owner-value stub, RULINGS 1), needed by import_export.api.09."""
+
+
+async def generate_sie_export(session: AsyncSession, company_id: UUID | str, options: Mapping[str, Any]) -> str:
+  """src/lib/reports/sie-export.ts generateSIEExport: a fiscal year as SIE 4 text; `options` is the TS SIEExportOptions
+  ({fiscal_period_id, company_name, org_number, program_name, ...}). Stub (PLAN 4.10), needed by import_export.api.09's
+  round-trip test."""
+  raise PortStub("src/lib/reports/sie-export.ts:generateSIEExport")
+
+
 UTF8_BOM: Final = "\ufeff"
 """src/lib/reports/xlsx-export.ts UTF8_BOM (owner-value stub, RULINGS 1): put first so that Excel reads å, ä and ö."""
 
