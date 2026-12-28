@@ -17205,6 +17205,48 @@ export type GetSieExportResponses = {
   200: unknown;
 };
 
+export type GetInk3Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/ink3";
+};
+
+export type GetInk3Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetInk3InputsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/ink3/inputs";
+};
+
+export type GetInk3InputsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PutInk3InputsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/ink3/inputs";
+};
+
+export type PutInk3InputsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type GetGeneralLedgerLinesData = {
   body?: never;
   path?: never;

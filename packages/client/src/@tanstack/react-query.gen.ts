@@ -328,6 +328,8 @@ import {
   getIncomeStatementPdf,
   getIncomeStatementXlsx,
   getInk2,
+  getInk3,
+  getInk3Inputs,
   getInkorgPage,
   getInviteInfo,
   getInvoice,
@@ -613,6 +615,7 @@ import {
   putClientNumber,
   putContractRevenue,
   putEfDeclarationInputs,
+  putInk3Inputs,
   qvaliaWebhook,
   rattelseFlags,
   rattelseLog,
@@ -1325,6 +1328,8 @@ import type {
   GetIncomeStatementPdfData,
   GetIncomeStatementXlsxData,
   GetInk2Data,
+  GetInk3Data,
+  GetInk3InputsData,
   GetInkorgPageData,
   GetInviteInfoData,
   GetInvoiceData,
@@ -1717,6 +1722,7 @@ import type {
   PutContractRevenueData,
   PutEfDeclarationInputsData,
   PutEfDeclarationInputsError,
+  PutInk3InputsData,
   QvaliaWebhookData,
   RattelseFlagsData,
   RattelseLogData,
@@ -24160,6 +24166,79 @@ export const getSieExportOptions = (options?: Options<GetSieExportData>) =>
     },
     queryKey: getSieExportQueryKey(options),
   });
+
+export const getInk3QueryKey = (options?: Options<GetInk3Data>) =>
+  createQueryKey("getInk3", options);
+
+/**
+ * The INK3 underlag of an ideell förening
+ */
+export const getInk3Options = (options?: Options<GetInk3Data>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInk3QueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInk3({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInk3QueryKey(options),
+  });
+
+export const getInk3InputsQueryKey = (options?: Options<GetInk3InputsData>) =>
+  createQueryKey("getInk3Inputs", options);
+
+/**
+ * What the company has entered for the INK3 underlag
+ */
+export const getInk3InputsOptions = (options?: Options<GetInk3InputsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInk3InputsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInk3Inputs({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInk3InputsQueryKey(options),
+  });
+
+/**
+ * Replace what the company has entered for the INK3 underlag
+ */
+export const putInk3InputsMutation = (
+  options?: Partial<Options<PutInk3InputsData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PutInk3InputsData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PutInk3InputsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putInk3Inputs({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getGeneralLedgerLinesQueryKey = (
   options?: Options<GetGeneralLedgerLinesData>,

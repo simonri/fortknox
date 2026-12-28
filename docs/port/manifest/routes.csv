@@ -665,14 +665,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/income-statement,GET,src/app/api/reports/income-statement/route.ts,reports,,route_context,,74,done,GET /reports/income-statement: services/api/src/api/reports/result_endpoints.py
 /api/reports/income-statement/xlsx,GET,src/app/api/reports/income-statement/xlsx/route.ts,reports,,route_context,,169,done,GET /reports/income-statement/xlsx: services/api/src/api/reports/result_endpoints.py
 /api/reports/ink2,GET,src/app/api/reports/ink2/route.ts,reports,,route_context,,68,done,GET /reports/ink2: services/api/src/api/reports/filing_endpoints.py
-/api/reports/ink3/inputs,GET PUT,src/app/api/reports/ink3/inputs/route.ts,reports,,route_context,,53,todo,
-/api/reports/ink3,GET,src/app/api/reports/ink3/route.ts,reports,,route_context,,51,todo,
+/api/reports/ink3/inputs,GET PUT,src/app/api/reports/ink3/inputs/route.ts,reports,,route_context,,53,done,GET PUT /reports/ink3/inputs: services/api/src/api/reports/ink3_endpoints.py
+/api/reports/ink3,GET,src/app/api/reports/ink3/route.ts,reports,,route_context,,51,done,GET /reports/ink3: services/api/src/api/reports/ink3_endpoints.py
 /api/reports/journal-register/page,GET,src/app/api/reports/journal-register/page/route.ts,reports,,route_context,,33,done,GET /reports/journal-register/page: services/api/src/api/reports/ledger_page_endpoints.py
 /api/reports/journal-register/xlsx,GET,src/app/api/reports/journal-register/xlsx/route.ts,reports,,route_context,,105,done,GET /reports/journal-register/xlsx: services/api/src/api/reports/register_endpoints.py
 /api/reports/kassaflodesanalys/pdf,GET,src/app/api/reports/kassaflodesanalys/pdf/route.ts,reports,,route_context,,69,done,"GET /reports/kassaflodesanalys/pdf: services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
 /api/reports/kassaflodesanalys,GET,src/app/api/reports/kassaflodesanalys/route.ts,reports,,route_context,,23,done,"GET /reports/kassaflodesanalys: services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
 /api/reports/kpi,GET,src/app/api/reports/kpi/route.ts,reports,,route_context,,39,done,GET /reports/kpi: services/api/src/api/reports/register_endpoints.py
-/api/reports/ledger-account-days/build/cron,GET,src/app/api/reports/ledger-account-days/build/cron/route.ts,reports,,custom,,164,todo,
+/api/reports/ledger-account-days/build/cron,GET,src/app/api/reports/ledger-account-days/build/cron/route.ts,reports,,custom,,164,replaced,"actor reports.ledger_account_days_build, */10 * * * * UTC (services/api/src/api/reports/jobs.py)"
 /api/reports/monthly-breakdown,GET,src/app/api/reports/monthly-breakdown/route.ts,reports,,route_context,,27,done,GET /reports/monthly-breakdown: services/api/src/api/reports/register_endpoints.py
 /api/reports/ne-bilaga,GET,src/app/api/reports/ne-bilaga/route.ts,reports,,route_context,,68,done,GET /reports/ne-bilaga: services/api/src/api/reports/filing_endpoints.py
 /api/reports/periodisk-sammanstallning/csv,GET,src/app/api/reports/periodisk-sammanstallning/csv/route.ts,reports,,route_context,,61,done,GET /reports/periodisk-sammanstallning/csv: services/api/src/api/reports/filing_endpoints.py

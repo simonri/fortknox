@@ -468,7 +468,7 @@ files,src/lib/reports/ink3/field-table.ts,done,ported early by reports.api.04: s
 files,src/lib/reports/ink3/ink3-engine.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/engine.py
 files,src/lib/reports/ink3/layout.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/layout.py
 files,src/lib/reports/ink3/types.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/types.py
-files,src/lib/reports/ink3/inputs.ts,todo,"loadInk3Inputs ported early by reports.api.04: services/api/src/api/reports/ink3/inputs.py; the request schema, the validation and the save remain"
+files,src/lib/reports/ink3/inputs.ts,done,ported early by reports.api.04 and reports.api.10: services/api/src/api/reports/ink3/inputs.py; parity tests/parity/reports/ink3_inputs.expected.json.gz
 files,src/lib/reports/__tests__/dimension-cross.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_dimension_cross.py; cases 10/10
 tests,src/lib/reports/__tests__/dimension-cross.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_dimension_cross.py; cases 10/10
 files,src/lib/reports/ink3/__tests__/account-mapping.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 7/7
@@ -477,8 +477,8 @@ files,src/lib/reports/ink3/__tests__/field-table.test.ts,done,ported early by re
 tests,src/lib/reports/ink3/__tests__/field-table.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 16/16
 files,src/lib/reports/ink3/__tests__/ink3-engine.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; cases 23/23
 tests,src/lib/reports/ink3/__tests__/ink3-engine.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; cases 23/23
-files,src/lib/reports/ink3/__tests__/generate.test.ts,todo,the 5 generateInk3Underlag cases ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; the PDF case and the 3 of the inputs service remain
-tests,src/lib/reports/ink3/__tests__/generate.test.ts,todo,the 5 generateInk3Underlag cases ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; the PDF case and the 3 of the inputs service remain
+files,src/lib/reports/ink3/__tests__/generate.test.ts,done,ported early by reports.api.04 and reports.api.10: services/api/src/api/tests/reports/test_ink3_underlag.py (the 5 generateInk3Underlag cases) and test_ink3_routes.py (the PDF and the inputs service); cases 9/9
+tests,src/lib/reports/ink3/__tests__/generate.test.ts,done,ported early by reports.api.04 and reports.api.10: services/api/src/api/tests/reports/test_ink3_underlag.py (the 5 generateInk3Underlag cases) and test_ink3_routes.py (the PDF and the inputs service); cases 9/9
 chunks,reports.api.04,done,"all 10 file rows closed, over two parts"
 stubs,api.reports.service.generate_kassaflodesanalys,done,ported: services/api/src/api/reports/kassaflodesanalys.py
 stubs,api.reports.cash_flow_tax.CashFlowTaxAllocationError,done,ported: services/api/src/api/reports/cash_flow_tax.py
@@ -909,3 +909,20 @@ files,src/lib/budgets/__tests__/report-budget.test.ts,done,services/api/src/api/
 tests,src/lib/budgets/__tests__/report-budget.test.ts,done,services/api/src/api/tests/reports/test_report_budget.py; cases 7/7
 files,src/lib/budgets/__tests__/grid.test.ts,done,apps/web/src/lib/budgets/grid.test.ts; cases 4/4
 tests,src/lib/budgets/__tests__/grid.test.ts,done,apps/web/src/lib/budgets/grid.test.ts; cases 4/4
+files,src/app/api/reports/ink3/route.ts,done,services/api/src/api/reports/ink3_endpoints.py
+routes,src/app/api/reports/ink3/route.ts,done,GET /reports/ink3: services/api/src/api/reports/ink3_endpoints.py
+files,src/app/api/reports/ink3/inputs/route.ts,done,services/api/src/api/reports/ink3_endpoints.py
+routes,src/app/api/reports/ink3/inputs/route.ts,done,GET PUT /reports/ink3/inputs: services/api/src/api/reports/ink3_endpoints.py
+files,src/app/api/reports/ledger-account-days/build/cron/route.ts,done,services/api/src/api/reports/jobs.py run_ledger_account_days_build; not ported: the cron secret and the break while the tag sets' migration is missing (no counterpart)
+routes,src/app/api/reports/ledger-account-days/build/cron/route.ts,replaced,"actor reports.ledger_account_days_build, */10 * * * * UTC (services/api/src/api/reports/jobs.py)"
+files,src/app/api/reports/ink3/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ink3_routes.py; cases 15/15
+files,src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_account_days_cron.py; cases 11/13; not ported: the 401 without the cron secret (an actor has no route) and the run before the tag sets' migration (no counterpart)
+tests,src/app/api/reports/ink3/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ink3_routes.py; cases 15/15
+tests,src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_account_days_cron.py; cases 11/13; not ported: the 401 without the cron secret (an actor has no route) and the run before the tag sets' migration (no counterpart)
+files,src/lib/reports/ink3/inputs-service.ts,done,ported early by reports.api.10: services/api/src/api/reports/ink3/inputs_service.py
+files,src/lib/reports/ink3/presentation.ts,done,ported early by reports.api.10: services/api/src/api/reports/ink3/presentation.py; parity tests/parity/reports/ink3_layout.expected.json.gz; the screen's web copy comes with its component
+files,src/lib/reports/ink3/pdf-template.tsx,done,ported early by reports.api.10: services/api/src/api/reports/ink3/pdf.py and services/api/src/api/reports/templates/reports/ink3_underlag.html
+db_objects,function:build_ledger_account_days,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py build_ledger_account_days (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py
+db_objects,function:compact_ledger_account_days,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py compact_ledger_account_days (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py
+db_objects,function:ledger_account_days_pending,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py ledger_account_days_pending (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py
+db_objects,function:ledger_account_days_unfolded,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py ledger_account_days_unfolded (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py

@@ -820,6 +820,10 @@ import type {
   GetIncomeStatementXlsxResponses,
   GetInk2Data,
   GetInk2Responses,
+  GetInk3Data,
+  GetInk3InputsData,
+  GetInk3InputsResponses,
+  GetInk3Responses,
   GetInkorgPageData,
   GetInkorgPageResponses,
   GetInviteInfoData,
@@ -1493,6 +1497,8 @@ import type {
   PutEfDeclarationInputsData,
   PutEfDeclarationInputsErrors,
   PutEfDeclarationInputsResponses,
+  PutInk3InputsData,
+  PutInk3InputsResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
   RattelseFlagsData,
@@ -16680,6 +16686,50 @@ export const getSieExport = <ThrowOnError extends boolean = false>(
       ...options,
     },
   );
+
+/**
+ * The INK3 underlag of an ideell förening
+ */
+export const getInk3 = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInk3Data, ThrowOnError>,
+): RequestResult<GetInk3Responses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetInk3Responses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ink3",
+    ...options,
+  });
+
+/**
+ * What the company has entered for the INK3 underlag
+ */
+export const getInk3Inputs = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInk3InputsData, ThrowOnError>,
+): RequestResult<GetInk3InputsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetInk3InputsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ink3/inputs",
+    ...options,
+  });
+
+/**
+ * Replace what the company has entered for the INK3 underlag
+ */
+export const putInk3Inputs = <ThrowOnError extends boolean = false>(
+  options?: Options<PutInk3InputsData, ThrowOnError>,
+): RequestResult<PutInk3InputsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    PutInk3InputsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ink3/inputs",
+    ...options,
+  });
 
 /**
  * One account's huvudbok lines, a page at a time

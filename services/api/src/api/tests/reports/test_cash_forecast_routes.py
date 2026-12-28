@@ -13,6 +13,8 @@ from sqlalchemy import text
 
 pytestmark = pytest.mark.asyncio
 
+ROW = "11111111-1111-4111-8111-111111111111"
+
 FORECAST = "/reports/cash-forecast"
 ROWS = f"{FORECAST}/rows"
 VALID = {"expected_date": "2026-11-20", "amount": 48000, "direction": "in", "category": "revenue", "confidence": "likely", "note": "Bokning vecka 47"}
@@ -36,7 +38,7 @@ async def stored(books: Books) -> list[Any]:
   return list(rows)
 
 
-@pytest.mark.parametrize(("method", "url"), [("GET", FORECAST), ("POST", ROWS), ("POST", f"{ROWS}/{uuid4()}/cancel")])
+@pytest.mark.parametrize(("method", "url"), [("GET", FORECAST), ("POST", ROWS), ("POST", f"{ROWS}/{ROW}/cancel")])
 async def test_a_session_is_required(anonymous: httpx.AsyncClient, projection: AsyncMock, method: str, url: str) -> None:
   assert (await anonymous.request(method, url)).status_code == 401
   projection.assert_not_awaited()

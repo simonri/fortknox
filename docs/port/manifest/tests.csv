@@ -569,11 +569,11 @@ src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,test,reports,4,1
 src/app/api/reports/income-statement/__tests__/route.test.ts,test,reports,8,166,done,services/api/src/api/tests/reports/test_result_routes.py; cases 8/8
 src/app/api/reports/income-statement/__tests__/xlsx.test.ts,test,reports,4,131,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
 src/app/api/reports/ink2/__tests__/route.test.ts,test,reports,6,139,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 6/6
-src/app/api/reports/ink3/__tests__/route.test.ts,test,reports,15,210,todo,
+src/app/api/reports/ink3/__tests__/route.test.ts,test,reports,15,210,done,services/api/src/api/tests/reports/test_ink3_routes.py; cases 15/15
 src/app/api/reports/journal-register/page/__tests__/route.test.ts,test,reports,4,84,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 4/4
 src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,test,reports,7,243,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 7/7
 src/app/api/reports/kpi/__tests__/route.test.ts,test,reports,15,510,done,services/api/src/api/tests/reports/test_kpi_route.py; cases 15/15
-src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,test,reports,13,225,todo,
+src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,test,reports,13,225,done,services/api/src/api/tests/reports/test_ledger_account_days_cron.py; cases 11/13; not ported: the 401 without the cron secret (an actor has no route) and the run before the tag sets' migration (no counterpart)
 src/app/api/reports/ne-bilaga/__tests__/route.test.ts,test,reports,3,101,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 3/3
 src/app/api/reports/resultatrapport/__tests__/budget.test.ts,test,reports,5,131,done,services/api/src/api/tests/reports/test_result_routes.py; cases 5/5
 src/app/api/reports/resultatrapport/__tests__/xlsx.test.ts,test,reports,4,152,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
@@ -4291,7 +4291,7 @@ src/lib/reports/ink2/__tests__/schablonintakt.test.ts,test,tax,14,168,done,servi
 src/lib/reports/ink2/__tests__/sru-generator.test.ts,test,tax,26,418,done,services/api/src/api/tests/tax/test_ink2_sru_generator.py; cases 26/26 (plus 2)
 src/lib/reports/ink3/__tests__/account-mapping.test.ts,test,reports,7,116,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 7/7
 src/lib/reports/ink3/__tests__/field-table.test.ts,test,reports,16,182,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 16/16
-src/lib/reports/ink3/__tests__/generate.test.ts,test,reports,9,200,todo,the 5 generateInk3Underlag cases ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; the PDF case and the 3 of the inputs service remain
+src/lib/reports/ink3/__tests__/generate.test.ts,test,reports,9,200,done,ported early by reports.api.04 and reports.api.10: services/api/src/api/tests/reports/test_ink3_underlag.py (the 5 generateInk3Underlag cases) and test_ink3_routes.py (the PDF and the inputs service); cases 9/9
 src/lib/reports/ink3/__tests__/ink3-engine.test.ts,test,reports,23,290,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; cases 23/23
 src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,test,tax,5,140,done,services/api/src/api/tests/tax/test_ne_balans.py; cases 7/7
 src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,tax,18,495,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
@@ -5197,7 +5197,7 @@ tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"serv
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
 tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10
 tests/pg/digital-mailboxes.pg.test.ts,pg_test,channels,6,152,todo,
-tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,done,"services/api/src/api/tests/ledger/test_pg_dimension_cross.py; cases 10/10 (2 run, 8 needs_stub)"
+tests/pg/dimension-cross.pg.test.ts,pg_test,ledger,10,606,done,"services/api/src/api/tests/ledger/test_pg_dimension_cross.py; cases 10/10, all run (api.reports.ledger_tagset_days ported by reports.api.10)"
 tests/pg/dimension-retag.pg.test.ts,pg_test,ledger,17,551,done,"delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/ledger/test_pg_dimension_retag.py; cases 17/17 (through api.dimensions.retag_service.retag_line_dimensions: RAISE EXCEPTIONs as RetagRefused with message and SQLSTATE; the service-role caller is a call without a session user; the closed flag reads '' where the SQL wrote 'false', DECISIONS); ledger.delta.02: upstream comment wording only (founder- to operator-approved), nothing in the port quotes it"
 tests/pg/dimension-switch-off-where-import-left-nothing.pg.test.ts,pg_test,ledger,17,376,dropped,"cases 0/17; one-time data migration 20261124200100, no Fortknox counterpart (PLAN 1 Data, the banking.tests.03 backfill precedent)"
 tests/pg/dimensions-generated-cutover.pg.test.ts,pg_test,ledger,3,99,done,services/api/src/api/tests/ledger/test_pg_dimensions_generated_cutover.py; cases 3/3
@@ -5275,7 +5275,7 @@ tests/pg/inbox-inbound-mail-received.pg.test.ts,pg_test,channels,5,147,todo,
 tests/pg/inbox-item-open-doors.pg.test.ts,pg_test,platform,11,418,done,"services/api/src/api/tests/integrity/test_pg_inbox_item_open_doors.py; cases 11/11, 10 needs_stub (public_api, documents, agent, mcp)"
 tests/pg/inbox-rate-limit.pg.test.ts,pg_test,platform,5,162,done,"services/api/src/api/tests/integrity/test_pg_inbox_rate_limit.py; cases 5/5 (5 run against api.rate_limit.inbox.check_and_increment_inbox_quota; the updated_at case commits on a scratch database of the module's own, since now() never moves inside the test's transaction)"
 tests/pg/inbox-underlag-reconciled-event-type.pg.test.ts,pg_test,reconciliation,2,39,done,services/api/src/api/tests/reconciliation/test_pg_inbox_underlag_reconciled_event_type.py; cases 2/2
-tests/pg/ink3-underlag-inputs.pg.test.ts,pg_test,documents,10,194,done,"services/api/src/api/tests/documents/test_pg_ink3_underlag_inputs.py; cases 9/10; not ported: ""is never deleted by a member"" (a missing DELETE grant and policy, no counterpart); the half ""in someone else's name"" is needs_stub on route:PUT /api/reports/ink3/inputs (reports.api.10)"
+tests/pg/ink3-underlag-inputs.pg.test.ts,pg_test,documents,10,194,done,"services/api/src/api/tests/documents/test_pg_ink3_underlag_inputs.py; cases 9/10; not ported: ""is never deleted by a member"" (a missing DELETE grant and policy, no counterpart)"
 tests/pg/inline-date-rattelse-booked-salary-run.pg.test.ts,pg_test,bookkeeping,15,484,done,services/api/src/api/tests/bookkeeping/test_pg_inline_date_rattelse_booked_salary_run.py; cases 19/20 (dropped: signature and grants of the SQL function)
 tests/pg/inline-rattelse-actor.pg.test.ts,pg_test,bookkeeping,8,213,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_actor.py; cases 7/8 (dropped: signatures and grants of the SQL functions)
 tests/pg/inline-rattelse-bank-origin.pg.test.ts,pg_test,bookkeeping,7,96,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_bank_origin.py; cases 7/7 (the it.each as one parametrized case)

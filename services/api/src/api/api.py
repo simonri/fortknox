@@ -49,6 +49,7 @@ from api.reports import cash_forecast_endpoints as report_cash_forecast_endpoint
 from api.reports import dimension_cross_endpoints as report_dimension_cross_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import dimension_pnl_endpoints as report_dimension_pnl_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import filing_endpoints as report_filing_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import ink3_endpoints as report_ink3_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import ledger_page_endpoints as report_ledger_page_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import rc_basis_fix_endpoints as report_rc_basis_fix_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import register_endpoints as report_register_endpoints  # noqa: F401 - registers on the reports router

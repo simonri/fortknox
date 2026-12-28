@@ -27379,6 +27379,76 @@
         ]
       }
     },
+    "/reports/ink3": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The INK3 underlag of an ideell f\u00f6rening",
+        "operationId": "get_ink3",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ink3/inputs": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "What the company has entered for the INK3 underlag",
+        "operationId": "get_ink3_inputs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Replace what the company has entered for the INK3 underlag",
+        "operationId": "put_ink3_inputs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/reports/general-ledger/lines": {
       "get": {
         "tags": [
