@@ -1,15 +1,16 @@
-"""Leveransadress per invoice, crm#1547 (lib/invoices/delivery-address.ts, invoicing.api.23).
-
-Typed stub: only the wire schema lib/api/schemas.ts reads at the f55bc8614 pin and the normalisation its transform
-runs, ported early by platform.delta.03 (stubs/platform.csv).
+"""Leveransadress per invoice, crm#1547 (lib/invoices/delivery-address.ts): the wire schema every write door reads, the
+normalisation its transform runs, and the lines the invoice PDF prints. The invoice editor's form values are the browser's
+alone: apps/web/src/lib/invoices/delivery-address.ts.
 """
 
+from collections.abc import Callable
 from typing import Annotated, Any, TypedDict
 
 from pydantic import AfterValidator, ConfigDict
 
 from api.common.zod import ZodModel, ZString, js_trim, max_len, regex, trim, union_branch, zod_issue
-from api.vat.service import is_assigned_country_code, normalize_country_code
+from api.invoices.postal_address import postal_place_line
+from api.vat import service as vat_service
 
 
 class InvoiceDeliveryAddress(TypedDict):
@@ -34,8 +35,8 @@ def _country(value: str) -> str:
   if value == "":
     return value
   shaped = _COUNTRY_SHAPE(js_trim(value))
-  normalized = normalize_country_code(shaped)
-  if not is_assigned_country_code(normalized):
+  normalized = vat_service.normalize_country_code(shaped)
+  if not vat_service.is_assigned_country_code(normalized):
     raise zod_issue("custom", "delivery_address.country must be an assigned ISO 3166-1 alpha-2 country code")
   return normalized  # type: ignore[return-value]
 
@@ -60,6 +61,20 @@ def normalize_delivery_address(raw: Any) -> InvoiceDeliveryAddress | None:
   }
   has_content = address["name"] or address["address_line1"] or address["address_line2"] or address["postal_code"] or address["city"]
   return address if has_content else None
+
+
+def delivery_address_lines(
+  raw: Any, home_country: str = "SE", country_name: Callable[[str], str] = lambda code: code, buyer_country: str | None = None
+) -> list[str]:
+  """The lines the documents print under "Leveransadress". The place line follows the address's own country, else the
+  buyer's; the country is a line of its own (through `country_name`) only when it differs from the seller's."""
+  address = normalize_delivery_address(raw)
+  if address is None:
+    return []
+  own = address["country"]
+  place = postal_place_line({"postal_code": address["postal_code"], "city": address["city"], "country": own if own is not None else buyer_country})
+  country = country_name(own) if own and own != home_country.upper() else None
+  return [line for line in (address["name"], address["address_line1"], address["address_line2"], place, country) if line]
 
 
 def _text(n: int) -> Any:

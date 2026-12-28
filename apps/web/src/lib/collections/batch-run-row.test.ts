@@ -1,8 +1,16 @@
-// The batchItemStep and batchRowKey cases of Accounted's src/lib/collections/__tests__/batch-run-row.test.ts, for the
-// functions Att göra copied ahead (reports.web.01). Invoicing brings the rest with batch-dialog.ts.
+/**
+ * The daily collections run as Att göra and /pending show it: a collections
+ * row in owner words ("3 förfallna fakturor föreslås för påminnelse"), never
+ * an agent proposal.
+ */
 import { describe, expect, it } from "vitest";
 import type { BatchItem } from "./batch";
-import { batchItemStep, batchRowKey } from "./batch-dialog";
+import {
+  batchItemStep,
+  batchRowKey,
+  isCollectionsRun,
+  runItems,
+} from "./batch-dialog";
 
 const id = (n: number) =>
   `11111111-1111-4111-8111-${String(n).padStart(12, "0")}`;
@@ -66,5 +74,48 @@ describe("batchRowKey", () => {
 
   it("falls back to the reminder wording with no items", () => {
     expect(batchRowKey([])).toBe("batch_row_reminder");
+  });
+});
+
+describe("isCollectionsRun", () => {
+  it("is the pending daily batch only", () => {
+    expect(
+      isCollectionsRun({
+        operation_type: "collections_daily_batch",
+        status: "pending",
+      }),
+    ).toBe(true);
+    expect(
+      isCollectionsRun({
+        operation_type: "collections_daily_batch",
+        status: "committed",
+      }),
+    ).toBe(false);
+    expect(
+      isCollectionsRun({
+        operation_type: "open_collection_case",
+        status: "pending",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("runItems", () => {
+  it("reads the items less the ones taken out", () => {
+    const params = { items: [item(1), item(2), item(3)] };
+    expect(runItems(params).map((i) => i.invoice_id)).toEqual([
+      id(1),
+      id(2),
+      id(3),
+    ]);
+    expect(runItems(params, [id(2)]).map((i) => i.invoice_id)).toEqual([
+      id(1),
+      id(3),
+    ]);
+  });
+
+  it("answers none when the params cannot be read", () => {
+    expect(runItems(null)).toEqual([]);
+    expect(runItems({ items: "x" })).toEqual([]);
   });
 });

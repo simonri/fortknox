@@ -9,7 +9,7 @@ The codes stay Swedish in both locales: they are invoice data, not UI chrome.
 """
 
 from collections.abc import Sequence
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from api.common.js_error import js_slice
 from api.common.js_regex import js_re
@@ -73,7 +73,34 @@ def unit_picker_options(current: str | None, earlier: Sequence[str] = ()) -> lis
 
 
 def normalize_custom_unit(text: str) -> str:
-  """What the picker's "Annan enhet" field commits: trimmed, inner whitespace collapsed, capped at UNIT_MAX_LENGTH.
-  Empty means nothing to commit."""
-  collapsed = _WHITESPACE_RUN.sub(" ", js_trim(text))
-  return js_trim(js_slice(collapsed, UNIT_MAX_LENGTH))
+  """The "Annan enhet" text as the picker would commit it: trimmed, inner whitespace collapsed. Never shortened: a unit
+  over UNIT_MAX_LENGTH is refused by custom_unit_outcome, not silently cut to a different word. Empty means nothing to
+  commit."""
+  return _WHITESPACE_RUN.sub(" ", js_trim(text))
+
+
+type CustomUnitTrigger = Literal["enter", "close", "escape"]
+"""What ends an "Annan enhet" entry: Enter in the field, the list closing any other way, or Escape."""
+
+
+class CustomUnitOutcome(TypedDict):
+  """commit: put `unit` in the field and close the list. close: leave the field as it was. keep_open: `invalid` marks the
+  text as one the API would refuse."""
+
+  action: Literal["commit", "close", "keep_open"]
+  unit: NotRequired[str]
+  invalid: NotRequired[bool]
+
+
+def custom_unit_outcome(text: str, trigger: CustomUnitTrigger) -> CustomUnitOutcome:
+  """What the picker does with the typed text when an entry ends: closing the list commits it as Enter does (PH 180), and
+  Escape is the one way to leave without it. Blank text never overwrites the field, and text over UNIT_MAX_LENGTH keeps
+  the list open rather than committing a unit the API would answer with a 400."""
+  if trigger == "escape":
+    return {"action": "close"}
+  unit = normalize_custom_unit(text)
+  if js_slice(unit, UNIT_MAX_LENGTH) != unit:
+    return {"action": "keep_open", "invalid": True}
+  if unit:
+    return {"action": "commit", "unit": unit}
+  return {"action": "keep_open", "invalid": False} if trigger == "enter" else {"action": "close"}

@@ -42,11 +42,17 @@ def render_html(template_name: str, context: Mapping[str, Any], template_dirs: I
   return _environment(tuple(Path(d) for d in template_dirs)).get_template(template_name).render(**context)
 
 
-def html_to_pdf(html: str, *, base_url: str | None = None) -> bytes:
-  """Render an HTML string to PDF bytes. `base_url` resolves relative URLs (images, stylesheets) in the HTML."""
+def lay_out_html(html: str, *, base_url: str | None = None) -> Any:
+  """The HTML laid out on pages: a weasyprint Document, for a caller that reads where things landed (page.anchors)
+  before it writes the PDF. `base_url` resolves relative URLs (images, stylesheets) in the HTML."""
   from weasyprint import HTML  # heavy import (pango, fonttools): only paid by processes that render
 
-  return HTML(string=html, base_url=base_url or PDF_DIR.as_uri() + "/").write_pdf()
+  return HTML(string=html, base_url=base_url or PDF_DIR.as_uri() + "/").render()
+
+
+def html_to_pdf(html: str, *, base_url: str | None = None) -> bytes:
+  """Render an HTML string to PDF bytes."""
+  return lay_out_html(html, base_url=base_url).write_pdf()
 
 
 def render_pdf_sync(template_name: str, context: Mapping[str, Any], template_dirs: Iterable[Path] = ()) -> bytes:

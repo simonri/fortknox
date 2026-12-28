@@ -198,7 +198,7 @@ class TestEachHookWrapsItsFunctionUnchanged:
   async def test_collections_payout_after_only(self, leaves: dict[str, AsyncMock]) -> None:
     assert hook("collections-payout").before_reversal is None
     await hook("collections-payout").after_reversal(_ctx())  # type: ignore[misc]
-    leaves["release_settlement_after_reversal"].assert_awaited_once_with("company-1", "entry-1")
+    leaves["release_settlement_after_reversal"].assert_awaited_once_with(SESSION, "company-1", "entry-1")
 
   async def test_customer_loss_assert_before_sync_with_the_actor_and_the_storno_after(self, leaves: dict[str, AsyncMock]) -> None:
     await hook("customer-loss").before_reversal(_ctx())  # type: ignore[misc]

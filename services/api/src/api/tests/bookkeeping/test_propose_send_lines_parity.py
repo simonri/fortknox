@@ -10,13 +10,8 @@ from api.bookkeeping.propose_send_lines import propose_send_lines
 from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item
 from api.money import to_double
 from api.tests.bookkeeping.invoice_fakes import Captured
-from api.tests.port_manifest import behind_pin
 
 pytestmark = pytest.mark.asyncio
-
-CREDITED_AMOUNT_HEAD = behind_pin(
-  "files", "src/lib/invoices/build-credit-note-item.ts", "a credit note row is the original's with its sign turned (creditedAmount, accounted#58)"
-)
 
 
 def item(**overrides: Any) -> dict[str, Any]:
@@ -177,7 +172,6 @@ async def test_a_credit_note_reverses_the_original_item_account(captured: Captur
   assert "3001" not in accounts(proposed)
 
 
-@CREDITED_AMOUNT_HEAD
 async def test_a_credit_note_credits_back_a_rabatt_row_the_original_debited(captured: Captured) -> None:
   # accounted#58
   inv = credit_note(

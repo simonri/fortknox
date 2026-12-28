@@ -1,5 +1,5 @@
-"""Port of src/lib/invoices/__tests__/duplicate-guard-history.test.ts (7 cases): the behandlingshistorik record written
-when the supplier-invoice duplicate-payment guard is bypassed with force. The TS mocked the detector and the
+"""Port of src/lib/invoices/__tests__/duplicate-guard-history.test.ts (8 cases): the behandlingshistorik record written
+when the duplicate-payment guard is bypassed with force. The TS mocked the detector and the
 service-role insert; here the detector is a recording fake and the row lands in the real audit_log (a refused insert
 is a trigger raising on it)."""
 
@@ -8,7 +8,13 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.invoices import duplicate_payment_candidates
-from api.invoices.duplicate_guard_history import GUARD_BYPASSED_ACTION, SUPPLIER_INVOICE_DUPLICATE_PAYMENT_GUARD, record_supplier_invoice_duplicate_guard_bypass
+from api.invoices.duplicate_guard_history import (
+  GUARD_BYPASSED_ACTION,
+  INVOICE_DUPLICATE_PAYMENT_GUARD,
+  SUPPLIER_INVOICE_DUPLICATE_PAYMENT_GUARD,
+  record_invoice_duplicate_guard_bypass,
+  record_supplier_invoice_duplicate_guard_bypass,
+)
 from api.models.user import User
 from api.tests.invoicing.conftest import refuse
 from sqlalchemy import text
@@ -35,6 +41,7 @@ class Detector:
 def detector(monkeypatch: pytest.MonkeyPatch) -> Detector:
   fake = Detector()
   monkeypatch.setattr(duplicate_payment_candidates, "find_duplicate_payment_candidates_for_supplier_invoice", fake)
+  monkeypatch.setattr(duplicate_payment_candidates, "find_duplicate_payment_candidates_for_invoice", fake)
   return fake
 
 
@@ -246,3 +253,26 @@ async def test_keeps_an_empty_currency_and_falls_back_to_sek_only_when_it_is_mis
 
   currencies = sorted(row["new_state"]["payment_currency"] for row in await audit_rows(session, company))
   assert currencies == ["", "SEK"]
+
+
+async def test_writes_the_same_record_on_the_customer_side_naming_the_invoice_and_the_voucher(
+  session: AsyncSession, company: UUID, user: User, detector: Detector
+) -> None:
+  detector.result = [{"id": "tx-9", "date": "2026-03-26", "amount": 1250, "match_reason": "ocr_exact", "match_confidence": 0.99}]
+  invoice = {"id": SI, "invoice_number": "F-1", "customer_name": "Kund AB", "currency": "SEK", "total": 1250, "total_sek": 1250, "exchange_rate": None}
+  await record_invoice_duplicate_guard_bypass(session, **call_args(company, user, invoice=invoice, payment_amount=1250, payment_date="2026-03-30"))
+
+  assert detector.calls[0]["invoice"]["customer_name"] == "Kund AB"
+  [row] = await audit_rows(session, company)
+  assert (row["action"], row["table_name"], str(row["record_id"])) == (GUARD_BYPASSED_ACTION, "invoices", SI)
+  state = row["new_state"]
+  assert {k: state[k] for k in ("guard", "invoice_id", "invoice_number", "journal_entry_id", "candidate_count")} == {
+    "guard": INVOICE_DUPLICATE_PAYMENT_GUARD,
+    "invoice_id": SI,
+    "invoice_number": "F-1",
+    "journal_entry_id": JE,
+    "candidate_count": 1,
+  }
+  assert (state["candidates"][0]["transaction_id"], state["candidates"][0]["match_reason"]) == ("tx-9", "ocr_exact")
+  # PII-safe: the record names ids and amounts, never the customer.
+  assert "Kund AB" not in str(row)

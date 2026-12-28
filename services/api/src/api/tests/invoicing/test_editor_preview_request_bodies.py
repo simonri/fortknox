@@ -28,3 +28,13 @@ class TestEditorPreviewBodiesPassThePreviewSchema:
   def test_survives_a_cleared_number_field_nan_serializes_as_null(self) -> None:
     assert BODIES["cleared_number"]["items"][0]["quantity"] is None
     assert safe_parse(InvoicePreviewSchema, BODIES["cleared_number"]).success is True
+
+  def test_the_two_treatments_the_editor_states_itself_pass_the_schema(self) -> None:
+    domestic = safe_parse(InvoicePreviewSchema, BODIES["reverse_charge_domestic"])
+    assert domestic.success is True
+    assert zod_output(domestic.data)["vat_treatment"] == "reverse_charge_domestic"
+    interest = safe_parse(InvoicePreviewSchema, BODIES["late_interest"])
+    assert interest.success is True
+    data = zod_output(interest.data)
+    assert data["vat_treatment"] == "outside_scope"
+    assert data["is_late_interest_invoice"] is True

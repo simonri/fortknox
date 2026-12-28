@@ -65,6 +65,16 @@ def skatteverket_connector_mode(company_id: str | None = None) -> dict[str, str]
   return {"baseUrl": f"{config['baseUrl']}/api/connect/skv", "key": config["key"]}
 
 
+def delivery_connector_mode() -> dict[str, str] | None:
+  """src/lib/connect/instance/upstreams.ts deliveryConnectorMode: `{baseUrl, key}` of the service's delivery family
+  (`<connect url>/api/connect/delivery`) when this installation has a connector key, else None. Ported ahead by
+  invoicing.api.23 (invoices.distribution_adapters)."""
+  config = get_connector_config()
+  if config is None:
+    return None
+  return {"baseUrl": f"{config['baseUrl']}/api/connect/delivery", "key": config["key"]}
+
+
 CONNECTOR_UPSTREAM_AUTH_HEADER = "X-Connector-Upstream-Authorization"
 """src/lib/connect/instance/upstreams.ts: the header the user's Skatteverket bearer rides in. Owner value (RULINGS 1)."""
 
@@ -103,6 +113,10 @@ def connector_headers(*, key: str, company_id: str | None = None, connection_han
 
 CONNECTOR_UNREACHABLE_CODE = "CONNECTOR_UNREACHABLE"
 """src/lib/connect/instance/connector-error.ts CONNECTOR_UNREACHABLE_CODE: no answer arrived. Owner value (RULINGS 1)."""
+
+CONNECTOR_REQUEST_INVALID_CODE = "CONNECTOR_REQUEST_INVALID"
+"""src/lib/connect/instance/connector-error.ts CONNECTOR_REQUEST_INVALID_CODE: the request breaks the contract and was not sent.
+Owner value (RULINGS 1) for invoicing.api.15's fake collections adapter."""
 
 
 class ConnectorCallError(Exception):
@@ -215,6 +229,13 @@ def payments_connector_mode() -> dict[str, str] | None:
   """src/lib/connect/instance/upstreams.ts paymentsConnectorMode: `{baseUrl, key}` of the service's payments family
   (`<connect url>/api/connect/payments`) when this installation has a connector key, else None. Stub for banking.api.14."""
   raise PortStub("src/lib/connect/instance/upstreams.ts:paymentsConnectorMode")
+
+
+def collections_connector_mode() -> dict[str, str] | None:
+  """src/lib/connect/instance/upstreams.ts collectionsConnectorMode: `{baseUrl, key}` of the service's collections family
+  (`<connect url>/api/connect/collections`) when this installation has a connector key, else None. Stub for
+  invoicing.api.15's adapter registration."""
+  raise PortStub("src/lib/connect/instance/upstreams.ts:collectionsConnectorMode")
 
 
 async def call_connector_operation(

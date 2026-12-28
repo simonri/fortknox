@@ -44,8 +44,6 @@ USER = "00000000-0000-4000-8000-00000000a001"
 SUPPLIER = "00000000-0000-4000-8000-00000000b001"
 PERIOD = "00000000-0000-4000-8000-00000000f001"
 
-SETTLEMENT_STUB = "api.invoices.settle_supplier_payment.book_supplier_settlement"
-
 
 def invoice_id(index: int) -> str:
   return f"00000000-0000-4000-8000-{index + 1:012d}"
@@ -209,7 +207,6 @@ async def run_scenarios(client: httpx.AsyncClient, session: AsyncSession, compan
 
 
 class TestDashboardSupplierMarkPaidEngineInput:
-  @pytest.mark.needs_stub(SETTLEMENT_STUB)
   async def test_hands_the_engine_exactly_what_it_handed_it_before_the_port(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -219,7 +216,6 @@ class TestDashboardSupplierMarkPaidEngineInput:
     assert recorded == json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert [event for r in runs for event in r["events"]] == []
 
-  @pytest.mark.needs_stub(SETTLEMENT_STUB)
   async def test_with_posting_events_shadow_hands_the_engine_the_same_arguments_plus_only_the_event_link(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -239,7 +235,6 @@ class TestDashboardSupplierMarkPaidEngineInput:
         assert call[5:7] == [RECORDED_UNDEFINED, RECORDED_UNDEFINED], run["name"]
         assert event_links_of(call) == [{"id": run["events"][0]["id"], "role": "produced", "onFailure": "log"}], run["name"]
 
-  @pytest.mark.needs_stub(SETTLEMENT_STUB)
   async def test_with_posting_events_shadow_a_refused_event_write_still_books_with_exactly_the_off_call(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -249,7 +244,6 @@ class TestDashboardSupplierMarkPaidEngineInput:
     monkeypatch.setattr(settings, "POSTING_EVENTS", "shadow")
     assert await run_scenarios(client, session, company, user, monkeypatch) == off
 
-  @pytest.mark.needs_stub(SETTLEMENT_STUB)
   async def test_with_posting_events_strict_a_refused_event_write_stops_the_payment_before_the_engine_is_called(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -260,7 +254,6 @@ class TestDashboardSupplierMarkPaidEngineInput:
       assert run["cancels"] == [], run["name"]
       assert run["outcome"]["status"] >= 400, run["name"]
 
-  @pytest.mark.needs_stub(SETTLEMENT_STUB)
   async def test_records_what_happened_in_business_terms(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:

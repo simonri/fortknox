@@ -54,8 +54,8 @@ export function validateBankgiroNumber(input: string): boolean {
  */
 export function formatBankgiroNumber(input: string): string {
   const digits = input.replace(/[-\s]/g, "");
-  if (digits.length === 7) return digits.slice(0, 3) + "-" + digits.slice(3);
-  if (digits.length === 8) return digits.slice(0, 4) + "-" + digits.slice(4);
+  if (digits.length === 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  if (digits.length === 8) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
   return input;
 }
 
@@ -80,7 +80,7 @@ export function validatePlusgiroNumber(input: string): boolean {
 export function formatPlusgiroNumber(input: string): string {
   const digits = input.replace(/[-\s]/g, "");
   if (digits.length < 2 || digits.length > 8) return input;
-  return digits.slice(0, -1) + "-" + digits.slice(-1);
+  return `${digits.slice(0, -1)}-${digits.slice(-1)}`;
 }
 
 // -- OCR reference --

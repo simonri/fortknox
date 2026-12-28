@@ -81,6 +81,23 @@ class TestTheInvoicerAllowlist:
       "GET /api/settings": "session",
       "POST /api/vat/validate": "session",
       "GET /api/currency/rate": "session",
+      # Fortknox-only: what the list pages read through supabase-js (api.invoices.list_reads).
+      "GET /api/invoices/list-rows": "session",
+      "GET /api/invoices/deduction-facts": "session",
+      "GET /api/invoices/register-facts": "session",
+      "GET /api/invoices/collection-cases": "session",
+      "GET /api/invoices/register-coverage": "session",
+      # Fortknox-only: what the invoice page read through supabase-js (api.invoices.detail_reads).
+      "GET /api/invoices/[id]": "session",
+      "GET /api/invoices/[id]/related": "session",
+      "GET /api/invoices/[id]/reminders": "session",
+      "GET /api/invoices/[id]/payments": "session",
+      "GET /api/invoices/[id]/payment-vouchers": "session",
+      "GET /api/invoices/[id]/rot-rut-payout-items": "session",
+      "GET /api/invoices/count": "session",
+      "GET /api/invoices/deduction-history": "session",
+      "POST /api/invoices/editor/voucher-preview": "session",
+      "POST /api/invoices/send-proposal": "session",
     }
 
   def test_is_exactly_this_list_of_pages_and_scopes(self) -> None:
@@ -124,8 +141,8 @@ class TestTheInvoicerAllowlist:
         continue
       for endpoint in endpoints:
         assert endpoint.__code__.co_filename == route_context.__file__, key
-    # Routes whose owner chunk has not landed yet (invoicing's archived-pdf, vat's validate).
-    assert missing <= {"GET /api/invoices/[id]/archived-pdf", "POST /api/vat/validate"}
+    # Routes whose owner chunk has not landed yet (vat's validate).
+    assert missing <= {"POST /api/vat/validate"}
 
   def test_stays_out_of_the_books(self) -> None:
     forbidden = re.compile(

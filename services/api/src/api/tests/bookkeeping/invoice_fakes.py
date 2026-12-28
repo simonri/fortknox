@@ -35,11 +35,6 @@ def resolve_sek_amount_or_null(amount: Any, amount_sek: Any, currency_code: str 
   return None
 
 
-def get_vat_treatment_for_rate(rate: Any) -> str:
-  """vat-rules.ts getVatTreatmentForRate (a switch on the number)."""
-  return {25: "standard_25", 12: "reduced_12", 6: "reduced_6", 0: "exempt"}.get(to_double(rate), "standard_25")  # type: ignore[call-overload]
-
-
 _GRON_TEKNIK_PERCENT = {"INSTALLATION_SOLCELLER": 0.15, "INSTALLATION_LAGRING": 0.50, "INSTALLATION_LADDPUNKT": 0.50}
 
 
@@ -106,7 +101,6 @@ def fake_invoice_owner_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_while_stubbed(monkeypatch, currency, "resolve_sek_amount_or_null", resolve_sek_amount_or_null, 1, None, "SEK", None)
   fake_while_stubbed(monkeypatch, currency, "build_currency_metadata", build_currency_metadata, "SEK", None, None)
   fake_while_stubbed(monkeypatch, dimensions, "merge_dimension_bags", merge_dimension_bags, None, None)
-  fake_while_stubbed(monkeypatch, invoicing, "get_vat_treatment_for_rate", get_vat_treatment_for_rate, 25)
   fake_while_stubbed(monkeypatch, invoicing, "compute_deduction", compute_deduction, {})
   fake_while_stubbed(monkeypatch, invoicing, "get_display_total", get_display_total, {"total": 1, "currency": "SEK"}, None)
 

@@ -38,11 +38,14 @@ CEILINGS: dict[str, int] = {
   "api/invoices/book_service.py": 2,
   "api/supplier_invoices/book_service.py": 1,
   "api/invoices/send_endpoints.py": 1,
-  "api/invoices/mark_sent_endpoints.py": 1,
+  "api/invoices/credit_invoice.py": 2,
+  "api/invoices/issue_and_book.py": 1,
   # Not the accounting method: the semesterlöneskuld method's default is also spelled "accrual".
   "api/salary/vacation_liability_method.py": 1,
   # Reports and UI: describe, never book (the server decides again).
   "api/reconciliation/unexplained/shared.py": 1,
+  # The same ternary in src/lib/customer-loss/state.ts:133, ported as it is.
+  "api/invoices/customer_loss_state.py": 1,
   "web/components/invoices/InvoicesPage.tsx": 1,
   "web/components/invoices/SendInvoiceDialog.tsx": 1,
   # The settings form and the mid-year change guard.
@@ -50,12 +53,7 @@ CEILINGS: dict[str, int] = {
   "api/companies/accounting_method_change.py": 1,
   # Ported at the previous pin; require_accounting_method replaces each with its owner's delta chunk.
   "api/documents/inbox_convert.py": 1,
-  "api/invoices/batch_cash_method_guard.py": 1,
-  "api/invoices/build_invoice_write.py": 1,
-  "api/invoices/payment_endpoints.py": 1,
-  "api/invoices/self_billed_sale.py": 1,
   "api/invoices/settle_invoice_payment.py": 1,
-  "api/invoices/voucher_matching.py": 2,
   "api/supplier_invoices/create.py": 1,
   "api/supplier_invoices/credit.py": 1,
   "api/supplier_invoices/mark_paid_endpoints.py": 2,

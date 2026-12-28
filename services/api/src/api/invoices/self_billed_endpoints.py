@@ -19,6 +19,7 @@ from api.common.zod import ZodValidationError, parse, zod_output
 from api.invoices.endpoints import router
 from api.invoices.self_billed_sale import create_self_billed_sale_invoice
 from api.logging import Logger
+from api.money import js_math_round
 
 
 def _map_failure(failure: dict[str, Any], log: Logger, request_id: str) -> Response:
@@ -45,6 +46,12 @@ def _map_failure(failure: dict[str, Any], log: Logger, request_id: str) -> Respo
   if code == "insert_failed":
     details = {k: failure[k] for k in ("stage", "pgCode", "pgMessage") if failure.get(k) is not None}
     return error_response_from_code("INVOICE_CREATE_INSERT_FAILED", log, request_id=request_id, details=details)
+  if code == "vat_breakdown_mismatch":
+    # The service works in fractions; the form sent percent rates.
+    mismatch = failure["details"]
+    return error_response_from_code(
+      "VAT_BREAKDOWN_MISMATCH", log, request_id=request_id, details={**mismatch, "rate": int(js_math_round(mismatch["rate"] * 100))}
+    )
   details = {k: failure[k] for k in ("pgCode", "pgMessage") if failure.get(k) is not None}
   return error_response_from_code("INVOICE_CREATE_ITEMS_FAILED", log, request_id=request_id, details=details)
 
@@ -80,6 +87,7 @@ async def create_self_billed_invoice(request: Request, ctx: RouteContext) -> Res
     "currency": input_["currency"],
     "notes": input_.get("notes"),
     "items": [{k: it[k] for k in ("description", "quantity", "unit", "unit_price", "vat_rate") if k in it} for it in input_["items"]],
+    "vat_breakdown": input_.get("vat_breakdown"),
   }
 
   try:

@@ -12,7 +12,7 @@ off for 1 388 kr, leaving 3 116 kr to pay.
 
 Both RPCs are api.parties.setoff_rpc. The RLS read is the company scope over the ORM. Not ported: "grants the functions
 to signed-in users and the service role, never to anon" and the "permission denied" half of a person's direct write
-(PLAN 4.1 step 4: no database roles). The preview case reads the planner through its door's dry run (invoicing's stub).
+(PLAN 4.1 step 4: no database roles). The preview case reads the planner through its door's dry run.
 """
 
 from collections.abc import Iterable, Sequence
@@ -622,7 +622,6 @@ class TestClearsWhat1510CarriesWhenTheIssueVerifikatBookedTheOre:
     assert await balance(session, entries, "1510") == 0
     assert await balance(session, entries, "3740") == 0
 
-  @pytest.mark.needs_stub("api.invoices.counterparty_setoff.book_counterparty_setoff")
   @pytest.mark.parametrize(
     ("total", "receivable", "amount"), [("999.75", 1000, "1000"), ("999.75", 1000, "999.75"), ("1000.4", 1000, "1000"), ("999.75", 1000, "500")]
   )

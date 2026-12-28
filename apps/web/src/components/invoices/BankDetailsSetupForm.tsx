@@ -1,7 +1,7 @@
 "use client";
 
 // Port of Accounted's src/components/invoices/BankDetailsSetupForm.tsx (invoicing.web.03). Fortknox: next-intl is
-// use-intl and fetch('/api/settings') goes through apiFetch (PUT /settings). The bankgiro check and formatter are
+// use-intl. The bankgiro check and formatter are
 // purchasing's lib/bankgiro/luhn.ts, a stub until purchasing lands (stubs/invoicing.csv).
 
 import { Button } from "@fortknox/ui/components/button";
@@ -9,18 +9,17 @@ import { Input } from "@fortknox/ui/components/input";
 import { Label } from "@fortknox/ui/components/label";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
+import { ChevronDownIcon, ChevronRightIcon } from "@/components/icons";
 import { BankNameCombobox } from "@/components/settings/BankNameCombobox";
+import { useSaveSettings } from "@/components/settings/use-save-settings";
 import {
   formatBankgiroNumber,
   validateBankgiroNumber,
 } from "@/lib/bankgiro/luhn";
-import { getErrorMessage as getUserErrorMessage } from "@/lib/errors/get-error-message";
-import { apiFetch } from "@/lib/extensions/api-fetch";
 
 interface BankDetailsSetupFormProps {
   onComplete: () => void;
@@ -38,6 +37,7 @@ export function BankDetailsSetupForm({
   onCancel,
 }: BankDetailsSetupFormProps) {
   const { toast } = useToast();
+  const saveSettings = useSaveSettings();
   const t = useTranslations("invoice_bank_setup");
   const [isSaving, setIsSaving] = useState(false);
   const [showInternational, setShowInternational] = useState(false);
@@ -150,35 +150,16 @@ export function BankDetailsSetupForm({
       }
     }
 
-    try {
-      const response = await apiFetch("/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        throw new Error(result.error || t("save_failed_fallback"));
-      }
-
-      toast({
-        title: t("saved_title"),
-        description: t("saved_description"),
-      });
-      onComplete();
-    } catch (error) {
-      toast({
-        title: t("save_failed_title"),
-        description:
-          error instanceof Error
-            ? getUserErrorMessage(error)
-            : t("save_failed_fallback"),
-        variant: "destructive",
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    const saved = await saveSettings(payload, {
+      failedTitle: t("save_failed_title"),
+    });
+    setIsSaving(false);
+    if (!saved) return;
+    toast({
+      title: t("saved_title"),
+      description: t("saved_description"),
+    });
+    onComplete();
   }
 
   // Flatten refine errors so they appear on the right fields
@@ -187,8 +168,8 @@ export function BankDetailsSetupForm({
   const bankgiroError = errors.bankgiro?.message;
 
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
-      <p className="text-[12.5px] text-muted-foreground">
+    <div className="space-y-4 rounded-lg p-4 bg-control shadow-raised">
+      <p className="text-xs text-muted-foreground">
         {t("description_prefix")}
         <a
           href="/settings/invoicing"
@@ -269,9 +250,9 @@ export function BankDetailsSetupForm({
             aria-expanded={showInternational}
           >
             {showInternational ? (
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDownIcon className="h-3.5 w-3.5" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRightIcon className="h-3.5 w-3.5" />
             )}
             {t("international_toggle")}
           </button>
@@ -307,9 +288,9 @@ export function BankDetailsSetupForm({
             aria-expanded={showNumbering}
           >
             {showNumbering ? (
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDownIcon className="h-3.5 w-3.5" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRightIcon className="h-3.5 w-3.5" />
             )}
             {t("numbering_toggle")}
           </button>

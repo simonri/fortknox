@@ -8,9 +8,8 @@ posted verifikat here (posted_entry), so the payment row's and the invoice's for
 `Pay.candidates` is what the duplicate detector answers: the TS route tests queued an empty or one-row page for it;
 the cases that pin the detector's own sweep (needle, per-currency band) run against the real one (pay_real_detector).
 
-Those cases settle through invoicing's settle-supplier-payment and are needs_stub on it; `Pay` replaces what it calls on
-api.invoices.service, so its port keeps to that surface or moves the seams. `FakeSettlement` answers in its place for the
-cases that pin what the two doors themselves do.
+Those cases settle through api.invoices.settle_supplier_payment; `Pay` replaces what it calls on api.invoices.service, the
+generators and the engine. `FakeSettlement` answers in its place for the cases that pin what the two doors themselves do.
 """
 
 from dataclasses import dataclass, field

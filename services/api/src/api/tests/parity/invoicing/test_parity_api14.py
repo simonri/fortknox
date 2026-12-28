@@ -4,30 +4,25 @@ math (lines.ts), the quantity arithmetic (progress.ts), the invoice pick and lev
 (voucher-matching.ts findMatchingVouchersForInvoice over in-memory rows).
 
 The TS computed in doubles, so the recorded inputs reach the sales-order ports as floats (the JS numbers) and the
-ports' float results are compared as the JS numbers they print. The scorer's rows reach the port as Decimal, as the
-numeric columns the SQL read returns them."""
+ports' float results are compared as the JS numbers they print."""
 
-from collections.abc import Mapping
+import asyncio
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import Any
 
 import pytest
-from api.bookkeeping.ledger_line_amount import document_currency
-from api.invoices.voucher_matching import (
-  AMOUNT_TOLERANCE,
-  candidate_amount_band,
-  compute_remaining,
-  group_matched_entries,
-  is_date_within_days,
-  locked_period_ids,
-  rank_voucher_candidates,
-  round2,
-)
+from api.invoices import invoice_settlement_side, voucher_matching, voucher_matching_shared
+from api.invoices.voucher_label import VoucherNumber
+from api.invoices.voucher_matching import find_matching_vouchers_for_invoice
+from api.invoices.voucher_matching_shared import candidate_amount_band, is_date_within_days
 from api.money import from_double
 from api.sales_orders.create_invoice import PickedLine, delivery_date_for, pick_lines
 from api.sales_orders.lines import normalize_sales_order_lines
 from api.sales_orders.progress import delivery_progress, invoicing_progress, qty_greater, round_qty, with_invoiced_quantities
 from api.tests.invoicing.conftest import install as install_owner_fakes
+from sqlalchemy.exc import DBAPIError
 
 
 def _doubles(value: Any) -> Any:
@@ -123,35 +118,71 @@ def test_candidate_amount_band(parity_fixture, assert_parity) -> None:
   assert_parity(run, parity_fixture("invoicing/voucher_amount_band.expected.json.gz"))
 
 
-def test_round2(parity_fixture, assert_parity) -> None:
-  assert_parity(lambda n: _wire(round2(float(n))), parity_fixture("invoicing/voucher_round2.expected.json.gz"))
-
-
 def test_is_date_within_days(parity_fixture, assert_parity) -> None:
   assert_parity(is_date_within_days, parity_fixture("invoicing/voucher_date_within_days.expected.json.gz"))
 
 
-def test_find_matching_vouchers_for_invoice(parity_fixture, assert_parity) -> None:
-  """findMatchingVouchersForInvoice's ranked candidates (confidence, reason, order, locked flag, matched amount) over
-  the seeded rows the fake client served; each read's answer goes where find_matching_vouchers_for_invoice puts its
-  query result."""
+class _Rows:
+  """The rows of one read, as the matcher takes them off a result."""
+
+  def __init__(self, rows: list[dict[str, Any]]) -> None:
+    self.rows = rows
+
+  def mappings(self) -> list[dict[str, Any]]:
+    return self.rows
+
+  def scalars(self) -> list[str]:
+    return [row["id"] for row in self.rows]
+
+
+class _Session:
+  """Answers the payment-row and period reads with the case's rows, as the TS's fake client did."""
+
+  def __init__(self, setup: dict[str, Any]) -> None:
+    self.setup = setup
+
+  @asynccontextmanager
+  async def begin_nested(self) -> AsyncIterator[None]:
+    yield
+
+  async def execute(self, statement: Any, _params: Any) -> _Rows:
+    if "FROM invoice_payments" in str(statement):
+      return _Rows(self.setup["uses"])
+    assert "FROM fiscal_periods" in str(statement)
+    if self.setup["periods"] is None:
+      raise DBAPIError("SELECT", {}, Exception("periods unavailable"))
+    return _Rows([p for p in self.setup["periods"] if p["is_closed"] is True or p["locked_at"] is not None])
+
+
+def test_find_matching_vouchers_for_invoice(parity_fixture, assert_parity, monkeypatch: pytest.MonkeyPatch) -> None:
+  """findMatchingVouchersForInvoice's ranked candidates (confidence, reason, order, locked flag, matched amount, share
+  fields) over the seeded rows the fake client served."""
+  case: dict[str, Any] = {}
+
+  async def side(*_args: Any) -> Any:
+    return invoice_settlement_side.invoice_settlement_side_for(case["accounting_method"], None)
+
+  async def settlement_lines(_session: Any, **_query: Any) -> list[dict[str, Any]]:
+    lines = [{**line, "journal_entry_id": e["id"], "journal_entries": e} for e in case["entries"] for line in e["journal_entry_lines"]]
+    return sorted(lines, key=lambda line: line["id"])
+
+  async def every_line(_session: Any, entry_ids: list[str], _columns: str) -> list[dict[str, Any]]:
+    return [{**line, "journal_entry_id": e["id"]} for e in case["entries"] if e["id"] in entry_ids for line in (*e["journal_entry_lines"], *e["other_lines"])]
+
+  async def no_accounts(*_args: Any) -> list[str]:
+    return []
+
+  monkeypatch.setattr(voucher_matching, "resolve_invoice_settlement_side", side)
+  monkeypatch.setattr(voucher_matching_shared, "fetch_entry_lines", settlement_lines)
+  monkeypatch.setattr(invoice_settlement_side, "fetch_lines_by_entry_ids", every_line)
+  monkeypatch.setattr(invoice_settlement_side, "invoice_line_posting_accounts", no_accounts)
 
   def run(setup: dict[str, Any]) -> list[dict[str, Any]]:
-    invoice = setup["invoice"]
-    remaining = compute_remaining(invoice)
-    if remaining <= AMOUNT_TOLERANCE:
-      return []
-    entries = setup["entries"]
-    lines_by_entry = {str(e["id"]): e["journal_entry_lines"] for e in entries}
-    by_entry = group_matched_entries(entries, lines_by_entry, document_currency(invoice.get("currency")), is_cash=setup["accounting_method"] == "cash")
-    if not by_entry:
-      return []
-    period_ids = list(dict.fromkeys(str(v[0]["fiscal_period_id"]) for v in by_entry.values()))
-    for entry_id in setup["links"]:
-      by_entry.pop(entry_id, None)
-    if not by_entry:
-      return []
-    locked = set(period_ids) if setup["periods"] is None else locked_period_ids(setup["periods"])
-    return _wire(rank_voucher_candidates(by_entry, invoice, remaining, locked, int(setup.get("limit", 10))))
+    case.clear()
+    case.update(_doubles(setup))
+    options: dict[str, Any] = {"limit": int(setup.get("limit", 10)), "include_shared": setup.get("include_shared", False)}
+    if setup.get("named"):
+      options["voucher"] = VoucherNumber(None, 1)
+    return _wire(asyncio.run(find_matching_vouchers_for_invoice(_Session(case), "company-1", case["invoice"], **options)))  # type: ignore[arg-type]
 
   assert_parity(run, parity_fixture("invoicing/voucher_matches.expected.json.gz"))

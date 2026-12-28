@@ -4,8 +4,7 @@ import { PINNED_JURISDICTION, resolveAccountRole } from "./account-roles";
 
 // Web copy, in part, of Accounted's src/lib/bookkeeping/invoice-accounts.ts: getRevenueAccount and getOutputVatAccount,
 // which category-mapping.ts and vat-entries.ts need (server port services/api/src/api/bookkeeping/service.py), copied by
-// bookkeeping.delta.18. The treatment is read as a string while 'reverse_charge_domestic' and 'outside_scope' are held
-// out of the web VatTreatment (invoicing.delta.18).
+// bookkeeping.delta.18.
 
 /**
  * Get the appropriate revenue account based on VAT treatment
@@ -25,7 +24,7 @@ export function getRevenueAccount(
   entityType: EntityType = "enskild_firma",
   { goods = false }: { goods?: boolean } = {},
 ): string {
-  switch (vatTreatment as string) {
+  switch (vatTreatment) {
     case "standard_25":
       return "3001"; // Försäljning 25%
     case "reduced_12":

@@ -43,16 +43,23 @@ INVOICE_ENGINE_SOURCE_TYPES = (
 NO_INVOICE_REGISTER_COVERAGE: dict[str, Any] = {"covers_from": None, "has_pre_register_invoices": False}
 
 # The receivables an invoice verifikat debits (1510, and 1513 for a ROT/RUT invoice's Skatteverket share).
-_AR_ACCOUNTS = [resolve_account_role(PINNED_JURISDICTION, role) for role in ("accounts_receivable", "rot_rut_receivable")]
+AR_ACCOUNTS = (
+  resolve_account_role(PINNED_JURISDICTION, "accounts_receivable"),
+  resolve_account_role(PINNED_JURISDICTION, "rot_rut_receivable"),
+)
 
 # The register by date, stopping at the first invoice not registered from the books (OFFSET 0 keeps the line check out of
-# the sorted scan).
+# the sorted scan). The invoicer reads invoices (invoices_select_invoicer) but no verifikat.
 _COVERS_FROM = text("""
   SELECT d.invoice_date
   FROM (
     SELECT i.id, i.invoice_date, i.journal_entry_id
     FROM invoices i
-    WHERE i.company_id = CAST(:c AS uuid) AND (app.current_user_id() IS NULL OR public.caller_is_company_member(i.company_id))
+    WHERE i.company_id = CAST(:c AS uuid)
+      AND (app.current_user_id() IS NULL OR public.caller_is_company_member(i.company_id) OR EXISTS (
+        SELECT 1 FROM company_members m JOIN companies c ON c.id = m.company_id
+        WHERE m.company_id = i.company_id AND m.user_id = app.current_user_id() AND m.role = 'invoicer' AND c.archived_at IS NULL
+      ))
       AND i.status <> 'draft' AND i.document_type = 'invoice'
     ORDER BY i.invoice_date
     OFFSET 0
@@ -93,7 +100,7 @@ async def get_invoice_register_coverage(
       "fp": str(period) if period is not None else None,
       "covers_from": covers_from,
       "engine": list(INVOICE_ENGINE_SOURCE_TYPES),
-      "ar": _AR_ACCOUNTS,
+      "ar": list(AR_ACCOUNTS),
     }
     return (await session.execute(_PRE_REGISTER, params)).scalar_one()
 

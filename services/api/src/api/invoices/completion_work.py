@@ -402,7 +402,8 @@ async def invoice_completion_block_status(session: AsyncSession, company_id: Any
           WHERE w.company_id = CAST(:c AS uuid) AND w.block_reason IS NOT NULL
             AND w.consent_id = (SELECT c.id FROM provider_consents c JOIN provider_consent_tokens t ON t.consent_id = c.id
               WHERE c.company_id = w.company_id AND c.status = 1 AND c.provider IS NOT NULL ORDER BY c.created_at DESC, c.id LIMIT 1)
-            AND EXISTS (SELECT 1 FROM invoices i WHERE i.company_id = w.company_id AND i.document_type = 'invoice' AND i.status <> 'draft'
+            AND EXISTS (SELECT 1 FROM invoices i WHERE i.company_id = w.company_id AND i.document_type = 'invoice'
+              AND (i.status <> 'draft' OR i.total <> 0)
               AND NOT EXISTS (SELECT 1 FROM invoice_items ii WHERE ii.invoice_id = i.id))
         """),
         {"c": str(company_id)},

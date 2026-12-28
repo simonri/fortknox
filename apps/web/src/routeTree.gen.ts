@@ -62,9 +62,12 @@ import { Route as AppDimensionsTaggingRouteImport } from './routes/_app/dimensio
 import { Route as AppExpensesIndexRouteImport } from './routes/_app/expenses/index'
 import { Route as AppExtensionsIndexRouteImport } from './routes/_app/extensions/index'
 import { Route as AppInvoicesIndexRouteImport } from './routes/_app/invoices/index'
+import { Route as AppInvoicesAutogiroRouteImport } from './routes/_app/invoices/autogiro'
+import { Route as AppInvoicesLatePaymentInterestRouteImport } from './routes/_app/invoices/late-payment-interest'
 import { Route as AppInvoicesNewRouteImport } from './routes/_app/invoices/new'
 import { Route as AppInvoicesRecurringRouteImport } from './routes/_app/invoices/recurring'
 import { Route as AppInvoicesRotRutRouteImport } from './routes/_app/invoices/rot-rut'
+import { Route as AppInvoicesSettlementsRouteImport } from './routes/_app/invoices/settlements'
 import { Route as AppOrdersIndexRouteImport } from './routes/_app/orders/index'
 import { Route as AppPartiesIndexRouteImport } from './routes/_app/parties/index'
 import { Route as AppQuotesIndexRouteImport } from './routes/_app/quotes/index'
@@ -396,6 +399,17 @@ const AppInvoicesIndexRoute = AppInvoicesIndexRouteImport.update({
   path: '/invoices/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInvoicesAutogiroRoute = AppInvoicesAutogiroRouteImport.update({
+  id: '/invoices/autogiro',
+  path: '/invoices/autogiro',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesLatePaymentInterestRoute =
+  AppInvoicesLatePaymentInterestRouteImport.update({
+    id: '/invoices/late-payment-interest',
+    path: '/invoices/late-payment-interest',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppInvoicesNewRoute = AppInvoicesNewRouteImport.update({
   id: '/invoices/new',
   path: '/invoices/new',
@@ -409,6 +423,11 @@ const AppInvoicesRecurringRoute = AppInvoicesRecurringRouteImport.update({
 const AppInvoicesRotRutRoute = AppInvoicesRotRutRouteImport.update({
   id: '/invoices/rot-rut',
   path: '/invoices/rot-rut',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInvoicesSettlementsRoute = AppInvoicesSettlementsRouteImport.update({
+  id: '/invoices/settlements',
+  path: '/invoices/settlements',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
@@ -796,9 +815,12 @@ export interface FileRoutesByFullPath {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/invoices/autogiro': typeof AppInvoicesAutogiroRoute
+  '/invoices/late-payment-interest': typeof AppInvoicesLatePaymentInterestRoute
   '/invoices/new': typeof AppInvoicesNewRoute
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
+  '/invoices/settlements': typeof AppInvoicesSettlementsRoute
   '/reports/$slug': typeof AppReportsSlugRoute
   '/reports/kassaflodesanalys': typeof AppReportsKassaflodesanalysRoute
   '/rules/$id': typeof AppRulesIdRoute
@@ -917,9 +939,12 @@ export interface FileRoutesByTo {
   '/clients/access': typeof AppClientsAccessRoute
   '/customers/$id': typeof AppCustomersIdRoute
   '/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/invoices/autogiro': typeof AppInvoicesAutogiroRoute
+  '/invoices/late-payment-interest': typeof AppInvoicesLatePaymentInterestRoute
   '/invoices/new': typeof AppInvoicesNewRoute
   '/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/invoices/rot-rut': typeof AppInvoicesRotRutRoute
+  '/invoices/settlements': typeof AppInvoicesSettlementsRoute
   '/reports/$slug': typeof AppReportsSlugRoute
   '/reports/kassaflodesanalys': typeof AppReportsKassaflodesanalysRoute
   '/rules/$id': typeof AppRulesIdRoute
@@ -1041,9 +1066,12 @@ export interface FileRoutesById {
   '/_app/clients/access': typeof AppClientsAccessRoute
   '/_app/customers/$id': typeof AppCustomersIdRoute
   '/_app/dimensions/tagging': typeof AppDimensionsTaggingRoute
+  '/_app/invoices/autogiro': typeof AppInvoicesAutogiroRoute
+  '/_app/invoices/late-payment-interest': typeof AppInvoicesLatePaymentInterestRoute
   '/_app/invoices/new': typeof AppInvoicesNewRoute
   '/_app/invoices/recurring': typeof AppInvoicesRecurringRoute
   '/_app/invoices/rot-rut': typeof AppInvoicesRotRutRoute
+  '/_app/invoices/settlements': typeof AppInvoicesSettlementsRoute
   '/_app/reports/$slug': typeof AppReportsSlugRoute
   '/_app/reports/kassaflodesanalys': typeof AppReportsKassaflodesanalysRoute
   '/_app/rules/$id': typeof AppRulesIdRoute
@@ -1165,9 +1193,12 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
+    | '/invoices/autogiro'
+    | '/invoices/late-payment-interest'
     | '/invoices/new'
     | '/invoices/recurring'
     | '/invoices/rot-rut'
+    | '/invoices/settlements'
     | '/reports/$slug'
     | '/reports/kassaflodesanalys'
     | '/rules/$id'
@@ -1286,9 +1317,12 @@ export interface FileRouteTypes {
     | '/clients/access'
     | '/customers/$id'
     | '/dimensions/tagging'
+    | '/invoices/autogiro'
+    | '/invoices/late-payment-interest'
     | '/invoices/new'
     | '/invoices/recurring'
     | '/invoices/rot-rut'
+    | '/invoices/settlements'
     | '/reports/$slug'
     | '/reports/kassaflodesanalys'
     | '/rules/$id'
@@ -1409,9 +1443,12 @@ export interface FileRouteTypes {
     | '/_app/clients/access'
     | '/_app/customers/$id'
     | '/_app/dimensions/tagging'
+    | '/_app/invoices/autogiro'
+    | '/_app/invoices/late-payment-interest'
     | '/_app/invoices/new'
     | '/_app/invoices/recurring'
     | '/_app/invoices/rot-rut'
+    | '/_app/invoices/settlements'
     | '/_app/reports/$slug'
     | '/_app/reports/kassaflodesanalys'
     | '/_app/rules/$id'
@@ -1888,6 +1925,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInvoicesIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/invoices/autogiro': {
+      id: '/_app/invoices/autogiro'
+      path: '/invoices/autogiro'
+      fullPath: '/invoices/autogiro'
+      preLoaderRoute: typeof AppInvoicesAutogiroRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/late-payment-interest': {
+      id: '/_app/invoices/late-payment-interest'
+      path: '/invoices/late-payment-interest'
+      fullPath: '/invoices/late-payment-interest'
+      preLoaderRoute: typeof AppInvoicesLatePaymentInterestRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/invoices/new': {
       id: '/_app/invoices/new'
       path: '/invoices/new'
@@ -1907,6 +1958,13 @@ declare module '@tanstack/react-router' {
       path: '/invoices/rot-rut'
       fullPath: '/invoices/rot-rut'
       preLoaderRoute: typeof AppInvoicesRotRutRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/invoices/settlements': {
+      id: '/_app/invoices/settlements'
+      path: '/invoices/settlements'
+      fullPath: '/invoices/settlements'
+      preLoaderRoute: typeof AppInvoicesSettlementsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/orders/': {
@@ -2452,9 +2510,12 @@ interface AppRouteChildren {
   AppClientsAccessRoute: typeof AppClientsAccessRoute
   AppCustomersIdRoute: typeof AppCustomersIdRoute
   AppDimensionsTaggingRoute: typeof AppDimensionsTaggingRoute
+  AppInvoicesAutogiroRoute: typeof AppInvoicesAutogiroRoute
+  AppInvoicesLatePaymentInterestRoute: typeof AppInvoicesLatePaymentInterestRoute
   AppInvoicesNewRoute: typeof AppInvoicesNewRoute
   AppInvoicesRecurringRoute: typeof AppInvoicesRecurringRoute
   AppInvoicesRotRutRoute: typeof AppInvoicesRotRutRoute
+  AppInvoicesSettlementsRoute: typeof AppInvoicesSettlementsRoute
   AppReportsSlugRoute: typeof AppReportsSlugRoute
   AppReportsKassaflodesanalysRoute: typeof AppReportsKassaflodesanalysRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
@@ -2528,9 +2589,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientsAccessRoute: AppClientsAccessRoute,
   AppCustomersIdRoute: AppCustomersIdRoute,
   AppDimensionsTaggingRoute: AppDimensionsTaggingRoute,
+  AppInvoicesAutogiroRoute: AppInvoicesAutogiroRoute,
+  AppInvoicesLatePaymentInterestRoute: AppInvoicesLatePaymentInterestRoute,
   AppInvoicesNewRoute: AppInvoicesNewRoute,
   AppInvoicesRecurringRoute: AppInvoicesRecurringRoute,
   AppInvoicesRotRutRoute: AppInvoicesRotRutRoute,
+  AppInvoicesSettlementsRoute: AppInvoicesSettlementsRoute,
   AppReportsSlugRoute: AppReportsSlugRoute,
   AppReportsKassaflodesanalysRoute: AppReportsKassaflodesanalysRoute,
   AppRulesIdRoute: AppRulesIdRoute,

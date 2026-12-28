@@ -268,16 +268,16 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/clients/bank-switch/remind,POST,src/app/api/clients/bank-switch/remind/route.ts,tenancy,,route_context,,140,done,"services/api/src/api/teams/endpoints.py (POST /clients/bank-switch/remind), ported early by tenancy.delta.01"
 /api/clients/landing,GET,src/app/api/clients/landing/route.ts,tenancy,,route_context,,32,done,services/api/src/api/teams/endpoints.py (GET /clients/landing) at f55bc8614 by tenancy.delta.01: comment only
 /api/clients/signup-access,DELETE GET PATCH POST,src/app/api/clients/signup-access/route.ts,tenancy,,route_context,,220,done,services/api/src/api/teams/endpoints.py (GET/PATCH/POST/DELETE /clients/signup-access)
-/api/collections/availability,GET,src/app/api/collections/availability/route.ts,invoicing,,route_context,,17,todo,
-/api/collections/candidates,GET,src/app/api/collections/candidates/route.ts,invoicing,,route_context,,42,todo,
-/api/collections/ladder/cron,GET,src/app/api/collections/ladder/cron/route.ts,invoicing,,custom,,29,todo,
-/api/collections/payments/[id]/book,POST,src/app/api/collections/payments/[id]/book/route.ts,invoicing,,route_context,,48,todo,
-/api/collections/payments/[id]/rebook,POST,src/app/api/collections/payments/[id]/rebook/route.ts,invoicing,,route_context,,51,todo,
-/api/collections/settlements/[id]/book,POST,src/app/api/collections/settlements/[id]/book/route.ts,invoicing,,route_context,,78,todo,
-/api/collections/settlements/[id]/duplicate,POST,src/app/api/collections/settlements/[id]/duplicate/route.ts,invoicing,,route_context,,67,todo,
-/api/collections/settlements/[id],GET,src/app/api/collections/settlements/[id]/route.ts,invoicing,,route_context,,23,todo,
-/api/collections/settlements,GET,src/app/api/collections/settlements/route.ts,invoicing,,route_context,,15,todo,
-/api/collections/sync/cron,GET,src/app/api/collections/sync/cron/route.ts,invoicing,,custom,,26,todo,
+/api/collections/availability,GET,src/app/api/collections/availability/route.ts,invoicing,,route_context,,17,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/collections/candidates,GET,src/app/api/collections/candidates/route.ts,invoicing,,route_context,,42,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/collections/ladder/cron,GET,src/app/api/collections/ladder/cron/route.ts,invoicing,,custom,,29,replaced,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
+/api/collections/payments/[id]/book,POST,src/app/api/collections/payments/[id]/book/route.ts,invoicing,,route_context,,48,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/collections/payments/[id]/rebook,POST,src/app/api/collections/payments/[id]/rebook/route.ts,invoicing,,route_context,,51,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/collections/settlements/[id]/book,POST,src/app/api/collections/settlements/[id]/book/route.ts,invoicing,,route_context,,78,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/collections/settlements/[id]/duplicate,POST,src/app/api/collections/settlements/[id]/duplicate/route.ts,invoicing,,route_context,,67,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/collections/settlements/[id],GET,src/app/api/collections/settlements/[id]/route.ts,invoicing,,route_context,,23,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/collections/settlements,GET,src/app/api/collections/settlements/route.ts,invoicing,,route_context,,15,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/collections/sync/cron,GET,src/app/api/collections/sync/cron/route.ts,invoicing,,custom,,26,replaced,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
 /api/commitments/agreements/[id]/end,POST,src/app/api/commitments/agreements/[id]/end/route.ts,corporate,,route_context,,21,todo,
 /api/commitments/agreements/[id],PATCH,src/app/api/commitments/agreements/[id]/route.ts,corporate,,route_context,,21,todo,
 /api/commitments/agreements,POST,src/app/api/commitments/agreements/route.ts,corporate,,route_context,,23,todo,
@@ -459,65 +459,65 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/inkorg/items/restore,POST,src/app/api/inkorg/items/restore/route.ts,documents,,route_context,,35,done,services/api/src/api/documents/inkorg_endpoints.py (POST /inkorg/items/restore)
 /api/inkorg/portals/[id],DELETE PATCH,src/app/api/inkorg/portals/[id]/route.ts,documents,,route_context,,52,done,"services/api/src/api/documents/inkorg_endpoints.py (PATCH/DELETE /inkorg/portals/{id}; portal-service stubs in api/documents/portal_service.py, documents.api.07)"
 /api/inkorg/portals,GET POST,src/app/api/inkorg/portals/route.ts,documents,,route_context,,48,done,"services/api/src/api/documents/inkorg_endpoints.py (GET/POST /inkorg/portals; portal-service stubs, documents.api.07)"
-/api/invoices/[id]/archived-pdf,GET,src/app/api/invoices/[id]/archived-pdf/route.ts,invoicing,,route_context,,82,todo,
-/api/invoices/[id]/attachments/[documentId],DELETE,src/app/api/invoices/[id]/attachments/[documentId]/route.ts,invoicing,,route_context,,33,todo,
-/api/invoices/[id]/attachments,GET POST,src/app/api/invoices/[id]/attachments/route.ts,invoicing,,route_context,,69,todo,
-/api/invoices/[id]/book,POST,src/app/api/invoices/[id]/book/route.ts,invoicing,,route_context,,33,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/book
-/api/invoices/[id]/cancel,POST,src/app/api/invoices/[id]/cancel/route.ts,invoicing,,route_context,,42,todo,
-/api/invoices/[id]/collection/actions,POST,src/app/api/invoices/[id]/collection/actions/route.ts,invoicing,,route_context,,64,todo,
-/api/invoices/[id]/collection/forwards,POST,src/app/api/invoices/[id]/collection/forwards/route.ts,invoicing,,route_context,,49,todo,
-/api/invoices/[id]/collection/possible-payments,POST,src/app/api/invoices/[id]/collection/possible-payments/route.ts,invoicing,,route_context,,47,todo,
-/api/invoices/[id]/collection,GET POST,src/app/api/invoices/[id]/collection/route.ts,invoicing,,route_context,,185,todo,
-/api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,,74,delta,delta b0b481b9d..f55bc8614: +37/-5; POST /invoices/{invoice_id}/convert (emits invoice.created)
-/api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,,20,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/convert-to-order
-/api/invoices/[id]/customer-loss,GET POST,src/app/api/invoices/[id]/customer-loss/route.ts,invoicing,,route_context,,112,todo,
+/api/invoices/[id]/archived-pdf,GET,src/app/api/invoices/[id]/archived-pdf/route.ts,invoicing,,route_context,,82,done,GET /invoices/{invoice_id}/archived-pdf
+/api/invoices/[id]/attachments/[documentId],DELETE,src/app/api/invoices/[id]/attachments/[documentId]/route.ts,invoicing,,route_context,,33,done,DELETE /invoices/{invoice_id}/attachments/{document_id}
+/api/invoices/[id]/attachments,GET POST,src/app/api/invoices/[id]/attachments/route.ts,invoicing,,route_context,,69,done,"GET, POST /invoices/{invoice_id}/attachments"
+/api/invoices/[id]/book,POST,src/app/api/invoices/[id]/book/route.ts,invoicing,,route_context,,33,done,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/book
+/api/invoices/[id]/cancel,POST,src/app/api/invoices/[id]/cancel/route.ts,invoicing,,route_context,,42,done,POST /invoices/{invoice_id}/cancel; ported early by invoicing.delta.01
+/api/invoices/[id]/collection/actions,POST,src/app/api/invoices/[id]/collection/actions/route.ts,invoicing,,route_context,,64,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/invoices/[id]/collection/forwards,POST,src/app/api/invoices/[id]/collection/forwards/route.ts,invoicing,,route_context,,49,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/invoices/[id]/collection/possible-payments,POST,src/app/api/invoices/[id]/collection/possible-payments/route.ts,invoicing,,route_context,,47,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/invoices/[id]/collection,GET POST,src/app/api/invoices/[id]/collection/route.ts,invoicing,,route_context,,185,done,services/api/src/api/invoices/case_endpoints.py; over the library's stubs (invoicing.api.16-20)
+/api/invoices/[id]/convert,POST,src/app/api/invoices/[id]/convert/route.ts,invoicing,,route_context,,74,done,delta b0b481b9d..f55bc8614: +37/-5; POST /invoices/{invoice_id}/convert (emits invoice.created)
+/api/invoices/[id]/convert-to-order,POST,src/app/api/invoices/[id]/convert-to-order/route.ts,invoicing,,route_context,,20,done,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/{invoice_id}/convert-to-order
+/api/invoices/[id]/customer-loss,GET POST,src/app/api/invoices/[id]/customer-loss/route.ts,invoicing,,route_context,,112,done,services/api/src/api/invoices/customer_loss_endpoints.py; the recovery and the view over the stubs invoicing.api.20 part 2 ports
 /api/invoices/[id]/deliveries,GET,src/app/api/invoices/[id]/deliveries/route.ts,invoicing,,route_context,,144,done,GET /invoices/{invoice_id}/deliveries
-/api/invoices/[id]/digital-mailbox,GET,src/app/api/invoices/[id]/digital-mailbox/route.ts,invoicing,,route_context,,23,todo,
-/api/invoices/[id]/digital-mailbox/send,POST,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,invoicing,,route_context,,56,todo,
-/api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,114,delta,delta b0b481b9d..f55bc8614: +19/-6; POST /invoices/{invoice_id}/finalize (emits invoice.created)
-/api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,,91,delta,delta b0b481b9d..f55bc8614: +13/-4; POST /invoices/{invoice_id}/link-to-voucher
-/api/invoices/[id]/mark-paid,GET POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,,429,delta,delta b0b481b9d..f55bc8614: +189/-56; POST /invoices/{invoice_id}/mark-paid
-/api/invoices/[id]/mark-sent,POST,src/app/api/invoices/[id]/mark-sent/route.ts,invoicing,,route_context,,248,delta,delta b0b481b9d..f55bc8614: +81/-143; POST /invoices/{invoice_id}/mark-sent
-/api/invoices/[id]/pdf,GET,src/app/api/invoices/[id]/pdf/route.ts,invoicing,,route_context,,182,delta,delta b0b481b9d..f55bc8614: +1/-1; GET /invoices/{invoice_id}/pdf
-/api/invoices/[id]/peppol/deliveries,GET,src/app/api/invoices/[id]/peppol/deliveries/route.ts,invoicing,,route_context,,41,delta,delta b0b481b9d..f55bc8614: +0/-3; GET /invoices/{invoice_id}/peppol/deliveries
-/api/invoices/[id]/peppol,GET POST,src/app/api/invoices/[id]/peppol/route.ts,invoicing,,route_context,,109,delta,delta b0b481b9d..f55bc8614: +29/-16; GET /invoices/{invoice_id}/peppol; POST /invoices/{invoice_id}/peppol (stage_peppol_delivery_as_actor is peppol's stub)
-/api/invoices/[id]/peppol/send,POST,src/app/api/invoices/[id]/peppol/send/route.ts,invoicing,,route_context,,91,delta,delta b0b481b9d..f55bc8614: +1/-6; POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
+/api/invoices/[id]/digital-mailbox,GET,src/app/api/invoices/[id]/digital-mailbox/route.ts,invoicing,,route_context,,23,done,services/api/src/api/invoices/digital_mailbox_endpoints.py
+/api/invoices/[id]/digital-mailbox/send,POST,src/app/api/invoices/[id]/digital-mailbox/send/route.ts,invoicing,,route_context,,56,done,services/api/src/api/invoices/digital_mailbox_endpoints.py
+/api/invoices/[id]/finalize,POST,src/app/api/invoices/[id]/finalize/route.ts,invoicing,,route_context,yes,114,done,delta b0b481b9d..f55bc8614: +19/-6; POST /invoices/{invoice_id}/finalize (emits invoice.created)
+/api/invoices/[id]/link-to-voucher,POST,src/app/api/invoices/[id]/link-to-voucher/route.ts,invoicing,,route_context,,91,done,delta b0b481b9d..f55bc8614: +13/-4; POST /invoices/{invoice_id}/link-to-voucher
+/api/invoices/[id]/mark-paid,GET POST,src/app/api/invoices/[id]/mark-paid/route.ts,invoicing,,route_context,,429,done,delta b0b481b9d..f55bc8614: +189/-56; POST and GET /invoices/{invoice_id}/mark-paid
+/api/invoices/[id]/mark-sent,POST,src/app/api/invoices/[id]/mark-sent/route.ts,invoicing,,route_context,,248,done,delta b0b481b9d..f55bc8614: +81/-143; POST /invoices/{invoice_id}/mark-sent
+/api/invoices/[id]/pdf,GET,src/app/api/invoices/[id]/pdf/route.ts,invoicing,,route_context,,182,done,delta b0b481b9d..f55bc8614: +1/-1; GET /invoices/{invoice_id}/pdf
+/api/invoices/[id]/peppol/deliveries,GET,src/app/api/invoices/[id]/peppol/deliveries/route.ts,invoicing,,route_context,,41,done,delta b0b481b9d..f55bc8614: +0/-3; GET /invoices/{invoice_id}/peppol/deliveries
+/api/invoices/[id]/peppol,GET POST,src/app/api/invoices/[id]/peppol/route.ts,invoicing,,route_context,,109,done,delta b0b481b9d..f55bc8614: +29/-16; GET /invoices/{invoice_id}/peppol; POST /invoices/{invoice_id}/peppol (stage_peppol_delivery_as_actor is peppol's stub)
+/api/invoices/[id]/peppol/send,POST,src/app/api/invoices/[id]/peppol/send/route.ts,invoicing,,route_context,,91,done,delta b0b481b9d..f55bc8614: +1/-6; POST /invoices/{invoice_id}/peppol/send (ported by invoicing.api.10)
 /api/invoices/[id]/quote-status,POST,src/app/api/invoices/[id]/quote-status/route.ts,invoicing,,route_context,,116,done,POST /invoices/{invoice_id}/quote-status
-/api/invoices/[id]/refresh-exchange-rate,POST,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,invoicing,,route_context,,263,delta,delta b0b481b9d..f55bc8614: +2/-4; POST /invoices/{invoice_id}/refresh-exchange-rate
-/api/invoices/[id]/resend,POST,src/app/api/invoices/[id]/resend/route.ts,invoicing,,route_context,,66,todo,
+/api/invoices/[id]/refresh-exchange-rate,POST,src/app/api/invoices/[id]/refresh-exchange-rate/route.ts,invoicing,,route_context,,263,done,delta b0b481b9d..f55bc8614: +2/-4; POST /invoices/{invoice_id}/refresh-exchange-rate
+/api/invoices/[id]/resend,POST,src/app/api/invoices/[id]/resend/route.ts,invoicing,,route_context,,66,done,POST /invoices/{invoice_id}/resend
 /api/invoices/[id]/rot-rut,GET,src/app/api/invoices/[id]/rot-rut/route.ts,invoicing,,route_context,,56,done,GET /invoices/{invoice_id}/rot-rut
-/api/invoices/[id],DELETE PATCH,src/app/api/invoices/[id]/route.ts,invoicing,,route_context,,262,delta,delta b0b481b9d..f55bc8614: +8/-5; PATCH /invoices/{invoice_id}; DELETE /invoices/{invoice_id} (emits invoice.draft_deleted)
-/api/invoices/[id]/send,POST,src/app/api/invoices/[id]/send/route.ts,invoicing,,route_context,,689,delta,delta b0b481b9d..f55bc8614: +59/-43; POST /invoices/{invoice_id}/send (services/api/src/api/invoices/send_endpoints.py)
-/api/invoices/[id]/send-payment-confirmation,POST,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,invoicing,,route_context,,219,delta,delta b0b481b9d..f55bc8614: +2/-5; POST /invoices/{invoice_id}/send-payment-confirmation
-/api/invoices/[id]/uncredit,POST,src/app/api/invoices/[id]/uncredit/route.ts,invoicing,,route_context,,48,todo,
-/api/invoices/[id]/underlag/[documentId],DELETE,src/app/api/invoices/[id]/underlag/[documentId]/route.ts,invoicing,,route_context,,30,todo,
-/api/invoices/[id]/underlag,GET POST,src/app/api/invoices/[id]/underlag/route.ts,invoicing,,route_context,,47,todo,
-/api/invoices/[id]/voucher-candidates,GET,src/app/api/invoices/[id]/voucher-candidates/route.ts,invoicing,,route_context,,77,delta,delta b0b481b9d..f55bc8614: +31/-7; GET /invoices/{invoice_id}/voucher-candidates
-/api/invoices/autogiro/debit-files/[id]/withdraw,POST,src/app/api/invoices/autogiro/debit-files/[id]/withdraw/route.ts,invoicing,,route_context,,25,todo,
-/api/invoices/autogiro/debit-files,POST,src/app/api/invoices/autogiro/debit-files/route.ts,invoicing,,route_context,,40,todo,
-/api/invoices/autogiro/files/[id],GET,src/app/api/invoices/autogiro/files/[id]/route.ts,invoicing,,route_context,,32,todo,
-/api/invoices/autogiro/mandates/[id]/cancel,POST,src/app/api/invoices/autogiro/mandates/[id]/cancel/route.ts,invoicing,,route_context,,26,todo,
-/api/invoices/autogiro/mandates/[id],PATCH,src/app/api/invoices/autogiro/mandates/[id]/route.ts,invoicing,,route_context,,28,todo,
-/api/invoices/autogiro/mandates,GET POST,src/app/api/invoices/autogiro/mandates/route.ts,invoicing,,route_context,,57,todo,
-/api/invoices/autogiro/reports,POST,src/app/api/invoices/autogiro/reports/route.ts,invoicing,,route_context,,98,todo,
-/api/invoices/autogiro,GET,src/app/api/invoices/autogiro/route.ts,invoicing,,route_context,,18,todo,
-/api/invoices/autogiro/settings,PUT,src/app/api/invoices/autogiro/settings/route.ts,invoicing,,route_context,,32,todo,
-/api/invoices/autogiro/settle,POST,src/app/api/invoices/autogiro/settle/route.ts,invoicing,,route_context,,45,todo,
-/api/invoices/bulk-book,POST,src/app/api/invoices/bulk-book/route.ts,invoicing,,route_context,,33,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/bulk-book
-/api/invoices/late-payment-interest/invoices,POST,src/app/api/invoices/late-payment-interest/invoices/route.ts,invoicing,,route_context,,47,todo,
-/api/invoices/late-payment-interest,GET,src/app/api/invoices/late-payment-interest/route.ts,invoicing,,route_context,,22,todo,
-/api/invoices/next-number,GET,src/app/api/invoices/next-number/route.ts,invoicing,,route_context,,71,delta,delta b0b481b9d..f55bc8614: +24/-8; GET /invoices/next-number
-/api/invoices/paid-at-issue-accounts,GET,src/app/api/invoices/paid-at-issue-accounts/route.ts,invoicing,,route_context,,40,todo,
+/api/invoices/[id],DELETE PATCH,src/app/api/invoices/[id]/route.ts,invoicing,,route_context,,262,done,delta b0b481b9d..f55bc8614: +8/-5; PATCH /invoices/{invoice_id}; DELETE /invoices/{invoice_id} (emits invoice.draft_deleted)
+/api/invoices/[id]/send,POST,src/app/api/invoices/[id]/send/route.ts,invoicing,,route_context,,689,done,delta b0b481b9d..f55bc8614: +59/-43; POST /invoices/{invoice_id}/send (services/api/src/api/invoices/send_endpoints.py)
+/api/invoices/[id]/send-payment-confirmation,POST,src/app/api/invoices/[id]/send-payment-confirmation/route.ts,invoicing,,route_context,,219,done,delta b0b481b9d..f55bc8614: +2/-5; POST /invoices/{invoice_id}/send-payment-confirmation
+/api/invoices/[id]/uncredit,POST,src/app/api/invoices/[id]/uncredit/route.ts,invoicing,,route_context,,48,done,POST /invoices/{invoice_id}/uncredit
+/api/invoices/[id]/underlag/[documentId],DELETE,src/app/api/invoices/[id]/underlag/[documentId]/route.ts,invoicing,,route_context,,30,done,DELETE /invoices/{invoice_id}/underlag/{document_id}
+/api/invoices/[id]/underlag,GET POST,src/app/api/invoices/[id]/underlag/route.ts,invoicing,,route_context,,47,done,"GET, POST /invoices/{invoice_id}/underlag"
+/api/invoices/[id]/voucher-candidates,GET,src/app/api/invoices/[id]/voucher-candidates/route.ts,invoicing,,route_context,,77,done,delta b0b481b9d..f55bc8614: +31/-7; GET /invoices/{invoice_id}/voucher-candidates
+/api/invoices/autogiro/debit-files/[id]/withdraw,POST,src/app/api/invoices/autogiro/debit-files/[id]/withdraw/route.ts,invoicing,,route_context,,25,done,POST /invoices/autogiro/debit-files/{file_id}/withdraw
+/api/invoices/autogiro/debit-files,POST,src/app/api/invoices/autogiro/debit-files/route.ts,invoicing,,route_context,,40,done,POST /invoices/autogiro/debit-files
+/api/invoices/autogiro/files/[id],GET,src/app/api/invoices/autogiro/files/[id]/route.ts,invoicing,,route_context,,32,done,GET /invoices/autogiro/files/{file_id}
+/api/invoices/autogiro/mandates/[id]/cancel,POST,src/app/api/invoices/autogiro/mandates/[id]/cancel/route.ts,invoicing,,route_context,,26,done,POST /invoices/autogiro/mandates/{mandate_id}/cancel
+/api/invoices/autogiro/mandates/[id],PATCH,src/app/api/invoices/autogiro/mandates/[id]/route.ts,invoicing,,route_context,,28,done,PATCH /invoices/autogiro/mandates/{mandate_id}
+/api/invoices/autogiro/mandates,GET POST,src/app/api/invoices/autogiro/mandates/route.ts,invoicing,,route_context,,57,done,"GET, POST /invoices/autogiro/mandates"
+/api/invoices/autogiro/reports,POST,src/app/api/invoices/autogiro/reports/route.ts,invoicing,,route_context,,98,done,POST /invoices/autogiro/reports
+/api/invoices/autogiro,GET,src/app/api/invoices/autogiro/route.ts,invoicing,,route_context,,18,done,GET /invoices/autogiro
+/api/invoices/autogiro/settings,PUT,src/app/api/invoices/autogiro/settings/route.ts,invoicing,,route_context,,32,done,PUT /invoices/autogiro/settings
+/api/invoices/autogiro/settle,POST,src/app/api/invoices/autogiro/settle/route.ts,invoicing,,route_context,,45,done,POST /invoices/autogiro/settle
+/api/invoices/bulk-book,POST,src/app/api/invoices/bulk-book/route.ts,invoicing,,route_context,,33,done,delta b0b481b9d..f55bc8614: +0/-3; POST /invoices/bulk-book
+/api/invoices/late-payment-interest/invoices,POST,src/app/api/invoices/late-payment-interest/invoices/route.ts,invoicing,,route_context,,47,done,POST /invoices/late-payment-interest/invoices
+/api/invoices/late-payment-interest,GET,src/app/api/invoices/late-payment-interest/route.ts,invoicing,,route_context,,22,done,GET /invoices/late-payment-interest in services/api/src/api/invoices/late_interest_endpoints.py
+/api/invoices/next-number,GET,src/app/api/invoices/next-number/route.ts,invoicing,,route_context,,71,done,delta b0b481b9d..f55bc8614: +24/-8; GET /invoices/next-number
+/api/invoices/paid-at-issue-accounts,GET,src/app/api/invoices/paid-at-issue-accounts/route.ts,invoicing,,route_context,,40,done,GET /invoices/paid-at-issue-accounts (services/api/src/api/invoices/editor_reads.py) (ported early by invoicing.delta.05)
 /api/invoices/peppol-failed,GET,src/app/api/invoices/peppol-failed/route.ts,invoicing,,route_context,,18,done,GET /invoices/peppol-failed
 /api/invoices/preview-email,POST,src/app/api/invoices/preview-email/route.ts,invoicing,,route_context,,102,done,POST /invoices/preview-email
 /api/invoices/preview-pdf,POST,src/app/api/invoices/preview-pdf/route.ts,invoicing,,route_context,,99,done,POST /invoices/preview-pdf
-/api/invoices/recurring/[id],DELETE GET PATCH,src/app/api/invoices/recurring/[id]/route.ts,invoicing,,route_context,,354,delta,delta b0b481b9d..f55bc8614: +16/-3; GET/PATCH/DELETE /invoices/recurring/{schedule_id}
-/api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,,126,delta,delta b0b481b9d..f55bc8614: +67/-46; POST /invoices/recurring/{schedule_id}/run
-/api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,,327,delta,"delta b0b481b9d..f55bc8614: +162/-120; Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
-/api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,,196,delta,delta b0b481b9d..f55bc8614: +21/-7; GET/POST /invoices/recurring
-/api/invoices/reminders/action,POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,68,delta,delta b0b481b9d..f55bc8614: +56/-211; GET/POST /invoices/reminders/action
-/api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,385,delta,delta b0b481b9d..f55bc8614: +64/-212; GET /invoices; POST /invoices (emits invoice.created)
-/api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,,137,delta,delta b0b481b9d..f55bc8614: +7/-3; POST /invoices/self-billed (emits invoice.created)
+/api/invoices/recurring/[id],DELETE GET PATCH,src/app/api/invoices/recurring/[id]/route.ts,invoicing,,route_context,,354,done,delta b0b481b9d..f55bc8614: +16/-3; GET/PATCH/DELETE /invoices/recurring/{schedule_id}; ported early by invoicing.delta.03
+/api/invoices/recurring/[id]/run,POST,src/app/api/invoices/recurring/[id]/run/route.ts,invoicing,,route_context,,126,done,delta b0b481b9d..f55bc8614: +67/-46; POST /invoices/recurring/{schedule_id}/run
+/api/invoices/recurring/cron,GET POST,src/app/api/invoices/recurring/cron/route.ts,invoicing,,custom,,327,done,"delta b0b481b9d..f55bc8614: +162/-120; Dramatiq actor invoices.recurring (no HTTP door, PLAN 4.5)"
+/api/invoices/recurring,GET POST,src/app/api/invoices/recurring/route.ts,invoicing,,route_context,,196,done,delta b0b481b9d..f55bc8614: +21/-7; GET/POST /invoices/recurring; ported early by invoicing.delta.03
+/api/invoices/reminders/action,POST,src/app/api/invoices/reminders/action/route.ts,invoicing,,custom,,68,done,delta b0b481b9d..f55bc8614: +56/-211; GET/POST /invoices/reminders/action; brought to head early by invoicing.delta.02
+/api/invoices,GET POST,src/app/api/invoices/route.ts,invoicing,,route_context,yes,385,done,delta b0b481b9d..f55bc8614: +64/-212; GET /invoices; POST /invoices (emits invoice.created)
+/api/invoices/self-billed,POST,src/app/api/invoices/self-billed/route.ts,invoicing,,route_context,,137,done,delta b0b481b9d..f55bc8614: +7/-3; POST /invoices/self-billed (emits invoice.created)
 /api/koppla/[token]/banks/[bic],GET,src/app/api/koppla/[token]/banks/[bic]/route.ts,banking,,custom,,22,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py get_link_bank
 /api/koppla/[token]/banks,GET,src/app/api/koppla/[token]/banks/route.ts,banking,,custom,,16,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py list_link_banks
 /api/koppla/[token]/connections/[id]/poll,POST,src/app/api/koppla/[token]/connections/[id]/poll/route.ts,banking,,custom,,43,done,banking.api.10: services/api/src/api/transactions/bank_feed_invite_endpoints.py poll_link_connection
@@ -548,9 +548,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/packages/[packageId],POST,src/app/api/packages/[packageId]/route.ts,tenancy,,route_context,,63,done,"services/api/src/api/companies/company_policy_endpoints.py (POST /packages/{package_id}); agent's packagesEnable/Disable, stageOperation and SWITCHABLE_PACKAGE_IDS are stubs (stubs/tenancy.csv)"
 /api/parties/[id]/enrich/candidates,GET,src/app/api/parties/[id]/enrich/candidates/route.ts,parties,,route_context,,130,done,GET /parties/{party_id}/enrich/candidates
 /api/parties/[id]/enrich,POST,src/app/api/parties/[id]/enrich/route.ts,parties,,route_context,,201,done,"delta b0b481b9d..f55bc8614: +8/-2; POST /parties/{party_id}/enrich; at the pin: is_legal_person_org_number from api.common.invariants (12-digit form looked up, foreign number refused), a refused rename leaves the supplier and customer names"
-/api/parties/[id]/open-items,GET,src/app/api/parties/[id]/open-items/route.ts,parties,,route_context,,29,done,GET /parties/{id}/open-items; the balance is the api.invoices.counterparty_setoff stub
+/api/parties/[id]/open-items,GET,src/app/api/parties/[id]/open-items/route.ts,parties,,route_context,,29,done,GET /parties/{id}/open-items; the balance is api.invoices.counterparty_setoff's
 /api/parties/[id],GET,src/app/api/parties/[id]/route.ts,parties,,route_context,,22,done,delta b0b481b9d..f55bc8614: +9/-4; GET /parties/{party_id}; at the pin: ?period=12m
-/api/parties/[id]/setoffs,POST,src/app/api/parties/[id]/setoffs/route.ts,parties,,route_context,,63,done,POST /parties/{id}/setoffs; the booking is the api.invoices.counterparty_setoff stub
+/api/parties/[id]/setoffs,POST,src/app/api/parties/[id]/setoffs/route.ts,parties,,route_context,,63,done,POST /parties/{id}/setoffs; the booking is api.invoices.counterparty_setoff's
 /api/parties/aliases,POST,src/app/api/parties/aliases/route.ts,parties,,route_context,,103,done,delta b0b481b9d..f55bc8614: +4/-1; POST /parties/aliases; at the pin: require_write
 /api/parties/decide,POST,src/app/api/parties/decide/route.ts,parties,,route_context,,24,done,POST /parties/decide
 /api/parties/decide/undo,POST,src/app/api/parties/decide/undo/route.ts,parties,,route_context,,21,done,POST /parties/decide/undo
@@ -630,12 +630,12 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reconciliation/bank/mark-opening-balance,POST,src/app/api/reconciliation/bank/mark-opening-balance/route.ts,reconciliation,,route_context,,58,done,POST /reconciliation/bank/mark-opening-balance (services/api/src/api/reconciliation/endpoints.py)
 /api/reconciliation/bank/run,POST,src/app/api/reconciliation/bank/run/route.ts,reconciliation,,route_context,,146,done,POST /reconciliation/bank/run (services/api/src/api/reconciliation/bank_endpoints.py)
 /api/reconciliation/bank/unmatched-entries,GET,src/app/api/reconciliation/bank/unmatched-entries/route.ts,reconciliation,,route_context,,254,done,GET /reconciliation/bank/unmatched-entries (services/api/src/api/reconciliation/bank_endpoints.py)
-/api/reminders/automatic,GET POST,src/app/api/reminders/automatic/route.ts,invoicing,,route_context,,44,todo,
-/api/reminders/batch/cron,GET,src/app/api/reminders/batch/cron/route.ts,invoicing,,custom,,47,todo,
-/api/reminders/ladder,GET,src/app/api/reminders/ladder/route.ts,invoicing,,route_context,,31,todo,
-/api/reminders/overview,GET,src/app/api/reminders/overview/route.ts,invoicing,,route_context,,36,todo,
-/api/reminders/preview,GET,src/app/api/reminders/preview/route.ts,invoicing,,route_context,,36,todo,
-/api/reminders/send,POST,src/app/api/reminders/send/route.ts,invoicing,,route_context,,75,todo,
+/api/reminders/automatic,GET POST,src/app/api/reminders/automatic/route.ts,invoicing,,route_context,,44,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
+/api/reminders/batch/cron,GET,src/app/api/reminders/batch/cron/route.ts,invoicing,,custom,,47,replaced,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py); no HTTP door, PLAN 4.5"
+/api/reminders/ladder,GET,src/app/api/reminders/ladder/route.ts,invoicing,,route_context,,31,done,services/api/src/api/invoices/reminder_endpoints.py
+/api/reminders/overview,GET,src/app/api/reminders/overview/route.ts,invoicing,,route_context,,36,done,services/api/src/api/invoices/reminder_endpoints.py
+/api/reminders/preview,GET,src/app/api/reminders/preview/route.ts,invoicing,,route_context,,36,done,services/api/src/api/invoices/reminder_endpoints.py
+/api/reminders/send,POST,src/app/api/reminders/send/route.ts,invoicing,,route_context,,75,done,services/api/src/api/invoices/reminder_endpoints.py; over the reminders library's stubs (invoicing.api.27)
 /api/reports/ar-ledger/customer/[customerId]/invoices,GET,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,reports,,route_context,,177,done,GET /reports/ar-ledger/customer/{customer_id}/invoices: services/api/src/api/reports/ar_ledger_endpoints.py
 /api/reports/ar-ledger/pdf,GET,src/app/api/reports/ar-ledger/pdf/route.ts,reports,,route_context,,100,done,GET /reports/ar-ledger/pdf: services/api/src/api/reports/ar_ledger_endpoints.py
 /api/reports/ar-ledger,GET,src/app/api/reports/ar-ledger/route.ts,reports,,route_context,,26,done,GET /reports/ar-ledger: services/api/src/api/reports/ar_ledger_endpoints.py
@@ -705,13 +705,13 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/reports/vat-declaration/settlement-proposal,GET,src/app/api/reports/vat-declaration/settlement-proposal/route.ts,reports,,route_context,,84,done,GET /reports/vat-declaration/settlement-proposal: services/api/src/api/reports/vat_endpoints.py
 /api/reports/vat-declaration/xlsx,GET,src/app/api/reports/vat-declaration/xlsx/route.ts,reports,,route_context,,96,done,GET /reports/vat-declaration/xlsx: services/api/src/api/reports/vat_endpoints.py
 /api/rot-rut/beslut/import,POST,src/app/api/rot-rut/beslut/import/route.ts,invoicing,,route_context,,44,done,POST /rot-rut/beslut/import
-/api/rot-rut/eligible,GET,src/app/api/rot-rut/eligible/route.ts,invoicing,,route_context,,51,delta,delta b0b481b9d..f55bc8614: +7/-10; GET /rot-rut/eligible
-/api/rot-rut/payout-file,POST,src/app/api/rot-rut/payout-file/route.ts,invoicing,,route_context,,86,delta,delta b0b481b9d..f55bc8614: +12/-26; POST /rot-rut/payout-file
-/api/rot-rut/payout-requests/[id]/link-voucher,GET POST,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,invoicing,,route_context,,101,delta,delta b0b481b9d..f55bc8614: +20/-7; GET/POST /rot-rut/payout-requests/{request_id}/link-voucher
-/api/rot-rut/payout-requests/[id]/reclaim,POST,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,invoicing,,route_context,,63,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /rot-rut/payout-requests/{request_id}/reclaim
+/api/rot-rut/eligible,GET,src/app/api/rot-rut/eligible/route.ts,invoicing,,route_context,,51,done,delta b0b481b9d..f55bc8614: +7/-10; GET /rot-rut/eligible
+/api/rot-rut/payout-file,POST,src/app/api/rot-rut/payout-file/route.ts,invoicing,,route_context,,86,done,delta b0b481b9d..f55bc8614: +12/-26; POST /rot-rut/payout-file
+/api/rot-rut/payout-requests/[id]/link-voucher,GET POST,src/app/api/rot-rut/payout-requests/[id]/link-voucher/route.ts,invoicing,,route_context,,101,done,delta b0b481b9d..f55bc8614: +20/-7; GET/POST /rot-rut/payout-requests/{request_id}/link-voucher
+/api/rot-rut/payout-requests/[id]/reclaim,POST,src/app/api/rot-rut/payout-requests/[id]/reclaim/route.ts,invoicing,,route_context,,63,done,delta b0b481b9d..f55bc8614: +0/-3; POST /rot-rut/payout-requests/{request_id}/reclaim
 /api/rot-rut/payout-requests/[id],PATCH,src/app/api/rot-rut/payout-requests/[id]/route.ts,invoicing,,route_context,,139,done,PATCH /rot-rut/payout-requests/{request_id}
-/api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,,74,delta,delta b0b481b9d..f55bc8614: +2/-5; POST /rot-rut/payout-requests/{request_id}/settle
-/api/rot-rut/payout-requests,GET,src/app/api/rot-rut/payout-requests/route.ts,invoicing,,route_context,,45,delta,delta b0b481b9d..f55bc8614: +3/-3; GET /rot-rut/payout-requests
+/api/rot-rut/payout-requests/[id]/settle,POST,src/app/api/rot-rut/payout-requests/[id]/settle/route.ts,invoicing,,route_context,,74,done,delta b0b481b9d..f55bc8614: +2/-5; POST /rot-rut/payout-requests/{request_id}/settle
+/api/rot-rut/payout-requests,GET,src/app/api/rot-rut/payout-requests/route.ts,invoicing,,route_context,,45,done,delta b0b481b9d..f55bc8614: +3/-3; GET /rot-rut/payout-requests
 /api/rules/[id],GET PATCH,src/app/api/rules/[id]/route.ts,bookkeeping,,route_context,,83,done,services/api/src/api/bookkeeping/rules_endpoints.py; at head by bookkeeping.delta.05
 /api/rules/blocks/[ruleId],DELETE,src/app/api/rules/blocks/[ruleId]/route.ts,bookkeeping,,route_context,,38,done,services/api/src/api/bookkeeping/rules_endpoints.py (DELETE /rules/blocks/{rule_id})
 /api/rules/blocks,GET POST,src/app/api/rules/blocks/route.ts,bookkeeping,,route_context,,50,done,services/api/src/api/bookkeeping/rules_endpoints.py (GET and POST /rules/blocks)
@@ -759,11 +759,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/salary/tax-tables/status,GET,src/app/api/salary/tax-tables/status/route.ts,salary,,route_context,,39,done,GET /salary/tax-tables/status; at f55bc8614 by salary.delta.03
 /api/salary/vacation-liability/method,GET POST,src/app/api/salary/vacation-liability/method/route.ts,salary,,route_context,,64,done,GET POST /salary/vacation-liability/method (vacation_liability_endpoints.py)
 /api/salary/vacation-liability/reconcile,POST,src/app/api/salary/vacation-liability/reconcile/route.ts,salary,,route_context,,51,done,POST /salary/vacation-liability/reconcile (vacation_liability_endpoints.py)
-/api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,48,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
-/api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/deliver
-/api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,,93,delta,delta b0b481b9d..f55bc8614: +10/-6; GET/PATCH/DELETE /sales-orders/{order_id}
-/api/sales-orders/[id]/transition,POST,src/app/api/sales-orders/[id]/transition/route.ts,invoicing,,route_context,,21,delta,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/transition
-/api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,,59,delta,delta b0b481b9d..f55bc8614: +0/-3; GET /sales-orders; POST /sales-orders
+/api/sales-orders/[id]/create-invoice,POST,src/app/api/sales-orders/[id]/create-invoice/route.ts,invoicing,,route_context,yes,48,done,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/create-invoice (emits invoice.created)
+/api/sales-orders/[id]/deliver,POST,src/app/api/sales-orders/[id]/deliver/route.ts,invoicing,,route_context,,21,done,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/deliver
+/api/sales-orders/[id],DELETE GET PATCH,src/app/api/sales-orders/[id]/route.ts,invoicing,,route_context,,93,done,delta b0b481b9d..f55bc8614: +10/-6; GET/PATCH/DELETE /sales-orders/{order_id}; brought to head early by invoicing.delta.02
+/api/sales-orders/[id]/transition,POST,src/app/api/sales-orders/[id]/transition/route.ts,invoicing,,route_context,,21,done,delta b0b481b9d..f55bc8614: +0/-3; POST /sales-orders/{order_id}/transition
+/api/sales-orders,GET POST,src/app/api/sales-orders/route.ts,invoicing,,route_context,,59,done,delta b0b481b9d..f55bc8614: +0/-3; GET /sales-orders; POST /sales-orders
 /api/sandbox/cleanup/cron,GET,src/app/api/sandbox/cleanup/cron/route.ts,onboarding,,custom,,153,todo,
 /api/sandbox/seed,POST,src/app/api/sandbox/seed/route.ts,onboarding,,route_context,,1224,todo,
 /api/settings/api-keys/[id],DELETE PATCH,src/app/api/settings/api-keys/[id]/route.ts,auth,,route_context,,334,done,"delta b0b481b9d..f55bc8614: +90/-35; services/api/src/api/api_keys/endpoints.py DELETE/PATCH /settings/api-keys/{key_id} at f55bc8614 (findManageableKey, writes anchored on the key's company with the api_keys_update predicate in SQL, 403 key_company_admin_required, uuidParams NOT_FOUND inlined; DECISIONS 2026-12-05)"
@@ -775,14 +775,14 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/settings/booking-templates/import,POST,src/app/api/settings/booking-templates/import/route.ts,tenancy,,route_context,,69,done,"delta b0b481b9d..f55bc8614: +3/-1; services/api/src/api/companies/settings_endpoints.py (POST /settings/booking-templates/import) at the pin by tenancy.delta.02: a line's dimensions are dropped (lines_without_dimensions), never judged, as BookingTemplateLineSchema.omit({ dimensions }) strips them"
 /api/settings/booking-templates,DELETE GET POST,src/app/api/settings/booking-templates/route.ts,tenancy,,route_context,,213,done,"delta b0b481b9d..f55bc8614: +13/-2; services/api/src/api/companies/settings_endpoints.py (GET/POST/DELETE /settings/booking-templates) at the pin by tenancy.delta.02: system templates on the company's skattekonto account (library_lines_for_skattekonto, resolve_skattekonto_account, ported ahead), a team template stored without dimensions"
 /api/settings/booking-templates/sync/cron,GET,src/app/api/settings/booking-templates/sync/cron/route.ts,tenancy,,custom,,54,replaced,delta b0b481b9d..f55bc8614: +3/-14; replaced by the actor booking_templates.sync (unchanged at the pin)
-/api/settings/collections/cancel,POST,src/app/api/settings/collections/cancel/route.ts,tenancy,,route_context,,20,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/cancel); invoicing's src/lib/collections (schemas, connection service, gates, responses) is a stub in api.invoices.collections (stubs/tenancy.csv)"
-/api/settings/collections/consent,POST,src/app/api/settings/collections/consent/route.ts,tenancy,,route_context,,34,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/consent); invoicing's src/lib/collections (schemas, connection service, gates, responses) is a stub in api.invoices.collections (stubs/tenancy.csv)"
-/api/settings/collections/disconnect,POST,src/app/api/settings/collections/disconnect/route.ts,tenancy,,route_context,,22,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/disconnect); invoicing's src/lib/collections (schemas, connection service, gates, responses) is a stub in api.invoices.collections (stubs/tenancy.csv)"
-/api/settings/collections/onboarding,POST,src/app/api/settings/collections/onboarding/route.ts,tenancy,,route_context,,37,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/onboarding); invoicing's src/lib/collections (schemas, connection service, gates, responses) is a stub in api.invoices.collections (stubs/tenancy.csv)"
-/api/settings/collections/refresh,POST,src/app/api/settings/collections/refresh/route.ts,tenancy,,route_context,,21,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/refresh); invoicing's src/lib/collections (schemas, connection service, gates, responses) is a stub in api.invoices.collections (stubs/tenancy.csv)"
-/api/settings/collections,GET PATCH,src/app/api/settings/collections/route.ts,tenancy,,route_context,,88,done,"services/api/src/api/companies/collections_settings_endpoints.py (GET/PATCH /settings/collections); invoicing's src/lib/collections (schemas, connection service, gates, responses) is a stub in api.invoices.collections (stubs/tenancy.csv)"
-/api/settings/collections/signature,POST,src/app/api/settings/collections/signature/route.ts,tenancy,,route_context,,40,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/signature); invoicing's src/lib/collections (schemas, connection service, gates, responses) is a stub in api.invoices.collections (stubs/tenancy.csv)"
-/api/settings/collections/terms,POST,src/app/api/settings/collections/terms/route.ts,tenancy,,route_context,,34,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/terms); invoicing's src/lib/collections (schemas, connection service, gates, responses) is a stub in api.invoices.collections (stubs/tenancy.csv)"
+/api/settings/collections/cancel,POST,src/app/api/settings/collections/cancel/route.ts,tenancy,,route_context,,20,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/cancel); invoicing's src/lib/collections (schemas, connection service, gates, responses) is api.invoices.collections"
+/api/settings/collections/consent,POST,src/app/api/settings/collections/consent/route.ts,tenancy,,route_context,,34,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/consent); invoicing's src/lib/collections (schemas, connection service, gates, responses) is api.invoices.collections"
+/api/settings/collections/disconnect,POST,src/app/api/settings/collections/disconnect/route.ts,tenancy,,route_context,,22,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/disconnect); invoicing's src/lib/collections (schemas, connection service, gates, responses) is api.invoices.collections"
+/api/settings/collections/onboarding,POST,src/app/api/settings/collections/onboarding/route.ts,tenancy,,route_context,,37,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/onboarding); invoicing's src/lib/collections (schemas, connection service, gates, responses) is api.invoices.collections"
+/api/settings/collections/refresh,POST,src/app/api/settings/collections/refresh/route.ts,tenancy,,route_context,,21,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/refresh); invoicing's src/lib/collections (schemas, connection service, gates, responses) is api.invoices.collections"
+/api/settings/collections,GET PATCH,src/app/api/settings/collections/route.ts,tenancy,,route_context,,88,done,"services/api/src/api/companies/collections_settings_endpoints.py (GET/PATCH /settings/collections); invoicing's src/lib/collections (schemas, connection service, gates, responses) is api.invoices.collections"
+/api/settings/collections/signature,POST,src/app/api/settings/collections/signature/route.ts,tenancy,,route_context,,40,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/signature); invoicing's src/lib/collections (schemas, connection service, gates, responses) is api.invoices.collections"
+/api/settings/collections/terms,POST,src/app/api/settings/collections/terms/route.ts,tenancy,,route_context,,34,done,"services/api/src/api/companies/collections_settings_endpoints.py (POST /settings/collections/terms); invoicing's src/lib/collections (schemas, connection service, gates, responses) is api.invoices.collections"
 /api/settings/counterparty-templates,DELETE GET PATCH,src/app/api/settings/counterparty-templates/route.ts,tenancy,,route_context,,128,done,"delta b0b481b9d..f55bc8614: +37/-96; services/api/src/api/companies/settings_endpoints.py (GET/DELETE/PATCH /settings/counterparty-templates) at the pin by tenancy.delta.02: the list ordered by occurrence_count, id (one read, no page cap); the rename is rules_service.rename_counterparty_template (ported ahead at api.bookkeeping.rules_service)"
 /api/settings/data-sharing,GET PATCH,src/app/api/settings/data-sharing/route.ts,tenancy,,route_context,,59,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PATCH /settings/data-sharing); workspace's data-choices store is a stub (stubs/tenancy.csv)
 /api/settings/eu-trade-signal,GET,src/app/api/settings/eu-trade-signal/route.ts,tenancy,,route_context,,46,done,"delta b0b481b9d..f55bc8614: +30/-27; services/api/src/api/companies/settings_endpoints.py (GET /settings/eu-trade-signal) at the pin by tenancy.delta.02: has_eu_sales, has_eu_purchases and eu_trade_rutor from reports' stubs load_vat_declaration_ledger and eu_trade_in_rutor over the last 15 months to today (Stockholm)"
@@ -832,13 +832,13 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/supplier-invoices/[id]/items/[itemId],PATCH,src/app/api/supplier-invoices/[id]/items/[itemId]/route.ts,purchasing,,route_context,,37,done,services/api/src/api/supplier_invoices/action_endpoints.py; at f55bc8614 (purchasing.delta.02)
 /api/supplier-invoices/[id]/link-to-voucher,POST,src/app/api/supplier-invoices/[id]/link-to-voucher/route.ts,purchasing,,route_context,,74,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py; at f55bc8614 (purchasing.delta.02)
 /api/supplier-invoices/[id]/mark-paid/preview,GET,src/app/api/supplier-invoices/[id]/mark-paid/preview/route.ts,purchasing,,route_context,,183,done,services/api/src/api/supplier_invoices/mark_paid_endpoints.py preview_supplier_invoice_payment at f55bc8614 (purchasing.delta.03); plans through invoicing's stub plan_supplier_settlement
-/api/supplier-invoices/[id]/mark-paid,POST,src/app/api/supplier-invoices/[id]/mark-paid/route.ts,purchasing,,route_context,,81,done,services/api/src/api/supplier_invoices/mark_paid_endpoints.py mark_supplier_invoice_paid at f55bc8614 (purchasing.delta.03); plans and books through invoicing's stubs in api.invoices.settle_supplier_payment
+/api/supplier-invoices/[id]/mark-paid,POST,src/app/api/supplier-invoices/[id]/mark-paid/route.ts,purchasing,,route_context,,81,done,services/api/src/api/supplier_invoices/mark_paid_endpoints.py mark_supplier_invoice_paid at f55bc8614 (purchasing.delta.03); plans and books through api.invoices.settle_supplier_payment (invoicing.api.27)
 /api/supplier-invoices/[id]/payee,GET POST,src/app/api/supplier-invoices/[id]/payee/route.ts,purchasing,,route_context,,58,done,services/api/src/api/supplier_invoices/payee_endpoints.py
 /api/supplier-invoices/[id]/reject,POST,src/app/api/supplier-invoices/[id]/reject/route.ts,purchasing,,route_context,,34,done,services/api/src/api/supplier_invoices/attest_endpoints.py
 /api/supplier-invoices/[id],DELETE GET PUT,src/app/api/supplier-invoices/[id]/route.ts,purchasing,,route_context,,118,done,services/api/src/api/supplier_invoices/invoice_endpoints.py get / update / delete_supplier_invoice at f55bc8614 (purchasing.delta.03); can_unlink_voucher from api.invoices.supplier_voucher_unlink
 /api/supplier-invoices/[id]/self-billing-pdf,GET,src/app/api/supplier-invoices/[id]/self-billing-pdf/route.ts,purchasing,,route_context,,38,done,services/api/src/api/supplier_invoices/self_billing_endpoints.py
 /api/supplier-invoices/[id]/uncredit,POST,src/app/api/supplier-invoices/[id]/uncredit/route.ts,purchasing,,route_context,,27,done,services/api/src/api/supplier_invoices/action_endpoints.py uncredit_supplier_invoice at f55bc8614 (purchasing.delta.03)
-/api/supplier-invoices/[id]/unlink-voucher,POST,src/app/api/supplier-invoices/[id]/unlink-voucher/route.ts,purchasing,,route_context,,59,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py unlink_voucher (the unlink itself is the stub api.invoices.supplier_voucher_unlink.unlink_supplier_invoice_from_voucher)
+/api/supplier-invoices/[id]/unlink-voucher,POST,src/app/api/supplier-invoices/[id]/unlink-voucher/route.ts,purchasing,,route_context,,59,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py unlink_voucher (the unlink itself is api.invoices.supplier_voucher_unlink
 /api/supplier-invoices/[id]/voucher-candidates,GET,src/app/api/supplier-invoices/[id]/voucher-candidates/route.ts,purchasing,,route_context,,89,done,services/api/src/api/supplier_invoices/voucher_link_endpoints.py voucher_candidates at f55bc8614 (purchasing.delta.03); the lookup by number waits for invoicing's matcher (stub)
 /api/supplier-invoices/attest-mail/cron,GET,src/app/api/supplier-invoices/attest-mail/cron/route.ts,purchasing,,custom,,52,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail
 /api/supplier-invoices/attest-mail/follow-up/cron,GET,src/app/api/supplier-invoices/attest-mail/follow-up/cron/route.ts,purchasing,,custom,,20,done,services/api/src/api/supplier_invoices/jobs.py supplier_invoices_attest_mail_follow_up
@@ -1347,7 +1347,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/push-notifications/cron,GET,src/app/api/extensions/push-notifications/cron/route.ts,channels,,custom,,83,dropped,deleted upstream at f55bc8614
 /api/extensions/stripe/sync/cron,GET,src/app/api/extensions/stripe/sync/cron/route.ts,webshops,,custom,yes,136,dropped,deleted upstream at f55bc8614
 /api/import/sie/mappings,DELETE GET POST PUT,src/app/api/import/sie/mappings/route.ts,import_export,,route_context,yes,199,dropped,deleted upstream at f55bc8614
-/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,delta,"deleted upstream: remove or re-home the Fortknox port (check for a renamed/moved successor); Dramatiq actor invoices.reminders (no cron trigger, as in Accounted); its processor ported by invoicing.api.11"
+/api/invoices/reminders/cron,GET POST,src/app/api/invoices/reminders/cron/route.ts,invoicing,,custom,,55,dropped,deleted upstream (d1fdf1559); the actor invoices.reminders removed
 /api/notices,GET,src/app/api/notices/route.ts,agent,,route_context,yes,19,dropped,deleted upstream at f55bc8614
 /api/pending-operations/[id],PATCH,src/app/api/pending-operations/[id]/route.ts,agent,,route_context,yes,255,dropped,deleted upstream at f55bc8614
 /api/reconciliation/bank/status,GET,src/app/api/reconciliation/bank/status/route.ts,reconciliation,,route_context,yes,53,dropped,removed upstream: GET /reconciliation/bank/status dropped with its test and client; get_reconciliation_status stays (the account status reads it)

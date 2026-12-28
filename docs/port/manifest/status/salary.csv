@@ -365,7 +365,7 @@ files,src/lib/salary/recalculate-draft-run.ts,dropped,deleted upstream with no s
 files,src/lib/salary/__tests__/personnummer.test.ts,done,services/api/src/api/tests/salary/test_personnummer.py; at f55bc8614 by salary.delta.07
 tests,src/lib/salary/__tests__/personnummer.test.ts,done,cases 56/56 (test_personnummer.py; the IDENTITET sweep imports the generator's exported pattern instead of reading its source; the dev-key cases read FORTKNOX_POSTGRES_HOST where the TS read the Supabase URL); at f55bc8614 by salary.delta.07
 files,src/lib/salary/__tests__/rates-calendar.test.ts,done,services/api/src/api/tests/salary/test_rates_calendar.py; at f55bc8614 by salary.delta.07
-tests,src/lib/salary/__tests__/rates-calendar.test.ts,done,cases 5/5 (test_rates_calendar.py; the tripwire runs on the real clock; the referensränta case is needs_stub on invoicing's has_referensranta_for); at f55bc8614 by salary.delta.07
+tests,src/lib/salary/__tests__/rates-calendar.test.ts,done,cases 5/5 (test_rates_calendar.py; the tripwire runs on the real clock; the referensränta case runs since invoicing.delta.15); at f55bc8614 by salary.delta.07
 files,src/lib/salary/__tests__/recalculate-draft-run.test.ts,dropped,deleted upstream with its subject: test_recalculate_draft_run.py removed early by salary.delta.05
 tests,src/lib/salary/__tests__/recalculate-draft-run.test.ts,dropped,deleted upstream with its subject: test_recalculate_draft_run.py removed early by salary.delta.05
 files,src/lib/salary/__tests__/recurring-lines.test.ts,done,services/api/src/api/tests/salary/test_recurring_lines.py; at f55bc8614 by salary.delta.07

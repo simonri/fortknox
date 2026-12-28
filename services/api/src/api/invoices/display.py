@@ -12,23 +12,13 @@ JS_WHITESPACE = "\t\n\v\f\r   " + "".join(map(chr, range(0x2000, 0x200B))) + 
 _JS_WHITESPACE_RUN = re.compile(f"[{re.escape(JS_WHITESPACE)}]+")
 
 
-def invoice_number_display(value: str | None) -> str:
-  return value if value is not None else INVOICE_NUMBER_DRAFT_LABEL
-
-
 def invoice_display_number(invoice: Mapping[str, Any]) -> str:
   """Self-billing invoices we received carry the counterparty's number in `external_invoice_number` (our own
   `invoice_number` is null by design), so fall back to it before the draft label."""
-  number = credit_confirm_number(invoice)
-  return number if number is not None else INVOICE_NUMBER_DRAFT_LABEL
-
-
-def credit_confirm_number(invoice: Mapping[str, Any]) -> str | None:
-  """The number a user types to confirm crediting an invoice; None when it carries no number at all."""
   for key in ("invoice_number", "external_invoice_number"):
     if invoice.get(key) is not None:
       return invoice[key]
-  return None
+  return INVOICE_NUMBER_DRAFT_LABEL
 
 
 def to_single_line(text: str | None) -> str:

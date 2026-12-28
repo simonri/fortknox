@@ -73,11 +73,8 @@ export interface ProposePaymentLinesInput {
   };
   accountingMethod: "accrual" | "cash";
   entityType: EntityType;
-  /**
-   * The account the money landed on. Required at f55bc8614; the API books 1930
-   * without one until invoicing brings PaymentBookingDialog there.
-   */
-  paymentAccount?: string;
+  /** The account the money landed on: the caller names it. */
+  paymentAccount: string;
   exchangeRateDifference?: number;
   /**
    * company_settings.ore_rounding. Combined with the per-invoice override via

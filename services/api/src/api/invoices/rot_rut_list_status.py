@@ -5,8 +5,8 @@ One predicate for the ROT/RUT column, the filter and its counts, so the three ca
 rot_rut_payout_request_items with their parent request; this only decides which request speaks for the invoice. The
 enforce_single_active_rot_rut_request trigger keeps an invoice in at most ONE active begäran, so the active one is the
 state; without one the newest historical row (an avslag or a cancelled file) explains the invoice. Without any request
-a paid invoice carrying a deduction is waiting for its begäran ('claimable'), except a grön teknik one, whose payout is
-requested in Skatteverkets e-tjänst and reads 'etjanst'.
+a paid invoice carrying a deduction is waiting for its begäran ('claimable'). Grön teknik is no exception: its Begaran
+file records a begäran row like the HUS file does.
 """
 
 from collections.abc import Mapping, Sequence
@@ -21,13 +21,8 @@ ROT_RUT_REQUEST_STATUSES: tuple[RotRutRequestStatus, ...] = get_args(RotRutReque
 _INACTIVE_REQUEST_STATUSES = ("cancelled", "rejected")
 
 type RotRutListFilter = Literal["all", "claimable", "generated", "submitted", "paid", "partially_paid", "rejected"]
-# The filter's values: `cancelled` and `etjanst` are column states, not views of their own.
+# The filter's values: `cancelled` is a column state, not a view of its own.
 ROT_RUT_LIST_FILTERS: tuple[RotRutListFilter, ...] = get_args(RotRutListFilter.__value__)
-
-
-def _is_gron_teknik_only(invoice: Mapping[str, Any]) -> bool:
-  kinds = deduction_kinds_of(invoice.get("deduction_lines") or [])
-  return bool(kinds) and all(kind == "gron_teknik" for kind in kinds)
 
 
 def _requests_of(invoice: Mapping[str, Any]) -> list[Mapping[str, Any]]:
@@ -44,7 +39,7 @@ def _requests_of(invoice: Mapping[str, Any]) -> list[Mapping[str, Any]]:
 
 
 def rot_rut_list_state_of(invoice: Mapping[str, Any]) -> str | None:
-  """A request status, 'claimable', 'etjanst' or None."""
+  """A request status, 'claimable' or None."""
   requests = [r for r in _requests_of(invoice) if r.get("status") in ROT_RUT_REQUEST_STATUSES]
   active = next((r for r in requests if r["status"] not in _INACTIVE_REQUEST_STATUSES), None)
   if active is not None:
@@ -55,7 +50,7 @@ def rot_rut_list_state_of(invoice: Mapping[str, Any]) -> str | None:
     return newest["status"]
   deduction_total = invoice.get("deduction_total")
   if (deduction_total if deduction_total is not None else 0) > 0 and invoice.get("status") == "paid":
-    return "etjanst" if _is_gron_teknik_only(invoice) else "claimable"
+    return "claimable"
   return None
 
 

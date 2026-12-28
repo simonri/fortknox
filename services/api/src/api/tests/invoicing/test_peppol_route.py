@@ -1,4 +1,4 @@
-"""Port of src/app/api/invoices/[id]/peppol/__tests__/route.test.ts (12, the it.each's 2 rows counted once each):
+"""Port of src/app/api/invoices/[id]/peppol/__tests__/route.test.ts (18, the it.each's 2 rows counted once each):
 GET and POST /invoices/{id}/peppol.
 
 The TS queued the invoice and the company settings on the session client and the stage RPC's answer. Here the rows are
@@ -9,7 +9,7 @@ SQLSTATE rows answer from the RPC directly, as the TS's queued error did.
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, ClassVar
 from uuid import UUID
 
 import httpx
@@ -78,8 +78,8 @@ async def seed_invoice(session: AsyncSession, company: UUID, user: User, **overr
     user.id,
     id=INVOICE_ID,
     customer_id=customer,
-    status="sent",
-    invoice_number="F-2026-42",
+    status=overrides.get("status", "sent"),
+    invoice_number=overrides.get("invoice_number", "F-2026-42"),
     invoice_date=date(2026, 8, 13),
     due_date=date(2026, 9, 12),
     subtotal=Decimal(100),
@@ -141,6 +141,63 @@ class TestGet:
     assert '<cbc:PayableAmount currencyID="SEK">125.00</cbc:PayableAmount>' in res.text
 
 
+async def deliveries(session: AsyncSession) -> int:
+  return (await session.execute(text("SELECT count(*) FROM peppol_deliveries"))).scalar_one()
+
+
+class TestGetPreview:
+  """GET ?preview=1 (accounted#44)."""
+
+  DRAFT: ClassVar[dict[str, Any]] = {"status": "draft", "invoice_number": None}
+  PREVIEW: ClassVar[dict[str, str]] = {"preview": "1"}
+
+  async def test_returns_401_when_the_caller_is_not_authenticated(self, app: FastAPI, company: UUID) -> None:
+    assert (await anonymous(app, "GET", f"{URL}?preview=1")).status_code == 401
+
+  async def test_returns_400_for_a_preview_value_it_does_not_know(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.get(URL, params={"preview": "yes"})
+    error = res.json()["error"]
+    assert (res.status_code, error["code"]) == (400, "VALIDATION_ERROR")
+    assert list(error["details"]["fields"]) == ["preview"]
+    assert res.headers["cache-control"] == "private, no-store"
+
+  async def test_returns_404_when_the_invoice_does_not_exist_in_the_active_company(self, client: httpx.AsyncClient, company: UUID) -> None:
+    res = await client.get(URL, params=self.PREVIEW)
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "INVOICE_NOT_FOUND")
+
+  @pytest.mark.parametrize("query", [{}, {"preview": "0"}])
+  async def test_still_refuses_a_draft_without_a_number_when_no_preview_is_asked_for(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, query: dict[str, str]
+  ) -> None:
+    await seed_invoice(session, company, user, **self.DRAFT)
+    res = await client.get(URL, params=query)
+    assert res.status_code == 400
+    assert "INVOICE_NUMBER_REQUIRED" in [i["code"] for i in res.json()["error"]["details"]["issues"]]
+
+  async def test_downloads_a_draft_as_a_marked_preview_with_a_placeholder_number_and_a_preview_file_name(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await seed_invoice(session, company, user, **self.DRAFT)
+    res = await client.get(URL, params=self.PREVIEW)
+    assert res.status_code == 200
+    assert res.headers["cache-control"] == "private, no-store"
+    assert content_disposition_filename(res.headers["content-disposition"]) == f"peppol-invoice-preview-{INVOICE_ID}.xml"
+    for fragment in ("<!-- ACCOUNTED-PEPPOL-PREVIEW", "<cbc:ID>UTKAST-00000</cbc:ID>", "<cbc:PaymentID>000000</cbc:PaymentID>"):
+      assert fragment in res.text
+    # Reading a preview writes nothing.
+    assert await deliveries(session) == 0
+
+  async def test_answers_the_real_document_for_an_invoice_that_already_has_its_number(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await seed_invoice(session, company, user)
+    res = await client.get(URL, params=self.PREVIEW)
+    assert res.status_code == 200
+    assert content_disposition_filename(res.headers["content-disposition"]) == "peppol-invoice-F-2026-42.xml"
+    assert "ACCOUNTED-PEPPOL-PREVIEW" not in res.text
+    assert "<cbc:ID>F-2026-42</cbc:ID>" in res.text
+
+
 class TestPost:
   async def test_returns_401_when_the_caller_is_not_authenticated(self, app: FastAPI, company: UUID) -> None:
     assert (await anonymous(app, "POST", URL)).status_code == 401
@@ -188,6 +245,16 @@ class TestPost:
     assert call["actor_id"] == user.id
     staged = (await session.execute(text("SELECT xml_payload, xml_sha256 FROM peppol_deliveries WHERE id = :id"), {"id": body["data"]["id"]})).one()
     assert (staged.xml_payload, staged.xml_sha256) == (call["xml_payload"], body["data"]["xml_sha256"])
+
+  async def test_never_stages_a_draft_preview_the_query_is_ignored_and_the_draft_refused(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await insert_fiscal_period(session, user.id, company)
+    await seed_invoice(session, company, user, status="draft", invoice_number=None)
+    res = await client.post(URL, params={"preview": "1"})
+    assert res.status_code == 400
+    assert "INVOICE_NUMBER_REQUIRED" in [i["code"] for i in res.json()["error"]["details"]["issues"]]
+    assert await deliveries(session) == 0
 
   @pytest.mark.parametrize(("code", "expected_status", "expected_code"), [("42501", 403, "FORBIDDEN"), ("P0002", 404, "NOT_FOUND")])
   async def test_preserves_staging_sqlstate_as_an_expected_api_response(

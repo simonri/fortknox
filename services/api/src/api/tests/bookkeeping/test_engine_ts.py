@@ -1117,7 +1117,7 @@ def hooks(monkeypatch: pytest.MonkeyPatch) -> Hooks:
   """The payout mirror and the kundförlust decision mirror, recorded as the TS mocked them (invoicing owns both)."""
   recorded = Hooks([], [], [])
 
-  async def release(company_id: Any, journal_entry_id: str) -> Any:
+  async def release(session: Any, company_id: Any, journal_entry_id: str) -> Any:
     recorded.released.append((str(company_id), str(journal_entry_id)))
     return {"released": True}
 

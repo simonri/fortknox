@@ -1,6 +1,6 @@
-"""src/lib/invoices/rot-rut-rules.ts (ported early by invoicing.api.01): skattereduktion (ROT, RUT, grön teknik)
+"""src/lib/bookkeeping/rot-rut-rules.ts (ported early by invoicing.api.01): skattereduktion (ROT, RUT, grön teknik)
 rules for sales invoices: rates, work types, the per-line deduction, claim completeness and the yearly-ceiling
-warnings. The deduction math runs on the doubles the TS used (`Math.round(x * 100) / 100` as js_math_round).
+warnings. The deduction math runs on the doubles the TS used.
 
 The owner values other modules imported before this port (DEDUCTION_TYPES, DEDUCTION_TYPE_LABELS,
 DEDUCTION_LINE_ERRORS, ARTICLE_HOUSEWORK_TYPE_VALUES ...) stay spelled once, in api.invoices.service (ruling 1).
@@ -10,9 +10,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from api.bookkeeping.gross_split import net_vat
-from api.common.format import intl_decimal
-from api.invoices.line_amounts import compute_line_net
+from api.common.format import format_amount, intl_decimal
+from api.currency.currency_utils import sek_of_foreign
+from api.invoices.line_amounts import compute_line_net, compute_line_vat
 from api.invoices.service import (
   ARTICLE_HOUSEWORK_TYPE_VALUES,
   DEDUCTION_LINE_ERRORS,
@@ -31,6 +31,9 @@ ROT_MAX = 50000
 RUT_MAX = 75000
 COMBINED_MAX = 75000
 GRON_TEKNIK_MAX = 50000
+
+GRON_TEKNIK_SERVICE_URL = "https://www.skatteverket.se/foretag/skatterochavdrag/gronteknik.4.676f4884175c97df4192a42.html"
+"""Skatteverket, "Grön teknik: företag": where the grön teknik Begaran file is uploaded and signed."""
 
 
 def _r2(x: float) -> float:
@@ -51,15 +54,15 @@ def deduction_kinds_of(items: Sequence[Mapping[str, Any]]) -> list[str]:
 
 
 def deduction_sek_converter(money: Mapping[str, Any] | None = None) -> Any:
-  """Invoice currency -> SEK per amount (`Math.round(amount * rate * 100) / 100`), or None for a foreign currency with
-  no usable booking rate."""
+  """Invoice currency -> SEK per amount (sek_of_foreign, the conversion the 1513
+  leg applies), or None for a foreign currency with no usable booking rate."""
   currency = ((money or {}).get("currency") or "SEK").upper()
   if currency == "SEK":
     return lambda amount: amount
   rate = (money or {}).get("exchangeRate")
   if not isinstance(rate, (int, float)) or isinstance(rate, bool) or rate != rate or rate in (float("inf"), float("-inf")) or rate <= 0:
     return None
-  return lambda amount: _r2(amount * rate)
+  return lambda amount: to_double(sek_of_foreign(amount, rate))
 
 
 def deduction_to_sek(amount: float, money: Mapping[str, Any] | None = None) -> float | None:
@@ -175,44 +178,31 @@ def normalize_housework_type(value: str | None) -> str | None:
 HOUSEWORK_TYPE_VALUES: tuple[str, ...] = ("ROT", "RUT", *(w["code"] for w in ROT_WORK_TYPES), *(w["code"] for w in RUT_WORK_TYPES))
 
 
-def compute_deduction(item: Mapping[str, Any]) -> float:
-  """One item's deduction in invoice currency: the kind's (grön teknik: the installation type's) percent of the net
-  line total INCLUDING VAT, capped at it, öre-rounded; 0 without a deduction or a rate."""
-  if not item.get("deduction_type"):
-    return 0
-  percent = deduction_percent(item["deduction_type"], item.get("work_type"))
-  if percent is None:
-    return 0
-  line_total = compute_line_net(item.get("quantity"), item.get("unit_price"), item.get("discount_percent"))
-  if line_total <= 0:
-    return 0
-  rate = _num(item.get("vat_rate"))
-  line_vat = _r2(line_total * rate / 100) if rate > 0 else 0
-  incl_vat = line_total + line_vat
-  capped = min(incl_vat * percent, incl_vat)
-  return _r2(capped)
-
-
 def gron_teknik_claim_ceiling(percent: float, price_incl_vat: float) -> float:
   """gronTeknikClaimCeiling: the most a grön teknik begäran may ask for one installation type, the type's rate of its
   price incl. moms with the öre dropped from the price and from the result (SFS 2020:1066 5 §)."""
   return to_double(truncate_to_whole_kronor(percent * to_double(truncate_to_whole_kronor(price_incl_vat))))
 
 
-def _line_incl_vat(item: Mapping[str, Any]) -> tuple[float, float]:
-  """The line's net after its discount and the invoice_items.vat_amount the write path stores for it (lineVatAmount)."""
-  net = to_double(compute_line_net(item.get("quantity"), item.get("unit_price"), item.get("discount_percent")))
+def _line_net_and_vat(item: Mapping[str, Any]) -> tuple[float, float]:
+  """The line's net after its discount and the invoice_items.vat_amount the write path stores for it."""
+  net = compute_line_net(item.get("quantity"), item.get("unit_price"), item.get("discount_percent"))
   rate = _num(item.get("vat_rate"))
-  return net, net_vat(net, rate / 100) if rate > 0 else 0.0
+  return net, compute_line_vat(net, rate) if rate > 0 else 0.0
 
 
-def _line_deduction(item: Mapping[str, Any]) -> float:
-  """computeDeduction at f55bc8614: the share taken in whole öre times basis points, so a half öre reaches roundOre as a
-  real tie. compute_deduction above keeps the old pin's arithmetic until invoicing.delta.07 merges the two."""
-  percent = deduction_percent(item["deduction_type"], item.get("work_type")) if item.get("deduction_type") else None
+def compute_deduction(item: Mapping[str, Any]) -> float:
+  """One item's deduction in invoice currency: the kind's (grön teknik: the installation type's) percent of the net
+  line total INCLUDING VAT (HUSFL 6-9 §§), capped at it, öre-rounded; 0 without a deduction or a rate.
+
+  The share is taken in whole öre times basis points, an exact integer product, so a half öre reaches roundOre as a
+  real tie (2,05 kr x 0.3 is 0.6149999999999999 in doubles)."""
+  if not item.get("deduction_type"):
+    return 0.0
+  percent = deduction_percent(item["deduction_type"], item.get("work_type"))
   if percent is None:
     return 0.0
-  net, vat = _line_incl_vat(item)
+  net, vat = _line_net_and_vat(item)
   if net <= 0:
     return 0.0
   incl_vat = round_ore_double(net + vat)
@@ -221,14 +211,13 @@ def _line_deduction(item: Mapping[str, Any]) -> float:
 
 
 def compute_line_deductions(items: Sequence[Mapping[str, Any]], currency: str | None) -> list[float]:
-  """computeLineDeductions (f55bc8614, ported early by bookkeeping.delta.21; invoicing.delta.07 owns it): the deduction
-  each line carries, aligned with `items`.
+  """The deduction each line carries, as the invoice stores, prints and books it, aligned with `items`.
 
   SEK: every claim is rounded DOWN to whole kronor, the amount Skatteverket is asked for and pays: one claim per ROT or
   RUT invoice, one per grön teknik installation type, the latter capped at the type's rate of its whole-krona cost. The
   öre come off the claim's largest lines, so the lines still add up to it. Other currencies keep the per-line öre
   amounts: their claim converts each line to SEK first and is rounded at the payout."""
-  amounts = [_line_deduction(item) for item in items]
+  amounts = [compute_deduction(item) for item in items]
   if (currency if currency is not None else "SEK") != "SEK":
     return amounts
 
@@ -249,7 +238,7 @@ def compute_line_deductions(items: Sequence[Mapping[str, Any]], currency: str | 
       if percent is not None:
         cost = 0.0
         for i in indexes:
-          net, vat = _line_incl_vat(items[i])
+          net, vat = _line_net_and_vat(items[i])
           cost = cost + net + vat
         claim = min(claim, gron_teknik_claim_ceiling(percent, cost))
     excess = round_ore_double(claimed - claim)
@@ -263,11 +252,12 @@ def compute_line_deductions(items: Sequence[Mapping[str, Any]], currency: str | 
   return amounts
 
 
-def compute_invoice_deduction_total(items: Sequence[Mapping[str, Any]]) -> float:
+def compute_invoice_deduction_total(items: Sequence[Mapping[str, Any]], currency: str | None) -> float:
+  """The sum of compute_line_deductions: what invoices.deduction_total stores and the 1513 lines add up to."""
   total = 0.0
-  for item in items:
-    total += compute_deduction(item)
-  return _r2(total)
+  for amount in compute_line_deductions(items, currency):
+    total = total + amount
+  return round_ore_double(total)
 
 
 def compute_deduction_totals_by_kind(items: Sequence[Mapping[str, Any]]) -> dict[str, float]:
@@ -288,6 +278,12 @@ def compute_deduction_totals_by_kind(items: Sequence[Mapping[str, Any]]) -> dict
     totals["gron_teknik"] = round_ore_double(gron)
   return totals
 
+
+DEDUCTION_INVOICE_ONLY_ERROR = (
+  "Skattereduktion (ROT, RUT, grön teknik) kan bara anges på en faktura, inte på en offert, proforma eller följesedel. "
+  + "Ta bort avdraget från raderna och lägg det på fakturan."
+)
+"""A skattereduktion is claimed on a faktura only: the other document types store none."""
 
 SCHABLON_WORK_TYPES = ("TRANSPORT", "TVATT")
 GRON_TEKNIK_INVOICE_ERRORS = {
@@ -407,9 +403,6 @@ def deduction_cap_warnings(totals: Mapping[str, float], money: Mapping[str, Any]
   prior_rut = max(0, (prior_year or {}).get("rut") or 0)
   prior_gron = max(0, (prior_year or {}).get("gron_teknik") or 0)
 
-  def sv_amount(n: float) -> str:
-    return intl_decimal(n, locale="sv-SE", minimum_fraction_digits=2, maximum_fraction_digits=2)
-
   def max_text_of(maximum: int) -> str:
     return f"{intl_decimal(maximum, locale='sv-SE')} kr"
 
@@ -420,17 +413,17 @@ def deduction_cap_warnings(totals: Mapping[str, float], money: Mapping[str, Any]
     if amount <= 0:
       return
     max_text = max_text_of(maximum)
-    prior_text = f" plus {wording.prior} ({sv_amount(prior)} kr)" if prior > 0 else ""
+    prior_text = f" plus {wording.prior} ({format_amount(prior)} kr)" if prior > 0 else ""
     if amount_sek is None:
       warnings.append(
-        f"{subject} på denna faktura ({sv_amount(amount)} {currency_label}) kan inte stämmas av mot "
+        f"{subject} på denna faktura ({format_amount(amount)} {currency_label}) kan inte stämmas av mot "
         + f"årsmaximum {max_text}: fakturan saknar växelkurs. "
         + advice
       )
       return
     if amount_sek + prior <= maximum:
       return
-    figure = f"{sv_amount(amount)} kr" if currency_label == "SEK" else f"{sv_amount(amount)} {currency_label} = {sv_amount(amount_sek)} kr"
+    figure = f"{format_amount(amount)} kr" if currency_label == "SEK" else f"{format_amount(amount)} {currency_label} = {format_amount(amount_sek)} kr"
     kind_advice = wording.over_on_its_own if amount_sek > maximum and wording.over_on_its_own else advice
     warnings.append(f"{subject} på denna faktura ({figure}){prior_text} överstiger årsmaximum {max_text}. " + kind_advice)
 
@@ -445,9 +438,9 @@ def deduction_cap_warnings(totals: Mapping[str, float], money: Mapping[str, Any]
     if both and combined > COMBINED_MAX and rot_year <= ROT_MAX and rut_year <= RUT_MAX:
       this_invoice = round_ore_double(rot_sek + rut_sek)
       prior_sum = prior_rot + prior_rut
-      prior_text = f" plus tidigare avdrag i år ({sv_amount(prior_sum)} kr)" if prior_sum > 0 else ""
+      prior_text = f" plus tidigare avdrag i år ({format_amount(prior_sum)} kr)" if prior_sum > 0 else ""
       warnings.append(
-        f"ROT- och RUT-avdragen på denna faktura ({sv_amount(this_invoice)} kr){prior_text} överstiger tillsammans "
+        f"ROT- och RUT-avdragen på denna faktura ({format_amount(this_invoice)} kr){prior_text} överstiger tillsammans "
         + f"det gemensamma årsmaximum {max_text_of(COMBINED_MAX)}. "
         + advice
       )

@@ -73,11 +73,11 @@ class Sale:
 def sale(monkeypatch: pytest.MonkeyPatch, mi: MI) -> Sale:
   s = Sale(mi)
 
-  async def plan(_session: Any, company_id: Any, user_id: Any, _log: Any, invoice: Any, settlement_date: str | None = None) -> Any:
-    s.planned.append((str(company_id), str(user_id), dict(invoice), settlement_date))
+  async def plan(ctx: sale_first.SaleFirstContext, invoice: Any, *, settlement_date: str | None = None) -> Any:
+    s.planned.append((str(ctx.company_id), str(ctx.user_id), dict(invoice), settlement_date))
     return s.plan
 
-  async def book(_session: Any, _company_id: Any, _user_id: Any, _log: Any, plan: Any) -> Any:
+  async def book(_ctx: Any, plan: Any) -> Any:
     s.booked.append(plan)
     if not plan.required:
       return sale_first.SaleFirstBooking()

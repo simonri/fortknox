@@ -7,8 +7,8 @@ Fixture (under invoicing/): late_payment_interest.expected.json.gz
   TS:     src/lib/invoices/late-payment-interest.ts#calculateLatePaymentInterest
   Python: api.invoices.late_payment_interest.calculate_late_payment_interest
 
-The dröjsmålsränta cases cover every referensränta period and its switch dates (the rate is read at the due date),
-dates before the table, overrides (0, fractions, none), whole and öre amounts up to 10^7 whose interest lands on and
+The dröjsmålsränta cases cover every referensränta period and its switch dates (each half-year at its own rate), dates
+before the table, overrides (0, fractions, none), private persons (the consumer ceiling, which only a rate above it meets), whole and öre amounts up to 10^7 whose interest lands on and
 next to half an öre, due dates after, on and long before the as-of date, leap days, unparsable dates, out-of-range
 days that V8 rolls into the next month (02-30, 02-31, 04-31) and ISO week dates that V8 rejects; a negative amount is
 recorded as the throw.
@@ -26,7 +26,7 @@ RUN = HERE / "run.mjs"
 OUT = HERE.parents[3] / "services/api/src/api/tests/parity/invoicing"
 SEED = 20261123
 
-SWITCHES = ["2022-01-01", "2022-07-01", "2023-01-01", "2023-07-01", "2024-01-01", "2024-07-01", "2025-01-01", "2025-07-01", "2026-01-01"]
+SWITCHES = ["2022-01-01", "2022-07-01", "2023-01-01", "2023-07-01", "2024-01-01", "2024-07-01", "2025-01-01", "2025-07-01", "2026-01-01", "2026-07-01"]
 
 
 def late_interest(rng: random.Random) -> list[object]:
@@ -39,12 +39,14 @@ def late_interest(rng: random.Random) -> list[object]:
   amount = rng.choice([0, 1, 100, 1000, 10_000, 12_345, 12_500, 0.01, 99.99, 1250.5]) if rng.random() < 0.4 else rng.randint(1, 1_000_000_000) / 100
   if rng.random() < 0.02:
     amount = -amount or -1
-  override = rng.choice([None, None, None, 0, 0.05, 0.08, 0.105, 0.115, 0.1234567, 0.2])
+  override = rng.choice([None, None, None, 0, 0.05, 0.08, 0.105, 0.115, 0.1234567, 0.2, 0.25, 0.3])
   if rng.random() < 0.02:
     due = rng.choice(["", "2026-13-01", "not-a-date"])
   case: dict[str, object] = {"overdueAmount": amount, "dueDate": due, "asOfDate": as_of}
   if override is not None or rng.random() < 0.5:
     case["overrideRate"] = override
+  if rng.random() < 0.4:
+    case["consumer"] = rng.random() < 0.8
   return [case]
 
 
@@ -62,7 +64,9 @@ def main() -> None:
   cases += [
     [{"overdueAmount": 10_000, "dueDate": "2026-04-15", "asOfDate": "2026-05-15"}],
     [{"overdueAmount": 12_345, "dueDate": "2026-04-15", "asOfDate": "2026-05-02", "overrideRate": 0.115}],
-    [{"overdueAmount": 10_000, "dueDate": "2025-12-15", "asOfDate": "2026-02-15"}],
+    [{"overdueAmount": 10_000, "dueDate": "2024-12-15", "asOfDate": "2025-02-15"}],
+    [{"overdueAmount": 10_000, "dueDate": "2025-06-15", "asOfDate": "2025-07-15", "overrideRate": 0.25, "consumer": True}],
+    [{"overdueAmount": 2.01, "dueDate": "2025-01-01", "asOfDate": "2026-01-01", "overrideRate": 0.5}],
     [{"overdueAmount": 10_000, "dueDate": "2024-02-29", "asOfDate": "2025-03-01"}],
   ]
   # Days V8 rolls over into the next month, and ISO week dates it refuses, on either side of the comparison.

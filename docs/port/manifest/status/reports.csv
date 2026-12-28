@@ -48,7 +48,6 @@ files,src/lib/reports/ar-reconciliation.ts,done,ported early by reports.api.01: 
 files,src/lib/reports/credit-note-settlement.ts,done,ported early by reports.api.01: services/api/src/api/reports/credit_note_settlement.py
 files,src/lib/reports/credited-pairs.ts,done,ported early by reports.api.01: services/api/src/api/reports/credited_pairs.py
 files,src/lib/reports/date-range.ts,done,ported early by reports.api.01: services/api/src/api/reports/date_range.py
-files,src/lib/reports/invoice-register-coverage.ts,done,ported early by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
 files,src/lib/reports/latest-vouchers.ts,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py
 files,src/lib/reports/latest-vouchers-format.ts,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py; also web: apps/web/src/lib/reports/latest-vouchers-format.ts
 files,src/lib/reports/ledger-as-of.ts,done,ported early by reports.api.01: services/api/src/api/reports/ledger_as_of.py
@@ -76,12 +75,6 @@ stubs,api.reports.service.report_to_workbook,done,"ported by reports.api.01: ser
 stubs,api.reports.service.parse_ledger_as_of_date,done,"ported by reports.api.01: services/api/src/api/reports/ledger_as_of.py, re-exported from the service"
 stubs,api.reports.service.today_iso_date,done,removed by reports.api.01: todayIsoDate is gone upstream at the pin (todayIsoStockholm) and nothing called it
 stubs,api.reports.ledgers.generate_ar_ledger,done,ported by reports.api.01: services/api/src/api/reports/ar_ledger.py
-stubs,api.invoices.reskontra_reads.get_ar_ledger_invoices,done,ported by reports.api.01 (get_ar_ledger_invoices' only TS caller is lib/reports): services/api/src/api/invoices/reskontra_reads.py
-stubs,api.reports.invoice_register_coverage.fetch_invoice_register_coverage,done,ported by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
-stubs,api.reports.invoice_register_coverage.has_pre_register_ar_in_period,done,ported by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
-stubs,api.reports.invoice_register_coverage.INVOICE_ENGINE_SOURCE_TYPES,done,ported by reports.api.01: services/api/src/api/reports/invoice_register_coverage.py
-db_objects,function:get_ar_ledger_invoices,done,services/api/src/api/invoices/reskontra_reads.py; tests/integrity/test_pg_reskontra_population_rpc.py
-db_objects,function:get_invoice_register_coverage,done,services/api/src/api/reports/invoice_register_coverage.py; tests/integrity/test_pg_reskontra_population_rpc.py
 files,src/app/api/reports/balance-sheet/route.ts,done,services/api/src/api/reports/balance_endpoints.py
 routes,src/app/api/reports/balance-sheet/route.ts,done,GET /reports/balance-sheet: services/api/src/api/reports/balance_endpoints.py
 files,src/app/api/reports/balance-sheet/pdf/route.ts,done,services/api/src/api/reports/balance_endpoints.py
@@ -237,7 +230,6 @@ files,src/lib/budgets/budget-vs-actual.ts,done,ported early by reports.api.01: s
 files,src/lib/reports/journal-register.ts,done,services/api/src/api/reports/journal_register.py; generateJournalRegister by reports.api.01
 files,src/lib/reports/filing-report-service.ts,done,"services/api/src/api/reports/filing_report_service.py (buildSruZip and getPeriodiskSammanstallningCsv ported early by reports.api.01, getVatEskdFile by reports.api.02)"
 db_objects,function:get_kpi_report_aggregates,done,"services/api/src/api/reports/kpi_aggregates.py; tests/reports/test_kpi_route.py, tests/reports/test_register_routes.py"
-db_objects,function:get_paid_invoice_days,done,services/api/src/api/reports/kpi.py; tests/integrity/test_pg_reskontra_population_rpc.py
 stubs,api.reports.service.generate_income_statement,done,"ported by reports.api.01: services/api/src/api/reports/income_statement.py, re-exported from the service"
 stubs,api.reports.service.generate_supplier_reconciliation,done,"ported by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py, re-exported from the service"
 stubs,api.reports.service.fetch_kpi_aggregates,done,"ported by reports.api.01: services/api/src/api/reports/kpi_aggregates.py, re-exported from the service"

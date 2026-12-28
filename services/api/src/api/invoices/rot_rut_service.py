@@ -3,10 +3,12 @@
 ported early by invoicing.api.02).
 
 One implementation behind the payout-file routes and the MCP tool, so the surfaces cannot drift apart. Grön teknik
-invoices are listed from the same fetch (list_gron_teknik_candidates) but never enter a HUS file.
+invoices are listed from the same fetch (list_gron_teknik_candidates) and go in their own Begaran file, never a HUS file;
+the begäran row is the same for every kind.
 """
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import text
@@ -14,10 +16,16 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.fetch_all import fetch_all_rows
-from api.bookkeeping.engine import get_swedish_local_date
+from api.bookkeeping import document_service
 from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
+from api.common.dates import today_iso_stockholm
+from api.common.invariants.org_number import FilingIdentityError
 from api.common.js_error import js_slice
+from api.common.js_regex import js_re
+from api.common.zod import js_trim
+from api.companies.org_number import company_redovisare
 from api.invoices.gron_teknik_claim import evaluate_gron_teknik_claim
+from api.invoices.gron_teknik_file import build_gron_teknik_file
 from api.invoices.rot_rut_file import build_rot_rut_file, evaluate_invoice_for_file, is_past_request_deadline
 from api.invoices.rot_rut_rules import DEDUCTION_TYPE_LABELS, deduction_kinds_of
 from api.invoices.rows import ITEMS_JSON
@@ -30,6 +38,8 @@ _CANDIDATE_STATUSES = ("paid", "partially_paid")
 # Request statuses where Skatteverkets beslut has been recorded: the claim is finished business, so the invoice is
 # deliberately omitted from both lists. Anything else not cancelled/rejected surfaces as ALREADY_REQUESTED.
 _DECIDED_REQUEST_STATUSES = ("paid", "partially_paid")
+
+_WHITESPACE = js_re(r"\s+")
 
 _CUSTOMER_JSON = "(SELECT json_build_object('id', cu.id, 'name', cu.name) FROM customers cu WHERE cu.id = i.customer_id)"
 
@@ -141,7 +151,7 @@ async def list_rot_rut_candidates(session: AsyncSession, company_id: Any, type_:
   with the exact reason (the other type: NO_DEDUCTION_OF_TYPE; an in-flight begäran: ALREADY_REQUESTED), or is
   counted in `other_type_counts` when its deduction is grön teknik. The single omission is an invoice whose begäran
   has been decided. `today` is Europe/Stockholm: it gates FUTURE_PAYMENT_DATE and the 31 January deadline."""
-  today = today if today is not None else get_swedish_local_date()
+  today = today if today is not None else today_iso_stockholm()
   fetched = await _fetch_deduction_candidates(session, company_id)
   if not fetched["ok"]:
     return fetched
@@ -156,7 +166,7 @@ async def list_rot_rut_candidates(session: AsyncSession, company_id: Any, type_:
     if active_request and active_request["status"] in _DECIDED_REQUEST_STATUSES:
       continue
 
-    # A grön teknik invoice is counted, not listed: it is requested in its own e-tjänst.
+    # A grön teknik invoice is counted, not listed: it goes in its own file.
     kinds = deduction_kinds_of(invoice.get("items") or [])
     if kinds and all(kind == "gron_teknik" for kind in kinds):
       _count_other_kinds(other_type_counts, kinds)
@@ -194,9 +204,9 @@ async def list_rot_rut_candidates(session: AsyncSession, company_id: Any, type_:
 
 async def list_gron_teknik_candidates(session: AsyncSession, company_id: Any, today: str | None = None) -> dict[str, Any]:
   """Grön teknik invoices evaluated with evaluate_gron_teknik_claim; ROT/RUT invoices are counted in
-  `other_type_counts`. No begäran row exists for these yet (the request is made in Skatteverkets e-tjänst), so
-  `eligible` means "paid and complete", not "not yet requested". Newest payment first."""
-  today = today if today is not None else get_swedish_local_date()
+  `other_type_counts`. An invoice in a begäran (the grön teknik file records one, like the HUS file) is blocked as
+  ALREADY_REQUESTED, or left out once decided, exactly as on the ROT/RUT lists. Newest payment first."""
+  today = today if today is not None else today_iso_stockholm()
   fetched = await _fetch_deduction_candidates(session, company_id)
   if not fetched["ok"]:
     return fetched
@@ -246,15 +256,25 @@ async def list_gron_teknik_candidates(session: AsyncSession, company_id: Any, to
   return {"ok": True, "eligible": eligible, "blocked": blocked, "other_type_counts": other_type_counts}
 
 
+def _default_request_name(type_: str, today: str) -> str:
+  """NamnPaBegaran when the user gives none: the kind and the day, inside the 16 characters both schemas allow. "Grön
+  teknik 2026-11-23" would be cut to "Grön teknik 2026", so grön teknik is "GT"."""
+  return f"{'GT' if type_ == 'gron_teknik' else DEDUCTION_TYPE_LABELS[type_]['short']} {today}"
+
+
 async def create_rot_rut_payout_request(session: AsyncSession, company_id: Any, user_id: Any, params: Mapping[str, Any]) -> dict[str, Any]:
   """Generate the begäran file for params.invoiceIds and record the request + items. All-or-nothing: any blocked
   invoice rejects the whole call with the per-invoice blockers. The enforce_single_active_rot_rut_request trigger stays
-  the authoritative double-request guard (ROT_RUT_INVOICE_CONFLICT). Archiving the file is the caller's.
+  the authoritative double-request guard (ROT_RUT_INVOICE_CONFLICT). Archiving the file is a separate step
+  (archive_rot_rut_payout_file): the web route archives best-effort, the MCP tool delivers the file only through it.
 
   params: type, invoiceIds, name?, today?. {ok: True, request, file} | {ok: False, code, blockers?, missingInvoiceIds?}."""
   type_ = params["type"]
-  today = params.get("today") or get_swedish_local_date()
-  name = js_slice(params["name"] if params.get("name") is not None else f"{DEDUCTION_TYPE_LABELS[type_]['short']} {today}", 16)
+  today = params.get("today") or today_iso_stockholm()
+  # NamnPaBegaran is an xs:token: Skatteverket collapses its whitespace, and the beslut import finds the begäran by that
+  # name again. Stored as sent.
+  given = js_trim(_WHITESPACE.sub(" ", params["name"])) if params.get("name") is not None else None
+  name = js_slice(given or _default_request_name(type_, today), 16).rstrip(" ")
   invoice_ids = [str(i) for i in params["invoiceIds"]]
 
   try:
@@ -281,7 +301,21 @@ async def create_rot_rut_payout_request(session: AsyncSession, company_id: Any, 
   if missing:
     return {"ok": False, "code": "ROT_RUT_REQUEST_NOT_FOUND", "missingInvoiceIds": missing}
 
-  file = build_rot_rut_file(type_=type_, name=name, invoices=invoices, today=today)
+  if type_ == "gron_teknik":
+    # The grön teknik file names the company as Utforare, and the e-tjänst refuses a file whose org number is not the
+    # company's own.
+    try:
+      async with session.begin_nested():
+        utforare = await company_redovisare(session, company_id)
+    except FilingIdentityError:
+      return {"ok": False, "code": "ROT_RUT_COMPANY_ORG_NUMBER_INVALID"}
+    except Exception:
+      return {"ok": False, "code": "ROT_RUT_FILE_CREATE_FAILED"}
+    if not utforare:
+      return {"ok": False, "code": "ROT_RUT_COMPANY_ORG_NUMBER_INVALID"}
+    file = build_gron_teknik_file(name=name, utforare=utforare, invoices=invoices, today=today)
+  else:
+    file = build_rot_rut_file(type_=type_, name=name, invoices=invoices, today=today)
 
   if not file["xml"]:
     return {"ok": False, "code": "ROT_RUT_NO_ELIGIBLE_INVOICES", "blockers": file["blockers"]}
@@ -310,6 +344,11 @@ async def create_rot_rut_payout_request(session: AsyncSession, company_id: Any, 
     return {"ok": False, "code": "ROT_RUT_FILE_CREATE_FAILED"}
   payout_request = pg_row(inserted)
 
+  # One item per invoice: a grön teknik invoice with two installation types is two ärenden in the file but one invoice in
+  # the begäran.
+  requested_by_invoice: dict[str, float] = {}
+  for arende in file["arenden"]:
+    requested_by_invoice[arende["invoice_id"]] = requested_by_invoice.get(arende["invoice_id"], 0.0) + arende["begart_belopp"]
   items_error: DBAPIError | None = None
   try:
     async with session.begin_nested():
@@ -321,8 +360,8 @@ async def create_rot_rut_payout_request(session: AsyncSession, company_id: Any, 
         """),
         {
           "r": payout_request["id"],
-          "invoice_ids": [a["invoice_id"] for a in file["arenden"]],
-          "amounts": [from_double(a["begart_belopp"]) for a in file["arenden"]],
+          "invoice_ids": list(requested_by_invoice),
+          "amounts": [from_double(requested) for requested in requested_by_invoice.values()],
         },
       )
   except DBAPIError as e:
@@ -339,3 +378,30 @@ async def create_rot_rut_payout_request(session: AsyncSession, company_id: Any, 
     return {"ok": False, "code": "ROT_RUT_INVOICE_CONFLICT" if conflict else "ROT_RUT_FILE_CREATE_FAILED"}
 
   return {"ok": True, "request": payout_request, "file": file}
+
+
+@dataclass(frozen=True, slots=True)
+class ArchivedPayoutFile:
+  document_id: str
+  storage_path: str
+  linked: bool
+
+
+async def archive_rot_rut_payout_file(session: AsyncSession, user_id: Any, company_id: Any, request_id: Any, file: Mapping[str, Any]) -> ArchivedPayoutFile:
+  """archiveRotRutPayoutFile: archive a generated begäran file ({xml, file_name}) as räkenskapsinformation (7-year
+  retention) and point the begäran at it, so the ROT/RUT page can download it again. Raises when the file cannot be stored.
+  A failed pointer update does not: the file is archived either way, and `linked` False says the begäran does not name it."""
+  async with session.begin_nested():
+    doc = await document_service.upload_document(
+      session, user_id, company_id, {"name": file["file_name"], "buffer": file["xml"].encode("utf-8")}, {"upload_source": "system"}
+    )
+  linked = True
+  try:
+    async with session.begin_nested():
+      await session.execute(
+        text("UPDATE rot_rut_payout_requests SET file_document_id = CAST(:d AS uuid) WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"),
+        {"d": str(doc["id"]), "id": str(request_id), "c": str(company_id)},
+      )
+  except DBAPIError:
+    linked = False
+  return ArchivedPayoutFile(document_id=str(doc["id"]), storage_path=str(doc["storage_path"]), linked=linked)

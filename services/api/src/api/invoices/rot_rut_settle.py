@@ -1,19 +1,22 @@
 """Settle a ROT/RUT begäran: book Skatteverkets utbetalning and, optionally, link the bank transaction that carried it
 (port of src/lib/invoices/rot-rut-settle.ts, ported early by invoicing.api.02).
 
-  Debit  19xx bank account (default 1930)  [amount]
+  Debit  19xx bank account  [amount]
   Credit 1513 Skattereduktion rot/rut      [amount]
 
 Shared by POST /rot-rut/payout-requests/{id}/settle (headless: amount, date and bank account from the caller) and
 the bank-row match (the row is linked to the settlement voucher in the same call). Skatteverket pays everything it
 decided that day in ONE transfer: settle_rot_rut_payout_request_set books that bundle as one voucher (one 1513 leg
 per begäran). A fully paid begäran also clears the öre its invoices carried on 1513 beyond the whole-kronor request
-(3740, rot_rut_receivable), recomputed at booking.
+(3740, rot_rut_receivable), recomputed at booking. Under kontantmetoden an invoice whose customer payment booked only the
+customer's share has its deduction share booked here, as försäljning and utgående moms for what Skatteverket paid on it,
+instead of a 1513 credit (rot_rut_payout_recognition).
 
 The journal entry IS the accounting record: engine failure blocks the whole operation. Everything after the voucher
 is best-effort-with-loud-logging, never an unbook (the voucher is immutable per BFL). Amounts are the TS's doubles.
 """
 
+import json
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
@@ -24,9 +27,13 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping import rot_rut_entries
+from api.bookkeeping.link_stamp import link_basis_columns
+from api.bookkeeping.rot_rut_business_events import RotRutPostingContext
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.invoices.clear_settled import clear_settled_invoice_suggestions
 from api.invoices.match_log import log_match_event
+from api.invoices.payment_date import future_payment_date_refusal
+from api.invoices.rot_rut_payout_recognition import get_payout_recognition
 from api.invoices.rot_rut_receivable import NO_ROUNDING, get_payout_ore_rounding
 from api.money import from_double, round_ore_double, to_double
 
@@ -90,6 +97,7 @@ async def _link_transaction_to_settlement(session: AsyncSession, user_id: Any, c
 
   previous = params.get("previousJournalEntryId")
   lock = "journal_entry_id IS NULL" if previous is None else "journal_entry_id = CAST(:prev AS uuid)"
+  link = link_basis_columns("user_confirmed")
   error: DBAPIError | None = None
   linked: list[Any] = []
   try:
@@ -99,11 +107,20 @@ async def _link_transaction_to_settlement(session: AsyncSession, user_id: Any, c
           text(f"""
             UPDATE transactions
                SET journal_entry_id = CAST(:je AS uuid), is_business = true, category = 'income_other', potential_invoice_id = NULL,
-                   potential_supplier_invoice_id = NULL, potential_rot_rut_payout_request_id = NULL, reconciliation_method = NULL
+                   potential_supplier_invoice_id = NULL, potential_rot_rut_payout_request_id = NULL, reconciliation_method = NULL,
+                   link_basis = :basis, link_evidence = CAST(:evidence AS jsonb)
              WHERE id = CAST(:tx AS uuid) AND company_id = CAST(:c AS uuid) AND {lock}
             RETURNING id
           """),
-          {"je": params["journalEntryId"], "tx": str(params["transactionId"]), "c": str(company_id), "prev": str(previous) if previous is not None else None},
+          {
+            "je": params["journalEntryId"],
+            "tx": str(params["transactionId"]),
+            "c": str(company_id),
+            "prev": str(previous) if previous is not None else None,
+            # The caller named this bank row as the payout; the request scope says who.
+            "basis": link["link_basis"],
+            "evidence": json.dumps(link["link_evidence"]) if link["link_evidence"] is not None else None,
+          },
         )
       ).all()
   except DBAPIError as e:
@@ -161,12 +178,42 @@ async def _mirror_decided_amounts(session: AsyncSession, request_id: Any) -> Non
       log.warning("failed to mirror decided_amount onto item", itemId=str(item.id), message=pg_error_message(e))
 
 
+def _payout_posting_context(transaction_id: Any) -> RotRutPostingContext:
+  """payoutPostingContext: what the settle saw, for the posting port's event: a payout matched from a bank row names that
+  row (the caller named it as the payout), a headless settle is the person's statement that Skatteverket paid."""
+  if transaction_id:
+    return {"link_basis": link_basis_columns("user_confirmed"), "bank_line": True}
+  return {"link_basis": link_basis_columns("user_created"), "bank_line": False}
+
+
+async def _leg_recognition(
+  session: AsyncSession, company_id: Any, request: Mapping[str, Any], amount: float, payment_date: str
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+  """(the leg's recognition for rot_rut_entries, None), or (None, the settle's refusal)."""
+  try:
+    async with session.begin_nested():
+      result = await get_payout_recognition(session, company_id, request, amount, payment_date)
+  except Exception as e:
+    return None, {"ok": False, "kind": "error", "error": e, "stage": "fetch"}
+  if result.code is not None:
+    return None, {"ok": False, "kind": "code", "code": result.code, "details": result.details}
+  if result.recognition is None:
+    return None, None
+  return {"amount": result.recognition.amount, "lines": result.recognition.lines}, None
+
+
 async def settle_rot_rut_payout_request(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any]) -> dict[str, Any]:
   """params (the TS names): requestId, paymentDate, amount?, bankAccount?, transactionId?, previousJournalEntryId?.
 
   {ok: True, request, journalEntryId, amount, fullyPaid} | {ok: False, kind: 'code', code, details?} |
   {ok: False, kind: 'error', error, stage: 'fetch' | 'book' | 'update', journalEntryId?}."""
   request_id = params["requestId"]
+  # Typed by hand, the date is the day the money moved. A bank row brings its own.
+  if not params.get("transactionId"):
+    future_date = future_payment_date_refusal(params["paymentDate"])
+    if future_date:
+      return {"ok": False, "kind": "code", **future_date}
+
   try:
     async with session.begin_nested():
       row = (
@@ -222,6 +269,11 @@ async def settle_rot_rut_payout_request(session: AsyncSession, user_id: Any, com
   fully_paid = amount >= requested_total
   # Partial payouts and reduced beslut keep their remainder on 1513; only a fully paid begäran clears its öre.
   ore_rounding = await get_payout_ore_rounding(session, company_id, payout_request, amount) if fully_paid else dict(NO_ROUNDING)
+  # Kontantmetoden's second step: the share the customer's payment left unbooked is försäljning and moms now, never a 1513
+  # credit.
+  recognition, refusal = await _leg_recognition(session, company_id, payout_request, amount, params["paymentDate"])
+  if refusal is not None:
+    return refusal
 
   # The voucher is the accounting record: engine failure must block.
   try:
@@ -239,7 +291,9 @@ async def settle_rot_rut_payout_request(session: AsyncSession, user_id: Any, com
           "oreRounding": ore_rounding["rounding"],
           "invoiceCount": ore_rounding["invoiceCount"],
           "bankAccount": params.get("bankAccount"),
+          "recognition": recognition,
         },
+        lambda: _payout_posting_context(params.get("transactionId")),
       )
     journal_entry_id = str(entry["id"])
   except Exception as engine_error:
@@ -360,6 +414,13 @@ async def settle_rot_rut_payout_request_set(session: AsyncSession, user_id: Any,
     }
 
   ore_roundings = [await get_payout_ore_rounding(session, company_id, leg["request"], leg["amount"]) if leg["fullyPaid"] else dict(NO_ROUNDING) for leg in legs]
+  # Same rule as the single path: kontantmetoden's second step per begäran.
+  recognitions: list[dict[str, Any] | None] = []
+  for leg in legs:
+    recognition, refusal = await _leg_recognition(session, company_id, leg["request"], leg["amount"], params["paymentDate"])
+    if refusal is not None:
+      return refusal
+    recognitions.append(recognition)
 
   try:
     async with session.begin_nested():
@@ -378,10 +439,12 @@ async def settle_rot_rut_payout_request_set(session: AsyncSession, user_id: Any,
               "amount": leg["amount"],
               "oreRounding": ore_roundings[i]["rounding"],
               "invoiceCount": ore_roundings[i]["invoiceCount"],
+              "recognition": recognitions[i],
             }
             for i, leg in enumerate(legs)
           ],
         },
+        lambda: _payout_posting_context(params.get("transactionId")),
       )
     journal_entry_id = str(entry["id"])
   except Exception as engine_error:
@@ -456,3 +519,43 @@ async def settle_rot_rut_payout_request_set(session: AsyncSession, user_id: Any,
     transactionId=str(transaction_id) if transaction_id else None,
   )
   return {"ok": True, "requests": settled, "journalEntryId": journal_entry_id, "amount": amount}
+
+
+async def attach_rot_rut_payout_voucher(session: AsyncSession, company_id: Any, params: Mapping[str, Any]) -> dict[str, Any]:
+  """attachRotRutPayoutVoucher: point a begäran at a payout verifikat booked outside the settle flow (a set-off on the
+  skattekonto is Skatteverket's payout received there instead of the bank; its verifikat may still be a draft), with the settle's own
+  writes (the CAS, the decided mirror, the hint sweep). params: requestId, journalEntryId, amount.
+
+  {ok: True, request, fullyPaid} | {ok: False, kind: 'code', code} | {ok: False, kind: 'error', error}."""
+  request_id = params["requestId"]
+  try:
+    async with session.begin_nested():
+      row = (
+        (
+          await session.execute(
+            text(f"SELECT {SETTLED_REQUEST_COLUMNS} FROM rot_rut_payout_requests WHERE company_id = CAST(:c AS uuid) AND id = CAST(CAST(:id AS text) AS uuid)"),
+            {"c": str(company_id), "id": str(request_id)},
+          )
+        )
+        .mappings()
+        .first()
+      )
+  except DBAPIError as e:
+    return {"ok": False, "kind": "error", "error": e}
+  if row is None:
+    return {"ok": False, "kind": "code", "code": "ROT_RUT_REQUEST_NOT_FOUND"}
+  request = pg_row(row)
+  if not _is_settleable(request):
+    return {"ok": False, "kind": "code", "code": "ROT_RUT_SETTLE_INVALID_STATE"}
+
+  amount = round_ore_double(_num(params["amount"]))
+  fully_paid = amount >= _num(request["requested_total"])
+  updated, error = await _attach_settlement_voucher(session, company_id, request, str(params["journalEntryId"]), amount, fully_paid)
+  if error is not None:
+    return {"ok": False, "kind": "error", "error": error}
+  if updated is None:
+    return {"ok": False, "kind": "code", "code": "ROT_RUT_SETTLE_RACE"}
+  if fully_paid:
+    await _mirror_decided_amounts(session, request_id)
+  await clear_settled_invoice_suggestions(session, company_id, "rot_rut_payout_request", request_id, {"exceptTransactionId": None})
+  return {"ok": True, "request": updated, "fullyPaid": fully_paid}

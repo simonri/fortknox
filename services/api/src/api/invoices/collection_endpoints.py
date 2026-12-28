@@ -21,6 +21,7 @@ from api.bookkeeping.rows import pg_error_code, pg_row
 from api.common.api_schemas.invoices import CreateCreditNoteSchema, CreateInvoiceSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
+from api.common.js_error import UNDEFINED
 from api.common.js_json import json_parse
 from api.common.js_regex import js_re
 from api.common.route_context import RouteContext, with_route_context
@@ -30,15 +31,20 @@ from api.documents.js_number import js_parse_int
 from api.events.bus import event_bus
 from api.events.types import InvoiceCreated, event
 from api.invoices import build_invoice_write, payee
-from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item, credit_note_number, credit_note_original_reference
+from api.invoices.credit_invoice import create_credit_note_draft, credit_note_refusal
 from api.invoices.drafts import insert_invoice_items
 from api.invoices.endpoints import router
 from api.invoices.insert_row import insert_returning
-from api.invoices.numbering import ensure_invoice_number, generate_delivery_note_number, generate_quote_number
-from api.invoices.register_coverage import NO_INVOICE_REGISTER_COVERAGE, fetch_invoice_register_coverage
+from api.invoices.numbering import (
+  InvoiceNumberSeriesBehindError,
+  ensure_invoice_number,
+  generate_delivery_note_number,
+  generate_quote_number,
+  invoice_numbering_failure,
+)
 from api.invoices.rows import CUSTOMER_JSON, ITEMS_JSON, select_invoice_with_customer_and_items, select_one
-from api.money import to_double
 from api.parties.rpc import RpcError
+from api.reports.invoice_register_coverage import NO_INVOICE_REGISTER_COVERAGE, fetch_invoice_register_coverage
 
 _SALES_ORDER_ID = js_re(r"^[0-9a-f-]{36}$", "i")
 
@@ -101,8 +107,8 @@ async def list_invoices(request: Request, ctx: RouteContext) -> Response:
     ctx.log.error("failed to list invoices", error=repr(e))
     return error_response(e, ctx.log, request_id=ctx.request_id)
 
-  # Coverage disclosure: the register only holds invoices created in Accounted. Non-fatal: a failed lookup degrades
-  # to "no marker", never to a failed list.
+  # Coverage disclosure: the register is complete only from covers_from, so for a migrated or backfilled company this list
+  # is incomplete before that date. Non-fatal: a failed lookup degrades to "no marker", never to a failed list.
   try:
     coverage = await fetch_invoice_register_coverage(ctx.session, ctx.company_id)
   except Exception:
@@ -123,14 +129,6 @@ def _validation_failed(e: ZodValidationError) -> JSONResponse:
       "errors": [{"field": ".".join(str(p) for p in i.path), "message": i.message, "code": i.code} for i in e.issues],
     },
     status_code=400,
-  )
-
-
-async def _select_complete(ctx: RouteContext, invoice_id: str, extra: str = "") -> dict[str, Any] | None:
-  return await select_one(
-    ctx.session,
-    f"SELECT i.*, {CUSTOMER_JSON} AS customer, {ITEMS_JSON} AS items FROM invoices i WHERE i.id = CAST(:id AS uuid) AND i.company_id = CAST(:c AS uuid){extra}",
-    {"id": invoice_id, "c": str(ctx.company_id)},
   )
 
 
@@ -192,8 +190,9 @@ async def create_invoice(request: Request, ctx: RouteContext) -> Response:
   if document_type == "delivery_note":
     try:
       invoice_number = await generate_delivery_note_number(ctx.session, ctx.company_id)
-    except RpcError:
-      invoice_number = None
+    except RpcError as e:
+      ctx.log.error("delivery note number allocation failed", error=repr(e))
+      return error_response_from_code("INVOICE_CREATE_NUMBER_ASSIGN_FAILED", ctx.log, request_id=ctx.request_id)
   elif document_type == "quote":
     try:
       invoice_number = await generate_quote_number(ctx.session, ctx.company_id)
@@ -243,6 +242,21 @@ async def create_invoice(request: Request, ctx: RouteContext) -> Response:
   if not invoice_input.get("save_as_draft") and document_type in ("invoice", "proforma"):
     try:
       await ensure_invoice_number(ctx.session, ctx.company_id, invoice)
+    except InvoiceNumberSeriesBehindError as err:
+      # The series refusal uses up nothing (generate_invoice_number rolls back before any write), so the unnumbered row
+      # can go: no number, no gap. The create after the company set where its series continues starts clean.
+      try:
+        async with ctx.session.begin_nested():
+          await ctx.session.execute(
+            text("""
+              DELETE FROM invoices
+              WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND status = 'draft' AND invoice_number IS NULL
+            """),
+            {"id": invoice_id, "c": str(ctx.company_id)},
+          )
+      except DBAPIError as delete_err:
+        ctx.log.error("invoice series refusal: unnumbered draft could not be removed", error=repr(delete_err), invoiceId=invoice_id)
+      return invoice_numbering_failure(err, "INVOICE_CREATE_NUMBER_ASSIGN_FAILED").response(ctx.log, ctx.request_id)
     except Exception as err:
       # Soft-cancel rather than hard-delete: a number the sequence already spent stays on a retained row (ML 17 kap
       # 24§). Only a draft may be cancelled, as in the DELETE handler.
@@ -304,141 +318,18 @@ async def _create_credit_note(ctx: RouteContext, input_: dict[str, Any]) -> Resp
   if original is None:
     return error_response_from_code("INVOICE_CREDIT_ORIGINAL_NOT_FOUND", ctx.log, request_id=ctx.request_id)
 
-  if original.get("document_type") and original["document_type"] != "invoice":
-    return error_response_from_code("INVOICE_CREDIT_NOT_INVOICE", ctx.log, request_id=ctx.request_id, details={"documentType": original["document_type"]})
-
-  if original["status"] == "credited":
-    return error_response_from_code("INVOICE_CREDIT_ALREADY_CREDITED", ctx.log, request_id=ctx.request_id)
-
-  # 'partially_paid' is a known gap, not a rule: issue_credit_note flips the original to 'credited' with the same
-  # three-status compare-and-set AFTER the reversing verifikat is posted, so widening only this door would strand an
-  # immutable voucher (DECISIONS.md lists the six sites). 'draft' and 'cancelled' are refused either way.
-  if original["status"] not in ("sent", "paid", "overdue"):
-    return error_response_from_code("INVOICE_CREDIT_NOT_SENT", ctx.log, request_id=ctx.request_id, details={"currentStatus": original["status"]})
-
-  # A refused ROT/RUT share booked onto the customer (rot_rut_reclaim) moved kronor from 1513 to 1510 after issue;
-  # reverse the reclaim voucher first.
-  reclaimed = original.get("deduction_reclaimed_total")
-  if to_double(reclaimed or 0) > 0:
-    return error_response_from_code("INVOICE_CREDIT_ROT_RUT_RECLAIMED", ctx.log, request_id=ctx.request_id, details={"deduction_reclaimed_total": reclaimed})
-
-  # Self-billed originals carry their number in external_invoice_number (#1820); refuse rather than mint 'KR-null'.
-  original_ref = credit_note_original_reference(original)
-  if not original_ref:
-    return error_response_from_code("INVOICE_CREDIT_NO_NUMBER", ctx.log, request_id=ctx.request_id)
-
-  existing_sql = (
-    f"SELECT i.*, {CUSTOMER_JSON} AS customer, {ITEMS_JSON} AS items FROM invoices i"
-    + " WHERE i.credited_invoice_id = CAST(:o AS uuid) AND i.company_id = CAST(:c AS uuid) AND i.creation_complete = true"
-  )
-  existing_params = {"o": credited_id, "c": str(ctx.company_id)}
-
-  # Returning the existing credit note makes the action idempotent. A cancelled, unissued draft is reopened so the
-  # deterministic KR number can be reused.
-  try:
-    async with ctx.session.begin_nested():
-      existing_rows = (await ctx.session.execute(text(existing_sql), existing_params)).mappings().all()
-  except DBAPIError as e:
-    ctx.log.error("failed to check for an existing credit note", error=repr(e))
-    return error_response(e, ctx.log, request_id=ctx.request_id)
-  if len(existing_rows) > 1:
-    # .maybeSingle() on several rows is PostgREST's PGRST116.
-    return error_response(RuntimeError("JSON object requested, multiple (or no) rows returned"), ctx.log, request_id=ctx.request_id)
-  if existing_rows:
-    existing = pg_row(existing_rows[0])
-    if existing["status"] == "cancelled" and not existing.get("journal_entry_id"):
-      today = _today()
-      try:
-        async with ctx.session.begin_nested():
-          await ctx.session.execute(
-            text("""
-              UPDATE invoices SET status = 'draft', invoice_date = CAST(:d AS date), due_date = CAST(:d AS date), notes = :notes, updated_at = :now
-              WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND status = 'cancelled'
-            """),
-            {"d": today, "notes": input_.get("reason") or f"Krediterar faktura {original_ref}", "now": _now(), "id": existing["id"], "c": str(ctx.company_id)},
-          )
-      except DBAPIError as e:
-        ctx.log.error("failed to reopen cancelled credit note draft", error=repr(e))
-        return error_response(e, ctx.log, request_id=ctx.request_id)
-      try:
-        async with ctx.session.begin_nested():
-          reopened = await _select_complete(ctx, existing["id"])
-      except DBAPIError as e:
-        return error_response(e, ctx.log, request_id=ctx.request_id)
-      if reopened is None:
-        return error_response(RuntimeError("Credit note draft not found"), ctx.log, request_id=ctx.request_id)
-      return _json({"data": mask_embedded_customer(reopened)})
-    return _json({"data": mask_embedded_customer(existing)})
-
-  try:
-    async with ctx.session.begin_nested():
-      credit_note = await insert_returning(
-        ctx.session,
-        "invoices",
-        {
-          "user_id": str(ctx.user.id),
-          "company_id": str(ctx.company_id),
-          "invoice_number": credit_note_number(original_ref),
-          **build_credit_note_fields(original, original_reference=original_ref, reason=input_.get("reason"), today=_today()),
-          "status": "draft",
-          "creation_complete": False,
-        },
-      )
-  except DBAPIError as e:
-    if pg_error_code(e) == "23505":
-      try:
-        async with ctx.session.begin_nested():
-          raced = await select_one(ctx.session, existing_sql, existing_params)
-      except DBAPIError:
-        raced = None
-      if raced:
-        return _json({"data": mask_embedded_customer(raced)})
-    ctx.log.error("credit note insert failed", error=repr(e))
-    return error_response_from_code(
-      "INVOICE_CREATE_INSERT_FAILED", ctx.log, request_id=ctx.request_id, details={"pgCode": pg_error_code(e), "pgMessage": get_error_message(e)}
-    )
-  credit_note_id = credit_note["id"]
-
-  items = [build_credit_note_item(credit_note_id, item) for item in original.get("items") or []]
-  try:
-    async with ctx.session.begin_nested():
-      await insert_invoice_items(ctx.session, credit_note_id, items)
-  except DBAPIError as e:
-    try:
-      async with ctx.session.begin_nested():
-        await ctx.session.execute(
-          text("DELETE FROM invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND creation_complete = false"),
-          {"id": credit_note_id, "c": str(ctx.company_id)},
-        )
-    except DBAPIError as cleanup_err:
-      ctx.log.error("failed to clean up incomplete credit note", error=repr(cleanup_err), creditNoteId=credit_note_id)
-    ctx.log.error("credit note items insert failed; rolled back", error=repr(e), creditNoteId=credit_note_id)
-    return error_response_from_code(
-      "INVOICE_CREATE_ITEMS_FAILED", ctx.log, request_id=ctx.request_id, details={"pgCode": pg_error_code(e), "pgMessage": get_error_message(e)}
-    )
-
-  try:
-    async with ctx.session.begin_nested():
-      await ctx.session.execute(
-        text("""
-          UPDATE invoices SET creation_complete = true, updated_at = :now
-          WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid) AND creation_complete = false
-        """),
-        {"now": _now(), "id": credit_note_id, "c": str(ctx.company_id)},
-      )
-  except DBAPIError as e:
-    ctx.log.error("failed to mark credit note creation complete", error=repr(e), creditNoteId=credit_note_id)
-    return error_response_from_code("INVOICE_CREATE_ITEMS_FAILED", ctx.log, request_id=ctx.request_id)
-
-  try:
-    async with ctx.session.begin_nested():
-      complete = await _select_complete(ctx, credit_note_id, " AND i.creation_complete = true")
-  except DBAPIError as e:
-    ctx.log.error("failed to read completed credit note", error=repr(e))
-    complete = None
-  if complete is None:
-    return error_response_from_code("INVOICE_CREATE_ITEMS_FAILED", ctx.log, request_id=ctx.request_id)
+  # The guard list every credit door runs, a credit note as the original included.
+  refusal = credit_note_refusal(original)
+  if refusal is not None:
+    return error_response_from_code(refusal.code, ctx.log, request_id=ctx.request_id, details=UNDEFINED if refusal.details is None else refusal.details)
 
   # A credit note is only issued when the user sends it or marks it as sent: until then a non-editable draft with no
-  # journal entry, and the original keeps its state.
-  return _json({"data": mask_embedded_customer(complete)})
+  # journal entry, and the original keeps its state. An existing credit note is returned (idempotent) and a cancelled,
+  # unissued one reopened.
+  draft = await create_credit_note_draft(ctx.session, ctx.company_id, ctx.user.id, original, reason=input_.get("reason"), log=ctx.log)
+  if not draft.ok:
+    if draft.code == "DB_ERROR":
+      return error_response(draft.db_error or RuntimeError("Credit note draft failed"), ctx.log, request_id=ctx.request_id)
+    details = {"pgCode": pg_error_code(draft.db_error), "pgMessage": get_error_message(draft.db_error)} if draft.db_error is not None else UNDEFINED
+    return error_response_from_code(draft.code or "INVOICE_CREATE_INSERT_FAILED", ctx.log, request_id=ctx.request_id, details=details)
+  return _json({"data": mask_embedded_customer(draft.credit_note)})

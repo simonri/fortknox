@@ -52,10 +52,12 @@ p, div { margin: 0; }
 .stamp.void { border-color: {{ c.void }}; color: {{ c.void }}; }
 
 table.rows { width: 100%; border-collapse: collapse; table-layout: fixed; }
-table.rows thead th { font-size: 7pt; font-weight: normal; color: {{ b.accent_color }}; text-transform: uppercase; letter-spacing: 0.6pt; text-align: left; padding: 0 0 5pt 0; border-bottom: 0.75pt solid {{ c.ink }}; }
+table.rows thead th { font-size: 7pt; font-weight: normal; color: {{ b.accent_color }}; text-transform: uppercase; letter-spacing: 0.6pt; text-align: left; vertical-align: top; padding: 0 0 5pt 0; border-bottom: 0.75pt solid {{ c.ink }}; }
 table.rows td { padding: 5pt 0; border-bottom: 0.5pt solid {{ c.hairline }}; vertical-align: top; }
 table.rows .num { text-align: right; }
 table.rows .desc { padding-right: 8pt; }
+table.rows .art { padding-right: 6pt; }
+table.rows .two-line { white-space: pre-line; }
 table.rows tr.keep { page-break-inside: avoid; }
 .text-row { font-style: italic; white-space: pre-wrap; }
 .row-subline { font-size: 7.5pt; color: {{ b.accent_color }}; margin-top: 1pt; }
@@ -64,7 +66,7 @@ table.rows tr.keep { page-break-inside: avoid; }
 .note-text { font-size: 9pt; white-space: pre-wrap; }
 
 .totals-block { margin-top: 16pt; }
-.totals-block.keep, .keep-block { page-break-inside: avoid; }
+.keep-block { page-break-inside: avoid; }
 .after-deduction { margin-top: 14pt; }
 .totals { margin-left: auto; width: 250pt; }
 .total-row { display: flex; padding: 1.5pt 0; }
@@ -85,11 +87,13 @@ table.rows tr.keep { page-break-inside: avoid; }
 .deduction-line { font-size: 8.5pt; margin-top: 3pt; }
 .deduction-notice { font-size: 7.5pt; margin-top: 6pt; color: {{ b.accent_color }}; font-style: italic; }
 .fine-print { margin-top: 12pt; }
-.fine-print-text { font-size: 8pt; color: {{ b.accent_color }}; margin-bottom: 2pt; }
+.fine-print.next-page { page-break-before: always; }
+.fine-print-text { font-size: 8pt; white-space: pre-wrap; color: {{ b.accent_color }}; margin-bottom: 2pt; }
 
-.payment-area { margin-top: {{ g.payment_area_gap }}pt; display: flex; height: {{ g.payment_area_height }}pt; box-sizing: border-box; padding: 14pt; background: {{ c.surface }}; border-radius: 4pt; }
+{#- Against the page area, whose bottom edge is where react-pdf's `fixed` box sat: over the reservation, on its page. -#}
+.payment-area { position: absolute; bottom: 0; left: 0; right: 0; display: flex; height: {{ g.payment_area_height }}pt; box-sizing: border-box; padding: 14pt; background: {{ c.surface }}; border-radius: 4pt; }
 .payment-spacer { height: {{ g.payment_area_height + g.payment_area_gap }}pt; }
-.area-left { width: 132pt; padding-right: 12pt; }
+.area-left { box-sizing: border-box; width: 132pt; padding-right: 12pt; }
 .area-kicker { font-size: 7pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8pt; margin-bottom: 9pt; }
 .area-label { font-size: 7.5pt; color: {{ b.accent_color }}; }
 .area-amount { font-size: 17pt; font-weight: bold; margin-top: 1pt; }
@@ -98,11 +102,13 @@ table.rows tr.keep { page-break-inside: avoid; }
 .area-detail-value { font-size: 9.5pt; font-weight: bold; margin-top: 1pt; }
 .area-middle { flex: 1; padding-top: 8pt; padding-right: 14pt; }
 .area-row { display: flex; padding: 2.5pt 0; border-bottom: 0.5pt solid {{ c.outline }}; font-size: 8.5pt; }
-.area-row-label { width: 72pt; padding-right: 4pt; color: {{ b.accent_color }}; }
+.area-row-label { box-sizing: border-box; width: 72pt; padding-right: 4pt; color: {{ b.accent_color }}; }
 .area-row-value { flex: 1; text-align: right; color: {{ c.ink }}; text-decoration: none; }
+.area-row-value.link { text-decoration: underline; }
 .area-row-value.strong { font-weight: bold; }
 .area-status-headline { font-size: 10pt; font-weight: bold; }
 .area-status-text { font-size: 8pt; color: {{ b.accent_color }}; margin-top: 4pt; }
+.area-status-rows { margin-top: 6pt; }
 .area-slot { width: {{ g.qr }}pt; }
 .qr-box { width: {{ g.qr }}pt; height: {{ g.qr }}pt; display: block; }
 .qr-caption { margin-top: 3pt; font-size: 7pt; color: {{ b.accent_color }}; text-align: center; }
@@ -156,32 +162,40 @@ table.rows tr.keep { page-break-inside: avoid; }
       {% if v.customer_number %}<div>{{ v.wd(v.customer_number) }}</div>{% endif %}
       {% if v.your_reference %}<div class="meta-reference"><span class="muted">{{ v.your_reference[0] }}</span> {{ v.wd(v.your_reference[1]) }}</div>{% endif %}
       {% if v.invoice_marking %}<div><span class="muted">{{ v.invoice_marking[0] }}</span> {{ v.wd(v.invoice_marking[1]) }}</div>{% endif %}
+      {% if v.delivery_lines %}<div class="meta-reference"><span class="muted">{{ v.delivery_label }}</span></div>{% endif %}
+      {% for line in v.delivery_lines %}<div>{{ v.wd(line) }}</div>{% endfor %}
     </div>
   </div>
   {% if v.stamp %}<div class="stamp-frame"><div class="stamp {{ v.stamp.tone }}">{{ v.stamp.text }}</div></div>{% endif %}
 </div>
 
 <table class="rows">
+  <colgroup>{% for width in v.column_widths %}<col style="width: {{ width }}pt">{% endfor %}</colgroup>
   <thead>
     <tr>
-      <th class="desc" style="width: {{ 46 if not v.is_delivery_note else 78 }}%">{{ v.columns.description }}</th>
-      <th class="num" style="width: {{ 13 if not v.is_delivery_note else 22 }}%">{{ v.columns.qty }}</th>
-      {% if not v.is_delivery_note %}<th class="num" style="width: 15%">{{ v.columns.price }}</th>{% endif %}
-      {% if not v.is_delivery_note and v.show_vat_column %}<th class="num" style="width: 9%">{{ v.columns.vat }}</th>{% endif %}
-      {% if not v.is_delivery_note %}<th class="num" style="width: 16%">{{ v.columns.total }}</th>{% endif %}
+      {% if v.show_article_number_column %}<th class="art">{{ v.columns.article_number }}</th>{% endif %}
+      <th class="desc">{{ v.columns.description }}</th>
+      <th class="num">{{ v.columns.qty }}</th>
+      {% if not v.is_delivery_note %}<th class="num">{{ v.columns.price }}</th>{% endif %}
+      {% if not v.is_delivery_note and v.show_vat_column %}<th class="num">{{ v.columns.vat }}</th>{% endif %}
+      {% if not v.is_delivery_note %}<th class="num">{{ v.columns.total }}</th>{% endif %}
+      {#- Two lines each: the figure, then "inkl. moms". #}
+      {% if v.show_incl_vat_columns %}<th class="num two-line">{{ v.columns.price_incl_vat }}</th><th class="num two-line">{{ v.columns.total_incl_vat }}</th>{% endif %}
     </tr>
   </thead>
   <tbody>
     {% for row in v.rows %}
     {% if row.text is not none %}
-    <tr class="{{ 'keep' if row.keep }}"><td class="desc text-row" colspan="5">{{ v.wf(row.text) }}</td></tr>
+    <tr class="{{ 'keep' if row.keep }}"><td class="desc text-row" colspan="{{ v.column_widths | length }}">{{ v.wf(row.text) }}</td></tr>
     {% else %}
     <tr class="{{ 'keep' if row.keep }}">
+      {% if v.show_article_number_column %}<td class="art">{{ v.wa(row.article_number) }}</td>{% endif %}
       <td class="desc">{{ v.wd(row.description) }}{% if row.discount %}<div class="row-subline">{{ v.wd(row.discount) }}</div>{% endif %}</td>
       <td class="num">{{ row.qty }}</td>
       {% if not v.is_delivery_note %}<td class="num">{{ row.price }}</td>{% endif %}
       {% if not v.is_delivery_note and v.show_vat_column %}<td class="num">{{ row.vat }}</td>{% endif %}
       {% if not v.is_delivery_note %}<td class="num">{{ row.total }}</td>{% endif %}
+      {% if v.show_incl_vat_columns %}<td class="num">{{ row.price_incl_vat }}</td><td class="num">{{ row.total_incl_vat }}</td>{% endif %}
     </tr>
     {% endif %}
     {% endfor %}
@@ -204,9 +218,26 @@ table.rows tr.keep { page-break-inside: avoid; }
 </div>
 {% endmacro %}
 
-<div class="totals-block{{ ' keep' if v.deduction_fits }}">
+{% macro area_rows(rows) %}
+{% for row in rows %}
+<div class="area-row">
+  <div class="area-row-label">{{ v.wd(row.label) }}</div>
+  {% if row.href %}<a class="area-row-value link" href="{{ row.href }}">{{ row.value }}</a>{% else %}<div class="area-row-value{{ ' strong' if row.emphasis }}">{{ v.wd(row.value) }}</div>{% endif %}
+</div>
+{% endfor %}
+{% endmacro %}
+
+{% macro fine_print(class="") %}
+<div class="fine-print{{ class }}">{% for t in v.fine_print %}<div class="fine-print-text">{{ v.wf(t) }}</div>{% endfor %}</div>
+{% endmacro %}
+
+{#- Zone D, in units that are each kept whole: the summary (totals, underlag, notice) stays on the page where the rows
+    and the note end when it fits there, and the payment area's reservation follows on its own. A short fine print
+    travels with the reservation (with the summary when there is none); a long one follows the summary as text that may
+    break across pages, or starts on the page after the payment area. -#}
+<div class="totals-block">
   {% if not v.deduction_fits %}{{ deduction_box(v.deduction) }}{% endif %}
-  <div class="{{ 'after-deduction keep-block' if not v.deduction_fits else '' }}">
+  <div id="summary" class="keep-block{{ ' after-deduction' if not v.deduction_fits }}">
     {% if v.totals is not none %}
     <div class="totals">
       {% for row in v.totals %}<div class="total-row"><div class="total-label">{{ row.label }}</div><div class="total-value">{{ row.value }}</div></div>{% endfor %}
@@ -222,9 +253,13 @@ table.rows tr.keep { page-break-inside: avoid; }
     {% if v.notices %}
     <div class="notice-slot">{% for n in v.notices %}<div class="notice-text">{{ v.wf(n) }}</div>{% endfor %}</div>
     {% endif %}
-    {% if v.fine_print or v.has_payment_area %}
-    <div class="keep-block">
-      {% if v.fine_print %}<div class="fine-print">{% for t in v.fine_print %}<div class="fine-print-text">{{ v.wf(t) }}</div>{% endfor %}</div>{% endif %}
+    {% if v.fine_print_place == "with_summary" %}{{ fine_print() }}{% endif %}
+  </div>
+  {% if v.fine_print_place == "after_summary" %}{{ fine_print() }}{% endif %}
+  {% if v.has_payment_area %}
+  <div id="payment-area-reservation" class="keep-block">
+      {% if v.fine_print_place == "with_payment_area" %}{{ fine_print() }}{% endif %}
+      <div class="payment-spacer"></div>
       {% if v.payment_area %}
       {% set a = v.payment_area %}
       <div class="payment-area">
@@ -240,15 +275,10 @@ table.rows tr.keep { page-break-inside: avoid; }
           {% if a.status %}
           <div class="area-status-headline">{{ v.wd(a.status[0]) }}</div>
           {% if a.status[1] %}<div class="area-status-text">{{ v.wd(a.status[1]) }}</div>{% endif %}
+          {#- Cancelled and credited carry no rows; Autogiro's payer number sits under its heading. #}
+          {% if a.rows %}<div class="area-status-rows">{{ area_rows(a.rows) }}</div>{% endif %}
           {% else %}
-          {% for row in a.rows %}
-          <div class="area-row">
-            <div class="area-row-label">{{ v.wd(row.label) }}</div>
-            {#- react-pdf drew a <Link> returned from the area's render callback without its text (FOLLOWUPS.md): the
-                row prints its label and the link annotation, no value. -#}
-            {% if row.href %}<a class="area-row-value" href="{{ row.href }}"></a>{% else %}<div class="area-row-value{{ ' strong' if row.emphasis }}">{{ v.wd(row.value) }}</div>{% endif %}
-          </div>
-          {% endfor %}
+          {{ area_rows(a.rows) }}
           {% endif %}
         </div>
         <div class="area-slot">
@@ -268,12 +298,10 @@ table.rows tr.keep { page-break-inside: avoid; }
           {% endif %}
         </div>
       </div>
-      {% elif v.has_payment_area %}
-      <div class="payment-spacer"></div>
       {% endif %}
-    </div>
-    {% endif %}
   </div>
+  {% endif %}
+  {% if v.fine_print_place == "after_payment_area" %}{{ fine_print(" next-page") }}{% endif %}
 </div>
 
 {% if v.draft_watermark %}<div class="draft-watermark"><div class="word"><div class="text">{{ v.draft_watermark }}</div></div></div>{% endif %}

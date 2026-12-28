@@ -7,11 +7,12 @@ proformas, quotes and delivery notes are exempt (see the TS comment).
 from collections.abc import Mapping
 from typing import Any, Literal
 
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.common.zod import js_trim
 
 
 def invoice_requires_seller_vat_number(invoice: Mapping[str, Any]) -> bool:
-  return not invoice.get("credited_invoice_id") and invoice.get("document_type") not in ("delivery_note", "proforma", "quote")
+  return not is_credit_note_document(invoice) and invoice.get("document_type") not in ("delivery_note", "proforma", "quote")
 
 
 def has_required_seller_vat_number(company: Mapping[str, Any], invoice: Mapping[str, Any]) -> bool:

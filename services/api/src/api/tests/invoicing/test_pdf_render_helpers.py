@@ -17,6 +17,8 @@ import httpx
 import pytest
 from api.common import fetch as fetch_module
 from api.common import file_storage as file_storage_module
+from api.common.abort import AbortSignal
+from api.common.pdf import logo
 from api.invoices import pdf_render_helpers
 from api.invoices.payment_accounts import InvoicePaymentAccountMissingError
 from api.invoices.pdf_render_helpers import prepare_invoice_pdf_render
@@ -87,7 +89,7 @@ def guard(monkeypatch: pytest.MonkeyPatch) -> Recorder:
 @pytest.fixture(autouse=True)
 def _render_env(monkeypatch: pytest.MonkeyPatch) -> None:
   monkeypatch.setattr(settings, "API_BASE_URL", STORAGE_ORIGIN)
-  monkeypatch.setattr(pdf_render_helpers, "_logo_cache", {})
+  monkeypatch.setattr(logo, "_logo_data_url_cache", {})
   monkeypatch.setattr(pdf_render_helpers, "_invalid_custom_font_paths", set())
 
 
@@ -137,8 +139,9 @@ class TestLogoResolution:
     fetch = fetch_once(monkeypatch, SVG_LOGO, "image/svg+xml")
     resolved = (await prepare_invoice_pdf_render(make_company_settings(logo_url="https://example.test/svg-logo-1.svg"))).company
 
-    # Redirects disabled so the host can't bounce us elsewhere (the timeout is the anyio deadline around the fetch).
+    # Fetch is bounded by an abort timeout, redirects disabled so the host can't bounce us elsewhere.
     assert fetch.calls[0][0] == "https://example.test/svg-logo-1.svg"
+    assert isinstance(fetch.calls[0][1]["signal"], AbortSignal)
     assert fetch.calls[0][1]["redirect"] == "manual"
     # Our own storage origin skips the DNS guard (it may be private on self-host).
     assert guard.calls == []

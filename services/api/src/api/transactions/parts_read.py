@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_value
 from api.common.shared_types import BankTransactionPartSuggestionReason
-from api.invoices.matchable_statuses import is_matchable_invoice, is_matchable_supplier_invoice
+from api.invoices.matchable_statuses import get_invoice_match_target_state, get_supplier_invoice_match_target_state
 
 
 class TransactionPartSuggestedInvoice(TypedDict):
@@ -75,7 +75,7 @@ async def _suggested_invoices(session: AsyncSession, company_id: UUID, parts: Se
       {"c": company_id, "ids": invoice_ids},
     )
     for row in rows.mappings():
-      if is_matchable_invoice(row):
+      if get_invoice_match_target_state(row) == "matchable":
         invoices[row["id"]] = _suggested("customer_invoice", row, row["invoice_number"])
   if supplier_invoice_ids:
     rows = await session.execute(
@@ -87,7 +87,7 @@ async def _suggested_invoices(session: AsyncSession, company_id: UUID, parts: Se
       {"c": company_id, "ids": supplier_invoice_ids},
     )
     for row in rows.mappings():
-      if is_matchable_supplier_invoice(row):
+      if get_supplier_invoice_match_target_state(row) == "matchable":
         number = row["supplier_invoice_number"]
         if number is None and row["arrival_number"] is not None:
           number = f"LF-{row['arrival_number']}"

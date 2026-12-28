@@ -12,7 +12,6 @@ import pytest
 import structlog
 from api.bookkeeping.actor_context import CommitActor, run_with_actor
 from api.bookkeeping.fiscal_year_service import OperationContext
-from api.common.port_stub import PortStub
 from api.invoices import book_customer_bank_match as match_module
 from api.invoices import customer_loss_doubtful
 from api.invoices.apply_invoice_payment import paid_lines_ore_left
@@ -126,9 +125,16 @@ class TestReleaseDoubtfulReserveAfterChange:
   async def test_only_an_invoice_with_a_kundforlust_decision_goes_on_to_the_release(
     self, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
   ) -> None:
+    released: list[dict[str, Any]] = []
+
+    async def release(_session: Any, _company_id: Any, _user_id: Any, params: dict[str, Any]) -> None:
+      released.append(params)
+
+    monkeypatch.setattr(customer_loss_doubtful, "release_doubtful_reserve", release)
     inv = await insert_invoice(session, company, user.id)
     params = {"invoiceId": inv, "entryDate": "2026-05-01", "trigger": "payment"}
     await customer_loss_doubtful.release_doubtful_reserve_after_change(session, company, user.id, params)
+    assert released == []
 
     await session.execute(
       text("""
@@ -137,8 +143,8 @@ class TestReleaseDoubtfulReserveAfterChange:
       """),
       {"c": company, "i": inv, "e": await posted_entry(session, company, user), "u": user.id},
     )
-    with pytest.raises(PortStub):
-      await customer_loss_doubtful.release_doubtful_reserve_after_change(session, company, user.id, params)
+    await customer_loss_doubtful.release_doubtful_reserve_after_change(session, company, user.id, params)
+    assert released == [{"invoiceId": inv, "entryDate": "2026-05-01", "decidedBy": user.id, "reason": "Betalning efter befarad kundförlust"}]
 
   async def test_a_batch_allocation_releases_the_reserve_of_each_customer_invoice_it_paid(
     self, session: AsyncSession, company: UUID, user: User, recorder: Recorder, monkeypatch: pytest.MonkeyPatch

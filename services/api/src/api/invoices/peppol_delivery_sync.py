@@ -9,9 +9,11 @@ or blocked the next.
 """
 
 import dataclasses
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
+from uuid import uuid4
 
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -45,39 +47,72 @@ class PeppolDeliveryPollResult:
   advanced: int = 0
   unchanged: int = 0
   failed: int = 0
-  # Open deliveries left for the next run because the budget ran out.
+  # Open deliveries left for the next run because the Peppol budget or the run's time ran out.
   deferred: int = 0
   errors: list[dict[str, str]] = field(default_factory=list)
 
 
 async def list_open_peppol_deliveries(
-  session: AsyncSession, provider: str, *, limit: int | None = None, horizon_days: int | None = None, now: datetime | None = None
+  session: AsyncSession,
+  provider: str,
+  *,
+  limit: int | None = None,
+  horizon_days: int | None = None,
+  pivot: str | None = None,
+  now: datetime | None = None,
 ) -> list[dict[str, Any]]:
-  """Open deliveries for a provider, oldest status first; default horizon 45 days. Keys: id, company_id,
-  idempotency_key, provider_submission_id, status, status_at, submitted_at, evidence_retrieved_at."""
+  """Open deliveries for a provider, at most `limit`, in id order starting after `pivot` and wrapping round to the
+  start; default horizon 45 days. Keys: id, company_id, idempotency_key, provider_submission_id, status, status_at,
+  submitted_at, evidence_retrieved_at.
+
+  The start rotates because the pass is bounded (the limit, the Peppol budget, the deadline). The order was oldest
+  status first, and status_at does not move while the access point has nothing new to say, so the same oldest `limit`
+  deliveries were asked about on every run and one sent after them was never asked about at all. Ids are random (uuid
+  v4), so from a random pivot every open delivery has the same chance in every run and none is always last, with nothing
+  stored between runs: peppol_deliveries changes only through its event RPC, which a last-polled stamp would have to
+  join."""
   since = (now or datetime.now(UTC)) - timedelta(days=45 if horizon_days is None else horizon_days)
-  try:
-    rows = await session.execute(
-      text("""
-        SELECT id, company_id, idempotency_key, provider_submission_id, status, status_at, submitted_at, evidence_retrieved_at
-        FROM peppol_deliveries
-        WHERE provider = :provider AND status = ANY(CAST(:statuses AS text[])) AND terminal_at IS NULL
-          AND provider_submission_id IS NOT NULL AND submitted_at >= :since
-        ORDER BY status_at ASC
-        LIMIT :limit
-      """),
-      {"provider": provider, "statuses": list(OPEN_STATUSES), "since": since, "limit": 200 if limit is None else limit},
-    )
-  except DBAPIError as e:
-    raise RuntimeError(f"Failed to list open Peppol deliveries: {pg_error_message(e)}") from e
-  return [pg_row(row) for row in rows.mappings().all()]
+  bound = 200 if limit is None else limit
+  start = str(uuid4()) if pivot is None else pivot
+
+  async def read(side: Literal[">", "<="], count: int) -> list[dict[str, Any]]:
+    try:
+      rows = await session.execute(
+        text(f"""
+          SELECT id, company_id, idempotency_key, provider_submission_id, status, status_at, submitted_at, evidence_retrieved_at
+          FROM peppol_deliveries
+          WHERE provider = :provider AND status = ANY(CAST(:statuses AS text[])) AND terminal_at IS NULL
+            AND provider_submission_id IS NOT NULL AND submitted_at >= :since AND id {side} CAST(:pivot AS uuid)
+          ORDER BY id ASC
+          LIMIT :limit
+        """),
+        {"provider": provider, "statuses": list(OPEN_STATUSES), "since": since, "pivot": start, "limit": count},
+      )
+    except DBAPIError as e:
+      raise RuntimeError(f"Failed to list open Peppol deliveries: {pg_error_message(e)}") from e
+    return [pg_row(row) for row in rows.mappings().all()]
+
+  after = await read(">", bound)
+  if len(after) >= bound:
+    return after
+  return [*after, *(await read("<=", bound - len(after)))]
 
 
-async def poll_open_peppol_deliveries(session: AsyncSession, transport: PeppolTransport, log: Logger, *, limit: int | None = None) -> PeppolDeliveryPollResult:
+async def poll_open_peppol_deliveries(
+  session: AsyncSession,
+  transport: PeppolTransport,
+  log: Logger,
+  *,
+  limit: int | None = None,
+  deadline: float | None = None,
+  pivot: str | None = None,
+) -> PeppolDeliveryPollResult:
   """One polling pass over the open deliveries. A delivery whose status the provider moved forward gets the event
   recorded (and evidence fetched on the states worth keeping); one the provider has nothing new about is left alone.
-  The pass stops at the first ask refused for budget: that delivery and the rest are counted as deferred and asked
-  about on the next run."""
+  The pass stops at the first ask refused for budget, and at `deadline` (epoch seconds, time.time(), checked before
+  every delivery): that delivery and the rest are counted as deferred, and the next run starts somewhere else in the list
+  (list_open_peppol_deliveries), so no delivery is deferred every time. `pivot` is where in id order the pass starts; a
+  random point by default, given by tests."""
   result = PeppolDeliveryPollResult()
   poll_delivery_status = getattr(transport, "poll_delivery_status", None)
   if poll_delivery_status is None:
@@ -88,8 +123,12 @@ async def poll_open_peppol_deliveries(session: AsyncSession, transport: PeppolTr
     result.errors.append({"providerSubmissionId": delivery["provider_submission_id"], "reason": describe_error(err)})
     log.error("peppol status poll failed", err, {"providerSubmissionId": delivery["provider_submission_id"]})
 
-  open_deliveries = await list_open_peppol_deliveries(session, transport.provider, limit=limit)
+  open_deliveries = await list_open_peppol_deliveries(session, transport.provider, limit=limit, pivot=pivot)
   for index, delivery in enumerate(open_deliveries):
+    if deadline is not None and time.time() >= deadline:
+      result.deferred = len(open_deliveries) - index
+      log.info("peppol status poll stopped at its deadline, the rest waits for the next run", {"deferred": result.deferred})
+      break
     try:
       events: list[PeppolVerifiedEvent] = await poll_delivery_status(delivery["provider_submission_id"])
     except Exception as err:

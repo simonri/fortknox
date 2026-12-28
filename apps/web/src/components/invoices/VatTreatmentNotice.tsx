@@ -8,7 +8,10 @@ import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { AttnLine } from "@/components/ui/attn-line";
-import { getErrorMessage } from "@/lib/errors/get-error-message";
+import {
+  type ErrorLocale,
+  getErrorMessage,
+} from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import {
   explainVatTreatment,
@@ -110,7 +113,10 @@ export function VatTreatmentNotice({
       if (!validation.valid) {
         toast({
           title: t("invalid_title"),
-          description: validation.error || t("invalid_default"),
+          description: getErrorMessage(validation, {
+            locale: locale as ErrorLocale,
+            fallback: t("invalid_default"),
+          }),
           variant: "destructive",
         });
         return;

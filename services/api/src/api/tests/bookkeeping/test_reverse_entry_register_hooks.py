@@ -31,8 +31,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 # The payment hook hands a correction's storno to payment-sync with {requirePaymentRow: true}.
-INVOICE_VERIFIKAT = pytest.mark.needs_stub("api.invoices.invoice_verifikat_reversal.assert_invoice_verifikat_reversible")
-CUSTOMER_LOSS = pytest.mark.needs_stub("api.invoices.customer_loss_reversal.assert_customer_loss_reversible")
 SALARY_RUN = pytest.mark.needs_stub("api.salary.run_verifikat_reversal.assert_salary_run_verifikat_reversible")
 
 
@@ -252,21 +250,18 @@ class TestASupplierInvoiceRegistrationVerifikat:
 
 
 class TestACustomerInvoiceVerifikat:
-  @INVOICE_VERIFIKAT
   @BOTH
   @pytest.mark.parametrize("status", ["sent", "paid"])
   async def test_generic_storno_of_an_issued_invoices_is_refused(self, reg: Register, record_id: str, status: str, how: str) -> None:
     await reg.invoice(record_id, status=status, voucher=await reg.book(how, "invoice_created", record_id))
     await reg.assert_refused("IssuedInvoiceStornoError", "INVOICE_STORNO_ISSUED")
 
-  @INVOICE_VERIFIKAT
   @BOTH
   @pytest.mark.parametrize("status", ["credited", "written_off"])
   async def test_generic_storno_of_a_withdrawn_invoices_is_refused(self, reg: Register, record_id: str, status: str, how: str) -> None:
     await reg.invoice(record_id, status=status, voucher=await reg.book(how, "invoice_created", record_id))
     await reg.assert_refused("WithdrawnInvoiceStornoError", "INVOICE_STORNO_WITHDRAWN")
 
-  @INVOICE_VERIFIKAT
   @BOTH
   async def test_generic_storno_of_a_draft_invoices_passes_and_the_invoice_is_not_written(self, reg: Register, record_id: str, how: str) -> None:
     """Postgres refuses a draft that names a verifikat (invoices_draft_has_no_verifikat): only the source_id does."""
@@ -274,7 +269,7 @@ class TestACustomerInvoiceVerifikat:
     await reg.invoice(record_id, status="draft", voucher=None)
     await reg.assert_passes_untouched()
 
-  @pytest.mark.parametrize(("source_type", "status"), [("credit_note", "credited"), pytest.param("customer_loss", "written_off", marks=CUSTOMER_LOSS)])
+  @pytest.mark.parametrize(("source_type", "status"), [("credit_note", "credited"), ("customer_loss", "written_off")])
   async def test_the_undo_of_a_credit_or_a_kundforlust_does_not_read_the_invoice(self, reg: Register, record_id: str, source_type: str, status: str) -> None:
     """Ångra kreditering reverses the credit note's verifikat; a kundförlust is undone by the storno of its own
     verifikat, whose hook reads invoice_write_offs, empty here."""

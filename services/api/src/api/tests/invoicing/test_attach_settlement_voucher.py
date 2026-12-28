@@ -1,4 +1,4 @@
-"""Port of src/lib/invoices/__tests__/attach-settlement-voucher.test.ts (15 cases).
+"""Port of src/lib/invoices/__tests__/attach-settlement-voucher.test.ts (16 cases).
 
 The TS mocked the attach_supplier_invoice_settlement_voucher RPC, the supplier invoice read and the two
 voucher-ref-resolver reads, and kept the index and the dated resolution real. Here the reads run against real rows: a
@@ -32,7 +32,16 @@ class Rpc:
     self.default = default
 
   async def __call__(
-    self, session: AsyncSession, *, supplier_invoice_id: str, journal_entry_id: str, user_id: Any, company_id: Any, notes: str | None, dry_run: bool
+    self,
+    session: AsyncSession,
+    *,
+    supplier_invoice_id: str,
+    journal_entry_id: str,
+    user_id: Any,
+    company_id: Any,
+    notes: str | None,
+    dry_run: bool,
+    **basis: str,
   ) -> Any:
     self.calls.append(
       {
@@ -42,6 +51,7 @@ class Rpc:
         "p_company_id": company_id,
         "p_notes": notes,
         "p_dry_run": dry_run,
+        **{f"p_{key}": value for key, value in basis.items()},
       }
     )
     answer = self.queue.pop(0) if self.queue else self.default
@@ -188,6 +198,14 @@ class TestAttachSupplierInvoiceSettlementVoucher:
       "amount": 1250,
       "voucherCapacityAfter": 0,
     }
+
+  async def test_sends_the_basis_only_when_the_door_names_one(self, session: AsyncSession, install_rpc: Callable[..., Rpc]) -> None:
+    rpc = install_rpc(ok_result())
+    await attach_supplier_invoice_settlement_voucher(
+      session,
+      {"companyId": "co-1", "userId": "user-1", "supplierInvoiceId": "si-1", "journalEntryId": "je-342", "linkBasis": "import_carried_over"},
+    )
+    assert rpc.calls[0]["p_link_basis"] == "import_carried_over"
 
   async def test_hands_a_refusal_back_with_its_code_and_details(self, session: AsyncSession, install_rpc: Callable[..., Rpc]) -> None:
     install_rpc({"ok": False, "code": "ATTACH_SI_SETTLEMENT_NO_SETTLEMENT_SIDE", "details": {"accounting_method": "cash"}})

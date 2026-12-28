@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from api.invoices.voucher_label import parse_voucher_number, voucher_number_matches
+from api.invoices.voucher_label import VoucherNumber, parse_voucher_number, voucher_number_matches
 
 
 class TestParseVoucherNumber:
@@ -23,7 +23,7 @@ class TestParseVoucherNumber:
     ],
   )
   def test_reads(self, text: str, series: str | None, number: int) -> None:
-    assert parse_voucher_number(text) == {"series": series, "number": number}
+    assert parse_voucher_number(text) == VoucherNumber(series=series, number=number)
 
   @pytest.mark.parametrize("text", ["", "   ", "Konstaterade kundförluster", "A", "A-", "0", "A-0", "12.5", "A-17-1"])
   def test_names_no_voucher(self, text: str) -> None:
@@ -34,7 +34,7 @@ class TestParseVoucherNumber:
     assert parse_voucher_number(text) is None
 
   def test_a_series_before_a_separator_may_hold_any_numeral(self) -> None:
-    assert parse_voucher_number("A²-7") == {"series": "A²", "number": 7}
+    assert parse_voucher_number("A²-7") == VoucherNumber(series="A²", number=7)
 
   def test_reads_none_as_nothing(self) -> None:
     assert parse_voucher_number(None) is None
@@ -55,4 +55,4 @@ class TestVoucherNumberMatches:
     ],
   )
   def test_matches_the_number_in_the_named_series_whatever_its_case(self, wanted: Any, series: str | None, number: int | None, expected: bool) -> None:
-    assert voucher_number_matches({"series": wanted, "number": 17}, series, number) is expected
+    assert voucher_number_matches(VoucherNumber(series=wanted, number=17), series, number) is expected

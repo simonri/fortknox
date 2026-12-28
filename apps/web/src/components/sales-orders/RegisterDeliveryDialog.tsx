@@ -1,7 +1,7 @@
 "use client";
 
-// Port of Accounted's src/components/sales-orders/RegisterDeliveryDialog.tsx (invoicing.web.07), ported at the pin
-// b0b481b9d. Fortknox: fetch('/api/...') goes through apiFetch and next-intl is use-intl.
+// Port of Accounted's src/components/sales-orders/RegisterDeliveryDialog.tsx (invoicing.web.07), at the
+// f55bc8614 pin by invoicing.delta.02. Fortknox: fetch('/api/...') goes through apiFetch and next-intl is use-intl.
 
 import { Button } from "@fortknox/ui/components/button";
 import {
@@ -18,12 +18,14 @@ import { Label } from "@fortknox/ui/components/label";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { formatQty, todayIso } from "@/components/sales-orders/labels";
+import { formatQty } from "@/components/sales-orders/labels";
+import { todayIsoStockholm } from "@/lib/dates/iso";
 import {
   type ErrorLocale,
   getErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { parseDecimalInput } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { SalesOrder, SalesOrderItem } from "@/types";
 
@@ -55,7 +57,7 @@ export default function RegisterDeliveryDialog({
   const tCommon = useTranslations("common");
   const errorLocale = useLocale() as ErrorLocale;
   const { toast } = useToast();
-  const [deliveryDate, setDeliveryDate] = useState<string>(todayIso());
+  const [deliveryDate, setDeliveryDate] = useState<string>(todayIsoStockholm());
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -63,7 +65,7 @@ export default function RegisterDeliveryDialog({
   // changed since the last registration.
   useEffect(() => {
     if (!open) return;
-    setDeliveryDate(todayIso());
+    setDeliveryDate(todayIsoStockholm());
     const seed: Record<string, string> = {};
     for (const item of productLines(order))
       seed[item.id] = String(item.delivered_qty ?? 0);
@@ -90,9 +92,7 @@ export default function RegisterDeliveryDialog({
             sales_order_item_id: item.id,
             delivered_qty: Math.max(
               0,
-              Number.parseFloat(
-                (quantities[item.id] ?? "0").replace(",", "."),
-              ) || 0,
+              parseDecimalInput(quantities[item.id] ?? "0") ?? 0,
             ),
           })),
         }),
@@ -125,7 +125,7 @@ export default function RegisterDeliveryDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !isSubmitting && onOpenChange(v)}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>{t("delivery_dialog_title")}</DialogTitle>
           <DialogDescription>
@@ -200,7 +200,6 @@ export default function RegisterDeliveryDialog({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={deliverAll}
             className="text-muted-foreground"
           >

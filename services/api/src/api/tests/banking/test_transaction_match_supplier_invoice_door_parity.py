@@ -22,12 +22,12 @@ from api.currency import riksbanken
 from api.models.user import User
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import fetch_row, insert_transaction, replica
-from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, insert_supplier_items, recorder
+from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, insert_supplier_items, payment_day_rate, recorder
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-__all__ = ["recorder"]
+__all__ = ["payment_day_rate", "recorder"]
 
 ITEMS = [
   {

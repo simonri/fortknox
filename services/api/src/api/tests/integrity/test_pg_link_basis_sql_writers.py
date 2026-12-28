@@ -16,8 +16,8 @@ The SQL took the actor as p_actor_type / p_actor_label and fell back to gnubok.a
 actor as the commit actor (run_with_actor, which commit_journal_entry stamps) and the setting as the transaction's
 app.actor_type (PLAN 4.1 step 3); a person is the member's session (as_user), the service role no session context.
 
-Python ports still at the previous pin do not write link_basis yet: each of their cases that reads a basis is behind_pin
-on its writer's open delta chunk (strict xfail until it closes). bulk_book_transactions is at the pin and runs. The refusal cases that predate the link
+The Python ports made at the previous pin do not write link_basis yet: of those, each case that reads a basis is
+behind_pin on its writer's open delta chunk (strict xfail until it closes). The refusal cases that predate the link
 basis, and the create_document_version case without a basis, run. The six "keeps its signature, SECURITY
 DEFINER/INVOKER, search_path, grants and comment" cases are dropped: python_service ports have no SQL function
 (PLAN 4.1 step 4).
@@ -56,7 +56,6 @@ D = Decimal
 IDS = ARRAY(PG_UUID(as_uuid=True))
 
 match_batch_pin = behind_pin("db_objects", "function:match_batch_allocate", "match_batch_allocate records the link basis")
-link_invoice_pin = behind_pin("db_objects", "function:link_invoice_to_voucher", "link_invoice_to_voucher records the link basis")
 document_version_pin = behind_pin("db_objects", "function:create_document_version", "create_document_version carries the link basis")
 
 
@@ -572,7 +571,6 @@ async def link_invoice(
 
 
 class TestLinkInvoiceToVoucher:
-  @link_invoice_pin
   async def test_a_person_an_api_key_cron_and_the_five_argument_call_each_record_their_basis(self, session: AsyncSession) -> None:
     owner = await seed_company(session)
     invoices = [await sek_customer_invoice(session, owner, t) for t in (1000, 1100, 1200, 1300)]
@@ -797,7 +795,6 @@ class TestCreateDocumentVersion:
 
 
 class TestAGarbageActorChangesNothingTheBookingsDidBefore:
-  @link_invoice_pin
   async def test_link_invoice_to_voucher_with_a_garbage_setting_or_a_garbage_actor_links_as_before_user_confirmed(self, session: AsyncSession) -> None:
     # No audited table and no actor CHECK on this path (a SEK invoice posts no kursdifferens verifikat), so the garbage
     # reaches only the helper, which keeps the door.

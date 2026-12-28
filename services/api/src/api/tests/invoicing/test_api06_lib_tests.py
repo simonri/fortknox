@@ -1,5 +1,5 @@
 """Ports of three src/lib/invoices/__tests__ files whose subjects were ported early: is-editable-draft.test.ts (7),
-issuance-custom-lines.test.ts (10) and gron-teknik-claim.test.ts (17). The subjects are
+issuance-custom-lines.test.ts (10) and gron-teknik-claim.test.ts (20). The subjects are
 api.invoices.drafts.is_editable_invoice_draft, api.invoices.service.parse_custom_issuance_lines and
 api.invoices.gron_teknik_claim.evaluate_gron_teknik_claim. makeInvoice is tests/helpers.ts's, as a dict.
 """
@@ -287,19 +287,54 @@ class TestEvaluateGronTeknikClaim:
     ]
     assert result["value"]["begart_belopp"] == 17500
 
-  def test_truncates_begart_to_whole_kronor_and_rounds_kostnad(self) -> None:
+  def test_drops_the_ore_from_kostnad_begart_and_betalt(self) -> None:
+    # 10 004.16 kr incl. moms, 1 500.62 credited: the buyer paid 8 503.54 (SFS 2020:1066 5 §).
     items = [line(unit_price=8003.33, line_total=8003.33, vat_amount=2000.83, deduction_amount=1500.62)]
     result = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 1500.62}, items), today=TODAY)
     assert result["ok"] is True
     installation = result["value"]["installations"][0]
-    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (10004, 1500, 8504)
+    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (10004, 1500, 8503)
+
+  def test_drops_50_ore_or_more_too_never_rounding_kostnad_up_to_a_krona_the_buyer_was_not_charged(self) -> None:
+    # 26 667 kr + 6 666.75 kr moms = 33 333.75 kr, and the invoice credits 4 999 (15 % of 33 333 with the öre
+    # dropped): kostnad 33 333, not 33 334, and the buyer paid 28 334.75, so betalt is 28 334.
+    items = [line(unit_price=26667, line_total=26667, vat_amount=6666.75, deduction_amount=4999)]
+    result = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 4999}, items), today=TODAY)
+    assert result["ok"] is True
+    installation = result["value"]["installations"][0]
+    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (33333, 4999, 28334)
+    assert installation["begart_belopp"] + installation["betalt_belopp"] <= installation["kostnad"]
+
+  def test_never_asks_more_than_the_rate_allows_on_what_the_buyer_paid(self) -> None:
+    # SFS 2020:1066 7 §. An older invoice that credited öre. Solar: 1 254 kr incl. moms with 188.10 credited, so the
+    # buyer paid 1 065.90. 15 % of the kostnad is 188, but three seventeenths of the 1 065 paid is 187.94: it asks 187.
+    solar_line = line(unit_price=1003.2, line_total=1003.2, vat_amount=250.8, deduction_amount=188.1)
+    solar = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 188.1}, [solar_line]), today=TODAY)
+    assert solar["ok"] is True
+    installation = solar["value"]["installations"][0]
+    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (1254, 187, 1065)
+
+    # Battery: 100 000 kr incl. moms with 50 000.50 credited, so the buyer paid 49 999.50. At 50 % the payout is at most
+    # what the buyer paid.
+    battery_line = line(work_type="INSTALLATION_LAGRING", unit_price=80000, line_total=80000, vat_amount=20000, deduction_amount=50000.5)
+    battery = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 50000.5}, [battery_line]), today=TODAY)
+    assert battery["ok"] is True
+    installation = battery["value"]["installations"][0]
+    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (100000, 49999, 49999)
+
+  def test_drops_the_ore_from_ovrig_kostnad(self) -> None:
+    items = solar_items()
+    items[2] = {**items[2], "unit_price": 800.6, "line_total": 800.6, "vat_amount": 200.15}
+    result = evaluate_gron_teknik_claim(gron_invoice({}, items), today=TODAY)
+    assert result["ok"] is True
+    assert result["value"]["ovrig_kostnad"] == 1000
 
   def test_never_requests_more_than_the_rate_of_the_whole_krona_kostnad(self) -> None:
     items = [line(unit_price=26666.79, line_total=26666.79, vat_amount=6666.7, deduction_amount=5000.02)]
     result = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 5000.02}, items), today=TODAY)
     assert result["ok"] is True
     installation = result["value"]["installations"][0]
-    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (33333, 4999, 28334)
+    assert (installation["kostnad"], installation["begart_belopp"], installation["betalt_belopp"]) == (33333, 4999, 28333)
     assert result["value"]["begart_belopp"] == 4999
 
   def test_says_the_e_tjanst_refuses_a_request_above_the_ceiling(self) -> None:
@@ -323,8 +358,8 @@ class TestEvaluateGronTeknikClaim:
     assert result["value"]["property"] == {"lagenhetsNr": "1201", "brfOrgNr": "167999000040"}
 
   def test_warns_above_the_ceiling_and_after_the_31_january_deadline(self) -> None:
-    items = [line(work_type="INSTALLATION_LAGRING", unit_price=80000, line_total=80000, vat_amount=20000, deduction_amount=50000.5)]
-    result = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 50000.5, "paid_at": "2025-06-01T10:00:00Z"}, items), today=TODAY)
+    items = [line(work_type="INSTALLATION_LAGRING", unit_price=80000, line_total=80000, vat_amount=20000, deduction_amount=50000)]
+    result = evaluate_gron_teknik_claim(gron_invoice({"deduction_total": 50000, "paid_at": "2025-06-01T10:00:00Z"}, items), today=TODAY)
     assert result["ok"] is True
     assert result["value"]["begart_belopp"] == 50000
     assert len(result["value"]["warnings"]) == 1
@@ -377,8 +412,9 @@ class TestGronTeknikBlockers:
   def test_refuses_a_refused_share_already_booked_back_on_the_customer(self) -> None:
     assert (blocker_of(gron_invoice({"deduction_reclaimed_total": 7500})) or {})["code"] == "DEDUCTION_RECLAIMED"
 
-  def test_needs_a_booking_rate_on_a_foreign_invoice(self) -> None:
-    assert (blocker_of(gron_invoice({"currency": "EUR", "exchange_rate": None})) or {})["code"] == "MISSING_EXCHANGE_RATE"
+  def test_refuses_a_foreign_invoice_with_or_without_a_booking_rate(self) -> None:
+    for rate in (None, 11.2):
+      assert (blocker_of(gron_invoice({"currency": "EUR", "exchange_rate": rate})) or {})["code"] == "FOREIGN_CURRENCY"
 
   def test_has_nothing_to_request_when_the_deduction_rounds_to_0_kr(self) -> None:
     items = [line(unit_price=1, line_total=1, vat_amount=0.25, deduction_amount=0.19)]

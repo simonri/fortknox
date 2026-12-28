@@ -1,10 +1,6 @@
 """src/lib/invoices/register-booked-rules.ts: the rules for registering an invoice its verifikat already booked, shared by
 the kundreskontra (register-booked-invoice.ts) and the leverantörsreskontra (api.supplier_invoices.register_booked): the
-same amounts and dates from the old system's reskontra, and the same check of the verifikat the agent named.
-
-Behaving stub for purchasing.api.10 (the TS body), without rateGivingBack, which invoicing.delta.09 has ported on
-port/invoicing; invoicing.api.26 owns the file.
-"""
+same amounts and dates from the old system's reskontra, and the same check of the verifikat the agent named."""
 
 from collections.abc import Mapping, Sequence
 from typing import Annotated, Any, Literal, TypedDict
@@ -13,7 +9,7 @@ from api.bookkeeping.voucher_series_resolver import format_voucher
 from api.common.dates import days_between_iso, today_iso_stockholm
 from api.common.invariants.reference_number import description_mentions_reference
 from api.common.zod import RefineCtx, ZMoney, ZString, gt, refine, regex, transform, trim
-from api.money import round_ore_double
+from api.money import js_math_round, round_ore_double
 
 _ORE_TOLERANCE = 0.005
 
@@ -92,3 +88,23 @@ def voucher_corroboration_warnings(
       }
     )
   return warnings
+
+
+MAX_EXCHANGE_RATE = 100000
+"""invoices_exchange_rate_check and supplier_invoices_exchange_rate_check."""
+
+
+def rate_giving_back(total: float, total_sek: float, stated: float | None = None) -> float | None:
+  """rateGivingBack: the rate a foreign-currency invoice takes from the verifikat that booked it (crm#1039), one that
+  gives the booked kronor back, so the reskontra agrees with 151x/244x and a payment clears them exactly. The first of
+  `stated` (the rate the verifikat's own line names), total_sek / total at four decimals and at six whose product lies
+  within 0.004 kr of total_sek; else the quotient itself. None when no rate the column accepts exists."""
+  if total == 0:
+    return None
+  quotient = total_sek / total
+  if not 0 < quotient < MAX_EXCHANGE_RATE:
+    return None
+  for rate in (stated, *(js_math_round(quotient * 10**places) / 10**places for places in (4, 6))):
+    if rate is not None and 0 < rate < MAX_EXCHANGE_RATE and abs(total * rate - total_sek) <= 0.004:
+      return rate
+  return quotient

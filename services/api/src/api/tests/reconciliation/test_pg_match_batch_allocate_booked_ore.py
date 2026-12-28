@@ -7,8 +7,7 @@ Dr 1510 12 500 / Dr 3740 0.25, settled by 12 500 as Cr 1510 12 500.25 / Dr 3740 
 carried the rounding twice. Now it clears what 1510 carries, and the staged preview shows the lines the RPC posts.
 
 Accounted compared preview and posting inside every settlement. Here the postings run in the cases of the same name, and
-the preview of every settlement in TestTheStagedPreviewShowsThePostedLines: invoicing's build_batch_allocation_preview
-reads carried_sek only at the pin, so the settlements that need it are behind_pin.
+the preview of every settlement in TestTheStagedPreviewShowsThePostedLines.
 """
 
 from collections.abc import Awaitable, Callable
@@ -24,7 +23,6 @@ from api.invoices.service import build_batch_allocation_preview
 from api.reconciliation.service import match_batch_allocate
 from api.tests.bookkeeping.proposal_preview_fakes import fake_has_ore_to_round
 from api.tests.fixtures.pg import Line, Seeded, as_user, commit_checks, insert_posted_journal_entry, scalar
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.bank_booking_fakes import bank_booking  # noqa: F401 - fixture
 from api.tests.reconciliation.match_batch_rows import (
   fetch_lines,
@@ -47,8 +45,6 @@ def _rounding_owner(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 D = Decimal
-
-carried_at_pin = behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "the preview reads carried_sek")
 
 
 @dataclass(frozen=True, slots=True)
@@ -268,15 +264,15 @@ class TestTheStagedPreviewShowsThePostedLines:
   @pytest.mark.parametrize(
     ("issue", "paid_before", "amount"),
     [
-      pytest.param(rounded_down, None, "12500", marks=carried_at_pin, id="rounded_down"),
-      pytest.param(rounded_up, None, "5000", marks=carried_at_pin, id="rounded_up"),
-      pytest.param(rounded_down, None, "12500.25", marks=carried_at_pin, id="exact_total"),
+      pytest.param(rounded_down, None, "12500", id="rounded_down"),
+      pytest.param(rounded_up, None, "5000", id="rounded_up"),
+      pytest.param(rounded_down, None, "12500.25", id="exact_total"),
       pytest.param(rounded_down, None, "5000", id="part"),
-      pytest.param(rounded_down, "5000", "7500", marks=carried_at_pin, id="rest_after_part"),
+      pytest.param(rounded_down, "5000", "7500", id="rest_after_part"),
       pytest.param(rounded_down, None, "5000.25", id="part_leaving_whole_kronor_down"),
-      pytest.param(rounded_down, "5000.25", "7500", marks=carried_at_pin, id="whole_kronor_down"),
+      pytest.param(rounded_down, "5000.25", "7500", id="whole_kronor_down"),
       pytest.param(rounded_up, None, "1999.75", id="part_leaving_whole_kronor_up"),
-      pytest.param(rounded_up, "1999.75", "3000", marks=carried_at_pin, id="whole_kronor_up"),
+      pytest.param(rounded_up, "1999.75", "3000", id="whole_kronor_up"),
       pytest.param(plain, None, "400.4", id="part_leaving_whole_kronor_plain"),
       pytest.param(plain, "400.4", "600", id="whole_kronor_plain"),
       pytest.param(plain, None, "1000", id="plain_short"),
@@ -291,7 +287,6 @@ class TestTheStagedPreviewShowsThePostedLines:
     _, posted = await settle(session, s, allocation(issued.invoice_id, amount))
     assert sorted(shown) == sorted(posted)
 
-  @carried_at_pin
   async def test_one_samlingsverifikat_over_a_booked_and_a_plain_invoice(self, session: AsyncSession) -> None:
     s = await seed_tenant(session)
     allocations = [allocation((await rounded_down(session, s)).invoice_id, 12500), allocation((await plain(session, s)).invoice_id, 1000)]

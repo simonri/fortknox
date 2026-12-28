@@ -1,9 +1,10 @@
 /**
- * Copy of Accounted's src/lib/invoices/rounding.ts (invoicing, invoicing.api.12), in part: getDisplayTotal and
- * DisplayTotal, copied by parties.web.03 for the supplier-invoice display figures (SupplierInvoiceReviewContent);
- * getAmountToPay and AmountToPay, copied by invoicing.web.01 for the invoice detail page. The input shapes are written out instead of picked from Invoice and
- * CompanySettings.
+ * Copy of Accounted's src/lib/bookkeeping/invoice-rounding.ts (invoicing; services/api api.invoices.rounding). The
+ * input shapes are written out instead of picked from Invoice and CompanySettings.
  */
+import { isCreditNoteDocument } from "@/lib/bookkeeping/credit-note-state";
+import { isKronorCurrency } from "@/lib/bookkeeping/currency-utils";
+import { roundOre } from "@/lib/money";
 
 /**
  * Shape accepted by getDisplayTotal. `currency` is widened to `string` so the
@@ -66,6 +67,25 @@ export function getDisplayTotal(
   };
 }
 
+/**
+ * Whether öresavrundning can have changed what a document's own verifikat
+ * booked: a kronor total with öre, whatever the rounding setting says (an
+ * issuance edited by hand or imported books it either way). The gate for the
+ * reads that ask what that verifikat booked of the öre; any other document
+ * books and carries its exact total, so the read costs nothing for nothing.
+ * Read off the total, not only the remainder: a part payment can leave
+ * whole kronor open while 151x still carries the issue's öre.
+ */
+export function hasOreToRound(document: {
+  currency?: string | null;
+  total?: number | string | null;
+}): boolean {
+  if (!isKronorCurrency(document.currency) || document.total == null)
+    return false;
+  const total = Number(document.total);
+  return Number.isFinite(total) && !Number.isInteger(roundOre(total));
+}
+
 type AmountToPayShape = InvoiceTotalShape & {
   /** ROT/RUT deduction (fakturamodellen). Reduces what the customer owes. */
   deduction_total?: number | null;
@@ -95,7 +115,7 @@ export function getAmountToPay(
 ): AmountToPay {
   const rounding = getDisplayTotal(invoice, company);
   const deductionApplies =
-    !invoice.credited_invoice_id && (invoice.deduction_total ?? 0) > 0;
+    !isCreditNoteDocument(invoice) && (invoice.deduction_total ?? 0) > 0;
   const toPay = deductionApplies
     ? Math.round((rounding.displayed - (invoice.deduction_total ?? 0)) * 100) /
       100

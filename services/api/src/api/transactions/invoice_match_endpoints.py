@@ -171,7 +171,7 @@ def preview_payment(
   if transaction["currency"] != invoice["currency"]:
     fx_conversion = {"required": True, "tx_currency": transaction["currency"], "invoice_currency": invoice["currency"]}
     if rate_info and to_double(rate_info["rate"]) > 0:
-      fx_paid = fx_paid_in_invoice_currency(tx_abs_sek, rate_info["rate"], invoice)
+      fx_paid = to_double(fx_paid_in_invoice_currency(tx_abs_sek, rate_info["rate"], invoice))
       fx_conversion |= {"rate": rate_info["rate"], "rate_date": rate_info["date"], "paid_in_invoice_currency": fx_paid}
     else:
       fx_conversion["error"] = "rate_unavailable"
@@ -385,7 +385,9 @@ async def match_invoice_preview(request: Request, ctx: RouteContext, transaction
 
   # The POST books a deferring company's unbooked invoice first, through the Bokför step: its dry run is every check that
   # booking runs, and the verifikat the dialog shows above the payment.
-  sale_plan = await sale_first.plan_sale_before_settlement(ctx.session, ctx.company_id, ctx.user.id, log, invoice, transaction["date"])
+  sale_plan = await sale_first.plan_sale_before_settlement(
+    sale_first.SaleFirstContext(ctx.session, ctx.company_id, ctx.user.id, log), invoice, settlement_date=transaction["date"]
+  )
   if isinstance(sale_plan, sale_first.SaleFirstRefusal):
     return session_failure_response(sale_plan, log, ctx.request_id)
   carried_sek: Any = None

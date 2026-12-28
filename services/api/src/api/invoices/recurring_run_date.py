@@ -1,5 +1,5 @@
 """Pure date helpers for recurring invoice schedules (port of src/lib/invoices/recurring-run-date.ts, ported early by
-invoicing.api.02).
+invoicing.api.02, at head by invoicing.delta.04).
 
 The dialog, the routes and the cron agree on what "the schedule's grid" means: every run date has day =
 min(day_of_month, last day of that month), and the month phase is fixed by the first run date.
@@ -44,6 +44,24 @@ def run_date_matches_day_of_month(iso: str, day_of_month: int) -> bool:
     return False
   year, month0, day = parsed
   return day == min(day_of_month, last_day_of_month(year, month0))
+
+
+def first_run_date_on_or_after(from_iso: str, day_of_month: int) -> str:
+  """The first date on or after `from_iso` on the schedule grid for day_of_month: this month's occurrence if it has not
+  passed, otherwise next month's (31 -> 28/29/30 in shorter months). The one definition of "the first run date for a day
+  of the month": compute_initial_run_date and the create dialog both derive from it."""
+  start = parse_iso_date(from_iso)
+  if start is None:
+    raise ValueError(f"invalid date: {from_iso}")
+  if not isinstance(day_of_month, int) or day_of_month < 1 or day_of_month > 31:
+    raise ValueError(f"invalid day_of_month: {day_of_month}")
+  year, month0, day = start
+  this_month_day = min(day_of_month, last_day_of_month(year, month0))
+  if day <= this_month_day:
+    return iso_from_parts(year, month0, this_month_day)
+  next_year = year + 1 if month0 == 11 else year
+  next_month0 = (month0 + 1) % 12
+  return iso_from_parts(next_year, next_month0, min(day_of_month, last_day_of_month(next_year, next_month0)))
 
 
 def align_run_date_to_day(iso: str, day_of_month: int) -> str:

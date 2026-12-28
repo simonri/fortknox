@@ -142,7 +142,6 @@ api.mcp.service.connector_headers,mcp,banking.delta.07,"src/lib/connect/instance
 api.mcp.service.has_signing_credentials,mcp,banking.delta.08,src/lib/connect/upstreams/enable-banking-jwt.ts:hasSigningCredentials (implemented ahead: reads settings; close it with enable-banking-jwt.ts)
 api.billing.service.bank_accounts_selection_refusal,billing,banking.delta.09,src/lib/usage/gate.ts:bankAccountsSelectionRefusal (save_bank_account_selection asks it only while bank_account is billed)
 api.billing.service.billed_usage_kinds,billing,banking.delta.09,"src/lib/usage/kinds.ts:billedUsageKinds (implemented ahead with USAGE_KINDS and the priced kinds, RULINGS ruling 1; pinned by tests/banking/test_cash_account_configuration_lib.py)"
-api.invoices.service.invoices_named_by_reference,invoicing,banking.delta.09,"src/lib/invoices/ocr-keys.ts:invoicesNamedByReference (first tier only: the length-digit OCR reading is invoicing.delta.15)"
 api.bookkeeping.bank_leg.bank_net_account_test,bookkeeping,banking.delta.11,src/lib/bookkeeping/bank-leg.ts:bankNetAccountTest (implemented ahead with bookkeeping's own text; its delta port replaces the file)
 api.bookkeeping.ledger_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeeping/ledger-coverage.ts (verbatim from port/bookkeeping, whole file: the bulk door's BULK_BOOK_LEDGER_DAY_COVERED)"
 api.bookkeeping.feed_row_coverage,bookkeeping,banking.delta.11,"src/lib/bookkeeping/feed-row-coverage.ts (verbatim from port/bookkeeping, whole file)"
@@ -203,7 +202,6 @@ api.bookkeeping.proposal.with_unknown_vat,bookkeeping,banking.delta.17,src/lib/b
 api.bookkeeping.booking_review_check.unattended_settlement_may_match,bookkeeping,banking.delta.18,src/lib/booking-review/check.ts:unattendedSettlementMayMatch (answers False without active rules; raises PortStub with one)
 api.invoices.collections_sweep_hook.schedule_collection_sweep,invoicing,banking.delta.18,src/lib/collections/sweep-hook.ts:scheduleCollectionSweep (behaving no-op: the sweep itself is not ported)
 api.bookkeeping.sql_posting_business_events.batch_allocation_business_event,bookkeeping,banking.delta.19,src/lib/bookkeeping/sql-posting-business-events.ts:batchAllocationBusinessEvent
-api.invoices.service.plan_batch_cash_lines,invoicing,banking.delta.19,src/lib/invoices/batch-cash-method-guard.ts:planBatchCashLines (answers the refusals read off its arguments; raises PortStub for the plan itself)
 api.invoices.collection_forwarding.schedule_collection_forward_drain,invoicing,banking.delta.19,src/lib/collections/forward-hook.ts:scheduleCollectionForwardDrain (behaving no-op: invoicing.api.18)
 api.bookkeeping.payout_fee_lines,bookkeeping,banking.delta.19,"src/lib/bookkeeping/payout-fee-lines.ts at the pin (port/bookkeeping's text, verbatim: at the merge take theirs)"
 api.bookkeeping.supplier_debt_lines,bookkeeping,banking.delta.19,"src/lib/bookkeeping/supplier-debt-lines.ts at the pin (port/bookkeeping's text, verbatim: at the merge take theirs)"

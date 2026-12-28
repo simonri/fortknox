@@ -1,8 +1,6 @@
-"""Nyckeltal: the figures and the reads behind them (port of src/lib/reports/kpi.ts and of the get_paid_invoice_days
-RPC, db_objects: python_service)."""
+"""Nyckeltal: the figures and the reads behind them (port of src/lib/reports/kpi.ts)."""
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -14,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.dates import add_days_iso, today_iso_stockholm
 from api.common.db_error import db_error
 from api.currency.currency_utils import resolve_sek_amount
+from api.invoices.reskontra_reads import get_paid_invoice_days
 from api.money import from_double, js_math_round, js_round2, to_double
 from api.reports.vat_accounts import VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS
 from api.supplier_invoices.kpi_reads import get_kpi_supplier_invoices
@@ -68,23 +67,6 @@ def calculate_vat_liability(rows: Iterable[Mapping[str, Any]], accounts: Collect
   return js_round2(sum(net, _ZERO))
 
 
-# The RPC was SECURITY INVOKER: a signed-in non-member read nothing.
-_MEMBER = "(app.current_user_id() IS NULL OR public.caller_is_company_member(CAST(:c AS uuid)))"
-# Whole days from the invoice date to paid_at in milliseconds, as a JS Date holds it, floored and never negative.
-_PAID_INVOICE_DAYS = text(f"""
-  SELECT count(*) AS invoice_count,
-         coalesce(sum(greatest(0, floor(
-           (floor(extract(epoch FROM i.paid_at) * 1000) - (i.invoice_date - DATE '1970-01-01')::numeric * 86400000) / 86400000
-         ))), 0) AS total_days
-  FROM public.invoices i
-  WHERE i.company_id = CAST(:c AS uuid)
-    AND {_MEMBER}
-    AND i.status = 'paid'
-    AND i.paid_at >= CAST(:from AS date)::timestamptz
-    AND i.paid_at < CAST(:paid_before AS date)::timestamptz
-""")
-
-
 async def fetch_top_supplier_invoices(session: AsyncSession, company_id: UUID | str, period_start: str, period_end: str) -> dict[str, Any]:
   """fetchTopSupplierInvoices: {data, error}: the period's supplier invoices behind "Största leverantörer", credited ones left out.
   A failed read is a value ({message}), not raised: the report renders the rest and logs it."""
@@ -121,12 +103,11 @@ def aggregate_top_suppliers(rows: Sequence[Mapping[str, Any]], limit: int = TOP_
 async def fetch_payment_days_in_range(session: AsyncSession, company_id: UUID | str, from_date: str, to_date: str) -> dict[str, Any]:
   """fetchPaymentDaysInRange: {invoiceCount, totalDays} of the customer invoices whose payment landed inside the range, so the
   figure describes the reported period. Raises on a failed read."""
-  params = {"c": str(company_id), "from": date.fromisoformat(from_date), "paid_before": date.fromisoformat(add_days_iso(to_date, 1))}
   try:
-    row = (await session.execute(_PAID_INVOICE_DAYS, params)).one()
+    row = await get_paid_invoice_days(session, company_id, from_date, add_days_iso(to_date, 1))
   except DBAPIError as error:
     raise db_error(error, "get_paid_invoice_days failed") from error
-  return {"invoiceCount": row.invoice_count, "totalDays": int(row.total_days)}
+  return {"invoiceCount": row["invoice_count"], "totalDays": row["total_days"]}
 
 
 def average_payment_days(totals: Mapping[str, Any]) -> int | None:

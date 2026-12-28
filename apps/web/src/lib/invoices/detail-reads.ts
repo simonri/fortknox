@@ -1,16 +1,15 @@
 /**
- * The invoice detail and edit pages' browser reads, and the detail page's one direct write, that ran through
- * supabase-js in Accounted (invoicing.web.01). Each resolves the `{ data, error }` pair the PostgREST query resolved
+ * The invoice detail and edit pages' browser reads that ran through supabase-js in Accounted (invoicing.web.01). Each resolves the `{ data, error }` pair the PostgREST query resolved
  * to, so the ported pages keep their branches; the API scopes them to the active company as RLS scoped them to the
  * caller's companies (api.invoices.detail_reads).
  *
  * - fetchInvoiceWithRelations: `invoices.select('*, customer:customers(*), items:invoice_items(*)').eq('id').single()`.
- * - fetchInvoiceReminderHistory: invoice_reminders' history columns, newest first.
+ * - fetchInvoiceReminderHistory: invoice_reminders' history columns of the sent reminders, newest first.
  * - fetchInvoicePaymentRows: invoice_payments with `journal_entries(voucher_series, voucher_number)`, oldest first.
  * - fetchInvoicePayoutItems: rot_rut_payout_request_items with `request:rot_rut_payout_requests(...)`.
  * - fetchInvoicePaymentVouchers: lib/invoices/payment-history-gap's fetch, null when the lookup failed.
- * - fetchInvoiceRelatedDocuments: the five deferred related-document reads in one request, each null on its own.
- * - cancelInvoice: `invoices.update({ status: 'cancelled' }).eq('id', id)`.
+ * - fetchCreditNoteBookedOre: the reads of lib/invoices/credit-note-booked-ore, answered by the API's one definition.
+ * - fetchInvoiceRelatedDocuments: the deferred related-document reads in one request, each null (or empty) on its own.
  *
  * A network failure or a non-2xx answer resolves with `error` set, as supabase-js resolved (never rejected).
  */
@@ -21,6 +20,8 @@ import type { Invoice } from "@/types";
 
 export interface DetailReadError {
   message: string;
+  /** The HTTP status of a refused read (404: no such row); absent when the request never got an answer. */
+  status?: number;
 }
 
 export interface DetailRead<T> {
@@ -41,17 +42,14 @@ function errorMessage(body: unknown, status: number): string {
   return `HTTP ${status}`;
 }
 
-async function dataRead<T>(
-  path: string,
-  method: "GET" | "POST" = "GET",
-): Promise<DetailRead<T>> {
+async function dataRead<T>(path: string): Promise<DetailRead<T>> {
   try {
-    const res = await apiFetch(path, { method });
+    const res = await apiFetch(path, { method: "GET" });
     const body = (await res.json().catch(() => null)) as { data?: T } | null;
     if (!res.ok || !body) {
       return {
         data: null,
-        error: { message: errorMessage(body, res.status) },
+        error: { message: errorMessage(body, res.status), status: res.status },
       };
     }
     return { data: body.data ?? null, error: null };
@@ -77,6 +75,7 @@ export interface ReminderHistoryRow {
   sent_at: string;
   email_to: string;
   response_type: string | null;
+  response_note: string | null;
 }
 
 export function fetchInvoiceReminderHistory(
@@ -91,6 +90,7 @@ export interface InvoicePaymentRow {
   amount: number;
   currency: string;
   journal_entry_id: string | null;
+  source: string | null;
   journal_entries: {
     voucher_series: string | null;
     voucher_number: number | null;
@@ -134,8 +134,17 @@ export async function fetchInvoicePaymentVouchers(
   return error ? null : (data ?? []);
 }
 
+/** The öresavrundning a credit note's own verifikat booked, in kronor. */
+export function fetchCreditNoteBookedOre(
+  id: string,
+): Promise<DetailRead<{ booked_ore: number }>> {
+  return dataRead<{ booked_ore: number }>(`${invoicePath(id)}/booked-ore`);
+}
+
 export interface InvoiceRelatedDocuments {
   credit_note: Pick<Invoice, "id" | "invoice_number" | "status"> | null;
+  /** The credit note whose credit was undone (Ångra kreditering). */
+  undone_credit_note: Pick<Invoice, "id" | "invoice_number" | "status"> | null;
   original_invoice: Pick<
     Invoice,
     | "id"
@@ -150,22 +159,22 @@ export interface InvoiceRelatedDocuments {
     Invoice,
     "id" | "invoice_number" | "document_type"
   > | null;
-  quote_invoice: Pick<Invoice, "id" | "invoice_number" | "status"> | null;
+  /** The live invoices made from a quote, newest first. */
+  quote_invoices: Array<
+    Pick<Invoice, "id" | "invoice_number" | "status"> & {
+      subtotal: number | null;
+    }
+  >;
   quote_order: { id: string; order_number: string | null } | null;
+  /** The verifikat behind an invoice registered from the books. */
+  registration_voucher: {
+    voucher_series: string | null;
+    voucher_number: number | null;
+  } | null;
 }
 
 export function fetchInvoiceRelatedDocuments(
   id: string,
 ): Promise<DetailRead<InvoiceRelatedDocuments>> {
   return dataRead<InvoiceRelatedDocuments>(`${invoicePath(id)}/related`);
-}
-
-export async function cancelInvoice(
-  id: string,
-): Promise<{ error: DetailReadError | null }> {
-  const { error } = await dataRead<unknown>(
-    `${invoicePath(id)}/cancel`,
-    "POST",
-  );
-  return { error };
 }

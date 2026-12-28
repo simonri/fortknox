@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from api.common.db_error import DatabaseError
+from api.invoices import reskontra_reads
 from api.reports import kpi
 from api.reports.kpi_definitions import KPI_DEFINITIONS, dimension_scoped_preferences, get_default_preferences, merge_with_defaults
 from api.reports.vat_accounts import VAT_INPUT_ACCOUNTS, VAT_OUTPUT_ACCOUNTS
@@ -136,7 +137,9 @@ class TestPaymentDays:
     assert await kpi.fetch_payment_days_in_range(books.session, books.company_id, "2025-01-01", "2025-12-31") == {"invoiceCount": 3, "totalDays": 61}
 
   async def test_a_failed_read_raises(self, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(kpi, "_PAID_INVOICE_DAYS", text("SELECT no_such_column FROM invoices WHERE id = :c AND issued IN (:from, :paid_before)"))
+    monkeypatch.setattr(
+      reskontra_reads, "_PAID_INVOICE_DAYS", text("SELECT no_such_column FROM invoices WHERE id = :company_id AND issued IN (:from_date, :paid_before)")
+    )
     with pytest.raises(DatabaseError, match="get_paid_invoice_days failed: .*no_such_column"):
       await kpi.fetch_payment_days_in_range(books.session, books.company_id, "2025-01-01", "2025-12-31")
 

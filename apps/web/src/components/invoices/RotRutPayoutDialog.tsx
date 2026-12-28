@@ -1,8 +1,8 @@
 "use client";
 
-// Port of Accounted's src/components/invoices/RotRutPayoutDialog.tsx (invoicing.web.05), ported at the pin b0b481b9d.
-// Fortknox: fetch('/api/...') goes through apiFetch and the archived file's download through apiUrl; next/link is
-// the router's Link and next-intl is use-intl.
+// Port of Accounted's src/components/invoices/RotRutPayoutDialog.tsx (invoicing.web.05), at the pin f55bc8614.
+// Fortknox: fetch('/api/...') goes through apiFetch and the archived file's download through apiUrl; next-intl is
+// use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
@@ -14,36 +14,38 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
-import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-import { Link } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  Ban,
-  CheckCircle2,
-  ChevronRight,
-  Download,
-  ExternalLink,
-  FileDown,
-} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { ContextPicker } from "@/components/common/ContextPicker";
+import {
+  ArrowDownTrayIcon,
+  ArrowTopRightOnSquareIcon,
+  CheckCircleIcon,
+  ChevronRightIcon,
+  DocumentArrowDownIcon,
+  ExclamationTriangleIcon,
+  NoSymbolIcon,
+} from "@/components/icons";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
 import { apiUrl } from "@/lib/api-base-url";
 import { failureDescription } from "@/lib/browser/action-failure";
 import { downloadFile, saveBlobToDisk } from "@/lib/browser/download-file";
+import { stockholmYearMonth } from "@/lib/dates/iso";
 import {
   type ErrorLocale,
   getErrorMessage,
   getResponseErrorMessage,
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import { formatOrgNumberDisplay } from "@/lib/invariants/org-number";
 import {
   DEDUCTION_TYPE_LABEL_KEYS,
   type DeductionType,
+  GRON_TEKNIK_SERVICE_URL,
 } from "@/lib/invoices/rot-rut-rules";
-import { formatCurrency, formatDate, formatOrgNumber } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
 
 type RequestStatus =
   | "generated"
@@ -71,7 +73,7 @@ interface Candidate {
     betalt_belopp: number;
   }>;
   ovrig_kostnad?: number;
-  /** Grön teknik only: the property the e-tjänst asks for. */
+  /** Grön teknik only: the property its ärenden carry. */
   property?: { fastighet?: string; lagenhetsNr?: string; brfOrgNr?: string };
   warnings?: string[];
 }
@@ -118,10 +120,6 @@ interface RotRutPayoutDialogProps {
 const MAX_CASES_PER_FILE = 100;
 const SKATTEVERKET_SERVICE_URL =
   "https://www.skatteverket.se/foretag/etjansterochblanketter/allaetjanster/tjanster/rotochrutforetag.4.361dc8c15312eff6fdfca4.html";
-// Skatteverket, "Grön teknik: företag": where the payout is requested until
-// Accounted generates the Begaran GRON_TEKNIK file.
-const SKATTEVERKET_GRON_TEKNIK_URL =
-  "https://www.skatteverket.se/foretag/skatterochavdrag/gronteknik.4.676f4884175c97df4192a42.html";
 
 const STATUS_VARIANT: Record<
   RequestStatus,
@@ -147,8 +145,8 @@ export default function RotRutPayoutDialog({
   const { toast } = useToast();
   const loadSequence = useRef(0);
   const [type, setType] = useState<DeductionType>(initialType);
-  // Grön teknik has no file yet: its list shows what Skatteverkets e-tjänst
-  // asks for, with no selection, no file button and no file history.
+  // Grön teknik rows also show the figures of each ärende (one per
+  // installation type), and its file is uploaded in its own e-tjänst.
   const isGronTeknik = type === "gron_teknik";
   const [eligible, setEligible] = useState<Candidate[]>([]);
   const [blocked, setBlocked] = useState<BlockedCandidate[]>([]);
@@ -159,6 +157,8 @@ export default function RotRutPayoutDialog({
   const [selectedYear, setSelectedYear] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
+  // Why the list could not be read: said in place of the list, with "Försök igen".
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -190,11 +190,7 @@ export default function RotRutPayoutDialog({
           setOtherTypeCounts({});
           setRequests([]);
           setSelectedYear("");
-          toast({
-            title: t("rot_rut_load_failed_title"),
-            description,
-            variant: "destructive",
-          });
+          setLoadError(description);
           return;
         }
 
@@ -231,6 +227,9 @@ export default function RotRutPayoutDialog({
         setSelectedYear(
           focused ? focused.betalnings_datum.slice(0, 4) : (years[0] ?? ""),
         );
+        // Opened from an invoice's "Skapa begäran": that invoice is selected.
+        if (focused) setSelectedIds(new Set([focused.invoice_id]));
+        setLoadError(null);
       } catch (error) {
         if (sequence !== loadSequence.current) return;
         setEligible([]);
@@ -238,16 +237,12 @@ export default function RotRutPayoutDialog({
         setOtherTypeCounts({});
         setRequests([]);
         setSelectedYear("");
-        toast({
-          title: t("rot_rut_load_failed_title"),
-          description: getErrorMessage(error, { context: "invoice", locale }),
-          variant: "destructive",
-        });
+        setLoadError(getErrorMessage(error, { context: "invoice", locale }));
       } finally {
         if (sequence === loadSequence.current) setLoading(false);
       }
     },
-    [focusInvoiceId, locale, t, toast],
+    [focusInvoiceId, locale],
   );
 
   useEffect(() => {
@@ -255,7 +250,7 @@ export default function RotRutPayoutDialog({
   }, [load, open, type]);
 
   // Scroll the focused row into view once it renders (it starts expanded).
-  const scrollFocusedRow = useCallback((element: HTMLDetailsElement | null) => {
+  const scrollFocusedRow = useCallback((element: HTMLElement | null) => {
     element?.scrollIntoView({ block: "nearest" });
   }, []);
 
@@ -272,7 +267,7 @@ export default function RotRutPayoutDialog({
   // it, making the whole dialog look dead even though the type picker worked
   // (#1884). With no eligible years the current year stands in as the only,
   // inert, choice.
-  const fallbackYear = String(new Date().getFullYear());
+  const fallbackYear = String(stockholmYearMonth().year);
   const yearItems = (years.length > 0 ? years : [fallbackYear]).map((year) => ({
     id: year,
     label: year,
@@ -302,11 +297,36 @@ export default function RotRutPayoutDialog({
   const selectedTotal = visibleCandidates
     .filter((candidate) => selectedIds.has(candidate.invoice_id))
     .reduce((sum, candidate) => sum + Number(candidate.begart_belopp), 0);
-  // Grön teknik lists without selection: the year's whole requestable sum.
-  const visibleTotal = visibleCandidates.reduce(
-    (sum, candidate) => sum + Number(candidate.begart_belopp),
-    0,
+  // A file holds at most MAX_CASES_PER_FILE ärenden. A ROT/RUT invoice is one
+  // ärende; a grön teknik invoice is one per installation type.
+  const arendenByInvoice = useMemo(
+    () =>
+      new Map(
+        eligible.map((candidate) => [
+          candidate.invoice_id,
+          isGronTeknik ? Math.max(1, candidate.installations?.length ?? 1) : 1,
+        ]),
+      ),
+    [eligible, isGronTeknik],
   );
+  const arendenIn = (ids: Iterable<string>) => {
+    let sum = 0;
+    for (const id of ids) sum += arendenByInvoice.get(id) ?? 1;
+    return sum;
+  };
+  const selectedArenden = arendenIn(selectedIds);
+  // "Välj alla": the visible invoices, in list order, that fit in one file.
+  const firstFileIds = useMemo(() => {
+    const ids: string[] = [];
+    let sum = 0;
+    for (const candidate of visibleCandidates) {
+      const arenden = arendenByInvoice.get(candidate.invoice_id) ?? 1;
+      if (sum + arenden > MAX_CASES_PER_FILE) break;
+      ids.push(candidate.invoice_id);
+      sum += arenden;
+    }
+    return ids;
+  }, [visibleCandidates, arendenByInvoice]);
 
   function changeType(nextType: DeductionType) {
     setType(nextType);
@@ -321,7 +341,11 @@ export default function RotRutPayoutDialog({
     setSelectedIds((current) => {
       const next = new Set(current);
       if (checked) {
-        if (next.size >= MAX_CASES_PER_FILE) return current;
+        if (
+          arendenIn(current) + (arendenByInvoice.get(invoiceId) ?? 1) >
+          MAX_CASES_PER_FILE
+        )
+          return current;
         next.add(invoiceId);
       } else {
         next.delete(invoiceId);
@@ -331,11 +355,8 @@ export default function RotRutPayoutDialog({
   }
 
   function selectAllVisible() {
-    const visibleIds = visibleCandidates
-      .slice(0, MAX_CASES_PER_FILE)
-      .map((candidate) => candidate.invoice_id);
-    const allSelected = visibleIds.every((id) => selectedIds.has(id));
-    setSelectedIds(allSelected ? new Set() : new Set(visibleIds));
+    const allSelected = firstFileIds.every((id) => selectedIds.has(id));
+    setSelectedIds(allSelected ? new Set() : new Set(firstFileIds));
   }
 
   async function generateFile() {
@@ -457,7 +478,7 @@ export default function RotRutPayoutDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent size="wide">
         <DialogHeader className="pr-8">
           <DialogTitle>{t("rot_rut_payout_title")}</DialogTitle>
           <DialogDescription>
@@ -491,7 +512,7 @@ export default function RotRutPayoutDialog({
         </div>
 
         {loading ? (
-          <div
+          <LateReveal
             className="space-y-3 py-2"
             role="status"
             aria-label={t("rot_rut_loading")}
@@ -499,7 +520,13 @@ export default function RotRutPayoutDialog({
             <Skeleton className="h-9 w-full" />
             <Skeleton className="h-16 w-full" />
             <Skeleton className="h-16 w-full" />
-          </div>
+          </LateReveal>
+        ) : loadError !== null ? (
+          <LoadError
+            title={t("rot_rut_load_failed_title")}
+            description={loadError}
+            onRetry={() => void load(type)}
+          />
         ) : (
           <div className="space-y-6">
             <section
@@ -514,29 +541,19 @@ export default function RotRutPayoutDialog({
                       : t("rot_rut_eligible_title")}
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    {isGronTeknik
-                      ? t("gron_teknik_total", {
-                          count: visibleCandidates.length,
-                          amount: formatCurrency(visibleTotal, "SEK"),
-                        })
-                      : t("rot_rut_selected_count", {
-                          selected: selectedIds.size,
-                          amount: formatCurrency(selectedTotal),
-                        })}
+                    {t("rot_rut_selected_count", {
+                      selected: selectedIds.size,
+                      amount: formatCurrency(selectedTotal),
+                    })}
                   </p>
                 </div>
-                {!isGronTeknik && visibleCandidates.length > 0 && (
+                {visibleCandidates.length > 0 && (
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
                     onClick={selectAllVisible}
                   >
-                    {visibleCandidates
-                      .slice(0, MAX_CASES_PER_FILE)
-                      .every((candidate) =>
-                        selectedIds.has(candidate.invoice_id),
-                      )
+                    {firstFileIds.every((id) => selectedIds.has(id))
                       ? t("rot_rut_clear_selection")
                       : t("rot_rut_select_all")}
                   </Button>
@@ -544,167 +561,66 @@ export default function RotRutPayoutDialog({
               </div>
 
               {visibleCandidates.length === 0 ? (
-                <div className="rounded-lg border border-dashed p-5 text-center">
-                  <p className="text-sm font-medium">
-                    {t("rot_rut_no_eligible_title")}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {isGronTeknik
-                      ? t("gron_teknik_no_eligible_description")
-                      : t("rot_rut_no_eligible_description")}
-                  </p>
-                  {gronTeknikElsewhereCount > 0 && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {t("gron_teknik_other_type_hint", {
-                        count: gronTeknikElsewhereCount,
-                      })}
-                    </p>
-                  )}
-                  {husElsewhereCount > 0 && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {t("gron_teknik_hus_other_hint", {
-                        count: husElsewhereCount,
-                      })}
-                    </p>
-                  )}
-                  {/* NO_DEDUCTION_OF_TYPE only comes from the ROT and RUT
-                      lists (grön teknik counts the HUS kinds instead), so
-                      the other list is the other HUS kind. */}
-                  {!isGronTeknik && otherTypeBlockedCount > 0 && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {t("rot_rut_other_type_hint", {
-                        count: otherTypeBlockedCount,
-                        type: t(
-                          DEDUCTION_TYPE_LABEL_KEYS[
-                            type === "rot" ? "rut" : "rot"
-                          ],
-                        ),
-                      })}
-                    </p>
-                  )}
-                  {otherBlockedCount > 0 && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {t("rot_rut_blocked_below_hint", {
-                        count: otherBlockedCount,
-                      })}
-                    </p>
-                  )}
-                </div>
-              ) : isGronTeknik ? (
-                // No file and no selection yet: each row opens what the
-                // e-tjänst asks for, one line per installation type (each
-                // is its own ärende at Skatteverket).
-                <div className="max-h-64 divide-y overflow-y-auto rounded-lg border">
-                  {visibleCandidates.map((candidate) => (
-                    <details
-                      key={candidate.invoice_id}
-                      className="group px-3 py-2.5"
-                      open={
-                        candidate.invoice_id === focusInvoiceId || undefined
-                      }
-                      ref={
-                        candidate.invoice_id === focusInvoiceId
-                          ? scrollFocusedRow
-                          : undefined
-                      }
-                    >
-                      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-3">
-                        <ChevronRight
-                          aria-hidden
-                          className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-90"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">
-                            {candidate.invoice_number ?? "-"} ·{" "}
-                            {candidate.customer_name ?? "-"}
-                          </span>
-                          <span className="block text-xs text-muted-foreground">
-                            {t("rot_rut_paid_at", {
-                              date: formatDate(candidate.betalnings_datum),
-                            })}
-                            {" · ****"}
-                            {candidate.personnummer_last4}
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-sm tabular-nums">
-                          {formatCurrency(
-                            Number(candidate.begart_belopp),
-                            "SEK",
-                          )}
-                        </span>
-                      </summary>
-                      <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-                        {candidate.property && (
-                          <li>
-                            {candidate.property.fastighet
-                              ? t("gron_teknik_property_line", {
-                                  property: candidate.property.fastighet,
-                                })
-                              : t("gron_teknik_brf_line", {
-                                  apartment:
-                                    candidate.property.lagenhetsNr ?? "-",
-                                  org: formatOrgNumber(
-                                    (candidate.property.brfOrgNr ?? "").replace(
-                                      /^16(?=\d{10}$)/,
-                                      "",
-                                    ),
-                                  ),
-                                })}
-                          </li>
-                        )}
-                        {(candidate.installations ?? []).map((installation) => (
-                          <li
-                            key={installation.work_type}
-                            className="tabular-nums"
-                          >
-                            {t("gron_teknik_installation_line", {
-                              label: installation.label,
-                              hours: installation.antal_timmar,
-                              cost: formatCurrency(installation.kostnad, "SEK"),
-                              paid: formatCurrency(
-                                installation.betalt_belopp,
-                                "SEK",
-                              ),
-                              requested: formatCurrency(
-                                installation.begart_belopp,
-                                "SEK",
-                              ),
-                            })}
-                          </li>
-                        ))}
-                        <li className="tabular-nums">
-                          {t("gron_teknik_other_cost_line", {
-                            amount: formatCurrency(
-                              candidate.ovrig_kostnad ?? 0,
-                              "SEK",
+                <EmptyState
+                  title={t("rot_rut_no_eligible_title")}
+                  description={
+                    <div className="space-y-1">
+                      <p>
+                        {isGronTeknik
+                          ? t("gron_teknik_no_eligible_description")
+                          : t("rot_rut_no_eligible_description")}
+                      </p>
+                      {gronTeknikElsewhereCount > 0 && (
+                        <p>
+                          {t("gron_teknik_other_type_hint", {
+                            count: gronTeknikElsewhereCount,
+                          })}
+                        </p>
+                      )}
+                      {husElsewhereCount > 0 && (
+                        <p>
+                          {t("gron_teknik_hus_other_hint", {
+                            count: husElsewhereCount,
+                          })}
+                        </p>
+                      )}
+                      {/* NO_DEDUCTION_OF_TYPE only comes from the ROT and RUT
+                          lists (grön teknik counts the HUS kinds instead), so
+                          the other list is the other HUS kind. */}
+                      {!isGronTeknik && otherTypeBlockedCount > 0 && (
+                        <p>
+                          {t("rot_rut_other_type_hint", {
+                            count: otherTypeBlockedCount,
+                            type: t(
+                              DEDUCTION_TYPE_LABEL_KEYS[
+                                type === "rot" ? "rut" : "rot"
+                              ],
                             ),
                           })}
-                        </li>
-                        {(candidate.warnings ?? []).map((warning) => (
-                          <li key={warning}>{warning}</li>
-                        ))}
-                        <li>
-                          {/* The buyer's full personnummer is shown on the
-                              invoice, never in this list. */}
-                          <Link
-                            to={`/invoices/${candidate.invoice_id}` as string}
-                            className={QUIET_LINK_CLASS}
-                          >
-                            {t("gron_teknik_open_invoice")}
-                          </Link>
-                        </li>
-                      </ul>
-                    </details>
-                  ))}
-                </div>
+                        </p>
+                      )}
+                      {otherBlockedCount > 0 && (
+                        <p>
+                          {t("rot_rut_blocked_below_hint", {
+                            count: otherBlockedCount,
+                          })}
+                        </p>
+                      )}
+                    </div>
+                  }
+                />
               ) : (
-                <div className="max-h-64 divide-y overflow-y-auto rounded-lg border">
+                <div className="max-h-64 divide-y overflow-y-auto">
                   {visibleCandidates.map((candidate) => {
                     const checkboxId = `rot-rut-${candidate.invoice_id}`;
                     const checked = selectedIds.has(candidate.invoice_id);
                     const atLimit =
-                      selectedIds.size >= MAX_CASES_PER_FILE && !checked;
-                    return (
+                      !checked &&
+                      selectedArenden +
+                        (arendenByInvoice.get(candidate.invoice_id) ?? 1) >
+                        MAX_CASES_PER_FILE;
+                    const focused = candidate.invoice_id === focusInvoiceId;
+                    const row = (
                       <label
                         key={candidate.invoice_id}
                         htmlFor={checkboxId}
@@ -739,61 +655,116 @@ export default function RotRutPayoutDialog({
                         </span>
                       </label>
                     );
+                    if (!isGronTeknik) return row;
+                    // Grön teknik: the row, then what its ärenden in the
+                    // file say, one line per installation type.
+                    return (
+                      <div
+                        key={candidate.invoice_id}
+                        ref={focused ? scrollFocusedRow : undefined}
+                      >
+                        {row}
+                        <details
+                          className="group px-3 pb-2.5 pl-10"
+                          open={focused || undefined}
+                        >
+                          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-xs text-muted-foreground">
+                            <ChevronRightIcon
+                              aria-hidden
+                              className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-open:rotate-90"
+                            />
+                            {t("gron_teknik_show_arenden")}
+                          </summary>
+                          <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
+                            {candidate.property && (
+                              <li>
+                                {candidate.property.fastighet
+                                  ? t("gron_teknik_property_line", {
+                                      property: candidate.property.fastighet,
+                                    })
+                                  : t("gron_teknik_brf_line", {
+                                      apartment:
+                                        candidate.property.lagenhetsNr ?? "-",
+                                      org: formatOrgNumberDisplay(
+                                        candidate.property.brfOrgNr,
+                                      ),
+                                    })}
+                              </li>
+                            )}
+                            {(candidate.installations ?? []).map(
+                              (installation) => (
+                                <li
+                                  key={installation.work_type}
+                                  className="tabular-nums"
+                                >
+                                  {t("gron_teknik_installation_line", {
+                                    label: installation.label,
+                                    hours: installation.antal_timmar,
+                                    cost: formatCurrency(
+                                      installation.kostnad,
+                                      "SEK",
+                                    ),
+                                    paid: formatCurrency(
+                                      installation.betalt_belopp,
+                                      "SEK",
+                                    ),
+                                    requested: formatCurrency(
+                                      installation.begart_belopp,
+                                      "SEK",
+                                    ),
+                                  })}
+                                </li>
+                              ),
+                            )}
+                            <li className="tabular-nums">
+                              {t("gron_teknik_other_cost_line", {
+                                amount: formatCurrency(
+                                  candidate.ovrig_kostnad ?? 0,
+                                  "SEK",
+                                ),
+                              })}
+                            </li>
+                            {(candidate.warnings ?? []).map((warning) => (
+                              <li key={warning}>{warning}</li>
+                            ))}
+                          </ul>
+                        </details>
+                      </div>
+                    );
                   })}
                 </div>
               )}
 
-              {!isGronTeknik &&
-                visibleCandidates.length > MAX_CASES_PER_FILE && (
-                  <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-attn" />
-                    <span>
-                      {t("rot_rut_max_cases_help", {
-                        count: MAX_CASES_PER_FILE,
-                      })}
-                    </span>
-                  </div>
-                )}
-
-              {isGronTeknik ? (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-                    {t("gron_teknik_manual_note")}
-                  </p>
-                  <Button
-                    asChild
-                    type="button"
-                    variant="outline"
-                    className="w-full sm:w-auto"
-                  >
-                    <a
-                      href={SKATTEVERKET_GRON_TEKNIK_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("gron_teknik_skatteverket_link")}
-                      <ExternalLink className="ml-2 h-3.5 w-3.5" />
-                    </a>
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    onClick={generateFile}
-                    disabled={!canWrite || selectedIds.size === 0}
-                    loading={generating}
-                    title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
-                  >
-                    {!generating && <FileDown className="mr-2 h-4 w-4" />}
-                    {t(
-                      generating
-                        ? "rot_rut_generating_file"
-                        : "rot_rut_generate_file",
-                    )}
-                  </Button>
+              {firstFileIds.length < visibleCandidates.length && (
+                <div className="flex items-start gap-2 rounded-lg p-3 text-xs text-muted-foreground bg-control shadow-raised">
+                  <ExclamationTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-attn" />
+                  <span>
+                    {t("rot_rut_max_cases_help", { count: MAX_CASES_PER_FILE })}
+                  </span>
                 </div>
               )}
+
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                {isGronTeknik && (
+                  <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+                    {t("gron_teknik_file_note")}
+                  </p>
+                )}
+                <Button
+                  type="button"
+                  onClick={generateFile}
+                  disabled={!canWrite || selectedIds.size === 0}
+                  loading={generating}
+                  title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
+                >
+                  {!generating && <DocumentArrowDownIcon className="h-4 w-4" />}
+                  {t(
+                    generating
+                      ? "rot_rut_generating_file"
+                      : "rot_rut_generate_file",
+                  )}
+                </Button>
+              </div>
             </section>
 
             {blocked.length > 0 && (
@@ -821,7 +792,7 @@ export default function RotRutPayoutDialog({
                       key={candidate.invoice_id}
                       className="flex items-start gap-2 text-xs"
                     >
-                      <Ban className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      <NoSymbolIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                       <span>
                         <span className="font-medium text-foreground">
                           {candidate.invoice_number ?? "-"} ·{" "}
@@ -837,141 +808,140 @@ export default function RotRutPayoutDialog({
               </details>
             )}
 
-            {!isGronTeknik && (
-              <section
-                className="space-y-3 border-t pt-5"
-                aria-labelledby="rot-rut-history-title"
-              >
-                <div>
-                  <h2 id="rot-rut-history-title" className="text-sm">
-                    {t("rot_rut_history_title")}
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    {t("rot_rut_upload_help")}
-                  </p>
-                </div>
-                {requests.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("rot_rut_history_empty")}
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {requests.map((request) => {
-                      const isUpdating = updatingId === request.id;
-                      const isDownloading = downloadingId === request.id;
-                      return (
-                        <div key={request.id} className="rounded-lg border p-3">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="truncate text-sm font-medium">
-                                  {request.name}
-                                </span>
-                                {(() => {
-                                  const variant =
-                                    STATUS_VARIANT[request.status];
-                                  const label = t(
-                                    `rot_rut_status_${request.status}`,
-                                  );
-                                  return variant === "muted" ? (
-                                    <span className="text-xs text-muted-foreground">
-                                      {label}
-                                    </span>
-                                  ) : (
-                                    <Badge
-                                      variant={variant}
-                                      className="font-normal"
-                                    >
-                                      {label}
-                                    </Badge>
-                                  );
-                                })()}
-                              </div>
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {t("rot_rut_history_meta", {
-                                  date: formatDate(request.created_at),
-                                  count: request.items.length,
-                                  amount: formatCurrency(
-                                    Number(request.requested_total),
-                                  ),
-                                })}
-                              </p>
+            <section
+              className="space-y-3 border-t pt-5"
+              aria-labelledby="rot-rut-history-title"
+            >
+              <div>
+                <h2 id="rot-rut-history-title" className="text-sm">
+                  {t("rot_rut_history_title")}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {isGronTeknik
+                    ? t("gron_teknik_upload_help")
+                    : t("rot_rut_upload_help")}
+                </p>
+              </div>
+              {requests.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("rot_rut_history_empty")}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {requests.map((request) => {
+                    const isUpdating = updatingId === request.id;
+                    const isDownloading = downloadingId === request.id;
+                    return (
+                      <div
+                        key={request.id}
+                        className="rounded-lg p-3 bg-control shadow-raised"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="truncate text-sm font-medium">
+                                {request.name}
+                              </span>
+                              {(() => {
+                                const variant = STATUS_VARIANT[request.status];
+                                const label = t(
+                                  `rot_rut_status_${request.status}`,
+                                );
+                                return variant === "muted" ? (
+                                  <span className="text-xs text-muted-foreground">
+                                    {label}
+                                  </span>
+                                ) : (
+                                  <Badge
+                                    variant={variant}
+                                    className="font-normal"
+                                  >
+                                    {label}
+                                  </Badge>
+                                );
+                              })()}
                             </div>
-                            <div className="flex flex-wrap gap-1.5">
-                              {request.file_document_id && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {t("rot_rut_history_meta", {
+                                date: formatDate(request.created_at),
+                                count: request.items.length,
+                                amount: formatCurrency(
+                                  Number(request.requested_total),
+                                ),
+                              })}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {request.file_document_id && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                loading={isDownloading}
+                                onClick={() =>
+                                  void downloadArchivedFile(request)
+                                }
+                              >
+                                {!isDownloading && (
+                                  <ArrowDownTrayIcon className="h-3.5 w-3.5" />
+                                )}
+                                {t("rot_rut_download_again")}
+                              </Button>
+                            )}
+                            {request.status === "generated" && canWrite && (
+                              <>
                                 <Button
                                   type="button"
-                                  size="sm"
-                                  variant="ghost"
-                                  loading={isDownloading}
+                                  variant="outline"
+                                  disabled={isUpdating}
                                   onClick={() =>
-                                    void downloadArchivedFile(request)
+                                    void updateRequest(request.id, "cancelled")
                                   }
                                 >
-                                  {!isDownloading && (
-                                    <Download className="mr-1.5 h-3.5 w-3.5" />
-                                  )}
-                                  {t("rot_rut_download_again")}
+                                  {t("rot_rut_cancel_request")}
                                 </Button>
-                              )}
-                              {request.status === "generated" && canWrite && (
-                                <>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={isUpdating}
-                                    onClick={() =>
-                                      void updateRequest(
-                                        request.id,
-                                        "cancelled",
-                                      )
-                                    }
-                                  >
-                                    {t("rot_rut_cancel_request")}
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    loading={isUpdating}
-                                    onClick={() =>
-                                      void updateRequest(
-                                        request.id,
-                                        "submitted",
-                                      )
-                                    }
-                                  >
-                                    {!isUpdating && (
-                                      <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
-                                    )}
-                                    {t("rot_rut_mark_uploaded")}
-                                  </Button>
-                                </>
-                              )}
-                            </div>
+                                <Button
+                                  type="button"
+                                  loading={isUpdating}
+                                  onClick={() =>
+                                    void updateRequest(request.id, "submitted")
+                                  }
+                                >
+                                  {!isUpdating && (
+                                    <CheckCircleIcon className="h-3.5 w-3.5" />
+                                  )}
+                                  {t("rot_rut_mark_uploaded")}
+                                </Button>
+                              </>
+                            )}
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
-                <Button
-                  asChild
-                  type="button"
-                  variant="outline"
-                  className="w-full sm:w-auto"
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <Button
+                asChild
+                type="button"
+                variant="outline"
+                className="w-full sm:w-auto"
+              >
+                <a
+                  href={
+                    isGronTeknik
+                      ? GRON_TEKNIK_SERVICE_URL
+                      : SKATTEVERKET_SERVICE_URL
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  <a
-                    href={SKATTEVERKET_SERVICE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("rot_rut_skatteverket_link")}
-                    <ExternalLink className="ml-2 h-3.5 w-3.5" />
-                  </a>
-                </Button>
-              </section>
-            )}
+                  {isGronTeknik
+                    ? t("gron_teknik_skatteverket_link")
+                    : t("rot_rut_skatteverket_link")}
+                  <ArrowTopRightOnSquareIcon className="ml-2 h-3.5 w-3.5" />
+                </a>
+              </Button>
+            </section>
           </div>
         )}
       </DialogContent>

@@ -12,11 +12,12 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.bookkeeping.service import FiscalPeriodNotFoundError
-from api.invoices import book_service
+from api.invoices import sale_first
 from api.invoices.book_service import Outcome
 from api.invoices.match_payment_plan import fx_paid_in_invoice_currency, plan_match_payment
 from api.invoices.sale_first import (
   SALE_FIRST_NOT_REQUIRED,
+  SaleFirstContext,
   SaleFirstPlan,
   SaleFirstRefusal,
   book_sale_before_settlement,
@@ -151,7 +152,7 @@ def bokfor(monkeypatch: pytest.MonkeyPatch) -> Bokfor:
     return b.outcome
 
   monkeypatch.setattr(public_v1, "check_period_lock", lock)
-  monkeypatch.setattr(book_service, "book_invoice", book)
+  monkeypatch.setattr(sale_first, "book_invoice", book)
   return b
 
 
@@ -161,7 +162,7 @@ class TestPlanSaleBeforeSettlement:
     self, session: AsyncSession, company: UUID, settings: dict[str, Any], invoice: dict[str, Any] = UNBOOKED, day: str | None = "2026-10-10"
   ) -> Any:
     await set_settings(session, company, **settings)
-    return await plan_sale_before_settlement(session, company, uuid4(), LOG, invoice, day)
+    return await plan_sale_before_settlement(SaleFirstContext(session, company, uuid4(), LOG), invoice, settlement_date=day)
 
   async def test_reads_nothing_for_an_invoice_that_already_has_its_verifikat(self, session: AsyncSession, company: UUID, bokfor: Bokfor) -> None:
     assert await self.plan(session, company, DEFERRING, {**UNBOOKED, "journal_entry_id": "je-1"}) == SALE_FIRST_NOT_REQUIRED
@@ -169,7 +170,7 @@ class TestPlanSaleBeforeSettlement:
 
   async def test_fails_closed_when_the_company_settings_cannot_be_read(self, session: AsyncSession, company: UUID, bokfor: Bokfor) -> None:
     await session.execute(text("ALTER TABLE company_settings RENAME COLUMN defer_invoice_booking TO defer_gone"))
-    refused = await plan_sale_before_settlement(session, company, uuid4(), LOG, UNBOOKED, "2026-10-10")
+    refused = await plan_sale_before_settlement(SaleFirstContext(session, company, uuid4(), LOG), UNBOOKED, settlement_date="2026-10-10")
     assert refused == SaleFirstRefusal(code="INVOICE_BOOK_FAILED", details=MARKED)
     assert bokfor.runs == []
 
@@ -234,10 +235,10 @@ class TestPlanSaleBeforeSettlement:
 class TestBookSaleBeforeSettlement:
   async def book(self, session: AsyncSession, company: UUID, invoice_id: str = "inv-1") -> Any:
     plan = SaleFirstPlan(required=True, invoice_id=invoice_id, entry=SALE_ENTRY, receivable_sek=Decimal(1250))
-    return await book_sale_before_settlement(session, company, uuid4(), LOG, plan)
+    return await book_sale_before_settlement(SaleFirstContext(session, company, uuid4(), LOG), plan)
 
   async def test_books_nothing_when_the_plan_requires_nothing(self, session: AsyncSession, company: UUID, bokfor: Bokfor) -> None:
-    booked = await book_sale_before_settlement(session, company, uuid4(), LOG, SALE_FIRST_NOT_REQUIRED)
+    booked = await book_sale_before_settlement(SaleFirstContext(session, company, uuid4(), LOG), SALE_FIRST_NOT_REQUIRED)
     assert (booked.ok, booked.journal_entry_id, booked.booked_here, booked.warnings) == (True, None, False, [])
     assert bokfor.runs == []
 

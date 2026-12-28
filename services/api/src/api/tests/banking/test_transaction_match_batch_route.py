@@ -532,15 +532,23 @@ class TestAlreadyExplainedGuard:
     assert seams.history == []
 
 
+def ordered_ids() -> tuple[UUID, UUID]:
+  """Two ids in text order, the order the RPC and the preview take the allocations in."""
+  first, second = sorted((uuid4(), uuid4()), key=str)
+  return first, second
+
+
 async def two_invoices(session: AsyncSession, company: UUID, user: User) -> list[dict[str, Any]]:
-  a = await insert_invoice(session, company, user.id, total=6000, invoice_number="F-1")
-  b = await insert_invoice(session, company, user.id, total=4000, invoice_number="F-2")
+  first, second = ordered_ids()
+  a = await insert_invoice(session, company, user.id, total=6000, invoice_number="F-1", id=first)
+  b = await insert_invoice(session, company, user.id, total=4000, invoice_number="F-2", id=second)
   return [customer(a, 6000), customer(b, 4000)]
 
 
 async def two_supplier_invoices(session: AsyncSession, company: UUID, user: User) -> list[dict[str, Any]]:
-  a = await insert_supplier_invoice(session, company, user.id, total=6000, supplier_invoice_number="LF-1")
-  b = await insert_supplier_invoice(session, company, user.id, total=4000, supplier_invoice_number="LF-2")
+  first, second = ordered_ids()
+  a = await insert_supplier_invoice(session, company, user.id, total=6000, supplier_invoice_number="LF-1", id=first)
+  b = await insert_supplier_invoice(session, company, user.id, total=4000, supplier_invoice_number="LF-2", id=second)
   return [supplier(a, 6000), supplier(b, 4000)]
 
 

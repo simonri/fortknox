@@ -21,7 +21,6 @@ from api.bookkeeping.cash_account_voucher_series import cash_account_series_over
 from api.bookkeeping.invoice_lines import CASH_PARTIAL_FIRST_DESCRIPTION
 from api.bookkeeping.voucher_series_resolver import STANDARD_VOUCHER_SERIES_MAP, resolve_default_series_for_source, voucher_series_label
 from api.common.format import intl_decimal
-from api.common.port_stub import PortStub
 from api.common.public_flags import flag_enabled, is_self_hosted
 from api.common.switches.cash_partial_payments_switch import cash_partial_payments_enabled
 from api.common.switches.counterparty_setoff_switch import counterparty_setoff_enabled
@@ -300,10 +299,7 @@ async def _required(session: AsyncSession, what: str, statement: str, params: Ma
 
 
 def _collections_enabled() -> bool:
-  try:
-    return collections_service.read_collections_env().enabled
-  except PortStub:
-    return False
+  return collections_service.read_collections_env()["enabled"]
 
 
 async def load_systemdokumentation_facts(

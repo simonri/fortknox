@@ -4,49 +4,8 @@ import {
   buildInvoiceCopyInitial,
   canCopyInvoice,
 } from "@/lib/invoices/copy-invoice";
+import { makeInvoice } from "@/tests/helpers";
 import type { Invoice, InvoiceItem } from "@/types";
-
-// Accounted's tests/helpers.ts makeInvoice (apps/web has no shared test helpers module).
-let idCounter = 0;
-function makeInvoice(overrides: Partial<Invoice> = {}): Invoice {
-  return {
-    id: `test-${++idCounter}`,
-    user_id: "user-1",
-    company_id: "company-1",
-    customer_id: "customer-1",
-    invoice_number: "F-2024001",
-    invoice_date: "2024-06-15",
-    due_date: "2024-07-15",
-    delivery_date: null,
-    status: "draft",
-    currency: "SEK",
-    exchange_rate: null,
-    exchange_rate_date: null,
-    subtotal: 10000,
-    subtotal_sek: null,
-    vat_amount: 2500,
-    vat_amount_sek: null,
-    total: 12500,
-    total_sek: null,
-    ore_rounding: null,
-    vat_treatment: "standard_25",
-    vat_rate: 25,
-    moms_ruta: "10",
-    your_reference: null,
-    our_reference: null,
-    notes: null,
-    reverse_charge_text: null,
-    credited_invoice_id: null,
-    document_type: "invoice",
-    converted_from_id: null,
-    paid_at: null,
-    paid_amount: null,
-    remaining_amount: 12500,
-    created_at: "2024-06-15T14:30:00Z",
-    updated_at: "2024-06-15T14:30:00Z",
-    ...overrides,
-  };
-}
 
 function makeItem(overrides: Partial<InvoiceItem> = {}): InvoiceItem {
   return {
@@ -76,6 +35,9 @@ describe("canCopyInvoice", () => {
 
   it("rejects drafts, credit notes, other document types, and self-billing invoices", () => {
     expect(canCopyInvoice(makeInvoice({ status: "draft" }))).toBe(false);
+    expect(canCopyInvoice(makeInvoice({ status: "paid", total: -500 }))).toBe(
+      false,
+    );
     expect(
       canCopyInvoice(
         makeInvoice({
@@ -91,6 +53,14 @@ describe("canCopyInvoice", () => {
     ).toBe(false);
     expect(
       canCopyInvoice(makeInvoice({ status: "sent", is_self_billed: true })),
+    ).toBe(false);
+  });
+
+  it("rejects a räntefaktura: a copy would charge the same interest again", () => {
+    expect(
+      canCopyInvoice(
+        makeInvoice({ status: "paid", is_late_interest_invoice: true }),
+      ),
     ).toBe(false);
   });
 });
@@ -169,5 +139,30 @@ describe("buildInvoiceCopyInitial", () => {
     expect(copy).not.toHaveProperty("payment_link_url");
     expect(copy).not.toHaveProperty("journal_entry_id");
     expect(copy).not.toHaveProperty("status");
+    expect(copy.domestic_reverse_charge).toBe(false);
+  });
+
+  it("keeps a stated domestic reverse charge for construction services, and only that statement (crm#1007)", () => {
+    const items = [makeItem({ vat_rate: 0 })];
+    const construction = buildInvoiceCopyInitial({
+      ...makeInvoice({
+        vat_treatment: "reverse_charge_domestic" as Invoice["vat_treatment"],
+        vat_treatment_override: "reverse_charge_domestic",
+      }),
+      items,
+    });
+    expect(construction.domestic_reverse_charge).toBe(true);
+
+    // A goods export stated through the API is not something the editor can
+    // show, so the copy starts from the customer's own treatment.
+    const goodsExport = buildInvoiceCopyInitial({
+      ...makeInvoice({
+        vat_treatment: "export",
+        vat_treatment_override: "export",
+        delivery_country: "NO",
+      }),
+      items,
+    });
+    expect(goodsExport.domestic_reverse_charge).toBe(false);
   });
 });

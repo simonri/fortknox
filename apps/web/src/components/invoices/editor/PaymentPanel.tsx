@@ -1,21 +1,20 @@
 "use client";
 
 // Port of Accounted's src/components/invoices/editor/PaymentPanel.tsx (invoicing.web.06, ported early by
-// invoicing.web.04); fetch('/api/settings') goes through apiFetch, next/link is the router's Link, next-intl is
+// invoicing.web.04); next/link is the router's Link, next-intl is
 // use-intl.
 import { Button } from "@fortknox/ui/components/button";
 import { QUIET_LINK_CLASS } from "@fortknox/ui/components/dry-table";
 import { Label } from "@fortknox/ui/components/label";
 import { SegmentedControl } from "@fortknox/ui/components/segmented-control";
 import { Switch } from "@fortknox/ui/components/switch";
-import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
+import { ArrowLeftIcon } from "@/components/icons";
 import { AutoGrowTextarea } from "@/components/invoices/AutoGrowTextarea";
 import { QrModeRadioGroup } from "@/components/settings/PdfPrintSettings";
-import { apiFetch } from "@/lib/extensions/api-fetch";
+import { useSaveSettings } from "@/components/settings/use-save-settings";
 import {
   type CompanySettings,
   INVOICE_QR_MODES,
@@ -62,11 +61,11 @@ interface PaymentPanelProps {
 }
 
 const ROW_CLASS =
-  "flex items-center justify-between gap-4 border-b border-border py-3 text-[13px]";
+  "flex items-center justify-between gap-4 border-b-hairline py-3 text-[13px]";
 
 // A text that grows with its content, in the form field look.
 const TEXT_FIELD_CLASS =
-  "w-full rounded-lg border border-input bg-card px-4 py-2 text-[13px] transition-colors duration-150 placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/20";
+  "w-full rounded-lg px-4 py-2 text-[13px] transition-colors duration-150 placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/20 bg-control shadow-raised";
 
 /**
  * "Betalning och utseende": what the Betalning summary's "Ändra" opens in
@@ -95,7 +94,7 @@ export function PaymentPanel({
 }: PaymentPanelProps) {
   const t = useTranslations("invoice_editor_panel");
   const tPdf = useTranslations("settings_pdf_print");
-  const { toast } = useToast();
+  const saveSettings = useSaveSettings();
   const [creditTerms, setCreditTerms] = useState(
     settings.invoice_credit_terms_text ?? "",
   );
@@ -108,17 +107,8 @@ export function PaymentPanel({
   }, []);
 
   async function save(updates: Partial<CompanySettings>) {
-    try {
-      const response = await apiFetch("/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      });
-      if (!response.ok) throw new Error();
+    if (await saveSettings(updates, { failedTitle: tPdf("toast_save_failed") }))
       onSettingsSaved(updates);
-    } catch {
-      toast({ title: tPdf("toast_save_failed"), variant: "destructive" });
-    }
   }
 
   const showRows: Array<{
@@ -201,14 +191,14 @@ export function PaymentPanel({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="toolbar"
           onClick={onClose}
           className="-ml-2"
         >
-          <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
+          <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
           {t("back")}
         </Button>
-        <h2 className="font-display text-[15px]">{t("title")}</h2>
+        <h2 className="text-[15px]">{t("title")}</h2>
         {canEditCompany && (
           <SegmentedControl
             className="ml-auto"
@@ -246,7 +236,7 @@ export function PaymentPanel({
                         {row.label}
                       </Label>
                       {row.hint && (
-                        <p className="text-[12.5px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {row.hint}
                         </p>
                       )}
@@ -349,9 +339,7 @@ export function PaymentPanel({
       ) : (
         <>
           {!canEditCompany && (
-            <p className="text-[12.5px] text-muted-foreground">
-              {t("member_note")}
-            </p>
+            <p className="text-xs text-muted-foreground">{t("member_note")}</p>
           )}
           {payeeField && (
             <EditorSection label={t("section_payee")}>
@@ -382,7 +370,7 @@ export function PaymentPanel({
       )}
 
       <div className="flex justify-end">
-        <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose}>
           {t("done")}
         </Button>
       </div>

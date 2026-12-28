@@ -3,12 +3,31 @@ webhook routes (api.webhooks.endpoints, events.api.03) need before channels is p
 as dicts with its field names; channels replaces each body and keeps the signature.
 """
 
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.logger import Logger
 from api.common.port_stub import PortStub
+
+
+class DigitalMailboxApiError(Exception):
+  """http.ts DigitalMailboxApiError: a failed call to Kivra or Billo. `provider_code` is the provider's own error code, when
+  it sent one; the message never carries a response body. Owner value (RULINGS 1) for invoicing.api.23."""
+
+  def __init__(
+    self,
+    provider: Literal["kivra", "billo"],
+    kind: Literal["auth", "not_found", "conflict", "rejected", "rate_limited", "unavailable", "network"],
+    message: str,
+    status: int | None = None,
+    provider_code: str | None = None,
+  ) -> None:
+    super().__init__(message)
+    self.provider = provider
+    self.kind = kind
+    self.status = status
+    self.provider_code = provider_code
 
 
 def get_digital_mailbox_providers() -> dict[str, Any]:
