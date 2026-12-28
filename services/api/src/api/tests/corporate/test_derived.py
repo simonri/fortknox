@@ -261,7 +261,7 @@ class TestPdfData:
     assert pdf_data.describe_event(note, PARTIES, [CLASS_A], {}) == "Anteckning: Hembud avslutat."
 
 
-@pytest.mark.needs_stub("api.corporate.csv_export.aktiebok_csv")
+@pytest.mark.needs_stub("api.corporate.pdf_data.build_aktiebok_pdf_data")
 def test_csv_writes_semicolon_rows_with_a_bom_in_three_views() -> None:
   data = pdf_data.build_aktiebok_pdf_data(register_data(), ROLES, T_AB, generated_at="2026-10-29")
   rows = csv_export.aktiebok_csv(data, "shares")

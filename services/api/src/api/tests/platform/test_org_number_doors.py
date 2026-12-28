@@ -15,12 +15,20 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+import structlog
+from api.bookkeeping.fiscal_year_service import OperationContext
 from api.common.error_messages import get_error_message
 from api.common.errors import get_structured_error
 from api.common.invariants.org_number import FilingIdentityError, format_org_number_display, normalize_org_number, org_number_key, to_redovisare12
+from api.companies.org_number import company_org_number
+from api.corporate.capital.ku31 import company_identity
+from api.corporate.session import company_for_pdf
 from api.salary.fora.file import build_fora_file
+from api.tests.fixtures.pg import seed_company
 from api.tests.platform.org_number_owner_rules import install_owner_rules, luhn_check_digit
 from api.tests.port_manifest import behind_pin
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 NOW = datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
 
@@ -405,27 +413,25 @@ class TestTheWrongCompanyCheck:
 # ── the company's own number (company-org-number-source) ───────────────────────────────────────────────────────
 
 
-@pytest.mark.needs_stub("api.companies.service.company_org_number, api.corporate.service.company_identity")
 class TestTheCompanysOwnNumber:
-  """The TS reads a Supabase double whose company_settings row holds `settings` and companies row `company`; the
-  owners run these on a company seeded with those numbers."""
+  """The TS read a Supabase double whose company_settings row held `settings` and companies row `company`; these are the rows."""
+
+  @staticmethod
+  async def stored(session: AsyncSession, settings: str, company: str | None) -> OperationContext:
+    seeded = await seed_company(session)
+    await session.execute(text("UPDATE companies SET org_number = :o WHERE id = :c"), {"o": company, "c": seeded.company_id})
+    await session.execute(text("INSERT INTO company_settings (company_id, org_number) VALUES (:c, :o)"), {"c": seeded.company_id, "o": settings})
+    return OperationContext(session=session, company_id=seeded.company_id, user_id=seeded.user_id, log=structlog.get_logger())
 
   @pytest.mark.asyncio
-  async def test_every_reader_finds_a_number_held_in_settings_only(self) -> None:
-    from api.companies.service import company_org_number
-    from api.corporate.service import company_identity
-    from api.corporate.session import company_for_pdf
-
-    db = {"settings_org_number": LEGAL, "company_org_number": None}
-    assert await company_org_number(db, "c1") == LEGAL
-    assert (await company_identity(db))["org_number"] == LEGAL
-    assert (await company_for_pdf(db, "c1"))["org_number"] == LEGAL
+  async def test_every_reader_finds_a_number_held_in_settings_only(self, session: AsyncSession) -> None:
+    ctx = await self.stored(session, LEGAL, None)
+    assert await company_org_number(session, ctx.company_id) == LEGAL
+    assert (await company_identity(ctx))["org_number"] == LEGAL
+    assert (await company_for_pdf(session, ctx.company_id))["org_number"] == LEGAL
 
   @pytest.mark.asyncio
-  async def test_an_empty_string_on_the_company_row_hides_nothing(self) -> None:
-    from api.corporate.service import company_identity
-    from api.corporate.session import company_for_pdf
-
-    db = {"settings_org_number": LEGAL, "company_org_number": ""}
-    assert (await company_identity(db))["org_number"] == LEGAL
-    assert (await company_for_pdf(db, "c1"))["org_number"] == LEGAL
+  async def test_an_empty_string_on_the_company_row_hides_nothing(self, session: AsyncSession) -> None:
+    ctx = await self.stored(session, LEGAL, "")
+    assert (await company_identity(ctx))["org_number"] == LEGAL
+    assert (await company_for_pdf(session, ctx.company_id))["org_number"] == LEGAL

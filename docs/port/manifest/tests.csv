@@ -2375,9 +2375,9 @@ src/lib/bokslut/stock-count/__tests__/valuation.test.ts,test,closing,8,93,done,"
 src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,closing,17,241,done,"cases 17/17 (tests/closing/test_deferred_tax.py, tests/closing/test_pg_deferred_tax_service.py)"
 src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,corporate,2,40,done,cases 2/2: services/api/src/api/tests/corporate/test_beneficial_owners.py
 src/lib/bolaget/__tests__/briefing.test.ts,test,corporate,4,71,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
-src/lib/bolaget/__tests__/derived.test.ts,test,corporate,17,272,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.02/04)
+src/lib/bolaget/__tests__/derived.test.ts,test,corporate,17,272,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.04)
 src/lib/bolaget/__tests__/gate.test.ts,test,corporate,5,60,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
-src/lib/bolaget/__tests__/hub.test.ts,test,corporate,4,23,todo,
+src/lib/bolaget/__tests__/hub.test.ts,test,corporate,4,23,done,cases 4/4: apps/web/src/lib/bolaget/hub.test.ts
 src/lib/bolaget/__tests__/people.test.ts,test,corporate,18,164,todo,
 src/lib/bolaget/__tests__/register-state.test.ts,test,corporate,22,276,todo,
 src/lib/bolaget/__tests__/services.test.ts,test,corporate,41,636,todo,
@@ -2386,8 +2386,8 @@ src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,corporate,1
 src/lib/bolaget/capital/__tests__/dividends.test.ts,test,corporate,20,357,done,cases 20/20: services/api/src/api/tests/corporate/test_dividends.py
 src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,corporate,6,50,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
 src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,corporate,10,261,done,cases 10/10: services/api/src/api/tests/corporate/test_ku31_xml.py
-src/lib/bolaget/capital/__tests__/ku31.test.ts,test,corporate,11,242,todo,
-src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,corporate,3,39,todo,
+src/lib/bolaget/capital/__tests__/ku31.test.ts,test,corporate,11,242,done,cases 11/11: services/api/src/api/tests/corporate/test_ku31.py
+src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,corporate,3,39,done,cases 3/3: services/api/src/api/tests/corporate/test_annual_report_proposal.py
 src/lib/bolaget/meetings/__tests__/rules.test.ts,test,corporate,25,413,todo,
 src/lib/bolaget/meetings/__tests__/services.test.ts,test,corporate,18,296,todo,
 src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,corporate,6,118,todo,

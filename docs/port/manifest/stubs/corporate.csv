@@ -111,3 +111,5 @@ api.corporate.register_state.summarize_holdings,corporate,corporate.api.01,"src/
 api.corporate.pdf_data.describe_event,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:describeEvent (same module, corporate.api.04)"
 api.corporate.pdf_data.company_category,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:companyCategory (same module, corporate.api.04)"
 api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"src/lib/bolaget/capital/free-equity.ts:checkFreeEquity (same module, corporate.api.02)"
+api.corporate.people.load_full_personnummer,corporate,corporate.api.02,"src/lib/bolaget/people.ts:loadFullPersonnummer (same module, corporate.api.04)"
+api.corporate.meetings.payloads.parse_decision_payload,corporate,corporate.api.02,"src/lib/bolaget/meetings/payloads.ts:parseDecisionPayload (same module, corporate.api.02 part 3)"

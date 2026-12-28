@@ -5,12 +5,12 @@
  * Recorded by docs/port/tools/parity/record_corporate_api02_minutes.py.
  */
 
-import { aktiebokCsv } from "@/lib/bolaget/csv";
 import {
   kuRecipientIdentity,
   splitName,
   stockholmTimestamp,
 } from "@/lib/bolaget/capital/ku31";
+import { aktiebokCsv } from "@/lib/bolaget/csv";
 import * as disposition from "@/lib/bolaget/meetings/disposition-sentence";
 import {
   changesRoles,
@@ -70,7 +70,8 @@ export function effects(roles: any, decisions: any[], meetingDate: string) {
 
 export function sentence(stored: string | null, dividend: number) {
   return {
-    generated: stored !== null && disposition.isGeneratedDispositionText(stored),
+    generated:
+      stored !== null && disposition.isGeneratedDispositionText(stored),
     without: disposition.proposalTextWithoutAmounts(stored, dividend),
     stated: disposition.statedDividend(dividend),
   };

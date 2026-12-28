@@ -233,7 +233,9 @@ def minutes_case(rng: random.Random) -> list[Any]:
       for name in rng.sample(NAMES, rng.randint(0, 4))
     ],
     "decisions": decisions,
-    "signers": [{"party_id": IDS[0], "name": name, "role_label": "Ordförande och justerare", "has_email": True} for name in rng.sample(NAMES, rng.randint(0, 3))],
+    "signers": [
+      {"party_id": IDS[0], "name": name, "role_label": "Ordförande och justerare", "has_email": True} for name in rng.sample(NAMES, rng.randint(0, 3))
+    ],
   }
   company = {"name": rng.choice(["Test AB", "Ek & Berg <AB>"]), "org_number": rng.choice([None, "", "5561234567", "165561234567", "okänt"])}
   return [view, company, "2027-05-11"]

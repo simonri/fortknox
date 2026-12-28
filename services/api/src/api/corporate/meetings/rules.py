@@ -74,9 +74,7 @@ def _replace_holders(
     party_id = e.get("party_id")
     holder = next(
       (
-        r
-        for r in active
-        if r["role"] == e["role"] and r["id"] not in matched and (r["party_id"] == party_id if party_id else _same_name(r["name"], e["name"]))
+        r for r in active if r["role"] == e["role"] and r["id"] not in matched and (r["party_id"] == party_id if party_id else _same_name(r["name"], e["name"]))
       ),
       None,
     )

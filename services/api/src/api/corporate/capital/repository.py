@@ -191,7 +191,7 @@ async def ku31_specification_numbers(session: AsyncSession, company_id: UUID, in
   """Field 570 per party."""
   row = Ku31SpecificationNumber
   statement = select(row.party_id, row.specification_number).where(row.company_id == company_id, row.income_year == income_year)
-  return {str(party_id): number for party_id, number in (await session.execute(statement)).tuples()}
+  return {str(party_id): number for party_id, number in await session.execute(statement)}
 
 
 async def insert_ku31_specification_number(session: AsyncSession, company_id: UUID, income_year: int, party_id: str, number: int) -> bool:

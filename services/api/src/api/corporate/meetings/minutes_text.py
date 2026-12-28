@@ -31,9 +31,7 @@ def join_names(names: Sequence[str]) -> str:
 
 
 # The procedural items of a meeting (kind ovrigt, payload.topic).
-type ProceduralTopic = Literal[
-  "oppnande", "val_ordforande", "rostlangd", "val_justerare", "kallelse", "dagordning", "framlaggande", "avslutande"
-]
+type ProceduralTopic = Literal["oppnande", "val_ordforande", "rostlangd", "val_justerare", "kallelse", "dagordning", "framlaggande", "avslutande"]
 PROCEDURAL_TOPICS: Final[tuple[ProceduralTopic, ...]] = get_args(ProceduralTopic.__value__)
 
 
@@ -70,9 +68,7 @@ def _adjusters_text(ctx: MinutesTextContext) -> str:
     return f"Att jämte ordföranden justera protokollet valdes {join_names(ctx['adjuster_names'])}."
   match ctx["justering"]:
     case "not_needed_holds_all_shares":
-      return (
-        "Då ordföranden och protokollföraren tillsammans företrädde samtliga aktier valdes ingen justeringsperson (7 kap. 48 § aktiebolagslagen)."
-      )
+      return "Då ordföranden och protokollföraren tillsammans företrädde samtliga aktier valdes ingen justeringsperson (7 kap. 48 § aktiebolagslagen)."
     case "not_needed_single_member_board":
       return "Styrelsen har en ledamot; ingen justeringsperson valdes."
     case "covered_by_board_signatures":

@@ -232,8 +232,8 @@ files,src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,done,cases 2/2: s
 tests,src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,done,cases 2/2: services/api/src/api/tests/corporate/test_beneficial_owners.py
 files,src/lib/bolaget/__tests__/briefing.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
 tests,src/lib/bolaget/__tests__/briefing.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
-files,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.02/04)
-tests,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.02/04)
+files,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.04)
+tests,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.04)
 files,src/lib/bolaget/capital/__tests__/capital-math.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
 tests,src/lib/bolaget/capital/__tests__/capital-math.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
 files,src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
@@ -259,3 +259,29 @@ stubs,api.corporate.capital.dividends.cancel_dividend,done,ported by corporate.a
 stubs,api.corporate.capital.dividends.list_ledger_dividend_payouts,done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
 stubs,api.corporate.capital.dividends.record_ledger_dividend,done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
 stubs,api.corporate.capital.free_equity.check_free_equity,done,ported by corporate.api.02: services/api/src/api/corporate/capital/free_equity.py
+files,src/lib/bolaget/capital/ku31.ts,done,services/api/src/api/corporate/capital/ku31.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+files,src/lib/bolaget/capital/view.ts,done,services/api/src/api/corporate/capital/view.py
+files,src/lib/bolaget/csv.ts,done,services/api/src/api/corporate/csv_export.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+files,src/lib/bolaget/hub.ts,done,apps/web/src/lib/bolaget/hub.ts (the server's gate reads api.corporate.gate)
+files,src/lib/bolaget/meetings/disposition-sentence.ts,done,"services/api/src/api/corporate/disposition_sentence.py, apps/web/src/lib/bolaget/meetings/disposition-sentence.ts; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py"
+files,src/lib/bolaget/meetings/effects.ts,done,services/api/src/api/corporate/meetings/effects.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+files,src/lib/bolaget/meetings/errors.ts,done,services/api/src/api/corporate/meetings/errors.py
+files,src/lib/bolaget/meetings/minutes-pdf-data.ts,done,services/api/src/api/corporate/meetings/minutes_pdf_data.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+files,src/lib/bolaget/meetings/minutes-pdf.tsx,done,"services/api/src/api/corporate/meetings/minutes_pdf.py, templates/corporate/minutes.html; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py"
+files,src/lib/bolaget/meetings/minutes-text.ts,done,services/api/src/api/corporate/meetings/minutes_text.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
+files,src/lib/bolaget/__tests__/hub.test.ts,done,cases 4/4: apps/web/src/lib/bolaget/hub.test.ts
+tests,src/lib/bolaget/__tests__/hub.test.ts,done,cases 4/4: apps/web/src/lib/bolaget/hub.test.ts
+files,src/lib/bolaget/capital/__tests__/ku31.test.ts,done,cases 11/11: services/api/src/api/tests/corporate/test_ku31.py
+tests,src/lib/bolaget/capital/__tests__/ku31.test.ts,done,cases 11/11: services/api/src/api/tests/corporate/test_ku31.py
+files,src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_annual_report_proposal.py
+tests,src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_annual_report_proposal.py
+stubs,api.corporate.csv_export.aktiebok_csv,done,ported by corporate.api.02: services/api/src/api/corporate/csv_export.py
+stubs,api.corporate.capital.view.load_capital_view,done,ported by corporate.api.02: services/api/src/api/corporate/capital/view.py
+stubs,api.corporate.capital.ku31.load_ku31_status,done,ported by corporate.api.02: services/api/src/api/corporate/capital/ku31.py
+stubs,api.corporate.capital.ku31.save_ku31_settings,done,ported by corporate.api.02: services/api/src/api/corporate/capital/ku31.py
+stubs,api.corporate.capital.ku31.generate_ku31_file,done,ported by corporate.api.02: services/api/src/api/corporate/capital/ku31.py
+stubs,api.corporate.meetings.minutes_pdf_data.minutes_filename,done,ported by corporate.api.02: services/api/src/api/corporate/meetings/minutes_pdf_data.py
+stubs,api.corporate.service.company_identity,done,ported by corporate.api.02: services/api/src/api/corporate/capital/ku31.py (company_identity)
+stubs,api.corporate.disposition_sentence,done,ported by corporate.api.02: services/api/src/api/corporate/disposition_sentence.py
+stubs,web:apps/web/src/lib/bolaget/hub.ts,done,ported by corporate.api.02: apps/web/src/lib/bolaget/hub.ts
+stubs,web:apps/web/src/lib/bolaget/meetings/disposition-sentence.ts,done,ported by corporate.api.02: apps/web/src/lib/bolaget/meetings/disposition-sentence.ts
