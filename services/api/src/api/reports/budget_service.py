@@ -18,16 +18,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.period_service import resolve_previous_fiscal_period
+from api.bookkeeping.result_account_ranges import RESULTATKONTO_FIRST, RESULTATKONTO_LAST
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.models.ledger import Account
 from api.models.platform import Budget, BudgetLine
 from api.money import round_ore
 from api.reports.budget_copy import AccountMonthAmount, copy_actuals_to_months
-from api.reports.budget_months import first_day_of, fiscal_year_months, month_of
+from api.reports.budget_months import first_day_of, fiscal_year_months, last_day_of, month_of, months_between
 from api.reports.budget_schemas import (
   BudgetGridInput,
+  BudgetVsActualInput,
   CopyActualsInput,
   CreateBudgetInput,
+  GetBudgetInput,
   ListBudgetsInput,
   SpreadInput,
   UpdateBudgetInput,
@@ -35,6 +38,7 @@ from api.reports.budget_schemas import (
 )
 from api.reports.budget_spread import profile_from_actuals, spread_by_profile, spread_evenly
 from api.reports.budget_sums import read_budget_sums
+from api.reports.budget_vs_actual import compute_budget_vs_actual
 from api.reports.budgets import get_account_month_actuals, upsert_budget_lines, upsert_budget_lines_preview
 from api.reports.repository import ReportRepository
 
@@ -70,6 +74,11 @@ class BudgetRepository:
     row = (await self.session.execute(self._budgets().where(Budget.id == UUID(budget_id)))).mappings().one_or_none()
     return pg_row(row) if row is not None else None
 
+  async def default_budget(self, fiscal_period_id: str) -> dict[str, Any] | None:
+    query = self._budgets().where(Budget.fiscal_period_id == UUID(fiscal_period_id), Budget.is_default.is_(True))
+    row = (await self.session.execute(query)).mappings().one_or_none()
+    return pg_row(row) if row is not None else None
+
   async def add(self, **values: Any) -> dict[str, Any]:
     async with self.session.begin_nested():
       row = (await self.session.execute(insert(Budget).values(company_id=self.company_id, **values).returning(*_COLUMNS))).mappings().one()
@@ -89,12 +98,28 @@ class BudgetRepository:
     query = select(func.count()).select_from(BudgetLine).where(BudgetLine.company_id == self.company_id, BudgetLine.budget_id == UUID(budget_id))
     return (await self.session.execute(query)).scalar_one()
 
+  async def lines(self, budget_id: str, account_number: str | None, *, limit: int, offset: int) -> tuple[list[dict[str, Any]], int]:
+    """A page of the budget's lines, and how many there are."""
+    where = [BudgetLine.company_id == self.company_id, BudgetLine.budget_id == UUID(budget_id)]
+    if account_number:
+      where.append(BudgetLine.account_number == account_number)
+    query = select(BudgetLine.id, BudgetLine.account_number, BudgetLine.month, BudgetLine.dimensions, BudgetLine.amount).where(*where)
+    page = await self.session.execute(query.order_by(BudgetLine.account_number, BudgetLine.month, BudgetLine.id).limit(limit).offset(offset))
+    total = await self.session.execute(select(func.count()).select_from(BudgetLine).where(*where))
+    return [dict(row) for row in page.mappings()], total.scalar_one()
+
   async def has_tagged_lines(self, budget_id: str) -> bool:
     query = select(BudgetLine.id).where(BudgetLine.company_id == self.company_id, BudgetLine.budget_id == UUID(budget_id), BudgetLine.dimensions != {})
     return (await self.session.execute(query.limit(1))).first() is not None
 
   async def account_names(self, account_numbers: Sequence[str]) -> dict[str, str]:
     query = select(Account.account_number, Account.account_name).where(Account.company_id == self.company_id, Account.account_number.in_(account_numbers))
+    return {row.account_number: row.account_name for row in await self.session.execute(query)}
+
+  async def result_account_names(self) -> dict[str, str]:
+    query = select(Account.account_number, Account.account_name).where(
+      Account.company_id == self.company_id, Account.account_number.between(RESULTATKONTO_FIRST, RESULTATKONTO_LAST)
+    )
     return {row.account_number: row.account_name for row in await self.session.execute(query)}
 
 
@@ -114,6 +139,10 @@ def to_budget_dto(row: Mapping[str, Any]) -> dict[str, Any]:
     "created_at": row["created_at"],
     "updated_at": row["updated_at"],
   }
+
+
+def _period_dto(period: Mapping[str, Any]) -> dict[str, Any]:
+  return {"fiscal_period_id": period["id"], **{key: period[key] for key in ("name", "period_start", "period_end")}}
 
 
 async def load_budget(ctx: OperationContext, budget_id: str) -> dict[str, Any]:
@@ -155,6 +184,28 @@ async def list_budgets(ctx: OperationContext, input_: ListBudgetsInput) -> Opera
   include_archived = input_.include_archived in (True, "true")
   rows = await _repository(ctx).budgets(input_.fiscal_period_id, include_archived)
   return OperationOutcome(ok=True, data={"budgets": [to_budget_dto(row) for row in rows]})
+
+
+async def get_budget(ctx: OperationContext, input_: GetBudgetInput) -> OperationOutcome:
+  """getBudget: the budget and a page of its lines, by account and month, 1000 a page by default."""
+  try:
+    budget = await load_budget(ctx, input_.budget_id)
+  except BudgetFailure as failure:
+    return failure.outcome
+  limit, offset = 1000 if input_.limit is None else input_.limit, input_.offset or 0
+  rows, total = await _repository(ctx).lines(input_.budget_id, input_.account_number, limit=limit, offset=offset)
+  lines = [
+    {
+      "budget_line_id": str(row["id"]),
+      "account_number": row["account_number"],
+      "month": month_of(row["month"].isoformat()),
+      "dimensions": row["dimensions"] or {},
+      "amount": row["amount"],
+    }
+    for row in rows
+  ]
+  data = {"budget": to_budget_dto(budget), "lines": lines, "total_lines": total, "has_more": offset + len(lines) < total}
+  return OperationOutcome(ok=True, data=data)
 
 
 async def create_budget(ctx: OperationContext, input_: CreateBudgetInput, *, dry_run: bool = False) -> OperationOutcome:
@@ -341,12 +392,61 @@ async def budget_grid(ctx: OperationContext, input_: BudgetGridInput) -> Operati
     ok=True,
     data={
       "budget": to_budget_dto(budget),
-      "fiscal_period": {"fiscal_period_id": period["id"], **{key: period[key] for key in ("name", "period_start", "period_end")}},
+      "fiscal_period": _period_dto(period),
       "months": months,
       "mode": mode,
       "dimensions": dimensions,
       "editable": mode != "sum" and budget["archived_at"] is None,
       "has_tagged_lines": has_tagged,
       "rows": [{"account_number": account, "account_name": names.get(account), "amounts": by_account[account]} for account in sorted(by_account)],
+    },
+  )
+
+
+async def _budget_to_compare(ctx: OperationContext, input_: BudgetVsActualInput) -> dict[str, Any]:
+  """The budget named, or the default one of the year named."""
+  if input_.budget_id:
+    budget = await load_budget(ctx, input_.budget_id)
+    if input_.fiscal_period_id and input_.fiscal_period_id != budget["fiscal_period_id"]:
+      raise BudgetFailure("VALIDATION_ERROR", {"field": "fiscal_period_id", "message": "The budget belongs to another fiscal year."})
+    return budget
+  await load_period(ctx, input_.fiscal_period_id)
+  default = await _repository(ctx).default_budget(input_.fiscal_period_id)
+  if default is None:
+    raise BudgetFailure("BUDGET_NONE_FOR_YEAR", {"fiscal_period_id": input_.fiscal_period_id})
+  return default
+
+
+async def budget_vs_actual(ctx: OperationContext, input_: BudgetVsActualInput) -> OperationOutcome:
+  """budgetVsActual: a budget against the booked result, per resultatkonto and month, over the year or a window of its months."""
+  try:
+    budget = await _budget_to_compare(ctx, input_)
+    period = await load_period(ctx, budget["fiscal_period_id"])
+    year_months = fiscal_year_months(period["period_start"], period["period_end"])
+    from_month, to_month = input_.from_month or year_months[0], input_.to_month or year_months[-1]
+    if outside := [month for month in (from_month, to_month) if month not in year_months]:
+      details = {"months": outside, "period_start": period["period_start"], "period_end": period["period_end"]}
+      raise BudgetFailure("BUDGET_MONTH_OUTSIDE_YEAR", details)
+  except BudgetFailure as failure:
+    return failure.outcome
+
+  dimensions = {input_.dim_no: input_.dim_code} if input_.dim_no and input_.dim_code else None
+  first, last = date.fromisoformat(first_day_of(from_month)), date.fromisoformat(last_day_of(to_month))
+  table = compute_budget_vs_actual(
+    months=months_between(from_month, to_month),
+    # Summed in the database: a budget per home is accounts x months x homes lines, and the table needs one figure per account and month.
+    budget=await read_budget_sums(ctx.session, ctx.company_id, budget["id"], from_month=from_month, to_month=to_month, dimensions=dimensions),
+    actual=await read_actuals(ctx, period["id"], dimensions, first, last),
+    account_names=await _repository(ctx).result_account_names(),
+  )
+  return OperationOutcome(
+    ok=True,
+    data={
+      "budget": to_budget_dto(budget),
+      "fiscal_period": _period_dto(period),
+      "from_month": from_month,
+      "to_month": to_month,
+      "dimension_filter": dimensions,
+      **table,
     },
   )

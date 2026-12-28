@@ -3135,7 +3135,7 @@ src/lib/extensions/__tests__/sectors.test.ts,test,integrations_core,6,83,done,"d
 src/lib/extensions/__tests__/type-decoupling.test.ts,test,integrations_core,1,16,done,services/api/src/api/tests/integrations_core/test_type_decoupling.py; cases 1/1 (api.common.shared_types imports no integration code)
 src/lib/feed-sync/__tests__/connector-routes.test.ts,test,banking,22,361,done,banking.api.13: services/api/src/api/tests/banking/test_feed_connector_routes.py; cases 22/22
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,banking,13,121,done,"cases 13/13 (test_feed_sync_cursor_window.py, plus a non-TS 29 February floor case; parity: resolve_window_start_ms, parse_backfill_from)"
-src/lib/forecast/__tests__/adapters.test.ts,test,reports,23,507,todo,
+src/lib/forecast/__tests__/adapters.test.ts,test,reports,23,507,done,"services/api/src/api/tests/reports/test_forecast_adapters.py and test_forecast_adapter_reads.py (the loader case, over real rows); cases 23/23"
 src/lib/forecast/__tests__/build.test.ts,test,reports,4,145,todo,
 src/lib/forecast/__tests__/project.test.ts,test,reports,7,106,todo,
 src/lib/forecast/__tests__/realise.test.ts,test,reports,14,162,todo,

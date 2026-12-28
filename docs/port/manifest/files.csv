@@ -6577,7 +6577,7 @@ src/lib/budgets/grid.ts,lib,api,114,reports,reports.api.10,done,web: apps/web/sr
 src/lib/budgets/months.ts,lib,api,54,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/budget_months.py
 src/lib/budgets/report-budget.ts,lib,api,142,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/report_budget.py
 src/lib/budgets/schemas.ts,lib,api,174,reports,reports.api.10,done,services/api/src/api/reports/budget_schemas.py
-src/lib/budgets/service.ts,lib,api,758,reports,reports.api.10,todo,"part 1 ported services/api/src/api/reports/budget_service.py: every operation but getBudget and budgetVsActual (its table is budget_vs_actual.py, its input BudgetVsActualInput); reports.api.10's part 2 adds those two and closes"
+src/lib/budgets/service.ts,lib,api,758,reports,reports.api.10,done,"services/api/src/api/reports/budget_service.py; tests: services/api/src/api/tests/reports/test_budget_routes.py and test_budget_operations.py (getBudget and budgetVsActual, which only the v1 and MCP doors reach)"
 src/lib/budgets/session.ts,lib,api,31,reports,reports.api.10,done,"services/api/src/api/reports/budget_endpoints.py (WithBudgetId, _is_dry_run, _operation)"
 src/lib/budgets/spread.ts,lib,api,76,reports,reports.api.10,done,services/api/src/api/reports/budget_spread.py; parity tests/parity/reports/budget_spread.expected.json.gz
 src/lib/budgets/sums.ts,lib,api,69,reports,reports.api.10,done,ported early by reports.api.01: services/api/src/api/reports/budget_sums.py
@@ -7625,25 +7625,25 @@ src/lib/feed-sync/__tests__/cursor-window.test.ts,test,api,121,banking,banking.a
 src/lib/feed-sync/connector-routes.ts,lib,api,601,banking,banking.api.13,done,banking.api.13: services/api/src/api/transactions/feed_connector_routes.py
 src/lib/feed-sync/cursor-window.ts,lib,api,119,banking,banking.api.06,done,services/api/src/api/transactions/feed_sync.py
 src/lib/feed-sync/sync-outcome.ts,lib,api,87,banking,banking.api.13,done,banking.api.13: apps/web/src/lib/feed-sync/sync-outcome.ts (browser-only)
-src/lib/forecast/__tests__/adapters.test.ts,test,api,507,reports,reports.api.10,todo,
+src/lib/forecast/__tests__/adapters.test.ts,test,api,507,reports,reports.api.10,done,"services/api/src/api/tests/reports/test_forecast_adapters.py and test_forecast_adapter_reads.py (the loader case, over real rows); cases 23/23"
 src/lib/forecast/__tests__/build.test.ts,test,api,145,reports,reports.api.11,todo,
 src/lib/forecast/__tests__/project.test.ts,test,api,106,reports,reports.api.11,todo,
 src/lib/forecast/__tests__/realise.test.ts,test,api,162,reports,reports.api.11,todo,
 src/lib/forecast/__tests__/report-view.test.ts,test,api,159,reports,reports.api.11,todo,
-src/lib/forecast/adapters/forecast-rows.ts,lib,api,99,reports,reports.api.10,todo,
-src/lib/forecast/adapters/invoices.ts,lib,api,139,reports,reports.api.10,todo,
-src/lib/forecast/adapters/opening.ts,lib,api,126,reports,reports.api.10,todo,
-src/lib/forecast/adapters/payment-orders.ts,lib,api,187,reports,reports.api.10,todo,
-src/lib/forecast/adapters/recurring.ts,lib,api,121,reports,reports.api.10,todo,
-src/lib/forecast/adapters/salary.ts,lib,api,256,reports,reports.api.11,todo,
-src/lib/forecast/adapters/tax.ts,lib,api,399,reports,reports.api.11,todo,
+src/lib/forecast/adapters/forecast-rows.ts,lib,api,99,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/forecast_rows.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+src/lib/forecast/adapters/invoices.ts,lib,api,139,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/invoices.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+src/lib/forecast/adapters/opening.ts,lib,api,126,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/opening.py; reads: repository.py; the booked balance is the stub api.reports.measures.registry.get_measure (reports.api.11); parity tests/parity/reports/forecast_adapters.expected.json.gz
+src/lib/forecast/adapters/payment-orders.ts,lib,api,187,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/payment_orders.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+src/lib/forecast/adapters/recurring.ts,lib,api,121,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/recurring.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+src/lib/forecast/adapters/salary.ts,lib,api,256,reports,reports.api.11,todo,salaryFlows ported early by reports.api.10: services/api/src/api/reports/forecast_adapters/salary.py; loadSalaryInputs is reports.api.11's
+src/lib/forecast/adapters/tax.ts,lib,api,399,reports,reports.api.11,todo,"taxOutflows, taxCharges and fSkattDueDates ported early by reports.api.10: services/api/src/api/reports/forecast_adapters/tax.py; loadTaxInputs is reports.api.11's"
 src/lib/forecast/build.ts,lib,api,198,reports,reports.api.11,todo,
-src/lib/forecast/calendar.ts,lib,api,58,reports,reports.api.11,todo,
+src/lib/forecast/calendar.ts,lib,api,58,reports,reports.api.11,todo,every function ported early by tenancy.api.05 and reports.api.10: services/api/src/api/reports/forecast_calendar.py; reports.api.11 closes it with its two stub rows
 src/lib/forecast/project.ts,lib,api,89,reports,reports.api.11,todo,
 src/lib/forecast/realise.ts,lib,api,163,reports,reports.api.11,todo,
 src/lib/forecast/report-view.ts,lib,api,141,reports,reports.api.11,todo,
 src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,todo,"listing, a person's row and cancelling ported early by reports.api.10: services/api/src/api/reports/forecast_rows.py; upsertForecastRows and its RPC stub are reports.api.11's"
-src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,todo,
+src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py
 src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,todo,
 src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,todo,
 src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,todo,
