@@ -1,6 +1,6 @@
 """Port of src/app/api/reconciliation/bank/mark-opening-balance/__tests__/route.test.ts (9 cases).
 
-The mark_entry_as_opening_balance RPC is import_export's (api.sie.service, a stub until that module lands, RULINGS 14);
+The mark_entry_as_opening_balance RPC is import_export's (api.sie.service);
 the cases replace it as the TS queued the RPC's answer, raising the ported RPCs' error shape (message + sqlstate).
 """
 

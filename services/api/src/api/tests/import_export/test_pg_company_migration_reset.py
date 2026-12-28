@@ -891,3 +891,21 @@ class TestTheRoute:
     assert (data["sourceCompanyId"], data["retainedCounts"]) == (str(company), eligibility["counts"])
     assert await scalar(session, "SELECT archived_at IS NOT NULL FROM companies WHERE id = :c", c=company) is True
     assert await scalar(session, "SELECT archived_at IS NULL FROM companies WHERE id = :c", c=data["replacementCompanyId"]) is True
+
+
+class TestReplacementOnboarding:
+  """What tests/pg/migration-reset-onboarded-backfill.pg.test.ts holds of the reset itself: a replacement is as onboarded
+  as the company it replaces, else Hem redirects to /onboarding, which only creates NEW companies. Its other cases replay
+  20260920190800's one-time backfill of replacements made before that, which Fortknox never had."""
+
+  @pytest.mark.parametrize(("complete", "at_step"), [(True, 4), (False, 2)])
+  async def test_the_live_tail_of_a_reset_chain_is_as_onboarded_as_its_root(self, session: AsyncSession, complete: bool, at_step: int) -> None:
+    root = await seed_company(session)
+    await settings(session, root, "Test AB", entity_type="aktiebolag", org_number="5590000001", onboarding_complete=complete, onboarding_step=at_step)
+    company = root
+    for _ in range(2):
+      result = await execute(session, company)
+      assert result["ok"] is True
+      company = Seeded(root.user_id, UUID(result["replacement_company_id"]), root.fiscal_period_id)
+      state = await row(session, "SELECT onboarding_complete, onboarding_step FROM company_settings WHERE company_id = :c", c=company.company_id)
+      assert state == {"onboarding_complete": complete, "onboarding_step": at_step}

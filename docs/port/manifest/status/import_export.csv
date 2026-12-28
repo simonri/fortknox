@@ -1,5 +1,5 @@
 table,key,status,notes
-tests,tests/pg/mark-entry-as-opening-balance.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 8/15 (immutability retag carve-out, block_transaction_link_to_opening_balance); the other 7 test the mark_entry_as_opening_balance RPC (python_service, import_export) and move with its port"
+tests,tests/pg/mark-entry-as-opening-balance.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 18/18 (the 10 RPC cases with the RPC's port, import_export.tests.01)"
 files,src/lib/providers/migration-contract.ts,done,"services/api/src/api/migration_providers/migration_contract.py (what the server reads); also web: apps/web/src/lib/providers/migration-contract.ts (the wizard's messages and progress, at the pin)"
 files,src/lib/auth/__tests__/callback-origin.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_callback_origin.py; cases 7/7
 tests,src/lib/auth/__tests__/callback-origin.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_callback_origin.py; cases 7/7
@@ -162,8 +162,8 @@ tests,src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts
 routes,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,replaced,"actor backup.auto_sync (PLAN 4.5: crons are actors, no HTTP route)"
 crons,/api/extensions/cloud-backup/auto-sync/cron,replaced,"actor backup.auto_sync, 0 * * * * UTC (services/api/src/api/backup/jobs.py)"
 stubs,api.worker.cron_placeholders.backup_auto_sync,done,ported: services/api/src/api/backup/jobs.py auto_sync (placeholder row removed)
-files,src/extensions/general/cloud-backup/types.ts,done,"services/api/src/api/backup/types.py; ported early by import_export.api.01; also web: apps/web/src/extensions/general/cloud-backup/types.ts"
-files,src/extensions/general/cloud-backup/lib/schedule.ts,done,"services/api/src/api/backup/schedule.py; ported early by import_export.api.01 (its test row stays with import_export.api.05); also web: apps/web/src/extensions/general/cloud-backup/lib/schedule.ts (backupIsStale)"
+files,src/extensions/general/cloud-backup/types.ts,done,services/api/src/api/backup/types.py; ported early by import_export.api.01; also web: apps/web/src/extensions/general/cloud-backup/types.ts
+files,src/extensions/general/cloud-backup/lib/schedule.ts,done,services/api/src/api/backup/schedule.py; ported early by import_export.api.01 (its test row stays with import_export.api.05); also web: apps/web/src/extensions/general/cloud-backup/lib/schedule.ts (backupIsStale)
 files,src/app/api/import/customers/parse/route.ts,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
 routes,src/app/api/import/customers/parse/route.ts,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
 files,src/app/api/import/customers/execute/route.ts,done,services/api/src/api/sie/customers/endpoints.py execute_customer_import_route
@@ -1294,8 +1294,8 @@ files,src/components/import/SIEImportHoldBanner.tsx,done,apps/web/src/components
 files,src/components/import/SIEJobProgress.tsx,done,apps/web/src/components/import/SIEJobProgress.tsx; component test sie-job-register-steps.test.tsx
 files,src/components/import/SIELegacyRecoveryPanel.tsx,done,apps/web/src/components/import/SIELegacyRecoveryPanel.tsx; component test sie-job-register-steps.test.tsx
 files,src/components/import/SIEPreviewStep.tsx,done,apps/web/src/components/import/SIEPreviewStep.tsx
-files,src/components/import/__tests__/sie-import-english.test.ts,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7"
-tests,src/components/import/__tests__/sie-import-english.test.ts,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7"
+files,src/components/import/__tests__/sie-import-english.test.ts,done,apps/web/src/components/import/sie-import-english.test.ts; cases 7/7
+tests,src/components/import/__tests__/sie-import-english.test.ts,done,apps/web/src/components/import/sie-import-english.test.ts; cases 7/7
 files,src/components/import/__tests__/sie-preview-org-mismatch.test.ts,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
 tests,src/components/import/__tests__/sie-preview-org-mismatch.test.ts,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
 files,src/components/import/__tests__/sie-preview-step.test.ts,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
@@ -1344,3 +1344,16 @@ db_objects,function:reset_company_for_migration,done,disposition=python_service 
 stubs,api.migration_providers.service.get_company_migration_reset_eligibility,done,ported: services/api/src/api/migration_providers/company_reset.py get_company_migration_reset_eligibility
 stubs,api.migration_providers.service.reset_company_for_migration,done,ported: services/api/src/api/migration_providers/company_reset.py reset_company_for_migration
 stubs,api.migration_providers.service.support_reset_company_for_migration,done,ported: services/api/src/api/migration_providers/company_reset.py support_reset_company_for_migration
+files,tests/pg/employee-opening-balances.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_employee_opening_balances.py; cases 8/9 (dropped 1: relrowsecurity/pg_policies, PLAN 4.1 step 4; the RLS read through company_scope)"
+tests,tests/pg/employee-opening-balances.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_employee_opening_balances.py; cases 8/9 (dropped 1: relrowsecurity/pg_policies, PLAN 4.1 step 4; the RLS read through company_scope)"
+files,tests/pg/inline-rattelse-opening-balance.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_opening_balance.py; cases 6/6
+tests,tests/pg/inline-rattelse-opening-balance.pg.test.ts,done,services/api/src/api/tests/bookkeeping/test_pg_inline_rattelse_opening_balance.py; cases 6/6
+files,tests/pg/mark-entry-as-opening-balance.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 18/18 (the 10 RPC cases with the RPC's port, import_export.tests.01)"
+files,tests/pg/migration-reset-onboarded-backfill.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_company_migration_reset.py TestReplacementOnboarding; cases 2/5 (a reset chain and a root that never finished onboarding, held against the reset itself; dropped 3: they replay the one-time backfill of 20260920190800, which Fortknox does not ship)"
+tests,tests/pg/migration-reset-onboarded-backfill.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_company_migration_reset.py TestReplacementOnboarding; cases 2/5 (a reset chain and a root that never finished onboarding, held against the reset itself; dropped 3: they replay the one-time backfill of 20260920190800, which Fortknox does not ship)"
+files,tests/pg/provider-migration-adopt-by-number.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_adopt_by_number.py; cases 1/1 (the script's two EXECUTE-grant asserts dropped, PLAN 4.1 step 4)"
+tests,tests/pg/provider-migration-adopt-by-number.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_adopt_by_number.py; cases 1/1 (the script's two EXECUTE-grant asserts dropped, PLAN 4.1 step 4)"
+files,tests/pg/provider-migration-jobs.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_jobs.py; cases 1/1 (as three tests; the EXECUTE-grant asserts and the outsider's RLS-empty counts dropped, PLAN 4.1 step 4)"
+tests,tests/pg/provider-migration-jobs.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_jobs.py; cases 1/1 (as three tests; the EXECUTE-grant asserts and the outsider's RLS-empty counts dropped, PLAN 4.1 step 4)"
+db_objects,function:mark_entry_as_opening_balance,done,disposition=python_service services/api/src/api/bookkeeping/journal_rpc.py mark_entry_as_opening_balance (called through api.bookkeeping.engine by api.sie.service)
+stubs,api.sie.service.mark_entry_as_opening_balance,done,ported: services/api/src/api/bookkeeping/journal_rpc.py mark_entry_as_opening_balance

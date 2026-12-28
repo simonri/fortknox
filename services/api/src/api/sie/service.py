@@ -39,8 +39,10 @@ async def mark_entry_as_opening_balance(session: AsyncSession, company_id: UUID,
   """The `mark_entry_as_opening_balance(p_company_id, p_entry_id)` RPC (db_objects: import_export, python_service):
   marks a posted manual IB verifikat as the period's opening balance. A signed-in caller that is not a member of the
   company is refused with sqlstate 42501 before any work; the trusted server path (no user) skips that guard and then
-  fails on the domain checks (e.g. 'Journal entry not found' for another company's entry)."""
-  raise PortStub("function:mark_entry_as_opening_balance")
+  is refused as not an owner or admin."""
+  from api.bookkeeping import engine
+
+  return await engine.mark_entry_as_opening_balance(session, company_id, entry_id)
 
 
 async def preview_opening_balance_split(session: AsyncSession, company_id: UUID, user_id: UUID, *, fiscal_period_id: UUID) -> dict[str, Any]:
