@@ -35,6 +35,7 @@ import {
   dashboardTabTitle,
   useDashboardTabTitle,
 } from "@/lib/dashboard/tab-title";
+import type { CompanySettings } from "@/types";
 
 /**
  * The dashboard chrome Accounted's src/app/(dashboard)/layout.tsx rendered around every dashboard page, for one of
@@ -159,7 +160,11 @@ export function DashboardShell({
         fiscalPeriods={context.seed.fiscalPeriods ?? undefined}
         cashAccounts={context.seed.cashAccounts ?? undefined}
         // undefined: not fetched, do not seed; null: no settings row yet, seed null (lib/reference-data/seed.ts).
-        settings={context.settingsError ? undefined : context.settings}
+        settings={
+          context.settingsError
+            ? undefined
+            : (context.settings as CompanySettings | null)
+        }
       >
         <SessionTimeoutController />
         <BrowserSessionGuard />

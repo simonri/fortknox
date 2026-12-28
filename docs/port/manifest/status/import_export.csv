@@ -1324,3 +1324,14 @@ stubs,web:apps/web/src/components/import/SkattekontoFilePreviewStep.tsx,done,por
 stubs,web:apps/web/src/components/import/SkattekontoFileResultStep.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SkattekontoFileResultStep.tsx
 stubs,web:apps/web/src/components/import/SkattekontoFileUploadStep.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SkattekontoFileUploadStep.tsx
 chunks,import_export.web.04,done,all rows closed (parts 1-2)
+files,src/components/import/UnderlagImportWizard.tsx,done,apps/web/src/components/import/UnderlagImportWizard.tsx; component test UnderlagImportWizard.test.tsx
+files,src/components/import/__tests__/underlag-include-all.test.ts,done,apps/web/src/components/import/underlag-include-all.test.ts; cases 6/6
+tests,src/components/import/__tests__/underlag-include-all.test.ts,done,apps/web/src/components/import/underlag-include-all.test.ts; cases 6/6
+files,src/components/providers/PaletteProvider.tsx,done,apps/web/src/components/providers/PaletteProvider.tsx (no nonce: the SPA policy allows the script by hash); test providers.test.tsx
+files,src/components/providers/ReferenceDataSeed.tsx,done,apps/web/src/components/providers/ReferenceDataSeed.tsx (SWR fallback -> TanStack Query initialData defaults); test providers.test.tsx
+files,src/components/providers/NonceProvider.tsx,replaced,"the static SPA has no per-request nonce: inline scripts are allowed by hash (apps/web/scripts/write-serve-config.mjs), Turnstile's script by origin (DECISIONS web_shell.web.01 and auth.web.01)"
+files,src/components/providers/SWRProvider.tsx,replaced,TanStack Query: apps/web/src/providers/react-query.tsx is the one shared cache (DECISIONS web_shell.web.01)
+stubs,web:apps/web/src/components/import/UnderlagImportWizard.tsx,done,ported by import_export.web.05
+stubs,web:apps/web/src/components/providers/PaletteProvider.tsx,done,ported by import_export.web.05
+stubs,web:apps/web/src/components/providers/PaletteProvider.tsx usePalette,done,ported by import_export.web.05
+stubs,web:apps/web/src/components/providers/ReferenceDataSeed.tsx,done,ported by import_export.web.05

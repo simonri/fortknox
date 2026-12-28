@@ -11,8 +11,10 @@ import type {
 } from "@/contexts/CompanyContext";
 import { INVITE_COOKIE_NAME } from "@/lib/auth/consume-invite-cookie";
 import { invoicerPageRedirect } from "@/lib/auth/invoicer-role";
+import type { CashAccountWithBank } from "@/lib/cash-accounts/labels";
 import { isNoCompanyDashboardPath } from "@/lib/company/no-company-routes";
 import type { CapabilitySurface } from "@/lib/modules/capabilities";
+import type { FiscalPeriod } from "@/types";
 
 export interface ExtensionNavItem {
   href: string;
@@ -80,7 +82,10 @@ export interface CompanyDashboardContext extends DashboardContextBase {
   /** The settings read failed: the reference-data seed gets `undefined` (not fetched) instead of `settings`. */
   settingsError: boolean;
   /** null: the read failed, so the key is not seeded (an empty list would stand as the answer until a reload). */
-  seed: { fiscalPeriods: unknown[] | null; cashAccounts: unknown[] | null };
+  seed: {
+    fiscalPeriods: FiscalPeriod[] | null;
+    cashAccounts: CashAccountWithBank[] | null;
+  };
   nav: DashboardNavData;
   /** The menu's gates, resolved once: the sidebar and the command palette are handed the same object. */
   navGate: PaletteNavGate;

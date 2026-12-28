@@ -3174,14 +3174,14 @@ src/components/import/SkattekontoFilePreviewStep.tsx,component,web,255,import_ex
 src/components/import/SkattekontoFileResultStep.tsx,component,web,66,import_export,import_export.web.04,done,apps/web/src/components/import/SkattekontoFileResultStep.tsx; component test upload-skattekonto-steps.test.tsx
 src/components/import/SkattekontoFileUploadStep.tsx,component,web,104,import_export,import_export.web.04,done,apps/web/src/components/import/SkattekontoFileUploadStep.tsx; component test upload-skattekonto-steps.test.tsx
 src/components/import/TheaterCanvas.tsx,component,web,387,import_export,import_export.web.04,done,ported early by import_export.web.03: apps/web/src/components/import/TheaterCanvas.tsx
-src/components/import/UnderlagImportWizard.tsx,component,web,786,import_export,import_export.web.05,todo,
+src/components/import/UnderlagImportWizard.tsx,component,web,786,import_export,import_export.web.05,done,apps/web/src/components/import/UnderlagImportWizard.tsx; component test UnderlagImportWizard.test.tsx
 src/components/import/__tests__/account-mapping-step.test.ts,test,web,425,import_export,import_export.web.02,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,web,30,import_export,import_export.web.02,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
 src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,web,44,import_export,import_export.web.03,done,apps/web/src/components/import/opening-balance-result-resume-sie.test.ts; cases 2/2
 src/components/import/__tests__/sie-import-english.test.ts,test,web,332,import_export,import_export.web.04,done,apps/web/src/components/import/sie-import-english.test.ts; cases 7/7
 src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,web,62,import_export,import_export.web.04,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
 src/components/import/__tests__/sie-preview-step.test.ts,test,web,82,import_export,import_export.web.04,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
-src/components/import/__tests__/underlag-include-all.test.ts,test,web,57,import_export,import_export.web.05,todo,
+src/components/import/__tests__/underlag-include-all.test.ts,test,web,57,import_export,import_export.web.05,done,apps/web/src/components/import/underlag-include-all.test.ts; cases 6/6
 src/components/import/import-history-parts.tsx,component,web,64,import_export,import_export.web.06,done,ported early by import_export.web.02: apps/web/src/components/import/import-history-parts.tsx
 src/components/import/register-import-config.tsx,component,web,380,import_export,import_export.web.06,todo,
 src/components/import/register-review-fields.ts,component,web,116,import_export,import_export.web.05,done,ported early by import_export.web.04: apps/web/src/components/import/register-review-fields.ts
@@ -3458,10 +3458,10 @@ src/components/pos-sales/reason-text.ts,component,web,58,webshops,webshops.web.0
 src/components/pos-sales/types.ts,component,web,111,webshops,webshops.web.02,todo,
 src/components/providers/AllMessagesProvider.tsx,component,web,26,import_export,import_export.web.06,todo,
 src/components/providers/FiscalScopeProvider.tsx,component,web,158,import_export,import_export.web.06,todo,
-src/components/providers/NonceProvider.tsx,component,web,27,import_export,import_export.web.05,todo,
-src/components/providers/PaletteProvider.tsx,component,web,114,import_export,import_export.web.05,todo,
-src/components/providers/ReferenceDataSeed.tsx,component,web,25,import_export,import_export.web.05,todo,
-src/components/providers/SWRProvider.tsx,component,web,29,import_export,import_export.web.05,todo,
+src/components/providers/NonceProvider.tsx,component,web,27,import_export,import_export.web.05,replaced,"the static SPA has no per-request nonce: inline scripts are allowed by hash (apps/web/scripts/write-serve-config.mjs), Turnstile's script by origin (DECISIONS web_shell.web.01 and auth.web.01)"
+src/components/providers/PaletteProvider.tsx,component,web,114,import_export,import_export.web.05,done,apps/web/src/components/providers/PaletteProvider.tsx (no nonce: the SPA policy allows the script by hash); test providers.test.tsx
+src/components/providers/ReferenceDataSeed.tsx,component,web,25,import_export,import_export.web.05,done,apps/web/src/components/providers/ReferenceDataSeed.tsx (SWR fallback -> TanStack Query initialData defaults); test providers.test.tsx
+src/components/providers/SWRProvider.tsx,component,web,29,import_export,import_export.web.05,replaced,TanStack Query: apps/web/src/providers/react-query.tsx is the one shared cache (DECISIONS web_shell.web.01)
 src/components/questions/QuestionList.tsx,component,web,409,agent,agent.web.08,todo,
 src/components/questions/__tests__/question-items.test.ts,test,web,408,agent,agent.web.08,todo,
 src/components/questions/__tests__/question-list-page.test.ts,test,web,208,agent,agent.web.08,todo,
@@ -7389,7 +7389,7 @@ src/lib/documents/reading/types.ts,lib,api,190,documents,documents.api.06,done,"
 src/lib/documents/reading-correction.ts,lib,api,77,documents,documents.api.05,done,"ported early by documents.delta.01: services/api/src/api/documents/reading_correction.py (re-exported as api.documents.service.mirror_corrected_reading_to_document; each statement in a savepoint, extracted_at compared as its to_json text)"
 src/lib/documents/shrink-image.ts,lib,api,97,documents,documents.api.03,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02, with upload-size.test.ts): apps/web/src/lib/documents/shrink-image.ts (prepareDocumentUpload refuses only over the archive ceiling); the previous pin's prepareForMultipartUpload stays beside it for bookkeeping.delta.05's components (AttachmentPreviewSheet, DocumentUploadZone, JournalEntryAttachments), which move to prepareDocumentUpload and delete it (FOLLOWUPS)"
 src/lib/documents/underlag-bank-candidates.ts,lib,api,192,documents,documents.api.06,done,"services/api/src/api/documents/underlag_bank_candidates.py (underlag_total_sek, rank_bank_rows_for_underlag, UNDERLAG_MATCH_DATE_TOLERANCE_DAYS by documents.api.06; the direction and facts helpers ported early by documents.api.04; keys snake_cased); also web: apps/web/src/lib/documents/underlag-bank-candidates.ts (the integrations_core web copy, TS body)"
-src/lib/documents/underlag-import.ts,lib,api,293,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/underlag_import.py
+src/lib/documents/underlag-import.ts,lib,api,293,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/underlag_import.py; also web: apps/web/src/lib/documents/underlag-import.ts (the plan types)
 src/lib/documents/underlag-upload-route.ts,lib,api,36,documents,documents.api.06,done,ported early by documents.api.04 (archive-upload.ts imports it): apps/web/src/lib/documents/underlag-upload-route.ts (verbatim; PLAIN_DOCUMENT_UPLOAD_URL is the API path /documents)
 src/lib/documents/unlinked-documents.ts,lib,api,162,documents,documents.api.03,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.02, with its test file): services/api/src/api/documents/unlinked_documents.py (invoice_attachments and invoice_underlag join the referencing tables: ten)"
 src/lib/documents/upload-file-name.ts,lib,api,23,documents,documents.api.03,done,ported early by documents.api.01: services/api/src/api/documents/upload_types.py (uploaded_file_base_name)
