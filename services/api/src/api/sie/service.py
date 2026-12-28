@@ -444,6 +444,27 @@ def suggest_sie_mappings(
   raise PortStub("src/lib/import/sie-preview-mappings.ts:suggestSIEMappings")
 
 
+def validate_sie_job_input(content: str, parsed: Any, mappings: list[dict[str, Any]], options: dict[str, Any]) -> None:
+  """src/lib/import/sie-jobs.ts validateSIEJobInput: raises SIEJobValidationError (api.sie.import_jobs) for a file or a
+  mapping no job may start on. Stub (PLAN 4.10), needed by import_export.api.06's tests."""
+  raise PortStub("src/lib/import/sie-jobs.ts:validateSIEJobInput")
+
+
+def prepare_sie_vouchers(
+  parsed: Any,
+  account_map: dict[str, str],
+  default_series: str,
+  sie_import_id: str,
+  *,
+  start_ordinal: int,
+  account_ids: dict[str, str],
+  has_current_year_ib: bool = False,
+) -> dict[str, Any]:
+  """src/lib/import/sie-import.ts prepareSIEVouchers: {preparedEntries, skippedDetails, ...}, an entry as {sourceId, lines:
+  [{account_number, debit_amount, credit_amount}], ...}. Stub (PLAN 4.10), needed by import_export.api.06's tests."""
+  raise PortStub("src/lib/import/sie-import.ts:prepareSIEVouchers")
+
+
 async def load_mappings(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
   """loadMappings (api.sie.import_lookup): the company's stored sie_account_mappings, by source account."""
   from api.sie.import_lookup import load_mappings as port

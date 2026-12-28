@@ -3,6 +3,9 @@ to one. The formats still to be ported are stubs (PLAN 4.10) that name themselve
 
 from api.common.port_stub import PortStub
 from api.sie.bank_file.formats.camt053 import CAMT053_FORMAT
+from api.sie.bank_file.formats.generic_csv import GENERIC_CSV_FORMAT
+from api.sie.bank_file.formats.handelsbanken import HANDELSBANKEN_FORMAT
+from api.sie.bank_file.formats.ica_banken import ICA_BANKEN_FORMAT
 from api.sie.bank_file.types import BankFileFormat, BankFileFormatId, BankFileParseResult
 
 
@@ -30,13 +33,7 @@ FORMATS: tuple[BankFileFormat, ...] = (
   ),
   _stub("seb", "SEB", "SEB CSV (semicolon-delimited)", _CSV, "seb.ts:sebFormat"),
   _stub("swedbank", "Swedbank", "Swedbank CSV (comma-delimited, period decimal)", _CSV, "swedbank.ts:swedbankFormat"),
-  _stub(
-    "handelsbanken",
-    "Handelsbanken",
-    "Handelsbanken CSV or Excel export (Swedish or English headers)",
-    (*_CSV, ".xlsx"),
-    "handelsbanken.ts:handelsbankenFormat",
-  ),
+  HANDELSBANKEN_FORMAT,
   _stub("mynt", "Mynt", "Mynt card export, CSV or Excel (Bokföring & Export report)", (".csv", ".xls", ".xlsx"), "mynt.ts:myntFormat"),
   _stub(
     "lansforsakringar",
@@ -45,13 +42,13 @@ FORMATS: tuple[BankFileFormat, ...] = (
     (*_CSV, ".xls", ".xlsx"),
     "lansforsakringar.ts:lansforsakringarFormat",
   ),
-  _stub("ica_banken", "ICA Banken", "ICA Banken CSV (semicolon-delimited, metadata rows before header)", _CSV, "ica-banken.ts:icaBankenFormat"),
+  ICA_BANKEN_FORMAT,
   _stub("skandia", "Skandia", "Skandia CSV (semicolon-delimited)", _CSV, "skandia.ts:skandiaFormat"),
   _stub("lunar", "Lunar", "Lunar CSV (comma-delimited, English or Swedish headers)", _CSV, "lunar.ts:lunarFormat"),
   _stub("northmill", "Northmill", "Northmill kontoutdrag (CSV med metadata-rader och Unicode-minus)", _CSV, "northmill.ts:northmillFormat"),
   _stub("wise", "Wise", "Wise (TransferWise) transaction history CSV, multi-currency", (".csv",), "wise.ts:wiseFormat"),
   _stub("wise_statement", "Wise balance statement", "Wise per-currency balance statement CSV", (".csv",), "wise-statement.ts:wiseStatementFormat"),
-  _stub("generic_csv", "CSV (manuell mappning)", "Generisk CSV-fil med manuell kolumnmappning", _CSV, "generic-csv.ts:genericCSVFormat"),
+  GENERIC_CSV_FORMAT,
 )
 
 

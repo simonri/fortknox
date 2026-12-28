@@ -137,14 +137,14 @@ tests,src/app/api/import/articles/__tests__/parse.test.ts,done,services/api/src/
 files,src/lib/import/bank-file/account-identity.ts,done,"services/api/src/api/sie/bank_file/account_identity.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/currency-summary.ts,done,"services/api/src/api/sie/bank_file/currency_summary.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/columns.ts,done,"services/api/src/api/sie/bank_file/columns.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/bank-file/types.ts,done,"services/api/src/api/sie/bank_file/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/types.ts,done,"services/api/src/api/sie/bank_file/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/bank-file/types.ts (import_export.api.06)"
 files,src/lib/import/bank-file/parser.ts,done,"services/api/src/api/sie/bank_file/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/arrival.ts,done,"services/api/src/api/sie/bank_file/arrival.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/undo.ts,done,"services/api/src/api/sie/bank_file/undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/undo-operation.ts,done,"services/api/src/api/sie/bank_file/undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/import-file.ts,done,"services/api/src/api/sie/bank_file/import_file.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/workbook.ts,done,"services/api/src/api/sie/bank_file/workbook.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/shared/encoding.ts,done,"services/api/src/api/sie/shared/encoding.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/shared/encoding.ts,done,"services/api/src/api/sie/shared/encoding.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/shared/encoding.ts, prepareContent (import_export.api.06)"
 files,src/lib/import/shared/column-utils.ts,done,"services/api/src/api/sie/shared/column_utils.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/shared/workbook-reader.ts,done,"services/api/src/api/sie/shared/workbook_reader.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/shared/register-parse-route.ts,done,"services/api/src/api/sie/shared/register_parse_route.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -153,7 +153,7 @@ files,src/lib/import/articles/match.ts,done,"services/api/src/api/sie/articles/m
 files,src/lib/import/articles/column-detector.ts,done,"services/api/src/api/sie/articles/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/articles/parser.ts,done,"services/api/src/api/sie/articles/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/articles/bulk-update.ts,done,"services/api/src/api/sie/articles/bulk_update.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/notices.ts,done,"services/api/src/api/sie/notices.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/notices.ts,done,"services/api/src/api/sie/notices.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/notices.ts (whole, import_export.api.06)"
 db_objects,function:undo_bank_file_import,done,services/api/src/api/sie/bank_file/undo.py undo_bank_file_import
 stubs,api.sie.service.detect_article_columns,done,ported: services/api/src/api/sie/articles/column_detector.py detect_article_columns (stub removed; its one test calls that)
 stubs,api.sie.article_import_types.ARTICLE_MATCH_MAX_ROWS,done,ported: services/api/src/api/sie/article_import_types.py
@@ -330,7 +330,7 @@ files,src/app/api/import/suppliers/__tests__/execute.test.ts,done,services/api/s
 tests,src/app/api/import/suppliers/__tests__/execute.test.ts,done,services/api/src/api/tests/import_export/test_supplier_import_execute.py; cases 23/23
 files,src/app/api/import/suppliers/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_supplier_import_parse.py
 tests,src/app/api/import/suppliers/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_supplier_import_parse.py; cases 4/4
-files,src/lib/import/bank-file/date-utils.ts,done,"services/api/src/api/sie/bank_file/date_utils.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/date-utils.ts,done,"services/api/src/api/sie/bank_file/date_utils.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/bank-file/date-utils.ts (import_export.api.06)"
 files,src/lib/import/skattekonto-file/parser.ts,done,"services/api/src/api/sie/skattekonto_file/parser.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/skattekonto-file/types.ts,done,"services/api/src/api/sie/skattekonto_file/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/suppliers/column-detector.ts,done,"services/api/src/api/sie/suppliers/column_detector.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
@@ -745,10 +745,46 @@ files,src/lib/import/bank-file/__tests__/currency-summary.test.ts,done,services/
 tests,src/lib/import/bank-file/__tests__/currency-summary.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
 files,src/lib/import/bank-file/__tests__/date-utils.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
 tests,src/lib/import/bank-file/__tests__/date-utils.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
-tests,src/lib/import/bank-file/__tests__/parser.test.ts,todo,services/api/src/api/tests/import_export/test_bank_file_camt053.py; cases 29/278 (camt.053 and the registry; the banks' own are import_export.api.07's)
-tests,src/lib/import/__tests__/source-vat-code-order.test.ts,todo,for import_export.api.12: both cases run applySourceChartCsv (source-chart); its other side is apps/web/src/lib/import/account-vat-treatment.ts
+tests,src/lib/import/bank-file/__tests__/parser.test.ts,todo,"services/api/src/api/tests/import_export/test_bank_file_camt053.py, test_bank_file_csv.py (Handelsbanken, ICA Banken, the mapped CSV) and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 80/278 (the other banks' own are import_export.api.07's)"
+tests,src/lib/import/__tests__/source-vat-code-order.test.ts,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
 stubs,api.sie.bank_file.formats.get_format,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/__init__.py
 stubs,api.sie.bank_file.formats.get_all_formats,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/__init__.py
 stubs,api.sie.bank_file.formats.detect_file_format,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/__init__.py
 stubs,api.sie.service.apply_source_vat_codes,done,ported by import_export.api.06: services/api/src/api/sie/account_vat_treatment.py
 stubs,web:apps/web/src/lib/import/account-vat-treatment.ts,done,ported by import_export.api.06: the whole file
+files,src/lib/import/bank-file/formats/generic-csv.ts,done,"services/api/src/api/sie/bank_file/formats/generic_csv.py (parseGenericCSV, genericCSVFormat); web: apps/web/src/lib/import/bank-file/formats/generic-csv.ts (all but genericCSVFormat, what the mapping step runs); parity import_export/read_bank_csv"
+files,src/lib/import/bank-file/formats/handelsbanken.ts,done,services/api/src/api/sie/bank_file/formats/handelsbanken.py; parity import_export/read_bank_csv
+files,src/lib/import/bank-file/formats/ica-banken.ts,done,services/api/src/api/sie/bank_file/formats/ica_banken.py; parity import_export/read_bank_csv
+stubs,api.sie.bank_file.formats.handelsbanken,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/handelsbanken.py
+stubs,api.sie.bank_file.formats.ica_banken,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/ica_banken.py
+stubs,api.sie.bank_file.formats.generic_csv,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/generic_csv.py
+files,src/lib/import/source-chart/apply-source-chart.ts,done,apps/web/src/lib/import/source-chart/apply-source-chart.ts (only the import page reads a chart file); ported early by import_export.api.06 (source-vat-code-order.test.ts runs it)
+files,src/lib/import/source-chart/formats.ts,done,apps/web/src/lib/import/source-chart/formats.ts (only the import page reads a chart file); ported early by import_export.api.06 (source-vat-code-order.test.ts runs it)
+files,src/lib/import/source-chart/parse-chart-csv.ts,done,apps/web/src/lib/import/source-chart/parse-chart-csv.ts (only the import page reads a chart file); ported early by import_export.api.06 (source-vat-code-order.test.ts runs it)
+files,src/lib/import/source-chart/spiris-vat-codes.ts,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.ts (only the import page reads a chart file); ported early by import_export.api.06 (source-vat-code-order.test.ts runs it)
+files,src/lib/import/__tests__/fixtures/eg-eu-bas97.se,done,services/api/src/api/tests/fixtures/sie/eg-eu-bas97.se (byte for byte)
+files,src/lib/import/__tests__/fixtures/valuta-eur.se,done,services/api/src/api/tests/fixtures/sie/valuta-eur.se (byte for byte)
+files,src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,done,services/api/src/api/tests/fixtures/fortnox_source_system_accounts.py
+files,src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
+tests,src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
+files,src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
+tests,src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
+files,src/lib/import/__tests__/sie-class9-every-entry.test.ts,done,"services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4, needs_stub on the parser, the merge, the mapping decision, the job's validator and the voucher preparation (import_export.api.10 to api.12)"
+tests,src/lib/import/__tests__/sie-class9-every-entry.test.ts,done,"services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4, needs_stub on the parser, the merge, the mapping decision, the job's validator and the voucher preparation (import_export.api.10 to api.12)"
+files,src/lib/import/__tests__/sie-import.replace.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestRetiredRpcs; cases 2/2 (the legacy import needs_stub on replace_sie_import_job)
+tests,src/lib/import/__tests__/sie-import.replace.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestRetiredRpcs; cases 2/2 (the legacy import needs_stub on replace_sie_import_job)
+files,src/lib/import/__tests__/sie-import.undone-slot.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestFileSlot; cases 3/3
+tests,src/lib/import/__tests__/sie-import.undone-slot.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestFileSlot; cases 3/3
+files,src/lib/import/__tests__/source-vat-code-order.test.ts,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
+files,src/lib/import/__tests__/swedish-amount-parity.test.ts,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
+tests,src/lib/import/__tests__/swedish-amount-parity.test.ts,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
+files,src/lib/import/__tests__/upload-step-dropzone.test.ts,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (each upload step is checked from the commit that ports it: import_export.web.02 to web.04)
+tests,src/lib/import/__tests__/upload-step-dropzone.test.ts,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (each upload step is checked from the commit that ports it: import_export.web.02 to web.04)
+files,src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
+tests,src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
+files,src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,done,apps/web/src/lib/import/source-chart/parse-chart-csv.test.ts; cases 18/18; ported early by import_export.api.06
+tests,src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,done,apps/web/src/lib/import/source-chart/parse-chart-csv.test.ts; cases 18/18; ported early by import_export.api.06
+files,src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.test.ts; cases 17/17; ported early by import_export.api.06
+tests,src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.test.ts; cases 17/17; ported early by import_export.api.06
+tests,src/lib/import/__tests__/notices.test.ts,todo,apps/web/src/lib/import/notices.test.ts has all 85 lines for the web copy; the cases for api.sie.notices are import_export.api.07's
+chunks,import_export.api.06,done,

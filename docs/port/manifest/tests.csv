@@ -3169,7 +3169,7 @@ src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,bookkeeping,
 src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_export,0,39,todo,
 src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,todo,
 src/lib/import/__tests__/import-failure.test.ts,test,import_export,10,164,todo,
-src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,todo,
+src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,todo,apps/web/src/lib/import/notices.test.ts has all 85 lines for the web copy; the cases for api.sie.notices are import_export.api.07's
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,todo,
 src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
 src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,todo,
@@ -3181,7 +3181,7 @@ src/lib/import/__tests__/sie-append-years.test.ts,test,import_export,5,92,todo,
 src/lib/import/__tests__/sie-append.test.ts,test,import_export,25,332,todo,
 src/lib/import/__tests__/sie-arrival.test.ts,test,import_export,6,120,todo,
 src/lib/import/__tests__/sie-artifact-scan.test.ts,test,import_export,8,161,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 8/8; ported early by import_export.api.01
-src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,import_export,4,153,todo,
+src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,import_export,4,153,done,"services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4, needs_stub on the parser, the merge, the mapping decision, the job's validator and the voucher preparation (import_export.api.10 to api.12)"
 src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,pg_test,import_export,1,146,todo,
 src/lib/import/__tests__/sie-continuity.test.ts,test,import_export,33,506,todo,
 src/lib/import/__tests__/sie-dimension-value-events.test.ts,test,import_export,4,111,todo,
@@ -3198,10 +3198,10 @@ src/lib/import/__tests__/sie-import-learning.test.ts,test,import_export,12,180,t
 src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,test,import_export,2,144,todo,
 src/lib/import/__tests__/sie-import-prior-imports.test.ts,test,import_export,5,102,todo,
 src/lib/import/__tests__/sie-import.load-mappings.test.ts,test,import_export,4,76,todo,
-src/lib/import/__tests__/sie-import.replace.pg.test.ts,pg_test,import_export,2,23,todo,
+src/lib/import/__tests__/sie-import.replace.pg.test.ts,pg_test,import_export,2,23,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestRetiredRpcs; cases 2/2 (the legacy import needs_stub on replace_sie_import_job)
 src/lib/import/__tests__/sie-import.save-mappings.test.ts,test,import_export,11,247,todo,
 src/lib/import/__tests__/sie-import.test.ts,test,import_export,92,1854,todo,
-src/lib/import/__tests__/sie-import.undone-slot.pg.test.ts,pg_test,import_export,3,115,todo,
+src/lib/import/__tests__/sie-import.undone-slot.pg.test.ts,pg_test,import_export,3,115,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestFileSlot; cases 3/3
 src/lib/import/__tests__/sie-intake.test.ts,test,import_export,14,160,todo,
 src/lib/import/__tests__/sie-job-actions.test.ts,test,import_export,17,190,todo,
 src/lib/import/__tests__/sie-job-admission.test.ts,test,import_export,3,107,todo,
@@ -3235,12 +3235,12 @@ src/lib/import/__tests__/sie-source-vouchers-read.test.ts,test,import_export,2,4
 src/lib/import/__tests__/sie-user-facing-errors.test.ts,test,import_export,5,131,todo,
 src/lib/import/__tests__/sie-valuta.test.ts,test,import_export,7,84,todo,
 src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
-src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,todo,for import_export.api.12: both cases run applySourceChartCsv (source-chart); its other side is apps/web/src/lib/import/account-vat-treatment.ts
-src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120,todo,
+src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
+src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
 src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,todo,
 src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,import_export,6,260,todo,
 src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,import_export,4,34,todo,
-src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,todo,
+src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (each upload step is checked from the commit that ports it: import_export.web.02 to web.04)
 src/lib/import/articles/__tests__/browser-parse.test.ts,test,import_export,7,164,todo,
 src/lib/import/articles/__tests__/bulk-update.test.ts,test,import_export,5,84,todo,
 src/lib/import/articles/__tests__/column-detector.test.ts,test,import_export,7,62,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7
@@ -3251,11 +3251,11 @@ src/lib/import/bank-file/__tests__/arrival.test.ts,test,import_export,9,155,todo
 src/lib/import/bank-file/__tests__/card-statement.test.ts,test,import_export,8,89,todo,
 src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,import_export,3,44,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
 src/lib/import/bank-file/__tests__/date-utils.test.ts,test,import_export,15,92,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
-src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,import_export,9,166,todo,
+src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
 src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,import_export,21,259,todo,
 src/lib/import/bank-file/__tests__/mynt.test.ts,test,import_export,16,245,todo,
-src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,todo,services/api/src/api/tests/import_export/test_bank_file_camt053.py; cases 29/278 (camt.053 and the registry; the banks' own are import_export.api.07's)
-src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_export,16,262,todo,
+src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,todo,"services/api/src/api/tests/import_export/test_bank_file_camt053.py, test_bank_file_csv.py (Handelsbanken, ICA Banken, the mapped CSV) and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 80/278 (the other banks' own are import_export.api.07's)"
+src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_export,16,262,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
 src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,todo,
 src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,todo,
 src/lib/import/bgmax/__tests__/attach.test.ts,test,import_export,17,375,todo,
@@ -3290,9 +3290,9 @@ src/lib/import/shared/__tests__/register-match.test.ts,test,import_export,24,242
 src/lib/import/shared/__tests__/stated-fields.test.ts,test,import_export,13,85,todo,
 src/lib/import/shared/__tests__/workbook-reader.test.ts,test,import_export,18,286,todo,
 src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,import_export,29,316,todo,
-src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,import_export,33,551,todo,
-src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export,18,176,todo,
-src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,import_export,17,177,todo,
+src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,import_export,33,551,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
+src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export,18,176,done,apps/web/src/lib/import/source-chart/parse-chart-csv.test.ts; cases 18/18; ported early by import_export.api.06
+src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,import_export,17,177,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.test.ts; cases 17/17; ported early by import_export.api.06
 src/lib/import/suppliers/__tests__/column-detector.test.ts,test,import_export,10,107,todo,
 src/lib/import/suppliers/__tests__/parser.test.ts,test,import_export,12,173,todo,
 src/lib/inkorg/__tests__/dates.test.ts,test,documents,7,41,done,apps/web/src/lib/inkorg/dates.test.ts; cases 7/7

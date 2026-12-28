@@ -1,4 +1,4 @@
-"""Record the camt.053 and source momskod parity fixtures from Accounted (PLAN 6.2; import_export.api.06).
+"""Record the bank file and source momskod parity fixtures from Accounted (PLAN 6.2; import_export.api.06).
 
   docs/port/tools/parity/setup.sh                                         # once: the Accounted copy
   python3 -I docs/port/tools/parity/record_import_export_file_formats.py  # writes import_export/*.expected.json.gz
@@ -6,6 +6,8 @@
 | Fixture (under import_export/) | TS (src/lib/import/)                                  | Python                                               |
 | ------------------------------ | ----------------------------------------------------- | ---------------------------------------------------- |
 | parse_camt053                  | bank-file/formats/camt053.ts camt053Format.parse      | api.sie.bank_file.formats.camt053                    |
+| read_bank_csv                  | bank-file/formats/handelsbanken.ts, ica-banken.ts,    | api.sie.bank_file.formats.{handelsbanken,ica_banken,  |
+|                                | generic-csv.ts, through the oracle                    | generic_csv}                                         |
 | detect_camt053                 | the same format's detect                              | the same                                             |
 | source_vat_codes               | rc-basis-pairs.ts and account-vat-treatment.ts,       | api.sie.rc_basis_pairs, api.sie.account_vat_treatment |
 |                                | through the oracle                                    |                                                      |
@@ -143,6 +145,72 @@ def _source_codes(rng: random.Random) -> list[Any]:
   return [[_voucher(rng) for _ in range(rng.randint(0, 8))], [_mapping(rng, account) for account in ACCOUNTS], codes]
 
 
+CSV_HEADERS = {
+  "handelsbanken": [
+    *("Reskontradatum;Transaktionsdatum;Text;Belopp;Saldo", "Ledger date;Transaction date;Description;Amount;Balance", "Transaktionsdatum;Text;Belopp"),
+    *('"Reskontradatum";"Beskrivning av köp";"Belopp SEK";"Saldo"', "Transaktionsdatum;Bokföringsdag;Text;Belopp", "Transaction date;Amount", "Datum;Text;Belopp"),
+    "Reskontradatum och belopp;Text",
+  ],
+  "ica_banken": ["Datum;Text;Belopp;Saldo", '"DATUM";"Text";"Belopp"', "Saldo;Belopp;Text;Datum;Typ", '" Datum";Text;Belopp', "Datum;Belopp;Saldo", "Datum,Text,Belopp"],
+}
+CSV_PREAMBLE = [
+  *("Kontonummer;6789 123 456 789", "Kontonummer: 1234 567 890", "Kontohavare;Andersson, Anna", "", "Period: 2024-01-01 - 2024-01-31", "Kontonr;12"),
+  *("Saldo: 12 877,17", " ", "sep=;"),
+]
+CSV_DAYS = ["2024-01-15", "2024-01-14", "2026-02-28", "20260301", "15.01.2024", "03/04/2026", "2024/01/13", "2024-02-30", "nyss", "", '"2024-01-12"']
+CSV_AMOUNTS = {
+  "comma": ["-99,00", "25000,00", "-1 432,50", "\u2212139,00", "1.234,56", "0,00", "10,075", "0,1", "0,2", "1 500,50 kr", "+12,5"],
+  "dot": ["-99.00", "25000.00", "1,234.56", "\u2013139.00", "1422.190", "0.5"],
+  "undecided": ["349.000", "-45.000", "1,234", "0.000", "15", "-1500", "1 234"],
+  "broken": ["", "abc", "100,00 SEK", "12,3,4", "-", '"'],
+}
+CSV_TEXTS = ["SPOTIFY AB", "Prel kortköp CLAS OHLSON", "PRELIMINÄR", "", '"BETALNING; FAKTURA, 100"', '"Kalle ""K"" AB"', " Hyra januari ", 'öppet "citat', "A;B"]
+
+
+def _amount(rng: random.Random, style: str) -> str:
+  return rng.choice(CSV_AMOUNTS["broken" if rng.random() < 0.05 else style])
+
+
+def _style(rng: random.Random) -> str:
+  return rng.choice(["comma", "comma", "comma", "dot", "undecided"])
+
+
+def _bank_csv(rng: random.Random, bank: str) -> str:
+  style = _style(rng)
+  header = rng.choice(CSV_HEADERS[bank][:1] * 4 + CSV_HEADERS[bank])
+  lines = [rng.choice(CSV_PREAMBLE) for _ in range(rng.choice([0, 0, 1, 2, 3, 6, 9, 12, 16]))]
+  if rng.random() < 0.95:
+    lines.append(header)
+  for _ in range(rng.randint(0, 8)):
+    cells = []
+    for label in header.split(";"):
+      lower = label.lower()
+      if "dat" in lower or "dag" in lower:
+        cells.append(CSV_DAYS[0] if rng.random() < 0.5 else rng.choice(CSV_DAYS))
+      elif any(word in lower for word in ("belopp", "amount", "saldo", "balance")):
+        cells.append(_amount(rng, style))
+      else:
+        cells.append(rng.choice(CSV_TEXTS))
+    lines.append(";".join(cells if rng.random() < 0.95 else cells[: rng.randint(0, len(cells))]))
+    if rng.random() < 0.05:
+      lines.append(" ")
+  return rng.choice(["", "", "\ufeff", "ï»¿"]) + rng.choice(["\n", "\r\n"]).join(lines)
+
+
+def _generic_csv(rng: random.Random) -> list[Any]:
+  style, delimiter = _style(rng), rng.choice([",", ";", "\t"])
+  skip = rng.choice([0, 1, 1, 1, 3])
+  lines = [delimiter.join(["Datum", "Text", "Belopp", "Saldo", "Ref", "Motpart"])] * skip
+  for _ in range(rng.choice([0, 1, 2, 4, 5, 25])):
+    cells = [rng.choice(CSV_DAYS[:7] * 3 + CSV_DAYS), rng.choice(CSV_TEXTS), *(_amount(rng, style) for _ in range(2)), rng.choice(["", "OCR 1 "]), rng.choice(CSV_TEXTS)]
+    cells[2:4] = [f'"{cell}"' if delimiter in cell else cell for cell in cells[2:4]]
+    lines.append(delimiter.join(cells if rng.random() < 0.95 else cells[:2]))
+  mapping: dict[str, Any] = {"date": 0, "description": 1, "amount": 2, "delimiter": delimiter, "skip_rows": skip}
+  mapping |= {"decimal_separator": rng.choice([",", ".", None]), "date_format": rng.choice(["YYYY-MM-DD", "MM/DD/YYYY"])}
+  mapping |= {key: column for key, column in (("balance", 3), ("reference", 4), ("counterparty", 5)) if rng.random() < 0.6}
+  return ["generic_csv", "\n".join(lines), mapping if rng.random() < 0.9 else None]
+
+
 def main() -> None:
   rng = random.Random(20261228)
   documents = [_document(rng) for _ in range(1200)]
@@ -154,6 +222,9 @@ def main() -> None:
     run(CAMT053, "camt053Format.parse", [[document] for document in documents], "parse_camt053", tmp)
     run(CAMT053, "camt053Format.detect", detected, "detect_camt053", tmp)
     run("parity:import_export_vat_codes_oracle.ts", "sourceVatCodes", [_source_codes(rng) for _ in range(800)], "source_vat_codes", tmp)
+    csv = [[bank, _bank_csv(rng, bank), None] for bank in CSV_HEADERS for _ in range(700)]
+    csv += [_generic_csv(rng) for _ in range(900)]
+    run("parity:import_export_bank_csv_oracle.ts", "readBankCsv", csv, "read_bank_csv", tmp)
 
 
 if __name__ == "__main__":

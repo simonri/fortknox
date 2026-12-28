@@ -64,7 +64,7 @@ def parse_bank_file(content: str, filename: str, format_id: BankFileFormatId | N
   # has none (crm#1160).
   csv_formats = [f.name for f in formats.get_all_formats() if f.id not in ("generic_csv", "camt053")]
   found = header_like_cells(content)
-  first_line = js_slice(content.split("\n")[0], 0, 80)
+  first_line = js_slice(content.split("\n")[0], 80)
   seen = f"Kolumner i filen: {', '.join(found)}." if found else f'Första raden: "{first_line}".'
   return _unparsed(
     "generic_csv",

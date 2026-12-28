@@ -86,3 +86,5 @@ api.sie.bank_file.formats.northmill,import_export,import_export.api.06,src/lib/i
 api.sie.bank_file.formats.wise,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise.ts:wiseFormat
 api.sie.bank_file.formats.wise_statement,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise-statement.ts:wiseStatementFormat
 api.sie.bank_file.formats.generic_csv,import_export,import_export.api.06,src/lib/import/bank-file/formats/generic-csv.ts:genericCSVFormat
+api.sie.service.validate_sie_job_input,import_export,import_export.api.06,src/lib/import/sie-jobs.ts:validateSIEJobInput (tests: sie-class9-every-entry)
+api.sie.service.prepare_sie_vouchers,import_export,import_export.api.06,src/lib/import/sie-import.ts:prepareSIEVouchers (tests: sie-class9-every-entry)
