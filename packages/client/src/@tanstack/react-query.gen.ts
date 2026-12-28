@@ -105,6 +105,7 @@ import {
   cancelOrder,
   cancelPaymentBatch,
   cancelSigningLink,
+  cancelSigningRequest,
   categorizeTransaction,
   changeEmail,
   changeLedgers,
@@ -189,6 +190,7 @@ import {
   createSelfBilledInvoice,
   createShareClass,
   createShareRegisterEvent,
+  createSigningRequest,
   createSignoff,
   createStockCount,
   createSupplier,
@@ -340,6 +342,7 @@ import {
   getCounterparts,
   getCreditNoteBookedOre,
   getCurrentCompany,
+  getCurrentFormation,
   getCustomer,
   getCustomerLoss,
   getDataSharing,
@@ -364,6 +367,7 @@ import {
   getForaReport,
   getForenklatArsbokslut,
   getFormationDocument,
+  getFormationSkill,
   getFullArchive,
   getGeneralLedgerAccounts,
   getGeneralLedgerLines,
@@ -459,7 +463,9 @@ import {
   getSettlement,
   getShareRegister,
   getSieExport,
+  getSigningAvailability,
   getSigningLinkPage,
+  getSigningRequest,
   getSignupAccess,
   getSkattekontoAccount,
   getSpecialList,
@@ -592,6 +598,7 @@ import {
   listSalesOrders,
   listSettlements,
   listSigningLinks,
+  listSigningRequests,
   listSignoffs,
   listStockCounts,
   listSupplierInvoices,
@@ -629,6 +636,12 @@ import {
   matchRotRutPayout,
   matchSupplierInvoice,
   matchSupplierInvoicePreview,
+  memberSignerCancelSession,
+  memberSignerDecline,
+  memberSignerDescribe,
+  memberSignerDocument,
+  memberSignerPoll,
+  memberSignerStart,
   merge,
   mergeCustomers,
   mergeUndo,
@@ -730,6 +743,7 @@ import {
   registryLookup,
   rejectSupplierInvoice,
   remindBankSwitch,
+  remindSigner,
   removeAttachment,
   removeCashAccount,
   removedItems,
@@ -818,6 +832,12 @@ import {
   setupFormation,
   setVacationLiabilityMethod,
   sieFileOpeningBalance,
+  signingLinkCancelSession,
+  signingLinkDecline,
+  signingLinkDescribe,
+  signingLinkDocument,
+  signingLinkPoll,
+  signingLinkStart,
   signMeeting,
   signStockCount,
   signup,
@@ -826,6 +846,7 @@ import {
   spreadBudget,
   stagePeppolDocument,
   startConnection,
+  startFormation,
   startK3Transition,
   startLinkConnection,
   startLinkSigning,
@@ -836,6 +857,7 @@ import {
   status,
   stockCountPdf,
   strikeLines,
+  submitFormation,
   suggest,
   suggestCategories,
   suggestTemplate,
@@ -946,6 +968,7 @@ import {
   upsertWorkedHours,
   vacationYearBasis,
   validateVatNumber,
+  verifySignedCopy,
   version,
   voucherCandidates,
   withdrawAutogiroDebitFile,
@@ -1115,6 +1138,8 @@ import type {
   CancelPaymentBatchError,
   CancelSigningLinkData,
   CancelSigningLinkError,
+  CancelSigningRequestData,
+  CancelSigningRequestError,
   CategorizeTransactionData,
   CategorizeTransactionError,
   ChangeEmailData,
@@ -1222,6 +1247,7 @@ import type {
   CreateSelfBilledInvoiceData,
   CreateShareClassData,
   CreateShareRegisterEventData,
+  CreateSigningRequestData,
   CreateSignoffData,
   CreateSignoffError,
   CreateStockCountData,
@@ -1466,6 +1492,7 @@ import type {
   GetCreditNoteBookedOreData,
   GetCreditNoteBookedOreError,
   GetCurrentCompanyData,
+  GetCurrentFormationData,
   GetCustomerData,
   GetCustomerError,
   GetCustomerLossData,
@@ -1504,6 +1531,8 @@ import type {
   GetForenklatArsbokslutError,
   GetFormationDocumentData,
   GetFormationDocumentError,
+  GetFormationSkillData,
+  GetFormationSkillError,
   GetFullArchiveData,
   GetGeneralLedgerAccountsData,
   GetGeneralLedgerLinesData,
@@ -1639,8 +1668,11 @@ import type {
   GetSettlementError,
   GetShareRegisterData,
   GetSieExportData,
+  GetSigningAvailabilityData,
   GetSigningLinkPageData,
   GetSigningLinkPageError,
+  GetSigningRequestData,
+  GetSigningRequestError,
   GetSignupAccessData,
   GetSkattekontoAccountData,
   GetSpecialListData,
@@ -1815,6 +1847,7 @@ import type {
   ListSalesOrdersData,
   ListSettlementsData,
   ListSigningLinksData,
+  ListSigningRequestsData,
   ListSignoffsData,
   ListSignoffsError,
   ListStockCountsData,
@@ -1870,6 +1903,18 @@ import type {
   MatchSupplierInvoiceError,
   MatchSupplierInvoicePreviewData,
   MatchSupplierInvoicePreviewError,
+  MemberSignerCancelSessionData,
+  MemberSignerCancelSessionError,
+  MemberSignerDeclineData,
+  MemberSignerDeclineError,
+  MemberSignerDescribeData,
+  MemberSignerDescribeError,
+  MemberSignerDocumentData,
+  MemberSignerDocumentError,
+  MemberSignerPollData,
+  MemberSignerPollError,
+  MemberSignerStartData,
+  MemberSignerStartError,
   MergeCustomersData,
   MergeData,
   MergeUndoData,
@@ -2008,6 +2053,8 @@ import type {
   RejectSupplierInvoiceData,
   RejectSupplierInvoiceError,
   RemindBankSwitchData,
+  RemindSignerData,
+  RemindSignerError,
   RemoveAttachmentData,
   RemoveAttachmentError,
   RemoveCashAccountData,
@@ -2155,6 +2202,18 @@ import type {
   SetVacationLiabilityMethodData,
   SieFileOpeningBalanceData,
   SieFileOpeningBalanceError,
+  SigningLinkCancelSessionData,
+  SigningLinkCancelSessionError,
+  SigningLinkDeclineData,
+  SigningLinkDeclineError,
+  SigningLinkDescribeData,
+  SigningLinkDescribeError,
+  SigningLinkDocumentData,
+  SigningLinkDocumentError,
+  SigningLinkPollData,
+  SigningLinkPollError,
+  SigningLinkStartData,
+  SigningLinkStartError,
   SignMeetingData,
   SignMeetingError,
   SignStockCountData,
@@ -2168,6 +2227,7 @@ import type {
   StagePeppolDocumentData,
   StagePeppolDocumentError,
   StartConnectionData,
+  StartFormationData,
   StartK3TransitionData,
   StartLinkConnectionData,
   StartLinkConnectionError,
@@ -2184,6 +2244,8 @@ import type {
   StockCountPdfError,
   StrikeLinesData,
   StrikeLinesError,
+  SubmitFormationData,
+  SubmitFormationError,
   SuggestCategoriesData,
   SuggestData,
   SuggestTemplateData,
@@ -2365,6 +2427,7 @@ import type {
   UpsertWorkedHoursError,
   VacationYearBasisData,
   ValidateVatNumberData,
+  VerifySignedCopyData,
   VersionData,
   VoucherCandidatesData,
   VoucherCandidatesError,
@@ -28541,6 +28604,59 @@ export const updateSecurityMutation = (
   return mutationOptions;
 };
 
+export const getCurrentFormationQueryKey = (
+  options?: Options<GetCurrentFormationData>,
+) => createQueryKey("getCurrentFormation", options);
+
+/**
+ * The signed-in user's current company formation, or null
+ */
+export const getCurrentFormationOptions = (
+  options?: Options<GetCurrentFormationData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCurrentFormationQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCurrentFormation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCurrentFormationQueryKey(options),
+  });
+
+/**
+ * Start a company formation
+ *
+ * Answers the current one when it already exists, so a double click never makes two.
+ */
+export const startFormationMutation = (
+  options?: Partial<Options<StartFormationData>>,
+): UseMutationOptions<unknown, DefaultError, Options<StartFormationData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<StartFormationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startFormation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 /**
  * Save the formation's answers (autosave from the interview)
  */
@@ -28558,6 +28674,35 @@ export const saveFormationMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await saveFormation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Every founder has signed and the application is sent in
+ *
+ * The deed date becomes the date of the first aktiebok entries; it can never be in the future.
+ */
+export const submitFormationMutation = (
+  options?: Partial<Options<SubmitFormationData>>,
+): UseMutationOptions<
+  unknown,
+  SubmitFormationError,
+  Options<SubmitFormationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SubmitFormationError,
+    Options<SubmitFormationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await submitFormation({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -28597,6 +28742,37 @@ export const setupFormationMutation = (
   };
   return mutationOptions;
 };
+
+export const getFormationSkillQueryKey = (
+  options: Options<GetFormationSkillData>,
+) => createQueryKey("getFormationSkill", options);
+
+/**
+ * The start-company skill for the founder's own AI assistant
+ *
+ * As a folder in a zip: the skill itself and bolaget.md with this formation's answers, personnummer masked. Claude and other
+ * assistants install a skill from such a folder.
+ */
+export const getFormationSkillOptions = (
+  options: Options<GetFormationSkillData>,
+) =>
+  queryOptions<
+    unknown,
+    GetFormationSkillError,
+    unknown,
+    ReturnType<typeof getFormationSkillQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getFormationSkill({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getFormationSkillQueryKey(options),
+  });
 
 export const getFormationDocumentQueryKey = (
   options: Options<GetFormationDocumentData>,
@@ -29155,3 +29331,571 @@ export const getSpecialListOptions = (options: Options<GetSpecialListData>) =>
     },
     queryKey: getSpecialListQueryKey(options),
   });
+
+export const listSigningRequestsQueryKey = (
+  options?: Options<ListSigningRequestsData>,
+) => createQueryKey("listSigningRequests", options);
+
+/**
+ * The company's signing requests, newest first
+ *
+ * ?document_id, ?annual_report_version_id (the board's signatures on one locked årsredovisning version), ?status. Filters
+ * that do not parse are ignored.
+ */
+export const listSigningRequestsOptions = (
+  options?: Options<ListSigningRequestsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSigningRequestsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSigningRequests({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSigningRequestsQueryKey(options),
+  });
+
+/**
+ * Send an archived PDF for BankID signing
+ *
+ * Each signer with an address gets a mail with their own link; the answer carries the link only for a signer no mail
+ * reached (the URL is the credential).
+ */
+export const createSigningRequestMutation = (
+  options?: Partial<Options<CreateSigningRequestData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateSigningRequestData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateSigningRequestData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSigningRequest({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSigningRequestQueryKey = (
+  options: Options<GetSigningRequestData>,
+) => createQueryKey("getSigningRequest", options);
+
+/**
+ * One signing request with every signer's status
+ *
+ * Once completed, with the signed PDF and the evidence package. A completed request whose seal never landed is sealed again
+ * here.
+ */
+export const getSigningRequestOptions = (
+  options: Options<GetSigningRequestData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSigningRequestError,
+    unknown,
+    ReturnType<typeof getSigningRequestQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSigningRequest({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSigningRequestQueryKey(options),
+  });
+
+/**
+ * Stop an open signing request
+ *
+ * Its links stop working; signatures already made stay. The sender, an owner or an admin.
+ */
+export const cancelSigningRequestMutation = (
+  options?: Partial<Options<CancelSigningRequestData>>,
+): UseMutationOptions<
+  unknown,
+  CancelSigningRequestError,
+  Options<CancelSigningRequestData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelSigningRequestError,
+    Options<CancelSigningRequestData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelSigningRequest({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mail a pending signer again
+ *
+ * Once a day at most. The reminder carries a new link and the old one stops working; the answer carries the new link only
+ * when no mail went out.
+ */
+export const remindSignerMutation = (
+  options?: Partial<Options<RemindSignerData>>,
+): UseMutationOptions<
+  unknown,
+  RemindSignerError,
+  Options<RemindSignerData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RemindSignerError,
+    Options<RemindSignerData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await remindSigner({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSigningAvailabilityQueryKey = (
+  options?: Options<GetSigningAvailabilityData>,
+) => createQueryKey("getSigningAvailability", options);
+
+/**
+ * What the active company may do with BankID signing
+ *
+ * `offered`: the feature exists for it; `available`: it may send documents; `arsredovisning`: it may send a locked
+ * årsredovisning to its board. Reading existing requests and their signed copies never depends on it.
+ */
+export const getSigningAvailabilityOptions = (
+  options?: Options<GetSigningAvailabilityData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSigningAvailabilityQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSigningAvailability({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSigningAvailabilityQueryKey(options),
+  });
+
+export const signingLinkDescribeQueryKey = (
+  options: Options<SigningLinkDescribeData>,
+) => createQueryKey("signingLinkDescribe", options);
+
+/**
+ * What the signer's page shows (signing link)
+ *
+ * What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and
+ * where each stands. No addresses, no personnummer.
+ */
+export const signingLinkDescribeOptions = (
+  options: Options<SigningLinkDescribeData>,
+) =>
+  queryOptions<
+    unknown,
+    SigningLinkDescribeError,
+    unknown,
+    ReturnType<typeof signingLinkDescribeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await signingLinkDescribe({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: signingLinkDescribeQueryKey(options),
+  });
+
+export const memberSignerDescribeQueryKey = (
+  options: Options<MemberSignerDescribeData>,
+) => createQueryKey("memberSignerDescribe", options);
+
+/**
+ * What the signer's page shows (logged-in signer)
+ *
+ * What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and
+ * where each stands. No addresses, no personnummer.
+ */
+export const memberSignerDescribeOptions = (
+  options: Options<MemberSignerDescribeData>,
+) =>
+  queryOptions<
+    unknown,
+    MemberSignerDescribeError,
+    unknown,
+    ReturnType<typeof memberSignerDescribeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await memberSignerDescribe({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: memberSignerDescribeQueryKey(options),
+  });
+
+export const signingLinkDocumentQueryKey = (
+  options: Options<SigningLinkDocumentData>,
+) => createQueryKey("signingLinkDocument", options);
+
+/**
+ * The PDF being signed, or its signed copy (signing link)
+ *
+ * The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed
+ * copy instead (the one every signer was mailed); never the evidence package.
+ */
+export const signingLinkDocumentOptions = (
+  options: Options<SigningLinkDocumentData>,
+) =>
+  queryOptions<
+    unknown,
+    SigningLinkDocumentError,
+    unknown,
+    ReturnType<typeof signingLinkDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await signingLinkDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: signingLinkDocumentQueryKey(options),
+  });
+
+export const memberSignerDocumentQueryKey = (
+  options: Options<MemberSignerDocumentData>,
+) => createQueryKey("memberSignerDocument", options);
+
+/**
+ * The PDF being signed, or its signed copy (logged-in signer)
+ *
+ * The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed
+ * copy instead (the one every signer was mailed); never the evidence package.
+ */
+export const memberSignerDocumentOptions = (
+  options: Options<MemberSignerDocumentData>,
+) =>
+  queryOptions<
+    unknown,
+    MemberSignerDocumentError,
+    unknown,
+    ReturnType<typeof memberSignerDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await memberSignerDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: memberSignerDocumentQueryKey(options),
+  });
+
+/**
+ * Start a BankID signing (signing link)
+ *
+ * Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each
+ * start is a billable TIC session, so a short cooldown applies.
+ */
+export const signingLinkStartMutation = (
+  options?: Partial<Options<SigningLinkStartData>>,
+): UseMutationOptions<
+  unknown,
+  SigningLinkStartError,
+  Options<SigningLinkStartData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SigningLinkStartError,
+    Options<SigningLinkStartData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signingLinkStart({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Start a BankID signing (logged-in signer)
+ *
+ * Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each
+ * start is a billable TIC session, so a short cooldown applies.
+ */
+export const memberSignerStartMutation = (
+  options?: Partial<Options<MemberSignerStartData>>,
+): UseMutationOptions<
+  unknown,
+  MemberSignerStartError,
+  Options<MemberSignerStartData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MemberSignerStartError,
+    Options<MemberSignerStartData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await memberSignerStart({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Where the signer's BankID stands (signing link)
+ *
+ * Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and
+ * the one that records the last signature seals the request.
+ */
+export const signingLinkPollMutation = (
+  options?: Partial<Options<SigningLinkPollData>>,
+): UseMutationOptions<
+  unknown,
+  SigningLinkPollError,
+  Options<SigningLinkPollData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SigningLinkPollError,
+    Options<SigningLinkPollData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signingLinkPoll({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Where the signer's BankID stands (logged-in signer)
+ *
+ * Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and
+ * the one that records the last signature seals the request.
+ */
+export const memberSignerPollMutation = (
+  options?: Partial<Options<MemberSignerPollData>>,
+): UseMutationOptions<
+  unknown,
+  MemberSignerPollError,
+  Options<MemberSignerPollData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MemberSignerPollError,
+    Options<MemberSignerPollData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await memberSignerPoll({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Stop the BankID signing in progress (signing link)
+ *
+ * Stop the BankID signing in progress; a new one can start.
+ */
+export const signingLinkCancelSessionMutation = (
+  options?: Partial<Options<SigningLinkCancelSessionData>>,
+): UseMutationOptions<
+  unknown,
+  SigningLinkCancelSessionError,
+  Options<SigningLinkCancelSessionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SigningLinkCancelSessionError,
+    Options<SigningLinkCancelSessionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signingLinkCancelSession({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Stop the BankID signing in progress (logged-in signer)
+ *
+ * Stop the BankID signing in progress; a new one can start.
+ */
+export const memberSignerCancelSessionMutation = (
+  options?: Partial<Options<MemberSignerCancelSessionData>>,
+): UseMutationOptions<
+  unknown,
+  MemberSignerCancelSessionError,
+  Options<MemberSignerCancelSessionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MemberSignerCancelSessionError,
+    Options<MemberSignerCancelSessionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await memberSignerCancelSession({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Decline to sign (signing link)
+ *
+ * The signer declines, with an optional reason; the request closes.
+ */
+export const signingLinkDeclineMutation = (
+  options?: Partial<Options<SigningLinkDeclineData>>,
+): UseMutationOptions<
+  unknown,
+  SigningLinkDeclineError,
+  Options<SigningLinkDeclineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SigningLinkDeclineError,
+    Options<SigningLinkDeclineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signingLinkDecline({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Decline to sign (logged-in signer)
+ *
+ * The signer declines, with an optional reason; the request closes.
+ */
+export const memberSignerDeclineMutation = (
+  options?: Partial<Options<MemberSignerDeclineData>>,
+): UseMutationOptions<
+  unknown,
+  MemberSignerDeclineError,
+  Options<MemberSignerDeclineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MemberSignerDeclineError,
+    Options<MemberSignerDeclineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await memberSignerDecline({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Whether a file is a copy signed here
+ *
+ * Public, no account: the page hashes the file in the browser and sends only the SHA-256. Answers {found: false} or what the
+ * copy's own Signeringsbevis page prints.
+ */
+export const verifySignedCopyMutation = (
+  options?: Partial<Options<VerifySignedCopyData>>,
+): UseMutationOptions<unknown, DefaultError, Options<VerifySignedCopyData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<VerifySignedCopyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await verifySignedCopy({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};

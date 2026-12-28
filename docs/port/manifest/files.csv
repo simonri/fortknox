@@ -1004,10 +1004,10 @@ src/app/api/extensions/zettle/orders/cron/route.ts,route,api,25,webshops,webshop
 src/app/api/formation/[id]/documents/[slug]/route.ts,route,api,42,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
 src/app/api/formation/[id]/route.ts,route,api,18,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
 src/app/api/formation/[id]/setup/route.ts,route,api,56,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
-src/app/api/formation/[id]/skill/route.ts,route,api,43,corporate,corporate.api.01,todo,
-src/app/api/formation/[id]/submitted/route.ts,route,api,27,corporate,corporate.api.01,todo,
-src/app/api/formation/__tests__/routes.test.ts,test,api,181,corporate,corporate.api.01,todo,
-src/app/api/formation/route.ts,route,api,29,corporate,corporate.api.01,todo,
+src/app/api/formation/[id]/skill/route.ts,route,api,43,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
+src/app/api/formation/[id]/submitted/route.ts,route,api,27,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
+src/app/api/formation/__tests__/routes.test.ts,test,api,181,corporate,corporate.api.01,done,cases 15/15: services/api/src/api/tests/corporate/test_formation.py
+src/app/api/formation/route.ts,route,api,29,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
 src/app/api/grants/[id]/revoke/__tests__/route.test.ts,test,api,84,agent,agent.api.15,todo,
 src/app/api/grants/[id]/revoke/route.ts,route,api,35,agent,agent.api.15,todo,
 src/app/api/grants/pause/__tests__/route.test.ts,test,api,65,agent,agent.api.15,todo,
@@ -1737,27 +1737,27 @@ src/app/api/settings/skattekonto-account/route.ts,route,api,57,tenancy,tenancy.a
 src/app/api/settings/skattekonto-account/transfer-draft/route.ts,route,api,29,tenancy,tenancy.api.05,done,services/api/src/api/companies/company_policy_endpoints.py (POST /settings/skattekonto-account/transfer-draft); createSkattekontoTransferDraft is a skatteverket stub
 src/app/api/settings/vacation-year-basis/__tests__/route.test.ts,test,api,61,tenancy,tenancy.api.02,done,services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4
 src/app/api/settings/vacation-year-basis/route.ts,route,api,20,tenancy,tenancy.api.02,done,services/api/src/api/companies/company_settings_endpoints.py (GET /settings/vacation-year-basis)
-src/app/api/signera/[token]/cancel/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/decline/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/document/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/poll/route.ts,route,api,13,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/route.ts,route,api,10,corporate,corporate.api.01,todo,
-src/app/api/signera/[token]/start/route.ts,route,api,9,corporate,corporate.api.01,todo,
-src/app/api/signera/__tests__/routes.test.ts,test,api,303,corporate,corporate.api.01,todo,
-src/app/api/signing/__tests__/member-routes.test.ts,test,api,126,corporate,corporate.api.01,todo,
-src/app/api/signing/availability/__tests__/route.test.ts,test,api,45,corporate,corporate.api.01,todo,
-src/app/api/signing/availability/route.ts,route,api,16,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/cancel/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/decline/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/document/route.ts,route,api,5,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/poll/route.ts,route,api,13,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/route.ts,route,api,10,corporate,corporate.api.01,todo,
-src/app/api/signing/me/[signerId]/start/route.ts,route,api,9,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/[id]/cancel/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/[id]/route.ts,route,api,35,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,route,api,25,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/__tests__/routes.test.ts,test,api,273,corporate,corporate.api.01,todo,
-src/app/api/signing-requests/route.ts,route,api,105,corporate,corporate.api.01,todo,
+src/app/api/signera/[token]/cancel/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/decline/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/document/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/poll/route.ts,route,api,13,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/route.ts,route,api,10,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/[token]/start/route.ts,route,api,9,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signera/__tests__/routes.test.ts,test,api,303,corporate,corporate.api.01,done,cases 15/15: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/signing/__tests__/member-routes.test.ts,test,api,126,corporate,corporate.api.01,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/signing/availability/__tests__/route.test.ts,test,api,45,corporate,corporate.api.01,done,cases 3/3: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+src/app/api/signing/availability/route.ts,route,api,16,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
+src/app/api/signing/me/[signerId]/cancel/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/decline/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/document/route.ts,route,api,5,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/poll/route.ts,route,api,13,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/route.ts,route,api,10,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing/me/[signerId]/start/route.ts,route,api,9,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+src/app/api/signing-requests/[id]/cancel/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
+src/app/api/signing-requests/[id]/route.ts,route,api,35,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
+src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,route,api,25,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
+src/app/api/signing-requests/__tests__/routes.test.ts,test,api,273,corporate,corporate.api.01,done,cases 16/16: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+src/app/api/signing-requests/route.ts,route,api,105,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
 src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,api,564,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_tax_payment_status_route.py
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,api,99,skatteverket,skatteverket.api.01,done,services/api/src/api/tests/skatteverket/test_tax_payment_mark_paid_route.py
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,route,api,54,skatteverket,skatteverket.api.01,done,services/api/src/api/skatteverket/endpoints.py
@@ -2509,8 +2509,8 @@ src/app/api/vat/validate/__tests__/route.test.ts,test,api,228,vat,vat.api.01,don
 src/app/api/vat/validate/route.ts,route,api,38,vat,vat.api.01,done,services/api/src/api/vat/endpoints.py
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,api,75,parties,parties.api.04,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
 src/app/api/vendor-logos/cron/route.ts,route,api,40,parties,parties.api.04,done,services/api/src/api/parties/jobs.py (actor parties.vendor_logos)
-src/app/api/verifiera/__tests__/route.test.ts,test,api,52,corporate,corporate.api.01,todo,
-src/app/api/verifiera/route.ts,route,api,38,corporate,corporate.api.01,todo,
+src/app/api/verifiera/__tests__/route.test.ts,test,api,52,corporate,corporate.api.01,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/verifiera/route.ts,route,api,38,corporate,corporate.api.01,done,services/api/src/api/signing/endpoints.py
 src/app/api/version/route.ts,route,api,31,platform,platform.api.01,done,"services/api/src/api/common/endpoints.py (GET /version, FORTKNOX_RELEASE); recordAppRelease is a reports stub"
 src/app/api/webhooks/billo/__tests__/route.test.ts,test,api,79,events,events.api.03,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestBilloWebhook); cases 5/5 (3 needs_stub on the channels parser parse_billo_webhook)
 src/app/api/webhooks/billo/route.ts,route,api,91,events,events.api.03,done,services/api/src/api/webhooks/mailbox_endpoints.py (POST /webhooks/billo; after() is the webhooks.digital_mailbox_document actor in services/api/src/api/webhooks/jobs.py; the digital-mailbox calls are channels stubs in services/api/src/api/notifications/digital_mailboxes.py)
@@ -10330,7 +10330,7 @@ src/lib/settings/first-sentence.ts,lib,api,55,tenancy,tenancy.api.08,done,"apps/
 src/lib/settings/mcp-connections.ts,lib,api,91,tenancy,tenancy.api.04,done,"delta b0b481b9d..f55bc8614: +43/-4; apps/web/src/lib/settings/mcp-connections.ts at the pin (copilot, squidler, celemine, partner and app kinds, sharedNames, SHARED_NAME_TEXT_BUDGET), ported early by tenancy.delta.04 for McpConnectionsPanel; partnerSlugOf is the web copy apps/web/src/lib/auth/oauth-partner-clients.ts"
 src/lib/settings/save-error.ts,lib,api,21,tenancy,tenancy.api.08,done,"apps/web/src/lib/settings/save-error.ts, ported early by tenancy.delta.03 (only use-save-settings.ts reads it)"
 src/lib/signing/__tests__/bankid-provider.test.ts,test,api,89,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/brand.test.ts,test,api,38,corporate,corporate.api.07,todo,
+src/lib/signing/__tests__/brand.test.ts,test,api,38,corporate,corporate.api.07,done,cases 3/3: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 src/lib/signing/__tests__/ceremony.test.ts,test,api,652,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/certificate-pdf.test.ts,test,api,76,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/check-signers.test.ts,test,api,37,corporate,corporate.api.07,todo,
@@ -10343,13 +10343,13 @@ src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,api,205,corporate,corpor
 src/lib/signing/__tests__/seal.test.ts,test,api,406,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/signable-file.test.ts,test,api,49,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/subjects.test.ts,test,api,28,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/tokens.test.ts,test,api,62,corporate,corporate.api.07,todo,
+src/lib/signing/__tests__/tokens.test.ts,test,api,62,corporate,corporate.api.07,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 src/lib/signing/__tests__/verify.test.ts,test,api,90,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/visible-data.test.ts,test,api,136,corporate,corporate.api.07,todo,
 src/lib/signing/bankid-mark.ts,lib,api,24,corporate,corporate.api.06,todo,
 src/lib/signing/bankid-provider.ts,lib,api,89,corporate,corporate.api.07,todo,
-src/lib/signing/brand.ts,lib,api,29,corporate,corporate.api.07,todo,
-src/lib/signing/ceremony-routes.ts,lib,api,91,corporate,corporate.api.07,todo,
+src/lib/signing/brand.ts,lib,api,29,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
+src/lib/signing/ceremony-routes.ts,lib,api,91,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/ceremony_routes.py
 src/lib/signing/ceremony.ts,lib,api,498,corporate,corporate.api.07,todo,
 src/lib/signing/certificate-pdf.tsx,lib,api,370,corporate,corporate.api.07,todo,
 src/lib/signing/document.ts,lib,api,111,corporate,corporate.api.07,todo,
@@ -10357,13 +10357,13 @@ src/lib/signing/format.ts,lib,api,26,corporate,corporate.api.07,todo,
 src/lib/signing/logo.ts,lib,api,91,corporate,corporate.api.07,todo,
 src/lib/signing/pades-seal.ts,lib,api,130,corporate,corporate.api.07,todo,
 src/lib/signing/requests.ts,lib,api,736,corporate,corporate.api.07,todo,
-src/lib/signing/route.ts,lib,api,86,corporate,corporate.api.07,todo,
+src/lib/signing/route.ts,lib,api,86,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/route.py
 src/lib/signing/seal.ts,lib,api,457,corporate,corporate.api.07,todo,
 src/lib/signing/signable-file.ts,lib,api,33,corporate,corporate.api.07,todo,
 src/lib/signing/subjects.ts,lib,api,78,corporate,corporate.api.07,todo,
 src/lib/signing/switched-on.ts,lib,api,16,corporate,corporate.api.07,todo,
-src/lib/signing/tokens.ts,lib,api,32,corporate,corporate.api.07,todo,
-src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,todo,
+src/lib/signing/tokens.ts,lib,api,32,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/tokens.py
+src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/types.py
 src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,todo,
 src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,done,apps/web/src/lib/skatteverket/bank-counterpart.test.ts

@@ -73,6 +73,7 @@ from api.reports import vat_review_endpoints as report_vat_review_endpoints  # n
 from api.reports.endpoints import router as reports_router
 from api.salary.endpoints import router as salary_router
 from api.sales_orders.endpoints import router as sales_orders_router
+from api.signing.endpoints import router as signing_router
 from api.skatteverket.endpoints import router as skatteverket_router
 from api.storage.endpoints import router as storage_router
 from api.supplier_invoices.endpoints import router as supplier_invoices_router
@@ -149,3 +150,4 @@ router.include_router(vat_router)
 router.include_router(reports_router)
 router.include_router(kpi_router)
 router.include_router(corporate_router)
+router.include_router(signing_router)

@@ -31960,6 +31960,43 @@
         }
       }
     },
+    "/formation": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The signed-in user's current company formation, or null",
+        "operationId": "get_current_formation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Start a company formation",
+        "description": "Answers the current one when it already exists, so a double click never makes two.",
+        "operationId": "start_formation",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/formation/{formation_id}": {
       "put": {
         "tags": [
@@ -31967,6 +32004,47 @@
         ],
         "summary": "Save the formation's answers (autosave from the interview)",
         "operationId": "save_formation",
+        "parameters": [
+          {
+            "name": "formation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Formation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/formation/{formation_id}/submitted": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Every founder has signed and the application is sent in",
+        "description": "The deed date becomes the date of the first aktiebok entries; it can never be in the future.",
+        "operationId": "submit_formation",
         "parameters": [
           {
             "name": "formation_id",
@@ -32008,6 +32086,47 @@
         "summary": "Create the registered company and set it up from the formation",
         "description": "The one approval after registration. Safe to repeat: a retry continues where an earlier run stopped, and a formation\nalready set up answers its company.",
         "operationId": "setup_formation",
+        "parameters": [
+          {
+            "name": "formation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Formation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/formation/{formation_id}/skill": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "The start-company skill for the founder's own AI assistant",
+        "description": "As a folder in a zip: the skill itself and bolaget.md with this formation's answers, personnummer masked. Claude and other\nassistants install a skill from such a folder.",
+        "operationId": "get_formation_skill",
         "parameters": [
           {
             "name": "formation_id",
@@ -32895,6 +33014,768 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing-requests": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "The company's signing requests, newest first",
+        "description": "?document_id, ?annual_report_version_id (the board's signatures on one locked \u00e5rsredovisning version), ?status. Filters\nthat do not parse are ignored.",
+        "operationId": "list_signing_requests",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Send an archived PDF for BankID signing",
+        "description": "Each signer with an address gets a mail with their own link; the answer carries the link only for a signer no mail\nreached (the URL is the credential).",
+        "operationId": "create_signing_request",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/signing-requests/{signing_request_id}": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "One signing request with every signer's status",
+        "description": "Once completed, with the signed PDF and the evidence package. A completed request whose seal never landed is sealed again\nhere.",
+        "operationId": "get_signing_request",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signing_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing-requests/{signing_request_id}/cancel": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Stop an open signing request",
+        "description": "Its links stop working; signatures already made stay. The sender, an owner or an admin.",
+        "operationId": "cancel_signing_request",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signing_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing-requests/{signing_request_id}/signers/{signer_id}/remind": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Mail a pending signer again",
+        "description": "Once a day at most. The reminder carries a new link and the old one stops working; the answer carries the new link only\nwhen no mail went out.",
+        "operationId": "remind_signer",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signing_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signing Request Id"
+            }
+          },
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/availability": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "What the active company may do with BankID signing",
+        "description": "`offered`: the feature exists for it; `available`: it may send documents; `arsredovisning`: it may send a locked\n\u00e5rsredovisning to its board. Reading existing requests and their signed copies never depends on it.",
+        "operationId": "get_signing_availability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/signera/{token}": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "What the signer's page shows (signing link)",
+        "description": "What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and\nwhere each stands. No addresses, no personnummer.",
+        "operationId": "signing_link_describe",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "What the signer's page shows (logged-in signer)",
+        "description": "What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and\nwhere each stands. No addresses, no personnummer.",
+        "operationId": "member_signer_describe",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/document": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "The PDF being signed, or its signed copy (signing link)",
+        "description": "The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed\ncopy instead (the one every signer was mailed); never the evidence package.",
+        "operationId": "signing_link_document",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/document": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "The PDF being signed, or its signed copy (logged-in signer)",
+        "description": "The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed\ncopy instead (the one every signer was mailed); never the evidence package.",
+        "operationId": "member_signer_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/start": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Start a BankID signing (signing link)",
+        "description": "Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each\nstart is a billable TIC session, so a short cooldown applies.",
+        "operationId": "signing_link_start",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/start": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Start a BankID signing (logged-in signer)",
+        "description": "Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each\nstart is a billable TIC session, so a short cooldown applies.",
+        "operationId": "member_signer_start",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/poll": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Where the signer's BankID stands (signing link)",
+        "description": "Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and\nthe one that records the last signature seals the request.",
+        "operationId": "signing_link_poll",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/poll": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Where the signer's BankID stands (logged-in signer)",
+        "description": "Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and\nthe one that records the last signature seals the request.",
+        "operationId": "member_signer_poll",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/cancel": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Stop the BankID signing in progress (signing link)",
+        "description": "Stop the BankID signing in progress; a new one can start.",
+        "operationId": "signing_link_cancel_session",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/cancel": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Stop the BankID signing in progress (logged-in signer)",
+        "description": "Stop the BankID signing in progress; a new one can start.",
+        "operationId": "member_signer_cancel_session",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signera/{token}/decline": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Decline to sign (signing link)",
+        "description": "The signer declines, with an optional reason; the request closes.",
+        "operationId": "signing_link_decline",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/decline": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Decline to sign (logged-in signer)",
+        "description": "The signer declines, with an optional reason; the request closes.",
+        "operationId": "member_signer_decline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verifiera": {
+      "post": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "Whether a file is a copy signed here",
+        "description": "Public, no account: the page hashes the file in the browser and sends only the SHA-256. Answers {found: false} or what the\ncopy's own Signeringsbevis page prints.",
+        "operationId": "verify_signed_copy",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }

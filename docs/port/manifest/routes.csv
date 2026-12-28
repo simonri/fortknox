@@ -402,9 +402,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/formation/[id]/documents/[slug],GET,src/app/api/formation/[id]/documents/[slug]/route.ts,corporate,,custom,,42,done,GET /formation/[id]/documents/[slug]: services/api/src/api/corporate/formation/endpoints.py
 /api/formation/[id],PUT,src/app/api/formation/[id]/route.ts,corporate,,custom,,18,done,PUT /formation/[id]: services/api/src/api/corporate/formation/endpoints.py
 /api/formation/[id]/setup,POST,src/app/api/formation/[id]/setup/route.ts,corporate,,custom,,56,done,POST /formation/[id]/setup: services/api/src/api/corporate/formation/endpoints.py
-/api/formation/[id]/skill,GET,src/app/api/formation/[id]/skill/route.ts,corporate,,custom,,43,todo,
-/api/formation/[id]/submitted,POST,src/app/api/formation/[id]/submitted/route.ts,corporate,,custom,,27,todo,
-/api/formation,GET POST,src/app/api/formation/route.ts,corporate,,custom,,29,todo,
+/api/formation/[id]/skill,GET,src/app/api/formation/[id]/skill/route.ts,corporate,,custom,,43,done,GET /formation/[id]/skill: services/api/src/api/corporate/formation/endpoints.py
+/api/formation/[id]/submitted,POST,src/app/api/formation/[id]/submitted/route.ts,corporate,,custom,,27,done,POST /formation/[id]/submitted: services/api/src/api/corporate/formation/endpoints.py
+/api/formation,GET POST,src/app/api/formation/route.ts,corporate,,custom,,29,done,GET POST /formation: services/api/src/api/corporate/formation/endpoints.py
 /api/grants/[id]/revoke,POST,src/app/api/grants/[id]/revoke/route.ts,agent,,route_context,,35,todo,
 /api/grants/pause,POST,src/app/api/grants/pause/route.ts,agent,,route_context,,30,todo,
 /api/grants/review,POST,src/app/api/grants/review/route.ts,agent,,route_context,,31,todo,
@@ -799,23 +799,23 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/settings/skattekonto-account,GET PUT,src/app/api/settings/skattekonto-account/route.ts,tenancy,,route_context,,57,done,services/api/src/api/companies/company_policy_endpoints.py (GET/PUT /settings/skattekonto-account); skatteverket's skattekonto-account-service is a stub (stubs/tenancy.csv); ?view=account reads the real resolve_skattekonto_account
 /api/settings/skattekonto-account/transfer-draft,POST,src/app/api/settings/skattekonto-account/transfer-draft/route.ts,tenancy,,route_context,,29,done,services/api/src/api/companies/company_policy_endpoints.py (POST /settings/skattekonto-account/transfer-draft); createSkattekontoTransferDraft is a skatteverket stub
 /api/settings/vacation-year-basis,GET,src/app/api/settings/vacation-year-basis/route.ts,tenancy,,route_context,,20,done,services/api/src/api/companies/company_settings_endpoints.py (GET /settings/vacation-year-basis)
-/api/signera/[token]/cancel,POST,src/app/api/signera/[token]/cancel/route.ts,corporate,,custom,,5,todo,
-/api/signera/[token]/decline,POST,src/app/api/signera/[token]/decline/route.ts,corporate,,custom,,5,todo,
-/api/signera/[token]/document,GET,src/app/api/signera/[token]/document/route.ts,corporate,,custom,,5,todo,
-/api/signera/[token]/poll,POST,src/app/api/signera/[token]/poll/route.ts,corporate,,custom,,13,todo,
-/api/signera/[token],GET,src/app/api/signera/[token]/route.ts,corporate,,custom,,10,todo,
-/api/signera/[token]/start,POST,src/app/api/signera/[token]/start/route.ts,corporate,,custom,,9,todo,
-/api/signing/availability,GET,src/app/api/signing/availability/route.ts,corporate,,route_context,,16,todo,
-/api/signing/me/[signerId]/cancel,POST,src/app/api/signing/me/[signerId]/cancel/route.ts,corporate,,custom,,5,todo,
-/api/signing/me/[signerId]/decline,POST,src/app/api/signing/me/[signerId]/decline/route.ts,corporate,,custom,,5,todo,
-/api/signing/me/[signerId]/document,GET,src/app/api/signing/me/[signerId]/document/route.ts,corporate,,custom,,5,todo,
-/api/signing/me/[signerId]/poll,POST,src/app/api/signing/me/[signerId]/poll/route.ts,corporate,,custom,,13,todo,
-/api/signing/me/[signerId],GET,src/app/api/signing/me/[signerId]/route.ts,corporate,,custom,,10,todo,
-/api/signing/me/[signerId]/start,POST,src/app/api/signing/me/[signerId]/start/route.ts,corporate,,custom,,9,todo,
-/api/signing-requests/[id]/cancel,POST,src/app/api/signing-requests/[id]/cancel/route.ts,corporate,,route_context,,23,todo,
-/api/signing-requests/[id],GET,src/app/api/signing-requests/[id]/route.ts,corporate,,route_context,,35,todo,
-/api/signing-requests/[id]/signers/[signerId]/remind,POST,src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,corporate,,route_context,,25,todo,
-/api/signing-requests,GET POST,src/app/api/signing-requests/route.ts,corporate,,route_context,,105,todo,
+/api/signera/[token]/cancel,POST,src/app/api/signera/[token]/cancel/route.ts,corporate,,custom,,5,done,POST /signera/[token]/cancel: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signera/[token]/decline,POST,src/app/api/signera/[token]/decline/route.ts,corporate,,custom,,5,done,POST /signera/[token]/decline: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signera/[token]/document,GET,src/app/api/signera/[token]/document/route.ts,corporate,,custom,,5,done,GET /signera/[token]/document: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signera/[token]/poll,POST,src/app/api/signera/[token]/poll/route.ts,corporate,,custom,,13,done,POST /signera/[token]/poll: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signera/[token],GET,src/app/api/signera/[token]/route.ts,corporate,,custom,,10,done,GET /signera/[token]: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signera/[token]/start,POST,src/app/api/signera/[token]/start/route.ts,corporate,,custom,,9,done,POST /signera/[token]/start: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signing/availability,GET,src/app/api/signing/availability/route.ts,corporate,,route_context,,16,done,GET /signing/availability: services/api/src/api/signing/endpoints.py
+/api/signing/me/[signerId]/cancel,POST,src/app/api/signing/me/[signerId]/cancel/route.ts,corporate,,custom,,5,done,POST /signing/me/[signerId]/cancel: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signing/me/[signerId]/decline,POST,src/app/api/signing/me/[signerId]/decline/route.ts,corporate,,custom,,5,done,POST /signing/me/[signerId]/decline: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signing/me/[signerId]/document,GET,src/app/api/signing/me/[signerId]/document/route.ts,corporate,,custom,,5,done,GET /signing/me/[signerId]/document: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signing/me/[signerId]/poll,POST,src/app/api/signing/me/[signerId]/poll/route.ts,corporate,,custom,,13,done,POST /signing/me/[signerId]/poll: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signing/me/[signerId],GET,src/app/api/signing/me/[signerId]/route.ts,corporate,,custom,,10,done,GET /signing/me/[signerId]: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signing/me/[signerId]/start,POST,src/app/api/signing/me/[signerId]/start/route.ts,corporate,,custom,,9,done,POST /signing/me/[signerId]/start: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+/api/signing-requests/[id]/cancel,POST,src/app/api/signing-requests/[id]/cancel/route.ts,corporate,,route_context,,23,done,POST /signing-requests/[id]/cancel: services/api/src/api/signing/endpoints.py
+/api/signing-requests/[id],GET,src/app/api/signing-requests/[id]/route.ts,corporate,,route_context,,35,done,GET /signing-requests/[id]: services/api/src/api/signing/endpoints.py
+/api/signing-requests/[id]/signers/[signerId]/remind,POST,src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,corporate,,route_context,,25,done,POST /signing-requests/[id]/signers/[signerId]/remind: services/api/src/api/signing/endpoints.py
+/api/signing-requests,GET POST,src/app/api/signing-requests/route.ts,corporate,,route_context,,105,done,GET POST /signing-requests: services/api/src/api/signing/endpoints.py
 /api/skatteverket/tax-payments/[period]/mark-paid,POST,src/app/api/skatteverket/tax-payments/[period]/mark-paid/route.ts,skatteverket,,route_context,,54,done,POST /skatteverket/tax-payments/{period}/mark-paid
 /api/skatteverket/tax-payments/[period]/payment-file,GET,src/app/api/skatteverket/tax-payments/[period]/payment-file/route.ts,skatteverket,,route_context,,310,done,GET /skatteverket/tax-payments/{period}/payment-file
 /api/skatteverket/tax-payments/[period],GET,src/app/api/skatteverket/tax-payments/[period]/route.ts,skatteverket,,route_context,,157,done,GET /skatteverket/tax-payments/{period}
@@ -1287,7 +1287,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/v1/webhook-deliveries/[id]/retry,POST,src/app/api/v1/webhook-deliveries/[id]/retry/route.ts,events,yes,custom,,294,done,"POST /v1 and /api/v1 webhook-deliveries/{id}/retry (services/api/src/api/webhooks/endpoints.py retry_delivery, behind the public_v1.run_v1 stub; claim_v1_idempotency_key and v1_request_hash stubs); closed by events.delta.01 at f55bc8614"
 /api/vat/validate,POST,src/app/api/vat/validate/route.ts,vat,,route_context,,38,done,POST /vat/validate: services/api/src/api/vat/endpoints.py
 /api/vendor-logos/cron,GET,src/app/api/vendor-logos/cron/route.ts,parties,,custom,,40,replaced,actor parties.vendor_logos in services/api/src/api/parties/jobs.py
-/api/verifiera,POST,src/app/api/verifiera/route.ts,corporate,,custom,,38,todo,
+/api/verifiera,POST,src/app/api/verifiera/route.ts,corporate,,custom,,38,done,POST /verifiera: services/api/src/api/signing/endpoints.py
 /api/version,GET,src/app/api/version/route.ts,platform,,custom,,31,done,GET /version (services/api/src/api/common/endpoints.py)
 /api/webhooks/billo,POST,src/app/api/webhooks/billo/route.ts,events,,custom,,91,done,POST /webhooks/billo (services/api/src/api/webhooks/mailbox_endpoints.py); after() is the webhooks.digital_mailbox_document actor (services/api/src/api/webhooks/jobs.py); the digital-mailbox calls are channels stubs in services/api/src/api/notifications/digital_mailboxes.py
 /api/webhooks/dispatch/cron,GET,src/app/api/webhooks/dispatch/cron/route.ts,events,,custom,,63,replaced,Dramatiq actor webhooks.dispatch (services/api/src/api/webhooks/jobs.py)

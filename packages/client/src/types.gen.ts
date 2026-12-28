@@ -19961,6 +19961,34 @@ export type UpdateSecurityResponses = {
   200: unknown;
 };
 
+export type GetCurrentFormationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/formation";
+};
+
+export type GetCurrentFormationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type StartFormationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/formation";
+};
+
+export type StartFormationResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
 export type SaveFormationData = {
   body?: never;
   path: {
@@ -19983,6 +20011,35 @@ export type SaveFormationErrors = {
 export type SaveFormationError = SaveFormationErrors[keyof SaveFormationErrors];
 
 export type SaveFormationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SubmitFormationData = {
+  body?: never;
+  path: {
+    /**
+     * Formation Id
+     */
+    formation_id: string;
+  };
+  query?: never;
+  url: "/formation/{formation_id}/submitted";
+};
+
+export type SubmitFormationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SubmitFormationError =
+  SubmitFormationErrors[keyof SubmitFormationErrors];
+
+export type SubmitFormationResponses = {
   /**
    * Successful Response
    */
@@ -20012,6 +20069,35 @@ export type SetupFormationError =
   SetupFormationErrors[keyof SetupFormationErrors];
 
 export type SetupFormationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetFormationSkillData = {
+  body?: never;
+  path: {
+    /**
+     * Formation Id
+     */
+    formation_id: string;
+  };
+  query?: never;
+  url: "/formation/{formation_id}/skill";
+};
+
+export type GetFormationSkillErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetFormationSkillError =
+  GetFormationSkillErrors[keyof GetFormationSkillErrors];
+
+export type GetFormationSkillResponses = {
   /**
    * Successful Response
    */
@@ -20539,6 +20625,500 @@ export type GetSpecialListError =
   GetSpecialListErrors[keyof GetSpecialListErrors];
 
 export type GetSpecialListResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListSigningRequestsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/signing-requests";
+};
+
+export type ListSigningRequestsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateSigningRequestData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/signing-requests";
+};
+
+export type CreateSigningRequestResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type GetSigningRequestData = {
+  body?: never;
+  path: {
+    /**
+     * Signing Request Id
+     */
+    signing_request_id: string;
+  };
+  query?: never;
+  url: "/signing-requests/{signing_request_id}";
+};
+
+export type GetSigningRequestErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSigningRequestError =
+  GetSigningRequestErrors[keyof GetSigningRequestErrors];
+
+export type GetSigningRequestResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CancelSigningRequestData = {
+  body?: never;
+  path: {
+    /**
+     * Signing Request Id
+     */
+    signing_request_id: string;
+  };
+  query?: never;
+  url: "/signing-requests/{signing_request_id}/cancel";
+};
+
+export type CancelSigningRequestErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CancelSigningRequestError =
+  CancelSigningRequestErrors[keyof CancelSigningRequestErrors];
+
+export type CancelSigningRequestResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RemindSignerData = {
+  body?: never;
+  path: {
+    /**
+     * Signing Request Id
+     */
+    signing_request_id: string;
+    /**
+     * Signer Id
+     */
+    signer_id: string;
+  };
+  query?: never;
+  url: "/signing-requests/{signing_request_id}/signers/{signer_id}/remind";
+};
+
+export type RemindSignerErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RemindSignerError = RemindSignerErrors[keyof RemindSignerErrors];
+
+export type RemindSignerResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSigningAvailabilityData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/signing/availability";
+};
+
+export type GetSigningAvailabilityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SigningLinkDescribeData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/signera/{token}";
+};
+
+export type SigningLinkDescribeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SigningLinkDescribeError =
+  SigningLinkDescribeErrors[keyof SigningLinkDescribeErrors];
+
+export type SigningLinkDescribeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MemberSignerDescribeData = {
+  body?: never;
+  path: {
+    /**
+     * Signer Id
+     */
+    signer_id: string;
+  };
+  query?: never;
+  url: "/signing/me/{signer_id}";
+};
+
+export type MemberSignerDescribeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MemberSignerDescribeError =
+  MemberSignerDescribeErrors[keyof MemberSignerDescribeErrors];
+
+export type MemberSignerDescribeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SigningLinkDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/signera/{token}/document";
+};
+
+export type SigningLinkDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SigningLinkDocumentError =
+  SigningLinkDocumentErrors[keyof SigningLinkDocumentErrors];
+
+export type SigningLinkDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MemberSignerDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Signer Id
+     */
+    signer_id: string;
+  };
+  query?: never;
+  url: "/signing/me/{signer_id}/document";
+};
+
+export type MemberSignerDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MemberSignerDocumentError =
+  MemberSignerDocumentErrors[keyof MemberSignerDocumentErrors];
+
+export type MemberSignerDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SigningLinkStartData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/signera/{token}/start";
+};
+
+export type SigningLinkStartErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SigningLinkStartError =
+  SigningLinkStartErrors[keyof SigningLinkStartErrors];
+
+export type SigningLinkStartResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MemberSignerStartData = {
+  body?: never;
+  path: {
+    /**
+     * Signer Id
+     */
+    signer_id: string;
+  };
+  query?: never;
+  url: "/signing/me/{signer_id}/start";
+};
+
+export type MemberSignerStartErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MemberSignerStartError =
+  MemberSignerStartErrors[keyof MemberSignerStartErrors];
+
+export type MemberSignerStartResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SigningLinkPollData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/signera/{token}/poll";
+};
+
+export type SigningLinkPollErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SigningLinkPollError =
+  SigningLinkPollErrors[keyof SigningLinkPollErrors];
+
+export type SigningLinkPollResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MemberSignerPollData = {
+  body?: never;
+  path: {
+    /**
+     * Signer Id
+     */
+    signer_id: string;
+  };
+  query?: never;
+  url: "/signing/me/{signer_id}/poll";
+};
+
+export type MemberSignerPollErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MemberSignerPollError =
+  MemberSignerPollErrors[keyof MemberSignerPollErrors];
+
+export type MemberSignerPollResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SigningLinkCancelSessionData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/signera/{token}/cancel";
+};
+
+export type SigningLinkCancelSessionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SigningLinkCancelSessionError =
+  SigningLinkCancelSessionErrors[keyof SigningLinkCancelSessionErrors];
+
+export type SigningLinkCancelSessionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MemberSignerCancelSessionData = {
+  body?: never;
+  path: {
+    /**
+     * Signer Id
+     */
+    signer_id: string;
+  };
+  query?: never;
+  url: "/signing/me/{signer_id}/cancel";
+};
+
+export type MemberSignerCancelSessionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MemberSignerCancelSessionError =
+  MemberSignerCancelSessionErrors[keyof MemberSignerCancelSessionErrors];
+
+export type MemberSignerCancelSessionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SigningLinkDeclineData = {
+  body?: never;
+  path: {
+    /**
+     * Token
+     */
+    token: string;
+  };
+  query?: never;
+  url: "/signera/{token}/decline";
+};
+
+export type SigningLinkDeclineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SigningLinkDeclineError =
+  SigningLinkDeclineErrors[keyof SigningLinkDeclineErrors];
+
+export type SigningLinkDeclineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MemberSignerDeclineData = {
+  body?: never;
+  path: {
+    /**
+     * Signer Id
+     */
+    signer_id: string;
+  };
+  query?: never;
+  url: "/signing/me/{signer_id}/decline";
+};
+
+export type MemberSignerDeclineErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MemberSignerDeclineError =
+  MemberSignerDeclineErrors[keyof MemberSignerDeclineErrors];
+
+export type MemberSignerDeclineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type VerifySignedCopyData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/verifiera";
+};
+
+export type VerifySignedCopyResponses = {
   /**
    * Successful Response
    */

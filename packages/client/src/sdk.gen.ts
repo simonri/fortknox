@@ -266,6 +266,9 @@ import type {
   CancelSigningLinkData,
   CancelSigningLinkErrors,
   CancelSigningLinkResponses,
+  CancelSigningRequestData,
+  CancelSigningRequestErrors,
+  CancelSigningRequestResponses,
   CategorizeTransactionData,
   CategorizeTransactionErrors,
   CategorizeTransactionResponses,
@@ -457,6 +460,8 @@ import type {
   CreateShareClassResponses,
   CreateShareRegisterEventData,
   CreateShareRegisterEventResponses,
+  CreateSigningRequestData,
+  CreateSigningRequestResponses,
   CreateSignoffData,
   CreateSignoffErrors,
   CreateSignoffResponses,
@@ -852,6 +857,8 @@ import type {
   GetCreditNoteBookedOreResponses,
   GetCurrentCompanyData,
   GetCurrentCompanyResponses,
+  GetCurrentFormationData,
+  GetCurrentFormationResponses,
   GetCustomerData,
   GetCustomerErrors,
   GetCustomerLossData,
@@ -914,6 +921,9 @@ import type {
   GetFormationDocumentData,
   GetFormationDocumentErrors,
   GetFormationDocumentResponses,
+  GetFormationSkillData,
+  GetFormationSkillErrors,
+  GetFormationSkillResponses,
   GetFullArchiveData,
   GetFullArchiveResponses,
   GetGeneralLedgerAccountsData,
@@ -1142,9 +1152,14 @@ import type {
   GetShareRegisterResponses,
   GetSieExportData,
   GetSieExportResponses,
+  GetSigningAvailabilityData,
+  GetSigningAvailabilityResponses,
   GetSigningLinkPageData,
   GetSigningLinkPageErrors,
   GetSigningLinkPageResponses,
+  GetSigningRequestData,
+  GetSigningRequestErrors,
+  GetSigningRequestResponses,
   GetSignupAccessData,
   GetSignupAccessResponses,
   GetSkattekontoAccountData,
@@ -1450,6 +1465,8 @@ import type {
   ListSettlementsResponses,
   ListSigningLinksData,
   ListSigningLinksResponses,
+  ListSigningRequestsData,
+  ListSigningRequestsResponses,
   ListSignoffsData,
   ListSignoffsErrors,
   ListSignoffsResponses,
@@ -1542,6 +1559,24 @@ import type {
   MatchSupplierInvoicePreviewErrors,
   MatchSupplierInvoicePreviewResponses,
   MatchSupplierInvoiceResponses,
+  MemberSignerCancelSessionData,
+  MemberSignerCancelSessionErrors,
+  MemberSignerCancelSessionResponses,
+  MemberSignerDeclineData,
+  MemberSignerDeclineErrors,
+  MemberSignerDeclineResponses,
+  MemberSignerDescribeData,
+  MemberSignerDescribeErrors,
+  MemberSignerDescribeResponses,
+  MemberSignerDocumentData,
+  MemberSignerDocumentErrors,
+  MemberSignerDocumentResponses,
+  MemberSignerPollData,
+  MemberSignerPollErrors,
+  MemberSignerPollResponses,
+  MemberSignerStartData,
+  MemberSignerStartErrors,
+  MemberSignerStartResponses,
   MergeCustomersData,
   MergeCustomersResponses,
   MergeData,
@@ -1780,6 +1815,9 @@ import type {
   RejectSupplierInvoiceResponses,
   RemindBankSwitchData,
   RemindBankSwitchResponses,
+  RemindSignerData,
+  RemindSignerErrors,
+  RemindSignerResponses,
   RemoveAttachmentData,
   RemoveAttachmentErrors,
   RemoveAttachmentResponses,
@@ -2015,6 +2053,24 @@ import type {
   SieFileOpeningBalanceData,
   SieFileOpeningBalanceErrors,
   SieFileOpeningBalanceResponses,
+  SigningLinkCancelSessionData,
+  SigningLinkCancelSessionErrors,
+  SigningLinkCancelSessionResponses,
+  SigningLinkDeclineData,
+  SigningLinkDeclineErrors,
+  SigningLinkDeclineResponses,
+  SigningLinkDescribeData,
+  SigningLinkDescribeErrors,
+  SigningLinkDescribeResponses,
+  SigningLinkDocumentData,
+  SigningLinkDocumentErrors,
+  SigningLinkDocumentResponses,
+  SigningLinkPollData,
+  SigningLinkPollErrors,
+  SigningLinkPollResponses,
+  SigningLinkStartData,
+  SigningLinkStartErrors,
+  SigningLinkStartResponses,
   SignMeetingData,
   SignMeetingErrors,
   SignMeetingResponses,
@@ -2036,6 +2092,8 @@ import type {
   StagePeppolDocumentResponses,
   StartConnectionData,
   StartConnectionResponses,
+  StartFormationData,
+  StartFormationResponses,
   StartK3TransitionData,
   StartK3TransitionResponses,
   StartLinkConnectionData,
@@ -2062,6 +2120,9 @@ import type {
   StrikeLinesData,
   StrikeLinesErrors,
   StrikeLinesResponses,
+  SubmitFormationData,
+  SubmitFormationErrors,
+  SubmitFormationResponses,
   SuggestCategoriesData,
   SuggestCategoriesResponses,
   SuggestData,
@@ -2352,6 +2413,8 @@ import type {
   VacationYearBasisResponses,
   ValidateVatNumberData,
   ValidateVatNumberResponses,
+  VerifySignedCopyData,
+  VerifySignedCopyResponses,
   VersionData,
   VersionResponses,
   VoucherCandidatesData,
@@ -19662,6 +19725,32 @@ export const updateSecurity = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The signed-in user's current company formation, or null
+ */
+export const getCurrentFormation = <ThrowOnError extends boolean = false>(
+  options?: Options<GetCurrentFormationData, ThrowOnError>,
+): RequestResult<GetCurrentFormationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetCurrentFormationResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/formation", ...options });
+
+/**
+ * Start a company formation
+ *
+ * Answers the current one when it already exists, so a double click never makes two.
+ */
+export const startFormation = <ThrowOnError extends boolean = false>(
+  options?: Options<StartFormationData, ThrowOnError>,
+): RequestResult<StartFormationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    StartFormationResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/formation", ...options });
+
+/**
  * Save the formation's answers (autosave from the interview)
  */
 export const saveFormation = <ThrowOnError extends boolean = false>(
@@ -19672,6 +19761,24 @@ export const saveFormation = <ThrowOnError extends boolean = false>(
     SaveFormationErrors,
     ThrowOnError
   >({ url: "/formation/{formation_id}", ...options });
+
+/**
+ * Every founder has signed and the application is sent in
+ *
+ * The deed date becomes the date of the first aktiebok entries; it can never be in the future.
+ */
+export const submitFormation = <ThrowOnError extends boolean = false>(
+  options: Options<SubmitFormationData, ThrowOnError>,
+): RequestResult<
+  SubmitFormationResponses,
+  SubmitFormationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SubmitFormationResponses,
+    SubmitFormationErrors,
+    ThrowOnError
+  >({ url: "/formation/{formation_id}/submitted", ...options });
 
 /**
  * Create the registered company and set it up from the formation
@@ -19687,6 +19794,25 @@ export const setupFormation = <ThrowOnError extends boolean = false>(
     SetupFormationErrors,
     ThrowOnError
   >({ url: "/formation/{formation_id}/setup", ...options });
+
+/**
+ * The start-company skill for the founder's own AI assistant
+ *
+ * As a folder in a zip: the skill itself and bolaget.md with this formation's answers, personnummer masked. Claude and other
+ * assistants install a skill from such a folder.
+ */
+export const getFormationSkill = <ThrowOnError extends boolean = false>(
+  options: Options<GetFormationSkillData, ThrowOnError>,
+): RequestResult<
+  GetFormationSkillResponses,
+  GetFormationSkillErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetFormationSkillResponses,
+    GetFormationSkillErrors,
+    ThrowOnError
+  >({ url: "/formation/{formation_id}/skill", ...options });
 
 /**
  * One document of the formation package
@@ -20060,3 +20186,387 @@ export const getSpecialList = <ThrowOnError extends boolean = false>(
     url: "/bolaget/owner-tax/special-list/{year}",
     ...options,
   });
+
+/**
+ * The company's signing requests, newest first
+ *
+ * ?document_id, ?annual_report_version_id (the board's signatures on one locked årsredovisning version), ?status. Filters
+ * that do not parse are ignored.
+ */
+export const listSigningRequests = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSigningRequestsData, ThrowOnError>,
+): RequestResult<ListSigningRequestsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSigningRequestsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing-requests",
+    ...options,
+  });
+
+/**
+ * Send an archived PDF for BankID signing
+ *
+ * Each signer with an address gets a mail with their own link; the answer carries the link only for a signer no mail
+ * reached (the URL is the credential).
+ */
+export const createSigningRequest = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateSigningRequestData, ThrowOnError>,
+): RequestResult<CreateSigningRequestResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateSigningRequestResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing-requests",
+    ...options,
+  });
+
+/**
+ * One signing request with every signer's status
+ *
+ * Once completed, with the signed PDF and the evidence package. A completed request whose seal never landed is sealed again
+ * here.
+ */
+export const getSigningRequest = <ThrowOnError extends boolean = false>(
+  options: Options<GetSigningRequestData, ThrowOnError>,
+): RequestResult<
+  GetSigningRequestResponses,
+  GetSigningRequestErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetSigningRequestResponses,
+    GetSigningRequestErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing-requests/{signing_request_id}",
+    ...options,
+  });
+
+/**
+ * Stop an open signing request
+ *
+ * Its links stop working; signatures already made stay. The sender, an owner or an admin.
+ */
+export const cancelSigningRequest = <ThrowOnError extends boolean = false>(
+  options: Options<CancelSigningRequestData, ThrowOnError>,
+): RequestResult<
+  CancelSigningRequestResponses,
+  CancelSigningRequestErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CancelSigningRequestResponses,
+    CancelSigningRequestErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing-requests/{signing_request_id}/cancel",
+    ...options,
+  });
+
+/**
+ * Mail a pending signer again
+ *
+ * Once a day at most. The reminder carries a new link and the old one stops working; the answer carries the new link only
+ * when no mail went out.
+ */
+export const remindSigner = <ThrowOnError extends boolean = false>(
+  options: Options<RemindSignerData, ThrowOnError>,
+): RequestResult<RemindSignerResponses, RemindSignerErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RemindSignerResponses,
+    RemindSignerErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing-requests/{signing_request_id}/signers/{signer_id}/remind",
+    ...options,
+  });
+
+/**
+ * What the active company may do with BankID signing
+ *
+ * `offered`: the feature exists for it; `available`: it may send documents; `arsredovisning`: it may send a locked
+ * årsredovisning to its board. Reading existing requests and their signed copies never depends on it.
+ */
+export const getSigningAvailability = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSigningAvailabilityData, ThrowOnError>,
+): RequestResult<GetSigningAvailabilityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetSigningAvailabilityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing/availability",
+    ...options,
+  });
+
+/**
+ * What the signer's page shows (signing link)
+ *
+ * What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and
+ * where each stands. No addresses, no personnummer.
+ */
+export const signingLinkDescribe = <ThrowOnError extends boolean = false>(
+  options: Options<SigningLinkDescribeData, ThrowOnError>,
+): RequestResult<
+  SigningLinkDescribeResponses,
+  SigningLinkDescribeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    SigningLinkDescribeResponses,
+    SigningLinkDescribeErrors,
+    ThrowOnError
+  >({ url: "/signera/{token}", ...options });
+
+/**
+ * What the signer's page shows (logged-in signer)
+ *
+ * What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and
+ * where each stands. No addresses, no personnummer.
+ */
+export const memberSignerDescribe = <ThrowOnError extends boolean = false>(
+  options: Options<MemberSignerDescribeData, ThrowOnError>,
+): RequestResult<
+  MemberSignerDescribeResponses,
+  MemberSignerDescribeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    MemberSignerDescribeResponses,
+    MemberSignerDescribeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing/me/{signer_id}",
+    ...options,
+  });
+
+/**
+ * The PDF being signed, or its signed copy (signing link)
+ *
+ * The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed
+ * copy instead (the one every signer was mailed); never the evidence package.
+ */
+export const signingLinkDocument = <ThrowOnError extends boolean = false>(
+  options: Options<SigningLinkDocumentData, ThrowOnError>,
+): RequestResult<
+  SigningLinkDocumentResponses,
+  SigningLinkDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    SigningLinkDocumentResponses,
+    SigningLinkDocumentErrors,
+    ThrowOnError
+  >({ url: "/signera/{token}/document", ...options });
+
+/**
+ * The PDF being signed, or its signed copy (logged-in signer)
+ *
+ * The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed
+ * copy instead (the one every signer was mailed); never the evidence package.
+ */
+export const memberSignerDocument = <ThrowOnError extends boolean = false>(
+  options: Options<MemberSignerDocumentData, ThrowOnError>,
+): RequestResult<
+  MemberSignerDocumentResponses,
+  MemberSignerDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    MemberSignerDocumentResponses,
+    MemberSignerDocumentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing/me/{signer_id}/document",
+    ...options,
+  });
+
+/**
+ * Start a BankID signing (signing link)
+ *
+ * Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each
+ * start is a billable TIC session, so a short cooldown applies.
+ */
+export const signingLinkStart = <ThrowOnError extends boolean = false>(
+  options: Options<SigningLinkStartData, ThrowOnError>,
+): RequestResult<
+  SigningLinkStartResponses,
+  SigningLinkStartErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SigningLinkStartResponses,
+    SigningLinkStartErrors,
+    ThrowOnError
+  >({ url: "/signera/{token}/start", ...options });
+
+/**
+ * Start a BankID signing (logged-in signer)
+ *
+ * Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each
+ * start is a billable TIC session, so a short cooldown applies.
+ */
+export const memberSignerStart = <ThrowOnError extends boolean = false>(
+  options: Options<MemberSignerStartData, ThrowOnError>,
+): RequestResult<
+  MemberSignerStartResponses,
+  MemberSignerStartErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MemberSignerStartResponses,
+    MemberSignerStartErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing/me/{signer_id}/start",
+    ...options,
+  });
+
+/**
+ * Where the signer's BankID stands (signing link)
+ *
+ * Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and
+ * the one that records the last signature seals the request.
+ */
+export const signingLinkPoll = <ThrowOnError extends boolean = false>(
+  options: Options<SigningLinkPollData, ThrowOnError>,
+): RequestResult<
+  SigningLinkPollResponses,
+  SigningLinkPollErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SigningLinkPollResponses,
+    SigningLinkPollErrors,
+    ThrowOnError
+  >({ url: "/signera/{token}/poll", ...options });
+
+/**
+ * Where the signer's BankID stands (logged-in signer)
+ *
+ * Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and
+ * the one that records the last signature seals the request.
+ */
+export const memberSignerPoll = <ThrowOnError extends boolean = false>(
+  options: Options<MemberSignerPollData, ThrowOnError>,
+): RequestResult<
+  MemberSignerPollResponses,
+  MemberSignerPollErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MemberSignerPollResponses,
+    MemberSignerPollErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing/me/{signer_id}/poll",
+    ...options,
+  });
+
+/**
+ * Stop the BankID signing in progress (signing link)
+ *
+ * Stop the BankID signing in progress; a new one can start.
+ */
+export const signingLinkCancelSession = <ThrowOnError extends boolean = false>(
+  options: Options<SigningLinkCancelSessionData, ThrowOnError>,
+): RequestResult<
+  SigningLinkCancelSessionResponses,
+  SigningLinkCancelSessionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SigningLinkCancelSessionResponses,
+    SigningLinkCancelSessionErrors,
+    ThrowOnError
+  >({ url: "/signera/{token}/cancel", ...options });
+
+/**
+ * Stop the BankID signing in progress (logged-in signer)
+ *
+ * Stop the BankID signing in progress; a new one can start.
+ */
+export const memberSignerCancelSession = <ThrowOnError extends boolean = false>(
+  options: Options<MemberSignerCancelSessionData, ThrowOnError>,
+): RequestResult<
+  MemberSignerCancelSessionResponses,
+  MemberSignerCancelSessionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MemberSignerCancelSessionResponses,
+    MemberSignerCancelSessionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing/me/{signer_id}/cancel",
+    ...options,
+  });
+
+/**
+ * Decline to sign (signing link)
+ *
+ * The signer declines, with an optional reason; the request closes.
+ */
+export const signingLinkDecline = <ThrowOnError extends boolean = false>(
+  options: Options<SigningLinkDeclineData, ThrowOnError>,
+): RequestResult<
+  SigningLinkDeclineResponses,
+  SigningLinkDeclineErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SigningLinkDeclineResponses,
+    SigningLinkDeclineErrors,
+    ThrowOnError
+  >({ url: "/signera/{token}/decline", ...options });
+
+/**
+ * Decline to sign (logged-in signer)
+ *
+ * The signer declines, with an optional reason; the request closes.
+ */
+export const memberSignerDecline = <ThrowOnError extends boolean = false>(
+  options: Options<MemberSignerDeclineData, ThrowOnError>,
+): RequestResult<
+  MemberSignerDeclineResponses,
+  MemberSignerDeclineErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MemberSignerDeclineResponses,
+    MemberSignerDeclineErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing/me/{signer_id}/decline",
+    ...options,
+  });
+
+/**
+ * Whether a file is a copy signed here
+ *
+ * Public, no account: the page hashes the file in the browser and sends only the SHA-256. Answers {found: false} or what the
+ * copy's own Signeringsbevis page prints.
+ */
+export const verifySignedCopy = <ThrowOnError extends boolean = false>(
+  options?: Options<VerifySignedCopyData, ThrowOnError>,
+): RequestResult<VerifySignedCopyResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    VerifySignedCopyResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/verifiera", ...options });

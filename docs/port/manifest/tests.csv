@@ -367,7 +367,7 @@ src/app/api/extensions/woocommerce/orders/cron/__tests__/route.test.ts,test,webs
 src/app/api/extensions/zettle/callback/__tests__/brand-login.test.ts,test,webshops,2,99,todo,
 src/app/api/extensions/zettle/callback/__tests__/route.test.ts,test,webshops,8,266,todo,
 src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,test,webshops,3,117,todo,
-src/app/api/formation/__tests__/routes.test.ts,test,corporate,15,181,todo,
+src/app/api/formation/__tests__/routes.test.ts,test,corporate,15,181,done,cases 15/15: services/api/src/api/tests/corporate/test_formation.py
 src/app/api/grants/[id]/revoke/__tests__/route.test.ts,test,agent,5,84,todo,
 src/app/api/grants/pause/__tests__/route.test.ts,test,agent,4,65,todo,
 src/app/api/grants/review/__tests__/route.test.ts,test,agent,4,72,todo,
@@ -690,10 +690,10 @@ src/app/api/settings/registered-office/from-register/__tests__/route.test.ts,tes
 src/app/api/settings/rot-rut-signal/__tests__/route.test.ts,test,tenancy,4,85,done,delta b0b481b9d..f55bc8614: +1/-1; services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4 (a comment's dash only)
 src/app/api/settings/skattekonto-account/__tests__/route.test.ts,test,tenancy,13,179,done,services/api/src/api/tests/tenancy/test_company_policy_routes.py TestSkattekontoAccount (+1: ?view=account); cases 13/13 (+1) (the SKATTEKONTO_* statuses behind the pin of structured-errors.ts)
 src/app/api/settings/vacation-year-basis/__tests__/route.test.ts,test,tenancy,4,61,done,services/api/src/api/tests/tenancy/test_settings_core_routes.py; cases 4/4
-src/app/api/signera/__tests__/routes.test.ts,test,corporate,15,303,todo,
-src/app/api/signing/__tests__/member-routes.test.ts,test,corporate,5,126,todo,
-src/app/api/signing/availability/__tests__/route.test.ts,test,corporate,3,45,todo,
-src/app/api/signing-requests/__tests__/routes.test.ts,test,corporate,16,273,todo,
+src/app/api/signera/__tests__/routes.test.ts,test,corporate,15,303,done,cases 15/15: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/signing/__tests__/member-routes.test.ts,test,corporate,5,126,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+src/app/api/signing/availability/__tests__/route.test.ts,test,corporate,3,45,done,cases 3/3: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+src/app/api/signing-requests/__tests__/routes.test.ts,test,corporate,16,273,done,cases 16/16: services/api/src/api/tests/corporate/test_signing_requests_routes.py
 src/app/api/skatteverket/tax-payments/[period]/__tests__/route.test.ts,test,skatteverket,29,564,done,cases 29/29 (test_tax_payment_status_route.py)
 src/app/api/skatteverket/tax-payments/[period]/mark-paid/__tests__/route.test.ts,test,skatteverket,5,99,done,cases 5/5 (test_tax_payment_mark_paid_route.py)
 src/app/api/skatteverket/tax-payments/[period]/payment-file/__tests__/route.paying-account.test.ts,test,skatteverket,1,80,done,cases 1/1 (test_tax_payment_file_route.py)
@@ -967,7 +967,7 @@ src/app/api/v1/portfolio/overview/__tests__/route.test.ts,test,tenancy,13,338,do
 src/app/api/v1/webhook-deliveries/[id]/retry/__tests__/route.test.ts,test,events,18,555,done,"services/api/src/api/tests/events/test_retry_route.py; cases 12/18; 6 needs_stub(api.public_v1.service.run_v1): the withApiV1 company gate (allowlist outside, allowlist inside, no allowlist, read-only key, viewer, 401); the Idempotency-Key cases run against a fake claimV1IdempotencyKey (stub); closed by events.delta.01 at f55bc8614"
 src/app/api/vat/validate/__tests__/route.test.ts,test,vat,10,228,done,cases 10/10 (test_validate_endpoint.py)
 src/app/api/vendor-logos/cron/__tests__/route.test.ts,test,parties,5,75,done,cases 4/5; dropped 1: the CRON_SECRET case (PLAN 4.5); services/api/src/api/tests/parties/test_party_crons.py
-src/app/api/verifiera/__tests__/route.test.ts,test,corporate,5,52,todo,
+src/app/api/verifiera/__tests__/route.test.ts,test,corporate,5,52,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
 src/app/api/webhooks/billo/__tests__/route.test.ts,test,events,5,79,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestBilloWebhook); cases 5/5 (3 needs_stub on the channels parser parse_billo_webhook)
 src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,events,4,130,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5); the delta only swaps the request helper; closed by events.delta.01 at f55bc8614"
 src/app/api/webhooks/kivra/__tests__/route.test.ts,test,events,5,80,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestKivraWebhook); cases 5/5 (4 needs_stub on the channels parser and Kivra signature)
@@ -4483,7 +4483,7 @@ src/lib/settings/__tests__/mcp-connections.test.ts,test,tenancy,7,54,done,"delta
 src/lib/settings/__tests__/save-error.test.ts,test,tenancy,3,38,done,apps/web/src/lib/settings/save-error.test.ts; cases 3/3 (ported early by tenancy.delta.03)
 src/lib/settings/__tests__/settings-save-doors.test.ts,test,tenancy,1,35,done,apps/web/src/lib/settings/settings-save-doors.test.ts; cases 1/1
 src/lib/signing/__tests__/bankid-provider.test.ts,test,corporate,8,89,todo,
-src/lib/signing/__tests__/brand.test.ts,test,corporate,3,38,todo,
+src/lib/signing/__tests__/brand.test.ts,test,corporate,3,38,done,cases 3/3: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 src/lib/signing/__tests__/ceremony.test.ts,test,corporate,49,652,todo,
 src/lib/signing/__tests__/certificate-pdf.test.ts,test,corporate,8,76,todo,
 src/lib/signing/__tests__/check-signers.test.ts,test,corporate,2,37,todo,
@@ -4496,7 +4496,7 @@ src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,corporate,7,205,todo,
 src/lib/signing/__tests__/seal.test.ts,test,corporate,22,406,todo,
 src/lib/signing/__tests__/signable-file.test.ts,test,corporate,7,49,todo,
 src/lib/signing/__tests__/subjects.test.ts,test,corporate,4,28,todo,
-src/lib/signing/__tests__/tokens.test.ts,test,corporate,8,62,todo,
+src/lib/signing/__tests__/tokens.test.ts,test,corporate,8,62,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 src/lib/signing/__tests__/verify.test.ts,test,corporate,5,90,todo,
 src/lib/signing/__tests__/visible-data.test.ts,test,corporate,12,136,todo,
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,skatteverket,14,143,done,cases 14/14 (apps/web bank-counterpart.test.ts)

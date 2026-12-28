@@ -151,3 +151,68 @@ files,src/lib/formation/documents/context.ts,done,ported early by corporate.api.
 files,src/lib/formation/documents/catalog.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/catalog.py; parity tests/parity/corporate/vocabulary
 stubs,api.corporate.service.company_for_pdf,done,ported by corporate.api.01: services/api/src/api/corporate/session.py
 stubs,api.corporate.gate.bolaget_gate,done,ported by corporate.api.01 with bolaget_hub_access: services/api/src/api/corporate/gate.py
+routes,src/app/api/formation/[id]/skill/route.ts,done,GET /formation/[id]/skill: services/api/src/api/corporate/formation/endpoints.py
+files,src/app/api/formation/[id]/skill/route.ts,done,services/api/src/api/corporate/formation/endpoints.py
+routes,src/app/api/formation/[id]/submitted/route.ts,done,POST /formation/[id]/submitted: services/api/src/api/corporate/formation/endpoints.py
+files,src/app/api/formation/[id]/submitted/route.ts,done,services/api/src/api/corporate/formation/endpoints.py
+routes,src/app/api/formation/route.ts,done,GET POST /formation: services/api/src/api/corporate/formation/endpoints.py
+files,src/app/api/formation/route.ts,done,services/api/src/api/corporate/formation/endpoints.py
+routes,src/app/api/signera/[token]/cancel/route.ts,done,POST /signera/[token]/cancel: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signera/[token]/cancel/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signera/[token]/decline/route.ts,done,POST /signera/[token]/decline: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signera/[token]/decline/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signera/[token]/document/route.ts,done,GET /signera/[token]/document: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signera/[token]/document/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signera/[token]/poll/route.ts,done,POST /signera/[token]/poll: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signera/[token]/poll/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signera/[token]/route.ts,done,GET /signera/[token]: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signera/[token]/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signera/[token]/start/route.ts,done,POST /signera/[token]/start: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signera/[token]/start/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signing/availability/route.ts,done,GET /signing/availability: services/api/src/api/signing/endpoints.py
+files,src/app/api/signing/availability/route.ts,done,services/api/src/api/signing/endpoints.py
+routes,src/app/api/signing/me/[signerId]/cancel/route.ts,done,POST /signing/me/[signerId]/cancel: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signing/me/[signerId]/cancel/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signing/me/[signerId]/decline/route.ts,done,POST /signing/me/[signerId]/decline: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signing/me/[signerId]/decline/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signing/me/[signerId]/document/route.ts,done,GET /signing/me/[signerId]/document: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signing/me/[signerId]/document/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signing/me/[signerId]/poll/route.ts,done,POST /signing/me/[signerId]/poll: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signing/me/[signerId]/poll/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signing/me/[signerId]/route.ts,done,GET /signing/me/[signerId]: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signing/me/[signerId]/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signing/me/[signerId]/start/route.ts,done,POST /signing/me/[signerId]/start: services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+files,src/app/api/signing/me/[signerId]/start/route.ts,done,services/api/src/api/signing/endpoints.py (body in signing/ceremony_routes.py)
+routes,src/app/api/signing-requests/[id]/cancel/route.ts,done,POST /signing-requests/[id]/cancel: services/api/src/api/signing/endpoints.py
+files,src/app/api/signing-requests/[id]/cancel/route.ts,done,services/api/src/api/signing/endpoints.py
+routes,src/app/api/signing-requests/[id]/route.ts,done,GET /signing-requests/[id]: services/api/src/api/signing/endpoints.py
+files,src/app/api/signing-requests/[id]/route.ts,done,services/api/src/api/signing/endpoints.py
+routes,src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,done,POST /signing-requests/[id]/signers/[signerId]/remind: services/api/src/api/signing/endpoints.py
+files,src/app/api/signing-requests/[id]/signers/[signerId]/remind/route.ts,done,services/api/src/api/signing/endpoints.py
+routes,src/app/api/signing-requests/route.ts,done,GET POST /signing-requests: services/api/src/api/signing/endpoints.py
+files,src/app/api/signing-requests/route.ts,done,services/api/src/api/signing/endpoints.py
+routes,src/app/api/verifiera/route.ts,done,POST /verifiera: services/api/src/api/signing/endpoints.py
+files,src/app/api/verifiera/route.ts,done,services/api/src/api/signing/endpoints.py
+files,src/app/api/formation/__tests__/routes.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_formation.py
+tests,src/app/api/formation/__tests__/routes.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_formation.py
+files,src/app/api/signera/__tests__/routes.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_signer_routes.py
+tests,src/app/api/signera/__tests__/routes.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_signer_routes.py
+files,src/app/api/signing/__tests__/member-routes.test.ts,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+tests,src/app/api/signing/__tests__/member-routes.test.ts,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+files,src/app/api/signing/availability/__tests__/route.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+tests,src/app/api/signing/availability/__tests__/route.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+files,src/app/api/signing-requests/__tests__/routes.test.ts,done,cases 16/16: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+tests,src/app/api/signing-requests/__tests__/routes.test.ts,done,cases 16/16: services/api/src/api/tests/corporate/test_signing_requests_routes.py
+files,src/app/api/verifiera/__tests__/route.test.ts,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+tests,src/app/api/verifiera/__tests__/route.test.ts,done,cases 5/5: services/api/src/api/tests/corporate/test_signer_routes.py
+files,src/lib/signing/__tests__/brand.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
+tests,src/lib/signing/__tests__/brand.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
+files,src/lib/signing/__tests__/tokens.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
+tests,src/lib/signing/__tests__/tokens.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
+files,src/lib/signing/types.ts,done,ported early by corporate.api.01: services/api/src/api/signing/types.py
+files,src/lib/signing/tokens.ts,done,ported early by corporate.api.01: services/api/src/api/signing/tokens.py
+files,src/lib/signing/brand.ts,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
+files,src/lib/signing/route.ts,done,ported early by corporate.api.01: services/api/src/api/signing/route.py
+files,src/lib/signing/ceremony-routes.ts,done,ported early by corporate.api.01: services/api/src/api/signing/ceremony_routes.py
+stubs,api.signing.brand.SigningSenderBrand,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
+stubs,api.signing.brand.signing_sender_brand,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py

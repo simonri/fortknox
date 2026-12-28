@@ -1,8 +1,9 @@
-"""Ports of src/lib/formation/__tests__/rules.test.ts (16) and store.test.ts (13), and of the save and documents cases of
-src/app/api/formation/__tests__/routes.test.ts (8 of 15; the other half of corporate.api.01 has GET and POST /formation and
-/submitted). Personnummer are Skatteverket's published test numbers."""
+"""Ports of src/lib/formation/__tests__/rules.test.ts (16) and store.test.ts (13), and of
+src/app/api/formation/__tests__/routes.test.ts (15). Personnummer are Skatteverket's published test numbers."""
 
+import io
 import json
+import zipfile
 from copy import deepcopy
 from datetime import UTC, date, datetime
 from typing import Any
@@ -11,6 +12,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 import pytest_asyncio
+from api.common.dates import add_days_iso, today_iso_stockholm
 from api.corporate.formation.answers import Answers, empty_answers, parse_answers, quota_value
 from api.corporate.formation.fiscal_year import first_fiscal_year
 from api.corporate.formation.rules import beneficial_owners, check_answers, check_description, is_valid_org_number
@@ -304,3 +306,86 @@ async def test_setup_passes_the_register_answer_on(client: httpx.AsyncClient, co
   assert calls[0]["input_"]["companyName"] == "Test AB"
   assert calls[0]["input_"]["lookup"]["sniCodes"] == ["62010"]
   assert (await client.post(f"/formation/{complete.id}/setup", json={**body, "registration_date": "igår"})).status_code == 400
+
+
+@pytest.mark.asyncio
+class TestCurrentAndCreateRoutes:
+  async def test_answers_401_without_a_session(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", "/formation")).status_code == 401
+
+  async def test_answers_null_when_the_user_has_no_formation(self, client: httpx.AsyncClient) -> None:
+    res = await client.get("/formation")
+    assert (res.status_code, res.json()) == (200, {"data": None})
+
+  async def test_creates_a_formation_with_the_signed_in_email_as_contact(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
+    res = await client.post("/formation", json={})
+    assert res.status_code == 201
+    assert res.json()["data"]["answers"]["contact"]["email"] == user.email
+    row = (await session.execute(text("SELECT user_id, answers FROM company_formations"))).one()
+    assert (row.user_id, row.answers["contact"]["email"]) == (user.id, user.email)
+
+  async def test_answers_the_current_formation_instead_of_making_a_second_one(
+    self, client: httpx.AsyncClient, session: AsyncSession, formation: CompanyFormation
+  ) -> None:
+    res = await client.post("/formation", json={})
+    assert (res.status_code, res.json()["data"]["id"]) == (200, str(formation.id))
+    assert (await client.get("/formation")).json()["data"]["id"] == str(formation.id)
+    assert (await session.execute(text("SELECT count(*) FROM company_formations"))).scalar_one() == 1
+
+  async def test_starts_a_new_one_after_the_last_was_set_up(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, formation: CompanyFormation
+  ) -> None:
+    """No TS case; the route's own condition."""
+    formation.status = CompanyFormationStatus.SET_UP
+    formation.company_id = company
+    await session.flush()
+    res = await client.post("/formation", json={"answers": {"contact": {"email": "annan@example.se"}}})
+    assert res.status_code == 201
+    assert res.json()["data"]["id"] != str(formation.id)
+    assert res.json()["data"]["answers"]["contact"]["email"] == "annan@example.se"
+
+
+@pytest.mark.asyncio
+class TestSubmittedRoute:
+  async def test_refuses_a_deed_date_in_the_future(self, client: httpx.AsyncClient, complete: CompanyFormation) -> None:
+    assert (await client.post(f"/formation/{complete.id}/submitted", json={"deed_date": "2999-01-01"})).status_code == 400
+    tomorrow = add_days_iso(today_iso_stockholm(), 1)
+    res = await client.post(f"/formation/{complete.id}/submitted", json={"deed_date": tomorrow})
+    assert (res.status_code, error_code(res)) == (400, "FORMATION_DEED_DATE_INVALID")
+
+  async def test_refuses_while_the_answers_still_break_a_rule(self, client: httpx.AsyncClient, formation: CompanyFormation) -> None:
+    res = await client.post(f"/formation/{formation.id}/submitted", json={"deed_date": "2026-11-19"})
+    assert (res.status_code, error_code(res)) == (422, "FORMATION_INCOMPLETE")
+
+  async def test_marks_a_complete_formation_as_sent_in_with_no_payment(
+    self, client: httpx.AsyncClient, session: AsyncSession, complete: CompanyFormation
+  ) -> None:
+    res = await client.post(f"/formation/{complete.id}/submitted", json={"deed_date": "2026-11-19"})
+    assert res.status_code == 200
+    assert (res.json()["data"]["status"], res.json()["data"]["deedDate"]) == ("submitted", "2026-11-19")
+    row = (await session.execute(text("SELECT status, deed_date, submitted_at FROM company_formations"))).one()
+    assert (row.status, row.deed_date) == ("submitted", date(2026, 11, 19))
+    assert row.submitted_at is not None
+
+
+@pytest.mark.asyncio
+async def test_the_skill_is_a_folder_with_the_founders_answers(
+  client: httpx.AsyncClient, complete: CompanyFormation, formation: CompanyFormation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  """GET /formation/{id}/skill has no TS route test."""
+  from api.corporate.formation import start_company_skill
+  from api.corporate.formation.documents import bolaget_md
+
+  seen: list[tuple[Answers, Any]] = []
+  monkeypatch.setattr(start_company_skill, "read_start_company_skill", lambda: b"# Start an aktiebolag")
+  monkeypatch.setattr(bolaget_md, "build_bolaget_markdown", lambda answers, ctx: seen.append((answers, ctx)) or "# bolaget.md, Företaget")
+  assert (await client.get(f"/formation/{formation.id}/skill")).status_code == 422
+  res = await client.get(f"/formation/{complete.id}/skill")
+  assert (res.status_code, res.headers["content-type"], res.headers["cache-control"]) == (200, "application/zip", "private, no-store")
+  assert "accounted-start-company.zip" in res.headers["content-disposition"]
+  with zipfile.ZipFile(io.BytesIO(res.content)) as folder:
+    assert folder.namelist() == ["accounted-start-company/SKILL.md", "accounted-start-company/bolaget.md"]
+    assert folder.read("accounted-start-company/bolaget.md").decode() == "# bolaget.md, Företaget"
+  answers, ctx = seen[0]
+  assert answers["parties"][0]["personnummer"] == PNR_A
+  assert (ctx["deedDate"], ctx["registration"]) == (None, None)

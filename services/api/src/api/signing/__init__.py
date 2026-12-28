@@ -1,1 +1,1 @@
-"""BankID document signing (corporate module, src/lib/signing). Stubs until corporate.api.07 ports it (PLAN 4.10)."""
+"""BankID document signing (corporate module, port of src/lib/signing). corporate.api.07 completes it."""
