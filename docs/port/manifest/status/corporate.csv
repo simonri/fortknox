@@ -109,8 +109,8 @@ files,src/app/api/formation/[id]/setup/route.ts,done,services/api/src/api/corpor
 routes,src/app/api/formation/[id]/setup/route.ts,done,POST /formation/[id]/setup: services/api/src/api/corporate/formation/endpoints.py
 files,src/app/api/bolaget/__tests__/admin-doors.test.ts,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
 tests,src/app/api/bolaget/__tests__/admin-doors.test.ts,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
-files,src/app/api/bolaget/__tests__/routes.test.ts,done,"services/api/src/api/tests/corporate/test_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
-tests,src/app/api/bolaget/__tests__/routes.test.ts,done,"services/api/src/api/tests/corporate/test_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
+files,src/app/api/bolaget/__tests__/routes.test.ts,done,"services/api/src/api/tests/corporate/test_bolaget_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
+tests,src/app/api/bolaget/__tests__/routes.test.ts,done,"services/api/src/api/tests/corporate/test_bolaget_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
 files,src/app/api/bolaget/capital/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_capital_routes.py; cases 24/24
 tests,src/app/api/bolaget/capital/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_capital_routes.py; cases 24/24
 files,src/app/api/bolaget/meetings/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_meeting_routes.py; cases 23/23

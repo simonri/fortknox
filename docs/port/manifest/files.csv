@@ -459,7 +459,7 @@ src/app/api/billing/usage/requests/__tests__/route.test.ts,test,api,78,billing,b
 src/app/api/billing/usage/requests/route.ts,route,api,42,billing,billing.api.02,todo,
 src/app/api/billing/usage/route.ts,route,api,18,billing,billing.api.02,todo,
 src/app/api/bolaget/__tests__/admin-doors.test.ts,test,api,202,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
-src/app/api/bolaget/__tests__/routes.test.ts,test,api,376,corporate,corporate.api.01,done,"services/api/src/api/tests/corporate/test_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
+src/app/api/bolaget/__tests__/routes.test.ts,test,api,376,corporate,corporate.api.01,done,"services/api/src/api/tests/corporate/test_bolaget_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
 src/app/api/bolaget/aktiebok/export/route.ts,route,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
 src/app/api/bolaget/aktiebrev/[eventId]/route.ts,route,api,41,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
 src/app/api/bolaget/as-of.ts,lib,api,8,corporate,corporate.api.01,done,"services/api/src/api/corporate/http.py (malformed_as_of, read_as_of)"
