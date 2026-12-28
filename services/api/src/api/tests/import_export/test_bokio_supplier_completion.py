@@ -12,7 +12,7 @@ import pytest
 import pytest_asyncio
 from api.accounts.ops import DbResult
 from api.migration_providers import complete_bokio_supplier_invoices as completion
-from api.migration_providers import migration_run, provider_client, provider_data_fetcher
+from api.migration_providers import provider_client, provider_data_fetcher, refresh_migrated_payment_state
 from api.migration_providers.complete_bokio_supplier_invoices import (
   BokioCompletionQueueError,
   BokioSupplierSnapshot,
@@ -177,7 +177,7 @@ class Bokio:
     monkeypatch.setattr(provider_client, "resolve_consent", self._resolve_consent)
     monkeypatch.setattr(provider_data_fetcher, "fetch_supplier_invoices_direct", self._fetch)
     monkeypatch.setattr(provider_data_fetcher, "hydrate_supplier_invoices", self._hydrate)
-    monkeypatch.setattr(migration_run, "refresh_migrated_supplier_payment_state", self._refresh)
+    monkeypatch.setattr(refresh_migrated_payment_state, "refresh_migrated_supplier_payment_state", self._refresh)
     monkeypatch.setattr(completion, "complete_bokio_supplier_invoice", self._rpc)
 
   @property
@@ -331,7 +331,7 @@ class TestCompletionOrchestration:
       await session.execute(text("ALTER TABLE supplier_invoices ENABLE TRIGGER USER"))
       return {"updated": 1}
 
-    bokio.monkeypatch.setattr(migration_run, "refresh_migrated_supplier_payment_state", refresh)
+    bokio.monkeypatch.setattr(refresh_migrated_payment_state, "refresh_migrated_supplier_payment_state", refresh)
     result = await bokio.complete(dry_run=False, start=True)
     assert result["reports"][0]["outcome"] == "completed"
 

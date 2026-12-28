@@ -1,6 +1,6 @@
 """Consents, OAuth one-time codes and the provider doors of the migration (port of
 src/extensions/general/arcim-migration/lib/provider-client.ts and handoff-crypto.ts, started early by
-import_export.api.02 for the routes; the parts that call a provider are stubs for import_export.api.04).
+import_export.api.02 for the routes; resolve_consent and fetch_accounting_accounts_direct are import_export.api.15's).
 
 The TS module ran on the service client, which bypasses RLS, so its predicates were the only tenant boundary. The
 statements here are raw SQL for the same reason and keep every one of those predicates. The routes call this module's
@@ -9,10 +9,12 @@ functions through the module, so a test replaces one the way the TS tests mocked
 
 import base64
 import json
+import re
 import secrets
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Any, Final, Literal, NamedTuple, NotRequired, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,14 +22,26 @@ from api.accounts.ops import DbResult, attempt, db_message
 from api.bookkeeping.rows import pg_row
 from api.common.aes_gcm import open_aes_gcm, seal_aes_gcm, sha256_key
 from api.common.invariants.org_number import normalize_org_number, org_number_key
-from api.common.js_error import js_trim
+from api.common.js_error import js_str, js_trim
 from api.common.logger import create_logger
 from api.common.port_stub import PortStub
 from api.companies.org_number import check_source_org_number
-from api.migration_providers.provider_errors import subscription_refusal
+from api.migration_providers import provider_oauth
+from api.migration_providers.bjornlunden_client import BjornLundenApiError, BjornLundenClient, is_bjorn_lunden_scope_error
+from api.migration_providers.bokio_client import BokioClient, bokio_error_code, normalize_bokio_access_token
+from api.migration_providers.briox_client import BrioxApiError
+from api.migration_providers.company_information import fetch_company_info_direct
+from api.migration_providers.consent_tokens import ConsentTokenInput, save_consent_tokens
+from api.migration_providers.provider_errors import BokioApiError, is_bokio_price_plan_error, subscription_refusal
+from api.migration_providers.wint_client import WintApiError, WintClient
 from api.settings import settings
 
 log = create_logger("extensions/arcim-migration/provider-client")
+
+# One of each, holding its rate limiter: what a submitted credential is probed with.
+_bjorn_lunden_client: Final = BjornLundenClient()
+_bokio_client: Final = BokioClient()
+_wint_client: Final = WintClient()
 
 type TokenInvalidKind = Literal[
   "credentials",
@@ -381,28 +395,254 @@ async def consume_handoff(session: AsyncSession, code: str, origin: str) -> Reso
     return None
 
 
-# ── Provider calls (import_export.api.04) ────────────────────────────────────────────────────────────────────────
+# ── Provider logins ─────────────────────────────────────────────────────────────────────────────────────────────
 
-_TS = "src/extensions/general/arcim-migration/lib/provider-client.ts"
+
+def _oauth_config(provider: str, redirect_uri: str) -> provider_oauth.OAuthConfig:
+  config = provider_oauth.get_oauth_config(provider)
+  return replace(config, redirect_uri=redirect_uri) if redirect_uri else config
 
 
 async def get_auth_url(provider: str, state: str, redirect_uri: str, *, document_scopes: bool | None = None) -> str:
-  """The provider's authorization URL. `document_scopes` asks Fortnox for the voucher-attachment scopes as well."""
-  raise PortStub(f"{_TS}:getAuthUrl")
+  """The provider's authorization URL. `document_scopes` asks Fortnox for the voucher-attachment scopes as well: opt-in,
+  so only a user who wants their underlag is put in front of the extra permissions and their licences."""
+  config = _oauth_config(provider, redirect_uri)
+  if provider == "fortnox":
+    return provider_oauth.build_fortnox_auth_url(config, state=state, scopes=provider_oauth.fortnox_consent_scopes(documents=document_scopes))
+  if provider == "visma":
+    return provider_oauth.build_visma_auth_url(config, state=state)
+  raise ValueError(f"OAuth is not supported for provider: {provider}")
+
+
+def _expires_at(tokens: provider_oauth.TokenResponse) -> str:
+  return _iso(datetime.now(UTC) + timedelta(seconds=float(tokens["expires_in"])))
 
 
 async def exchange_auth_token(session: AsyncSession, consent_id: str, provider: str, code: str, redirect_uri: str) -> None:
-  """Exchange an OAuth code, check whose company the tokens open and store them on the consent. Raises
-  ProviderCompanyMismatchError without storing anything for another company's."""
-  raise PortStub(f"{_TS}:exchangeAuthToken")
+  """Exchange an OAuth code, check whose company the tokens open and store them on the consent.
+
+  The user may have signed in to another Fortnox or Visma company than the one this consent belongs to:
+  ProviderCompanyMismatchError is raised before anything is stored, so a foreign ledger is never imported. The org number
+  the tokens open is recorded as the consent's durable source identity, which the migration job's idempotency is keyed
+  on; without one reported the column is left as it is."""
+  config = _oauth_config(provider, redirect_uri)
+  if provider == "fortnox":
+    tokens = await provider_oauth.exchange_fortnox_code(config, code)
+  elif provider == "visma":
+    tokens = await provider_oauth.exchange_visma_code(config, code)
+  else:
+    raise ValueError(f"OAuth exchange not supported for provider: {provider}")
+  expires_at = _expires_at(tokens)
+  org_number = await _exchanged_org_number(session, consent_id, provider, tokens["access_token"])
+
+  saved = await save_consent_tokens(
+    session,
+    {
+      "consent_id": consent_id,
+      "provider": provider,
+      "access_token": tokens["access_token"],
+      "refresh_token": tokens["refresh_token"],
+      "token_expires_at": expires_at,
+    },
+  )
+  if saved.error is not None:
+    raise RuntimeError("Provider credentials could not be saved")
+  accepted = await attempt(
+    session,
+    "UPDATE provider_consents SET status = 1, org_number = COALESCE(CAST(:org AS text), org_number) WHERE id = CAST(CAST(:id AS text) AS uuid)",
+    {"org": org_number, "id": consent_id},
+  )
+  if accepted.error is not None:
+    raise RuntimeError("Provider connection could not be accepted")
+
+
+async def _exchanged_org_number(session: AsyncSession, consent_id: str, provider: str, access_token: str) -> str | None:
+  """The org number the fresh token opens, checked against the company that owns the consent. Only a confident mismatch
+  blocks: a company-information call that fails (a scope the app lacks, a hiccup) is no verdict on identity."""
+  try:
+    info = await fetch_company_info_direct(provider, access_token)
+  except Exception as error:
+    log.warn(
+      "provider company information unavailable after OAuth exchange; org-number check skipped",
+      {"provider": provider, "consentId": consent_id, "reason": str(error)},
+    )
+    return None
+  if not org_number_key((info or {}).get("organizationNumber")):
+    return None
+  consent = await attempt(session, "SELECT company_id::text FROM provider_consents WHERE id = CAST(CAST(:id AS text) AS uuid)", {"id": consent_id})
+  if consent.first is None:
+    return None
+  return await _provider_org_number_matching_company(session, consent.first["company_id"], info)
+
+
+# ── Submitted credentials ────────────────────────────────────────────────────────────────────────────────────────
+
+_GUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
+
+
+def bokio_company_id_from(pasted: str) -> str | None:
+  """The Bokio company id in what the user pasted: the GUID itself, or the address of a Bokio page that holds exactly
+  one. None when there is none, or more than one to choose from."""
+  found = {guid.lower(): guid for guid in _GUID.findall(pasted)}
+  return next(iter(found.values())) if len(found) == 1 else None
+
+
+async def _label_consent(session: AsyncSession, consent_id: str, company_name: str | None, org_number: str | None) -> None:
+  """Name the consent after the company the credentials opened, which the wizard shows. A value the provider did not
+  report leaves the column alone. The TS never read the update's error."""
+  if company_name or org_number:
+    await attempt(
+      session,
+      """UPDATE provider_consents SET company_name = COALESCE(CAST(:name AS text), company_name), org_number = COALESCE(CAST(:org AS text), org_number)
+          WHERE id = CAST(CAST(:id AS text) AS uuid)""",
+      {"name": company_name or None, "org": org_number or None, "id": consent_id},
+    )
+
+
+def _name_of(value: Any) -> str:
+  return js_trim(value) if isinstance(value, str) else ""
+
+
+class _Credentials(NamedTuple):
+  """What lands in provider_consent_tokens."""
+
+  access_token: str
+  refresh_token: str | None = None
+  expires_at: str | None = None
+  provider_company_id: str | None = None
+
+
+async def _bjorn_lunden_credentials(session: AsyncSession, consent_id: str, user_key: str | None) -> _Credentials:
+  """BL's token is our app's own; the pasted User-Key is proven to open a company before anything is stored. BL answers
+  an unknown key with a 500, so the probe never retries."""
+  if not user_key:
+    raise ProviderTokenInvalidError("Björn Lundén requires a company key (User-Key)")
+  tokens = await provider_oauth.refresh_bjorn_lunden_token()
+  expires_at = _expires_at(tokens)
+  try:
+    details = await _bjorn_lunden_client.get(tokens["access_token"], user_key, "/details", retry=False)
+  except BjornLundenApiError as error:
+    if is_bjorn_lunden_scope_error(error):
+      message = "Björn Lundén: the company behind this User-Key has not activated the integration (no scopes granted to the service provider)"
+      raise ProviderTokenInvalidError(message, "integration-not-activated") from error
+    # 401 is our own token being refused, 429 and 502 to 504 pass: none of them is a verdict on the pasted key.
+    if error.status_code in (401, 429) or error.status_code >= 501:
+      raise
+    if error.status_code in (500, 404):
+      raise ProviderTokenInvalidError(f"Björn Lundén found no company for the key (HTTP {error.status_code})", "company-key-not-found") from error
+    raise ProviderTokenInvalidError(f"Björn Lundén rejected the company key (HTTP {error.status_code})") from error
+  await _label_consent(session, consent_id, _name_of(details.get("name")) if isinstance(details, dict) else None, None)
+  return _Credentials(tokens["access_token"], None, expires_at, user_key)
+
+
+async def _briox_credentials(account_id: str | None, application_token: str) -> _Credentials:
+  """The pasted application token works once: it is exchanged for the pair every later call needs."""
+  if not account_id:
+    raise ProviderTokenInvalidError("Briox requires an account ID (clientid)")
+  try:
+    tokens = await provider_oauth.exchange_briox_code(account_id, application_token)
+  except BrioxApiError as error:
+    if error.status_code < 500 and error.status_code != 429:
+      raise ProviderTokenInvalidError(f"Briox rejected the credentials (HTTP {error.status_code})") from error
+    raise
+  return _Credentials(tokens["access_token"], tokens["refresh_token"], _expires_at(tokens), account_id)
+
+
+async def _bokio_credentials(session: AsyncSession, consent_id: str, pasted_token: str, pasted_company_id: str | None, company_id: str) -> _Credentials:
+  """A Bokio token is scoped to one company and the company id is typed in by hand, so both are proven through the
+  company-information endpoint, which also says whose company it is."""
+  access_token = normalize_bokio_access_token(pasted_token)
+  pasted = js_trim(pasted_company_id or "")
+  if not access_token:
+    raise ProviderTokenInvalidError("Bokio requires an integration token")
+  if not pasted:
+    raise ProviderTokenInvalidError("Bokio requires a company id", "company-not-found")
+  # Decided here: Bokio answers a value without a GUID with a 400, which reads as "try again".
+  bokio_company_id = bokio_company_id_from(pasted)
+  if not bokio_company_id:
+    raise ProviderTokenInvalidError("Bokio company id holds no GUID", "company-id-invalid")
+  try:
+    company = await _bokio_client.get_company(access_token, bokio_company_id)
+  except BokioApiError as error:
+    # Only 401 and 403 are verdicts on the token.
+    if error.status_code not in (401, 403):
+      raise
+    # The status and Bokio's error code, so refusals can be counted by cause: never the token or the body.
+    log.warn(
+      "Bokio refused the integration token probe", {"consentId": consent_id, "status": error.status_code, "bokioErrorCode": bokio_error_code(error.body)}
+    )
+    if is_bokio_price_plan_error(error):
+      raise ProviderTokenInvalidError("Bokio plan has no API access (HTTP 403)", "plan-no-api") from error
+    raise ProviderTokenInvalidError(f"Bokio rejected the integration token (HTTP {error.status_code})") from error
+  if not company:
+    raise ProviderTokenInvalidError("Bokio does not know that company id", "company-not-found")
+
+  name, reported = _name_of(company.get("name")), company.get("organizationNumber")
+  await _refuse_provider_of_other_company(session, company_id, reported, name or None)
+  await _label_consent(session, consent_id, name, normalize_org_number(reported))
+  return _Credentials(access_token, provider_company_id=bokio_company_id)
+
+
+async def _wint_credentials(session: AsyncSession, consent_id: str, password: str, login: str | None, company_id: str) -> _Credentials:
+  """WINT has no API keys: the login is exchanged here, once, for a token pair, and neither the password nor the mail is
+  stored or logged. The token then says which company it opens."""
+  mail = js_trim(login or "")
+  if "@" not in mail:
+    raise ProviderTokenInvalidError("WINT requires the login e-mail address")
+  try:
+    tokens = await provider_oauth.login_wint(mail, password)
+  except provider_oauth.WintLoginRejectedError as error:
+    raise ProviderTokenInvalidError(f"WINT rejected the login ({error.state})") from error
+  except WintApiError as error:
+    if error.status_code < 500 and error.status_code != 429:
+      raise ProviderTokenInvalidError(f"WINT rejected the login (HTTP {error.status_code})") from error
+    raise
+  expires_at = _expires_at(tokens)
+
+  company = await _wint_client.get(tokens["access_token"], "/api/Auth")
+  name, reported = _name_of(company.get("Name")), company.get("Org")
+  await _refuse_provider_of_other_company(session, company_id, reported, name or None)
+  await _label_consent(session, consent_id, name, normalize_org_number(reported))
+  wint_id = company.get("Id")
+  return _Credentials(tokens["access_token"], tokens["refresh_token"] or None, expires_at, None if wint_id is None else js_str(wint_id))
 
 
 async def submit_provider_token(
   session: AsyncSession, consent_id: str, provider: str, api_token: str, provider_company_id: str | None, owner_company_id: str
 ) -> None:
   """Probe the submitted credentials at the provider and store them on the consent, which must belong to
-  `owner_company_id`. Raises ProviderTokenInvalidError, ProviderCompanyMismatchError or ConsentNotFoundError."""
-  raise PortStub(f"{_TS}:submitProviderToken")
+  `owner_company_id`: checked before any write, and another company's consent answers like one that does not exist. The
+  consent stays at status 0 until the migration or the SIE import completes. Raises ProviderTokenInvalidError,
+  ProviderCompanyMismatchError or ConsentNotFoundError."""
+  owned = await attempt(
+    session,
+    "SELECT id FROM provider_consents WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(CAST(:c AS text) AS uuid)",
+    {"id": consent_id, "c": owner_company_id},
+  )
+  if owned.first is None:
+    raise ConsentNotFoundError
+  if provider == "bjornlunden":
+    credentials = await _bjorn_lunden_credentials(session, consent_id, provider_company_id)
+  elif provider == "briox":
+    credentials = await _briox_credentials(provider_company_id, api_token)
+  elif provider == "bokio":
+    credentials = await _bokio_credentials(session, consent_id, api_token, provider_company_id, owner_company_id)
+  elif provider == "wint":
+    credentials = await _wint_credentials(session, consent_id, api_token, provider_company_id, owner_company_id)
+  else:
+    credentials = _Credentials(api_token, provider_company_id=provider_company_id)
+
+  row: ConsentTokenInput = {
+    "consent_id": consent_id,
+    "provider": provider,
+    "access_token": credentials.access_token,
+    "refresh_token": credentials.refresh_token,
+    "token_expires_at": credentials.expires_at,
+  }
+  if credentials.provider_company_id is not None:
+    row["provider_company_id"] = credentials.provider_company_id
+  # The TS never read the upsert's error.
+  await save_consent_tokens(session, row)
 
 
 class ResolvedConsent(TypedDict):
@@ -420,11 +660,6 @@ async def resolve_consent(session: AsyncSession, company_id: str, consent_id: st
   raise PortStub("src/lib/providers/resolve-consent.ts:resolveConsent")
 
 
-async def fetch_company_info_direct(provider: str, access_token: str, provider_company_id: str | None = None) -> dict[str, Any] | None:
-  """The provider's CompanyInformationDto for the connected company, or None."""
-  raise PortStub("src/lib/providers/provider-data-fetcher.ts:fetchCompanyInfoDirect")
-
-
 async def fetch_accounting_accounts_direct(provider: str, access_token: str) -> list[dict[str, Any]]:
   """The provider's chart as `{accountNumber, name, vatCode?, active}`; empty for a provider that reports no codes."""
   raise PortStub("src/lib/providers/provider-data-fetcher.ts:fetchAccountingAccountsDirect")
@@ -440,17 +675,24 @@ def _has_identity(value: Any) -> bool:
   return isinstance(value, str) and any(character.isalnum() for character in value)
 
 
-async def _provider_org_number_matching_company(session: AsyncSession, company_id: str, info: Mapping[str, Any] | None) -> str | None:
-  """The provider's org number, normalised, after checking it against the company's own: a confident mismatch raises
-  ProviderCompanyMismatchError. None when the provider reported no valid number. A number missing on either side is not
-  evidence of anything; one whose check digit fails is still compared."""
-  reported = (info or {}).get("organizationNumber")
+async def _refuse_provider_of_other_company(session: AsyncSession, company_id: str, reported: Any, company_name: str | None) -> None:
+  """Raise ProviderCompanyMismatchError when the provider's org number is confidently another company's. A number missing
+  on either side is not evidence of anything; one held only in the settings counts, and one whose check digit fails is
+  still compared."""
   provider_key = org_number_key(reported)
-  if provider_key:
-    check = await check_source_org_number(session, company_id, reported)
-    company_key = org_number_key(check.company_org_number)
-    if check.mismatch and company_key:
-      raise ProviderCompanyMismatchError(company_key, provider_key, js_trim((info or {}).get("companyName") or "") or None)
+  if not provider_key:
+    return
+  check = await check_source_org_number(session, company_id, reported)
+  company_key = org_number_key(check.company_org_number)
+  if check.mismatch and company_key:
+    raise ProviderCompanyMismatchError(company_key, provider_key, company_name)
+
+
+async def _provider_org_number_matching_company(session: AsyncSession, company_id: str, info: Mapping[str, Any] | None) -> str | None:
+  """The provider's org number, normalised, after checking it against the company's own; None when the provider reported
+  no valid number."""
+  reported = (info or {}).get("organizationNumber")
+  await _refuse_provider_of_other_company(session, company_id, reported, js_trim((info or {}).get("companyName") or "") or None)
   return normalize_org_number(reported)
 
 

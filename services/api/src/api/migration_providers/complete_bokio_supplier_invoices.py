@@ -30,7 +30,7 @@ from api.common.invariants.iso_date import is_iso_date_shaped
 from api.common.zod import js_trim
 from api.documents import voucher_ref_resolver
 from api.invoices.link_migrated_registration_vouchers import link_migrated_registration_vouchers
-from api.migration_providers import migration_run, provider_client, provider_data_fetcher
+from api.migration_providers import provider_client, provider_data_fetcher, refresh_migrated_payment_state
 from api.migration_providers.bokio_supplier_source import bokio_supplier_source
 from api.migration_providers.entity_mapper import CREDIT_NOTE_TYPE_CODE, map_supplier_invoice
 from api.migration_providers.migration_job_worker import MigrationDeadlineError, within_migration_deadline
@@ -324,7 +324,7 @@ class _Run:
     )
     matched = match_bokio_supplier_invoices(rows, snapshot.invoices, suppliers, mappings)
     # Only strongly matched identities may enter the payment-state refresh: a source number and date alone cannot.
-    payment_refresh = await migration_run.refresh_migrated_supplier_payment_state(
+    payment_refresh = await refresh_migrated_payment_state.refresh_migrated_supplier_payment_state(
       session, company_id=company_id, consent_id=self.consent_id, dry_run=dry_run, snapshot=snapshot, eligible_invoice_ids=matched.keys()
     )
     await self._commit()

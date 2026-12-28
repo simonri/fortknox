@@ -97,7 +97,6 @@ from api.migration_providers.underlag_sources import (
   unreachable_from,
 )
 from api.migration_providers.visma_client import VismaApiError
-from api.settings import settings
 
 log = create_logger("extensions/arcim-migration/import-documents")
 
@@ -113,13 +112,6 @@ type UnmatchedReason = Literal["no_voucher_ref", "date_mismatch", "no_fiscal_yea
 type InvoiceOnlyReason = Literal["no_voucher_ref", "no_fiscal_year", "no_verifikat", "only_reversed", "several_posted", "other_underlag", "anchor_failed"]
 """Why a customer invoice copy went on the invoice only (logged, not shown). other_underlag: the verifikat already carries
 underlag from another path (crm#200). anchor_failed: the delivery holds the copy, but the verifikat link was refused."""
-
-
-def fortnox_document_scopes_approved() -> bool:
-  """FORTNOX_DOCUMENT_SCOPES_APPROVED (src/lib/providers/fortnox/oauth.ts): whether the registered Fortnox app has
-  Arkivplats and Koppla filer enabled. Unset means yes; anything but "true" means no."""
-  value = settings.FORTNOX_DOCUMENT_SCOPES_APPROVED.strip()
-  return value in ("", "true")
 
 
 class ProviderConnectionRefusedError(Exception):

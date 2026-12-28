@@ -27,8 +27,9 @@ from api.migration_providers.document_import_run import (
   record_document_import_needs_reconnect,
   record_document_import_slice,
 )
-from api.migration_providers.import_documents import FortnoxDocumentScopesRequiredError, ProviderConnectionRefusedError, fortnox_document_scopes_approved
+from api.migration_providers.import_documents import FortnoxDocumentScopesRequiredError, ProviderConnectionRefusedError
 from api.migration_providers.provider_errors import FortnoxApiError, ProviderCallError, fortnox_error_message
+from api.migration_providers.provider_oauth import fortnox_document_scopes_approved
 from api.migration_providers.route_common import provider_failure_response, response_log
 from api.supplier_invoices.inbox_common import BodyError, read_json
 

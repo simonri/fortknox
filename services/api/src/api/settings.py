@@ -337,11 +337,20 @@ class Settings(BaseSettings):
   # environment route an OAuth login through one registered URI; empty means the web app's callback page. WINT is offered
   # only when WINT_MIGRATION_ENABLED is exactly "true". BJORN_LUNDEN_ACTIVATION_KEY is the integration key Björn Lundén
   # issued for the Lundify activation; empty keeps the manual User-Key field only. FORTNOX_DOCUMENT_SCOPES_APPROVED says
-  # whether the registered Fortnox app may ask for Arkivplats and Koppla filer (empty means yes).
+  # whether the registered Fortnox app may ask for Arkivplats and Koppla filer (empty means yes), and
+  # FORTNOX_ASSET_SCOPES_APPROVED whether it may ask for the asset register (empty means no). The client ids and secrets
+  # are the registered apps' (api.migration_providers.provider_oauth).
+  FORTNOX_CLIENT_ID: str = ""
+  FORTNOX_CLIENT_SECRET: str = ""
   FORTNOX_REDIRECT_URI: str = ""
   FORTNOX_DOCUMENT_SCOPES_APPROVED: str = ""
+  FORTNOX_ASSET_SCOPES_APPROVED: str = ""
+  VISMA_CLIENT_ID: str = ""
+  VISMA_CLIENT_SECRET: str = ""
   VISMA_REDIRECT_URI: str = ""
   WINT_MIGRATION_ENABLED: str = ""
+  BJORN_LUNDEN_CLIENT_ID: str = ""
+  BJORN_LUNDEN_CLIENT_SECRET: str = ""
   BJORN_LUNDEN_ACTIVATION_KEY: str = ""
   SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""

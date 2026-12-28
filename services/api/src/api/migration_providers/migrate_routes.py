@@ -17,7 +17,7 @@ from api.common.js_error import UNDEFINED
 from api.common.js_json import js_stringify, json_parse
 from api.integrations.types import ExtensionContext
 from api.invoices import bulk_reconcile_supplier_vouchers as bulk_reconcile
-from api.migration_providers import complete_bokio_supplier_invoices, migration_run, provider_client
+from api.migration_providers import complete_bokio_supplier_invoices, migration_run, provider_client, refresh_migrated_payment_state
 from api.migration_providers.migration_run import MigrationOptions, keep_finished_writes
 from api.migration_providers.provider_catalog import MIGRATION_PROVIDERS
 from api.migration_providers.provider_client import ConsentNotFoundError
@@ -220,7 +220,7 @@ async def reconcile(request: Request, ctx: ExtensionContext) -> Response:
   # Before the relink, which makes open rows ineligible for a later refresh.
   payment_refresh, refresh_error = None, None
   try:
-    payment_refresh = await migration_run.refresh_migrated_supplier_payment_state(
+    payment_refresh = await refresh_migrated_payment_state.refresh_migrated_supplier_payment_state(
       ctx.session,
       company_id=ctx.company_id,
       consent_id=consent_id,

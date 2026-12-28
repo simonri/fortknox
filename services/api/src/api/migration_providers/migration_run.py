@@ -5,7 +5,7 @@ provider-backed repair passes (stubs, PLAN 4.10), each owned by a later import_e
 the registers, which the background job imports (migration_job_worker): company information, Fortnox's asset register, the
 settlement of supplier invoices against their payment vouchers, and the suggested parties of the Kontakter register."""
 
-from collections.abc import Callable, Sequence, Set
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Final
 from uuid import UUID
@@ -194,24 +194,6 @@ async def _import_company_info(session: AsyncSession, options: MigrationOptions,
     run.step_failed("companyInfo", written.code, written.message_sv or "Företagsinformationen kunde inte sparas.")
   else:
     run.results["companyInfo"] = {"imported": True}
-
-
-async def refresh_migrated_supplier_payment_state(
-  session: AsyncSession,
-  *,
-  company_id: str,
-  consent_id: str,
-  dry_run: bool,
-  exclude_invoice_ids: Sequence[str] = (),
-  snapshot: Any = None,
-  eligible_invoice_ids: Set[str] | None = None,
-) -> dict[str, Any]:
-  """The payment state of migrated supplier invoices still open here, from what the provider reports now:
-  `{providerInvoices, matched, updated, unchanged, unmatched, ...}`. `snapshot` is a BokioSupplierSnapshot already read
-  (complete_bokio_supplier_invoices); `eligible_invoice_ids` narrows the refresh to invoices matched by full identity.
-
-  A real run commits after each invoice it writes: POST /reconcile rolls back what a database error leaves open."""
-  raise PortStub(f"{_LIB}/refresh-migrated-payment-state.ts:refreshMigratedSupplierPaymentState")
 
 
 async def relink_registration_vouchers(session: AsyncSession, *, company_id: str, consent_id: str, dry_run: bool) -> dict[str, Any]:
