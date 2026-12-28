@@ -3,6 +3,7 @@
 GET    /import/sie                    the company's SIE imports, newest first (?limit, ?offset, ?status)
 POST   /import/sie/upload             a signed upload straight to storage, for a file too large for a form
 GET    /import/sie/holds              years an import holds, or whose opening balance needs a review
+GET    /import/sie/opening-balance-vouchers  the posted opening-balance vouchers in ?from_date..?to_date (Fortknox-only)
 POST   /import/sie/create-accounts    add the file's missing accounts to the chart
 POST   /import/sie/execute            submit a file as an import job
 GET    /import/sie/{import_id}               one import; ?progress answers only what a progress poll reads
@@ -14,6 +15,7 @@ POST   /import/sie/{import_id}/replace       compatibility: queue the undo
 """
 
 import re
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from fastapi import Request
@@ -25,13 +27,14 @@ from starlette.responses import Response
 from api.accounts.account_classifier import js_parse_int
 from api.accounts.bas_data import BAS_REFERENCE
 from api.accounts.ops import DbResult, attempt
+from api.common.api_schemas._shared import SaneIsoDate
 from api.common.api_schemas.sie import SIECreateAccountsSchema, SIEJobActionSchema, SIEJobMappingsSchema, SIEJobOptionsSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.js_json import json_parse
 from api.common.route_context import RouteContext, with_route_context
 from api.common.user_facing import user_facing_code
-from api.common.validate import ValidationFailed, validate_body
+from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import UNDEFINED, SafeParseResult, ZInt, ZodModel, ZString, gt, lte, max_len, parse, regex, safe_parse, uuid, zod_output
 from api.parties.rows import json_rows
 from api.sie import service
@@ -157,6 +160,30 @@ async def list_sie_import_holds(ctx: RouteContext) -> Response:
   if held.error is not None:
     raise held.error
   return JSONResponse({"data": jsonable_encoder(json_rows(held))}, headers={"Cache-Control": "no-store"})
+
+
+class _OpeningBalanceVouchersQuery(ZodModel):
+  from_date: SaneIsoDate
+  to_date: SaneIsoDate
+
+
+@router.get("/import/sie/opening-balance-vouchers", summary="List the posted opening-balance vouchers in a file's year", response_model=None)
+@with_route_context("sie_import.opening_balance_vouchers")
+async def list_opening_balance_vouchers(request: Request, ctx: RouteContext) -> Response:
+  """Fortknox-only: the journal_entries read ImportReviewStep made with the browser Supabase client."""
+  try:
+    query = validate_query(request.query_params, _OpeningBalanceVouchersQuery, log=ctx.log, operation="sie_import.opening_balance_vouchers")
+  except ValidationFailed as failed:
+    return failed.response
+  read = await attempt(
+    ctx.session,
+    "SELECT import_batch_id FROM journal_entries WHERE company_id = :c AND source_type = 'opening_balance' AND status = 'posted' "
+    + "AND entry_date BETWEEN :from_date AND :to_date",
+    {"c": ctx.company_id, "from_date": date.fromisoformat(query.from_date), "to_date": date.fromisoformat(query.to_date)},
+  )
+  if read.error is not None:
+    raise read.error
+  return JSONResponse({"data": jsonable_encoder(json_rows(read))}, headers={"Cache-Control": "no-store"})
 
 
 def _account_type(number: str) -> str:

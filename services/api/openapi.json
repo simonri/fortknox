@@ -28440,6 +28440,31 @@
         ]
       }
     },
+    "/import/sie/opening-balance-vouchers": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "List the posted opening-balance vouchers in a file's year",
+        "description": "Fortknox-only: the journal_entries read ImportReviewStep made with the browser Supabase client.",
+        "operationId": "list_opening_balance_vouchers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/import/sie/create-accounts": {
       "post": {
         "tags": [
@@ -29574,6 +29599,30 @@
         ],
         "summary": "The complete archive of a period or of the company as a zip, or its size",
         "operationId": "get_full_archive",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/archive-download": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "A short-lived link that downloads an archive without the bearer token",
+        "operationId": "create_archive_download",
         "responses": {
           "200": {
             "description": "Successful Response",

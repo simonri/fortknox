@@ -50,6 +50,7 @@ from api.open_banking.endpoints import router as open_banking_router
 from api.parties.endpoints import router as parties_router
 from api.reconciliation.endpoints import router as reconciliation_router
 from api.reports import ar_ledger_endpoints as report_ar_ledger_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import archive_download as report_archive_download  # noqa: F401 - registers on the reports router
 from api.reports import archive_endpoints as report_archive_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import balance_endpoints as report_balance_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import budget_endpoints as report_budget_endpoints  # noqa: F401 - registers on the reports router

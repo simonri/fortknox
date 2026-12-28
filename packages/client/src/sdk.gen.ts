@@ -343,6 +343,8 @@ import type {
   CreateAccrualResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
+  CreateArchiveDownloadData,
+  CreateArchiveDownloadResponses,
   CreateArticleData,
   CreateArticleResponses,
   CreateAssetData,
@@ -1354,6 +1356,8 @@ import type {
   ListNoticesResponses,
   ListNotMomsredovisningData,
   ListNotMomsredovisningResponses,
+  ListOpeningBalanceVouchersData,
+  ListOpeningBalanceVouchersResponses,
   ListOrdersData,
   ListOrdersResponses,
   ListPayeeAlertsData,
@@ -17538,6 +17542,26 @@ export const listSieImportHolds = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * List the posted opening-balance vouchers in a file's year
+ *
+ * Fortknox-only: the journal_entries read ImportReviewStep made with the browser Supabase client.
+ */
+export const listOpeningBalanceVouchers = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<ListOpeningBalanceVouchersData, ThrowOnError>,
+): RequestResult<ListOpeningBalanceVouchersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListOpeningBalanceVouchersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/opening-balance-vouchers",
+    ...options,
+  });
+
+/**
  * Create the accounts an SIE file defines
  *
  * Accounts the chart already holds are left as they are, so the request can be sent again.
@@ -18285,6 +18309,22 @@ export const getFullArchive = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/reports/full-archive",
+    ...options,
+  });
+
+/**
+ * A short-lived link that downloads an archive without the bearer token
+ */
+export const createArchiveDownload = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateArchiveDownloadData, ThrowOnError>,
+): RequestResult<CreateArchiveDownloadResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateArchiveDownloadResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/archive-download",
     ...options,
   });
 

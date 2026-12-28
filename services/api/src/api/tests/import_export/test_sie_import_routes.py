@@ -17,7 +17,7 @@ from api.common.user_facing import user_facing
 from api.models.user import User
 from api.settings import settings
 from api.sie import import_endpoints, import_jobs, service
-from api.tests.fixtures.pg import insert_fiscal_period, seed_company
+from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_fiscal_period, insert_posted_journal_entry, seed_company
 from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.parties.conftest import anonymous, as_viewer
 from api.worker._enqueue import JobQueueManager
@@ -837,3 +837,38 @@ class TestUpload:
     from api.middlewares import body_limit
 
     assert body_limit("/storage/v1/object/upload/sign/sie-files/a.se") > 50 * 1024 * 1024
+
+
+class TestOpeningBalanceVouchers:
+  """Fortknox-only: the review step's browser read of the year's posted opening-balance vouchers."""
+
+  URL = "/import/sie/opening-balance-vouchers"
+  YEAR = {"from_date": "2026-01-01", "to_date": "2026-12-31"}
+
+  async def test_answers_401_when_not_authenticated(self, app: FastAPI) -> None:
+    assert (await anonymous(app, "GET", self.URL, params=self.YEAR)).status_code == 401
+
+  @pytest.mark.parametrize("params", [{}, {"from_date": "2026-01-01"}, {"from_date": "2026-02-31", "to_date": "2026-12-31"}])
+  async def test_answers_400_without_a_real_year(self, client: httpx.AsyncClient, company: UUID, params: dict[str, str]) -> None:
+    assert (await client.get(self.URL, params=params)).status_code == 400
+
+  async def test_answers_the_posted_opening_balances_of_the_year_alone(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    async def books(company_id: UUID, start: date, end: date) -> Seeded:
+      return Seeded(
+        user_id=user.id,
+        company_id=company_id,
+        fiscal_period_id=await insert_fiscal_period(session, user.id, company_id, period_start=start, period_end=end, name=str(start.year)),
+      )
+
+    this = await books(company, date(2026, 1, 1), date(2026, 12, 31))
+    before = await books(company, date(2025, 1, 1), date(2025, 12, 31))
+    other = await seed_company(session)
+    await insert_posted_journal_entry(session, this, voucher_number=1, source_type="opening_balance", entry_date=date(2026, 1, 1))
+    await insert_posted_journal_entry(session, this, voucher_number=2, source_type="manual", entry_date=date(2026, 1, 1))
+    await insert_draft_journal_entry(session, this, source_type="opening_balance", entry_date=date(2026, 1, 1))
+    await insert_posted_journal_entry(session, before, voucher_number=1, source_type="opening_balance", entry_date=date(2025, 1, 1))
+    await insert_posted_journal_entry(session, other, voucher_number=1, source_type="opening_balance", entry_date=date(2026, 1, 1))
+    res = await client.get(self.URL, params=self.YEAR)
+    assert (res.status_code, res.json()) == (200, {"data": [{"import_batch_id": None}]})

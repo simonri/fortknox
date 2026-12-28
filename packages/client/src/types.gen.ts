@@ -17846,6 +17846,20 @@ export type ListSieImportHoldsResponses = {
   200: unknown;
 };
 
+export type ListOpeningBalanceVouchersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/opening-balance-vouchers";
+};
+
+export type ListOpeningBalanceVouchersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type CreateSieAccountsData = {
   body?: never;
   path?: never;
@@ -18519,6 +18533,20 @@ export type GetFullArchiveData = {
 };
 
 export type GetFullArchiveResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateArchiveDownloadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/archive-download";
+};
+
+export type CreateArchiveDownloadResponses = {
   /**
    * Successful Response
    */

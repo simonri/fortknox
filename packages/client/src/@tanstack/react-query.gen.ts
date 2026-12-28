@@ -137,6 +137,7 @@ import {
   countInvoices,
   createAccrual,
   createApiKey,
+  createArchiveDownload,
   createArticle,
   createAsset,
   createAttachment,
@@ -552,6 +553,7 @@ import {
   listMembers,
   listNotices,
   listNotMomsredovisning,
+  listOpeningBalanceVouchers,
   listOrders,
   listPayeeAlerts,
   listPayeeDefaults,
@@ -1136,6 +1138,7 @@ import type {
   CountInvoicesData,
   CreateAccrualData,
   CreateApiKeyData,
+  CreateArchiveDownloadData,
   CreateArticleData,
   CreateAssetData,
   CreateAttachmentData,
@@ -1735,6 +1738,7 @@ import type {
   ListMembersData,
   ListNoticesData,
   ListNotMomsredovisningData,
+  ListOpeningBalanceVouchersData,
   ListOrdersData,
   ListPayeeAlertsData,
   ListPayeeDefaultsData,
@@ -25155,6 +25159,36 @@ export const listSieImportHoldsOptions = (
     queryKey: listSieImportHoldsQueryKey(options),
   });
 
+export const listOpeningBalanceVouchersQueryKey = (
+  options?: Options<ListOpeningBalanceVouchersData>,
+) => createQueryKey("listOpeningBalanceVouchers", options);
+
+/**
+ * List the posted opening-balance vouchers in a file's year
+ *
+ * Fortknox-only: the journal_entries read ImportReviewStep made with the browser Supabase client.
+ */
+export const listOpeningBalanceVouchersOptions = (
+  options?: Options<ListOpeningBalanceVouchersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listOpeningBalanceVouchersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listOpeningBalanceVouchers({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listOpeningBalanceVouchersQueryKey(options),
+  });
+
 /**
  * Create the accounts an SIE file defines
  *
@@ -26287,6 +26321,33 @@ export const getFullArchiveOptions = (options?: Options<GetFullArchiveData>) =>
     },
     queryKey: getFullArchiveQueryKey(options),
   });
+
+/**
+ * A short-lived link that downloads an archive without the bearer token
+ */
+export const createArchiveDownloadMutation = (
+  options?: Partial<Options<CreateArchiveDownloadData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateArchiveDownloadData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateArchiveDownloadData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createArchiveDownload({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getBalanceSheetQueryKey = (
   options?: Options<GetBalanceSheetData>,
