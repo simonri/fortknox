@@ -266,7 +266,7 @@ class TestVatDefaults:
 
   @pytest.mark.parametrize(
     ("treatment", "message"),
-    [("banana", "Invalid VAT treatment for account 3001"), ("reverse_charge_eu_goods", "VAT treatment is not valid for account 3001")],
+    [("banana", "Invalid VAT treatment for account 3001"), ("import_goods", "VAT treatment is not valid for account 3001")],
   )
   def test_refuses_what_is_no_treatment_of_the_account(self, treatment: str, message: str) -> None:
     with pytest.raises(ValueError, match=message):
