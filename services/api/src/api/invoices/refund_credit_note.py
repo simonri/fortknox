@@ -199,7 +199,7 @@ def build_credit_note_refund_lines(
         "debit_amount": line["debit_amount"],
         "credit_amount": line["credit_amount"],
         "line_description": line.get("line_description") or description,
-        **({"dimensions": line["dimensions"]} if line.get("dimensions") else {}),
+        **({"dimensions": line["dimensions"]} if line.get("dimensions") is not None else {}),
       }
       for line in custom_lines
     ],

@@ -11,8 +11,8 @@ so the cases keep every expectation stated as a value and drop the comparisons w
 - dropped: 'builds the same ledger live and as of every date that moves a row' (it only compared the two
   implementations' reports; FOLLOWUPS asks reports for a recorded fixture of those ledgers), the port halves of the
   drill-down, supplier-ledger, coverage, paid-days and KPI cases.
-- needs_stub: every case but the supplier ledger's and the register coverage's, on the reads' owners (invoicing,
-  purchasing through reports' kpi.ts) and the report ports (reports.api.02, .06, .07).
+- needs_stub: the cases that also run the report ports (reports.api.02, .06, .07). The invoice reads themselves are also
+  compared with Accounted's own SQL in tests/invoicing/test_db_parity_reskontra_reads.py.
 - 'answers nothing for another company under RLS' asks the read as a signed-in non-member (as_user), the guard the
   Python port keeps in place of RLS.
 
@@ -39,8 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-AR_READS = pytest.mark.needs_stub("api.invoices.reskontra_reads.get_ar_ledger_invoices,api.reports.ledgers.generate_ar_ledger")
-AR_ROWS = pytest.mark.needs_stub("api.invoices.reskontra_reads.get_ar_ledger_invoices")
+AR_READS = pytest.mark.needs_stub("api.reports.ledgers.generate_ar_ledger")
 PAID_DAYS = pytest.mark.needs_stub("api.reports.kpi.fetch_payment_days_in_range")
 KPI_SUPPLIERS = pytest.mark.needs_stub("api.reports.kpi.fetch_top_supplier_invoices,api.reports.kpi.aggregate_top_suppliers")
 
@@ -326,7 +325,6 @@ class TestArLedgerInvoices:
     tied = [e for e in ledger["entries"] if e["customer_id"] in (r.cust_a, r.cust_b)]
     assert [[e["customer_id"], e["total_outstanding"]] for e in tied] == [[r.cust_b, 1000], [r.cust_a, 1000]]
 
-  @AR_ROWS
   async def test_reads_the_live_statuses_plus_paid_rot_rut_invoices(self, session: AsyncSession) -> None:
     r = await seed_receivables(session)
     s = r.books.s
@@ -337,7 +335,6 @@ class TestArLedgerInvoices:
     # full.
     assert sorted(str(row["id"]) for row in rows if row["status"] == "paid") == sorted([r.id(20), r.id(21)])
 
-  @AR_ROWS
   async def test_names_the_drill_down_rows_with_their_registration_verifikat(self, session: AsyncSession) -> None:
     r = await seed_receivables(session)
     s = r.books.s
@@ -362,7 +359,6 @@ class TestArLedgerInvoices:
     # 13's Skatteverket share is paid out in full: a row the live read leaves out.
     assert r.id(13) not in by_id
 
-  @AR_ROWS
   async def test_answers_nothing_for_another_company(self, session: AsyncSession) -> None:
     r = await seed_receivables(session)
     stranger = await insert_user(session)

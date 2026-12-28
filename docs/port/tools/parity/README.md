@@ -82,6 +82,8 @@ same for every case.
 | `record_vat_filed_periods.py` | vat.api.02 part 1 (with `vat_reviews_oracle.ts`): the findings, fingerprints and reviewable rule of VAT check reviews, filing baselines, what a verifikat moves in the rutor, the momsredovisning shape, deferred sale lines, filed period locks and statedVatFromExtraction (`vat/test_parity_filed_periods.py`, `tests/vat/test_check_reviews.py`). |
 | `record_vat_seller_country.py` | vat.api.03: seller-country.ts' sellerCountry, swedishVatNumberAbroad, countryFromAddress and looksForeign over 11,001 seeded sellers: VAT numbers, IBANs, org numbers and addresses with country names and codes, postcodes, US states and contact details in every order (`vat/test_parity_seller_country.py`). |
 | `record_invoicing_api27.py` | invoicing.api.27: policy.ts' decideReminder over 2,500 seeded invoices and histories, and templates.ts' renderReminderEmail (subject, HTML, text) over 600 seeded mails (`invoicing/test_parity_reminders.py`). |
+| `record_invoicing_api26_refund_reclaim.py` | invoicing module gate: refund-credit-note.ts' refund plan (1,200 credit notes), booked öre (701), ledger amount (168), refund lines (1,381) and failure answers (37), and rot-rut-refused-shares.ts' shares (1,501) (`invoicing/test_parity_refund_reclaim.py`). |
+| `extract_reskontra_reads_sql.py` | invoicing module gate: get_ar_ledger_invoices and get_paid_invoice_days as pg_temp twins, run live (`tests/invoicing/test_db_parity_reskontra_reads.py`). |
 | `services/api/src/api/tests/parity/conftest.py` | The Python side: the `parity_fixture` loader and the `assert_parity` exact compare. |
 
 ## Recording

@@ -332,7 +332,6 @@ async def test_the_preview_of_a_foreign_invoice_that_has_a_ledger_shows_what_the
 EDGES = [("12100", True), ("12100.01", False), ("9900", True), ("9899.99", False)]
 
 
-@pytest.mark.needs_stub("api.invoices.sek_booked_settlement.sek_booked_settlement")
 @pytest.mark.parametrize(("sek", "inside"), EDGES)
 async def test_the_typescript_gate_of_the_link_doors_at_the_edge(sek: str, inside: bool) -> None:
   gate = sek_booked_settlement([{"currency": "SEK", "amount_in_currency": None, "sideSek": float(sek)}], "EUR", 11, 1000)

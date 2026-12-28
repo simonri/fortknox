@@ -81,7 +81,6 @@ class TestInvoiceAttachments:
           await add_link(session, Link, owner.company_id, invoice, document)
     assert await link_count(session, Link, invoice) == 1
 
-  @pytest.mark.needs_stub("route:POST /api/invoices/[id]/attachments")
   async def test_a_viewer_cannot_attach(self, session: AsyncSession, client: httpx.AsyncClient, user: User) -> None:
     s = await seed_company(session)
     await insert_company_member(session, s.company_id, user.id, "viewer")
