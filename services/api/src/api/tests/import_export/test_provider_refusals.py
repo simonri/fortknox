@@ -11,7 +11,7 @@ from api.common.execution_budget import ExecutionBudgetExceeded
 from api.migration_providers import provider_client
 from api.migration_providers.migration_job_worker import MigrationDeadlineError, failure_code
 from api.migration_providers.migration_payload import open_migration_payload, seal_migration_payload
-from api.migration_providers.provider_errors import FortnoxApiError, ProviderCallError
+from api.migration_providers.provider_errors import ConsentResolutionError, FortnoxApiError, ProviderCallError, classify_provider_error
 from api.migration_providers.provider_refusals import fortnox_completion_block, read_provider_refusal
 from api.tests.import_export.arcim import Fake, Fakes, ProviderApiError
 
@@ -78,7 +78,8 @@ class TestReadProviderRefusal:
     assert await read_provider_refusal(refused, "fortnox", CONNECTION, in_a_minute()) is refused
 
   async def test_asks_nothing_about_an_error_that_is_not_a_403(self, company_info: Fake) -> None:
-    for error in (FortnoxApiError("Fortnox API error: 401 Unauthorized", 401), Exception("PROVIDER_AUTH_EXPIRED")):
+    unresolved = ConsentResolutionError(403, "Consent is not in a valid status")
+    for error in (FortnoxApiError("Fortnox API error: 401 Unauthorized", 401), Exception("PROVIDER_AUTH_EXPIRED"), unresolved):
       assert await read_provider_refusal(error, "fortnox", CONNECTION, in_a_minute()) is error
     assert company_info.calls == []
 
@@ -96,6 +97,12 @@ class TestFailureCode:
       (MigrationDeadlineError(), "MIGRATION_DEADLINE"),
       (ProviderCallError("PROVIDER_LICENSE_MISSING", "fortnox", "licence"), "PROVIDER_LICENSE_MISSING"),
       (FortnoxApiError("denied", 401), "PROVIDER_AUTH_EXPIRED"),
+      (provider_client.ConsentNotFoundError(), "PROVIDER_AUTH_EXPIRED"),
+      (ConsentResolutionError(404, "Consent not found"), "PROVIDER_AUTH_EXPIRED"),
+      (ConsentResolutionError(403, "Consent is not in a valid status"), "PROVIDER_AUTH_EXPIRED"),
+      (ConsentResolutionError(401, "No tokens found for this consent: complete OAuth first"), "PROVIDER_AUTH_EXPIRED"),
+      (ConsentResolutionError(400, "Consent has no provider set: complete onboarding first"), "MIGRATION_RETRY"),
+      (ConsentResolutionError(500, "The rotated tokens could not be saved"), "MIGRATION_RETRY"),
       (RuntimeError("create failed: MIGRATION_ALREADY_ACTIVE (P0001)"), "MIGRATION_ALREADY_ACTIVE"),
       (RuntimeError("PERSONNUMMER_ENCRYPTION_NOT_CONFIGURED"), "PERSONNUMMER_ENCRYPTION_NOT_CONFIGURED"),
       (RuntimeError("something else"), "MIGRATION_RETRY"),
@@ -103,6 +110,10 @@ class TestFailureCode:
   )
   def test_names_the_failure(self, error: Exception, code: str) -> None:
     assert failure_code(error) == code
+
+  @pytest.mark.parametrize("status", [401, 403, 404, 500])
+  def test_a_consent_that_does_not_resolve_is_no_answer_of_the_provider(self, status: int) -> None:
+    assert classify_provider_error(ConsentResolutionError(status, "Consent not found")) is None
 
 
 class TestMigrationPayload:

@@ -259,6 +259,21 @@ class TestResumableInvoiceCompletion:
     assert [args[4] for args in page.args] == [1, 2, 2]
     assert await acme.outcomes() == {"1": "written"}
 
+  async def test_does_not_defer_what_someone_else_filled_while_the_register_was_listed(self, acme: Company, page: Fake, detail: Fake) -> None:
+    await acme.seed("1", mapped=False, listed=False)
+    listed = page.answer
+
+    async def filled_meanwhile(*_args: Any) -> dict[str, Any]:
+      await insert_row(acme.session, "invoice_items", invoice_id=acme.invoices["1"], description="Filled by hand", quantity=1, unit_price=1000, line_total=1000)
+      return listed
+
+    page.answer = filled_meanwhile
+    summary = await acme.run()
+    assert page.calls
+    assert detail.calls == []
+    assert counts(summary) == {"pages": 1}
+    assert await acme.rows_of("1") == [("Filled by hand", 1000)]
+
   async def test_records_empty_provider_lines_and_proceeds_to_another_invoice(self, acme: Company, detail: Fake) -> None:
     await acme.seed("1", "2")
     detail.answer = lambda _provider, _token, _company, source: detail_of(source["id"], **({"lines": []} if source["id"] == "1" else {}))

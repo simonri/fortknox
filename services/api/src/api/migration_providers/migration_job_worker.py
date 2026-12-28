@@ -8,7 +8,8 @@ import time
 from collections.abc import Awaitable
 
 from api.common.execution_budget import ExecutionBudgetExceeded
-from api.migration_providers.provider_errors import classify_provider_error
+from api.migration_providers.provider_client import ConsentNotFoundError
+from api.migration_providers.provider_errors import ConsentResolutionError, classify_provider_error
 
 
 class MigrationDeadlineError(Exception):
@@ -35,6 +36,9 @@ def failure_code(error: BaseException) -> str:
   failure."""
   if isinstance(error, ExecutionBudgetExceeded | MigrationDeadlineError):
     return "MIGRATION_DEADLINE"
+  # A connection that is gone or has no usable token asks for a reconnect; a retry would meet the same answer.
+  if isinstance(error, ConsentNotFoundError) or (isinstance(error, ConsentResolutionError) and error.status in (401, 403, 404)):
+    return "PROVIDER_AUTH_EXPIRED"
   classified = classify_provider_error(error)
   if classified:
     return classified

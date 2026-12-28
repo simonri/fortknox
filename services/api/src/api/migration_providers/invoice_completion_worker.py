@@ -242,8 +242,12 @@ class _CompanyRun:
     )
 
   async def _complete(self, *, mapped_only: bool) -> None:
-    while batch := await self._candidates(mapped_only=mapped_only):
+    while True:
+      batch = await self._candidates(mapped_only=mapped_only)
+      # An empty batch too: what an earlier read listed may have been filled by someone else since.
       self.pending = [row["id"] for row in batch]
+      if not batch:
+        return
       for row in batch:
         if _now_ms() >= self.provider_deadline:
           raise ExecutionBudgetExceeded("invoice-detail")

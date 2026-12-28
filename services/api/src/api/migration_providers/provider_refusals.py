@@ -6,7 +6,7 @@ from typing import Literal
 from api.common.execution_budget import ExecutionBudgetExceeded, with_execution_deadline
 from api.migration_providers import provider_client
 from api.migration_providers.provider_client import ResolvedConsent
-from api.migration_providers.provider_errors import ProviderCallError, fortnox_refusal
+from api.migration_providers.provider_errors import ConsentResolutionError, ProviderCallError, fortnox_refusal
 
 type CompletionBlockReason = Literal["PROVIDER_AUTH_EXPIRED", "PROVIDER_LICENSE_MISSING", "PROVIDER_RESOURCE_FORBIDDEN"]
 
@@ -31,7 +31,7 @@ async def read_provider_refusal(error: Exception, provider: str, connection: Res
   as PROVIDER_RESOURCE_FORBIDDEN (crm#1081). Anything else returns it unchanged. Out of time raises
   ExecutionBudgetExceeded. The caller decides which 403 needs the reading."""
   status = getattr(error, "status_code", None)
-  if (status if status is not None else getattr(error, "status", None)) != 403:
+  if isinstance(error, ConsentResolutionError) or (status if status is not None else getattr(error, "status", None)) != 403:
     return error
   try:
     company = await with_execution_deadline(

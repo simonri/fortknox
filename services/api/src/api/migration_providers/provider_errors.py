@@ -56,6 +56,16 @@ class ProviderCallError(Exception):
     self.credential_revision = credential_revision
 
 
+class ConsentResolutionError(Exception):
+  """resolve_consent's own answer about the stored connection, the plain `{status, message}` object resolveConsent throws:
+  404 no such consent, 403 not in a usable status, 401 no usable token, 400 no provider, 500 rotated tokens lost. It is
+  not a provider's answer, so classify_provider_error leaves it unread, as the TS did what was no Error."""
+
+  def __init__(self, status: int, message: str) -> None:
+    super().__init__(message)
+    self.status = status
+
+
 # ── Fortnox ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -260,7 +270,7 @@ def classify_provider_error(error: object, *, grant_proven: bool = False) -> Pro
     if error.code == "PROVIDER_AUTH_EXPIRED" and error.status == 403 and grant_proven:
       return "PROVIDER_RESOURCE_FORBIDDEN"
     return error.code
-  if not isinstance(error, BaseException):
+  if not isinstance(error, BaseException) or isinstance(error, ConsentResolutionError):
     return None
 
   status = _coalesce(getattr(error, "status_code", None), getattr(error, "status", None))
