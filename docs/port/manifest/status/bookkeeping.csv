@@ -1345,7 +1345,7 @@ tests,src/lib/bookkeeping/__tests__/import-vat-base.test.ts,done,services/api/sr
 stubs,api.bookkeeping.period_status.period_lock_verdict,done,ported: services/api/src/api/bookkeeping/period_status.py (bookkeeping.delta.26)
 chunks,bookkeeping.delta.26,done,10 of 10 rows closed in 3 parts; the head cases of year-end-service.ts are behind_pin until bookkeeping.delta.28 closes
 files,src/lib/core/bookkeeping/written-off-as-of.ts,done,services/api/src/api/bookkeeping/written_off_as_of.py; ported early by bookkeeping.delta.27
-files,src/lib/core/bookkeeping/kontantmetod-cutoff-texts.ts,done,"services/api/src/api/bookkeeping/kontantmetod_cutoff_texts.py, re-exported by kontantmetod_cutoff.py; the browser's momsdeklaration checks need a web copy (FOLLOWUPS, vat); ported early by bookkeeping.delta.27"
+files,src/lib/core/bookkeeping/kontantmetod-cutoff-texts.ts,done,"services/api/src/api/bookkeeping/kontantmetod_cutoff_texts.py, re-exported by kontantmetod_cutoff.py; also web: apps/web/src/lib/core/bookkeeping/kontantmetod-cutoff-texts.ts (reports.web.04); ported early by bookkeeping.delta.27"
 stubs,api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link,done,ported: services/api/src/api/bookkeeping/kontantmetod_cutoff.py (bookkeeping.delta.27)
 stubs,api.bookkeeping.kontantmetod_cutoff.KONTANTMETOD_CARRY_SUPPLIER_STATUSES,done,ported: services/api/src/api/bookkeeping/kontantmetod_cutoff.py (bookkeeping.delta.27)
 stubs,api.bookkeeping.kontantmetod_cutoff.build_kontantmetod_carry_lines,done,ported: services/api/src/api/bookkeeping/kontantmetod_cutoff.py (bookkeeping.delta.27)

@@ -263,9 +263,9 @@ files,src/lib/reports/kassaflodesanalys-pdf-template.tsx,done,ported early by re
 files,src/lib/reports/cash-flow-tax.ts,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_tax.py
 files,src/lib/reports/cash-flow-evidence.ts,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_evidence.py
 files,src/lib/reports/vat-revenue-accounts.ts,done,ported early by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
-files,src/lib/reports/period-dates.ts,done,ported early by reports.api.01: services/api/src/api/reports/period_dates.py
+files,src/lib/reports/period-dates.ts,done,"ported early by reports.api.01: services/api/src/api/reports/period_dates.py; also web: apps/web/src/lib/reports/period-dates.ts, in part (reports.web.04)"
 files,src/lib/reports/vat-declaration.ts,done,services/api/src/api/reports/vat_declaration.py and vat_accounts.py (the ledger part ported early by reports.api.01); the web reads its account lists from apps/web/src/lib/reports/vat-declaration.ts
-files,src/lib/reports/vat-filing-gate.ts,done,services/api/src/api/reports/vat_filing_gate.py; the web's gate (VatChecksCard and VatDeclarationView) comes with its web chunk
+files,src/lib/reports/vat-filing-gate.ts,done,"services/api/src/api/reports/vat_filing_gate.py; also web: apps/web/src/lib/reports/vat-filing-gate.ts (whole, held to the same Node recording: vat-filing-gate.test.ts; reports.web.04)"
 stubs,api.reports.sie_export.generate_sie_export,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
 stubs,api.reports.sie_export.encode_sie_to_cp437,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
 stubs,api.reports.periodisk_sammanstallning.generate_periodisk_sammanstallning,done,ported by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
@@ -338,7 +338,7 @@ files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-inp
 tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
 files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.json,done,services/api/src/api/tests/reports/rc_basis_fix.engine-input.json
 files,src/lib/reports/rc-basis-gaps.ts,done,ported early by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py; also web: apps/web/src/lib/reports/rc-basis-gaps.ts (the RcBasisGap type)
-files,src/lib/reports/vat-manual-filing.ts,done,ported early by reports.api.02: services/api/src/api/reports/vat_manual_filing.py
+files,src/lib/reports/vat-manual-filing.ts,done,"ported early by reports.api.02: services/api/src/api/reports/vat_manual_filing.py; also web: apps/web/src/lib/reports/vat-manual-filing.ts, in part (buildFiledAmounts; reports.web.04)"
 files,src/lib/reports/vat-eskd-file.ts,done,ported early by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
 files,src/lib/reports/vat-declaration-pdf-template.tsx,done,ported early by reports.api.02: services/api/src/api/reports/vat_declaration_pdf.py
 files,src/lib/reports/vacation-liability.ts,done,ported early by reports.api.02: services/api/src/api/reports/vacation_liability.py
@@ -603,7 +603,7 @@ files,src/lib/reports/__tests__/year-end-entry-ids.test.ts,done,"services/api/sr
 tests,src/lib/reports/__tests__/trial-balance-rpc.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 18/18, on real verifikat; the read count and arguments of the RPC as the one call of get_trial_balance_aggregates"
 tests,src/lib/reports/__tests__/trial-balance-reuse.test.ts,done,services/api/src/api/tests/reports/test_trial_balance.py; cases 5/5; the chart still in flight has no counterpart: one session reads in turn
 tests,src/lib/reports/__tests__/year-end-entry-ids.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 4/4, on real verifikat"
-files,src/lib/reports/vat-declaration-checks.ts,done,"services/api/src/api/reports/vat_declaration_checks.py; the web's findings (VatChecksCard and VatDeclarationView) come with their web chunk; also web: apps/web/src/lib/reports/vat-declaration-checks.ts, in part (the finding's shape, codes, review mark and selfAssessedVatWithoutAnyInputVat)"
+files,src/lib/reports/vat-declaration-checks.ts,done,"services/api/src/api/reports/vat_declaration_checks.py; also web: apps/web/src/lib/reports/vat-declaration-checks.ts (whole, held to the same Node recording: vat-filing-gate.test.ts; reports.web.04)"
 files,src/lib/reports/__tests__/vat-declaration-checks.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 tests,src/lib/reports/__tests__/vat-declaration-checks.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 stubs,api.reports.vat_declaration_checks.run_vat_declaration_checks,done,ported by reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
@@ -632,7 +632,7 @@ stubs,"api.reports.vat_declaration (RUTA_49_TERMS, is_moms_account, vat_ruta_con
 stubs,web:apps/web/src/lib/reports/vat-filing-gate.ts,done,the two exports are the f55bc8614 text; the rest of the web's gate comes with VatChecksCard's web chunk
 stubs,"web:apps/web/src/lib/reports/vat-declaration.ts VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS",done,"the two lists are what the f55bc8614 file derives, off the same VAT_ACCOUNT_TABLE"
 chunks,reports.api.08,done,"all file rows closed, over three parts"
-files,src/lib/reports/vat-settlement.ts,done,services/api/src/api/reports/vat_settlement.py; parity: reports/test_db_parity_vat_settlement.py (446 proposals of 160 generated ledgers)
+files,src/lib/reports/vat-settlement.ts,done,"services/api/src/api/reports/vat_settlement.py; parity: reports/test_db_parity_vat_settlement.py (446 proposals of 160 generated ledgers); also web: apps/web/src/lib/reports/vat-settlement.ts, in part (the proposal shapes and what its existing entries say; reports.web.04)"
 files,src/lib/reports/vat-settlement-booking.ts,done,services/api/src/api/reports/vat_settlement_booking.py; its reads in reports/repository.py; fingerprint and source_id in the same parity
 files,src/lib/reports/vat-settlement-match.ts,done,ported early by reports.api.09: services/api/src/api/reports/vat_settlement_match.py; its own test is reports.api.15
 files,src/lib/reports/__tests__/vat-revenue-accounts.test.ts,done,services/api/src/api/tests/reports/test_vat_revenue_accounts.py; cases 21/21
@@ -822,3 +822,7 @@ files,src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,d
 tests,src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,done,"apps/web/src/components/reports/general-ledger-heads-and-search.test.tsx; cases 3/3, each in sv and en"
 files,src/components/reports/lazy-views/SupplierLedgerView.tsx,done,apps/web/src/components/reports/lazy-views/SupplierLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-balances.test.tsx and reskontra-aging-cell.test.tsx
 files,src/components/reports/lazy-views/TrialBalanceView.tsx,done,apps/web/src/components/reports/lazy-views/TrialBalanceView.tsx; tests: apps/web/src/components/reports/reports-web04-balances.test.tsx and drilldown-click.test.ts
+files,src/components/reports/lazy-views/VatDeclarationView.tsx,done,"apps/web/src/components/reports/lazy-views/VatDeclarationView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx and apps/web/src/lib/reports/vat-filing-gate.test.ts; its ""not momsredovisning"" marks wait for GET, POST and DELETE /reports/vat-declaration/not-momsredovisning (reports.api.10)"
+files,src/components/reports/use-vat-settlement-proposal.ts,done,ported early by reports.web.04 part 5 (VatDeclarationView reads it): apps/web/src/components/reports/use-vat-settlement-proposal.ts; tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx
+files,src/components/reports/VatFiledChangesLine.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/VatFiledChangesLine.tsx (VatDeclarationView renders it); tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx
+stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.04,done,ported by reports.web.04 parts 1 to 5; FocusedReport imports the views and their stubs are deleted

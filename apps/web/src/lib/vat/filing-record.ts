@@ -1,8 +1,8 @@
 /**
  * Web copy of Accounted's src/lib/vat/filing-record.ts (vat.api.01), in part, with the TS bodies: the record of a filed
- * momsdeklaration and where a period lies in time. The API's port is api/vat/filing_record.py; the period keys
- * (vatFilingKey, indexVatFilings, vatFilingTaxPeriod) come with VatDeclarationView.
+ * momsdeklaration its period key, and where a period lies in time. The API's port is api/vat/filing_record.py.
  */
+import { getFiscalYearLabel } from "@/lib/tax/deadline-config";
 
 export type VatFilingPeriodType = "monthly" | "quarterly" | "yearly";
 
@@ -30,6 +30,45 @@ export interface VatFilingRecord {
   source: "skatteverket" | "manual";
   /** Skatteverket's reference (kvittensnummer) as typed by the user, if any. */
   reference: string | null;
+}
+
+/**
+ * `deadlines.tax_period` for a VAT period, in the deadline generator's format
+ * (lib/tax/deadline-config.ts): `YYYY-MM` monthly, `YYYY-QN` quarterly, and
+ * the räkenskapsår label yearly (`YYYY`, or `YYYY-1/YYYY` for a broken year).
+ */
+export function vatFilingTaxPeriod(
+  periodType: VatFilingPeriodType,
+  year: number,
+  period: number,
+  fiscalYearEndMonth: number,
+): string {
+  if (periodType === "monthly")
+    return `${year}-${String(period).padStart(2, "0")}`;
+  if (periodType === "quarterly") return `${year}-Q${period}`;
+  return getFiscalYearLabel(fiscalYearEndMonth, year);
+}
+
+export function vatFilingKey(
+  periodType: VatFilingPeriodType,
+  year: number,
+  period: number,
+): string {
+  return `${periodType}:${year}:${period}`;
+}
+
+export function indexVatFilings(
+  records: VatFilingRecord[],
+): Map<string, VatFilingRecord> {
+  const byPeriod = new Map<string, VatFilingRecord>();
+  for (const record of records) {
+    const key = vatFilingKey(record.period_type, record.year, record.period);
+    // Newest filing wins when a period somehow carries two completed rows.
+    const existing = byPeriod.get(key);
+    if (!existing || existing.filed_on < record.filed_on)
+      byPeriod.set(key, record);
+  }
+  return byPeriod;
 }
 
 function isoDate(date: Date): string {

@@ -69,10 +69,7 @@ const BalansrapportView = dynamic(
 );
 // Standalone: the view owns its title bar, so the import stage shows one too.
 const VatDeclarationView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.VatDeclarationView,
-    })),
+  () => import("./lazy-views/VatDeclarationView"),
   { loading: ReportPageLoading },
 );
 const SupplierLedgerView = dynamic(

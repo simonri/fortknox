@@ -122,6 +122,9 @@ vi.mock("./report-view-stubs", async (importOriginal) =>
     ]),
   ),
 );
+vi.mock("./lazy-views/VatDeclarationView", () => ({
+  default: views.recorded("VatDeclarationView"),
+}));
 vi.mock("./lazy-views/GeneralLedgerView", () => ({
   default: views.recorded("GeneralLedgerView"),
 }));
