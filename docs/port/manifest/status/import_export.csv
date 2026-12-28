@@ -225,7 +225,7 @@ files,src/lib/import/opening-balance/column-detector.ts,done,"services/api/src/a
 files,src/lib/import/opening-balance/execute-helpers.ts,done,"services/api/src/api/sie/opening_balance/lines.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/opening-balance/parser.ts,done,"services/api/src/api/sie/opening_balance/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/opening-balance/types.ts,done,"services/api/src/api/sie/opening_balance/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/import-business-events.ts,todo,services/api/src/api/sie/opening_balance/business_events.py holds the opening balance events (import_export.api.01); the SIE import job's own event is left
+files,src/lib/import/import-business-events.ts,done,ported early by import_export.api.01 and import_export.api.11: services/api/src/api/sie/opening_balance/business_events.py (its test row stays with its own chunk)
 db_objects,function:commit_opening_balance_replacement,done,services/api/src/api/sie/opening_balance/replacement.py commit_opening_balance_replacement
 db_objects,function:replace_period_opening_balance_link,done,services/api/src/api/sie/opening_balance/replacement.py replace_period_opening_balance_link
 stubs,api.sie.service.commit_opening_balance_replacement,done,ported: api.sie.opening_balance.replacement (import_export.api.01)
@@ -280,8 +280,8 @@ crons,/api/import/sie/invariants/cron,replaced,"actor sie.invariants, 15 4 * * 1
 stubs,api.worker.cron_placeholders.sie_invariants,done,ported: services/api/src/api/sie/jobs.py invariants (placeholder row removed)
 files,src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 tests,src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 27/27 (3 of them needs_stub api.sie.service.submit_sie_job)
-files,src/lib/import/sie-job-contract.ts,todo,services/api/src/api/sie/job_contract.py holds SIE_LIMITS (import_export.api.01); the rest is import_export.api.11's
-files,src/lib/import/sie-intake.ts,todo,services/api/src/api/sie/intake.py holds readSIEIntakeFile and readSIERequestFile (import_export.api.01); archiveSIEIntakeText is import_export.api.11's
+files,src/lib/import/sie-job-contract.ts,done,services/api/src/api/sie/job_contract.py; the job types also in apps/web/src/lib/import/sie-job-contract.ts
+files,src/lib/import/sie-intake.ts,done,services/api/src/api/sie/intake.py
 files,src/lib/import/sie-jobs.ts,todo,"services/api/src/api/sie/import_jobs.py holds the error classes, jobDatabaseError, nameLiveCorrections and requestSIEJobAction (import_export.api.01); submission is import_export.api.11's; fiscal_year.py holds voucherDate, resolveSIEFiscalYear and applySIEFiscalYear (import_export.api.01); its cases in sie-job-input.test.ts are open"
 files,src/app/api/import/sie/route.ts,done,services/api/src/api/sie/import_endpoints.py list_sie_imports
 routes,src/app/api/import/sie/route.ts,done,services/api/src/api/sie/import_endpoints.py list_sie_imports
@@ -857,7 +857,7 @@ stubs,api.sie.service.preview_opening_balance_split,done,services/api/src/api/si
 stubs,api.sie.service.split_opening_balances_per_project,done,services/api/src/api/sie/opening_balance/split_per_project.py
 stubs,api.sie.service.is_valid_registry_code,done,ported early by import_export.api.08: services/api/src/api/sie/object_balances.py
 chunks,import_export.api.08,done,
-files,src/lib/import/sie-object-balances.ts,todo,"isValidRegistryCode ported early by import_export.api.08: services/api/src/api/sie/object_balances.py; the rest is import_export.api.11's"
+files,src/lib/import/sie-object-balances.ts,todo,"isValidRegistryCode and the split ported early by import_export.api.08 and .10, openingBalanceSplitRefusedNotice by import_export.api.11 part 1: services/api/src/api/sie/object_balances.py; the preview texts are left"
 files,src/lib/import/shared/file-columns.ts,done,apps/web/src/lib/import/shared/file-columns.ts (web only: just RegisterReviewDetails uses it); its cellOrNull is in shared/column-utils.ts
 files,src/lib/import/sie-dimensions.ts,done,services/api/src/api/sie/dimensions.py; parity import_export/collect_sie_dimension_usage
 files,src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub api.reports.service.generate_sie_export)
@@ -873,12 +873,12 @@ tests,src/lib/import/shared/__tests__/register-match.test.ts,done,services/api/s
 files,src/lib/import/shared/__tests__/workbook-reader.test.ts,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
 tests,src/lib/import/shared/__tests__/workbook-reader.test.ts,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
 chunks,import_export.api.09,done,
-files,src/lib/import/__tests__/sie-import-atomic.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12, 11 needs_stub on write_sie_job_entries (import_export.api.11)"
-tests,src/lib/import/__tests__/sie-import-atomic.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12, 11 needs_stub on write_sie_job_entries (import_export.api.11)"
+files,src/lib/import/__tests__/sie-import-atomic.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12
+tests,src/lib/import/__tests__/sie-import-atomic.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12
 files,src/lib/import/__tests__/sie-import-commit-actor.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_commit_actor.py; cases 7/7, 3 needs_stub on submit_sie_job"
 tests,src/lib/import/__tests__/sie-import-commit-actor.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_commit_actor.py; cases 7/7, 3 needs_stub on submit_sie_job"
-files,src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_entries.py; cases 2/2, 1 needs_stub on prepare_sie_job"
-tests,src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_entries.py; cases 2/2, 1 needs_stub on prepare_sie_job"
+files,src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_entries.py; cases 2/2, 1 needs_stub on start_sie_import_job, parse_sie_file and validate_sie_job_input"
+tests,src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,done,"services/api/src/api/tests/import_export/test_sie_import_entries.py; cases 2/2, 1 needs_stub on start_sie_import_job, parse_sie_file and validate_sie_job_input"
 files,src/lib/import/__tests__/sie-import-prior-imports.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 5/5
 tests,src/lib/import/__tests__/sie-import-prior-imports.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 5/5
 files,src/lib/import/__tests__/sie-import.load-mappings.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 4/4
@@ -898,3 +898,56 @@ stubs,api.sie.service.generate_import_preview,done,ported: services/api/src/api/
 stubs,api.sie.service.prepare_sie_vouchers,done,ported: services/api/src/api/sie/voucher_preparation.py
 stubs,api.sie.service.build_sie_opening_balance_entry,done,ported: services/api/src/api/sie/import_entries.py
 chunks,import_export.api.10,done,
+files,src/lib/import/sie-job-action-service.ts,done,services/api/src/api/sie/job_actions.py; readSIEUndoLockRefusal is a stub in api.sie.service
+files,src/lib/import/sie-job-client.ts,done,apps/web/src/lib/import/sie-job-client.ts
+files,src/lib/import/sie-job-preparation.ts,done,services/api/src/api/sie/job_preparation.py; the append half calls the stubs of api/sie/append.py (import_export.api.20)
+files,src/lib/import/sie-job-worker.ts,done,"services/api/src/api/sie/job_worker.py; bookFileResultTransfer, findUntransferredResults and sweepBankRowsAfterSIEImport are stubs"
+files,src/lib/import/sie-import-learning.ts,done,ported early by import_export.api.11: services/api/src/api/sie/import_learning.py (its test row stays with its own chunk)
+files,src/lib/import/sie-continuity.ts,todo,"services/api/src/api/sie/continuity.py holds what a finished job runs (import_export.api.11): the comparison, booksMatchFilePreviousYear, diagnoseCarriedForwardDifferences and continuityNotices; diagnoseOpeningBalanceContinuity, findSourceOpeningBalanceEdits, appendOpeningBalanceDifferences and continuityWarnings are left"
+env,SIE_IMPORT_JOBS,dropped,"read by no source file at f55bc8614, only stubbed in two tests; the worker reads FORTKNOX_SIE_IMPORT_WORKER_PAUSED and FORTKNOX_SIE_IMPORT_CHUNK_AUDIT"
+files,src/lib/import/__tests__/sie-intake.test.ts,done,services/api/src/api/tests/import_export/test_sie_intake.py; cases 14/14
+tests,src/lib/import/__tests__/sie-intake.test.ts,done,services/api/src/api/tests/import_export/test_sie_intake.py; cases 14/14
+files,src/lib/import/__tests__/sie-job-contract.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_contract.py; cases 6/6
+tests,src/lib/import/__tests__/sie-job-contract.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_contract.py; cases 6/6
+files,src/lib/import/__tests__/sie-final-ordinals.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_contract.py; cases 4/4
+tests,src/lib/import/__tests__/sie-final-ordinals.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_contract.py; cases 4/4
+files,src/lib/import/__tests__/sie-job-closing-balances.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 1/1
+tests,src/lib/import/__tests__/sie-job-closing-balances.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 1/1
+files,src/lib/import/__tests__/sie-source-vouchers-read.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 2/2
+tests,src/lib/import/__tests__/sie-source-vouchers-read.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 2/2
+files,src/lib/import/__tests__/sie-dimension-value-events.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 4/4
+tests,src/lib/import/__tests__/sie-dimension-value-events.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 4/4
+files,src/lib/import/__tests__/sie-job-worker-after-completion.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
+tests,src/lib/import/__tests__/sie-job-worker-after-completion.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
+files,src/lib/import/__tests__/sie-job-worker-continuity.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
+tests,src/lib/import/__tests__/sie-job-worker-continuity.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
+files,src/lib/import/__tests__/sie-job-worker-lost-lease.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 3/3
+tests,src/lib/import/__tests__/sie-job-worker-lost-lease.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 3/3
+files,src/lib/import/__tests__/sie-job-worker-reclaim.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
+tests,src/lib/import/__tests__/sie-job-worker-reclaim.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
+files,src/lib/import/__tests__/sie-job-worker-stall.test.ts,done,"services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the sweep not installed yet, a deploy order that cannot occur when the function is Python)"
+tests,src/lib/import/__tests__/sie-job-worker-stall.test.ts,done,"services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the sweep not installed yet, a deploy order that cannot occur when the function is Python)"
+files,src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the stop function not installed yet); sieSourceVoucherTaken in the same file
+tests,src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the stop function not installed yet); sieSourceVoucherTaken in the same file
+files,src/lib/import/__tests__/sie-job-client.test.ts,done,"apps/web/src/lib/import/sie-job-client.test.ts; cases 3/3, and the upload"
+tests,src/lib/import/__tests__/sie-job-client.test.ts,done,"apps/web/src/lib/import/sie-job-client.test.ts; cases 3/3, and the upload"
+files,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 9 needs_stub (start_sie_import_job, request_sie_import_undo, replace_sie_import_job, the review acknowledgement and the read lease)"
+tests,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 9 needs_stub (start_sie_import_job, request_sie_import_undo, replace_sie_import_job, the review acknowledgement and the read lease)"
+db_objects,function:claim_sie_import_job,done,services/api/src/api/sie/job_rpc.py claim_sie_import_job
+db_objects,function:sweep_stalled_sie_import_jobs,done,services/api/src/api/sie/job_rpc.py sweep_stalled_sie_import_jobs
+db_objects,function:import_sie_chunk,done,services/api/src/api/sie/job_writer.py import_sie_chunk
+stubs,api.sie.service.write_sie_job_entries,done,ported: services/api/src/api/sie/job_writer.py
+stubs,api.sie.service.claim_sie_import_job,done,ported: services/api/src/api/sie/job_rpc.py
+stubs,api.sie.service.save_sie_import_chunk,done,ported: services/api/src/api/sie/job_rpc.py
+stubs,api.sie.service.seal_sie_import_preparation,done,ported: services/api/src/api/sie/job_rpc.py
+stubs,api.sie.service.set_sie_import_audit_mode,done,ported: services/api/src/api/sie/job_rpc.py
+stubs,api.sie.service.complete_sie_import_job,done,ported: services/api/src/api/sie/job_rpc.py
+stubs,api.sie.service.stop_sie_import_job,done,ported: services/api/src/api/sie/job_rpc.py
+stubs,api.sie.service.import_sie_chunk,done,ported: services/api/src/api/sie/job_writer.py
+stubs,api.sie.service.undo_sie_import_chunk,done,ported: services/api/src/api/sie/job_writer.py
+stubs,api.sie.service.undo_sie_duplicate_repair_chunk,done,ported: services/api/src/api/sie/job_writer.py
+stubs,api.sie.service.prepare_sie_job,done,ported: services/api/src/api/sie/job_preparation.py
+stubs,api.sie.service.run_sie_worker,done,ported: services/api/src/api/sie/job_worker.py
+stubs,api.sie.service.read_sie_job_source,done,ported: services/api/src/api/sie/intake.py
+stubs,api.sie.service.apply_sie_fiscal_year,done,ported: services/api/src/api/sie/fiscal_year.py
+stubs,web:apps/web/src/lib/import/sie-job-client.ts,done,ported: apps/web/src/lib/import/sie-job-client.ts

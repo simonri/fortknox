@@ -92,3 +92,14 @@ api.reports.service.SIE_RESERVED_DIMENSIONS,reports,import_export.api.09,src/lib
 api.reports.service.generate_sie_export,reports,import_export.api.09,src/lib/reports/sie-export.ts:generateSIEExport (sie-dimensions-roundtrip.test.ts; needs_stub)
 api.sie.service.write_sie_job_entries,import_export,import_export.api.10,function:write_sie_job_entries (sie-import-atomic.pg.test.ts; needs_stub)
 api.sie.service.prepare_sie_job,import_export,import_export.api.10,src/lib/import/sie-job-preparation.ts:prepareSIEJob (sie-import-legal-form-difference-account.test.ts; needs_stub)
+api.sie.append.read_sie_append_verdicts,import_export,import_export.api.11,src/lib/import/sie-append.ts:readSIEAppendVerdicts
+api.sie.append.select_sie_append_entries,import_export,import_export.api.11,src/lib/import/sie-append.ts:selectSIEAppendEntries
+api.sie.append.invalid_skipped_vouchers,import_export,import_export.api.11,src/lib/import/sie-append.ts:invalidSkippedVouchers
+api.sie.append.append_conflict_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendConflictRefusal
+api.sie.append.append_invalid_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendInvalidRefusal
+api.sie.append.append_nothing_new_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendNothingNewRefusal
+api.sie.result_transfer.book_file_result_transfer,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:bookFileResultTransfer
+api.sie.result_transfer.result_transfer_notice,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:resultTransferNotice
+api.sie.service.sweep_bank_rows_after_sie_import,import_export,import_export.api.11,src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport
+api.sie.service.read_sie_undo_lock_refusal,import_export,import_export.api.11,src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal (function:sie_undo_lock_refusal)
+api.reports.service.find_untransferred_results,reports,import_export.api.11,src/lib/reports/imbalance-diagnosis.ts:findUntransferredResults

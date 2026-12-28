@@ -546,6 +546,15 @@ class TestMetadata:
     async with rejects("Invalid SIE metadata checkpoint", "22023"):
       await rpc.apply_sie_import_metadata(*lease(job), 50_000, "journal_entries", [])
 
+  async def test_only_a_written_import_is_completed_and_only_a_requested_undo_reverses(self, session: AsyncSession) -> None:
+    job = await prepared(session, [0], [1])
+    await job.commit_chunk(0)
+    async with rejects("unfinished work", "55000"):
+      await complete(job)
+    async with rejects("not undoing"):
+      await sie.undo_sie_import_chunk(*lease(job))
+    assert await batch_count(job) == 1
+
 
 class TestActingUser:
   async def test_a_signed_in_user_runs_only_their_own_job(self, session: AsyncSession) -> None:

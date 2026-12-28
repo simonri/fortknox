@@ -5,7 +5,7 @@ import {
   formatImportFailure,
   formatImportFailureReference,
 } from "./import-failure";
-import type { SIEJob } from "./sie-job-client";
+import type { SIEJob } from "./sie-job-contract";
 
 const job = (
   overrides: Partial<SIEJob>,

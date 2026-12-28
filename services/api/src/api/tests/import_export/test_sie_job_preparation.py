@@ -101,9 +101,9 @@ class TestCreatedDimensionValues:
   async def test_it_goes_on_where_it_stopped(self, session: AsyncSession, job: SieJob, created: list[Any]) -> None:
     await self.values(job, "A", "B", "C")
     row = plain_job(await job_row(job))
-    row["manifest"] = {**row["manifest"], "dimensionValuesAnnounced": 2}
+    row["manifest"] = {**row["manifest"], "dimensionValuesAnnounced": 1}
     assert await announce_created_dimension_values(session, row, float("inf")) is True
-    assert len(created) == 1
+    assert len(created) == 2
     assert (await manifest_of(job))["dimensionValuesAnnounced"] == 3
 
   async def test_it_stops_when_the_time_is_up(self, session: AsyncSession, job: SieJob, created: list[Any]) -> None:

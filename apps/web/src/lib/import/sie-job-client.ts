@@ -1,54 +1,106 @@
-import { PortStub } from "@/lib/port-stub";
-import type { ImportFailure } from "./import-failure";
+import { apiBaseUrl } from "@/lib/api-base-url";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
+import { apiFetch } from "@/lib/extensions/api-fetch";
+import {
+  describeSIEJobFailure,
+  formatImportFailure,
+  type ImportFailure,
+} from "./import-failure";
+import { announceSIEHoldsChanged } from "./sie-holds-client";
+import type { SIEJob } from "./sie-job-contract";
 import type { ImportResult } from "./types";
 
+const POLL_MS = 2000;
+
 /**
- * Stub of Accounted's src/lib/import/sie-job-client.ts (import_export.api.11), which the migration wizard
- * (ArcimMigrationWorkspace, integrations_core.web.02) uses to upload each SIE file and poll its import job. The
- * import_export module ports the client and the job contract (src/lib/import/sie-job-contract.ts). SIEJobFailedError
- * is a real class because the wizard tests `instanceof`; the job is typed by the fields the wizard and
- * describeSIEJobFailure (import-failure.ts) read.
+ * A polled job ended in failed, paused or undone. The message is the job's
+ * own reason plus its per-voucher errors and the import reference, ready to
+ * show verbatim: a plain Error here went through the Swedish-pattern
+ * heuristic in the callers' catch blocks, which swallowed any miss into the
+ * generic fallback and hid why the year stopped.
  */
-export type SIEJobState =
-  | "queued"
-  | "preparing"
-  | "running"
-  | "reconciling"
-  | "paused"
-  | "finalizing"
-  | "completed"
-  | "undoing"
-  | "undone"
-  | "failed";
-
-export interface SIEJob {
-  id: string;
-  job_state: SIEJobState;
-  chunks_total: number;
-  chunks_done: number;
-  error_message: string | null;
-  job_result: Record<string, unknown> | null;
-  [field: string]: unknown;
-}
-
 export class SIEJobFailedError extends Error {
   constructor(
     readonly job: SIEJob,
     readonly failure: ImportFailure,
   ) {
-    super(failure.message);
+    super(formatImportFailure(failure));
     this.name = "SIEJobFailedError";
   }
 }
 
-export async function uploadSIEFile(_file: File): Promise<string> {
-  throw new PortStub("src/lib/import/sie-job-client.ts:uploadSIEFile");
+/**
+ * File bytes go directly to storage, past the size limit of a request body.
+ * Fortknox: storage is the API's own signed upload route (Accounted's was the
+ * Supabase bucket's), and the token in the URL is its only credential.
+ */
+export async function uploadSIEFile(file: File): Promise<string> {
+  const response = await apiFetch("/import/sie/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename: file.name, size: file.size }),
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(getErrorMessage(body));
+  const { path, token } = body.data as { path: string; token: string };
+  const stored = await fetch(
+    `${apiBaseUrl()}/storage/v1/object/upload/sign/sie-files/${path}?token=${encodeURIComponent(token)}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: file,
+    },
+  );
+  if (!stored.ok) {
+    const refusal = await stored.json().catch(() => null);
+    throw new Error(refusal?.message ?? `HTTP ${stored.status}`);
+  }
+  return path;
 }
 
+export async function fetchSIEJob(
+  importId: string,
+  signal?: AbortSignal,
+): Promise<SIEJob> {
+  const response = await apiFetch(
+    `/import/sie/${encodeURIComponent(importId)}?progress=true`,
+    { signal, cache: "no-store" },
+  );
+  const body = await response.json();
+  if (!response.ok) throw new Error(getErrorMessage(body));
+  return body.data;
+}
+
+/** Poll a durable execution before starting a dependent fiscal year. */
 export async function waitForSIEJob(
-  _importId: string,
-  _onProgress?: (job: SIEJob) => void,
-  _signal?: AbortSignal,
+  importId: string,
+  onProgress?: (job: SIEJob) => void,
+  signal?: AbortSignal,
 ): Promise<ImportResult> {
-  throw new PortStub("src/lib/import/sie-job-client.ts:waitForSIEJob");
+  // The job holds its year from admission: the hold banner can show it now.
+  announceSIEHoldsChanged();
+  while (!signal?.aborted) {
+    const job = await fetchSIEJob(importId, signal);
+    onProgress?.(job);
+    if (job.job_state === "completed")
+      return job.job_result as unknown as ImportResult;
+    if (["paused", "failed", "undone"].includes(job.job_state)) {
+      const failure = describeSIEJobFailure(job);
+      if (job.job_state === "paused")
+        failure.message += " Fortsätt eller ångra under Importhistorik.";
+      throw new SIEJobFailedError(job, failure);
+    }
+    await new Promise<void>((resolve, reject) => {
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(signal?.reason);
+      };
+      const timer = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, POLL_MS);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
+  }
+  throw signal?.reason ?? new Error("Status polling cancelled");
 }

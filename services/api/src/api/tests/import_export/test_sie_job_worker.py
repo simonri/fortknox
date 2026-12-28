@@ -1,6 +1,6 @@
 """The SIE import worker's decisions, on calls recorded in place of the database (src/lib/import/__tests__/
-sie-job-worker-after-completion, -continuity, -lost-lease, -reclaim, -stall and -taken-source-voucher.test.ts, whose errors.ts
-half is tested in tests/bookkeeping). The worker on the real tables is test_pg_sie_job_run.py's."""
+sie-job-worker-after-completion, -continuity, -lost-lease, -reclaim, -stall and -taken-source-voucher.test.ts).
+The worker on the real tables is test_pg_sie_job_run.py's."""
 
 from collections.abc import Callable
 from typing import Any
@@ -9,7 +9,7 @@ from unittest.mock import ANY, AsyncMock
 import pytest
 from api.bookkeeping import engine
 from api.bookkeeping.journal_rpc import RpcError
-from api.bookkeeping.service import SIESourceVoucherTakenError
+from api.bookkeeping.service import BookkeepingDatabaseError, SIESourceVoucherTakenError, sie_source_voucher_taken
 from api.settings import settings
 from api.sie import continuity, import_learning, job_contract, service
 from api.sie import job_preparation as preparation
@@ -361,3 +361,33 @@ class TestTakenSourceVoucher:
 
   async def test_the_reason_reads_as_a_sentence_without_a_voucher(self) -> None:
     assert worker.taken_source_voucher_reason(SIESourceVoucherTakenError("x", None)).startswith("En verifikation har samma serie och nummer som en annan")
+
+
+INDEX_REFUSAL = {
+  "code": "23505",
+  "message": 'duplicate key value violates unique constraint "journal_import_source_owned_idx"',
+  "details": "Key (company_id, fiscal_period_id, source_voucher_series, source_voucher_number)=(11111111-1111-4111-8111-111111111111, "
+  + "22222222-2222-4222-8222-222222222222, A, 762) already exists.",
+}
+
+
+class TestSourceVoucherTaken:
+  async def test_the_voucher_is_read_from_the_unique_violation(self) -> None:
+    taken = sie_source_voucher_taken(INDEX_REFUSAL)
+    assert isinstance(taken, BookkeepingDatabaseError)
+    assert (taken.voucherRef, str(taken)) == ("A762", f'Database operation "import_sie_chunk" failed: {INDEX_REFUSAL["message"]}')
+    unnamed = sie_source_voucher_taken({**INDEX_REFUSAL, "details": None})
+    assert unnamed is not None
+    assert unnamed.voucherRef is None
+
+  @pytest.mark.parametrize(
+    ("code", "message"),
+    [
+      ("23505", 'duplicate key value violates unique constraint "journal_import_batch_ordinal_idx"'),
+      ("23505", "SIE conflicting voucher A762"),
+      ("57014", "canceling statement due to statement timeout"),
+      ("55P03", "SIE platform write capacity is busy"),
+    ],
+  )
+  async def test_any_other_failure_is_not_this_refusal(self, code: str, message: str) -> None:
+    assert sie_source_voucher_taken({"code": code, "message": message}) is None

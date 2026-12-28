@@ -3,7 +3,7 @@ import {
   looksLikeTechnicalLeak,
   looksLikeUserFacingSwedish,
 } from "@/lib/errors/get-error-message";
-import type { SIEJob } from "./sie-job-client";
+import type { SIEJob } from "./sie-job-contract";
 
 /**
  * Why an import stopped, in one shape for every surface that has to say it:
