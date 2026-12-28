@@ -1059,3 +1059,6 @@ stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.07,d
 chunks,reports.web.07,done,
 files,src/components/reports/OssAccountsSection.tsx,done,apps/web/src/components/reports/OssAccountsSection.tsx; Fortknox tests: apps/web/src/components/reports/oss-underlag.test.tsx (no Accounted test renders it)
 files,src/components/reports/OssUnderlagView.tsx,done,apps/web/src/components/reports/OssUnderlagView.tsx (FocusedReport opens it); its routes are webshops.api.06; Fortknox tests: apps/web/src/components/reports/oss-underlag.test.tsx (no Accounted test renders it)
+files,src/components/reports/lazy-views/DimensionCrossView.tsx,done,apps/web/src/components/reports/lazy-views/DimensionCrossView.tsx (FocusedReport opens it); Fortknox tests: apps/web/src/components/reports/dimension-cross.test.tsx (no Accounted test renders it)
+stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.08,done,FocusedReport opens both ported views; the stub file is deleted
+chunks,reports.web.08,done,

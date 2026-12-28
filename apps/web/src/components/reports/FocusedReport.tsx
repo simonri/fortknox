@@ -92,10 +92,7 @@ const DimensionPnlView = dynamic(
   { loading: ReportBodyLoading },
 );
 const DimensionCrossView = dynamic(
-  () =>
-    import("./report-view-stubs").then((module) => ({
-      default: module.DimensionCrossView,
-    })),
+  () => import("./lazy-views/DimensionCrossView"),
   { loading: ReportBodyLoading },
 );
 const NEDeclarationView = dynamic(

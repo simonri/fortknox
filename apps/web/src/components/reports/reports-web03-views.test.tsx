@@ -114,14 +114,9 @@ const views = vi.hoisted(() => {
   };
   return seen;
 });
-vi.mock("./report-view-stubs", async (importOriginal) =>
-  Object.fromEntries(
-    Object.keys(await importOriginal<object>()).map((name) => [
-      name,
-      views.recorded(name),
-    ]),
-  ),
-);
+vi.mock("./lazy-views/DimensionCrossView", () => ({
+  default: views.recorded("DimensionCrossView"),
+}));
 vi.mock("./INK3UnderlagView", () => ({
   INK3UnderlagView: views.recorded("INK3UnderlagView"),
 }));
@@ -367,6 +362,15 @@ describe("FocusedReport", () => {
     shell("oss-underlag");
     await screen.findByTestId("OssUnderlagView");
     expect(views.props.OssUnderlagView).toEqual({});
+  });
+
+  it("hands the dimension cross the year and its window", async () => {
+    shell("dimension-cross");
+    await screen.findByTestId("DimensionCrossView");
+    expect(views.props.DimensionCrossView).toMatchObject({
+      periodId: "p2025",
+      dateRange: expect.objectContaining({ fromDate: expect.anything() }),
+    });
   });
 
   it("leaves the top bar to Moms, which needs no fiscal year", async () => {
