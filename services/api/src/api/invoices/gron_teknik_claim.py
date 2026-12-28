@@ -2,26 +2,29 @@
 """Skattereduktion för grön teknik: what the payout claim for one invoice is (port of
 src/lib/invoices/gron-teknik-claim.ts, ported early by invoicing.api.02).
 
-The payout is requested in Skatteverkets e-tjänst "Grön teknik: företag". This evaluates a paid invoice against the
-rules that claim needs and returns exactly the figures an ärende asks for; it emits no XML. One ärende per
+The payout is requested in Skatteverkets e-tjänst "Grön teknik: företag" with a Begaran file. This evaluates a paid invoice against the
+rules that claim needs and returns exactly the figures an ärende asks for, the same ones gron_teknik_file emits; it emits no XML itself. One ärende per
 installation type ("Endast en typ av installation kan anges per ärende"), so `installations` holds one entry per type.
 
-Amounts, in SEK whole kronor:
-  - kostnad: the type's flagged lines incl. moms, to the nearest krona (as PrisForArbete in the HUS file);
-  - begart_belopp: the deduction the invoice credited for the type (the 1513 debit), truncated, and never above the
-    type's rate of the whole-krona kostnad;
-  - betalt_belopp: kostnad - begart_belopp;
+Amounts, in SEK, every one in whole kronor with the öre dropped ("Uppgifter om belopp ska anges i hela krontal så att
+öretal faller bort", SFS 2020:1066 5 §):
+  - kostnad: the type's flagged lines incl. moms (9 § 4);
+  - begart_belopp: the deduction the invoice credited for the type (the 1513 debit), never above the type's rate of the
+    whole-krona kostnad (gron_teknik_claim_ceiling) and never above the rate's share of betalt_belopp (7 §);
+  - betalt_belopp: the price less the deduction credited. It can be a krona below kostnad - begart_belopp;
   - ovrig_kostnad: the unflagged priced lines incl. moms, never negative.
-A foreign-currency invoice converts with its booking rate and is blocked without one. Pure and deterministic; the
+A foreign-currency invoice is requested by hand in the e-tjänst: which rate converts it is not confirmed. Pure and deterministic; the
 arithmetic runs on the TS's doubles and the blocker messages are Swedish (statutory surface).
 """
 
+import math
 from collections.abc import Callable, Mapping
 from typing import Any
 
 from api.common.format import intl_decimal
 from api.common.js_json import js_number
 from api.common.zod import js_trim
+from api.currency.currency_utils import is_kronor_currency
 from api.invoices.rot_rut_file import (
   is_deduction_line,
   is_past_request_deadline,
@@ -31,7 +34,7 @@ from api.invoices.rot_rut_file import (
   read_claim_property,
   read_claim_reclaim,
 )
-from api.invoices.rot_rut_rules import GRON_TEKNIK_MAX, GRON_TEKNIK_WORK_TYPES, deduction_sek_converter, gron_teknik_work_type
+from api.invoices.rot_rut_rules import GRON_TEKNIK_MAX, GRON_TEKNIK_WORK_TYPES, deduction_sek_converter, gron_teknik_claim_ceiling, gron_teknik_work_type
 from api.money import js_math_round, to_double, truncate_to_whole_kronor
 
 GRON_TEKNIK_PROPERTY_MISSING = (
@@ -133,10 +136,10 @@ def evaluate_gron_teknik_claim(invoice: Mapping[str, Any], today: str | None = N
     return block(property_["code"], property_["message"])
 
   to_sek = deduction_sek_converter({"currency": invoice.get("currency"), "exchangeRate": invoice.get("exchange_rate")})
-  if to_sek is None:
+  if to_sek is None or not is_kronor_currency(invoice.get("currency")):
     return block(
-      "MISSING_EXCHANGE_RATE",
-      f"Fakturan är utställd i {invoice.get('currency')} men saknar växelkurs. Begäran om utbetalning anges alltid i hela kronor: komplettera fakturans växelkurs först.",
+      "FOREIGN_CURRENCY",
+      f"Fakturan är utställd i {invoice.get('currency')}. Filen för grön teknik tar bara fakturor i kronor: begär den här fakturan för hand i Skatteverkets e-tjänst för grön teknik.",
     )
 
   installations: list[dict[str, Any]] = []
@@ -144,16 +147,19 @@ def evaluate_gron_teknik_claim(invoice: Mapping[str, Any], today: str | None = N
     type_lines = lines_by_type.get(definition["code"])
     if not type_lines:
       continue
-    kostnad_sum = 0.0
+    price = 0.0
     for line in type_lines:
-      kostnad_sum += _sek_line_total_incl_vat(line, to_sek)
-    kostnad = js_math_round(kostnad_sum)
-    booked_sum = 0.0
+      price += _sek_line_total_incl_vat(line, to_sek)
+    credited = 0.0
     for line in type_lines:
-      booked_sum += to_sek(num(line.get("deduction_amount")))
-    booked = to_double(truncate_to_whole_kronor(booked_sum))
-    begart = min(booked, to_double(truncate_to_whole_kronor(definition["percent"] * kostnad)))
-    betalt = kostnad - begart
+      credited += to_sek(num(line.get("deduction_amount")))
+    kostnad = to_double(truncate_to_whole_kronor(price))
+    betalt = to_double(truncate_to_whole_kronor(price - credited))
+    # 7 §: the payout is at most the rate's share of what the buyer paid (three seventeenths for solar cells at 15 %, the
+    # same amount at 50 %).
+    rate_bp = js_math_round(definition["percent"] * 10_000)
+    share_of_paid = max(0.0, float(math.floor(betalt * rate_bp / (10_000 - rate_bp))))
+    begart = min(to_double(truncate_to_whole_kronor(credited)), gron_teknik_claim_ceiling(definition["percent"], price), share_of_paid)
     if begart > betalt:
       return block(
         "DEDUCTION_EXCEEDS_PAYMENT",
@@ -180,7 +186,7 @@ def evaluate_gron_teknik_claim(invoice: Mapping[str, Any], today: str | None = N
   for line in items:
     if line.get("line_type") != "text" and not line.get("deduction_type"):
       ovrig_sum += _sek_line_total_incl_vat(line, to_sek)
-  ovrig_kostnad = max(0.0, js_math_round(ovrig_sum))
+  ovrig_kostnad = max(0.0, to_double(truncate_to_whole_kronor(ovrig_sum)))
 
   warnings: list[str] = []
   # The e-tjänst refuses the request itself above the ceiling.

@@ -1,4 +1,4 @@
-"""Port of src/app/api/invoices/__tests__/route.test.ts (30): GET and POST /invoices.
+"""Port of src/app/api/invoices/__tests__/route.test.ts (37, 40 with the it.each rows): GET and POST /invoices.
 
 The TS queued each Supabase answer; here the invoices, customers and journal entries are inserted and the shared
 builder, the payee resolution and the numbering RPCs run for real (the VAT-rule mocks returned the real rules for a
@@ -12,8 +12,11 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.common.dates import today_iso_stockholm
 from api.events.bus import event_bus
+from api.invoices import collection_endpoints
 from api.models.user import User
+from api.parties.rpc import RpcError
 from api.tests.fixtures.pg import Line, Seeded, insert_fiscal_period, insert_posted_journal_entry
 from api.tests.invoicing.conftest import encrypt_personnummer, insert_customer, insert_invoice, invoice_row, refuse, upsert_settings
 from api.tests.ledger.conftest import anonymous
@@ -124,8 +127,13 @@ class TestList:
     assert res.status_code == 200
     assert res.json()["invoice_register_coverage"] == {"covers_from": "2026-07-19", "has_pre_register_invoices": True}
 
-  async def test_degrades_to_no_coverage_instead_of_failing_the_list(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
-    # Only a draft: the coverage lookups find nothing.
+  async def test_degrades_to_no_coverage_instead_of_failing_the_list(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    async def failed(*_a: Any, **_k: Any) -> Any:
+      raise RuntimeError("statement timeout")
+
+    monkeypatch.setattr(collection_endpoints, "fetch_invoice_register_coverage", failed)
     await insert_invoice(session, company, user.id)
     res = await client.get("/invoices")
     assert res.status_code == 200
@@ -235,6 +243,95 @@ class TestCreateInvoice:
     (row,) = await invoices_of(session, company)
     assert (row["status"], row["invoice_number"]) == ("cancelled", None)
 
+  async def test_removes_the_unnumbered_row_when_the_series_already_has_a_higher_number_nothing_was_used_up(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await ready(session, company, user)
+    await upsert_settings(session, company, user.id, invoice_prefix=None, next_invoice_number=1)
+    earlier = await insert_invoice(session, company, user.id, status="sent", invoice_number="114647")
+    res = await client.post("/invoices", json=invoice_body())
+    error = res.json()["error"]
+    assert (res.status_code, error["code"]) == (409, "INVOICE_NUMBER_SERIES_BEHIND")
+    assert "114648 eller högre" in error["message"]
+    assert error["details"] == {"prefix": "", "highest_number": 114647, "first_allowed": 114648}
+    # Never a soft-cancelled leftover: the row had no number to keep.
+    assert [row["id"] for row in await invoices_of(session, company)] == [earlier]
+    next_number = await session.execute(text("SELECT next_invoice_number FROM company_settings WHERE company_id = :c"), {"c": company})
+    assert next_number.scalar_one() == 1
+
+
+# Leveransadress from the invoice editor (crm#1547): the form sends every part as a string, '' for one left empty.
+EDITOR_DELIVERY_ADDRESS = {
+  "name": " Exempelbutiken Centrum ",
+  "address_line1": "Provgatan 12",
+  "address_line2": "",
+  "postal_code": "111 22",
+  "city": "Exempelstad",
+  "country": "NO",
+}
+
+
+class TestDeliveryAddress:
+  async def test_stores_the_delivery_address_the_editor_sends_trimmed_and_with_empty_parts_unset(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await ready(session, company, user)
+    res = await client.post("/invoices", json=invoice_body(delivery_address=EDITOR_DELIVERY_ADDRESS))
+    assert res.status_code == 200
+    (row,) = await invoices_of(session, company)
+    assert row["delivery_address"] == {**EDITOR_DELIVERY_ADDRESS, "name": "Exempelbutiken Centrum", "address_line2": None}
+
+  async def test_stores_no_delivery_address_when_the_editor_sends_the_fields_empty(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await ready(session, company, user)
+    res = await client.post("/invoices", json=invoice_body(delivery_address=dict.fromkeys(EDITOR_DELIVERY_ADDRESS, "")))
+    assert res.status_code == 200
+    (row,) = await invoices_of(session, company)
+    assert row["delivery_address"] is None
+
+  @pytest.mark.parametrize(
+    "bad",
+    [
+      pytest.param({"country": "Norge"}, id="a country that is not an ISO code"),
+      pytest.param({"street": "Provgatan 12"}, id="an unknown part"),
+      pytest.param({"postal_code": "1" * 21}, id="a postal code longer than 20 characters"),
+    ],
+  )
+  async def test_returns_400_for_a_bad_delivery_address_before_reading_anything(self, client: httpx.AsyncClient, company: UUID, bad: dict[str, str]) -> None:
+    # No customer exists: a read would have answered 404.
+    res = await client.post("/invoices", json=invoice_body(delivery_address={**EDITOR_DELIVERY_ADDRESS, **bad}))
+    assert res.status_code == 400
+    assert any(e["field"].startswith("delivery_address") for e in res.json()["errors"])
+
+
+class TestDeliveryNoteNumbering:
+  """accounted#33: the delivery-note branch ignored the RPC error and inserted a note with a null number."""
+
+  def body(self) -> dict[str, Any]:
+    return invoice_body(document_type="delivery_note", items=[{"description": "Leverans", "quantity": 2, "unit": "st", "unit_price": 500}])
+
+  async def test_numbers_the_note_from_the_fs_series_at_insert(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await ready(session, company, user)
+    await upsert_settings(session, company, user.id, next_delivery_note_number=7)
+    res = await client.post("/invoices", json=self.body())
+    assert res.status_code == 200
+    (row,) = await invoices_of(session, company)
+    assert (row["invoice_number"], row["document_type"]) == (f"FS-{today_iso_stockholm()[:4]}007", "delivery_note")
+
+  async def test_returns_500_and_inserts_nothing_when_the_number_cannot_be_allocated(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await ready(session, company, user)
+
+    async def refused(*_: Any) -> str:
+      raise RpcError("Company settings not found", "P0001")
+
+    monkeypatch.setattr(collection_endpoints, "generate_delivery_note_number", refused)
+    res = await client.post("/invoices", json=self.body())
+    assert (res.status_code, res.json()["error"]["code"]) == (500, "INVOICE_CREATE_NUMBER_ASSIGN_FAILED")
+    assert await invoices_of(session, company) == []
+
 
 # ── POST /api/invoices (create credit note) ──────────────────────────────────────────────────────────────────────
 
@@ -282,6 +379,24 @@ class TestCreateCreditNote:
     res = await credit(client)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == code
+    assert ("details" in res.json()["error"]) is (code == "INVOICE_CREDIT_NOT_SENT")
+
+  @pytest.mark.parametrize(
+    "columns",
+    [
+      # document_type 'invoice' too: crediting it would post a second reversal of the same sale.
+      pytest.param({"credited_invoice_id": VALID_UUID_2}, id="a credit note"),
+      # accounted#58: imported at a system change, often without a link and with status 'paid'.
+      pytest.param({"status": "paid", "subtotal": -1000, "vat_amount": -250, "total": -1250}, id="an imported credit note with no link to its original"),
+    ],
+  )
+  async def test_returns_400_invoice_credit_not_invoice_for(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, columns: dict[str, Any]
+  ) -> None:
+    await insert_invoice(session, company, user.id, id=VALID_UUID_2, status="credited", invoice_number="F-2024000")
+    await original(session, company, user, **columns)
+    res = await credit(client)
+    assert (res.status_code, res.json()["error"]["code"]) == (400, "INVOICE_CREDIT_NOT_INVOICE")
 
   async def test_refuses_a_partially_paid_invoice_known_gap_needs_issue_credit_note_too(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
@@ -355,6 +470,7 @@ class TestCreateCreditNote:
     res = await credit(client)
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "INVOICE_CREDIT_NO_NUMBER"
+    assert "details" not in res.json()["error"]
 
   async def test_returns_an_existing_credit_note_draft_instead_of_creating_a_duplicate(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
@@ -367,6 +483,26 @@ class TestCreateCreditNote:
     assert res.status_code == 200
     assert res.json()["data"]["id"] == str(existing)
     assert len(await invoices_of(session, company)) == 2
+
+  async def test_reopens_a_cancelled_credit_note_draft_that_was_never_booked_with_its_number_and_the_originals_rounding(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await original(session, company, user, ore_rounding=True)
+    existing = await insert_invoice(session, company, user.id, status="cancelled", invoice_number="KR-F-2024001", credited_invoice_id=VALID_UUID, total=-12500)
+    res = await client.post("/invoices", json={"credited_invoice_id": str(VALID_UUID), "reason": "Fel belopp"})
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert (data["id"], data["status"], data["invoice_number"], data["notes"]) == (str(existing), "draft", "KR-F-2024001", "Fel belopp")
+    assert data["ore_rounding"] is True
+    assert data["invoice_date"] == data["due_date"] == today_iso_stockholm()
+
+  async def test_never_reopens_a_credit_note_whose_credit_was_undone(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await original(session, company, user)
+    existing = await insert_invoice(session, company, user.id, status="cancelled", invoice_number="KR-F-2024001", credited_invoice_id=VALID_UUID, total=-12500)
+    await session.execute(text("UPDATE invoices SET credit_undone_at = now() WHERE id = :id"), {"id": existing})
+    res = await credit(client)
+    assert (res.status_code, res.json()["error"]["code"]) == (409, "INVOICE_CREDIT_UNDONE_BEFORE")
+    assert (await invoice_row(session, existing))["status"] == "cancelled"
 
   async def test_rolls_back_credit_note_when_items_insertion_fails(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await original(session, company, user)

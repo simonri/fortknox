@@ -50,6 +50,9 @@ class Settings(BaseSettings):
   # falls back to PEPPOL_ALERT_RECIPIENTS, then SUPPORT_RECIPIENT_EMAIL.
   OPS_ALERT_RECIPIENTS: str = ""
   PEPPOL_ALERT_RECIPIENTS: str = ""
+  # Who gets the morning mail with the last 24 hours of Peppol traffic (api.invoices.peppol_daily_report), comma
+  # separated; empty means no report.
+  PEPPOL_DAILY_REPORT_RECIPIENTS: str = ""
   # Content Security Policy origins (lib/security/csp.ts cspOriginsFromEnv): the WebSocket origin when it is not
   # API_BASE_URL with http(s) made ws(s), and the Turnstile site key (Accounted's NEXT_PUBLIC_SUPABASE_WS_URL and
   # NEXT_PUBLIC_TURNSTILE_SITE_KEY).
@@ -342,6 +345,49 @@ class Settings(BaseSettings):
   BJORN_LUNDEN_ACTIVATION_KEY: str = ""
   SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
+  # The rest of the Skatteverket module's environment (api.skatteverket), Accounted's unprefixed names, read at call
+  # time; empty means unset. The secrets of the two pairs above, the key the stored BankID tokens are encrypted with,
+  # and the base URLs (https; unset: Skatteverket's test service).
+  SKATTEVERKET_OAUTH2_CLIENT_SECRET: str = ""
+  SKATTEVERKET_APIGW_CLIENT_SECRET: str = ""
+  SKATTEVERKET_TOKEN_ENCRYPTION_KEY: str = ""
+  SKATTEVERKET_OAUTH_BASE_URL: str = ""
+  # Accounted's NEXT_PUBLIC_SKV_OAUTH_BASE_URL: the origin of the redirect_uri registered with Skatteverket, when it is
+  # not FRONTEND_BASE_URL. Registration changes there are slow.
+  SKV_OAUTH_BASE_URL: str = ""
+  SKATTEVERKET_API_BASE_URL: str = ""
+  SKATTEVERKET_AGD_INLAMNING_API_BASE_URL: str = ""
+  SKATTEVERKET_AGD_PERIOD_API_BASE_URL: str = ""
+  SKATTEVERKET_SKATTEKONTO_API_BASE_URL: str = ""
+  SKATTEVERKET_OMBUD_API_BASE_URL: str = ""
+  # Kill switch: 'true', '1' or 'yes' refuses every call to Skatteverket with one Swedish message.
+  SKATTEVERKET_DISABLED: str = ""
+  # The system (organisation certificate) flow: 'off' (default), 'shadow' or 'on'; 'mtls' (default), 'private_key_jwt'
+  # or 'stub'. The certificate, its key and an optional CA are base64-encoded PEM.
+  SKATTEVERKET_SYSTEM_AUTH_MODE: str = ""
+  SKATTEVERKET_SYSTEM_AUTH_MECHANISM: str = ""
+  SKATTEVERKET_SYSTEM_OAUTH_TOKEN_URL: str = ""
+  SKATTEVERKET_SYSTEM_CLIENT_ID: str = ""
+  SKATTEVERKET_SYSTEM_CLIENT_SECRET: str = ""
+  # Unset: 'ska momsdeklaration obr'.
+  SKATTEVERKET_SYSTEM_SCOPES: str = ""
+  # The system application's own gateway keys; both or neither (then the shared pair is used).
+  SKATTEVERKET_SYSTEM_APIGW_CLIENT_ID: str = ""
+  SKATTEVERKET_SYSTEM_APIGW_CLIENT_SECRET: str = ""
+  SKATTEVERKET_SYSTEM_CERT_PEM_B64: str = ""
+  SKATTEVERKET_SYSTEM_KEY_PEM_B64: str = ""
+  SKATTEVERKET_SYSTEM_KEY_PASSPHRASE: str = ""
+  SKATTEVERKET_SYSTEM_CA_PEM_B64: str = ""
+  # The org number companies appoint as ombud, and overrides of the two register role codes asked for.
+  SKATTEVERKET_OMBUD_ORG_NUMBER: str = ""
+  SKATTEVERKET_OMBUD_ROLL_LASOMBUD: str = ""
+  SKATTEVERKET_OMBUD_ROLL_MOMS: str = ""
+  # The connector (Accounted Connect): the instance's key (GNUBOK_CONNECTOR_KEY), the service's https URL
+  # (GNUBOK_CONNECT_URL; unset: https://connect.accounted.se) and the company ids whose Skatteverket traffic goes
+  # through it although this instance has credentials of its own (comma-separated).
+  CONNECTOR_KEY: str = ""
+  CONNECT_URL: str = ""
+  CONNECT_SKV_CANARY_COMPANIES: str = ""
   QVALIA_API_KEY: str = ""
   QVALIA_PARTNER_REG_NO: str = ""
   # The rest of the Qvalia Access Point adapter's environment (api.invoices.transports.qvalia.read_qvalia_config_from_env),
@@ -398,6 +444,20 @@ class Settings(BaseSettings):
   COUNTERPARTY_RESOLVER_MODE: str = ""
   # The vendor-logo cron fetches vendors' icons from their own websites. On for `1` or `true`; unset, no site is contacted.
   VENDOR_LOGOS_FETCH: str = ""
+  # Autogiro's rollout (api.invoices.autogiro_flag): comma-separated company ids as written, `*` for every company; empty is
+  # nobody.
+  AUTOGIRO_COMPANY_IDS: str = ""
+  # The send order on Utskick (api.invoices.rollouts): comma-separated user ids, `*` for every user; empty is nobody. A
+  # company with a saved order sees it either way.
+  INVOICE_SEND_ORDER_USER_IDS: str = ""
+  # Collections (api.invoices.collections_flags): the kill switch for new work, the companies it is open to (comma-separated
+  # ids as written, `*` for every company), the daily batch and delivery through the provider. On for 1 or true; unset, off.
+  COLLECTIONS_ENABLED: str = ""
+  COLLECTIONS_PILOT_COMPANIES: str = ""
+  COLLECTIONS_LADDER_ENABLED: str = ""
+  COLLECTIONS_DELIVERY_ENABLED: str = ""
+  # 1: new collections connections use the fake provider (never in production).
+  COLLECTIONS_FAKE_ADAPTER: str = ""
   # Bank payments through the bank (api.transactions.payments.order_pilot), Accounted's OPENPAYMENTS_COMPANY_IDS: unset,
   # every company on a paid plan; comma-separated company ids, only those whatever their plan; `*`, every company.
   OPENPAYMENTS_COMPANY_IDS: str = ""
@@ -415,7 +475,12 @@ class Settings(BaseSettings):
   #   SIGNING_ENABLED, SIGNING_ARSREDOVISNING_ENABLED (`1`, `true` or `*` for all)
   # On for `1` or `true` (any case, trimmed): CASH_PARTIAL_PAYMENTS_ENABLED, COUNTERPARTY_SETOFF_ENABLED,
   # CUSTOMER_LOSS_ENABLED. On only for exactly "true" (Accounted's NEXT_PUBLIC_*): CONTRACT_REVENUE_ENABLED,
-  # FINANCE_LEASE_ENABLED, FX_MONTHLY_REVALUATION_ENABLED.
+  # FINANCE_LEASE_ENABLED, FX_MONTHLY_REVALUATION_ENABLED, REMINDERS_SENDING_ENABLED (api.invoices.reminders_enabled),
+  # K3_ARSREDOVISNING_ENABLED (a K3 årsredovisning may be locked,
+  # signed and filed on paper), K3_IXBRL_ENABLED (its iXBRL document; needs the former too), BOLAGSVERKET_FILING_ENABLED
+  # (direct filing to Bolagsverket).
+  # The Arelle service that validates an iXBRL document against the taxonomy: BOLAGSVERKET_ARELLE_VALIDATOR_URL and its bearer token
+  # BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN.
   # The built-in assistant: ASSISTANT_CHAT_ENABLED is on unless `false`/`0`/`off`/`no`; switched off, the companies in
   # ASSISTANT_CHAT_COMPANY_IDS keep it through ASSISTANT_CHAT_UNTIL (YYYY-MM-DD).
   # The signing seal: SIGNING_SEAL_P12_BASE64 (the PKCS#12 file, base64), SIGNING_SEAL_P12_PASSWORD and
@@ -433,6 +498,12 @@ class Settings(BaseSettings):
   CONTRACT_REVENUE_ENABLED: str = ""
   FINANCE_LEASE_ENABLED: str = ""
   FX_MONTHLY_REVALUATION_ENABLED: str = ""
+  REMINDERS_SENDING_ENABLED: str = ""
+  K3_ARSREDOVISNING_ENABLED: str = ""
+  K3_IXBRL_ENABLED: str = ""
+  BOLAGSVERKET_FILING_ENABLED: str = ""
+  BOLAGSVERKET_ARELLE_VALIDATOR_URL: str = ""
+  BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN: str = ""
   ASSISTANT_CHAT_ENABLED: str = ""
   ASSISTANT_CHAT_COMPANY_IDS: str = ""
   ASSISTANT_CHAT_UNTIL: str = ""

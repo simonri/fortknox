@@ -32,7 +32,7 @@ from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code, is_period_lock_refusal
 from api.common.file_response import file_response
 from api.common.invariants.account_number import ACCOUNT_NUMBER_RE
-from api.common.js_json import json_parse
+from api.common.js_json import json_parse, to_js_value
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import (
@@ -111,9 +111,9 @@ async def arsredovisning_data(ctx: RouteContext, period_id: str) -> Response:
     model = await closing.build_canonical_annual_report(ctx.session, ctx.company_id, period_id, stage="draft", include_ixbrl=False)
     return JSONResponse(
       {
-        "data": model["report"],
+        "data": to_js_value(model["report"]),
         "compliance": {
-          "profile": model["profile"],
+          "profile": to_js_value(model["profile"]),
           "disclosures": model["disclosures"],
           "eligibility": model["eligibility"],
           "validation": model["validation"],
@@ -229,7 +229,7 @@ async def arsredovisning_narrative_get(ctx: RouteContext, period_id: str) -> Res
     # The POST handler's period-ownership pre-check, so company A cannot probe company B's period ids.
     if await _period(ctx, period_id, "id") is None:
       return error_response_from_code("PERIOD_NOT_FOUND", ctx.log, request_id=ctx.request_id)
-    return JSONResponse({"data": await closing.get_narrative(ctx.session, ctx.company_id, period_id)})
+    return JSONResponse({"data": to_js_value(await closing.get_narrative(ctx.session, ctx.company_id, period_id))})
   except Exception as err:
     return error_response(err, ctx.log, request_id=ctx.request_id)
 
@@ -464,7 +464,7 @@ async def depreciation_preview(request: Request, ctx: RouteContext, period_id: s
       )
     else:
       tax = await closing.load_tax_depreciation_view(ctx.session, ctx.company_id, period_id)
-    return JSONResponse({"data": {**ordinary, "tax": tax}})
+    return JSONResponse({"data": to_js_value({**ordinary, "tax": tax})})
   except closing.TaxDepreciationValidationError:
     return _tax_election_invalid(ctx)
   except Exception as err:
@@ -494,7 +494,7 @@ async def tax_depreciation_save(request: Request, ctx: RouteContext, period_id: 
         "book_conformity_confirmed": body.book_conformity_confirmed,
       },
     )
-    return JSONResponse({"data": tax})
+    return JSONResponse({"data": to_js_value(tax)})
   except closing.TaxDepreciationValidationError:
     return _tax_election_invalid(ctx)
   except closing.TaxDepreciationPeriodLockedError:
@@ -523,7 +523,7 @@ async def depreciation_commit(request: Request, ctx: RouteContext, period_id: st
     if _locked(period):
       return error_response_from_code("PERIOD_LOCKED", ctx.log, request_id=ctx.request_id)
     result = await closing.commit_annual_postings(ctx.session, ctx.company_id, ctx.user.id, period_id, asset_ids=body.get("asset_ids"))
-    return JSONResponse({"data": result})
+    return JSONResponse({"data": to_js_value(result)})
   except Exception as err:
     return error_response(err, ctx.log, request_id=ctx.request_id)
 
@@ -547,7 +547,7 @@ async def accruals_preview(ctx: RouteContext, period_id: str) -> Response:
       # Auto-detect is best-effort: a malformed invoice description must not break the preflight.
       ctx.log.warning("auto-detect failed", error=str(err))
       auto_detected = []
-    return JSONResponse({"data": {**proposal, "autoDetected": auto_detected}})
+    return JSONResponse({"data": to_js_value({**proposal, "autoDetected": auto_detected})})
   except Exception as err:
     if _not_found(err):
       return error_response_from_code("PERIOD_NOT_FOUND", ctx.log, request_id=ctx.request_id)
@@ -822,7 +822,7 @@ async def _dispositions_gate(ctx: RouteContext, op_log: Logger) -> Response | No
 async def dispositioner_preview(ctx: RouteContext, period_id: str) -> Response:
   op_log = ctx.log.bind(periodId=period_id)
   try:
-    return JSONResponse({"data": await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id)})
+    return JSONResponse({"data": to_js_value(await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id))})
   except Exception as err:
     if _not_found(err):
       return error_response_from_code("PERIOD_NOT_FOUND", op_log, request_id=ctx.request_id)
@@ -865,7 +865,7 @@ async def dispositioner_adjustments(request: Request, ctx: RouteContext, period_
     if _locked(period):
       return error_response_from_code("PERIOD_LOCKED", op_log, request_id=ctx.request_id)
     await closing.save_tax_adjustments(ctx.session, ctx.company_id, period_id, ctx.user.id, body)
-    return JSONResponse({"data": await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id)})
+    return JSONResponse({"data": to_js_value(await closing.build_dispositions_proposal(ctx.session, ctx.company_id, period_id))})
   except Exception as err:
     if is_period_lock_refusal(err):
       return error_response_from_code("PERIOD_LOCKED", op_log, request_id=ctx.request_id)

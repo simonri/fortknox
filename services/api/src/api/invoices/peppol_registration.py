@@ -7,8 +7,8 @@ write failed alone.
 """
 
 import time
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.dates import js_date_parse
 from api.bookkeeping.rows import pg_error_code, pg_error_message, pg_row
+from api.common.invariants.org_number import is_legal_person_org_number, org_number_key
 from api.common.js_json import js_stringify
 from api.common.js_regex import js_re
 from api.common.port_stub import PortStub
@@ -73,9 +74,7 @@ def _refused(code: ParticipantRefusalCode) -> PeppolParticipantPreparation:
   return PeppolParticipantPreparation(ok=False, code=code)
 
 
-_NON_DIGIT = js_re(r"\D")
 _WHITESPACE = js_re(r"\s")
-_CENTURY = js_re(r"^(19|20)")
 
 
 def prepare_peppol_participant(company_settings: Mapping[str, Any]) -> PeppolParticipantPreparation:
@@ -88,17 +87,12 @@ def prepare_peppol_participant(company_settings: Mapping[str, Any]) -> PeppolPar
   entity_type = company_settings.get("entity_type")
   if is_entity_type(entity_type) and uses_personnummer_as_org_number(entity_type):
     return _refused("PEPPOL_REGISTRATION_PERSONAL_NUMBER")
-  digits = _NON_DIGIT.sub("", company_settings.get("org_number") or "")
-  # Twelve digits: an organisation number carries the 16 prefix, a personnummer its century (19/20) followed by the
-  # birth month.
-  if len(digits) == 12 and _CENTURY.search(digits) and int(digits[4]) < 2:
-    return _refused("PEPPOL_REGISTRATION_PERSONAL_NUMBER")
-  org_number = digits[2:] if len(digits) == 12 and digits.startswith("16") else digits
-  if len(org_number) != 10:
+  raw_org_number = company_settings.get("org_number")
+  org_number = org_number_key(raw_org_number)
+  if org_number is None:
     return _refused("PEPPOL_REGISTRATION_ORG_NUMBER_REQUIRED")
-  # Same rule as the BIS Billing generator: an organisation number has its third digit >= 2; a personnummer has a
-  # month (01-12) there.
-  if int(org_number[2]) < 2:
+  # Same rule as the BIS Billing generator.
+  if not is_legal_person_org_number(raw_org_number):
     return _refused("PEPPOL_REGISTRATION_PERSONAL_NUMBER")
   raw_name = company_settings.get("company_name")
   company_name = js_trim(raw_name) if raw_name is not None else None
@@ -145,21 +139,25 @@ def _now_ms() -> float:
   return time.time() * 1000
 
 
+def _epoch_ms(value: Any) -> float | None:
+  """Date.parse of a timestamp: PostgREST's text, or the column's datetime for a row read straight from the table."""
+  if isinstance(value, datetime):
+    return value.timestamp() * 1000
+  return js_date_parse(value) if isinstance(value, str) else None
+
+
 def is_stale_peppol_pending(row: Mapping[str, Any], now: float | None = None) -> bool:
-  """A pending registration row untouched for more than PEPPOL_PENDING_STALE_MS; `now` in epoch milliseconds. The row's
-  updated_at is PostgREST's text (Date.parse), or the column's datetime for a row read straight from the table."""
+  """A pending registration row untouched for more than PEPPOL_PENDING_STALE_MS; `now` in epoch milliseconds."""
   if row.get("status") != "pending":
     return False
-  updated_at = row.get("updated_at")
-  if isinstance(updated_at, datetime):
-    parsed: float | None = updated_at.timestamp() * 1000
-  else:
-    parsed = js_date_parse(updated_at) if isinstance(updated_at, str) else None
+  parsed = _epoch_ms(row.get("updated_at"))
   return parsed is not None and (_now_ms() if now is None else now) - parsed > PEPPOL_PENDING_STALE_MS
 
 
-# Hosted verdicts on the identifier itself (packages/connect-contract): retrying the same registration cannot change
-# them, whatever the envelope's retryable flag says.
+# Hosted verdicts on the identifier itself (packages/connect-contract): retrying the same registration right away
+# cannot change them, whatever the envelope's retryable flag says. PUBLISHED_ELSEWHERE is the one that clears later (the
+# other access point withdraws the id): its registry entry is retryable and register_granted_peppol_receivers asks again
+# daily.
 PERMANENT_TRANSPORT_CODES = frozenset(
   {
     "CONNECTOR_PEPPOL_PARTICIPANT_NOT_ALLOWED",
@@ -250,8 +248,8 @@ _LEADING_INT = js_re(r"^[+-]?\d+")
 
 
 def get_peppol_receiving_cap(raw: str | None = None) -> int | None:
-  """How many companies may publish a receiving identifier through our provider account. The Qvalia partner contract
-  is priced per tenant (10 to start), so the product refuses the eleventh instead of silently exceeding the contract.
+  """How many companies may publish a receiving identifier through our provider account: a configured cap. Over the
+  cap the next registration is refused instead of silently exceeding it.
   Unset or invalid means no cap (self-hosted with an own provider account). `raw` defaults to
   FORTKNOX_PEPPOL_RECEIVING_MAX_REGISTRATIONS, read at call time."""
   value = js_trim(settings.PEPPOL_RECEIVING_MAX_REGISTRATIONS if raw is None else raw)
@@ -363,12 +361,12 @@ def _verdict_code(failure: _TransportFailure) -> str:
 
 
 async def register_company_for_peppol_receiving(
-  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, transport: PeppolTransport, company_settings: Mapping[str, Any]
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str | None, transport: PeppolTransport, company_settings: Mapping[str, Any]
 ) -> PeppolRegistrationResult:
   """Publish the company's identifier through the transport and record the outcome. The row is written as `pending`
   before the network call and finalized after it, so a crash mid-way leaves a visible pending row rather than a silent
   gap. A pending row older than PEPPOL_PENDING_STALE_MS is such a leftover: it is retired as failed and a fresh attempt
-  runs."""
+  runs. `user_id` is who asked; None when the inbound cron registers a grant nobody requested in-app."""
   register_recipient = getattr(transport, "register_recipient", None)
   if register_recipient is None:
     return PeppolRegistrationResult(ok=False, code="PEPPOL_RECEIVING_UNSUPPORTED")
@@ -420,7 +418,7 @@ async def register_company_for_peppol_receiving(
             """),
             {
               "c": str(company_id),
-              "u": str(user_id),
+              "u": str(user_id) if user_id is not None else None,
               "p": transport.provider,
               "scheme": participant.scheme,
               "identifier": participant.identifier,
@@ -525,3 +523,268 @@ async def deregister_company_from_peppol_receiving(session: AsyncSession, compan
 
   registration = await _finalize_deregistered(session, existing["id"], None, None)
   return PeppolRegistrationResult(ok=True, registration=registration)
+
+
+# Makes the work so far durable: the commit of the job running the pass. Accounted's writes each committed on their own,
+# so what one company's call to the access point did was on record before the next company's began.
+type Checkpoint = Callable[[], Awaitable[None]]
+
+
+@dataclass(slots=True)
+class WithdrawRevokedPeppolSummary:
+  withdrawn: list[str] = field(default_factory=list)
+  # {companyId, reason}
+  failed: list[dict[str, str]] = field(default_factory=list)
+
+
+async def withdraw_revoked_peppol_registrations(
+  session: AsyncSession, transport: PeppolTransport, *, checkpoint: Checkpoint | None = None
+) -> WithdrawRevokedPeppolSummary:
+  """Withdraw the identifier of every company whose Peppol access no longer allows receiving: access disabled, or
+  receiving switched off. Revoking access only changes peppol_access, so without this pass the identifier stayed
+  published in the SMP: the company kept receiving and held a contracted tenant slot. A registration without an access
+  row predates the access gate and is left alone. Run by the inbound cron; a failure leaves the registration live for
+  the next run."""
+  summary = WithdrawRevokedPeppolSummary()
+  if getattr(transport, "unregister_recipient", None) is None:
+    return summary
+  try:
+    live = await session.execute(
+      text("SELECT company_id::text FROM peppol_registrations WHERE provider = :p AND status = ANY(:statuses) ORDER BY id"),
+      {"p": transport.provider, "statuses": list(LIVE_STATUSES)},
+    )
+  except DBAPIError as e:
+    raise RuntimeError(pg_error_message(e)) from e
+  company_ids = list(dict.fromkeys(live.scalars().all()))
+
+  for company_id in await _revoked_companies(session, company_ids):
+    try:
+      result = await deregister_company_from_peppol_receiving(session, company_id, transport)
+      if result.ok:
+        summary.withdrawn.append(company_id)
+      else:
+        summary.failed.append({"companyId": company_id, "reason": result.reason or result.code or ""})
+    except PortStub:
+      raise
+    except Exception as err:
+      summary.failed.append({"companyId": company_id, "reason": str(err)})
+    if checkpoint is not None:
+      await checkpoint()
+  return summary
+
+
+async def _revoked_companies(session: AsyncSession, company_ids: list[str]) -> list[str]:
+  if not company_ids:
+    return []
+  try:
+    rows = await session.execute(
+      text("""
+        SELECT company_id::text FROM peppol_access
+        WHERE company_id = ANY(CAST(:ids AS uuid[])) AND (status <> 'enabled' OR NOT receive_enabled)
+        ORDER BY array_position(CAST(:ids AS uuid[]), company_id)
+      """),
+      {"ids": company_ids},
+    )
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to read Peppol access: {pg_error_message(e)}") from e
+  return list(rows.scalars().all())
+
+
+# Registrations per cron run: one call can take 50 s at the connector, and the inbound sync shares the run's 300 s.
+PEPPOL_GRANTED_REGISTRATIONS_PER_RUN = 3
+
+PUBLISHED_ELSEWHERE_CODE = "CONNECTOR_PEPPOL_PARTICIPANT_PUBLISHED_ELSEWHERE"
+
+# How long after a PUBLISHED_ELSEWHERE attempt the cron asks again.
+PEPPOL_PUBLISHED_ELSEWHERE_RETRY_MS = 24 * 60 * 60 * 1000
+
+# PUBLISHED_ELSEWHERE attempts after which the cron stops asking on its own: the first one plus a week of daily retries.
+# A company whose old operator never withdraws is not retried forever; the settings page keeps the retry.
+PEPPOL_PUBLISHED_ELSEWHERE_MAX_ATTEMPTS = 8
+
+
+def _settled_attempts(rows: Sequence[Mapping[str, Any]], now: float) -> tuple[list[Mapping[str, Any]], Mapping[str, Any] | None]:
+  """The attempts among a company's registration rows (a stale pending row is a crash, not an attempt), and the latest
+  of them; None when there is none or one is live."""
+  attempts = [row for row in rows if not is_stale_peppol_pending(row, now)]
+  if not attempts or any(row["status"] in LIVE_STATUSES for row in attempts):
+    return attempts, None
+  latest = attempts[0]
+  for row in attempts[1:]:
+    updated_at, latest_at = _epoch_ms(row["updated_at"]), _epoch_ms(latest["updated_at"])
+    if updated_at is not None and latest_at is not None and updated_at > latest_at:
+      latest = row
+  return attempts, latest
+
+
+def is_published_elsewhere_retry_due(rows: Sequence[Mapping[str, Any]], now: float | None = None) -> bool:
+  """Whether the cron should ask again for a company whose identifier was published at another access point: a company
+  moving from another operator waits for that operator to withdraw it, and nobody tells us when it has. Due when the
+  latest attempt failed with PUBLISHED_ELSEWHERE at least a day ago, nothing is live, and fewer than
+  PEPPOL_PUBLISHED_ELSEWHERE_MAX_ATTEMPTS such attempts exist. Every retry writes a new failed row, so the rows are the
+  counter."""
+  now = _now_ms() if now is None else now
+
+  def elsewhere(row: Mapping[str, Any]) -> bool:
+    return row["status"] == "failed" and row.get("last_error_code") == PUBLISHED_ELSEWHERE_CODE
+
+  attempts, latest = _settled_attempts(rows, now)
+  if latest is None or not elsewhere(latest):
+    return False
+  if sum(1 for row in attempts if elsewhere(row)) >= PEPPOL_PUBLISHED_ELSEWHERE_MAX_ATTEMPTS:
+    return False
+  updated_at = _epoch_ms(latest["updated_at"])
+  return updated_at is not None and now - updated_at >= PEPPOL_PUBLISHED_ELSEWHERE_RETRY_MS
+
+
+def is_withdrawn_before_access_returned(rows: Sequence[Mapping[str, Any]], access_enabled_at: datetime | str | None, now: float | None = None) -> bool:
+  """The identifier was withdrawn because access ended (a plan that lapsed), and access has been switched on again since:
+  the latest attempt is a withdrawal older than the access. A withdrawal the company made itself while it had access is
+  newer than the access and also records its choice (receive_enabled false), so it is never undone here."""
+  enabled_at = _epoch_ms(access_enabled_at)
+  if enabled_at is None:
+    return False
+  _, latest = _settled_attempts(rows, _now_ms() if now is None else now)
+  if latest is None or latest["status"] != "deregistered":
+    return False
+  withdrawn_at = _epoch_ms(latest["updated_at"])
+  return withdrawn_at is not None and withdrawn_at < enabled_at
+
+
+@dataclass(slots=True)
+class RegisterGrantedPeppolSummary:
+  registered: list[str] = field(default_factory=list)
+  # {companyId, reason}
+  failed: list[dict[str, str]] = field(default_factory=list)
+  # Granted but not registered this run, and not an incident: not registrable as it stands (sandbox, personnummer, no
+  # settings), or a daily retry still published at another access point (the first failure already paged). Checked again
+  # on a later run. {companyId, reason}
+  skipped: list[dict[str, str]] = field(default_factory=list)
+
+
+async def _granted_receivers(session: AsyncSession) -> list[dict[str, Any]]:
+  try:
+    rows = await session.execute(
+      text("""
+        SELECT company_id::text, requested_by::text, enabled_at FROM peppol_access
+        WHERE status = 'enabled' AND receive_enabled
+        ORDER BY requested_at ASC NULLS LAST, company_id ASC
+      """)
+    )
+  except DBAPIError as e:
+    raise RuntimeError(pg_error_message(e)) from e
+  return [dict(row) for row in rows.mappings().all()]
+
+
+async def _registration_history(session: AsyncSession, provider: str, company_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
+  history: dict[str, list[dict[str, Any]]] = {}
+  if not company_ids:
+    return history
+  try:
+    rows = await session.execute(
+      text("""
+        SELECT company_id::text, status, updated_at, last_error_code FROM peppol_registrations
+        WHERE provider = :p AND company_id = ANY(CAST(:ids AS uuid[]))
+      """),
+      {"p": provider, "ids": company_ids},
+    )
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to read Peppol registrations: {pg_error_message(e)}") from e
+  for row in rows.mappings().all():
+    history.setdefault(row["company_id"], []).append(dict(row))
+  return history
+
+
+async def _participant_settings(session: AsyncSession, company_ids: list[str]) -> dict[str, dict[str, Any]]:
+  if not company_ids:
+    return {}
+  try:
+    rows = await session.execute(
+      text("""
+        SELECT company_id::text, org_number, company_name, vat_number, city, country, entity_type, is_sandbox FROM company_settings
+        WHERE company_id = ANY(CAST(:ids AS uuid[]))
+      """),
+      {"ids": company_ids},
+    )
+  except DBAPIError as e:
+    raise RuntimeError(f"Failed to read company settings: {pg_error_message(e)}") from e
+  return {row["company_id"]: dict(row) for row in rows.mappings().all()}
+
+
+async def register_granted_peppol_receivers(
+  session: AsyncSession,
+  transport: PeppolTransport,
+  *,
+  limit: int = PEPPOL_GRANTED_REGISTRATIONS_PER_RUN,
+  now: float | None = None,
+  checkpoint: Checkpoint | None = None,
+) -> RegisterGrantedPeppolSummary:
+  """Publish the identifier of every company the operators allowed to receive that has never been registered at this
+  provider. The grant alone used to be half the job: until someone in the company pressed register, suppliers sending to
+  its Peppol id got a delivery error. A company with no registration history here is attempted (a stale pending row, a
+  crashed attempt, counts as none). The one failure retried on its own is PUBLISHED_ELSEWHERE, daily and capped
+  (is_published_elsewhere_retry_due): it clears when the old operator withdraws the id. Any other failure, a refusal or a
+  withdrawal the company made itself is never retried on its own; the settings page shows it and offers the retry.
+  Never-attempted companies first (oldest request first), then due retries (oldest attempt first), a few per run. Run by
+  the inbound cron, the mirror of withdraw_revoked_peppol_registrations. `now` in epoch milliseconds."""
+  now = _now_ms() if now is None else now
+  summary = RegisterGrantedPeppolSummary()
+  if getattr(transport, "register_recipient", None) is None:
+    return summary
+
+  granted = await _granted_receivers(session)
+  history = await _registration_history(session, transport.provider, [row["company_id"] for row in granted])
+
+  fresh: list[dict[str, Any]] = []
+  retries: list[tuple[float, dict[str, Any]]] = []
+  for access in granted:
+    rows = history.get(access["company_id"], [])
+    if all(is_stale_peppol_pending(row, now) for row in rows) or is_withdrawn_before_access_returned(rows, access["enabled_at"], now):
+      fresh.append(access)
+    elif is_published_elsewhere_retry_due(rows, now):
+      retries.append((max(at for row in rows if (at := _epoch_ms(row["updated_at"])) is not None), access))
+  retries.sort(key=lambda retry: retry[0])
+  retrying = {access["company_id"] for _, access in retries}
+  candidates = [*fresh, *(access for _, access in retries)]
+  settings_by_company = await _participant_settings(session, [access["company_id"] for access in candidates])
+
+  attempts = 0
+  for access in candidates:
+    if attempts >= limit:
+      break
+    company_id: str = access["company_id"]
+    company_settings = settings_by_company.get(company_id)
+    if company_settings is None:
+      summary.skipped.append({"companyId": company_id, "reason": "INVOICE_SEND_COMPANY_SETTINGS_MISSING"})
+      continue
+    if company_settings["is_sandbox"]:
+      summary.skipped.append({"companyId": company_id, "reason": "PEPPOL_SANDBOX_NOT_ALLOWED"})
+      continue
+    prepared = prepare_peppol_participant(company_settings)
+    if not prepared.ok:
+      summary.skipped.append({"companyId": company_id, "reason": prepared.code or ""})
+      continue
+    attempts += 1
+    try:
+      result = await register_company_for_peppol_receiving(session, company_id, access["requested_by"], transport, company_settings)
+    except PortStub:
+      raise
+    except Exception as err:
+      summary.failed.append({"companyId": company_id, "reason": str(err)})
+      result = None
+    if checkpoint is not None:
+      await checkpoint()
+    if result is None:
+      continue
+    if result.ok:
+      summary.registered.append(company_id)
+      continue
+    reason = result.reason or result.code or ""
+    if company_id in retrying and reason == PUBLISHED_ELSEWHERE_CODE:
+      summary.skipped.append({"companyId": company_id, "reason": reason})
+      continue
+    summary.failed.append({"companyId": company_id, "reason": reason})
+    # The cap is the same answer for everyone after this one.
+    if result.code == "PEPPOL_REGISTRATION_CAP_REACHED":
+      break
+  return summary

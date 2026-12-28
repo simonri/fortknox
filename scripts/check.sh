@@ -109,7 +109,11 @@ if $FULL; then
   if has '^services/api/'; then
     # As CI does: master can carry a lint error the changed files don't show.
     run "ruff, whole API" bash -c 'cd services/api && uv run --quiet ruff check . && uv run --quiet ruff format --check .'
-    run "api tests" bash -c 'cd services/api && FORTKNOX_ENV=testing uv run --quiet python -m pytest . -q -n auto --maxprocesses=15 -p no:cacheprovider'
+    # In CI's three shards, one after another: a process that runs half the suite outgrows its memory cap
+    # (FORTKNOX_TEST_MAX_MB in services/api/conftest.py).
+    for shard in 1 2 3; do
+      run "api tests $shard/3" bash -c 'cd services/api && FORTKNOX_ENV=testing FORTKNOX_TEST_SHARD="$1/3" uv run --quiet python -m pytest . -q -n auto --maxprocesses=15 -p no:cacheprovider' _ "$shard"
+    done
   fi
   if has '^(apps/web|packages)/' && need_node "web tests"; then
     mapfile -t WEB < <(matching '^(apps/web|packages)/.*\.(ts|tsx)$')

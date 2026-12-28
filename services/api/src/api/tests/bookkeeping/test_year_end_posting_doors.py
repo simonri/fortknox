@@ -29,7 +29,7 @@ from api.bookkeeping.service import (
   UnattendedCommitLimitExceededError,
 )
 from api.common.db import DBContext, set_session_context
-from api.invoices import counterparty_setoff_rpc
+from api.parties import setoff_rpc
 from api.sie import service as sie
 from api.tests.bookkeeping.engine_api05 import Emitted, entry_row, record_events
 from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_fiscal_period, insert_user, scalar, seed_company
@@ -421,12 +421,17 @@ async def test_the_kvittning_door_hands_the_set_off_to_its_function_and_returns_
     seen.update(args=args, kwargs=kwargs)
     return {"ok": False, "code": "SETOFF_STALE"}
 
-  monkeypatch.setattr(counterparty_setoff_rpc, "book_counterparty_setoff", book)
-  events = {"ids": ["e"], "mode": "shadow"}
-  params = {"setoff_id": "s", "invoice_id": "i", "supplier_invoice_id": "si", "amount": 125.5, "setoff_date": "2026-05-06", "note": None}
-  answer = await engine.commit_counterparty_setoff(session, "c", "u", {**params, "business_events": events})
+  monkeypatch.setattr(setoff_rpc, "book_counterparty_setoff", book)
+  company, setoff, invoice, supplier_invoice, user = (uuid4() for _ in range(5))
+  params = {"setoff_id": str(setoff), "invoice_id": str(invoice), "supplier_invoice_id": str(supplier_invoice)}
+  params |= {"amount": Decimal("125.5"), "setoff_date": "2026-05-06", "note": None}
+  handed = (company, setoff, invoice, supplier_invoice, Decimal("125.5"), date(2026, 5, 6), None, user)
+
+  answer = await engine.commit_counterparty_setoff(session, str(company), str(user), {**params, "business_events": {"ids": ["e"], "mode": "shadow"}})
   assert answer == {"ok": False, "code": "SETOFF_STALE"}
-  assert seen == {"args": ("c", "s", "i", "si", 125.5, "2026-05-06", None, "u"), "kwargs": {"business_events": events}}
+  assert seen == {"args": handed, "kwargs": {"event_ids": ["e"], "event_mode": "shadow"}}
+  await engine.commit_counterparty_setoff(session, str(company), str(user), params)
+  assert seen == {"args": handed, "kwargs": {"event_ids": None, "event_mode": None}}
 
 
 @pytest.mark.parametrize("linked", [True, False])

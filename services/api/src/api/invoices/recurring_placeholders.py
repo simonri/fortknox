@@ -42,6 +42,12 @@ def advance_period_start(period_start: str, interval_months: int) -> str:
   return iso_from_parts(year, month0, min(day, last_day_of_month(year, month0)))
 
 
+def previous_period_start(period_start: str, interval_months: int) -> str:
+  """period_start one interval earlier: the inverse of advance_period_start, for a run whose draft was removed before it
+  was issued (crm#1285). Exact unless the forward step clamped a day 29-31 into a shorter month."""
+  return advance_period_start(period_start, -interval_months)
+
+
 def period_end_inclusive(period_start: str, interval_months: int) -> str:
   """Last day of the period: the day before the next period starts."""
   nxt = parse_iso_date(advance_period_start(period_start, interval_months))

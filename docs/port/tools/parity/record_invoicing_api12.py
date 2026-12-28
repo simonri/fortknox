@@ -15,7 +15,8 @@ amount_sek, total_sek (pro-rated) and exchange rates (0, negative, null), and nu
 and around the [invoice_date - 5, due_date + 5] window edges, one date missing, unparsable dates and an empty window;
 supplier bankgiro/plusgiro in the description (formatted, digit-less) and supplier names with short words,
 punctuation, åäöé and other non-ASCII letters; two same-amount invoices in-window (ambiguous). Recorded against the
-pinned copy (b0b481b9d); do not re-run setup.sh before the re-pin in FOLLOWUPS.
+pinned copy (f55bc8614), with the bank's counterparty account, valid giros (999-0003, 9900077) in the text, on the card
+and stated by the invoice, and Bankgirot's settlement through the company's own giro.
 """
 
 import json
@@ -54,10 +55,15 @@ DESCRIPTIONS = [
   "El-proffs",
   "ünal ltd",
   "ikea",
+  "BG 999-0003",
+  "LBE 999-0003",
+  "OCR 91234567890",
+  "PG 9900077",
   "",
   None,
 ]
-GIROS = ["123-4567", "1234567", "987654-3", "7746514", "BG", "", None, "5050-1055"]
+GIROS = ["123-4567", "1234567", "987654-3", "7746514", "BG", "", None, "5050-1055", "999-0003", "9990003", "0000009990003", "990007-7"]
+COUNTERPARTY_ACCOUNTS = [None, None, None, "999-0003", "0009990003", "990007-7", "SE3550000000054910000003", "123-4567"]
 REFERENCES = ["731001234567890", "73100 12345 67890", "7310-0123-4567-890", "OCR 12345", "abc", "١٢٣٤٥", "12345", "", None]
 CURRENCIES = ["SEK", "SEK", "SEK", "EUR", "eur", "NOK", None]
 STATUSES = ["registered"] * 6 + ["approved"] * 3 + ["paid", "partially_paid", "overdue", "draft"]
@@ -105,6 +111,8 @@ def invoice(rng: random.Random, n: int, base: float, anchor: date) -> dict[str, 
     "invoice_date": invoice_date,
     "due_date": due_date,
     "payment_reference": rng.choice(REFERENCES) if rng.random() < 0.3 else None,
+    "payee_bankgiro": rng.choice(GIROS) if rng.random() < 0.2 else None,
+    "payee_plusgiro": rng.choice(GIROS) if rng.random() < 0.2 else None,
     "supplier": supplier,
   }
 
@@ -126,6 +134,7 @@ def case(rng: random.Random) -> list[object]:
     "exchange_rate": rng.choice([None, None, 11.5, 0.95, 0]),
     "date": iso(anchor + timedelta(days=rng.choice([-20, -10, -1, -56, -55, -36, -35, -34, -6, -5, -4, 0, 4, 5, 6, 30, 35, 36, rng.randint(-80, 80)]))),
     "description": rng.choice(DESCRIPTIONS),
+    "counterparty_account": rng.choice(COUNTERPARTY_ACCOUNTS),
     "reference": rng.choice(REFERENCES) if rng.random() < 0.3 else None,
   }
   if rng.random() < 0.02:

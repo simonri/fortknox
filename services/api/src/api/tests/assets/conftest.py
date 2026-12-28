@@ -5,8 +5,7 @@ requireWritePermission, the Supabase client (a queued mock answering the compani
 asset-service functions. Here requests run through the real routes against the migrated database: the `client`
 fixture authenticates as the test user, the active company and its accounting_framework / entity_type are real rows
 (where the TS enqueued a companies row), and the write guard is auth's real one. The asset-service functions the TS
-mocked are replaced with `replace`; the pure closing rules the TS kept real run as their TS bodies (closing_fakes)
-while closing still stubs them.
+mocked are replaced with `replace`; the pure closing rules the TS kept real are the real ones.
 """
 
 from typing import Any
@@ -15,7 +14,6 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from api.models.user import User
-from api.tests.assets import closing_fakes
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,11 +49,6 @@ def coded_error(code: str, message: str | None = None) -> Exception:
   err = Exception(message or code)
   err.code = code  # type: ignore[attr-defined]
   return err
-
-
-@pytest.fixture(autouse=True)
-def _closing_rules(monkeypatch: pytest.MonkeyPatch) -> None:
-  closing_fakes.install(monkeypatch)
 
 
 @pytest_asyncio.fixture

@@ -13,7 +13,7 @@ from sqlalchemy import text
 from api.common.db.postgres import AsyncSessionMaker
 from api.common.js_regex import js_re
 from api.common.port_stub import PortStub
-from api.invoices.peppol_transport import CONNECTOR_PEPPOL_PROVIDER, PeppolParticipant, PeppolTransport, get_peppol_transport, register_peppol_transport
+from api.invoices.peppol_transport import CONNECTOR_PEPPOL_PROVIDER, PeppolParticipant, PeppolTransport, register_peppol_transport_if_absent
 from api.invoices.transports.connector import ConnectorTransportDeps, create_connector_peppol_transport
 from api.invoices.transports.qvalia import QVALIA_PROVIDER, create_qvalia_transport, read_qvalia_config_from_env
 from api.mcp import service as connect
@@ -74,22 +74,23 @@ def register_configured_peppol_transports(env: Mapping[str, str | None] | None =
   the Qvalia adapter's environment (the settings when None)."""
   registered: list[PeppolTransport] = []
 
-  if get_peppol_transport(QVALIA_PROVIDER) is None:
+  def qvalia() -> PeppolTransport | None:
     qvalia_config = read_qvalia_config_from_env(env)
-    if qvalia_config is not None:
-      transport = create_qvalia_transport(qvalia_config)
-      register_peppol_transport(transport)
-      registered.append(transport)
+    return create_qvalia_transport(qvalia_config) if qvalia_config is not None else None
 
   # Self-hosted instance in connector mode (connector key, no own Qvalia keys): reach the access point through the
   # hosted proxy. Hosted has its own keys, so the connector mode is None there and nothing changes.
-  if get_peppol_transport(CONNECTOR_PEPPOL_PROVIDER) is None:
-    connector = _peppol_connector_mode()
-    if connector:
-      transport = create_connector_peppol_transport(
-        connector, ConnectorTransportDeps(company_for=connector_company_for_submission, company_for_participant=connector_company_for_participant)
-      )
-      register_peppol_transport(transport)
+  def connector() -> PeppolTransport | None:
+    upstream = _peppol_connector_mode()
+    if not upstream:
+      return None
+    return create_connector_peppol_transport(
+      upstream, ConnectorTransportDeps(company_for=connector_company_for_submission, company_for_participant=connector_company_for_participant)
+    )
+
+  for provider, create in ((QVALIA_PROVIDER, qvalia), (CONNECTOR_PEPPOL_PROVIDER, connector)):
+    transport = register_peppol_transport_if_absent(provider, create)
+    if transport is not None:
       registered.append(transport)
 
   return registered

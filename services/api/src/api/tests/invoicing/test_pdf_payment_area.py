@@ -7,8 +7,10 @@ from typing import Any
 
 from api.invoices.bank_payment_qr import BankPaymentQrSymbol
 from api.invoices.payment_qr import InvoicePdfPaymentQr
-from api.invoices.pdf_payment_area import PdfPaidState, PdfPaymentAreaSlot, build_pdf_payment_area, document_has_payment_area
+from api.invoices.pdf_payment_area import PdfPaidState, PdfPaymentAreaRow, PdfPaymentAreaSlot, build_pdf_payment_area, document_has_payment_area
 from api.payment_files import service as luhn
+from api.tests.fixtures.accounted_rows import make_company_settings, make_customer, make_invoice
+from api.tests.invoicing.pdf_doc import pdf_props, tree_text
 
 qr = InvoicePdfPaymentQr(kind="bank_app", caption="Skanna med din bankapp", vector=BankPaymentQrSymbol(size=29, path="M4 4h1v1h-1z"))
 
@@ -119,3 +121,51 @@ class TestBuildPdfPaymentArea:
     area = build(lang="en", paid_state=PdfPaidState(kind="partially_paid", paid_amount=5000, remaining_amount=7500, paid_date=None))
     assert (area.kicker, area.amount_label, area.amount_note) == ("Payment", "Balance due", "Paid: 5,000.00 SEK")
     assert area.detail is not None and area.detail[0] == "Due date"
+
+
+class TestBuildPdfPaymentAreaAutogiro:
+  AUTOGIRO: dict[str, Any] = {"autogiro_payer_number": "556677"}
+
+  def test_unpaid_att_betala_and_the_due_date_the_autogiro_heading_and_sentence_over_the_payer_number_no_code(self) -> None:
+    area = build(self.AUTOGIRO)
+    assert (area.kicker, area.amount_label, area.amount, area.detail) == ("Betalning", "Att betala", 12500, ("Förfallodatum", "2026-11-01"))
+    assert area.status == ("Autogiro", "Beloppet dras från ditt konto via Autogiro på förfallodagen.")
+    # A QR code was passed in; it must still not print.
+    assert area.slot is None
+    assert area.rows == [PdfPaymentAreaRow(key="autogiro", label="Betalarnummer", value="556677", emphasis=True)]
+
+  def test_partly_paid_the_remainder_and_what_was_paid_the_same_block_no_code(self) -> None:
+    area = build(self.AUTOGIRO, paid_state=PdfPaidState(kind="partially_paid", paid_amount=5000, remaining_amount=7500, paid_date=None))
+    assert (area.amount_label, area.amount, area.amount_note) == ("Kvar att betala", 7500, "Betalt: 5\u00a0000,00 SEK")
+    assert area.status[0] == "Autogiro"
+    assert area.slot is None
+    assert [r.key for r in area.rows] == ["autogiro"]
+
+  def test_paid_the_heading_without_the_will_be_debited_sentence_the_payer_number_and_the_paid_marker(self) -> None:
+    area = build(self.AUTOGIRO, paid_state=PdfPaidState(kind="paid", paid_amount=12500, remaining_amount=0, paid_date="2026-11-03"))
+    assert (area.amount, area.status) == (0, ("Autogiro", None))
+    assert (area.slot.kind, area.slot.title, area.slot.date) == ("paid", "Betald", "2026-11-03")
+    assert [r.key for r in area.rows] == ["autogiro"]
+
+  def test_cancelled_and_credited_say_they_must_not_be_paid_as_for_any_invoice(self) -> None:
+    cancelled = build({**self.AUTOGIRO, "status": "cancelled"})
+    assert (cancelled.rows, cancelled.slot, cancelled.status[0]) == ([], None, "Makulerad, ska inte betalas.")
+    credited = build({**self.AUTOGIRO, "status": "credited"})
+    assert (credited.rows, credited.status[0]) == ([], "Krediterad, ska inte betalas.")
+
+  def test_speaks_english_on_an_english_invoice(self) -> None:
+    area = build(self.AUTOGIRO, lang="en")
+    assert area.status == ("Autogiro", "The amount is debited from your account by Autogiro on the due date.")
+    assert area.rows == [PdfPaymentAreaRow(key="autogiro", label="Payer number", value="556677", emphasis=True)]
+
+  def test_an_invoice_without_a_payer_number_keeps_its_rows_its_code_and_no_status(self) -> None:
+    area = build({"autogiro_payer_number": None})
+    assert (area.status, area.slot) == (None, PdfPaymentAreaSlot(kind="qr", qr=qr))
+    assert [r.key for r in area.rows] == ["bankgiro", "ocr"]
+
+  def test_the_template_prints_the_payer_number_under_the_autogiro_heading_and_sentence(self) -> None:
+    # Port-only: renderPaymentArea's status-with-rows branch, which the TS covers in its layout tests.
+    invoice = make_invoice(status="sent", invoice_number="1042", autogiro_payer_number="556677")
+    text = tree_text(pdf_props(invoice, make_customer(), [], make_company_settings(bankgiro="5050-1055")))
+    assert "Autogiro\nBeloppet dras från ditt konto via Autogiro på förfallodagen.\nBetalarnummer\n556677" in text
+    assert "Bankgiro" not in text

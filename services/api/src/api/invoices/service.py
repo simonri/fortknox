@@ -7,12 +7,12 @@ The constants are stubs too: their values are copied verbatim from the TS so tha
 import dataclasses
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Literal, TypedDict, cast, get_args
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.invoices import clear_settled as _clear_settled
 from api.invoices import contrast_check as _contrast_check
 from api.invoices import customer_share as _customer_share
@@ -27,12 +27,13 @@ from api.invoices import peppol_transport as _peppol_transport
 from api.invoices import recurring_placeholders as _recurring_placeholders
 from api.invoices import rounding as _rounding
 from api.invoices import supplier_invoice_matching as _supplier_invoice_matching
+from api.invoices.payment_row_invariant import InvoicePaymentRowInvariant
 
 # src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (ported early by invoicing.api.01)
 MAX_INVOICE_EMAIL_COPY_RECIPIENTS = _email_recipients.MAX_INVOICE_EMAIL_COPY_RECIPIENTS
 
-# src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (the JS source; is_balance_sheet_account is in
-# build_invoice_write.py)
+# src/lib/invoices/posting-account.ts:INVOICE_POSTING_ACCOUNT_REGEX (the JS source; is_balance_sheet_account and
+# is_zero_vat_only_posting_account are in build_invoice_write.py)
 INVOICE_POSTING_ACCOUNT_REGEX = r"^[123]\d{3}$"
 
 
@@ -47,7 +48,9 @@ def is_invoice_line_posting_account(account: str) -> bool:
 
 # src/lib/invoices/invoice-vat-override.ts (invoicing.api.06): the vocabulary of a per-invoice VAT treatment (#2906),
 # dependency-free so the request schemas share it; the rules are vat_rules.resolve_invoice_vat_rules.
-type InvoiceVatTreatmentOverride = Literal["standard", "export", "reverse_charge"]
+# 'reverse_charge_domestic' is omvänd betalningsskyldighet for construction services (ML 16 kap. 13 §); 'outside_scope' is
+# an amount that is not a supply made in Sweden (today dröjsmålsränta on a räntefaktura). The invoice states both.
+type InvoiceVatTreatmentOverride = Literal["standard", "export", "reverse_charge", "reverse_charge_domestic", "outside_scope"]
 INVOICE_VAT_TREATMENT_OVERRIDES: tuple[InvoiceVatTreatmentOverride, ...] = get_args(InvoiceVatTreatmentOverride.__value__)
 
 
@@ -151,29 +154,35 @@ def to_single_line(text: str | None) -> str:
 mentions_period_placeholder = _recurring_placeholders.mentions_period_placeholder
 
 
+def flatten_zod_error(error: Any) -> dict[str, Any]:
+  """ZodError.flatten()."""
+  form: list[str] = []
+  fields: dict[str, list[str]] = {}
+  for issue in error.issues:
+    if issue.path:
+      fields.setdefault(str(issue.path[0]), []).append(issue.message)
+    else:
+      form.append(issue.message)
+  return {"formErrors": form, "fieldErrors": fields}
+
+
 def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:
   """The user-edited issuance lines of mark-sent/send (src/lib/invoices/issuance-custom-lines.ts, ported early by
   invoicing.api.01): {ok: true, lines} (lines None when none were given) or {ok: false, error: invalid_body |
   invalid_lines | unbalanced, details}. A line on both sides and a 29xx accrual interim account are refused; the
-  rows must balance to the öre (roundOre per line, summed in doubles)."""
+  rows must balance as they are stored (line_balance)."""
   import re
 
+  from api.bookkeeping.line_balance import line_balance
   from api.common.api_schemas.invoices import MarkInvoiceSentSchema
   from api.common.zod import safe_parse, zod_output
-  from api.money import js_math_round, round_ore_double, to_double
+  from api.money import to_double
 
   if raw_body is None:
     return {"ok": True, "lines": None}
   parsed = safe_parse(MarkInvoiceSentSchema, raw_body)
   if not parsed.success:
-    form: list[str] = []
-    fields: dict[str, list[str]] = {}
-    for issue in parsed.error.issues:
-      if issue.path:
-        fields.setdefault(str(issue.path[0]), []).append(issue.message)
-      else:
-        form.append(issue.message)
-    return {"ok": False, "error": "invalid_body", "details": {"formErrors": form, "fieldErrors": fields}}
+    return {"ok": False, "error": "invalid_body", "details": flatten_zod_error(parsed.error)}
   lines = zod_output(parsed.data).get("lines")
   if not lines:
     return {"ok": True, "lines": None}
@@ -182,13 +191,9 @@ def parse_custom_issuance_lines(raw_body: Any) -> dict[str, Any]:
       return {"ok": False, "error": "invalid_lines", "details": {"reason": "both_sides", "index": index}}
     if re.fullmatch(r"29\d{2}", line["account_number"], re.ASCII):
       return {"ok": False, "error": "invalid_lines", "details": {"reason": "accrual_interim_account", "account": line["account_number"]}}
-  total_debit = 0.0
-  total_credit = 0.0
-  for line in lines:
-    total_debit += round_ore_double(to_double(line["debit_amount"]))
-    total_credit += round_ore_double(to_double(line["credit_amount"]))
-  if js_math_round((total_debit - total_credit) * 100) != 0 or total_debit <= 0:
-    return {"ok": False, "error": "unbalanced", "details": {"totalDebit": total_debit, "totalCredit": total_credit}}
+  balance = line_balance(lines)
+  if not balance.balanced:
+    return {"ok": False, "error": "unbalanced", "details": {"totalDebit": balance.total_debit, "totalCredit": balance.total_credit}}
   return {"ok": True, "lines": lines}
 
 
@@ -348,17 +353,17 @@ def peppol_access_request_schema() -> Any:
   return peppol_settings_service.PeppolAccessRequestSchema
 
 
-async def request_peppol_access_for_company(ctx: PeppolOperationContext, body: Any, *, requester_email: str | None) -> OperationOutcome:
-  """The company asks for Peppol access: writes the request row and tells the operators by mail. Success data:
-  {access, created} (ported by invoicing.api.10)."""
+async def request_peppol_access_for_company(ctx: PeppolOperationContext, body: Any) -> OperationOutcome:
+  """The company asks for Peppol access: writes the request row and applies the plan rule at once. Success data:
+  {access, created, plan_required} (ported by invoicing.api.10)."""
   from api.invoices import peppol_settings_service
 
-  return await peppol_settings_service.request_peppol_access_for_company(ctx, body, requester_email=requester_email)
+  return await peppol_settings_service.request_peppol_access_for_company(ctx, body)
 
 
 async def get_peppol_registration_status(ctx: PeppolOperationContext) -> OperationOutcome:
-  """Receiving status for the company. Success data: {transport, receiving_supported, access, participant,
-  registration (the full row or None)} (ported by invoicing.api.10)."""
+  """Receiving status for the company. Success data: {transport, receiving_supported, access, plan_required,
+  participant, registration (the full row or None)} (ported by invoicing.api.10)."""
   from api.invoices import peppol_settings_service
 
   return await peppol_settings_service.get_peppol_registration_status(ctx)
@@ -442,7 +447,7 @@ from api.invoices.rot_rut_payout_matching import OPEN_ROT_RUT_PAYOUT_STATUSES as
 def escape_like_pattern(value: str) -> str:
   """src/lib/invoices/duplicate-payment-guard.ts escapeLikePattern: the needle truncated to MAX_LIKE_NEEDLE_LENGTH,
   with backslash, % and _ escaped so an ILIKE matches them literally."""
-  from api.invoices.duplicate_payment_guard import escape_like_pattern as impl
+  from api.auth.like_pattern import escape_like_pattern as impl
 
   return impl(value)
 
@@ -471,9 +476,9 @@ async def sync_rot_rut_reclaim_after_reversal(session: AsyncSession, company_id:
 
 def build_batch_allocation_preview(input_: Mapping[str, Any]) -> dict[str, Any]:
   """lib/invoices/batch-allocation-preview.ts buildBatchAllocationPreview: the staged verifikat of a batch allocation
-  (`{description, lines, ...}`). `input_` has the TS keys: transaction {amount, currency, date}, bankAccount,
-  allocations, invoices (id -> {currency, remaining_amount, total}). One supplier invoice is described "Utbetalning
-  leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>". Ported by
+  (`{description, lines, ...}`). `input_` has the TS keys: transaction {amount, date}, bankAccount, allocations,
+  invoices (id -> {currency, remaining_amount, total, ...}) and the optional fee, cash and earlier-bookkeeping rows. One
+  supplier invoice is described "Utbetalning leverantörsfaktura" (no number or name, GDPR Art. 25), two or more "Samlingsbetalning <date>". Ported by
   invoicing.api.03 (api.invoices.batch_allocation_preview)."""
   from api.invoices.batch_allocation_preview import build_batch_allocation_preview as impl
 
@@ -500,26 +505,25 @@ def duplicate_date_window_days() -> int:
 
 def normalize_ocr_reference(value: str | None) -> str:
   """normalizeOcrReference: the reference's digits only ('' for none)."""
-  from api.invoices.duplicate_payment_guard import normalize_ocr_reference as impl
+  from api.common.invariants.reference_number import normalize_ocr_reference as impl
 
   return impl(value)
 
 
 def matches_normalized_reference(invoice_number: str | None, normalized_reference: str) -> bool:
-  """ocr-keys.ts matchesNormalizedReference: whether a normalized bank reference equals the invoice number's bare
-  digits or its printed OCR (Luhn check digit appended)."""
-  from api.invoices.ocr_keys import matches_normalized_reference as impl
+  """Whether a normalized bank reference equals the invoice number's bare digits or its printed OCR. Gone from ocr-keys.ts
+  (invoicesNamedByReference ranks the forms now); kept for banking's categorize intercept until its delta moves it to
+  api.invoices.ocr_keys.invoices_named_by_reference."""
+  from api.invoices.ocr_keys import invoice_reference_keys
 
-  return impl(invoice_number, normalized_reference)
+  return any(k.key == normalized_reference and k.form != "ocr_length" for k in invoice_reference_keys(invoice_number))
 
 
 def invoices_named_by_reference(invoices: Sequence[Mapping[str, Any]], normalized_reference: str) -> list[Mapping[str, Any]]:
-  """ocr-keys.ts invoicesNamedByReference: the invoices an already digit-normalised bank reference names, in their order.
+  """ocr-keys.ts invoicesNamedByReference: the invoices an already digit-normalised bank reference names, in their order."""
+  from api.invoices.ocr_keys import invoices_named_by_reference as impl
 
-  Stub for banking.delta.09 (invoicing.delta.15 owns the port): reads only the two forms the ported ocr_keys knows (the bare
-  number and the printed OCR, the first tier); Bankgirot's length-digit OCR, read when neither names an invoice, comes with
-  the owner."""
-  return [i for i in invoices if matches_normalized_reference(i.get("invoice_number"), normalized_reference)]
+  return impl(invoices, normalized_reference)
 
 
 def normalize_currency_code(code: str | None) -> str:
@@ -560,14 +564,15 @@ def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek:
 
 async def detect_duplicate_payment_voucher(session: AsyncSession, args: Mapping[str, Any], opts: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
   """src/lib/invoices/duplicate-payment-detection.ts detectDuplicatePaymentVoucher: the posted, unlinked verifikat
-  whose 19xx leg already books this bank row (`args` {companyId, transactionId, transactionDate, transactionAmount,
-  transactionCurrency, transactionAmountSek, transactionExchangeRate}), as a DuplicateVoucherCandidate
+  whose bank leg already books this bank row (`args` {companyId, transactionId, transactionDate, transactionAmount,
+  transactionCurrency, transactionAmountSek, transactionExchangeRate, bankAccountNumber?, cashAccountId?}; `opts`
+  {skipClaimed?}, the supplier match's reading), as a DuplicateVoucherCandidate
   {journal_entry_id, voucher_label, entry_date, description, amount, bank_account_number, reason, amount_verified,
   unverified_reason}, or None. Ported by invoicing.api.05 (api.invoices.duplicate_payment_detection). The f55bc8614
   detector also reads args.cashAccountId and `opts` {skipClaimed}: invoicing.delta.14 brings both."""
   from api.invoices.duplicate_payment_detection import detect_duplicate_payment_voucher as impl
 
-  return cast(dict[str, Any] | None, await impl(session, args))
+  return cast(dict[str, Any] | None, await impl(session, args, opts))
 
 
 async def detect_explaining_voucher_set_for_transaction(session: AsyncSession, company_id: Any, transaction: str | Mapping[str, Any]) -> dict[str, Any] | None:
@@ -581,12 +586,13 @@ async def detect_explaining_voucher_set_for_transaction(session: AsyncSession, c
 
 
 async def get_best_invoice_match(session: AsyncSession, company_id: Any, transaction: Mapping[str, Any], min_confidence: float = 0.80) -> dict[str, Any] | None:
-  """src/lib/invoices/invoice-matching.ts getBestInvoiceMatch: the best open customer invoice for an income row
-  ({invoice, confidence, matchReason}) when its confidence reaches `min_confidence`, else None. Ported by
-  invoicing.api.06 (api.invoices.invoice_matching)."""
-  from api.invoices.invoice_matching import get_best_invoice_match as impl
+  """The best open customer invoice for one income row ({invoice, confidence, matchReason}) when its confidence reaches
+  `min_confidence`, else None. Gone from invoice-matching.ts, whose callers load the pool once per batch; kept for banking's
+  callers until their delta moves them to api.invoices.invoice_matching load_invoice_match_pool and best_invoice_match."""
+  from api.invoices.invoice_matching import best_invoice_match, load_invoice_match_pool
 
-  return cast(dict[str, Any] | None, await impl(session, company_id, transaction, min_confidence))
+  pool = await load_invoice_match_pool(session, company_id)
+  return cast(dict[str, Any] | None, best_invoice_match(transaction, pool, min_confidence))
 
 
 async def load_open_rot_rut_payout_requests(session: AsyncSession, company_id: Any) -> list[dict[str, Any]]:
@@ -656,10 +662,11 @@ def plan_supplier_bank_match(args: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/invoices/apply-supplier-payment.ts planSupplierBankMatch: the whole payment plan of matching one bank row
   (`args.transaction` {amount (negative), currency, amount_sek?}) to one supplier invoice (`args.invoice` {total,
   paid_amount?, remaining_amount?, currency, exchange_rate?, registration_journal_entry_id?}) under
-  `args.accountingMethod`: the 6570 bank fee split, the overshoot guard, öresavrundning (3740), the SEK and
+  `args.accountingMethod`, `args.paymentRate` and `args.carriedSek` (both optional): the 6570 bank fee split, the
+  cross-currency band, the overshoot guard, öresavrundning (3740), the SEK and
   kursdifferens resolution and the kontantmetoden refusals. {ok: true, plan: {newPaidAmount, newRemaining, isFullyPaid,
   newStatus, oreSettled, settledAmount, bankFeeSek, booking}} (booking {kind: 'cash', settledBankSek?, bankFeeSek} |
-  {kind: 'clearing', paymentAmount, exchangeRateDifference?, sekClearingDebt?, bankFeeSek}) or {ok: false, code:
+  {kind: 'clearing', paymentAmount, exchangeRateDifference?, sekClearingDebt?, bankFeeSek, apInInvoiceCurrency?}) or {ok: false, code:
   'MATCH_SI_AMOUNT_EXCEEDS_REMAINING' | 'SI_FX_RATE_MISSING' | 'MATCH_SI_CASH_FX_UNSUPPORTED' |
   'SI_CASH_PARTIAL_UNSUPPORTED', details}. Ported by invoicing.api.03 (api.invoices.apply_supplier_payment)."""
   from api.invoices.apply_supplier_payment import plan_supplier_bank_match as impl
@@ -716,17 +723,10 @@ async def plan_batch_cash_lines(
   """lib/invoices/batch-cash-method-guard.ts planBatchCashLines: kontantmetoden in a samlingsbetalning (crm#1539), each
   unbooked customer invoice's sale and moms lines for match_batch_allocate's cash_lines: {ok: True, cashLines: {invoice id:
   [{account_number, debit_amount, credit_amount, line_description?, dimensions?}]}}, {ok: False, unsupported,
-  invoiceId?} for what that entry cannot carry, or {ok: False, error}. The refusals read off the arguments alone answer
-  here; the plan itself waits for invoicing.delta.13."""
-  if any(u["kind"] == "supplier_invoice" for u in unbooked):
-    return {"ok": False, "unsupported": "supplier_invoice"}
-  unbooked_ids = {str(u["id"]) for u in unbooked}
-  for a in allocations:
-    if a["kind"] != "customer_invoice":
-      return {"ok": False, "unsupported": "supplier_invoice"}
-    if not a.get("invoice_id") or str(a["invoice_id"]) not in unbooked_ids:
-      return {"ok": False, "unsupported": "mixed_with_booked", "invoiceId": a.get("invoice_id")}
-  raise PortStub("src/lib/invoices/batch-cash-method-guard.ts:planBatchCashLines")
+  invoiceId?} for what that entry cannot carry, or {ok: False, error}."""
+  from api.invoices.batch_cash_method_guard import plan_batch_cash_lines as impl
+
+  return await impl(session, company_id, transaction_id, allocations, unbooked)
 
 
 async def find_cash_method_unbooked_allocations(session: AsyncSession, company_id: Any, allocations: list[dict[str, Any]]) -> dict[str, Any]:
@@ -756,17 +756,6 @@ async def detect_explaining_voucher_sets(session: AsyncSession, args: Mapping[st
   from api.invoices.duplicate_payment_detection import detect_explaining_voucher_sets as impl
 
   return cast(dict[str, dict[str, Any]], await impl(session, args))
-
-
-async def process_overdue_reminders() -> dict[str, Any]:
-  """src/lib/invoices/reminder-processor.ts processOverdueReminders: send the due reminder level of every overdue
-  invoice of every company with reminders on, book the påminnelseavgift and record the reminder row; the run summary
-  {processed, sent, failed, results: [{invoiceId, invoiceNumber, customerEmail, reminderLevel, success, error?}]}.
-  Ported by invoicing.api.11 (api.invoices.reminder_processor); the reminder job reaches it only once
-  REMINDERS_SENDING_ENABLED is turned on."""
-  from api.invoices.reminder_processor import process_overdue_reminders as impl
-
-  return dict(await impl())
 
 
 async def sync_draft_vat_headers_for_customer(session: AsyncSession, company_id: UUID | str, customer_id: UUID | str) -> int:
@@ -814,18 +803,12 @@ async def link_invoice_to_voucher(
   user_id: UUID | str | None,
   company_id: UUID | str,
   notes: str | None = None,
+  amount: Any = None,
 ) -> dict[str, Any]:
   """The `link_invoice_to_voucher` RPC (api.invoices.voucher_matching.link_invoice_to_voucher_rpc)."""
   from api.invoices.voucher_matching import link_invoice_to_voucher_rpc
 
-  return await link_invoice_to_voucher_rpc(session, invoice_id, journal_entry_id, user_id, company_id, notes)
-
-
-def get_vat_treatment_for_rate(rate: float) -> str:
-  """src/lib/invoices/vat-rules.ts getVatTreatmentForRate (api.invoices.vat_rules)."""
-  from api.invoices.vat_rules import get_vat_treatment_for_rate as impl
-
-  return impl(rate)
+  return await link_invoice_to_voucher_rpc(session, invoice_id, journal_entry_id, user_id, company_id, notes, amount)
 
 
 def compute_line_net(quantity: float, unit_price: float, discount_percent: float | None = None) -> float:
@@ -880,18 +863,20 @@ async def find_matching_vouchers_for_supplier_invoice(
   session: AsyncSession, company_id: Any, invoice: Mapping[str, Any], options: Mapping[str, Any] | None = None
 ) -> list[dict[str, Any]]:
   """src/lib/invoices/supplier-voucher-matching.ts findMatchingVouchersForSupplierInvoice, `options` {limit?,
-  dateWindowDays?, settlementSide?, includeShared?, voucher?} (api.invoices.supplier_voucher_matching). The matcher is at
-  the previous pin: it offers no shared voucher (includeShared) and cannot look one up by its number."""
+  dateWindowDays?, settlementSide?, includeShared?, voucher?} (api.invoices.supplier_voucher_matching). `voucher` is
+  api.invoices.voucher_label's VoucherNumber."""
   from api.invoices.supplier_settlement_side import SupplierSettlementSide
   from api.invoices.supplier_voucher_matching import find_matching_vouchers_for_supplier_invoice as impl
 
   opts = options or {}
-  if opts.get("voucher") is not None:
-    # A search for one verifikat must never answer the suggestions instead (invoicing's delta of the matcher ports it).
-    raise PortStub("src/lib/invoices/supplier-voucher-matching.ts:findMatchingVouchersForSupplierInvoice voucher")
   side = opts.get("settlementSide")
   settlement_side = SupplierSettlementSide(side=side["side"], account_prefix=side["accountPrefix"], entry_side=side["entrySide"]) if side is not None else None
-  kwargs: dict[str, Any] = {"date_window_days": opts.get("dateWindowDays"), "settlement_side": settlement_side}
+  kwargs: dict[str, Any] = {
+    "date_window_days": opts.get("dateWindowDays"),
+    "settlement_side": settlement_side,
+    "include_shared": opts.get("includeShared") is True,
+    "voucher": opts.get("voucher"),
+  }
   if opts.get("limit") is not None:
     kwargs["limit"] = opts["limit"]
   return [dict(c) for c in await impl(session, company_id, invoice, **kwargs)]
@@ -899,12 +884,9 @@ async def find_matching_vouchers_for_supplier_invoice(
 
 async def link_supplier_invoice_to_voucher(session: AsyncSession, user_id: Any, company_id: Any, params: Mapping[str, Any]) -> dict[str, Any]:
   """src/lib/invoices/supplier-voucher-matching.ts linkSupplierInvoiceToVoucher, `params` {supplierInvoiceId,
-  journalEntryId, notes?}: `{ok: True, result}` or `{ok: False, code, details}` (api.invoices.supplier_voucher_matching)."""
+  journalEntryId, notes?, amount?}: `{ok: True, result}` or `{ok: False, code, details}` (api.invoices.supplier_voucher_matching)."""
   from api.invoices.supplier_voucher_matching import link_supplier_invoice_to_voucher as impl
 
-  if params.get("amount") is not None:
-    # A stated share must never link the whole remainder instead (invoicing.delta.12 ports it).
-    raise PortStub("src/lib/invoices/supplier-voucher-matching.ts:linkSupplierInvoiceToVoucher amount")
   outcome = await impl(
     session,
     user_id,
@@ -912,6 +894,7 @@ async def link_supplier_invoice_to_voucher(session: AsyncSession, user_id: Any, 
     supplier_invoice_id=params["supplierInvoiceId"],
     journal_entry_id=params["journalEntryId"],
     notes=params.get("notes"),
+    amount=params.get("amount"),
   )
   if outcome.ok:
     return {"ok": True, "result": outcome.result}
@@ -949,34 +932,61 @@ async def record_supplier_invoice_duplicate_guard_bypass(session: AsyncSession, 
 
 def beslut_file_is_for_company(beslut: Any, company_org_number: str | None) -> bool:
   """src/lib/invoices/rot-rut-beslut-file.ts beslutFileIsForCompany: whether a ROT/RUT beslutsfil's utförare is this
-  company, whichever form either side writes the number in. Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/invoices/rot-rut-beslut-file.ts:beslutFileIsForCompany")
+  company, whichever form either side writes the number in (api.invoices.rot_rut_beslut_import)."""
+  from api.invoices.rot_rut_beslut_import import beslut_file_is_for_company as impl
+
+  return impl(beslut, company_org_number)
 
 
-async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: UUID | str, now: Any) -> int:
-  """src/lib/reminders/withdraw.ts withdrawPendingReminderBatches: reject the company's pending reminder_daily_batch
-  operations as superseded (reminders turned off); the number withdrawn, raising on a failed write. Stub (PLAN 4.10)
-  for tenancy.delta.02 (PUT /settings)."""
-  from api.common.port_stub import PortStub
+async def withdraw_pending_reminder_batches(session: AsyncSession, company_id: UUID, now: datetime) -> int:
+  """src/lib/reminders/withdraw.ts withdrawPendingReminderBatches (api.invoices.reminders_withdraw)."""
+  from api.invoices.reminders_withdraw import withdraw_pending_reminder_batches as impl
 
-  raise PortStub("src/lib/reminders/withdraw.ts:withdrawPendingReminderBatches")
+  return await impl(session, company_id, now)
 
 
 async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
   """The `vat_invoice_deferral_shares(p_company_id)` RPC (db_objects: invoicing, python_service): the verifikat whose
   interim lines the momsdeklaration reads as the sale a customer invoice deferred (29xx) or accrued (17xx) with moms
   (crm#1919), one row per verifikat and revenue account: `journal_entry_id` (UUID), `target_account`, `share` (the part of
-  its 29xx lines) and `accrued_share` (of its 17xx lines), both Decimal to 12 decimals. Stub (PLAN 4.10) for vat.tests.01
-  (get_vat_declaration_totals)."""
-  from api.common.port_stub import PortStub
+  its 29xx lines) and `accrued_share` (of its 17xx lines), both Decimal to 12 decimals."""
+  from api.invoices.vat_deferral_shares import vat_invoice_deferral_shares as impl
 
-  raise PortStub("function:vat_invoice_deferral_shares")
+  return await impl(session, company_id)
 
 
-async def check_invoice_payment_row_invariant(session: AsyncSession) -> dict[str, Any]:
-  """src/lib/invoices/payment-row-invariant.ts checkInvoicePaymentRowInvariant: {missing_payment_rows, companies,
-  sample_invoice_ids (at most 20)}, the paid customer invoices of every company (sandboxes left out) with a posted payment
-  voucher and no invoice_payments row. Stub (PLAN 4.10) for import_export.api.01's sie.invariants cron."""
-  from api.common.port_stub import PortStub
+async def check_invoice_payment_row_invariant(session: AsyncSession) -> InvoicePaymentRowInvariant:
+  """src/lib/invoices/payment-row-invariant.ts checkInvoicePaymentRowInvariant (api.invoices.payment_row_invariant): the paid
+  customer invoices of every company with a posted payment voucher and no invoice_payments row."""
+  from api.invoices.payment_row_invariant import check_invoice_payment_row_invariant as impl
 
-  raise PortStub("src/lib/invoices/payment-row-invariant.ts:checkInvoicePaymentRowInvariant")
+  return await impl(session)
+
+
+async def get_payout_recognition(session: AsyncSession, company_id: Any, request: Mapping[str, Any], paid_amount: Any, payment_date: str) -> dict[str, Any]:
+  """src/lib/invoices/rot-rut-payout-recognition.ts getPayoutRecognition (api.invoices.rot_rut_payout_recognition): under
+  kontantmetoden, the part of a rot/rut payout paid on invoices whose deduction share was never booked: {ok: True, recognition:
+  {amount, lines, invoices} | None}, {ok: False, code, details} when Skatteverket's split per invoice is unknown, or {ok: False,
+  error} for a failed read."""
+  from api.invoices.rot_rut_payout_recognition import get_payout_recognition as impl
+
+  try:
+    async with session.begin_nested():
+      result = await impl(session, company_id, request, paid_amount, payment_date)
+  except Exception as e:
+    return {"ok": False, "error": e}
+  if result.code is not None:
+    return {"ok": False, "code": result.code, "details": result.details}
+  recognition = result.recognition
+  if recognition is None:
+    return {"ok": True, "recognition": None}
+  return {"ok": True, "recognition": {"amount": recognition.amount, "lines": recognition.lines, "invoices": recognition.invoices}}
+
+
+async def attach_rot_rut_payout_voucher(session: AsyncSession, company_id: Any, request_id: str, journal_entry_id: str, amount: Any) -> dict[str, Any]:
+  """src/lib/invoices/rot-rut-settle.ts attachRotRutPayoutVoucher (api.invoices.rot_rut_settle): settle a begäran with a payout
+  verifikat booked outside the settle flow (a set-off on the skattekonto): {ok: True, request, fullyPaid}, {ok: False, kind:
+  'code', code} or {ok: False, kind: 'error', error}."""
+  from api.invoices.rot_rut_settle import attach_rot_rut_payout_voucher as impl
+
+  return await impl(session, company_id, {"requestId": request_id, "journalEntryId": journal_entry_id, "amount": amount})

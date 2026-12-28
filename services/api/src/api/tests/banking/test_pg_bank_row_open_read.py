@@ -4,7 +4,7 @@ public.bank_row_anchors holds (test_pg_bank_row_anchors.py pins the database's s
 dict, so a broken rule names every door it breaks.
 
 searchUnmatchedOutgoingTransactions is GET /transactions/unmatched-outgoing here. Doors other modules own wait as
-needs_stub: collections' bank check (invoicing.api.16) and the two MCP tools (mcp.api.04)."""
+needs_stub: the two MCP tools (mcp.api.04)."""
 
 from decimal import Decimal
 from typing import Any
@@ -106,7 +106,6 @@ class TestEveryShape:
       hunted = await fetch_candidate_transactions(session, str(b.company_id))
     assert (tx in {r["id"] for r in hunted}) is SHAPES[shape].open
 
-  @pytest.mark.needs_stub("api.invoices.collections_bank_check.load_unexplained_inbound_rows")
   @every_shape
   async def test_money_in_the_collections_bank_check_gives_the_same_answer(self, session: AsyncSession, shape: Shape) -> None:
     b = await books(session)

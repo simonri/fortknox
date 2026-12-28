@@ -33,9 +33,6 @@ __all__ = ["pay", "pay_real_detector"]
 
 pytestmark = pytest.mark.asyncio
 
-# The route plans and books through invoicing's settle-supplier-payment.
-settles = pytest.mark.needs_stub("api.invoices.settle_supplier_payment.plan_supplier_settlement")
-
 
 def url(invoice_id: str) -> str:
   return f"/supplier-invoices/{invoice_id}/mark-paid"
@@ -86,7 +83,6 @@ async def test_returns_404_when_invoice_not_found(client: httpx.AsyncClient, com
   assert res.json()["error"]["code"] == "SI_NOT_FOUND"
 
 
-@settles
 async def test_returns_400_when_the_invoice_is_not_in_a_payable_status(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -96,7 +92,6 @@ async def test_returns_400_when_the_invoice_is_not_in_a_payable_status(
   assert res.json()["error"]["code"] == "SI_PAID_NOT_PAYABLE"
 
 
-@settles
 async def test_returns_409_si_paid_already_for_an_invoice_already_settled(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -106,7 +101,6 @@ async def test_returns_409_si_paid_already_for_an_invoice_already_settled(
   assert res.json()["error"]["code"] == "SI_PAID_ALREADY"
 
 
-@settles
 async def test_refuses_a_locked_payment_date_before_anything_books(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -119,7 +113,6 @@ async def test_refuses_a_locked_payment_date_before_anything_books(
   assert pay.payment_calls == []
 
 
-@settles
 async def test_returns_409_while_a_bank_payment_signed_for_the_invoice_is_under_way_and_books_nothing(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -135,7 +128,6 @@ async def test_returns_409_while_a_bank_payment_signed_for_the_invoice_is_under_
   assert pay.cash_calls == []
 
 
-@settles
 async def test_refuses_an_amount_above_what_the_invoice_still_owes_and_books_nothing(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -149,7 +141,6 @@ async def test_refuses_an_amount_above_what_the_invoice_still_owes_and_books_not
   assert pay.payment_calls == []
 
 
-@settles
 async def test_refuses_a_credit_note(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   # The database keeps a credit note out of the payable statuses; the reason still names it first.
   si = await invoice(session, company, user, status="credited", is_credit_note=True, total=Decimal(-500), remaining_amount=Decimal(500))
@@ -161,7 +152,6 @@ async def test_refuses_a_credit_note(client: httpx.AsyncClient, session: AsyncSe
   assert pay.payment_calls == []
 
 
-@settles
 async def test_refuses_a_payment_date_ahead_of_today(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   si = await invoice(session, company, user)
   await accrual(session, company)
@@ -171,7 +161,6 @@ async def test_refuses_a_payment_date_ahead_of_today(client: httpx.AsyncClient, 
   assert pay.payment_calls == []
 
 
-@settles
 async def test_marks_as_fully_paid_with_accrual_method(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   si = await invoice(session, company, user)
   await accrual(session, company)
@@ -193,7 +182,6 @@ async def test_marks_as_fully_paid_with_accrual_method(client: httpx.AsyncClient
   assert pay.cleared == [(str(company), "supplier_invoice", si, None)]
 
 
-@settles
 async def test_marks_as_partially_paid(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   si = await invoice(session, company, user)
   await accrual(session, company)
@@ -209,7 +197,6 @@ async def test_marks_as_partially_paid(client: httpx.AsyncClient, session: Async
   assert pay.paid_events() == []
 
 
-@settles
 async def test_uses_cash_method_journal_entry_when_configured(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   si = await invoice(session, company, user)
   await put(
@@ -237,7 +224,6 @@ async def test_uses_cash_method_journal_entry_when_configured(client: httpx.Asyn
   assert pay.payment_calls == []
 
 
-@settles
 async def test_rejects_a_cash_method_partial_payment_on_a_never_booked_supplier_invoice(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -252,7 +238,6 @@ async def test_rejects_a_cash_method_partial_payment_on_a_never_booked_supplier_
   assert pay.detector_calls == []
 
 
-@settles
 async def test_rejects_completing_a_previously_part_paid_never_booked_cash_supplier_invoice(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -266,7 +251,6 @@ async def test_rejects_completing_a_previously_part_paid_never_booked_cash_suppl
   assert pay.detector_calls == []
 
 
-@settles
 async def test_cash_method_anchors_the_invoice_document_to_a_posted_verifikat(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -279,7 +263,6 @@ async def test_cash_method_anchors_the_invoice_document_to_a_posted_verifikat(
   assert [call[1:] for call in pay.anchor_calls] == [(company, si)]
 
 
-@settles
 async def test_accrual_method_still_delegates_the_anchor_check(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   si = await invoice(session, company, user, registration_journal_entry_id=str(await posted_entry(session, company, user)))
   await accrual(session, company)
@@ -289,7 +272,6 @@ async def test_accrual_method_still_delegates_the_anchor_check(client: httpx.Asy
   assert [call[1:] for call in pay.anchor_calls] == [(company, si)]
 
 
-@settles
 async def test_returns_500_when_journal_entry_creation_fails(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   si = await invoice(session, company, user)
   await accrual(session, company)
@@ -301,7 +283,6 @@ async def test_returns_500_when_journal_entry_creation_fails(client: httpx.Async
   assert row is not None and row["status"] == "approved"
 
 
-@settles
 async def test_returns_409_si_paid_likely_duplicate_when_an_unlinked_transaction_matches(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -322,7 +303,6 @@ async def test_returns_409_si_paid_likely_duplicate_when_an_unlinked_transaction
   assert params["invoice"]["currency"] == "SEK"
 
 
-@settles
 async def test_issue_2299_flags_the_row_whose_description_is_the_abbreviated_bank_text_hi3g(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay_real_detector: Pay
 ) -> None:
@@ -337,7 +317,6 @@ async def test_issue_2299_flags_the_row_whose_description_is_the_abbreviated_ban
   assert pay_real_detector.payment_calls == []
 
 
-@settles
 async def test_surfaces_a_bank_row_already_booked_as_an_expense_as_already_booked(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay_real_detector: Pay
 ) -> None:
@@ -359,7 +338,6 @@ async def test_surfaces_a_bank_row_already_booked_as_an_expense_as_already_booke
   assert pay_real_detector.payment_calls == []
 
 
-@settles
 async def test_an_invoice_whose_supplier_has_no_resolved_name_skips_the_guard_and_books(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -405,7 +383,6 @@ async def bank_row(session: AsyncSession, company: UUID, user: User, **over: Any
   return await tx(session, company, user, tx_date=today(), **values)
 
 
-@settles
 async def test_eur_invoice_a_1000_sek_bank_row_is_not_treated_as_the_payment_for_1000_eur(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay_real_detector: Pay
 ) -> None:
@@ -418,7 +395,6 @@ async def test_eur_invoice_a_1000_sek_bank_row_is_not_treated_as_the_payment_for
   assert len(pay_real_detector.payment_calls) == 1
 
 
-@settles
 async def test_eur_invoice_with_a_rate_the_11500_sek_bank_row_that_paid_it_is_flagged(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay_real_detector: Pay
 ) -> None:
@@ -433,7 +409,6 @@ async def test_eur_invoice_with_a_rate_the_11500_sek_bank_row_that_paid_it_is_fl
   assert pay_real_detector.payment_calls == []
 
 
-@settles
 async def test_eur_invoice_with_no_stored_rate_kronor_rows_are_excluded_never_compared_raw(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay_real_detector: Pay
 ) -> None:
@@ -447,7 +422,6 @@ async def test_eur_invoice_with_no_stored_rate_kronor_rows_are_excluded_never_co
   assert pay_real_detector.payment_calls == []
 
 
-@settles
 async def test_eur_invoice_a_1000_eur_bank_row_still_matches_in_its_own_currency(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay_real_detector: Pay
 ) -> None:
@@ -459,7 +433,6 @@ async def test_eur_invoice_a_1000_eur_bank_row_still_matches_in_its_own_currency
   assert res.json()["error"]["code"] == "SI_PAID_LIKELY_DUPLICATE"
 
 
-@settles
 async def test_proceeds_when_force_is_true_even_with_candidates_present_and_records_the_bypass(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -490,7 +463,6 @@ async def test_proceeds_when_force_is_true_even_with_candidates_present_and_reco
   assert await remembered_account(session, company) == "1930"
 
 
-@settles
 async def test_pays_for_a_member_and_leaves_the_remembered_account_alone_it_is_a_company_setting(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -502,7 +474,6 @@ async def test_pays_for_a_member_and_leaves_the_remembered_account_alone_it_is_a
   assert await remembered_account(session, company) is None
 
 
-@settles
 async def test_force_on_a_partial_payment_records_nothing(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   si = await invoice(session, company, user)
   await accrual(session, company)
@@ -512,7 +483,6 @@ async def test_force_on_a_partial_payment_records_nothing(client: httpx.AsyncCli
   assert pay.bypass_calls == []
 
 
-@settles
 async def test_skips_duplicate_guard_on_partial_payment(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   si = await invoice(session, company, user)
   await accrual(session, company)
@@ -523,7 +493,6 @@ async def test_skips_duplicate_guard_on_partial_payment(client: httpx.AsyncClien
   assert pay.detector_calls == []
 
 
-@settles
 async def test_emits_supplier_invoice_paid_event(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay) -> None:
   si = await invoice(session, company, user)
   await accrual(session, company)
@@ -569,7 +538,6 @@ async def nothing_written(session: AsyncSession, si: str) -> bool:
   return row is not None and (row["status"], row["registration_journal_entry_id"], payments) == ("approved", None, 0)
 
 
-@settles
 async def test_deferred_books_the_registration_first_then_the_payment_against_its_2440(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -587,7 +555,6 @@ async def test_deferred_books_the_registration_first_then_the_payment_against_it
   assert pay.cash_calls == []
 
 
-@settles
 async def test_deferred_refuses_the_payment_with_the_bokfor_code_when_the_registration_is_refused(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -615,7 +582,6 @@ async def refuse_bokfor(monkeypatch: pytest.MonkeyPatch, outcome: OperationOutco
   monkeypatch.setattr(book_service, "book_supplier_invoice", refusing)
 
 
-@settles
 async def test_deferred_answers_a_typed_bookkeeping_error_from_the_registration_builder_with_its_own_code(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -627,7 +593,6 @@ async def test_deferred_answers_a_typed_bookkeeping_error_from_the_registration_
   assert pay.payment_calls == []
 
 
-@settles
 async def test_deferred_books_no_payment_when_the_bokfor_step_refuses_at_commit(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -640,7 +605,6 @@ async def test_deferred_books_no_payment_when_the_bokfor_step_refuses_at_commit(
   assert await nothing_written(session, si)
 
 
-@settles
 @pytest.mark.parametrize(
   ("lines", "code"),
   [
@@ -664,7 +628,6 @@ async def test_deferred_refuses_edited_rows_before_the_registration_is_booked(
   assert await nothing_written(session, si)
 
 
-@settles
 async def test_deferred_a_foreign_invoice_clears_the_sek_the_registration_credits_not_the_invoice_rate(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:
@@ -689,7 +652,6 @@ async def test_deferred_a_foreign_invoice_clears_the_sek_the_registration_credit
   assert Decimal(str(args[6])) == Decimal("10.11")
 
 
-@settles
 async def test_deferred_an_invoice_that_needs_nothing_booked_first_pays_with_no_registration_id(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, pay: Pay
 ) -> None:

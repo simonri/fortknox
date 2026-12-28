@@ -1,5 +1,4 @@
-"""The closing values assets.api.01 copied as stubs (RULINGS 2026-11-15 ruling 1), pinned to the TS, and the closing
-rules the asset route tests run as TS bodies (api.tests.assets.closing_fakes) while closing stubs them. Recorded by
+"""The asset register's contracts, rules, error classes and preview views (api.closing), pinned to the TS. Recorded by
 docs/port/tools/parity/record_assets.py (parity:assets_oracle.ts).
 
 - owner_values: ASSET_CATEGORIES, DEPRECIATION_METHODS, ASSET_DISPOSAL_TYPES, ASSET_DISPOSAL_VAT_TREATMENTS,
@@ -18,18 +17,11 @@ import re
 from decimal import Decimal
 from typing import Any
 
-import pytest
 from api.closing import asset_building_tax, asset_components, asset_identification, asset_transition_split
 from api.closing import service as closing
 from api.common.js_json import js_stringify, json_parse
 from api.common.zod import safe_parse, zod_output
 from api.money import to_double
-from api.tests.assets import closing_fakes
-
-
-@pytest.fixture(autouse=True)
-def _closing_rules(monkeypatch: pytest.MonkeyPatch) -> None:
-  closing_fakes.install(monkeypatch)
 
 
 def _doubles(value: Any) -> Any:

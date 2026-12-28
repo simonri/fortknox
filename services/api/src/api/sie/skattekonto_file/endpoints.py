@@ -97,8 +97,8 @@ async def parse_skattekonto_file_upload(request: Request, ctx: RouteContext) -> 
         "file_hash": file_hash,
         "filename": filename,
         "org_number_mismatch": source.mismatch,
-        "duplicate_row_indexes": [row["index"] for row in partition["duplicates"]],
-        "promotion_row_indexes": [row["index"] for row in partition["promotions"]],
+        "duplicate_row_indexes": [row.index for row in partition.duplicates],
+        "promotion_row_indexes": [row.index for row in partition.promotions],
       }
     }
   )

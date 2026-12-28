@@ -2,6 +2,7 @@
 outcome shape of an invoice delivery and the masking helpers of the provider report."""
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from api.common.zod import js_trim
@@ -66,3 +67,13 @@ def annotate_unmatched_report_detail(status: str, detail: str | None, reported: 
     return detail
   note = "(reported without a recipient)" if len(reported) == 0 else f"(reported for {', '.join(mask_address_to_domain(a) for a in unmatched)})"
   return f"{detail} {note}" if detail else note
+
+
+def shows_recipient_breakdown(overall: str, statuses: Mapping[str, Mapping[str, Any]], recipient_count: int) -> bool:
+  """Whether the per-recipient list adds anything to the overall status. With several recipients it always does; with
+  one only when the two differ (a forward target bounced while the listed recipient's server accepted the mail)."""
+  if not statuses:
+    return False
+  if recipient_count > 1:
+    return True
+  return any(outcome["status"] != overall for outcome in statuses.values())

@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from api.invoices.line_amounts import compute_line_net
+from api.invoices.line_amounts import compute_line_net, compute_line_vat
 from api.invoices.vat_rules import get_permitted_vat_rates, get_vat_rules
 from api.money import round_ore_double, to_double
 
@@ -66,7 +66,7 @@ def normalize_sales_order_lines(items: Sequence[Mapping[str, Any]], customer: Ma
       )
     discount = item.get("discount_percent") if item.get("discount_percent") is not None else 0
     line_total = compute_line_net(item.get("quantity"), item.get("unit_price"), discount)
-    line_vat = round_ore_double((line_total * rate) / 100)
+    line_vat = compute_line_vat(line_total, rate)
     subtotal = round_ore_double(subtotal + line_total)
     vat = round_ore_double(vat + line_vat)
     rows.append(

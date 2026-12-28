@@ -1,13 +1,14 @@
 """Re-record the ROT/RUT begäran parity fixtures from Accounted (PLAN §6.2), invoicing.api.02.
 
   docs/port/tools/parity/setup.sh                                     # once: the Accounted copy and its node_modules
-  python3 -I docs/port/tools/parity/record_invoicing_rot_rut_file.py  # writes the three fixtures below
+  python3 -I docs/port/tools/parity/record_invoicing_rot_rut_file.py  # writes the four fixtures below
 
 | Fixture (under invoicing/)                | TS                                                         | Python                                             |
 | ----------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------- |
 | rot_rut_file.expected.json.gz             | src/lib/invoices/rot-rut-file.ts#buildRotRutFile           | api.invoices.rot_rut_file.build_rot_rut_file       |
 | gron_teknik_claim.expected.json.gz        | src/lib/invoices/gron-teknik-claim.ts#evaluateGronTeknikClaim | api.invoices.gron_teknik_claim.evaluate_gron_teknik_claim |
-| invoice_customer_outstanding.expected.json.gz | src/lib/invoices/customer-share.ts#invoiceCustomerOutstanding | api.invoices.customer_share.invoice_customer_outstanding |
+| gron_teknik_file.expected.json.gz         | src/lib/invoices/gron-teknik-file.ts#buildGronTeknikFile   | api.invoices.gron_teknik_file.build_gron_teknik_file |
+| invoice_customer_outstanding.expected.json.gz | src/lib/bookkeeping/customer-share.ts#invoiceCustomerOutstanding | api.invoices.customer_share.invoice_customer_outstanding |
 
 The invoices are seeded: ROT, RUT and grön teknik lines (and mixes), text rows, öre deductions (62,50, 187,50,
 3 000,40), fractional and out-of-range hours, schablon services, unknown work types, fastighet / lägenhet + BRF
@@ -138,6 +139,22 @@ def gron_cases(rng: random.Random, n: int) -> list[list[object]]:
   return out
 
 
+def gron_file_cases(rng: random.Random, n: int) -> list[list[object]]:
+  out: list[list[object]] = []
+  counter = 0
+  for k in range(n):
+    invoices = []
+    for _ in range(rng.choice([1, 1, 2, 3, 5]) if k % 60 else 220):
+      counter += 1
+      invoices.append(invoice(rng, counter, "gron" if rng.random() < 0.9 else rng.choice(["rot", "rut"])))
+    if k % 60 == 0:
+      for inv in invoices:
+        inv["paid_at"] = PAID_AT[0]
+    name = rng.choice(["GT 2026-07-02", "Begäran <&> med långt namn", "G"])
+    out.append([{"name": name, "utforare": "165566778899", "invoices": invoices, "today": rng.choice(TODAYS) if k % 60 else "2026-07-02"}])
+  return out
+
+
 def share_cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = []
   for _ in range(n):
@@ -161,7 +178,8 @@ def main() -> None:
   OUT.mkdir(exist_ok=True)
   record("src/lib/invoices/rot-rut-file.ts", "buildRotRutFile", file_cases(rng, 1500), "rot_rut_file")
   record("src/lib/invoices/gron-teknik-claim.ts", "evaluateGronTeknikClaim", gron_cases(rng, 1500), "gron_teknik_claim")
-  record("src/lib/invoices/customer-share.ts", "invoiceCustomerOutstanding", share_cases(rng, 3000), "invoice_customer_outstanding")
+  record("src/lib/invoices/gron-teknik-file.ts", "buildGronTeknikFile", gron_file_cases(random.Random(SEED + 1), 600), "gron_teknik_file")
+  record("src/lib/bookkeeping/customer-share.ts", "invoiceCustomerOutstanding", share_cases(rng, 3000), "invoice_customer_outstanding")
 
 
 if __name__ == "__main__":

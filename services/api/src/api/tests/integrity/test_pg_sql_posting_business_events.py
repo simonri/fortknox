@@ -13,8 +13,8 @@ What runs now:
   match_batch_allocate;
 - the five-argument link_supplier_invoice_to_voucher call.
 
-What waits: the other functions' cases that pass event ids (shadow, a refused link under shadow, strict) need the ports'
-event parameters (the deltas of the four posting functions, and the posting mode of bookkeeping.api.18).
+What waits: the cases that pass event ids (shadow, a refused link under shadow, strict) need the ports' event
+parameters (the deltas of the posting functions still behind) and the posting mode of bookkeeping.api.18.
 
 Not ported, under PLAN 4.1 step 4 (no database roles): the helper's grants case and the grants, SECURITY DEFINER,
 search_path and comment of the six. Their one-signature half is asserted as no SQL function left (one definition, the
@@ -45,14 +45,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
-
-# The ports' event parameters: the deltas of the posting functions still open at this pin, and the posting mode.
-EVENT_PARAMS = ", ".join(
-  (
-    "function:link_invoice_to_voucher",
-    "api.bookkeeping.posting_mode.posting_events_mode",
-  )
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -333,14 +325,6 @@ SCENARIOS: list[Any] = [
   pytest.param(payout, id="create_expense_payout_batch: two claims repaid"),
   pytest.param(ib_replacement, id="commit_opening_balance_replacement: a new IB and the storno of the old"),
 ]
-# The calls with the event arguments: bulk_book_transactions, match_batch_allocate, link_supplier_invoice_to_voucher,
-# create_expense_payout_batch and commit_opening_balance_replacement take them, the other functions wait for their deltas.
-EVENT_SCENARIOS: list[Any] = [
-  scenario
-  if scenario.values[0] in (bulk_new, bulk_existing, match_batch, link_supplier_fx, payout, ib_replacement)
-  else pytest.param(*scenario.values, id=scenario.id, marks=(*scenario.marks, pytest.mark.needs_stub(EVENT_PARAMS)))
-  for scenario in SCENARIOS
-]
 
 
 async def entry_ids(session: AsyncSession, company_id: UUID) -> set[str]:
@@ -455,7 +439,7 @@ class TestScenario:
     assert await links(session, c.company_id) == []
 
 
-@pytest.mark.parametrize("prepare", EVENT_SCENARIOS)
+@pytest.mark.parametrize("prepare", SCENARIOS)
 class TestScenarioWithEvents:
   async def test_with_ids_under_shadow_each_draft_it_writes_is_linked_to_its_events_nothing_else(self, session: AsyncSession, prepare: Any) -> None:
     c = await seed(session)

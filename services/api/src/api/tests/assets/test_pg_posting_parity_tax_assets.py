@@ -48,8 +48,6 @@ DOORS = ", ".join(
     "api.skatteverket.skattekonto_booking.bokfor_skattekonto_transaction",
     "api.skatteverket.skattekonto_booking.bokfor_skattekonto_transactions_batch",
     "api.skatteverket.service.create_skattekonto_transfer_draft",
-    "api.closing.service.commit_annual_postings",
-    "api.closing.service.dispose_asset",
     "api.agent.commit_scope.run_in_operation_commit",
   )
 )

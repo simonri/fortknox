@@ -1,6 +1,6 @@
 """Re-record the planTransactionInvoiceMatch parity fixture from Accounted (PLAN §6.2), for invoicing.api.07.
 
-  docs/port/tools/parity/setup.sh                                            # once (not before the re-pin, FOLLOWUPS)
+  docs/port/tools/parity/setup.sh                                            # once
   python3 -I docs/port/tools/parity/record_invoicing_match_payment_plan.py   # writes the fixture below
 
 Fixture (under invoicing/): match_payment_plan.expected.json.gz

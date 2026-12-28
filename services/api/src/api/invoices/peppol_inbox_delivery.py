@@ -29,6 +29,8 @@ from api.bookkeeping import document_service
 from api.bookkeeping.rows import pg_error_code, pg_error_message
 from api.common.js_json import js_stringify, to_js_value
 from api.common.port_stub import PortStub
+from api.documents import arrivals
+from api.documents.arrivals import ArrivalOriginalRef, ArrivalOutputInput
 from api.invoices.peppol_inbound import PEPPOL_INBOUND_AWAITING_OWNER, PEPPOL_INBOUND_AWAITING_XML, PeppolInboundDelivery, PeppolInboundDeliveryResult
 from api.invoices.peppol_inbound_ubl import PeppolInboundDocument, PeppolInboundLine
 from api.money import from_double, js_math_round, round_ore, to_double
@@ -220,6 +222,63 @@ _EXISTING_ITEM_SQL = """
 """
 
 
+async def record_peppol_arrival(
+  session: AsyncSession, delivery: PeppolInboundDelivery, *, xml_document_id: str | None, pdf_document_id: str | None, inbox_item_id: str
+) -> None:
+  """The arrival of one inbound e-invoice. The original is the exact received XML, which the delivery has already
+  archived as a document: the arrival points at that document's bytes instead of storing them twice. Best effort:
+  record_arrival logs its own failures, and nothing here holds the delivery."""
+  row, company_id, document = delivery.row, delivery.company_id, delivery.document
+  xml: dict[str, Any] | None = None
+  if xml_document_id:
+    xml = await _first_or_none(
+      session,
+      """
+        SELECT storage_path, sha256_hash, mime_type, file_size_bytes FROM document_attachments
+        WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(CAST(:c AS text) AS uuid)
+      """,
+      {"id": xml_document_id, "c": company_id},
+    )
+  endpoint = document.supplier.endpoint
+  original_ref: ArrivalOriginalRef | None = None
+  if xml is not None and xml["storage_path"]:
+    original_ref = {"path": xml["storage_path"], "sha256": xml["sha256_hash"], "mime": xml["mime_type"], "size": xml["file_size_bytes"]}
+  recorded = await arrivals.record_arrival(
+    session,
+    {
+      "company_id": company_id,
+      "source": "peppol",
+      "source_ref": row["provider_document_id"],
+      "received_at": row["received_at"],
+      "sender": {
+        "name": document.supplier.name,
+        "endpoint": f"{endpoint.scheme}:{endpoint.identifier}" if endpoint is not None else None,
+        "org_number": document.supplier.org_number,
+        "vat_number": document.supplier.vat_number,
+      },
+      "fetched_by": {"type": "system", "label": "peppol-inbound"},
+      "source_meta": {
+        "provider": row["provider"],
+        "peppol_inbound_document_id": row["id"],
+        "document_type": document.document_type,
+        "invoice_number": document.document_id or None,
+        "xml_document_id": xml_document_id,
+        "xml_sha256": row["xml_sha256"],
+      },
+      "original_ref": original_ref,
+    },
+  )
+  if recorded is None:
+    return
+  outputs: list[ArrivalOutputInput] = []
+  if xml_document_id:
+    outputs.append({"kind": "document", "id": xml_document_id, "role": "xml"})
+  if pdf_document_id:
+    outputs.append({"kind": "document", "id": pdf_document_id, "role": "rendering"})
+  outputs.append({"kind": "inbox_item", "id": inbox_item_id, "role": "rendering" if pdf_document_id else "xml"})
+  await arrivals.link_arrival_outputs(session, recorded["arrival"], outputs)
+
+
 async def deliver_peppol_document_to_inbox(session: AsyncSession, delivery: PeppolInboundDelivery) -> PeppolInboundDeliveryResult:
   """The deliverer used by the inbound sync. Idempotent on the provider document id via the inbox's per-channel unique
   index: a replay returns the existing inbox item instead of a second one."""
@@ -327,4 +386,12 @@ async def deliver_peppol_document_to_inbox(session: AsyncSession, delivery: Pepp
       if raced is not None:
         return PeppolInboundDeliveryResult(inbox_item_id=str(raced["id"]), xml_document_id=xml_document_id)
     raise RuntimeError(f"Failed to create inbox item for inbound Peppol document: {pg_error_message(e)}") from e
-  return PeppolInboundDeliveryResult(inbox_item_id=str(item_id), xml_document_id=xml_document_id)
+  inbox_item_id = str(item_id)
+  try:
+    async with session.begin_nested():
+      await record_peppol_arrival(session, delivery, xml_document_id=xml_document_id, pdf_document_id=pdf_document_id, inbox_item_id=inbox_item_id)
+  except PortStub:
+    raise
+  except Exception:
+    pass
+  return PeppolInboundDeliveryResult(inbox_item_id=inbox_item_id, xml_document_id=xml_document_id)

@@ -481,3 +481,8 @@ stubs,api.migration_providers.sie_fetcher.fetch_fortnox_asset_preview,done,porte
 stubs,api.migration_providers.service.with_retry,done,ported: services/api/src/api/migration_providers/provider_retry.py (stub removed)
 stubs,api.migration_providers.service.TokenBucketRateLimiter,done,ported: services/api/src/api/migration_providers/rate_limiter.py (stub removed)
 stubs,api.migration_providers.service.FortnoxClient,done,ported: services/api/src/api/migration_providers/fortnox_client.py (stub removed)
+stubs,api.invoices.service.check_invoice_payment_row_invariant,done,ported: services/api/src/api/invoices/payment_row_invariant.py
+stubs,api.skatteverket.service.assign_file_dedup_keys,done,ported: services/api/src/api/skatteverket/skattekonto_dedup.py
+stubs,api.skatteverket.service.partition_file_rows,done,ported: services/api/src/api/skatteverket/skattekonto_dedup.py
+stubs,api.skatteverket.service.ensure_skattekonto_account_derived,done,ported: services/api/src/api/skatteverket/skattekonto_account.py
+stubs,api.sie.register_runs.undo_register_import,done,ported: services/api/src/api/sie/register_undo.py undo_register_import_rows (stub removed)

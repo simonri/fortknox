@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/readiness-aggregator.ts (closing.api.08): the report GET
-// /bookkeeping/fiscal-periods/{id}/bokslut-readiness answers, which the year-end wizard (bookkeeping.web.02) renders.
-// Closing replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// The web half of Accounted's src/lib/bokslut/readiness-aggregator.ts: the shape of the report GET
+// /bookkeeping/fiscal-periods/{id}/bokslut-readiness answers. The API builds it (api/closing/readiness.py).
 
 import type { YearEndBlocker, YearEndValidation } from "@/types";
 

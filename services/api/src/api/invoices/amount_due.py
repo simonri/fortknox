@@ -7,6 +7,7 @@ Amounts are the TS's doubles, returned as floats (the callers format or encode t
 from collections.abc import Mapping
 from typing import Any
 
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.invoices.rounding import get_amount_to_pay
 from api.money import round_ore_double, to_double
 
@@ -17,7 +18,7 @@ def is_invoice_payable_status(invoice: Mapping[str, Any]) -> bool:
   """A real faktura (not a credit note, proforma, quote or delivery note) that is not paid, cancelled or credited."""
   if (invoice.get("document_type") or "invoice") != "invoice":
     return False
-  if invoice.get("credited_invoice_id"):
+  if is_credit_note_document(invoice):
     return False
   status = invoice.get("status")
   return not (status and status in _NON_PAYABLE_STATUSES)

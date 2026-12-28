@@ -125,6 +125,8 @@ const retryIn = (title: HTMLElement) =>
 beforeEach(() => {
   membership.role = "owner";
   for (const key of Object.keys(answers)) delete answers[key];
+  answers["GET /invoices/autogiro/mandates"] = () =>
+    json({ data: { enabled: false, settings_ready: false, mandates: [] } });
   apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
     const key = `${init?.method ?? "GET"} ${path.split("?")[0]}`;
     return answers[key]?.() ?? json({ data: [] });

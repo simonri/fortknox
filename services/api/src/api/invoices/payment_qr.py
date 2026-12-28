@@ -3,7 +3,8 @@
 Mode: invoices.qr_mode ?? company_settings.invoice_qr_mode ?? 'auto'. auto gives a private customer Swish first, a
 business the bank-app code first, then Swish, then the payment link; a customer outside Sweden only ever gets the
 payment link. An explicit mode that cannot be printed resolves to none with the reason. Every code encodes what the
-invoice still asks for (api.invoices.amount_due). The company passed in already carries the invoice's payee.
+invoice still asks for (api.invoices.amount_due); an Autogiro invoice gets none, as a code would invite a second
+payment. The company passed in already carries the invoice's payee.
 """
 
 from collections.abc import Mapping
@@ -14,10 +15,9 @@ from typing import Any, Literal
 from api.common.shared_types import INVOICE_QR_MODES
 from api.common.zod import js_trim
 from api.invoices.amount_due import invoice_amount_due, is_invoice_payable_status
-from api.invoices.bank_payment_qr import build_bank_payment_qr_payload
-from api.invoices.payment_rows import invoice_prints_bankgiro, invoice_prints_plusgiro, invoice_prints_swish
+from api.invoices.bank_payment_qr import bank_payment_qr_payee, build_bank_payment_qr_payload
+from api.invoices.payment_rows import invoice_autogiro_payer_number, invoice_prints_swish
 from api.money import from_double
-from api.payment_files import service as luhn
 from api.transactions.payments.swish import build_swish_qr_payload, is_valid_swish, normalise_swish
 from api.vat import service as vat
 
@@ -31,6 +31,8 @@ INVOICE_QR_REASONS = (
   "no_printed_giro",
   "no_org_number",
   "invalid_giro",
+  # No giro prints, only a bank account: the bank-app code needs a giro, the account prints as text.
+  "bank_account_only",
   "no_invoice_number",
   "incomplete_details",
   "no_swish",
@@ -39,6 +41,8 @@ INVOICE_QR_REASONS = (
   "no_payment_link",
   "partly_paid",
   "foreign_customer",
+  # Debited by Autogiro (invoices.autogiro_payer_number): the customer is not asked to pay.
+  "autogiro",
 )
 
 INVOICE_QR_CAPTIONS: dict[str, dict[str, str]] = {
@@ -97,15 +101,10 @@ def _trim(value: Any) -> str:
 def _bank_app(invoice: Mapping[str, Any], company: Mapping[str, Any], lang: str, amount: float) -> tuple[bool, str]:
   if (invoice.get("currency") or "SEK") != "SEK":
     return False, "currency_not_sek"
-  prints_bankgiro = invoice_prints_bankgiro(company)
-  prints_plusgiro = invoice_prints_plusgiro(company)
-  if not prints_bankgiro and not prints_plusgiro:
-    return False, "no_printed_giro"
-  valid_giro = (prints_bankgiro and luhn.validate_bankgiro_number(_trim(company.get("bankgiro")))) or (
-    prints_plusgiro and luhn.validate_plusgiro_number(_trim(company.get("plusgiro")))
-  )
-  if not valid_giro:
-    return False, "invalid_giro"
+  # The same account choice the payload makes: bankgiro, else plusgiro.
+  payee = bank_payment_qr_payee(company)
+  if not payee.ok:
+    return False, str(payee.reason)
   if not _trim(company.get("org_number")):
     return False, "no_org_number"
   if not _trim(invoice.get("invoice_number")):
@@ -146,6 +145,8 @@ def resolve_invoice_payment_qr(
     return ResolvedInvoicePaymentQr(kind=None, mode=mode, reason="mode_none")
   if not is_invoice_payable_status(invoice):
     return ResolvedInvoicePaymentQr(kind=None, mode=mode, reason="not_payable")
+  if invoice_autogiro_payer_number(invoice):
+    return ResolvedInvoicePaymentQr(kind=None, mode=mode, reason="autogiro")
   ore_rounding = company.get("ore_rounding")
   amount = invoice_amount_due(invoice, {"ore_rounding": True if ore_rounding is None else ore_rounding})
   if not (amount > 0):

@@ -159,6 +159,8 @@ class Recorder:
       if insert := INSERT.match(statement):
         self._insert(insert[1], self._row(_split(insert[2]), [_sql_value(v, bound) for v in _split(insert[3])]))
       elif update := UPDATE.match(statement):
+        if update[1] == "skattekonto_transactions":  # skatteverket's consumer of journal_entry.corrected (the TS cleared the bus)
+          continue
         assignments = [a.split("=", 1) for a in _split(update[2])]
         self.writes.append([update[1], "update", self._row([a[0].strip() for a in assignments], [_sql_value(a[1], bound) for a in assignments])])
       else:

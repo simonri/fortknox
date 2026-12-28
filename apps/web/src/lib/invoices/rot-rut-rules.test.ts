@@ -5,6 +5,7 @@ import {
   computeDeduction,
   computeDeductionTotalsByKind,
   computeInvoiceDeductionTotal,
+  computeLineDeductions,
   DEDUCTION_LINE_ERRORS,
   deductionCapWarnings,
   deductionSekConverter,
@@ -189,6 +190,84 @@ describe("computeDeduction: base is labor cost INCLUDING VAT (HUSFL 6-9 §§)", 
   });
 });
 
+describe("computeDeduction: an exact half öre rounds up, whatever the float product says (#90)", () => {
+  // In integer öre: a share is exact, and a remainder of 50 hundredths of an
+  // öre is a tie that rounds up (roundOre's rule, as computeLineVat's moms).
+  const halfUp = (oreTimesPercent: number): number =>
+    Math.floor((oreTimesPercent + 50) / 100);
+
+  it("ROT 30 %: 1 000,28 kr + 25 % moms = 1 250,35 kr deducts 375,11, not 375,10", () => {
+    // 1250.35 * 0.3 is 375.10499999999996 in binary floating point.
+    expect(
+      computeDeduction({
+        unit_price: 1000.28,
+        quantity: 1,
+        deduction_type: "rot",
+        vat_rate: 25,
+      }),
+    ).toBe(375.11);
+  });
+
+  it("RUT 50 %: 1 000,28 kr + 25 % moms = 1 250,35 kr deducts 625,18, not 625,17", () => {
+    expect(
+      computeDeduction({
+        unit_price: 1000.28,
+        quantity: 1,
+        deduction_type: "rut",
+        vat_rate: 25,
+      }),
+    ).toBe(625.18);
+  });
+
+  it("keeps that öre on a foreign-currency invoice, where the line amounts are the claim", () => {
+    const rot: ItemForDeduction = {
+      unit_price: 1000.28,
+      quantity: 1,
+      deduction_type: "rot",
+      vat_rate: 25,
+    };
+    expect(computeLineDeductions([rot], { currency: "EUR" })).toEqual([375.11]);
+  });
+
+  it("a SEK claim follows the öre-rounded line: 640,995 kr becomes 641,00 and claims 641 kr", () => {
+    // 1 025,59 + 256,40 moms = 1 281,99 kr; RUT 50 % is exactly 640,995.
+    // The file check still holds: PrisForArbete 1 282, begärt 641, betalt 641.
+    const rut: ItemForDeduction = {
+      unit_price: 1025.59,
+      quantity: 1,
+      deduction_type: "rut",
+      vat_rate: 25,
+    };
+    expect(computeDeduction(rut)).toBe(641);
+    expect(computeLineDeductions([rut], { currency: "SEK" })).toEqual([641]);
+  });
+
+  it("equals the exact share on every öre amount up to 200 kr, with and without moms", () => {
+    const mismatches: string[] = [];
+    for (let netOre = 1; netOre <= 20_000; netOre++) {
+      for (const vatRate of [0, 25]) {
+        const inclVatOre = netOre + halfUp(netOre * vatRate);
+        for (const [deductionType, percent] of [
+          ["rot", 30],
+          ["rut", 50],
+        ] as const) {
+          const got = computeDeduction({
+            unit_price: netOre / 100,
+            quantity: 1,
+            deduction_type: deductionType,
+            vat_rate: vatRate,
+          });
+          if (got !== halfUp(inclVatOre * percent) / 100)
+            mismatches.push(
+              `${deductionType} ${netOre / 100} @ ${vatRate}: ${got}`,
+            );
+        }
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
+});
+
 describe("computeInvoiceDeductionTotal", () => {
   it("sums on the inkl.-moms base when rates are present", () => {
     const items: ItemForDeduction[] = [
@@ -196,7 +275,7 @@ describe("computeInvoiceDeductionTotal", () => {
       { unit_price: 1000, quantity: 1, deduction_type: "rut", vat_rate: 25 }, // 625
       { unit_price: 2000, quantity: 1, vat_rate: 25 }, // not flagged
     ];
-    expect(computeInvoiceDeductionTotal(items)).toBe(7375);
+    expect(computeInvoiceDeductionTotal(items, { currency: "SEK" })).toBe(7375);
   });
 
   it("mixed: ROT line + non-eligible line: only ROT generates deduction", () => {
@@ -204,7 +283,7 @@ describe("computeInvoiceDeductionTotal", () => {
       { unit_price: 10000, quantity: 1, deduction_type: "rot" },
       { unit_price: 2000, quantity: 1 }, // not flagged
     ];
-    expect(computeInvoiceDeductionTotal(items)).toBe(3000);
+    expect(computeInvoiceDeductionTotal(items, { currency: "SEK" })).toBe(3000);
   });
 
   it("mixed ROT + RUT lines sum independently", () => {
@@ -212,7 +291,7 @@ describe("computeInvoiceDeductionTotal", () => {
       { unit_price: 10000, quantity: 1, deduction_type: "rot" }, // 3 000
       { unit_price: 4000, quantity: 1, deduction_type: "rut" }, // 2 000
     ];
-    expect(computeInvoiceDeductionTotal(items)).toBe(5000);
+    expect(computeInvoiceDeductionTotal(items, { currency: "SEK" })).toBe(5000);
   });
 
   it("all non-eligible → 0", () => {
@@ -220,7 +299,92 @@ describe("computeInvoiceDeductionTotal", () => {
       { unit_price: 1000, quantity: 1 },
       { unit_price: 2000, quantity: 1 },
     ];
-    expect(computeInvoiceDeductionTotal(items)).toBe(0);
+    expect(computeInvoiceDeductionTotal(items, { currency: "SEK" })).toBe(0);
+  });
+});
+
+describe("computeLineDeductions (whole kronor per claim, as Skatteverket pays)", () => {
+  // 670 kr + 25 % moms = 837,50; RUT 50 % = 418,75 per line.
+  const rut670: ItemForDeduction = {
+    unit_price: 670,
+    quantity: 1,
+    deduction_type: "rut",
+    vat_rate: 25,
+  };
+
+  it("a RUT invoice of 837,50 claims 418 kr, so Att betala is 838 - 418 = 420", () => {
+    expect(computeDeduction(rut670)).toBe(418.75);
+    expect(computeLineDeductions([rut670], { currency: "SEK" })).toEqual([418]);
+    expect(computeInvoiceDeductionTotal([rut670], { currency: "SEK" })).toBe(
+      418,
+    );
+  });
+
+  it("takes the öre off the largest line, so the lines add up to the claim", () => {
+    const items: ItemForDeduction[] = [
+      rut670, // 418,75
+      { unit_price: 100, quantity: 1, deduction_type: "rut", vat_rate: 25 }, // 62,50
+    ];
+    expect(computeLineDeductions(items, { currency: "SEK" })).toEqual([
+      418.5, 62.5,
+    ]);
+    expect(computeInvoiceDeductionTotal(items, { currency: "SEK" })).toBe(481);
+  });
+
+  it("spreads the öre over several lines when the largest is too small to take them all", () => {
+    const items: ItemForDeduction[] = [
+      { unit_price: 0.8, quantity: 1, deduction_type: "rut", vat_rate: 25 }, // 0,50
+      { unit_price: 0.4, quantity: 1, deduction_type: "rut", vat_rate: 25 }, // 0,25
+    ];
+    // 0,75 kr claims 0 kr: every line ends at 0, none below.
+    expect(computeLineDeductions(items, { currency: "SEK" })).toEqual([0, 0]);
+  });
+
+  it("rounds ROT and RUT as separate claims and leaves other lines at 0", () => {
+    const items: ItemForDeduction[] = [
+      { unit_price: 1001, quantity: 1, deduction_type: "rot", vat_rate: 25 }, // 375,375 -> 375,38
+      rut670,
+      { unit_price: 2000, quantity: 1, vat_rate: 25 },
+    ];
+    expect(computeLineDeductions(items, { currency: "SEK" })).toEqual([
+      375, 418, 0,
+    ]);
+  });
+
+  it("keeps a whole-krona deduction as it is", () => {
+    const items: ItemForDeduction[] = [
+      { unit_price: 10000, quantity: 1, deduction_type: "rot", vat_rate: 25 },
+    ];
+    expect(computeLineDeductions(items, { currency: "SEK" })).toEqual([3750]);
+  });
+
+  it("keeps the öre on a foreign-currency invoice (its claim is converted per line)", () => {
+    expect(computeLineDeductions([rut670], { currency: "EUR" })).toEqual([
+      418.75,
+    ]);
+  });
+
+  it("grön teknik: per installation type, capped at its rate of the whole-krona cost", () => {
+    // 810,72 + 25 % moms = 1 013,40 kr; 15 % = 152,01. The claim takes 15 %
+    // of the kostnad rounded to 1 013 kr = 151,95, so it requests 151.
+    const solar: ItemForDeduction = {
+      unit_price: 810.72,
+      quantity: 1,
+      vat_rate: 25,
+      deduction_type: "gron_teknik",
+      work_type: "INSTALLATION_SOLCELLER",
+    };
+    const charger: ItemForDeduction = {
+      unit_price: 670,
+      quantity: 1,
+      vat_rate: 25,
+      deduction_type: "gron_teknik",
+      work_type: "INSTALLATION_LADDPUNKT",
+    };
+    expect(computeDeduction(solar)).toBe(152.01);
+    expect(
+      computeLineDeductions([solar, charger], { currency: "SEK" }),
+    ).toEqual([151, 418]);
   });
 });
 
@@ -495,7 +659,7 @@ describe("parseArticleHouseworkType (articles.housework_type vocabularies)", () 
   });
 
   it("anything else is not a housework flag", () => {
-    // '0'/'1' are what a boolean "Rot" CSV column produced on prod.
+    // '0'/'1' are what a boolean "Rot" CSV column produced in production.
     for (const v of ["0", "1", "Ja", "SNICKERI", "", null, undefined]) {
       expect(parseArticleHouseworkType(v)).toEqual({
         deductionType: null,

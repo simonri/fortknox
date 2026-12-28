@@ -18,7 +18,10 @@ import {
   accrualsPost,
   accrualsPreview,
   activateAccounts,
+  actOnCollectionForward,
+  actOnInvoiceCollection,
   actOnSieImport,
+  addAutogiroMandate,
   addComponent,
   addRosterCandidates,
   addRunEmployee,
@@ -48,6 +51,7 @@ import {
   attachDocument,
   attachImportDocument,
   attachmentFile,
+  attachUnderlag,
   authCallback,
   available,
   bankConnectionCompany,
@@ -72,9 +76,11 @@ import {
   bookInvoiceRoute,
   bookItem,
   bookMileage,
+  bookPayment,
   bookResidual,
   bookRun,
   bookSetoff,
+  bookSettlement,
   bookSieFileOpeningBalance,
   bookStockCount,
   bookSupplierInvoice,
@@ -87,6 +93,7 @@ import {
   byraTasks,
   calculateRun,
   cancel,
+  cancelAutogiroMandate,
   cancelInvoice,
   cancelOrder,
   cancelPaymentBatch,
@@ -126,6 +133,7 @@ import {
   createArticle,
   createAsset,
   createAttachment,
+  createAutogiroDebitFile,
   createBenefit,
   createBlock,
   createBookingTemplate,
@@ -147,6 +155,7 @@ import {
   createInvoice,
   createInvoiceFromOrder,
   createJournalEntry,
+  createLateInterestInvoiceDrafts,
   createLine,
   createLinks,
   createNotice,
@@ -229,7 +238,9 @@ import {
   deregisterPeppol,
   detach,
   detachDocument,
+  detachUnderlag,
   disconnectConnection,
+  dismissCollectionPossiblePayment,
   disposeAsset,
   dispositionerAdjustments,
   dispositionerPost,
@@ -238,6 +249,7 @@ import {
   documentArrivals,
   documentCounts,
   documentText,
+  downloadAutogiroFile,
   downloadPaymentBatchFile,
   downloadPeppolXml,
   duplicatePaymentCheck,
@@ -273,6 +285,7 @@ import {
   getAgiXml,
   getAnalyticsConsent,
   getAnpassa,
+  getArchivedInvoicePdf,
   getArticle,
   getAsset,
   getAttestBatch,
@@ -280,22 +293,28 @@ import {
   getAttestLink,
   getAttestLinkDocument,
   getAttestPolicy,
+  getAutogiroOverview,
+  getAutomaticReminders,
   getAvailability,
   getBank,
   getBankHeldPayments,
   getBasket,
   getBookingScreen,
   getByraBrand,
+  getCollectionsAvailability,
   getCollectionsSettings,
   getConnectInvitePage,
   getConnection,
   getContractRevenue,
   getCounterparts,
+  getCreditNoteBookedOre,
   getCurrentCompany,
   getCustomer,
+  getCustomerLoss,
   getDataSharing,
   getDeadline,
   getDecisionReceipts,
+  getDeductionShareBooked,
   getDeferredTax,
   getDocument,
   getDossier,
@@ -311,13 +330,20 @@ import {
   getInkorgPage,
   getInviteInfo,
   getInvoice,
+  getInvoiceCollection,
+  getInvoiceCollectionCases,
+  getInvoiceDeductionFacts,
+  getInvoiceDigitalMailbox,
+  getInvoiceMarkPaidCarried,
   getInvoicePayee,
   getInvoicePdf,
   getInvoiceRegisterCoverage,
+  getInvoiceRegisterFacts,
   getInvoiceRelatedDocuments,
   getInvoiceRotRut,
   getJournalEntry,
   getK3Transition,
+  getLatePaymentInterest,
   getLinkBank,
   getLinkConnection,
   getLinkVerification,
@@ -328,8 +354,11 @@ import {
   getOpenItems,
   getOrder,
   getOwnBankidIdentity,
+  getPaidAtIssueAccounts,
   getPaymentAccount,
   getPaymentBatch,
+  getPendingCollectionsRun,
+  getPendingReminderBatch,
   getPeppol,
   getPreferences,
   getPublicFeed,
@@ -338,6 +367,11 @@ import {
   getRecurringSchedule,
   getRegister,
   getReminderAction,
+  getReminderInvoiceImported,
+  getReminderLadder,
+  getReminderOfferDismissal,
+  getReminderOverview,
+  getReminderPreview,
   getRule,
   getRun,
   getRunEmployee,
@@ -350,6 +384,7 @@ import {
   getSelfBillingPdf,
   getSessionUser,
   getSettings,
+  getSettlement,
   getSieImport,
   getSieImportRecovery,
   getSigningLinkPage,
@@ -360,6 +395,8 @@ import {
   getSupplierInvoice,
   getSupplierInvoiceAttestations,
   getTaxLossCarryforward,
+  getTaxPaymentFile,
+  getTaxPaymentStatus,
   getUsage,
   getVacationLiabilityMethod,
   getVerification,
@@ -369,6 +406,7 @@ import {
   hostBrand,
   ignoreItem,
   ignoreTransaction,
+  importAutogiroReport,
   importBeslut,
   importBookingTemplates,
   importExisting,
@@ -386,6 +424,8 @@ import {
   kommuner,
   kuSignal,
   link,
+  linkAttachments,
+  linkAutogiroMandate,
   linkInvoiceToVoucher,
   linkJournalEntry,
   linkToVoucher,
@@ -398,12 +438,14 @@ import {
   listArticles,
   listAssets,
   listAttachments,
+  listAutogiroMandates,
   listBankConnections,
   listBankFileImports,
   listBanks,
   listBenefits,
   listBlocks,
   listBookingTemplates,
+  listCandidates,
   listCarBenefits,
   listCashAccounts,
   listChartAccounts,
@@ -425,6 +467,7 @@ import {
   listFinanceLeases,
   listFiscalPeriods,
   listGiroNumbers,
+  listInvoiceAttachments,
   listInvoiceDeliveries,
   listInvoiceListRows,
   listInvoicePaymentRows,
@@ -455,6 +498,7 @@ import {
   listRules,
   listRuns,
   listSalesOrders,
+  listSettlements,
   listSieImportHolds,
   listSieImports,
   listSigningLinks,
@@ -466,6 +510,7 @@ import {
   listTeamMembers,
   listTransactions,
   listTrips,
+  listUnderlag,
   listUserCompanyBankConnections,
   listVersions,
   listVoucherGaps,
@@ -482,6 +527,7 @@ import {
   markPreviousSystem,
   markRunPaid,
   markSupplierInvoicePaid,
+  markTaxPaymentPaid,
   matchBatchRoute,
   matchExpensePayout,
   matchInvoice,
@@ -503,6 +549,7 @@ import {
   newCompanyContext,
   nextVoucherNumber,
   openingBalanceReview,
+  openInvoiceCollection,
   openInvoices,
   openRotRutPayoutRequests,
   openSupplierInvoices,
@@ -524,6 +571,7 @@ import {
   patchRule,
   patchSignupAccess,
   payoutOreRounding,
+  payoutRecognition,
   paySalaryViaBank,
   periodStatus,
   pipeline,
@@ -542,6 +590,7 @@ import {
   previewContractRevenueYear,
   previewCreditNoteVoucher,
   previewDocumentImport,
+  previewEditorCashVoucher,
   previewEditorVoucher,
   previewEfDeclaration,
   previewInvoiceEmail,
@@ -564,6 +613,7 @@ import {
   putAnalyticsConsent,
   putAttestMailPreference,
   putAttestPolicy,
+  putAutogiroSettings,
   putClientNumber,
   putContractRevenue,
   putEfDeclarationInputs,
@@ -572,11 +622,13 @@ import {
   rattelseLog,
   readPage,
   readSkattekontoPaymentOrders,
+  rebookPayment,
   receiptHuntAgentHandoff,
   receiptHuntRun,
   reclaimRefusedShare,
   reconcileVacationLiability,
   recordate,
+  recordCustomerLoss,
   references,
   refreshCompanyProfile,
   refreshExchangeRate,
@@ -606,12 +658,14 @@ import {
   requestArsredovisningSignatures,
   requestPeppolAccess,
   requestStockCountBankid,
+  resend,
   resendInvite,
   resendTeamInvite,
   reserveDocumentUpload,
   reserveSieUpload,
   resetExecute,
   resetPreview,
+  resolveDuplicate,
   resolveOrder,
   resolverRun,
   respondToReminder,
@@ -643,9 +697,12 @@ import {
   selectCompany,
   selectLinkAccounts,
   sendInvoice,
+  sendInvoiceDigitalMailbox,
   sendPaymentConfirmation,
   sendPeppol,
+  sendReminders,
   sendRunPayslips,
+  setAutomaticReminders,
   setByraTaskDone,
   setCollectionsExclusion,
   setExtensionData,
@@ -660,6 +717,7 @@ import {
   setRemindersExclusion,
   setSkattekontoAccount,
   setTaxPlan,
+  settleAutogiroDebits,
   settlePayoutRequest,
   setUiState,
   setVacationLiabilityMethod,
@@ -710,6 +768,7 @@ import {
   unapproveOrders,
   unapproveRun,
   uncategorizeTransaction,
+  uncreditCustomerInvoice,
   uncreditSupplierInvoice,
   underlagStatusReads,
   undoBankFileImport,
@@ -719,6 +778,7 @@ import {
   unenrollMfaFactor,
   unhideBookingTemplate,
   unignoreTransaction,
+  unlinkAttachment,
   unlinkVoucher,
   unlockFiscalPeriod,
   unmatchedEntries,
@@ -779,6 +839,7 @@ import {
   validateVatNumber,
   version,
   voucherCandidates,
+  withdrawAutogiroDebitFile,
   yearEndExecute,
   yearEndPreview,
 } from "../sdk.gen.js";
@@ -798,8 +859,13 @@ import type {
   AccrualsPreviewData,
   AccrualsPreviewError,
   ActivateAccountsData,
+  ActOnCollectionForwardData,
+  ActOnCollectionForwardError,
+  ActOnInvoiceCollectionData,
+  ActOnInvoiceCollectionError,
   ActOnSieImportData,
   ActOnSieImportError,
+  AddAutogiroMandateData,
   AddComponentData,
   AddComponentError,
   AddRosterCandidatesData,
@@ -854,6 +920,8 @@ import type {
   AttachImportDocumentData,
   AttachmentFileData,
   AttachmentFileError,
+  AttachUnderlagData,
+  AttachUnderlagError,
   AuthCallbackData,
   AvailableData,
   BankConnectionCompanyData,
@@ -887,12 +955,16 @@ import type {
   BookItemData,
   BookItemError,
   BookMileageData,
+  BookPaymentData,
+  BookPaymentError,
   BookResidualData,
   BookResidualError,
   BookRunData,
   BookRunError,
   BookSetoffData,
   BookSetoffError,
+  BookSettlementData,
+  BookSettlementError,
   BookSieFileOpeningBalanceData,
   BookSieFileOpeningBalanceError,
   BookStockCountData,
@@ -909,6 +981,8 @@ import type {
   ByraTasksData,
   CalculateRunData,
   CalculateRunError,
+  CancelAutogiroMandateData,
+  CancelAutogiroMandateError,
   CancelData,
   CancelError,
   CancelInvoiceData,
@@ -969,6 +1043,7 @@ import type {
   CreateAssetData,
   CreateAttachmentData,
   CreateAttachmentError,
+  CreateAutogiroDebitFileData,
   CreateBenefitData,
   CreateBenefitError,
   CreateBlockData,
@@ -993,6 +1068,7 @@ import type {
   CreateInvoiceFromOrderData,
   CreateInvoiceFromOrderError,
   CreateJournalEntryData,
+  CreateLateInterestInvoiceDraftsData,
   CreateLineData,
   CreateLineError,
   CreateLinksData,
@@ -1128,8 +1204,12 @@ import type {
   DetachDocumentData,
   DetachDocumentError,
   DetachError,
+  DetachUnderlagData,
+  DetachUnderlagError,
   DisconnectConnectionData,
   DisconnectConnectionError,
+  DismissCollectionPossiblePaymentData,
+  DismissCollectionPossiblePaymentError,
   DisposeAssetData,
   DisposeAssetError,
   DispositionerAdjustmentsData,
@@ -1145,6 +1225,8 @@ import type {
   DocumentCountsData,
   DocumentTextData,
   DocumentTextError,
+  DownloadAutogiroFileData,
+  DownloadAutogiroFileError,
   DownloadPaymentBatchFileData,
   DownloadPaymentBatchFileError,
   DownloadPeppolXmlData,
@@ -1195,6 +1277,8 @@ import type {
   GetAgiXmlError,
   GetAnalyticsConsentData,
   GetAnpassaData,
+  GetArchivedInvoicePdfData,
+  GetArchivedInvoicePdfError,
   GetArticleData,
   GetArticleError,
   GetAssetData,
@@ -1208,6 +1292,8 @@ import type {
   GetAttestLinkDocumentError,
   GetAttestLinkError,
   GetAttestPolicyData,
+  GetAutogiroOverviewData,
+  GetAutomaticRemindersData,
   GetAvailabilityData,
   GetBankData,
   GetBankError,
@@ -1216,6 +1302,7 @@ import type {
   GetBasketError,
   GetBookingScreenData,
   GetByraBrandData,
+  GetCollectionsAvailabilityData,
   GetCollectionsSettingsData,
   GetConnectInvitePageData,
   GetConnectInvitePageError,
@@ -1223,14 +1310,20 @@ import type {
   GetConnectionError,
   GetContractRevenueData,
   GetCounterpartsData,
+  GetCreditNoteBookedOreData,
+  GetCreditNoteBookedOreError,
   GetCurrentCompanyData,
   GetCustomerData,
   GetCustomerError,
+  GetCustomerLossData,
+  GetCustomerLossError,
   GetDataSharingData,
   GetDeadlineData,
   GetDeadlineError,
   GetDecisionReceiptsData,
   GetDecisionReceiptsError,
+  GetDeductionShareBookedData,
+  GetDeductionShareBookedError,
   GetDeferredTaxData,
   GetDeferredTaxError,
   GetDocumentData,
@@ -1253,13 +1346,22 @@ import type {
   GetHeartbeatData,
   GetInkorgPageData,
   GetInviteInfoData,
+  GetInvoiceCollectionCasesData,
+  GetInvoiceCollectionData,
+  GetInvoiceCollectionError,
   GetInvoiceData,
+  GetInvoiceDeductionFactsData,
+  GetInvoiceDigitalMailboxData,
+  GetInvoiceDigitalMailboxError,
   GetInvoiceError,
+  GetInvoiceMarkPaidCarriedData,
+  GetInvoiceMarkPaidCarriedError,
   GetInvoicePayeeData,
   GetInvoicePayeeError,
   GetInvoicePdfData,
   GetInvoicePdfError,
   GetInvoiceRegisterCoverageData,
+  GetInvoiceRegisterFactsData,
   GetInvoiceRelatedDocumentsData,
   GetInvoiceRelatedDocumentsError,
   GetInvoiceRotRutData,
@@ -1267,6 +1369,7 @@ import type {
   GetJournalEntryData,
   GetJournalEntryError,
   GetK3TransitionData,
+  GetLatePaymentInterestData,
   GetLinkBankData,
   GetLinkBankError,
   GetLinkConnectionData,
@@ -1285,9 +1388,12 @@ import type {
   GetOrderData,
   GetOrderError,
   GetOwnBankidIdentityData,
+  GetPaidAtIssueAccountsData,
   GetPaymentAccountData,
   GetPaymentBatchData,
   GetPaymentBatchError,
+  GetPendingCollectionsRunData,
+  GetPendingReminderBatchData,
   GetPeppolData,
   GetPreferencesData,
   GetPublicFeedData,
@@ -1300,6 +1406,11 @@ import type {
   GetRecurringScheduleError,
   GetRegisterData,
   GetReminderActionData,
+  GetReminderInvoiceImportedData,
+  GetReminderLadderData,
+  GetReminderOfferDismissalData,
+  GetReminderOverviewData,
+  GetReminderPreviewData,
   GetRuleData,
   GetRuleError,
   GetRunData,
@@ -1322,6 +1433,8 @@ import type {
   GetSelfBillingPdfError,
   GetSessionUserData,
   GetSettingsData,
+  GetSettlementData,
+  GetSettlementError,
   GetSieImportData,
   GetSieImportError,
   GetSieImportRecoveryData,
@@ -1340,6 +1453,10 @@ import type {
   GetSupplierInvoiceError,
   GetTaxLossCarryforwardData,
   GetTaxLossCarryforwardError,
+  GetTaxPaymentFileData,
+  GetTaxPaymentFileError,
+  GetTaxPaymentStatusData,
+  GetTaxPaymentStatusError,
   GetUsageData,
   GetVacationLiabilityMethodData,
   GetVerificationData,
@@ -1354,6 +1471,7 @@ import type {
   IgnoreItemError,
   IgnoreTransactionData,
   IgnoreTransactionError,
+  ImportAutogiroReportData,
   ImportBeslutData,
   ImportBookingTemplatesData,
   ImportExistingData,
@@ -1373,6 +1491,10 @@ import type {
   KivraWebhookData,
   KommunerData,
   KuSignalData,
+  LinkAttachmentsData,
+  LinkAttachmentsError,
+  LinkAutogiroMandateData,
+  LinkAutogiroMandateError,
   LinkData,
   LinkError,
   LinkInvoiceToVoucherData,
@@ -1393,6 +1515,7 @@ import type {
   ListAssetsData,
   ListAttachmentsData,
   ListAttachmentsError,
+  ListAutogiroMandatesData,
   ListBankConnectionsData,
   ListBankFileImportsData,
   ListBanksData,
@@ -1400,6 +1523,7 @@ import type {
   ListBenefitsError,
   ListBlocksData,
   ListBookingTemplatesData,
+  ListCandidatesData,
   ListCarBenefitsData,
   ListCashAccountsData,
   ListChartAccountsData,
@@ -1422,6 +1546,8 @@ import type {
   ListFinanceLeasesData,
   ListFiscalPeriodsData,
   ListGiroNumbersData,
+  ListInvoiceAttachmentsData,
+  ListInvoiceAttachmentsError,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesError,
   ListInvoiceListRowsData,
@@ -1462,6 +1588,7 @@ import type {
   ListRulesData,
   ListRunsData,
   ListSalesOrdersData,
+  ListSettlementsData,
   ListSieImportHoldsData,
   ListSieImportsData,
   ListSigningLinksData,
@@ -1474,6 +1601,8 @@ import type {
   ListTeamMembersData,
   ListTransactionsData,
   ListTripsData,
+  ListUnderlagData,
+  ListUnderlagError,
   ListUserCompanyBankConnectionsData,
   ListVersionsData,
   ListVersionsError,
@@ -1498,6 +1627,8 @@ import type {
   MarkRunPaidError,
   MarkSupplierInvoicePaidData,
   MarkSupplierInvoicePaidError,
+  MarkTaxPaymentPaidData,
+  MarkTaxPaymentPaidError,
   MatchBatchRouteData,
   MatchBatchRouteError,
   MatchExpensePayoutData,
@@ -1532,6 +1663,8 @@ import type {
   NextVoucherNumberData,
   OpeningBalanceReviewData,
   OpeningBalanceReviewError,
+  OpenInvoiceCollectionData,
+  OpenInvoiceCollectionError,
   OpenInvoicesData,
   OpenRotRutPayoutRequestsData,
   OpenSupplierInvoicesData,
@@ -1555,6 +1688,8 @@ import type {
   PatchSignupAccessData,
   PayoutOreRoundingData,
   PayoutOreRoundingError,
+  PayoutRecognitionData,
+  PayoutRecognitionError,
   PaySalaryViaBankData,
   PaySalaryViaBankError,
   PeriodStatusData,
@@ -1581,6 +1716,7 @@ import type {
   PreviewContractRevenueYearData,
   PreviewCreditNoteVoucherData,
   PreviewDocumentImportData,
+  PreviewEditorCashVoucherData,
   PreviewEditorVoucherData,
   PreviewEfDeclarationData,
   PreviewEfDeclarationError,
@@ -1607,6 +1743,7 @@ import type {
   PutAnalyticsConsentData,
   PutAttestMailPreferenceData,
   PutAttestPolicyData,
+  PutAutogiroSettingsData,
   PutClientNumberData,
   PutClientNumberError,
   PutContractRevenueData,
@@ -1618,6 +1755,8 @@ import type {
   RattelseLogError,
   ReadPageData,
   ReadSkattekontoPaymentOrdersData,
+  RebookPaymentData,
+  RebookPaymentError,
   ReceiptHuntAgentHandoffData,
   ReceiptHuntRunData,
   ReclaimRefusedShareData,
@@ -1625,6 +1764,8 @@ import type {
   ReconcileVacationLiabilityData,
   RecordateData,
   RecordateError,
+  RecordCustomerLossData,
+  RecordCustomerLossError,
   ReferencesData,
   ReferencesError,
   RefreshCompanyProfileData,
@@ -1671,6 +1812,8 @@ import type {
   RequestPeppolAccessData,
   RequestStockCountBankidData,
   RequestStockCountBankidError,
+  ResendData,
+  ResendError,
   ResendInviteData,
   ResendInviteError,
   ResendTeamInviteData,
@@ -1681,6 +1824,8 @@ import type {
   ResetExecuteError,
   ResetPreviewData,
   ResetPreviewError,
+  ResolveDuplicateData,
+  ResolveDuplicateError,
   ResolveOrderData,
   ResolveOrderError,
   ResolverRunData,
@@ -1732,13 +1877,17 @@ import type {
   SelectLinkAccountsData,
   SelectLinkAccountsError,
   SendInvoiceData,
+  SendInvoiceDigitalMailboxData,
+  SendInvoiceDigitalMailboxError,
   SendInvoiceError,
   SendPaymentConfirmationData,
   SendPaymentConfirmationError,
   SendPeppolData,
   SendPeppolError,
+  SendRemindersData,
   SendRunPayslipsData,
   SendRunPayslipsError,
+  SetAutomaticRemindersData,
   SetByraTaskDoneData,
   SetByraTaskDoneError,
   SetCollectionsExclusionData,
@@ -1761,6 +1910,7 @@ import type {
   SetSkattekontoAccountData,
   SetTaxPlanData,
   SetTaxPlanError,
+  SettleAutogiroDebitsData,
   SettlePayoutRequestData,
   SettlePayoutRequestError,
   SetUiStateData,
@@ -1834,6 +1984,8 @@ import type {
   UnapproveRunError,
   UncategorizeTransactionData,
   UncategorizeTransactionError,
+  UncreditCustomerInvoiceData,
+  UncreditCustomerInvoiceError,
   UncreditSupplierInvoiceData,
   UncreditSupplierInvoiceError,
   UnderlagStatusReadsData,
@@ -1849,6 +2001,8 @@ import type {
   UnhideBookingTemplateError,
   UnignoreTransactionData,
   UnignoreTransactionError,
+  UnlinkAttachmentData,
+  UnlinkAttachmentError,
   UnlinkVoucherData,
   UnlinkVoucherError,
   UnlockFiscalPeriodData,
@@ -1955,6 +2109,8 @@ import type {
   VersionData,
   VoucherCandidatesData,
   VoucherCandidatesError,
+  WithdrawAutogiroDebitFileData,
+  WithdrawAutogiroDebitFileError,
   YearEndExecuteData,
   YearEndExecuteError,
   YearEndPreviewData,
@@ -17879,7 +18035,8 @@ export const refreshInvoiceExchangeRateMutation = (
  * Convert a proforma or an accepted quote to an invoice
  *
  * Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
- * invoice links back through converted_from_id.
+ * invoice links back through converted_from_id. Optional body (quotes only, crm#1196): {percent} or {amount} invoices
+ * that part of the quote's net; without a body the invoice bills everything not yet invoiced.
  */
 export const convertInvoiceMutation = (
   options?: Partial<Options<ConvertInvoiceData>>,
@@ -17914,6 +18071,11 @@ export const listInvoiceVoucherCandidatesQueryKey = (
  *
  * Posted verifikat candidates that could be linked as payment for this invoice ("Befintlig verifikation" in
  * PaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.
+ *
+ * A person picks here, so a verifikat that settles several invoices is offered too, with what it has left after the
+ * invoices already linked to it (crm#1434): such a candidate carries `link_amount`, the share the dialog proposes, and
+ * `already_linked` when other invoices use part of it. `?voucher=A17` returns only the verifikat named by that number, at
+ * any date: a konstaterad kundförlust or a late payment can be booked long after the window the suggestions search.
  */
 export const listInvoiceVoucherCandidatesOptions = (
   options: Options<ListInvoiceVoucherCandidatesData>,
@@ -17941,7 +18103,11 @@ export const listInvoiceVoucherCandidatesOptions = (
  *
  * Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no
  * new journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly
- * (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first.
+ * (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first. A deferring
+ * company's unbooked invoice (defer_invoice_booking) gets its sale booked first by the Bokför step.
+ *
+ * `amount` states the share of the voucher that is this invoice's when the voucher settles several invoices; the rest of
+ * it stays available (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused.
  */
 export const linkInvoiceToVoucherMutation = (
   options?: Partial<Options<LinkInvoiceToVoucherData>>,
@@ -18088,6 +18254,364 @@ export const updateInvoiceMutation = (
 };
 
 /**
+ * Makulera a quote or a proforma invoice
+ *
+ * Makulerar a quote or a proforma invoice. A sales invoice is refused: a draft is deleted (DELETE /invoices/{id}) and
+ * an issued one credited. Cancelling an already cancelled document answers with it unchanged.
+ */
+export const cancelInvoiceMutation = (
+  options?: Partial<Options<CancelInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  CancelInvoiceError,
+  Options<CancelInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelInvoiceError,
+    Options<CancelInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getAutogiroOverviewQueryKey = (
+  options?: Options<GetAutogiroOverviewData>,
+) => createQueryKey("getAutogiroOverview", options);
+
+/**
+ * Get the Autogiro overview
+ */
+export const getAutogiroOverviewOptions = (
+  options?: Options<GetAutogiroOverviewData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAutogiroOverviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAutogiroOverview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAutogiroOverviewQueryKey(options),
+  });
+
+/**
+ * Save the Autogiro agreement
+ */
+export const putAutogiroSettingsMutation = (
+  options?: Partial<Options<PutAutogiroSettingsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PutAutogiroSettingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PutAutogiroSettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putAutogiroSettings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listAutogiroMandatesQueryKey = (
+  options?: Options<ListAutogiroMandatesData>,
+) => createQueryKey("listAutogiroMandates", options);
+
+/**
+ * List a customer's Autogiro mandates
+ *
+ * One customer's mandates, newest first, and whether the company can add one (`enabled`, `settings_ready`).
+ */
+export const listAutogiroMandatesOptions = (
+  options?: Options<ListAutogiroMandatesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listAutogiroMandatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAutogiroMandates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAutogiroMandatesQueryKey(options),
+  });
+
+/**
+ * Register an existing Autogiro mandate
+ */
+export const addAutogiroMandateMutation = (
+  options?: Partial<Options<AddAutogiroMandateData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<AddAutogiroMandateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AddAutogiroMandateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addAutogiroMandate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Link an Autogiro mandate to a customer
+ *
+ * The customer's drafts follow (the mandate trigger).
+ */
+export const linkAutogiroMandateMutation = (
+  options?: Partial<Options<LinkAutogiroMandateData>>,
+): UseMutationOptions<
+  unknown,
+  LinkAutogiroMandateError,
+  Options<LinkAutogiroMandateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkAutogiroMandateError,
+    Options<LinkAutogiroMandateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await linkAutogiroMandate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Cancel an Autogiro mandate
+ */
+export const cancelAutogiroMandateMutation = (
+  options?: Partial<Options<CancelAutogiroMandateData>>,
+): UseMutationOptions<
+  unknown,
+  CancelAutogiroMandateError,
+  Options<CancelAutogiroMandateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelAutogiroMandateError,
+    Options<CancelAutogiroMandateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelAutogiroMandate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Write an Autogiro debit file
+ *
+ * One debit per invoice on its payment day (the due date, at least 8 banking days after the invoice went out), stored for
+ * download. An invoice that cannot go in is returned in `skipped` with its reason.
+ */
+export const createAutogiroDebitFileMutation = (
+  options?: Partial<Options<CreateAutogiroDebitFileData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateAutogiroDebitFileData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateAutogiroDebitFileData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createAutogiroDebitFile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Withdraw an Autogiro debit file
+ *
+ * The file's debits become cancelled so the invoices can go into a new file, refused once Bankgirot has reported on any of
+ * them. It does not stop a file already uploaded in the bank (Autogiro Online does).
+ */
+export const withdrawAutogiroDebitFileMutation = (
+  options?: Partial<Options<WithdrawAutogiroDebitFileData>>,
+): UseMutationOptions<
+  unknown,
+  WithdrawAutogiroDebitFileError,
+  Options<WithdrawAutogiroDebitFileData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    WithdrawAutogiroDebitFileError,
+    Options<WithdrawAutogiroDebitFileData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await withdrawAutogiroDebitFile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const downloadAutogiroFileQueryKey = (
+  options: Options<DownloadAutogiroFileData>,
+) => createQueryKey("downloadAutogiroFile", options);
+
+/**
+ * Download a stored Autogiro file
+ *
+ * A debit or cancellation file for the bank, or a report read, as the ISO 8859-1 text Bankgirot reads. Mandate reports and
+ * answers carry personal data and are never stored.
+ */
+export const downloadAutogiroFileOptions = (
+  options: Options<DownloadAutogiroFileData>,
+) =>
+  queryOptions<
+    unknown,
+    DownloadAutogiroFileError,
+    unknown,
+    ReturnType<typeof downloadAutogiroFileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await downloadAutogiroFile({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: downloadAutogiroFileQueryKey(options),
+  });
+
+/**
+ * Read an Autogiro report from Bankgirot
+ *
+ * FormData: `file`, `apply` ("true" writes; anything else previews), and for the internet-bank mandates report `decisions`
+ * (JSON: payer number to "approve" | "reject").
+ *
+ * A payment specification's debited deposits are then attached to the bank rows that are those deposits, exactly as a BG Max
+ * deposit specification is: each invoice gets its payment suggested by its OCR and the person confirms the batch allocation.
+ * A deposit whose bank row has not synced yet attaches when the same file is uploaded again: the report is read once, its
+ * deposits as often as it takes.
+ *
+ * The answer to internet-bank mandates carries the payers' accounts and personnummer: it is returned here, base64 of the
+ * ISO 8859-1 bytes, and never stored.
+ */
+export const importAutogiroReportMutation = (
+  options?: Partial<Options<ImportAutogiroReportData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ImportAutogiroReportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ImportAutogiroReportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await importAutogiroReport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Settle Autogiro debits without a report
+ *
+ * For a company that reads its reports in Autogiro Online. Each day's debits are offered to the bank rows as one deposit; a
+ * row with exactly that amount takes them, each invoice gets its payment suggested by OCR, and those debits become debited. A
+ * day where one debit failed has another sum and waits for the report.
+ */
+export const settleAutogiroDebitsMutation = (
+  options?: Partial<Options<SettleAutogiroDebitsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SettleAutogiroDebitsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SettleAutogiroDebitsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await settleAutogiroDebits({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Book a sent invoice's revenue verifikat
  *
  * {data: <the booked invoice row>, journal_entry_id, warnings?} (warnings: [{code, message}] in Swedish).
@@ -18135,6 +18659,159 @@ export const bulkBookInvoicesRouteMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await bulkBookInvoicesRoute({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getInvoiceCollectionQueryKey = (
+  options: Options<GetInvoiceCollectionData>,
+) => createQueryKey("getInvoiceCollection", options);
+
+/**
+ * Get an invoice's collection case
+ *
+ * The invoice's case (open, or the latest closed or refused one) with its trail, refreshed from the provider at most once a
+ * minute, plus where the start entry points stand. With ?readiness=1 (a dialog is open) also, for a handover, the checklist, the
+ * claim and the bank check, and, for an escalation of an open case, the escalation check. Reading a case serves open work: it
+ * renders whatever the start gates say.
+ */
+export const getInvoiceCollectionOptions = (
+  options: Options<GetInvoiceCollectionData>,
+) =>
+  queryOptions<
+    unknown,
+    GetInvoiceCollectionError,
+    unknown,
+    ReturnType<typeof getInvoiceCollectionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceCollection({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceCollectionQueryKey(options),
+  });
+
+/**
+ * Send an invoice to collection
+ *
+ * Skicka till inkasso. Runs every check again at commit (eligibility, the bank check, the amount the person saw), takes the
+ * attestations only from this browser session, reserves the case and hands the invoice over. An invoice the provider only
+ * delivered gets its reminders started on the same claim instead.
+ */
+export const openInvoiceCollectionMutation = (
+  options?: Partial<Options<OpenInvoiceCollectionData>>,
+): UseMutationOptions<
+  unknown,
+  OpenInvoiceCollectionError,
+  Options<OpenInvoiceCollectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    OpenInvoiceCollectionError,
+    Options<OpenInvoiceCollectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await openInvoiceCollection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Act on an invoice's collection case
+ *
+ * Pause (optionally until a date), resume, withdraw, dispute, contest, or a decision the provider waits for. Only the actions
+ * the provider's last snapshot offers are accepted. "The customer has paid" is answered by booking the payment, never sent as an
+ * action, and starting reminders on a delivered invoice is a handover (POST .../collection): `start` is refused here.
+ */
+export const actOnInvoiceCollectionMutation = (
+  options?: Partial<Options<ActOnInvoiceCollectionData>>,
+): UseMutationOptions<
+  unknown,
+  ActOnInvoiceCollectionError,
+  Options<ActOnInvoiceCollectionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ActOnInvoiceCollectionError,
+    Options<ActOnInvoiceCollectionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await actOnInvoiceCollection({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Retry or resolve a collection payment report
+ *
+ * A person's answer to a payment or credit note the provider was not told about, or took in only in part.
+ */
+export const actOnCollectionForwardMutation = (
+  options?: Partial<Options<ActOnCollectionForwardData>>,
+): UseMutationOptions<
+  unknown,
+  ActOnCollectionForwardError,
+  Options<ActOnCollectionForwardData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ActOnCollectionForwardError,
+    Options<ActOnCollectionForwardData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await actOnCollectionForward({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Dismiss a possible payment of an invoice
+ *
+ * The bank row pays something else. The case stays paused until the person resumes it.
+ */
+export const dismissCollectionPossiblePaymentMutation = (
+  options?: Partial<Options<DismissCollectionPossiblePaymentData>>,
+): UseMutationOptions<
+  unknown,
+  DismissCollectionPossiblePaymentError,
+  Options<DismissCollectionPossiblePaymentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DismissCollectionPossiblePaymentError,
+    Options<DismissCollectionPossiblePaymentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await dismissCollectionPossiblePayment({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -18193,6 +18870,321 @@ export const createInvoiceMutation = (
   return mutationOptions;
 };
 
+export const getCollectionsAvailabilityQueryKey = (
+  options?: Options<GetCollectionsAvailabilityData>,
+) => createQueryKey("getCollectionsAvailability", options);
+
+/**
+ * Where the collections entry points stand
+ *
+ * Hidden, upgrade, activate or ready, with the provider's name and the open work that keeps a connection in view.
+ */
+export const getCollectionsAvailabilityOptions = (
+  options?: Options<GetCollectionsAvailabilityData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCollectionsAvailabilityQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCollectionsAvailability({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCollectionsAvailabilityQueryKey(options),
+  });
+
+export const listCandidatesQueryKey = (options?: Options<ListCandidatesData>) =>
+  createQueryKey("listCandidates", options);
+
+/**
+ * List the invoices that can go to collection
+ *
+ * The overdue invoices that pass the handover checks. Listing them begins new work, so the start gates apply.
+ */
+export const listCandidatesOptions = (options?: Options<ListCandidatesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listCandidatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCandidates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCandidatesQueryKey(options),
+  });
+
+export const getPendingCollectionsRunQueryKey = (
+  options?: Options<GetPendingCollectionsRunData>,
+) => createQueryKey("getPendingCollectionsRun", options);
+
+/**
+ * Get the pending daily collections run
+ *
+ * The run waiting for approval with the invoices taken out of it, or null.
+ */
+export const getPendingCollectionsRunOptions = (
+  options?: Options<GetPendingCollectionsRunData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPendingCollectionsRunQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPendingCollectionsRun({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPendingCollectionsRunQueryKey(options),
+  });
+
+export const listSettlementsQueryKey = (
+  options?: Options<ListSettlementsData>,
+) => createQueryKey("listSettlements", options);
+
+/**
+ * List the collection payouts
+ *
+ * The payouts and the payments behind them. Reading them serves open work: no start gate.
+ */
+export const listSettlementsOptions = (
+  options?: Options<ListSettlementsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSettlementsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSettlements({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSettlementsQueryKey(options),
+  });
+
+export const getSettlementQueryKey = (options: Options<GetSettlementData>) =>
+  createQueryKey("getSettlement", options);
+
+/**
+ * Get a collection payout
+ *
+ * One payout with its lines and what the ledger could not place.
+ */
+export const getSettlementOptions = (options: Options<GetSettlementData>) =>
+  queryOptions<
+    unknown,
+    GetSettlementError,
+    unknown,
+    ReturnType<typeof getSettlementQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSettlement({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSettlementQueryKey(options),
+  });
+
+/**
+ * Book a collection payout
+ *
+ * Book the payout's voucher, first saving the accounts a person chose for the lines the ledger could not place. A payout
+ * that still has such lines answers needs_mapping with what is missing.
+ */
+export const bookSettlementMutation = (
+  options?: Partial<Options<BookSettlementData>>,
+): UseMutationOptions<
+  unknown,
+  BookSettlementError,
+  Options<BookSettlementData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookSettlementError,
+    Options<BookSettlementData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookSettlement({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Answer a possible duplicate payout
+ *
+ * not_duplicate books the payout; handled_elsewhere, with a reason, takes it off the list.
+ */
+export const resolveDuplicateMutation = (
+  options?: Partial<Options<ResolveDuplicateData>>,
+): UseMutationOptions<
+  unknown,
+  ResolveDuplicateError,
+  Options<ResolveDuplicateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ResolveDuplicateError,
+    Options<ResolveDuplicateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await resolveDuplicate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a collected payment
+ *
+ * Book a payment the provider collected on its invoice. One a person must look at answers needs_review with the reason.
+ */
+export const bookPaymentMutation = (
+  options?: Partial<Options<BookPaymentData>>,
+): UseMutationOptions<unknown, BookPaymentError, Options<BookPaymentData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookPaymentError,
+    Options<BookPaymentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookPayment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Rebook a collected payment
+ *
+ * Reverse the payment's voucher with a storno and book the payment again as the provider now reports it.
+ */
+export const rebookPaymentMutation = (
+  options?: Partial<Options<RebookPaymentData>>,
+): UseMutationOptions<
+  unknown,
+  RebookPaymentError,
+  Options<RebookPaymentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RebookPaymentError,
+    Options<RebookPaymentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await rebookPayment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getCustomerLossQueryKey = (
+  options: Options<GetCustomerLossData>,
+) => createQueryKey("getCustomerLoss", options);
+
+/**
+ * Get an invoice's customer loss decisions
+ *
+ * What has been decided about the claim, and which decisions the invoice takes now.
+ */
+export const getCustomerLossOptions = (options: Options<GetCustomerLossData>) =>
+  queryOptions<
+    unknown,
+    GetCustomerLossError,
+    unknown,
+    ReturnType<typeof getCustomerLossQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCustomerLoss({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCustomerLossQueryKey(options),
+  });
+
+/**
+ * Record a customer loss decision
+ *
+ * doubtful sets the claim aside, confirmed writes it off with its output VAT, recovered books money that came in on a
+ * written-off claim.
+ */
+export const recordCustomerLossMutation = (
+  options?: Partial<Options<RecordCustomerLossData>>,
+): UseMutationOptions<
+  unknown,
+  RecordCustomerLossError,
+  Options<RecordCustomerLossData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RecordCustomerLossError,
+    Options<RecordCustomerLossData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await recordCustomerLoss({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listInvoiceReminderHistoryQueryKey = (
   options: Options<ListInvoiceReminderHistoryData>,
 ) => createQueryKey("listInvoiceReminderHistory", options);
@@ -18200,7 +19192,7 @@ export const listInvoiceReminderHistoryQueryKey = (
 /**
  * The reminder history of an invoice
  *
- * `{data: [{id, reminder_level, sent_at, email_to, response_type}]}`, newest first. Empty for an id that is not a
+ * `{data: [{id, reminder_level, sent_at, email_to, response_type, response_note}]}`, newest first. Empty for an id that is not a
  * uuid or an invoice outside the company.
  */
 export const listInvoiceReminderHistoryOptions = (
@@ -18231,7 +19223,7 @@ export const listInvoicePaymentRowsQueryKey = (
 /**
  * The payment rows of an invoice
  *
- * `{data: [{id, payment_date, amount, currency, journal_entry_id, journal_entries: {voucher_series,
+ * `{data: [{id, payment_date, amount, currency, journal_entry_id, source, journal_entries: {voucher_series,
  * voucher_number} | null}]}`, oldest first.
  */
 export const listInvoicePaymentRowsOptions = (
@@ -18317,6 +19309,37 @@ export const listInvoicePaymentVouchersOptions = (
     queryKey: listInvoicePaymentVouchersQueryKey(options),
   });
 
+export const getCreditNoteBookedOreQueryKey = (
+  options: Options<GetCreditNoteBookedOreData>,
+) => createQueryKey("getCreditNoteBookedOre", options);
+
+/**
+ * The öresavrundning a credit note's verifikat booked
+ *
+ * `{data: {booked_ore}}` in kronor, 0 when the verifikat booked none; 404 for an invoice outside the company; 500 when
+ * the read failed (the dialog then books nothing: guessing 0 would quote the wrong figure).
+ */
+export const getCreditNoteBookedOreOptions = (
+  options: Options<GetCreditNoteBookedOreData>,
+) =>
+  queryOptions<
+    unknown,
+    GetCreditNoteBookedOreError,
+    unknown,
+    ReturnType<typeof getCreditNoteBookedOreQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCreditNoteBookedOre({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCreditNoteBookedOreQueryKey(options),
+  });
+
 export const getInvoiceRelatedDocumentsQueryKey = (
   options: Options<GetInvoiceRelatedDocumentsData>,
 ) => createQueryKey("getInvoiceRelatedDocuments", options);
@@ -18324,13 +19347,17 @@ export const getInvoiceRelatedDocumentsQueryKey = (
 /**
  * The documents an invoice is related to
  *
- * `{data: {credit_note, original_invoice, converted_from, quote_invoice, quote_order}}`, each read only under the
- * page's condition on the invoice row and null when it does not apply, found nothing or failed:
+ * `{data: {credit_note, undone_credit_note, original_invoice, converted_from, quote_invoices, quote_order,
+ * registration_voucher}}`, each read only under the page's condition on the invoice row and null (quote_invoices empty)
+ * when it does not apply, found nothing or failed:
  *
- * - credit_note: the live credit note of a sent/paid/overdue/credited invoice that is not itself a credit note.
+ * - credit_note: the live credit note of an issued invoice that is not itself a credit note.
+ * - undone_credit_note: its credit note whose credit was undone (Ångra kreditering), kept with its number.
  * - original_invoice: the invoice a credit note credits.
  * - converted_from: the proforma or quote this invoice was converted from.
- * - quote_invoice / quote_order: the newest live invoice / sales order created from a quote.
+ * - quote_invoices: every live invoice created from a quote (it can be invoiced in parts), newest first.
+ * - quote_order: the newest live sales order created from a quote.
+ * - registration_voucher: the verifikat behind an invoice registered from the books (crm#1131).
  */
 export const getInvoiceRelatedDocumentsOptions = (
   options: Options<GetInvoiceRelatedDocumentsData>,
@@ -18353,28 +19380,55 @@ export const getInvoiceRelatedDocumentsOptions = (
     queryKey: getInvoiceRelatedDocumentsQueryKey(options),
   });
 
+export const getInvoiceDigitalMailboxQueryKey = (
+  options: Options<GetInvoiceDigitalMailboxData>,
+) => createQueryKey("getInvoiceDigitalMailbox", options);
+
 /**
- * Set a draft, proforma or quote to cancelled
+ * Get an invoice's digital mailbox options
  *
- * The detail page's `invoices.update({ status: 'cancelled' }).eq('id', id)` under the invoices update policy (the
- * company's row, a writing role). The page refuses a posted faktura before it calls; the database triggers refuse
- * what they refuse, and their message comes back as `{error}` (400) as PostgREST's error.message did. 404 when no row
- * of the company matched.
+ * Whether the invoice can go to Kivra or Billo, why not, and the sends it already has.
  */
-export const cancelInvoiceMutation = (
-  options?: Partial<Options<CancelInvoiceData>>,
+export const getInvoiceDigitalMailboxOptions = (
+  options: Options<GetInvoiceDigitalMailboxData>,
+) =>
+  queryOptions<
+    unknown,
+    GetInvoiceDigitalMailboxError,
+    unknown,
+    ReturnType<typeof getInvoiceDigitalMailboxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceDigitalMailbox({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceDigitalMailboxQueryKey(options),
+  });
+
+/**
+ * Send an invoice to a digital mailbox
+ *
+ * Send the invoice through the chosen provider. A draft is numbered, issued and booked on the way.
+ */
+export const sendInvoiceDigitalMailboxMutation = (
+  options?: Partial<Options<SendInvoiceDigitalMailboxData>>,
 ): UseMutationOptions<
   unknown,
-  CancelInvoiceError,
-  Options<CancelInvoiceData>
+  SendInvoiceDigitalMailboxError,
+  Options<SendInvoiceDigitalMailboxData>
 > => {
   const mutationOptions: UseMutationOptions<
     unknown,
-    CancelInvoiceError,
-    Options<CancelInvoiceData>
+    SendInvoiceDigitalMailboxError,
+    Options<SendInvoiceDigitalMailboxData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await cancelInvoice({
+      const { data } = await sendInvoiceDigitalMailbox({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -18443,12 +19497,46 @@ export const listDeductionHistoryOptions = (
     queryKey: listDeductionHistoryQueryKey(options),
   });
 
+export const getPaidAtIssueAccountsQueryKey = (
+  options?: Options<GetPaidAtIssueAccountsData>,
+) => createQueryKey("getPaidAtIssueAccounts", options);
+
+/**
+ * The accounts a kontantfaktura may be paid to, and its default
+ *
+ * What the kontantfaktura confirm offers (crm#2323, crm#2324): provider_accounts, the accounts the company's webshop
+ * stores book a payment method to, which a kontantfaktura may be paid to besides 19xx and 1686; and order_account, for
+ * an invoice made from a paid webshop order, the account that order's store books its payment method to (the confirm's
+ * default), else null.
+ */
+export const getPaidAtIssueAccountsOptions = (
+  options?: Options<GetPaidAtIssueAccountsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPaidAtIssueAccountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPaidAtIssueAccounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPaidAtIssueAccountsQueryKey(options),
+  });
+
 /**
  * The verifikation the invoice editor's send confirm proposes for the form's rows
  *
- * `{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the
- * DraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,
- * defaultDimensions?, entityType}; a body without those fields answers 400.
+ * `{data: FormLine[], accrual_dates: string[]}` (proposeDraftSendLines and draftAccrualEntryDates): both [] for a
+ * foreign currency or no priced rows. The body is the DraftVoucherInput the editor built: {invoiceNumber, invoiceDate,
+ * currency, vatTreatment, vatRegistered, defaultVatRate, items, defaultDimensions?, entityType}; a body without those
+ * fields answers 400.
  */
 export const previewEditorVoucherMutation = (
   options?: Partial<Options<PreviewEditorVoucherData>>,
@@ -18475,10 +19563,41 @@ export const previewEditorVoucherMutation = (
 };
 
 /**
+ * The one verifikation a kontantfaktura books, for the form's rows
+ *
+ * `{data: [{account_number, debit_amount, credit_amount}]}` (proposeDraftCashLines): [] for a foreign currency or no
+ * priced rows. The body is the DraftVoucherInput plus {settlementAccountNumber, deferDeductionShare}; a body without
+ * those fields answers 400.
+ */
+export const previewEditorCashVoucherMutation = (
+  options?: Partial<Options<PreviewEditorCashVoucherData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<PreviewEditorCashVoucherData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PreviewEditorCashVoucherData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await previewEditorCashVoucher({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * The verifikation rows the mark-paid dialog proposes for an invoice's payment
  *
  * `{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,
- * accountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields
+ * accountingMethod: 'accrual'|'cash', entityType, paymentAccount, companyOreRounding?}; a body without those fields
  * answers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init
  * caught that throw and toasted its sentence.
  */
@@ -18511,7 +19630,7 @@ export const proposeInvoicePaymentMutation = (
  *
  * `{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note
  * (credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its
- * items), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the
+ * items), entityType, deductionBookedSek?}; a body without the first two answers 400. A foreign invoice with no SEK source proposes [] (the
  * dialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError.
  */
 export const proposeInvoiceSendMutation = (
@@ -18537,6 +19656,38 @@ export const proposeInvoiceSendMutation = (
   };
   return mutationOptions;
 };
+
+export const getDeductionShareBookedQueryKey = (
+  options: Options<GetDeductionShareBookedData>,
+) => createQueryKey("getDeductionShareBooked", options);
+
+/**
+ * What the ledger holds of Skatteverket's share when a kontantmetod ROT/RUT invoice is credited
+ *
+ * `{data: {booked_sek}}` for a credit note dated `credit_date`: 0 before any payout, the kronor its payout booked
+ * after one, null when the credit reverses the whole share or the split cannot be told (issueCreditNote then refuses).
+ * The caller knows the company is on kontantmetoden. 404 for an invoice the company does not have.
+ */
+export const getDeductionShareBookedOptions = (
+  options: Options<GetDeductionShareBookedData>,
+) =>
+  queryOptions<
+    unknown,
+    GetDeductionShareBookedError,
+    unknown,
+    ReturnType<typeof getDeductionShareBookedQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDeductionShareBooked({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDeductionShareBookedQueryKey(options),
+  });
 
 /**
  * The reversal the credit page's confirm shows for the credit note of an issued invoice
@@ -18569,15 +19720,334 @@ export const previewCreditNoteVoucherMutation = (
   return mutationOptions;
 };
 
+export const getArchivedInvoicePdfQueryKey = (
+  options: Options<GetArchivedInvoicePdfData>,
+) => createQueryKey("getArchivedInvoicePdf", options);
+
+/**
+ * Read the invoice PDF as it was sent
+ *
+ * The archived file of one delivery of this invoice, byte for byte; without `?delivery`, the latest completed email
+ * delivery. The path the invoicing-only role reads a sent invoice through: the role never reaches /documents, which opens
+ * any document of the company, and this route opens nothing but a file a delivery of the named invoice points at.
+ */
+export const getArchivedInvoicePdfOptions = (
+  options: Options<GetArchivedInvoicePdfData>,
+) =>
+  queryOptions<
+    unknown,
+    GetArchivedInvoicePdfError,
+    unknown,
+    ReturnType<typeof getArchivedInvoicePdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getArchivedInvoicePdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getArchivedInvoicePdfQueryKey(options),
+  });
+
+export const listInvoiceAttachmentsQueryKey = (
+  options: Options<ListInvoiceAttachmentsData>,
+) => createQueryKey("listInvoiceAttachments", options);
+
+/**
+ * List the files emailed with the invoice
+ */
+export const listInvoiceAttachmentsOptions = (
+  options: Options<ListInvoiceAttachmentsData>,
+) =>
+  queryOptions<
+    unknown,
+    ListInvoiceAttachmentsError,
+    unknown,
+    ReturnType<typeof listInvoiceAttachmentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listInvoiceAttachments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listInvoiceAttachmentsQueryKey(options),
+  });
+
+/**
+ * Attach archived documents to a draft invoice
+ *
+ * Attachments change only on a draft that has never been emailed: afterwards they are part of what the customer
+ * received.
+ */
+export const linkAttachmentsMutation = (
+  options?: Partial<Options<LinkAttachmentsData>>,
+): UseMutationOptions<
+  unknown,
+  LinkAttachmentsError,
+  Options<LinkAttachmentsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    LinkAttachmentsError,
+    Options<LinkAttachmentsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await linkAttachments({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take a file off a draft invoice
+ *
+ * Only the link goes; the document stays in the archive. Once the invoice is sent its attachments are fixed.
+ */
+export const unlinkAttachmentMutation = (
+  options?: Partial<Options<UnlinkAttachmentData>>,
+): UseMutationOptions<
+  unknown,
+  UnlinkAttachmentError,
+  Options<UnlinkAttachmentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UnlinkAttachmentError,
+    Options<UnlinkAttachmentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unlinkAttachment({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listUnderlagQueryKey = (options: Options<ListUnderlagData>) =>
+  createQueryKey("listUnderlag", options);
+
+/**
+ * List the documents the invoice rests on
+ */
+export const listUnderlagOptions = (options: Options<ListUnderlagData>) =>
+  queryOptions<
+    unknown,
+    ListUnderlagError,
+    unknown,
+    ReturnType<typeof listUnderlagQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listUnderlag({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listUnderlagQueryKey(options),
+  });
+
+/**
+ * Link archived documents as the invoice's underlag
+ *
+ * A link is a reference: the document keeps its own verifikat, and nothing is sent.
+ */
+export const attachUnderlagMutation = (
+  options?: Partial<Options<AttachUnderlagData>>,
+): UseMutationOptions<
+  unknown,
+  AttachUnderlagError,
+  Options<AttachUnderlagData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    AttachUnderlagError,
+    Options<AttachUnderlagData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await attachUnderlag({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take a document off the invoice's underlag
+ *
+ * In any state of the invoice. Only the link goes; the document stays in the archive with its own verifikat.
+ */
+export const detachUnderlagMutation = (
+  options?: Partial<Options<DetachUnderlagData>>,
+): UseMutationOptions<
+  unknown,
+  DetachUnderlagError,
+  Options<DetachUnderlagData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DetachUnderlagError,
+    Options<DetachUnderlagData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await detachUnderlag({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Email the invoice to the customer again
+ *
+ * Emails an issued, unpaid invoice again with the exact PDF first sent, marked as a copy. Not a reminder and not a new
+ * issue: the invoice, its verifikat and its status are untouched, and the send is recorded in the delivery history.
+ */
+export const resendMutation = (
+  options?: Partial<Options<ResendData>>,
+): UseMutationOptions<unknown, ResendError, Options<ResendData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    ResendError,
+    Options<ResendData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await resend({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo the crediting of an invoice
+ *
+ * Body { dry_run?, attest_not_delivered? }. The dry run answers what the undo would do (the delivery it found, whether
+ * the person must attest, the storno) and writes nothing.
+ */
+export const uncreditCustomerInvoiceMutation = (
+  options?: Partial<Options<UncreditCustomerInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  UncreditCustomerInvoiceError,
+  Options<UncreditCustomerInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UncreditCustomerInvoiceError,
+    Options<UncreditCustomerInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uncreditCustomerInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getLatePaymentInterestQueryKey = (
+  options?: Options<GetLatePaymentInterestData>,
+) => createQueryKey("getLatePaymentInterest", options);
+
+/**
+ * Read the late payment interest report
+ *
+ * The interest each customer invoice paid late has earned, and what each overdue unpaid invoice has accrued.
+ */
+export const getLatePaymentInterestOptions = (
+  options?: Options<GetLatePaymentInterestData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getLatePaymentInterestQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getLatePaymentInterest({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getLatePaymentInterestQueryKey(options),
+  });
+
+/**
+ * Create late payment interest invoice drafts
+ *
+ * One unnumbered draft per customer and currency, charging the dröjsmålsränta of the named invoices. Nothing is sent or
+ * booked: the drafts are reviewed and sent like any invoice. 409 when a named invoice may no longer be charged (charged since,
+ * or not paid in full).
+ */
+export const createLateInterestInvoiceDraftsMutation = (
+  options?: Partial<Options<CreateLateInterestInvoiceDraftsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateLateInterestInvoiceDraftsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateLateInterestInvoiceDraftsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createLateInterestInvoiceDrafts({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listInvoiceListRowsQueryKey = (
   options?: Options<ListInvoiceListRowsData>,
 ) => createQueryKey("listInvoiceListRows", options);
 
 /**
- * Every invoice of the company for the invoice and quote lists
+ * The company's invoices for the invoice and quote lists
  *
- * `{data: [invoice + {customer: {name} | null, rot_rut_items: [{request: {id, status, created_at}}],
- * deduction_lines: [{deduction_type}]}]}`, newest first (invoice_date, then id, descending).
+ * `{data: [InvoiceListRow without its deduction facts]}`, newest first (invoice_date, then id, descending). Query:
+ * `kind=quote`, `from` and `to` (YYYY-MM-DD, inclusive), `limit` and `offset`.
  */
 export const listInvoiceListRowsOptions = (
   options?: Options<ListInvoiceListRowsData>,
@@ -18598,6 +20068,99 @@ export const listInvoiceListRowsOptions = (
       return data;
     },
     queryKey: listInvoiceListRowsQueryKey(options),
+  });
+
+export const getInvoiceDeductionFactsQueryKey = (
+  options?: Options<GetInvoiceDeductionFactsData>,
+) => createQueryKey("getInvoiceDeductionFacts", options);
+
+/**
+ * The company's ROT/RUT requests and deduction lines, by invoice
+ *
+ * `{data: {requests: [{id, status, created_at, items: [{invoice_id}]}], invoices: [{id, deduction_lines:
+ * [{deduction_type}]}]}}`: what the list's skattereduktion column reads beyond the row.
+ */
+export const getInvoiceDeductionFactsOptions = (
+  options?: Options<GetInvoiceDeductionFactsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInvoiceDeductionFactsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceDeductionFacts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceDeductionFactsQueryKey(options),
+  });
+
+export const getInvoiceRegisterFactsQueryKey = (
+  options?: Options<GetInvoiceRegisterFactsData>,
+) => createQueryKey("getInvoiceRegisterFacts", options);
+
+/**
+ * Whether the company has any invoice, and any past due
+ *
+ * `{data: {any_row, any_past_due}}`, each a boolean or null when its read failed. With `kind=quote`, any_row asks for
+ * quotes only.
+ */
+export const getInvoiceRegisterFactsOptions = (
+  options?: Options<GetInvoiceRegisterFactsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInvoiceRegisterFactsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceRegisterFacts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceRegisterFactsQueryKey(options),
+  });
+
+export const getInvoiceCollectionCasesQueryKey = (
+  options?: Options<GetInvoiceCollectionCasesData>,
+) => createQueryKey("getInvoiceCollectionCases", options);
+
+/**
+ * The company's open collection cases and those needing a person
+ *
+ * `{data: {open: [{invoice_id, case_id, stage, decision_kind, in_collection, display_name}], attention: [{case_id,
+ * invoice_id, reason}]}}`, each null when its read failed.
+ */
+export const getInvoiceCollectionCasesOptions = (
+  options?: Options<GetInvoiceCollectionCasesData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getInvoiceCollectionCasesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceCollectionCases({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceCollectionCasesQueryKey(options),
   });
 
 export const getInvoiceRegisterCoverageQueryKey = (
@@ -18633,7 +20196,7 @@ export const getInvoiceRegisterCoverageOptions = (
 /**
  * Mark an invoice as sent without emailing it
  *
- * {success, status: 'sent', journal_entry_id, partial?, partial_failures?}.
+ * {success, status: 'sent' | 'paid', journal_entry_id, original_journal_entry_id?, partial?, partial_failures?}.
  */
 export const markInvoiceSentMutation = (
   options?: Partial<Options<MarkInvoiceSentData>>,
@@ -18658,6 +20221,40 @@ export const markInvoiceSentMutation = (
   };
   return mutationOptions;
 };
+
+export const getInvoiceMarkPaidCarriedQueryKey = (
+  options: Options<GetInvoiceMarkPaidCarriedData>,
+) => createQueryKey("getInvoiceMarkPaidCarried", options);
+
+/**
+ * What a payment of the invoice clears on 1510
+ *
+ * `carried_sek`, or null when the remaining is what a payment clears. An invoice the payment books the sale of first
+ * (defer_invoice_booking) clears what that sale leaves on 1510, which the ledger does not carry yet: a sale that books the
+ * öresavrundning leaves the rounded "Att betala", and rows at the reskontra's öre total are refused. That figure for a
+ * kronor invoice, as settle_invoice_payment plans the rows; carried_sek_of for every other invoice. Reads only. A sale the
+ * Bokför step would refuse answers carried_sek_of: the payment itself is refused with the Bokför code.
+ */
+export const getInvoiceMarkPaidCarriedOptions = (
+  options: Options<GetInvoiceMarkPaidCarriedData>,
+) =>
+  queryOptions<
+    unknown,
+    GetInvoiceMarkPaidCarriedError,
+    unknown,
+    ReturnType<typeof getInvoiceMarkPaidCarriedQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getInvoiceMarkPaidCarried({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getInvoiceMarkPaidCarriedQueryKey(options),
+  });
 
 /**
  * Mark an invoice as paid
@@ -18784,7 +20381,9 @@ export const downloadPeppolXmlQueryKey = (
  * Download an invoice as Peppol BIS Billing 3 XML
  *
  * The invoice's UBL 2.1 document, after the EN 16931 + Peppol + Sweden CIUS preflight; a failed preflight answers
- * VALIDATION_ERROR with every issue and no partial XML.
+ * VALIDATION_ERROR with every issue and no partial XML. preview=1 downloads a draft that has no invoice number yet
+ * (accounted#44): placeholder number and OCR, a marked preview file that staging refuses. An invoice that has its number
+ * gets its real document either way.
  */
 export const downloadPeppolXmlOptions = (
   options: Options<DownloadPeppolXmlData>,
@@ -19068,8 +20667,15 @@ export const updateRecurringScheduleMutation = (
 /**
  * Generate an invoice from a recurring schedule now
  *
- * Generate (and with auto_send, email) an invoice from the schedule right now, active or paused. The user is
- * clicking the button themselves; next_run_date is left alone so the cadence runs independently.
+ * Generate (and with auto_send, email) an invoice from the schedule right now, active or paused: the user is clicking
+ * the button themselves. It makes the run the hourly job makes (run_recurring_schedule): the same claim, so a second click
+ * from another tab, or the job reaching the schedule meanwhile, gets 409 RECURRING_RUN_IN_PROGRESS instead of a second
+ * invoice (accounted#58); the same record on the schedule before the send, and the same hold for a run that did not finish
+ * (accounted#213).
+ *
+ * next_run_date moves only when this run is the one that was due: on or after the schedule's run date. It moves one
+ * interval past the date this run replaces, the job's own rule, and no further: a later date that has passed too is the
+ * stale roll's to report. A click ahead of the date is out of band and leaves the cadence alone.
  */
 export const runRecurringScheduleNowMutation = (
   options?: Partial<Options<RunRecurringScheduleNowData>>,
@@ -19101,6 +20707,8 @@ export const getReminderActionQueryKey = (
 
 /**
  * The reminder behind a public action link
+ *
+ * {view, brand}: ReminderAnswerView and the invoice company's white-label brand (null without one).
  */
 export const getReminderActionOptions = (
   options?: Options<GetReminderActionData>,
@@ -19150,6 +20758,280 @@ export const respondToReminderMutation = (
   return mutationOptions;
 };
 
+export const getAutomaticRemindersQueryKey = (
+  options?: Options<GetAutomaticRemindersData>,
+) => createQueryKey("getAutomaticReminders", options);
+
+/**
+ * Read whether reminders send themselves
+ *
+ * Whether the active company's reminders send themselves, and whether it may be offered (three clean batches in a row).
+ */
+export const getAutomaticRemindersOptions = (
+  options?: Options<GetAutomaticRemindersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getAutomaticRemindersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAutomaticReminders({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAutomaticRemindersQueryKey(options),
+  });
+
+/**
+ * Turn automatic reminders on or off
+ *
+ * Let each day's reminders go out without approval when their bank check passed, or go back to approving every batch.
+ * Turning it on needs reminders on and the last three batches approved without changes; turning it off always works. Owner or
+ * administrator only, like approving a batch.
+ */
+export const setAutomaticRemindersMutation = (
+  options?: Partial<Options<SetAutomaticRemindersData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<SetAutomaticRemindersData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetAutomaticRemindersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setAutomaticReminders({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getReminderInvoiceImportedQueryKey = (
+  options?: Options<GetReminderInvoiceImportedData>,
+) => createQueryKey("getReminderInvoiceImported", options);
+
+/**
+ * Read whether an invoice was imported
+ *
+ * Whether the invoice came from another system, by the same rows the reminder's own facts read: the send dialog warns that such
+ * an invoice may be long paid. An invoice of another company reads as not imported.
+ */
+export const getReminderInvoiceImportedOptions = (
+  options?: Options<GetReminderInvoiceImportedData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderInvoiceImportedQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderInvoiceImported({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderInvoiceImportedQueryKey(options),
+  });
+
+export const getReminderLadderQueryKey = (
+  options?: Options<GetReminderLadderData>,
+) => createQueryKey("getReminderLadder", options);
+
+/**
+ * Read an invoice's place on the reminder ladder
+ *
+ * Whether the daily ladder reminds the invoice by itself, and after which days, so the invoice page promises the schedule
+ * only where it holds.
+ */
+export const getReminderLadderOptions = (
+  options?: Options<GetReminderLadderData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderLadderQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderLadder({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderLadderQueryKey(options),
+  });
+
+export const getReminderOfferDismissalQueryKey = (
+  options?: Options<GetReminderOfferDismissalData>,
+) => createQueryKey("getReminderOfferDismissal", options);
+
+/**
+ * Read whether the caller dismissed the reminders offer
+ *
+ * Whether the caller put the invoice list's offer to turn reminders on away for the active company (POST /notices/dismiss).
+ */
+export const getReminderOfferDismissalOptions = (
+  options?: Options<GetReminderOfferDismissalData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderOfferDismissalQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderOfferDismissal({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderOfferDismissalQueryKey(options),
+  });
+
+export const getReminderOverviewQueryKey = (
+  options?: Options<GetReminderOverviewData>,
+) => createQueryKey("getReminderOverview", options);
+
+/**
+ * Read the reminders overview
+ *
+ * Whether reminders can be turned on and are, the ladder's days, how many invoices are overdue, and the ones issued before
+ * reminders were on that a person may remind once, now. With view=summary only the switches and the count, so a visit to the
+ * invoice list costs a handful of queries.
+ */
+export const getReminderOverviewOptions = (
+  options?: Options<GetReminderOverviewData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderOverviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderOverview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderOverviewQueryKey(options),
+  });
+
+export const getPendingReminderBatchQueryKey = (
+  options?: Options<GetPendingReminderBatchData>,
+) => createQueryKey("getPendingReminderBatch", options);
+
+/**
+ * Read the pending daily reminder batch
+ *
+ * The batch waiting for approval with the items still in it, or null when there is none or it could not be read.
+ */
+export const getPendingReminderBatchOptions = (
+  options?: Options<GetPendingReminderBatchData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getPendingReminderBatchQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPendingReminderBatch({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPendingReminderBatchQueryKey(options),
+  });
+
+export const getReminderPreviewQueryKey = (
+  options?: Options<GetReminderPreviewData>,
+) => createQueryKey("getReminderPreview", options);
+
+/**
+ * Preview a reminder mail
+ *
+ * The reminder mail rendered with the send's own template. Without an invoice it shows the company's most recent overdue
+ * (else issued) invoice.
+ */
+export const getReminderPreviewOptions = (
+  options?: Options<GetReminderPreviewData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getReminderPreviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getReminderPreview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getReminderPreviewQueryKey(options),
+  });
+
+/**
+ * Remind the picked invoices now
+ *
+ * Remind the picked invoices, each at the level the policy decides. Every send decides the invoice again from fresh facts
+ * and checks the bank: a possible payment stops it, and a bank not synced in 24 hours stops it unless the person attested.
+ * Answers each invoice's outcome; nothing is sent twice for one level. Needs only the product switch, not the company's
+ * reminders toggle: a pick is a person's own decision.
+ */
+export const sendRemindersMutation = (
+  options?: Partial<Options<SendRemindersData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SendRemindersData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SendRemindersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendReminders({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listEligibleInvoicesQueryKey = (
   options?: Options<ListEligibleInvoicesData>,
 ) => createQueryKey("listEligibleInvoices", options);
@@ -19159,8 +21041,8 @@ export const listEligibleInvoicesQueryKey = (
  *
  * `?type=rot|rut|gron_teknik` (a missing or unknown type reads as rot). Every deduction-carrying invoice is in
  * `eligible` (with the amounts the request will use) or `blocked` (with the exact blocker, the same evaluation as the
- * file generator), or counted in `other_type_counts` when it belongs to another e-tjänst. Grön teknik lists invoices
- * for the request made in Skatteverkets e-tjänst Grön teknik (no file is generated for them yet).
+ * file generator), or counted in `other_type_counts` when its deduction goes in another kind of file and e-tjänst.
+ * Grön teknik lists invoices for the grön teknik Begaran file, uploaded in Skatteverkets e-tjänst Grön teknik: företag.
  */
 export const listEligibleInvoicesOptions = (
   options?: Options<ListEligibleInvoicesData>,
@@ -19186,11 +21068,11 @@ export const listEligibleInvoicesOptions = (
 /**
  * Generate a ROT/RUT payout request file
  *
- * The begäran-om-utbetalning XML (Skatteverket husavdrag, schema V6) for the selected invoices, ROT or RUT only (a
- * gron_teknik type is a 400). All-or-nothing: any ineligible invoice rejects the request with per-invoice blockers.
- * The begäran is recorded (one active begäran per invoice, DB-enforced) and the file archived as
- * räkenskapsinformation, best-effort. The XML is returned inline (it embeds the buyers' personnummer, as the schema
- * requires): it only exists to be uploaded by hand on skatteverket.se.
+ * The begäran-om-utbetalning XML for the selected invoices: the HUS file (schema V6) for rot and rut, the grön teknik
+ * Begaran file for gron_teknik. An invoice of another kind than the file's is blocked, never moved. All-or-nothing: any
+ * ineligible invoice rejects the request with per-invoice blockers. The begäran is recorded (one active begäran per
+ * invoice, DB-enforced) and the file archived as räkenskapsinformation, best-effort. The XML is returned inline (it embeds
+ * the buyers' personnummer, as the schema requires): it only exists to be uploaded by hand on skatteverket.se.
  */
 export const createPayoutFileMutation = (
   options?: Partial<Options<CreatePayoutFileData>>,
@@ -19273,7 +21155,7 @@ export const patchPayoutRequestMutation = (
 /**
  * Book Skatteverket's ROT/RUT payout
  *
- * Books Skatteverkets utbetalning for a begäran: Debit 19xx (default 1930) / Credit 1513. The amount defaults to
+ * Books Skatteverkets utbetalning for a begäran: Debit 19xx / Credit 1513. The amount defaults to
  * decided_total, falling back to requested_total; the requested total completes the begäran as paid, less records
  * partially_paid. Headless: no bank transaction is linked (the transactions inbox settles WITH the bank row). The
  * journal entry is the accounting record, so an engine failure blocks the operation.
@@ -19310,7 +21192,8 @@ export const listLinkVoucherCandidatesQueryKey = (
  * Verifikat a ROT/RUT payout request could be linked to
  *
  * Posted, unreversed verifikat crediting 1513, dated on or after the begäran was created, not already settling
- * another begäran.
+ * another begäran. Under kontantmetoden also a payout booked by hand the two-step way (revenue and moms instead of 1513)
+ * whose money in is exactly the begäran's expected payout.
  */
 export const listLinkVoucherCandidatesOptions = (
   options: Options<ListLinkVoucherCandidatesData>,
@@ -19389,6 +21272,38 @@ export const payoutOreRoundingOptions = (
       return data;
     },
     queryKey: payoutOreRoundingQueryKey(options),
+  });
+
+export const payoutRecognitionQueryKey = (
+  options: Options<PayoutRecognitionData>,
+) => createQueryKey("payoutRecognition", options);
+
+/**
+ * The sale and VAT a ROT/RUT payout would book
+ *
+ * Fortknox-only read (invoicing.api.26): getPayoutRecognition, which RotRutPayoutMatchDialog ran over supabase-js to
+ * preview the försäljning and moms a kontantmetoden payout books instead of 1513 ({recognition: {amount, lines, invoices} |
+ * null}). A split per invoice that is unknown answers the settle's own ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN.
+ */
+export const payoutRecognitionOptions = (
+  options: Options<PayoutRecognitionData>,
+) =>
+  queryOptions<
+    unknown,
+    PayoutRecognitionError,
+    unknown,
+    ReturnType<typeof payoutRecognitionQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await payoutRecognition({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: payoutRecognitionQueryKey(options),
   });
 
 /**
@@ -19584,6 +21499,8 @@ export const getOrderQueryKey = (options: Options<GetOrderData>) =>
 
 /**
  * Get a sales order
+ *
+ * One order with lines and derived quantities, and the proforma or offert it was created from (source_document).
  */
 export const getOrderOptions = (options: Options<GetOrderData>) =>
   queryOptions<
@@ -22381,6 +24298,99 @@ export const updateIdentificationMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateIdentification({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getTaxPaymentStatusQueryKey = (
+  options: Options<GetTaxPaymentStatusData>,
+) => createQueryKey("getTaxPaymentStatus", options);
+
+/**
+ * Payment status of an AGI period's tax and contributions
+ *
+ * The AGI declaration's totals and payment tracking, its payment due date, the refusal to pay it and the bank payment made towards it
+ * (api.skatteverket.tax_payments), so the panel renders without loading the full declaration; null without a declaration.
+ */
+export const getTaxPaymentStatusOptions = (
+  options: Options<GetTaxPaymentStatusData>,
+) =>
+  queryOptions<
+    unknown,
+    GetTaxPaymentStatusError,
+    unknown,
+    ReturnType<typeof getTaxPaymentStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getTaxPaymentStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getTaxPaymentStatusQueryKey(options),
+  });
+
+export const getTaxPaymentFileQueryKey = (
+  options: Options<GetTaxPaymentFileData>,
+) => createQueryKey("getTaxPaymentFile", options);
+
+/**
+ * Download the payment file for an AGI period's tax
+ *
+ * The file that pays the period's skatt + arbetsgivaravgifter to the skattekonto. require_write: this GET stamps
+ * tax_payment_file_generated_at on the declaration.
+ */
+export const getTaxPaymentFileOptions = (
+  options: Options<GetTaxPaymentFileData>,
+) =>
+  queryOptions<
+    unknown,
+    GetTaxPaymentFileError,
+    unknown,
+    ReturnType<typeof getTaxPaymentFileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getTaxPaymentFile({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getTaxPaymentFileQueryKey(options),
+  });
+
+/**
+ * Mark an AGI period's tax payment as paid
+ *
+ * The user's own confirmation that the period's payment (skatt + avgifter) is made. The skattekonto sync sets the same
+ * flag when the period's AGI debit row is booked with the exact declared amount and the account is not in deficit
+ * (api.skatteverket.agi_tax_settlement).
+ */
+export const markTaxPaymentPaidMutation = (
+  options?: Partial<Options<MarkTaxPaymentPaidData>>,
+): UseMutationOptions<
+  unknown,
+  MarkTaxPaymentPaidError,
+  Options<MarkTaxPaymentPaidData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MarkTaxPaymentPaidError,
+    Options<MarkTaxPaymentPaidData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markTaxPaymentPaid({
         ...options,
         ...fnOptions,
         throwOnError: true,

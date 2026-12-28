@@ -20,9 +20,11 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.accruals_from_invoices import create_schedules_for_customer_invoice
+from api.bookkeeping.accruals_from_invoices import ACCRUAL_RELEASE_FAILED_WARNING, create_schedules_for_customer_invoice
 from api.bookkeeping.booking_mode import books_invoices_on_issue
 from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
+from api.bookkeeping.credit_note_state import is_credit_note_document
+from api.bookkeeping.delivered_invoice_document import delivered_invoice_document
 from api.bookkeeping.document_service import link_to_journal_entry
 from api.bookkeeping.entry_preview import to_entry_preview
 from api.bookkeeping.invoice_entries import build_invoice_journal_entry_input, create_invoice_journal_entry
@@ -32,15 +34,15 @@ from api.common.error_messages import get_error_message
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.companies.entity_type import resolve_company_entity_type
-from api.documents.service import latest_sent_invoice_delivery_document
-from api.invoices.issue_and_book import issue_and_book_invoice
-from api.invoices.payment_accounts import has_required_invoice_payment_account
+from api.invoices.issue_and_book import issuable, issue_and_book_invoice
 from api.invoices.rows import CUSTOMER_JSON, ITEMS_JSON, select_one
-from api.invoices.seller_vat_number import has_required_seller_vat_number
 from api.money import round_ore, to_double
 from api.public_v1 import service as public_v1
 
 INVOICE_BOOKABLE_STATUSES = ("sent", "overdue")
+"""Where the revenue entry can still be created afterwards. A paid or partially paid invoice without a verifikat was
+settled by a payment that booked the whole sale (kontantmetoden, before a switch of method), which this step would
+double-post, or only the 1510 clearing, which needs a rättelse. Every settlement door books the sale first (sale_first)."""
 BULK_BOOK_MAX_INVOICES = 200
 
 _WARNING_EN = {
@@ -81,8 +83,15 @@ class DeferredResult:
   details: dict[str, Any] | None = None
 
 
+def _warning_en(code: str) -> str | None:
+  """The English twin; the release warning's own text is read when it occurs."""
+  if code == "ACCRUAL_RELEASE_FAILED":
+    return ACCRUAL_RELEASE_FAILED_WARNING["message_en"]
+  return _WARNING_EN.get(code)
+
+
 def to_operation_warnings(warnings: Sequence[Mapping[str, str]]) -> list[dict[str, str]]:
-  return [{"code": w["code"], "message_sv": w["message"], "message_en": _WARNING_EN.get(w["code"], w["message"])} for w in warnings]
+  return [{"code": w["code"], "message_sv": w["message"], "message_en": _warning_en(w["code"]) or w["message"]} for w in warnings]
 
 
 def _customer_name(invoice: Mapping[str, Any]) -> str | None:
@@ -102,7 +111,16 @@ async def book_invoice_deferred(
   invoice_id = str(invoice["id"])
   try:
     async with session.begin_nested():
-      journal_entry = await create_invoice_journal_entry(session, company_id, user_id, invoice, entity_type, _customer_name(invoice))
+      journal_entry = await create_invoice_journal_entry(
+        session,
+        company_id,
+        user_id,
+        invoice,
+        entity_type,
+        _customer_name(invoice),
+        # The posting port's event, while POSTING_EVENTS is on: a person booked the invoice with the Bokför step.
+        {"posting": lambda: {"link_basis": link_basis_columns("user_created")}},
+      )
   except PortStub:
     raise
   except Exception as err:
@@ -145,16 +163,19 @@ async def book_invoice_deferred(
   warnings: list[dict[str, str]] = []
   try:
     async with session.begin_nested():
-      document_id = await latest_sent_invoice_delivery_document(session, user_id, company_id, invoice_id)
-  except PortStub:
-    raise
-  except Exception as err:
-    log.error("failed to find delivered invoice PDF for deferred booking", error=repr(err), invoiceId=invoice_id)
+      delivered = await delivered_invoice_document(session, company_id, invoice_id, user_id)
+    document_id, delivery_error, session_error = delivered.document_id, delivered.error, delivered.session_error
+  except DBAPIError as err:
+    document_id, delivery_error, session_error = None, err, None
+  if delivery_error is not None:
+    # The last reader's refusal; when the service reader was asked, the session's rides along.
+    refused = {"sessionReadCode": session_error.code, "sessionReadError": str(session_error)} if session_error is not None else {}
+    log.error("failed to find delivered invoice PDF for deferred booking", error=repr(delivery_error), invoiceId=invoice_id, **refused)
     warnings.append({"code": "PDF_LINK_FAILED", "message": _PDF_LINK_FAILED_SV})
   else:
     if document_id is not None:
       try:
-        await link_to_journal_entry(session, company_id, str(document_id), entry_id, link_basis_columns("system_derived"))
+        await link_to_journal_entry(session, company_id, document_id, entry_id, link_basis_columns("system_derived"))
       except PortStub:
         raise
       except Exception as err:
@@ -170,6 +191,8 @@ async def book_invoice_deferred(
           "message": "Fakturan bokfördes, men en eller flera periodiseringar kunde inte skapas. Kontrollera under Bokföring → Periodiseringar.",
         }
       )
+    if accrual.releases_failed > 0:
+      warnings.append({"code": ACCRUAL_RELEASE_FAILED_WARNING["code"], "message": ACCRUAL_RELEASE_FAILED_WARNING["message_sv"]})
   except PortStub:
     raise
   except Exception as err:
@@ -225,7 +248,7 @@ async def book_invoice(session: AsyncSession, *, company_id: UUID | str, user_id
     return Outcome(ok=False, code="INVOICE_NOT_FOUND")
   if invoice.get("journal_entry_id"):
     return Outcome(ok=False, code="INVOICE_BOOK_ALREADY_BOOKED")
-  if not _is_real_invoice(invoice) or invoice.get("credited_invoice_id"):
+  if not _is_real_invoice(invoice) or is_credit_note_document(invoice):
     return Outcome(ok=False, code="INVOICE_BOOK_NOT_BOOKABLE")
   if invoice.get("status") not in INVOICE_BOOKABLE_STATUSES:
     return Outcome(ok=False, code="INVOICE_BOOK_INVALID_STATUS", details={"currentStatus": invoice.get("status")})
@@ -349,7 +372,7 @@ async def bulk_book_invoices(
     if invoice is None:
       out.append(_fail_item(item_id, "INVOICE_NOT_FOUND"))
       continue
-    if not _is_real_invoice(invoice) or invoice.get("credited_invoice_id"):
+    if not _is_real_invoice(invoice) or is_credit_note_document(invoice):
       out.append(_fail_item(item_id, "INVOICE_BOOK_NOT_BOOKABLE"))
       continue
     if invoice.get("status") == "draft":
@@ -372,11 +395,9 @@ async def bulk_book_invoices(
       continue
 
     if dry_run:
-      if action == "issue_and_book" and not has_required_invoice_payment_account(settings, invoice):
-        previews.append(_fail_item(item_id, "INVOICE_SEND_PAYMENT_ACCOUNT_MISSING"))
-        continue
-      if action == "issue_and_book" and not has_required_seller_vat_number(settings, invoice):
-        previews.append(_fail_item(item_id, "INVOICE_SEND_VAT_NUMBER_MISSING"))
+      refused = issuable(invoice, settings) if action == "issue_and_book" else None
+      if refused:
+        previews.append(_fail_item(item_id, refused.code))
         continue
       preview = await _preview_invoice_entry(session, company_id, invoice, entity_type, log)
       if not preview.ok:

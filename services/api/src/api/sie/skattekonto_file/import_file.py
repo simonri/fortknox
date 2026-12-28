@@ -57,20 +57,20 @@ async def execute_skattekonto_file_import(
   dates = sorted(row["transaktionsdatum"] for row in rows)
   existing = await fetch_existing_skattekonto_rows(session, company_id, dates[0], dates[-1])
   partition = skatteverket.partition_file_rows(skatteverket.assign_file_dedup_keys(rows), existing)
-  outcome = SkattekontoFileImportOutcome(duplicates=len(partition["duplicates"]))
+  outcome = SkattekontoFileImportOutcome(duplicates=len(partition.duplicates))
 
   new_rows = [
     {
       "company_id": company_id,
-      "dedup_key": entry["dedup_key"],
-      "transaktionsdatum": date.fromisoformat(entry["row"]["transaktionsdatum"]),
-      "transaktionstext": entry["row"]["transaktionstext"],
-      "belopp_skatteverket": entry["row"]["belopp"],
+      "dedup_key": entry.dedup_key,
+      "transaktionsdatum": date.fromisoformat(entry.row["transaktionsdatum"]),
+      "transaktionstext": entry.row["transaktionstext"],
+      "belopp_skatteverket": entry.row["belopp"],
       "status": "booked",
       "source": "file_import",
       "file_import_id": file_import_id,
     }
-    for entry in partition["to_insert"]
+    for entry in partition.to_insert
   ]
   for start in range(0, len(new_rows), _BATCH_SIZE):
     batch = new_rows[start : start + _BATCH_SIZE]
@@ -90,12 +90,12 @@ async def execute_skattekonto_file_import(
       else:
         outcome.fail(1, one.error)
 
-  for promotion in partition["promotions"]:
+  for promotion in partition.promotions:
     updated = await attempt(
       session,
       "UPDATE skattekonto_transactions SET status = 'booked' "
       + "WHERE id = CAST(CAST(:i AS text) AS uuid) AND company_id = :c AND status = 'upcoming' RETURNING id",
-      {"i": promotion["existing_id"], "c": company_id},
+      {"i": promotion.existing_id, "c": company_id},
     )
     if updated.error is not None:
       outcome.fail(1, updated.error)

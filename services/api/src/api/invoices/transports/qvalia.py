@@ -32,11 +32,13 @@ from typing import Any, Literal
 import httpx
 
 from api.common import fetch as fetch_module
+from api.common.abort import AbortSignal
 from api.common.content_disposition import decode_uri_component
 from api.common.fetch import FetchInit
 from api.common.js_error import js_slice, js_str
 from api.common.js_json import js_string, js_stringify, json_parse, to_js_value
 from api.common.js_regex import js_re
+from api.common.logger import create_logger
 from api.common.zod import js_trim
 from api.invoices.peppol_bis_billing import PEPPOL_BIS_BILLING_INVOICE_DOCUMENT_TYPE_ID, PEPPOL_BIS_BILLING_PROFILE_ID
 from api.invoices.peppol_delivery import sha256_hex
@@ -59,6 +61,8 @@ from api.invoices.peppol_transport import (
 )
 from api.settings import settings
 from api.webhooks.signing import verify_signature_header
+
+log = create_logger("peppol/qvalia")
 
 QVALIA_PROVIDER = "qvalia"
 QVALIA_PRODUCTION_BASE_URL = "https://api.qvalia.com"
@@ -339,7 +343,11 @@ def _extract_integration_id(message: Any) -> str | None:
   record = _as_record(message)
   if record is None:
     return None
-  return _as_string(record.get("integrationId")) or _as_string(_prop(_as_record(record.get("Invoice")), "integrationId"))
+  return (
+    _as_string(record.get("integrationId"))
+    or _as_string(_prop(_as_record(record.get("Invoice")), "integrationId"))
+    or _as_string(_prop(_as_record(record.get("CreditNote")), "integrationId"))
+  )
 
 
 _PARTICIPANT_NOISE = js_re(r"[\s-]")
@@ -555,6 +563,16 @@ def _header(headers: Mapping[str, str], name: str) -> str | None:
   return ", ".join(values) if values else None
 
 
+# How long a read from Qvalia (lookup, status, evidence, inbound XML) or an idempotent registration write may take, body
+# included: without a limit a call that hung held its cron until the platform killed it. 20 s is what the connector
+# service allows the same calls. Two calls get no such limit: the send (see submit) and the inbound listing that marks
+# its page read (see list_inbound_documents).
+QVALIA_REQUEST_TIMEOUT_MS = 20_000
+# The inbound listing with includeRead answers up to a page of whole documents, embedded attachments included, but marks
+# nothing read: it gets longer than a read, and giving it up loses nothing.
+QVALIA_INBOUND_RELIST_TIMEOUT_MS = 60_000
+
+
 @dataclass(slots=True)
 class QvaliaTransport:
   """The Qvalia PeppolTransport. `tenant_id` is the account every document is sent from (QVALIA_ACCOUNT_REG_NO, else
@@ -563,6 +581,8 @@ class QvaliaTransport:
   config: QvaliaConfig
   deps: QvaliaTransportDeps = field(default_factory=QvaliaTransportDeps)
   provider: str = QVALIA_PROVIDER
+  # readinvoices / readcreditnotes mark every listed document read.
+  inbound_listing_consumes: bool = True
 
   @property
   def tenant_id(self) -> str:
@@ -577,20 +597,35 @@ class QvaliaTransport:
     return f"{c.base_url}/partner/{_encode_path_segment(c.partner_reg_no)}/transaction/{_encode_path_segment(c.account_reg_no)}"
 
   async def _request(
-    self, method: Literal["GET", "POST", "PUT", "DELETE"], url: str, *, headers: Mapping[str, str] | None = None, body: str | None = None
+    self,
+    method: Literal["GET", "POST", "PUT", "DELETE"],
+    url: str,
+    *,
+    headers: Mapping[str, str] | None = None,
+    body: str | None = None,
+    timeout_ms: float | None = QVALIA_REQUEST_TIMEOUT_MS,
   ) -> _Response:
+    """One call to Qvalia. `timeout_ms` None is no limit: the call runs until it answers or the caller is stopped."""
     fetch_impl = self.deps.fetch or fetch_module.fetch
     init: FetchInit = {
       "method": method,
       "headers": {"Authorization": _authorization_header(self.config), "accept": "application/json", **(headers or {})},
       "body": body,
     }
+    if timeout_ms is not None:
+      init["signal"] = AbortSignal.timeout(timeout_ms)
     try:
       response = await fetch_impl(url, init)
     except Exception as error:
       raise QvaliaApiError("network", "Could not reach Qvalia") from error
+    # The body is read inside the timeout (the connector transport does the same): headers that arrive before a body
+    # that stalls must not hold the caller, and a body that fails is a network failure like any other.
     try:
       content = await response.aread()
+    except Exception as error:
+      if timeout_ms is None:
+        raise
+      raise QvaliaApiError("network", "Could not reach Qvalia") from error
     finally:
       await response.aclose()
     return _Response(response.status_code, response.headers, content)
@@ -677,8 +712,15 @@ class QvaliaTransport:
     # integrationId instead of answering 409. A 409 is then never answered by adopting an earlier integrationId: that
     # is the failed submission the resend replaces, already recorded on another delivery.
     overwrite = "?overwrite=true" if submission.replaces_submission_id else ""
+    # No time limit of our own on the send. Given up after Qvalia took the document, the delivery would read as a
+    # retryable failure, and a resend (with ?overwrite=true, which never answers 409) would go out under a new
+    # integrationId: a second e-invoice to the customer. The send route's own limit bounds the call.
     response = await self._request(
-      "POST", f"{self._transaction_base}/invoices/outgoing{overwrite}", headers={"content-type": "application/xml"}, body=submission.document
+      "POST",
+      f"{self._transaction_base}/invoices/outgoing{overwrite}",
+      headers={"content-type": "application/xml"},
+      body=submission.document,
+      timeout_ms=None,
     )
     body = _read_body(response)
 
@@ -874,7 +916,13 @@ class QvaliaTransport:
       if options.include_read
       else f"{self._transaction_base}/{collection}/incoming/{read}?limit={js_str(limit)}"
     )
-    response = await self._request("GET", url)
+    # The read endpoint marks the page read when it answers, whether or not the answer reaches us: given up early, the
+    # page is handed over and never received. It runs for as long as the caller says it can wait (timeout_ms), and
+    # without a limit when the caller does not say. The includeRead listing marks nothing, so it has a limit of its own.
+    timeout_ms = options.timeout_ms
+    if options.include_read:
+      timeout_ms = QVALIA_INBOUND_RELIST_TIMEOUT_MS if timeout_ms is None else min(timeout_ms, QVALIA_INBOUND_RELIST_TIMEOUT_MS)
+    response = await self._request("GET", url, timeout_ms=timeout_ms)
     if response.status == 204:
       return []
     body = _read_body(response)
@@ -889,6 +937,11 @@ class QvaliaTransport:
       record = _as_record(item)
       integration_id = _extract_integration_id(record)
       if record is None or not integration_id:
+        # The read endpoint has already marked it read: skipped silently, it was gone for good.
+        log.error(
+          "Qvalia listed an inbound document without an integrationId; it is not archived",
+          {"documentType": options.document_type, "markedRead": not options.include_read, "keys": list(record)[:20] if record is not None else None},
+        )
         continue
       messages.append(
         PeppolInboundMessage(

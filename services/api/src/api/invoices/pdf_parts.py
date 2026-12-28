@@ -12,7 +12,16 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from api.common.format import intl_decimal
-from api.invoices.vat_rules import EXPORT_NOTICE_SV
+from api.common.js_json import js_number
+from api.common.zod import js_trim
+from api.invoices.vat_rules import (
+  DOMESTIC_REVERSE_CHARGE_NOTICE,
+  EXPORT_GOODS_NOTICE_SV,
+  EXPORT_SERVICES_NOTICE_SV,
+  LEGACY_EXPORT_NOTICE_SV,
+  OUTSIDE_SCOPE_NOTICE_SV,
+)
+from api.money import to_double
 
 type PdfLang = Literal["sv", "en"]
 
@@ -23,6 +32,15 @@ def format_pdf_amount(amount: Any, language: str = "sv") -> str:
   """ "18 563,00" in Swedish, "18,563.00" in English; U+2212 printed as the ASCII minus."""
   text = intl_decimal(amount, locale="en-US" if language == "en" else "sv-SE", minimum_fraction_digits=2, maximum_fraction_digits=2)
   return text.replace("\u2212", "-")
+
+
+def format_pdf_quantity(quantity: Any, language: str = "sv") -> str:
+  """A row's quantity: "1,5" in Swedish, "1.5" in English. Every stored decimal is kept (the document never rounds the
+  quantity) and digits are not grouped; only the decimal separator follows the language."""
+  if quantity is None:
+    return ""
+  text = quantity if isinstance(quantity, str) else js_number(to_double(quantity))
+  return text if language == "en" else text.replace(".", ",", 1)
 
 
 def format_pdf_currency(amount: Any, currency: str | None = "SEK", language: str = "sv") -> str:
@@ -63,8 +81,6 @@ PAYMENT_QR_PT = 96
 
 LOGO_UPLOAD_MAX_MB = 10
 LOGO_UPLOAD_MAX_BYTES = LOGO_UPLOAD_MAX_MB * 1024 * 1024
-INVOICE_LOGO_MAX_WIDTH_PT = 240
-INVOICE_LOGO_MAX_HEIGHT_PT = 80
 INVOICE_FONT_FAMILIES = ("Helvetica", "Times-Roman", "Courier", "Source Sans 3", "Source Serif 4", "Custom")
 STANDARD_PDF_FONT_FAMILIES = ("Helvetica", "Times-Roman", "Courier")
 BUNDLED_INVOICE_FONT_FAMILIES = ("Source Sans 3", "Source Serif 4")
@@ -126,14 +142,20 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "yourReference": "Er referens:",
     "ourReference": "Vår referens:",
     "invoiceMarking": "Märkning:",
+    "deliveryAddress": "Leveransadress:",
     "custNo": "Kundnr:",
     "orgNo": "Org.nr:",
     "vat": "VAT:",
+    "colArticleNumber": "Art.nr",
     "colDescription": "Beskrivning",
     "colQty": "Antal",
     "colUnitPrice": "à-pris",
     "colVat": "Moms",
     "colTotal": "Belopp",
+    # After the ex-VAT columns on a document to a private person (incl_vat_columns_shown): the same figures with the
+    # row's VAT.
+    "colUnitPriceInclVat": "à-pris\ninkl. moms",
+    "colTotalInclVat": "Belopp\ninkl. moms",
     "discountLine": lambda percent: f"Rabatt {_js_num(percent)} %",
     "subtotal": "Delsumma:",
     "net": lambda rate: f"Netto {_js_num(rate)}%:",
@@ -161,10 +183,16 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "totalInSek": "Totalt i SEK:",
     "proformaNotice": "Detta är en proformafaktura och utgör ingen betalningsanmodan.",
     "quoteNotice": "Detta är en offert och utgör ingen faktura eller betalningsanmodan.",
-    "exemptNotice": "Undantag från skatteplikt, ML 3 kap.",
-    "exportNotice": EXPORT_NOTICE_SV,
+    "exemptNotice": "Undantag från skatteplikt, ML 10 kap.",
+    "exportServicesNotice": EXPORT_SERVICES_NOTICE_SV,
+    "exportGoodsNotice": EXPORT_GOODS_NOTICE_SV,
+    "legacyExportNotice": LEGACY_EXPORT_NOTICE_SV,
+    "domesticReverseChargeNotice": DOMESTIC_REVERSE_CHARGE_NOTICE,
+    "outsideScopeNotice": OUTSIDE_SCOPE_NOTICE_SV,
     "notVatRegisteredNotice": "Företaget är inte momsregistrerat. Mervärdesskatt redovisas ej.",
     "orgNoLong": "Org.nr:",
+    # Säte of a legal person (seller_registered_office, crm#1604).
+    "registeredOffice": "Säte:",
     "vatRegNo": "Momsreg.nr:",
     "fSkatt": "Godkänd för F-skatt",
   },
@@ -198,14 +226,18 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "yourReference": "Your reference:",
     "ourReference": "Our reference:",
     "invoiceMarking": "Buyer reference:",
+    "deliveryAddress": "Delivery address:",
     "custNo": "Customer no.:",
     "orgNo": "Reg. no.:",
     "vat": "VAT:",
+    "colArticleNumber": "Item no.",
     "colDescription": "Description",
     "colQty": "Qty",
     "colUnitPrice": "Unit price",
     "colVat": "VAT",
     "colTotal": "Amount",
+    "colUnitPriceInclVat": "Unit price\nincl. VAT",
+    "colTotalInclVat": "Amount\nincl. VAT",
     "discountLine": lambda percent: f"Discount {_js_num(percent)}%",
     "subtotal": "Subtotal:",
     "net": lambda rate: f"Net {_js_num(rate)}%:",
@@ -233,10 +265,15 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
     "totalInSek": "Total in SEK:",
     "proformaNotice": "This is a proforma invoice and is not a request for payment.",
     "quoteNotice": "This is a quote and is not an invoice or a request for payment.",
-    "exemptNotice": "Exempt from VAT (ML 3 kap., Swedish VAT Act).",
-    "exportNotice": "Sale outside the EU, exempt from Swedish VAT (ML 10 kap., Swedish VAT Act).",
+    "exemptNotice": "Exempt from VAT (ML 10 kap., Swedish VAT Act).",
+    "exportServicesNotice": "Service supplied outside Sweden, not subject to Swedish VAT (ML 6 kap. 33 §, Swedish VAT Act).",
+    "exportGoodsNotice": "Export outside the EU, exempt from Swedish VAT (ML 10 kap. 64 §, Swedish VAT Act).",
+    "legacyExportNotice": "Sale outside the EU, exempt from Swedish VAT (ML 10 kap., Swedish VAT Act).",
+    "domesticReverseChargeNotice": "Reverse charge, construction services: the buyer accounts for the VAT (ML 16 kap. 13 §, Swedish VAT Act).",
+    "outsideScopeNotice": "Outside the scope of Swedish VAT: no supply in Sweden.",
     "notVatRegisteredNotice": "The seller is not VAT-registered. No VAT is charged on this invoice.",
     "orgNoLong": "Reg. no.:",
+    "registeredOffice": "Registered office:",
     "vatRegNo": "VAT reg. no.:",
     "fSkatt": "Approved for F-tax (Godkänd för F-skatt)",
   },
@@ -244,8 +281,16 @@ PDF_LABELS: dict[str, dict[str, Any]] = {
 
 
 def localize_vat_notice(text: str, lang: str) -> str:
-  if text == EXPORT_NOTICE_SV:
-    return PDF_LABELS[lang]["exportNotice"]
+  if text == EXPORT_SERVICES_NOTICE_SV:
+    return PDF_LABELS[lang]["exportServicesNotice"]
+  if text == EXPORT_GOODS_NOTICE_SV:
+    return PDF_LABELS[lang]["exportGoodsNotice"]
+  if text == LEGACY_EXPORT_NOTICE_SV:
+    return PDF_LABELS[lang]["legacyExportNotice"]
+  if text == DOMESTIC_REVERSE_CHARGE_NOTICE:
+    return PDF_LABELS[lang]["domesticReverseChargeNotice"]
+  if text == OUTSIDE_SCOPE_NOTICE_SV:
+    return PDF_LABELS[lang]["outsideScopeNotice"]
   return text
 
 
@@ -257,13 +302,42 @@ GRON_TEKNIK_BASE_NOTICE = "Skattereduktionen för grön teknik räknas på arbet
 _EN_UNIT_LABELS = {"st": "pcs", "tim": "h", "dag": "day", "månad": "month", "mån": "month", "vecka": "week", "år": "year", "kvm": "m2"}
 
 
-def unit_label(unit: str | None, lang: str) -> str:
-  raw = unit or ""
-  if lang != "en":
-    return raw
-  from api.common.zod import js_trim
+# Written-out units as (singular, plural), in the language of the word itself (an imported "piece" on a Swedish invoice is
+# still an English word). Words that are the same in both numbers (år, meter, kilometer, ord) are not here.
+_WORD_FORMS = (
+  ("dag", "dagar"),
+  ("månad", "månader"),
+  ("vecka", "veckor"),
+  ("timme", "timmar"),
+  ("day", "days"),
+  ("month", "months"),
+  ("week", "weeks"),
+  ("year", "years"),
+  ("hour", "hours"),
+  ("piece", "pieces"),
+)
+_FORMS_BY_WORD = {word: forms for forms in _WORD_FORMS for word in forms}
 
-  return _EN_UNIT_LABELS.get(js_trim(raw).lower(), raw)
+
+def _inflect(label: str, quantity: Any) -> str:
+  """Singular for exactly one (or minus one on a credit note), plural otherwise, 0 and 1,5 included ("0 dagar", "1.5
+  days"). A leading capital is kept."""
+  if quantity is None:
+    return label
+  word = js_trim(label)
+  forms = _FORMS_BY_WORD.get(word.lower())
+  if forms is None:
+    return label
+  inflected = forms[0] if abs(to_double(quantity)) == 1 else forms[1]
+  return inflected[0].upper() + inflected[1:] if word[0] != word[0].lower() else inflected
+
+
+def unit_label(unit: str | None, lang: str, quantity: Any = None) -> str:
+  """The unit as a document in `lang` prints it beside `quantity` (crm#1480): a written-out word follows the quantity,
+  an abbreviation (st, tim, mån, km, h, pcs) never does. Without a quantity the label is returned uninflected."""
+  raw = unit or ""
+  label = _EN_UNIT_LABELS.get(js_trim(raw).lower(), raw) if lang == "en" else raw
+  return _inflect(label, quantity)
 
 
 # ── pdf-glyph-widths.ts ──
@@ -309,6 +383,7 @@ def approx_width_pt(word: str) -> float:
 
 DESCRIPTION_COLUMN_PT = 160
 FULL_WIDTH_BOX_PT = 440
+ARTICLE_NUMBER_COLUMN_PT = 36
 
 _BREAK_AFTER_SEPARATOR = re.compile(r"(?<=[/\-.@_?&=:])")
 
@@ -337,6 +412,7 @@ def wrap_whole_words_within(budget_pt: float) -> Callable[[str], list[str]]:
 
 
 wrap_description_words = wrap_whole_words_within(DESCRIPTION_COLUMN_PT)
+wrap_article_number_words = wrap_whole_words_within(ARTICLE_NUMBER_COLUMN_PT)
 wrap_full_width_words = wrap_whole_words_within(FULL_WIDTH_BOX_PT)
 
 BUILT_IN_FONT_LINE_PITCH = 1.4
@@ -368,6 +444,14 @@ def keep_together_line_cap(font_family: str, font_size_pt: float, chrome_pt: flo
 
 
 MAX_KEEP_TOGETHER_LINES = 12
+
+# How long the fine print (the payment terms, 8pt across the page) may be and still travel as one unit with the payment
+# area's reservation, or with the summary when there is none, so it is never stranded alone on a page (crm#242). Past
+# this it is ordinary text that follows the summary and may break across pages, while the reservation stays one unit of
+# its own (crm#1787): a long text, such as the statutory information an electricity invoice must carry, otherwise dragged
+# the whole unit to a fresh page and left the page above it mostly empty. Counted with estimate_lines at
+# FULL_WIDTH_BOX_PT, which overstates 8pt text: 4 estimated lines come to two or three printed ones.
+FINE_PRINT_KEEP_TOGETHER_LINES = 4
 
 # JS \s: the ECMAScript WhiteSpace and LineTerminator sets.
 _JS_WS = "\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
@@ -464,14 +548,26 @@ class ResolvedBranding:
 
 
 _ALLOWED_FONTS = frozenset((*STANDARD_PDF_FONT_FAMILIES, *BUNDLED_INVOICE_FONT_FAMILIES))
-DEFAULT_BRANDING = ResolvedBranding(primary_color="#1a1a1a", accent_color="#666666", font_family="Helvetica")
 
-# branding-constants.ts at the f55bc8614 pin, ported early by platform.delta.03 (the settings schema reads them,
-# stubs/platform.csv): the #RRGGBB format the colour CHECKs enforce (a JS regex source) and the text lengths the
-# settings save accepts.
+# branding-constants.ts: the invoice colours' column defaults, the #RRGGBB format the colour CHECKs enforce (a JS regex
+# source) and the lengths of the company's header and footer line that the settings save accepts. The PDF, the settings
+# schema and Inställningar > Fakturor agree on them.
+DEFAULT_INVOICE_PRIMARY_COLOR = "#1a1a1a"
+DEFAULT_INVOICE_ACCENT_COLOR = "#666666"
+DEFAULT_BRANDING = ResolvedBranding(primary_color=DEFAULT_INVOICE_PRIMARY_COLOR, accent_color=DEFAULT_INVOICE_ACCENT_COLOR, font_family="Helvetica")
 INVOICE_COLOR_PATTERN = r"^#[0-9A-Fa-f]{6}$"
 INVOICE_HEADER_TEXT_MAX_LENGTH = 200
 INVOICE_FOOTER_TEXT_MAX_LENGTH = 500
+
+
+def normalize_invoice_color(input_: str) -> str | None:
+  """normalizeInvoiceColor: a colour typed as #RRGGBB, with or without the #, in the stored form (lower case); None for
+  anything the column would refuse."""
+  from api.common.zod import compile_js_regex, js_trim
+
+  trimmed = js_trim(input_)
+  hex_ = trimmed if trimmed.startswith("#") else f"#{trimmed}"
+  return hex_.lower() if compile_js_regex(INVOICE_COLOR_PATTERN).search(hex_) else None
 
 
 def branding_from_company_settings(company: Mapping[str, Any]) -> InvoiceBranding:

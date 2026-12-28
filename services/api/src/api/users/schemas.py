@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field
 
-from api.common.zod import ZBool, ZInt, ZodModel, ZString, gte, lte, max_len, min_len, regex, uuid
+from api.common.zod import ZBool, ZInt, ZodModel, ZString, gte, iso_datetime, lte, max_len, min_len, regex, uuid
 from api.companies.start_page import StartPageId
 from api.onboarding.service import SKIPPABLE_SETUP_STEPS, SkippableSetupStep
 from api.web_shell.service import NAV_FAVORITES_CAP
@@ -40,16 +40,8 @@ class ProfileBody(ZodModel):
 type _Coord = Annotated[ZInt, gte(-8000), lte(16000)]
 type _Size = Annotated[ZInt, gte(280), lte(4000)]
 
-# z.string().datetime(): Zod 4.4.3's regexes.datetime({}) (v4/core/regexes.js dateSource + timeSource), verbatim:
-# ISO 8601 in UTC (Z), seconds and fraction optional, and only real calendar dates (month lengths, leap years).
-_ZOD_LEAP_DAY = r"(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29"
-_ZOD_MONTH_DAYS = r"(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8]))"
-_ZOD_DATE_SOURCE = rf"(?:{_ZOD_LEAP_DAY}|\d{{4}}-{_ZOD_MONTH_DAYS})"
-_ISO_DATETIME = rf"^{_ZOD_DATE_SOURCE}T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$"
-
-
 type _CompanyId = Annotated[ZString, uuid()]
-type _Datetime = Annotated[ZString, regex(_ISO_DATETIME, "Invalid ISO datetime")]
+type _Datetime = Annotated[ZString, iso_datetime()]
 
 
 class _Strict(ZodModel):

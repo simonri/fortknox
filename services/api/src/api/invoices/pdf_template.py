@@ -8,28 +8,33 @@ lays it out. The text it prints is Accounted's, checked against react-pdf's PDFs
 (tests/parity/invoicing/invoice_pdf_text.expected.json.gz).
 
 Layout differences that come from the engine, not the document (DECISIONS.md, invoicing.api.01): react-pdf's
-`render` callbacks become CSS page margin boxes (the running header on pages 2+, the footer with "Sida x av y"), and
-the payment area is laid out at the end of the totals block, in the space the TSX reserved for it, instead of being
-drawn over that spacer from the bottom of the last page.
+`render` callbacks become CSS page margin boxes (the running header on pages 2+, the footer with "Sida x av y"). The
+payment area is drawn at the bottom of the page its reservation lands on. The TSX recorded the pages of the summary and
+of the reservation from `render` callbacks; here they are the pages of the two elements' anchors.
 """
 
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from markupsafe import Markup, escape
 
-from api.common.format import format_org_number
+from api.common.invariants.org_number import format_org_number_display
 from api.common.zod import js_trim
 from api.invoices import pdf_parts as P
 from api.invoices.deduction_personnummer import masked_deduction_personnummer
+from api.invoices.delivery_address import delivery_address_lines
 from api.invoices.display import is_text_like_line
+from api.invoices.fine_print import invoice_fine_print
+from api.invoices.line_amounts import compute_line_vat
 from api.invoices.payment_qr import InvoicePdfPaymentQr
 from api.invoices.pdf_payment_area import build_pdf_payment_area, document_has_payment_area, resolve_pdf_paid_state
+from api.invoices.postal_address import format_postal_address, postal_place_line
 from api.invoices.rot_rut_rules import GRON_TEKNIK_WORK_TYPES, work_type_label
 from api.invoices.rounding import get_amount_to_pay
+from api.invoices.seller_registered_office import seller_registered_office
 from api.money import round_ore_double, to_double
 from api.vat import service as vat
 
@@ -52,6 +57,61 @@ class InvoicePdfProps:
   payment_qr: InvoicePdfPaymentQr | None = None
   # The @font-face source (a data URL) of a company's uploaded font, registered under branding.font_family.
   custom_font_src: str | None = None
+  # Draw the payment area on this page, the one the summary ends on, and start a long fine print on the page after it
+  # instead of above it. Set by lay_out_invoice_document when a first render showed the fine print pushing the payment
+  # area off that page. Ignored without a long fine print.
+  payment_area_page: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class InvoicePdfPlacement:
+  """Where a rendered invoice put its summary and its payment area, as WeasyPrint laid it out (1-based pages)."""
+
+  # A long fine print and a payment area: a second render may move the fine print after the payment area.
+  fine_print_can_follow: bool
+  # The page the summary (Delsumma to Att betala) is on.
+  summary_page: int | None
+  # The page the payment area's reservation is on: where the payment area is drawn.
+  payment_area_page: int | None
+
+
+def article_number_column_shown(company: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) -> bool:
+  """Whether the line table prints the article number column (crm#1084): the company's setting is on and at least one row
+  with amounts carries a number, so a free-text invoice prints as before."""
+  if company.get("invoice_show_article_number") is not True:
+    return False
+  return any(not is_text_like_line(item) and _trim(item.get("article_number")) for item in items)
+
+
+def incl_vat_columns_shown(customer: Mapping[str, Any], document_type: str, items: Sequence[Mapping[str, Any]]) -> bool:
+  """Whether the line table prints the prices including moms after the ex-VAT columns: on a document with prices to a
+  private person, when a row carries VAT. The ex-VAT unit price and amount (ML 17 kap 24 § p.9) stay as they are; these
+  two columns come in addition. A document without VAT on any row (a seller that is not VAT-registered, an export) would
+  print the same figures twice, so it gets none."""
+  if customer.get("customer_type") != "individual":
+    return False
+  if document_type == "delivery_note":
+    return False
+  return any(not is_text_like_line(item) and to_double(item.get("vat_rate") or 0) > 0 for item in items)
+
+
+def unit_price_incl_vat(item: Mapping[str, Any]) -> float:
+  """A row's unit price including moms: the unit price plus its VAT at the row's own rate (compute_line_vat, the one
+  per-line VAT rule), to the öre. A row that carries no VAT prints its unit price unchanged, like its amount."""
+  unit_price = to_double(item.get("unit_price") or 0)
+  rate = 0 if to_double(item.get("vat_amount") or 0) == 0 else (item.get("vat_rate") or 0)
+  return round_ore_double(unit_price + compute_line_vat(unit_price, rate))
+
+
+# The TSX's column flex shares (pdf/styles.ts col*) with the padding each column keeps on its right.
+_COLUMN_FLEX = {"article_number": (1.1, 6), "description": (4.6, 8), "qty": (1.3, 0), "price": (1.5, 0), "vat": (0.9, 0), "total": (1.6, 0)}
+
+
+def _column_widths(columns: Sequence[str]) -> list[float]:
+  """Each column's width in points as react-pdf's flexbox shares the row: the padding first, the rest by flex."""
+  flex = [_COLUMN_FLEX[name] for name in columns]
+  unit = (P.CONTENT_WIDTH_PT - sum(padding for _, padding in flex)) / sum(share for share, _ in flex)
+  return [share * unit + padding for share, padding in flex]
 
 
 def build_pdf_vat_breakdown(items: Sequence[Mapping[str, Any]]) -> dict[float, dict[str, float]]:
@@ -107,12 +167,6 @@ def _trim(value: Any) -> str:
   return js_trim(value) if isinstance(value, str) else ""
 
 
-def _postal_line(postal: Any, city: Any) -> str | None:
-  if postal or city:
-    return js_trim(f"{postal or ''} {city or ''}")
-  return None
-
-
 _BREAKABLE_SPACE = re.compile(r"([ \t\n\r\f\v]+)")
 
 
@@ -136,6 +190,7 @@ def _with_break_opportunities(wrap: Callable[[str], list[str]]) -> Callable[[Any
 
 
 break_description_words = _with_break_opportunities(P.wrap_description_words)
+break_article_number_words = _with_break_opportunities(P.wrap_article_number_words)
 break_full_width_words = _with_break_opportunities(P.wrap_full_width_words)
 
 
@@ -188,6 +243,8 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
   is_delivery_note = doc_type == "delivery_note"
   is_proforma = doc_type == "proforma"
   is_quote = doc_type == "quote"
+  show_article_number_column = article_number_column_shown(company, items)
+  show_incl_vat_columns = incl_vat_columns_shown(customer, doc_type, items)
 
   amount_to_pay = get_amount_to_pay(invoice, company)
   paid_state = resolve_pdf_paid_state(invoice, doc_type, is_credit_note, amount_to_pay.to_pay)
@@ -239,19 +296,37 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
 
   fine_print: list[str] = []
   if not (is_quote or is_delivery_note or is_credit_note):
-    fine_print = [t for t in (company.get("invoice_late_fee_text"), company.get("invoice_credit_terms_text")) if isinstance(t, str) and _trim(t)]
+    texts = invoice_fine_print(company, lang, late_interest_invoice=invoice.get("is_late_interest_invoice") is True)
+    fine_print = [t for t in (texts.late_fee, texts.credit_terms) if t is not None]
+  # A short fine print travels with the payment area, or with the totals when there is none, so it can never be stranded
+  # alone on a page (crm#242); a long one follows the totals as ordinary text and may break across pages (crm#1787).
+  fine_print_travels_whole = P.fits_on_one_page("\n".join(fine_print), P.FULL_WIDTH_BOX_PT, P.FINE_PRINT_KEEP_TOGETHER_LINES)
+  # A long fine print may follow the payment area instead: the payment area then stays on the page the summary ends on,
+  # and the fine print starts on the next page.
+  fine_print_can_follow = has_payment_area and len(fine_print) > 0 and not fine_print_travels_whole
+  if not fine_print:
+    fine_print_place = None
+  elif fine_print_travels_whole:
+    fine_print_place = "with_payment_area" if has_payment_area else "with_summary"
+  elif fine_print_can_follow and props.payment_area_page is not None:
+    fine_print_place = "after_payment_area"
+  else:
+    fine_print_place = "after_summary"
 
   has_deduction_box = not is_delivery_note and not is_credit_note and deduction_total > 0
   deduction_fits = not has_deduction_box or P.fits_on_one_page(
     "\n".join(str(i.get("description")) for i in items if i.get("deduction_type")), P.FULL_WIDTH_BOX_PT, P.MAX_KEEP_TOGETHER_LINES
   )
 
+  registered_office = seller_registered_office(company)
   statutory_parts = [
     company.get("company_name"),
     company.get("address_line1"),
     company.get("address_line2"),
-    _postal_line(company.get("postal_code"), company.get("city")),
-    f"{P.bare_label(labels['orgNoLong'])} {format_org_number(company['org_number'])}" if company.get("org_number") else None,
+    postal_place_line(company),
+    f"{P.bare_label(labels['orgNoLong'])} {format_org_number_display(company['org_number'])}" if company.get("org_number") else None,
+    # Säte when the company has set it (crm#1604); never the postal town.
+    f"{P.bare_label(labels['registeredOffice'])} {registered_office}" if registered_office else None,
     f"{P.bare_label(labels['vatRegNo'])} {company['vat_number']}" if company.get("vat_registered") is not False and company.get("vat_number") else None,
     labels["fSkatt"] if company.get("f_skatt") else None,
   ]
@@ -315,12 +390,17 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     table_rows.append(
       {
         "text": None,
+        # Blank for a row that is not from an article.
+        "article_number": _trim(item.get("article_number")),
         "description": item.get("description") or "",
         "discount": labels["discountLine"](item.get("discount_percent")) if not is_delivery_note and discount > 0 else None,
-        "qty": f"{_num_text(item.get('quantity'))} {P.unit_label(item.get('unit'), lang)}",
+        "qty": f"{P.format_pdf_quantity(item.get('quantity'), lang)} {P.unit_label(item.get('unit'), lang, item.get('quantity'))}",
         "price": P.format_pdf_amount(item.get("unit_price"), lang),
         "vat": f"{_num_text(item.get('vat_rate') if item.get('vat_rate') is not None else 0)}%",
         "total": P.format_pdf_amount(item.get("line_total"), lang),
+        # The row's own figures with its VAT; the totals below are the stored ones, never a sum of these.
+        "price_incl_vat": P.format_pdf_amount(unit_price_incl_vat(item), lang) if show_incl_vat_columns else None,
+        "total_incl_vat": P.format_pdf_amount(line_incl_vat(item), lang) if show_incl_vat_columns else None,
         "keep": P.fits_on_one_page(budget, P.DESCRIPTION_COLUMN_PT, row_line_cap),
       }
     )
@@ -343,7 +423,8 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
         totals.append({"label": P.bare_label(labels["net"](rate)), "value": P.format_pdf_amount(group["base"], lang)})
         if group["vat"] != 0:
           totals.append({"label": P.bare_label(labels["vatRow"](rate)), "value": P.format_pdf_amount(group["vat"], lang)})
-    elif not (vat_registered_false and invoice_vat_zero):
+    # Nor a rate on an outside_scope invoice without VAT: not a supply, so not even 0 %; its notice says why.
+    elif not (vat_registered_false and invoice_vat_zero) and not (invoice.get("vat_treatment") == "outside_scope" and invoice_vat_zero):
       if invoice.get("vat_rate") is not None:
         rate_value: Any = invoice.get("vat_rate")
       else:
@@ -382,13 +463,15 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
   if invoice.get("delivery_date") and invoice.get("delivery_date") != invoice.get("invoice_date"):
     meta_facts.append((P.bare_label(labels["deliveryDate"]), P.format_pdf_date(invoice["delivery_date"])))
 
-  seller_lines = [company.get("address_line1"), company.get("address_line2"), _postal_line(company.get("postal_code"), company.get("city")), seller_country]
-  buyer_lines = [
-    customer.get("address_line1"),
-    customer.get("address_line2"),
-    _postal_line(customer.get("postal_code"), customer.get("city")),
-    vat.get_country_name(customer["country"], lang) if customer.get("country") and customer.get("country") != "SE" else None,
-  ]
+  # Each address in its country's order (postal_address): "111 22 Stockholm", "Bellevue, WA 98006".
+  seller_lines = format_postal_address(company, seller_country)
+  buyer_lines = format_postal_address(
+    customer, vat.get_country_name(customer["country"], lang) if customer.get("country") and customer.get("country") != "SE" else None
+  )
+  # Leveransadress (crm#1547): where the goods go, when not to the invoice address.
+  delivery_lines = delivery_address_lines(
+    invoice.get("delivery_address"), seller_country_code, lambda code: vat.get_country_name(code, lang), customer.get("country")
+  )
   if customer.get("customer_type") != "individual" and customer.get("org_number"):
     buyer_lines.append(f"{P.bare_label(labels['orgNo'])} {customer['org_number']}")
   if customer.get("customer_type") != "individual" and customer.get("vat_number"):
@@ -399,6 +482,16 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     if payment_area.slot.qr.vector is not None:
       qr_svg_path = qr_path_in_points(payment_area.slot.qr.vector)
 
+  column_names = [
+    *(["article_number"] if show_article_number_column else []),
+    "description",
+    "qty",
+    *(["price"] if not is_delivery_note else []),
+    *(["vat"] if not is_delivery_note and show_vat_column else []),
+    *(["total"] if not is_delivery_note else []),
+    *(["price", "total"] if show_incl_vat_columns else []),
+  ]
+
   running_header = " · ".join(
     part for part in (company.get("company_name"), " ".join(p for p in (name, invoice.get("invoice_number")) if p), customer.get("name")) if part
   )
@@ -407,6 +500,7 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     "lang": lang,
     "wd": break_description_words,
     "wf": break_full_width_words,
+    "wa": break_article_number_words,
     "title": title,
     "number_line": number_line,
     "branding": resolved,
@@ -421,23 +515,31 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     "credit_ref": labels["creditNoteRef"](props.original_invoice_number) if is_credit_note and props.original_invoice_number else None,
     "from_heading": labels["fromHeading"],
     "to_heading": labels["toHeading"],
-    "seller_lines": [line for line in seller_lines if line],
+    "seller_lines": seller_lines,
     "seller_email": company.get("email"),
     "our_reference": (labels["ourReference"], invoice["our_reference"]) if invoice.get("our_reference") else None,
     "customer_name": customer.get("name"),
-    "buyer_lines": [line for line in buyer_lines if line],
+    "buyer_lines": buyer_lines,
+    "delivery_label": labels["deliveryAddress"],
+    "delivery_lines": delivery_lines,
     "customer_number": f"{P.bare_label(labels['custNo'])} {customer['customer_number']}" if customer.get("customer_number") else None,
     "your_reference": (labels["yourReference"], invoice["your_reference"]) if invoice.get("your_reference") else None,
     "invoice_marking": (labels["invoiceMarking"], _trim(invoice["invoice_marking"])) if invoice.get("invoice_marking") else None,
     "stamp": stamp,
     "is_delivery_note": is_delivery_note,
     "show_vat_column": show_vat_column,
+    "show_article_number_column": show_article_number_column,
+    "show_incl_vat_columns": show_incl_vat_columns,
+    "column_widths": _column_widths(column_names),
     "columns": {
+      "article_number": labels["colArticleNumber"],
       "description": labels["colDescription"],
       "qty": labels["colQty"],
       "price": labels["colUnitPrice"],
       "vat": labels["colVat"],
       "total": labels["colTotal"],
+      "price_incl_vat": labels["colUnitPriceInclVat"],
+      "total_incl_vat": labels["colTotalInclVat"],
     },
     "rows": table_rows,
     "note": note_view,
@@ -448,6 +550,8 @@ def invoice_pdf_view(props: InvoicePdfProps) -> dict[str, Any]:
     "sek_rows": sek_rows,
     "notices": notices,
     "fine_print": fine_print,
+    "fine_print_place": fine_print_place,
+    "fine_print_can_follow": fine_print_can_follow,
     "has_payment_area": has_payment_area,
     "payment_area": payment_area,
     "payment_area_amount": P.format_pdf_amount(payment_area.amount, lang) if payment_area else None,
@@ -502,14 +606,52 @@ def _font_stack(family: str) -> str:
   return _FONT_STACKS.get(family, f'"{family}", "Helvetica", "Nimbus Sans", "Liberation Sans", sans-serif')
 
 
-def render_invoice_pdf_html(props: InvoicePdfProps) -> str:
+# The template's ids: WeasyPrint keeps the page each anchor lands on.
+_SUMMARY_ANCHOR = "summary"
+_PAYMENT_AREA_ANCHOR = "payment-area-reservation"
+
+
+def _html(view: Mapping[str, Any]) -> str:
   from api.common.pdf.render import render_html
 
-  return render_html(TEMPLATE_NAME, {"v": invoice_pdf_view(props)}, [TEMPLATES_DIR])
+  return render_html(TEMPLATE_NAME, {"v": view}, [TEMPLATES_DIR])
+
+
+def render_invoice_pdf_html(props: InvoicePdfProps) -> str:
+  return _html(invoice_pdf_view(props))
+
+
+def lay_out_invoice_pdf(props: InvoicePdfProps) -> tuple[Any, InvoicePdfPlacement]:
+  """InvoicePDF(props) laid out (a weasyprint Document) and where its summary and payment area landed."""
+  from api.common.pdf.render import lay_out_html
+
+  view = invoice_pdf_view(props)
+  document = lay_out_html(_html(view))
+
+  def page_of(anchor: str) -> int | None:
+    return next((number for number, page in enumerate(document.pages, 1) if anchor in page.anchors), None)
+
+  return document, InvoicePdfPlacement(view["fine_print_can_follow"], page_of(_SUMMARY_ANCHOR), page_of(_PAYMENT_AREA_ANCHOR))
+
+
+def lay_out_invoice_document(props: InvoicePdfProps) -> tuple[Any, int | None]:
+  """renderInvoiceDocument (render-invoice-pdf.ts) up to the bytes: the document laid out with the payment area on the
+  page the summary ends on, and that page when a second layout put it there.
+
+  A long fine print, such as the statutory information an electricity invoice must carry, follows the summary and the
+  payment area comes after it; when the two do not both fit on that page, the payment area landed on the next one. Then
+  it is laid out once more with the payment area on the summary's page and the fine print starting on the page after.
+  That layout is kept only when its payment area really is on the summary's page (the summary ended too low to leave
+  room for it otherwise)."""
+  document, first = lay_out_invoice_pdf(replace(props, payment_area_page=None))
+  summary_page = first.summary_page
+  if not first.fine_print_can_follow or summary_page is None or first.payment_area_page is None or first.payment_area_page <= summary_page:
+    return document, None
+  moved, second = lay_out_invoice_pdf(replace(props, payment_area_page=summary_page))
+  return (moved, summary_page) if second.payment_area_page == summary_page else (document, None)
 
 
 def render_invoice_pdf_document(props: InvoicePdfProps) -> bytes:
-  """renderToBuffer(InvoicePDF(props)): the PDF bytes. Synchronous and CPU-bound; callers run it off the loop."""
-  from api.common.pdf.render import html_to_pdf
-
-  return html_to_pdf(render_invoice_pdf_html(props))
+  """The one render path of an invoice PDF: its bytes. Synchronous and CPU-bound; callers run it off the loop."""
+  document, _ = lay_out_invoice_document(props)
+  return document.write_pdf()

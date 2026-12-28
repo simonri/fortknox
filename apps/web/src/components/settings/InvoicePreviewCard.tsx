@@ -31,8 +31,7 @@ interface InvoicePreviewCardProps {
 }
 
 /**
- * Fortknox (tenancy.delta.04, at f55bc8614): PdfCanvasPreview is invoicing.web.09's stub until it lands (stubs
- * tenancy.csv), so useDrawsPdfInPage is false and every browser gets the <object> embed. Lucide's Eye for EyeIcon; Button size "sm" for "toolbar" and the dialog's width as
+ * Fortknox (tenancy.delta.04, at f55bc8614): Lucide's Eye for EyeIcon; Button size "sm" for "toolbar" and the dialog's width as
  * a class for size="wide" (kit gaps).
  */
 

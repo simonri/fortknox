@@ -5,6 +5,7 @@ import { isValid } from "date-fns/isValid";
 import { parseISO } from "date-fns/parseISO";
 import { extendTailwindMerge } from "tailwind-merge";
 import { isLedgerCurrency } from "@/lib/bookkeeping/currency-utils";
+import { roundOre } from "@/lib/money";
 
 // The app defines custom pixel-precise text sizes (text-9..text-13, text-15 —
 // see globals.css) via Tailwind's `@utility`. twMerge doesn't know about them,
@@ -88,6 +89,24 @@ export function formatCurrency(
     // value, never crash the page.
     return `${new Intl.NumberFormat("sv-SE", digits).format(amount)} ${code}`;
   }
+}
+
+/**
+ * formatKronor of Accounted's src/lib/utils.ts (platform), copied for lib/collections/amount-text.ts (invoicing.api.19).
+ *
+ * An amount in kronor with öre only when it has them: whole kronor without
+ * decimals ("12 500 kr"), otherwise both öre digits ("11 250,50 kr"). The
+ * collections screens and the kundförlust texts show amounts this way.
+ * Pure and client-safe.
+ */
+export function formatKronor(amount: number): string {
+  const ore = roundOre(amount);
+  return Number.isInteger(ore)
+    ? formatCurrency(ore, "SEK", { maximumFractionDigits: 0 })
+    : formatCurrency(ore, "SEK", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
 }
 
 /**

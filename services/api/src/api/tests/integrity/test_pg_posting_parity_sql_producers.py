@@ -56,7 +56,7 @@ from api.invoices import supplier_voucher_matching, voucher_matching
 from api.money import to_double
 from api.reconciliation import match_batch_allocate as match_batch_rpc
 from api.sie import service as sie_service
-from api.supplier_invoices import service as supplier_invoices_service
+from api.supplier_invoices import voucher_settlement_rpc
 from api.tests.fixtures.pg import insert_fiscal_period, scalar, seed_company, set_active_company
 from api.transactions import bulk_book, match_batch
 from sqlalchemy import text
@@ -74,7 +74,6 @@ POSTING_MODE = "api.bookkeeping.posting_mode.posting_events_mode"
 DOORS_AT_PIN = ", ".join(
   (
     "files:src/lib/transactions/match-batch.ts",
-    "files:src/lib/invoices/voucher-matching.ts",
     "files:src/lib/invoices/supplier-voucher-matching.ts",
     "files:src/lib/expenses/expense-claims-service.ts",
   )
@@ -85,7 +84,7 @@ SQL_POSTING_FUNCTIONS: list[tuple[str, Any, str]] = [
   ("bulk_book_transactions", bulk_book, "bulk_book_transactions_rpc"),
   ("match_batch_allocate", match_batch_rpc, "match_batch_allocate"),
   ("link_invoice_to_voucher", voucher_matching, "link_invoice_to_voucher_rpc"),
-  ("link_supplier_invoice_to_voucher", supplier_invoices_service, "link_supplier_invoice_to_voucher"),
+  ("link_supplier_invoice_to_voucher", voucher_settlement_rpc, "link_supplier_invoice_to_voucher"),
   ("create_expense_payout_batch", payout_batch_rpc, "create_expense_payout_batch"),
   ("commit_opening_balance_replacement", sie_service, "commit_opening_balance_replacement"),
 ]
@@ -819,8 +818,6 @@ FLOWS: list[Flow] = [
 # Flows whose verifikat equal the fixture's at the previous pin but whose outcome does not: the voucher links answer no
 # voucherRemaining before invoicing's voucher-matching deltas.
 OUTCOMES_AHEAD_OF_THE_PORT = {
-  "voucher link: a EUR customer invoice settled by a SEK voucher (kursdifferens verifikat)",
-  "voucher link: a SEK customer invoice (no verifikat of its own)",
   "voucher link: a EUR supplier invoice paid by a SEK voucher (kursdifferens verifikat)",
 }
 

@@ -1,4 +1,4 @@
-"""Ports of src/app/api/sales-orders/__tests__ (57): route.test.ts (12), id-route.test.ts (18), create-invoice.test.ts
+"""Ports of src/app/api/sales-orders/__tests__ (60): route.test.ts (13), id-route.test.ts (20), create-invoice.test.ts
 (10), deliver.test.ts (9), transition.test.ts (8).
 
 The TS queued each Supabase answer over the makeSalesOrder fixtures; here the order, its lines, the customer and any
@@ -17,7 +17,7 @@ from api.events.bus import event_bus
 from api.invoices import build_invoice_write
 from api.models.user import User
 from api.sales_orders import endpoints as order_endpoints
-from api.sales_orders import register_delivery
+from api.sales_orders import load, register_delivery
 from api.tests.invoicing.conftest import encrypt_personnummer, insert_customer, insert_invoice, set_role, upsert_settings
 from api.tests.ledger.conftest import anonymous
 from fastapi import FastAPI
@@ -180,6 +180,14 @@ class TestCreate:
     res = await client.post("/sales-orders", json={"customer_id": str(CUSTOMER), "items": [{**VALID_LINE, "description": "   "}]})
     assert res.status_code == 400
 
+  async def test_returns_400_for_a_marking_longer_than_the_invoice_holds(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await order_customer(session, company, user)
+    res = await client.post("/sales-orders", json={"customer_id": str(CUSTOMER), "invoice_marking": "P" * 201, "items": [VALID_LINE]})
+    assert res.status_code == 400
+    assert await session.scalar(text("SELECT count(*) FROM sales_orders WHERE company_id = :c"), {"c": company}) == 0
+
   async def test_returns_404_when_the_customer_does_not_exist_in_the_company(self, client: httpx.AsyncClient, company: UUID) -> None:
     res = await client.post("/sales-orders", json={"customer_id": str(CUSTOMER), "items": [VALID_LINE]})
     assert res.status_code == 404
@@ -204,6 +212,7 @@ class TestCreate:
       json={
         "customer_id": str(CUSTOMER),
         "order_date": "2026-09-01",
+        "invoice_marking": "PO-4711",
         "items": [VALID_LINE, {"line_type": "text", "description": "Leverans v.36", "quantity": 0, "unit": "", "unit_price": 0}],
       },
     )
@@ -215,6 +224,7 @@ class TestCreate:
     row = await order_row(session, UUID(data["id"]))
     assert row is not None
     assert (row["company_id"], row["user_id"], row["customer_id"]) == (company, user.id, CUSTOMER)
+    assert row["invoice_marking"] == "PO-4711"
     assert (float(row["subtotal"]), float(row["vat_amount"]), float(row["total"])) == (1000, 250, 1250)
     assert len(data["items"]) == 2
 
@@ -250,6 +260,42 @@ class TestGet:
     assert (data["delivery_progress"], data["invoicing_progress"]) == ("partial", "partial")
     # The embedded customer never carries the raw personnummer out.
     assert "199001011234" not in res.text
+    # No source document to read.
+    assert data["source_document"] is None
+
+  async def test_carries_the_offert_or_proforma_the_order_was_created_from_read_in_the_company(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    from api.tests.tenancy.conftest import make_company
+
+    await order_customer(session, company, user)
+    quote = await insert_invoice(session, company, user.id, document_type="quote", invoice_number="O-1042", customer_id=CUSTOMER)
+    await insert_order(session, company, user, source_invoice_id=quote)
+    res = await client.get(URL)
+    assert res.status_code == 200
+    assert res.json()["data"]["source_document"] == {"document_type": "quote", "invoice_number": "O-1042"}
+
+    other = await make_company(session, user, name="Other AB", active=False)
+    assert await load.load_sales_order_source_document(session, other, quote) == (None, None)
+
+  async def test_still_answers_the_order_when_the_source_document_cannot_be_read(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await order_customer(session, company, user)
+    quote = await insert_invoice(session, company, user.id, document_type="quote", invoice_number="O-1042", customer_id=CUSTOMER)
+    await insert_order(session, company, user, source_invoice_id=quote)
+    real_execute = AsyncSession.execute
+
+    async def refuse_source(self: AsyncSession, statement: Any, *args: Any, **kwargs: Any) -> Any:
+      if "SELECT document_type, invoice_number FROM invoices" in str(statement):
+        return await real_execute(self, text("SELECT 1/0"))
+      return await real_execute(self, statement, *args, **kwargs)
+
+    monkeypatch.setattr(AsyncSession, "execute", refuse_source)
+    res = await client.get(URL)
+    assert res.status_code == 200
+    assert res.json()["data"]["id"] == str(ORDER)
+    assert res.json()["data"]["source_document"] is None
 
 
 # ── id-route.test.ts: PATCH /sales-orders/{id} ───────────────────────────────────────────────────────────────────
@@ -293,11 +339,12 @@ class TestPatch:
   ) -> None:
     await insert_order(session, company, user)
     await insert_item(session, company)
-    res = await client.patch(URL, json={"notes": "Ring innan leverans"})
+    res = await client.patch(URL, json={"notes": "Ring innan leverans", "invoice_marking": "PO-4711"})
     assert res.status_code == 200
     assert res.json()["data"]["notes"] == "Ring innan leverans"
     assert res.json()["data"]["delivery_progress"] == "none"
-    assert (await order_row(session) or {})["notes"] == "Ring innan leverans"
+    row = await order_row(session) or {}
+    assert (row["notes"], row["invoice_marking"]) == ("Ring innan leverans", "PO-4711")
 
 
 # ── id-route.test.ts: DELETE /sales-orders/{id} ──────────────────────────────────────────────────────────────────

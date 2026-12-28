@@ -11,8 +11,8 @@ so the cases keep every expectation stated as a value and drop the comparisons w
 - dropped: 'builds the same ledger live and as of every date that moves a row' (it only compared the two
   implementations' reports; FOLLOWUPS asks reports for a recorded fixture of those ledgers), the port halves of the
   drill-down, supplier-ledger, coverage, paid-days and KPI cases.
-- needs_stub: every case but the supplier ledger's, on the reads' owners (invoicing, purchasing through reports' kpi.ts) and the report
-  ports (reports.api.02, .06, .07, .13).
+- needs_stub: the cases that also run the report ports (reports.api.02, .06, .07). The invoice reads themselves are also
+  compared with Accounted's own SQL in tests/invoicing/test_db_parity_reskontra_reads.py.
 - 'answers nothing for another company under RLS' asks the read as a signed-in non-member (as_user), the guard the
   Python port keeps in place of RLS.
 
@@ -39,11 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-AR_READS = pytest.mark.needs_stub("api.invoices.reskontra_reads.get_ar_ledger_invoices,api.reports.ledgers.generate_ar_ledger")
-AR_ROWS = pytest.mark.needs_stub("api.invoices.reskontra_reads.get_ar_ledger_invoices")
-COVERAGE = pytest.mark.needs_stub(
-  "api.reports.invoice_register_coverage.fetch_invoice_register_coverage,api.reports.invoice_register_coverage.has_pre_register_ar_in_period"
-)
+AR_READS = pytest.mark.needs_stub("api.reports.ledgers.generate_ar_ledger")
 PAID_DAYS = pytest.mark.needs_stub("api.reports.kpi.fetch_payment_days_in_range")
 KPI_SUPPLIERS = pytest.mark.needs_stub("api.reports.kpi.fetch_top_supplier_invoices,api.reports.kpi.aggregate_top_suppliers")
 
@@ -329,7 +325,6 @@ class TestArLedgerInvoices:
     tied = [e for e in ledger["entries"] if e["customer_id"] in (r.cust_a, r.cust_b)]
     assert [[e["customer_id"], e["total_outstanding"]] for e in tied] == [[r.cust_b, 1000], [r.cust_a, 1000]]
 
-  @AR_ROWS
   async def test_reads_the_live_statuses_plus_paid_rot_rut_invoices(self, session: AsyncSession) -> None:
     r = await seed_receivables(session)
     s = r.books.s
@@ -340,7 +335,6 @@ class TestArLedgerInvoices:
     # full.
     assert sorted(str(row["id"]) for row in rows if row["status"] == "paid") == sorted([r.id(20), r.id(21)])
 
-  @AR_ROWS
   async def test_names_the_drill_down_rows_with_their_registration_verifikat(self, session: AsyncSession) -> None:
     r = await seed_receivables(session)
     s = r.books.s
@@ -365,7 +359,6 @@ class TestArLedgerInvoices:
     # 13's Skatteverket share is paid out in full: a row the live read leaves out.
     assert r.id(13) not in by_id
 
-  @AR_ROWS
   async def test_answers_nothing_for_another_company(self, session: AsyncSession) -> None:
     r = await seed_receivables(session)
     stranger = await insert_user(session)
@@ -438,14 +431,12 @@ AR = ("1510", "1513")
 
 
 class TestInvoiceRegisterCoverage:
-  @COVERAGE
   async def test_reads_an_empty_register_with_no_ar_in_the_books_as_complete_from_today(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     async with as_user(session, s.user_id, s.company_id):
       coverage = await fetch_invoice_register_coverage(session, s.company_id, today=TODAY)
     assert coverage == {"covers_from": TODAY, "has_pre_register_invoices": False}
 
-  @COVERAGE
   async def test_probes_the_books_for_an_empty_register_imported_ar_debits_are_disclosed_from_today(self, session: AsyncSession) -> None:
     # crm#1759 (20261110100000): after an SIE migration the register is empty and the customer invoices are imported
     # verifikat; the function answered "no coverage" before looking at the books.
@@ -459,7 +450,6 @@ class TestInvoiceRegisterCoverage:
       assert await has_pre_register_ar_in_period(session, b.s.company_id, b.s.fiscal_period_id) is True
       assert await has_pre_register_ar_in_period(session, b.s.company_id, uuid4()) is False
 
-  @COVERAGE
   async def test_starts_the_register_at_its_first_complete_invoice_and_probes_the_books_before_it(self, session: AsyncSession) -> None:
     b = Books(await seed_company(session))
     customer = await insert_customer(session, b, "Kund AB")
@@ -477,7 +467,6 @@ class TestInvoiceRegisterCoverage:
       assert await has_pre_register_ar_in_period(session, b.s.company_id, b.s.fiscal_period_id) is True
       assert await has_pre_register_ar_in_period(session, b.s.company_id, uuid4()) is False
 
-  @COVERAGE
   async def test_reads_a_register_of_registrations_only_as_complete_from_today(self, session: AsyncSession) -> None:
     b = Books(await seed_company(session))
     customer = await insert_customer(session, b, "Kund AB")

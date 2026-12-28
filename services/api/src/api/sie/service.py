@@ -10,7 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.port_stub import PortStub
 
 
-async def with_sie_period_read[T](session: AsyncSession, company_id: UUID, purpose: Literal["report_export"], fn: Callable[[], Awaitable[T]]) -> T:
+async def with_sie_period_read[T](
+  session: AsyncSession, company_id: UUID, purpose: Literal["report_export", "vat_submission"], fn: Callable[[], Awaitable[T]]
+) -> T:
   """Run `fn` under a ledger read lease: refused with 409 while the company has an unfinished SIE import, and the
   lease is checked to still hold before the result is returned (begin/finish_sie_period_read)."""
   raise PortStub("src/lib/import/sie-period-read.ts:withSIEPeriodRead")
@@ -87,6 +89,23 @@ def is_valid_registry_code(code: str) -> bool:
   """src/lib/import/sie-object-balances.ts isValidRegistryCode: the dimension_values.code CHECK (1-40 chars, none of
   the characters `"{}`)."""
   raise PortStub("src/lib/import/sie-object-balances.ts:isValidRegistryCode")
+
+
+async def replace_sie_import_job(
+  session: AsyncSession,
+  company_id: UUID | str,
+  actor: UUID | str,
+  period_id: UUID | str,
+  filename: str,
+  file_hash: str,
+  manifest: dict[str, Any],
+  supersedes_import_id: UUID | str,
+) -> dict[str, Any]:
+  """The `replace_sie_import_job(p_company_id, p_actor, p_period_id, p_filename, p_file_hash, p_manifest,
+  p_supersedes_import_id)` RPC (db_objects: import_export, python_service): Ersätt import, admitting a corrected file that
+  waits behind the undo of the import it supersedes; returns the new sie_imports row. Stub (PLAN 4.10), needed by
+  invoicing.tests.06."""
+  raise PortStub("function:replace_sie_import_job")
 
 
 async def import_sie_chunk(
@@ -432,7 +451,7 @@ async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID 
 
 def parse_sie_file(content: str) -> Any:
   """src/lib/import/sie-parser.ts parseSIEFile: the ParsedSIEFile as a dict under its TS keys ({header, accounts, vouchers,
-  openingBalances, ..., stats, issues}), a voucher's `date` as a date or None. Stub (PLAN 4.10), needed by import_export.api.01."""
+  openingBalances, ..., stats, issues}), a voucher's `date` as a date or None. Stub (PLAN 4.10), needed by import_export.api.01 and closing.api.02."""
   raise PortStub("src/lib/import/sie-parser.ts:parseSIEFile")
 
 
@@ -544,3 +563,29 @@ def run_sie_worker_after_commit(import_id: UUID | str) -> None:
   from api.worker import enqueue_job
 
   enqueue_job(RUN_WORKER_ACTOR, str(import_id))
+
+
+async def attach_bg_max_deposits(session: AsyncSession, *, company_id: UUID, user_id: UUID, deposits: list[dict[str, Any]], apply: bool) -> dict[str, Any]:
+  """src/lib/import/bgmax/attach.ts attachBgMaxDeposits: the bank rows that are these deposits take their payments as parts,
+  each invoice suggested by its OCR. The AttachSummary: {deposits, payments, matched_deposits, matched_payments,
+  suggested_payments, ready_rows, no_row, ambiguous, outcomes: [{status, date, amount, ...}] parallel to `deposits`}.
+  Stub (PLAN 4.10), needed by invoicing.api.15."""
+  raise PortStub("src/lib/import/bgmax/attach.ts:attachBgMaxDeposits")
+
+
+async def read_sie_job_source(session: AsyncSession, job: Any) -> str:
+  """src/lib/import/sie-jobs.ts readSIEJobSource: the text of the job's archived file (company_id, file_storage_path,
+  file_hash), checked against its hash. Stub (PLAN 4.10), needed by closing.api.02 (balance-file-year)."""
+  raise PortStub("src/lib/import/sie-jobs.ts:readSIEJobSource")
+
+
+def get_effective_opening_balances(parsed: Any) -> dict[str, Any]:
+  """src/lib/import/sie-parser.ts getEffectiveOpeningBalances: {balances, derivedFromPriorYearUB}. Stub (PLAN 4.10),
+  needed by closing.api.02."""
+  raise PortStub("src/lib/import/sie-parser.ts:getEffectiveOpeningBalances")
+
+
+def apply_sie_fiscal_year(parsed: Any, period: Any) -> None:
+  """src/lib/import/sie-jobs.ts applySIEFiscalYear: give a file without #RAR the year the import gave it. Stub (PLAN
+  4.10), needed by closing.api.02."""
+  raise PortStub("src/lib/import/sie-jobs.ts:applySIEFiscalYear")

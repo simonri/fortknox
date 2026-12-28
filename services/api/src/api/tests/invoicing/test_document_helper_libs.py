@@ -1,11 +1,11 @@
-"""Ports of src/lib/invoices/__tests__/rounding.test.ts (18), customer-greeting-name.test.ts (6),
-ocr-reference.test.ts (6), build-credit-note.test.ts (5), build-credit-note-item.test.ts (2) and
+"""Ports of src/lib/invoices/__tests__/rounding.test.ts (21, at head in src/lib/bookkeeping), customer-greeting-name.test.ts (6),
+ocr-reference.test.ts (6), build-credit-note.test.ts (7), build-credit-note-item.test.ts (6) and
 email-recipients.test.ts (10): the pure helpers preview-email ported early."""
 
 from decimal import Decimal
 from typing import Any
 
-from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item, credit_note_number, credit_note_original_reference
+from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item, credit_note_number, credit_note_original_reference, credited_amount
 from api.invoices.email_recipients import (
   customer_greeting_name,
   exceeds_invoice_email_recipient_limit,
@@ -15,8 +15,15 @@ from api.invoices.email_recipients import (
   resolve_invoice_email_recipients,
   resolve_invoice_reply_to,
 )
-from api.invoices.payment_rows import invoice_prints_bankgiro, invoice_prints_plusgiro, invoice_shows_ocr_reference
-from api.invoices.rounding import get_amount_to_pay, get_display_total
+from api.invoices.payment_rows import (
+  InvoicePaymentReference,
+  invoice_ocr_reference,
+  invoice_payment_reference,
+  invoice_prints_bankgiro,
+  invoice_prints_plusgiro,
+  invoice_shows_ocr_reference,
+)
+from api.invoices.rounding import get_amount_to_pay, get_display_total, has_ore_to_round
 
 
 def inv(total: Any, currency: str = "SEK", **extra: Any) -> dict[str, Any]:
@@ -117,12 +124,32 @@ def customer(**overrides: Any) -> dict[str, Any]:
   return {"name": "Test AB", "customer_type": "swedish_business", "contact_person": None, **overrides}
 
 
+class TestCreditNotesAndOreToRound:
+  def test_applies_no_deduction_to_a_credit_note_linked_or_imported_without_a_link(self) -> None:
+    assert get_amount_to_pay(inv(-1000, credited_invoice_id="inv-0", deduction_total=300), co(True)).deduction_applies is False
+    assert get_amount_to_pay(inv(-1000, deduction_total=300), co(True)).deduction_applies is False
+
+  def test_a_kronor_total_with_ore_of_an_invoice_or_a_credit_note_and_a_numeric_string(self) -> None:
+    for document in ({"currency": "SEK", "total": 999.75}, {"currency": None, "total": -999.75}, {"currency": "sek", "total": "1000.40"}):
+      assert has_ore_to_round(document) is True, document
+
+  def test_not_a_whole_krona_total_a_foreign_currency_or_a_row_without_its_total(self) -> None:
+    for document in (
+      {"currency": "SEK", "total": 1000},
+      {"currency": "SEK", "total": 1000.001},
+      {"currency": "EUR", "total": 999.75},
+      {"currency": "SEK", "total": None},
+      {"currency": "SEK"},
+    ):
+      assert has_ore_to_round(document) is False, document
+
+
 class TestCustomerGreetingName:
   def test_uses_the_contact_person_first_name_when_one_is_set(self) -> None:
-    assert customer_greeting_name(customer(name="Eminos Bygg AB", contact_person="Anna Svensson")) == "Anna"
+    assert customer_greeting_name(customer(name="Exempel Bygg AB", contact_person="Anna Svensson")) == "Anna"
 
   def test_never_truncates_a_company_name_to_its_first_word(self) -> None:
-    assert customer_greeting_name(customer(name="Eminos Bygg AB")) == "Eminos Bygg AB"
+    assert customer_greeting_name(customer(name="Exempel Bygg AB")) == "Exempel Bygg AB"
 
   def test_greets_a_private_individual_by_first_name(self) -> None:
     assert customer_greeting_name(customer(name="Erik Andersson", customer_type="individual")) == "Erik"
@@ -169,6 +196,59 @@ class TestInvoiceShowsOcrReference:
 
   def test_does_not_count_a_blank_giro_as_printed(self) -> None:
     assert invoice_shows_ocr_reference({"bankgiro": "   ", "plusgiro": None}, "sv") is False
+
+
+class TestInvoicePaymentReference:
+  """crm#1886: the one choice between the OCR reference and the invoice number, read by the PDF, the mails, the QR, the
+  mailbox and the API field."""
+
+  GIRO: dict[str, Any] = {"bankgiro": "5050-1055", "plusgiro": None}
+
+  def test_is_the_digits_of_the_number_plus_a_luhn_check_digit_when_the_invoice_shows_an_ocr(self) -> None:
+    assert invoice_payment_reference(self.GIRO, "0073", "sv") == InvoicePaymentReference("ocr", "00737")
+    # Letters and separators are not part of an OCR reference.
+    assert invoice_payment_reference(self.GIRO, "F-2026-0042", "sv") == InvoicePaymentReference("ocr", "202600425")
+    assert invoice_payment_reference(self.GIRO, " 1042 ", "sv") == InvoicePaymentReference("ocr", "10421")
+
+  def test_carries_bankgirots_length_digit_before_the_check_digit_when_the_company_prints_one(self) -> None:
+    with_length = {**self.GIRO, "invoice_ocr_length_digit": True}
+    # 1042: six digits in all, so length digit 6, then the check digit over 10426.
+    assert invoice_payment_reference(with_length, "1042", "sv") == InvoicePaymentReference("ocr", "104265")
+    assert invoice_payment_reference(with_length, "F-2026-0042", "sv") == InvoicePaymentReference("ocr", "2026004206")
+    # Off, null and never written all print the plain form.
+    assert invoice_payment_reference({**self.GIRO, "invoice_ocr_length_digit": False}, "1042", "sv").reference == "10421"
+    assert invoice_payment_reference({**self.GIRO, "invoice_ocr_length_digit": None}, "1042", "sv").reference == "10421"
+
+  def test_leaves_the_invoice_number_alone_when_no_ocr_is_shown_whatever_the_ocr_form(self) -> None:
+    with_length = {**self.GIRO, "invoice_ocr_length_digit": True}
+    assert invoice_payment_reference(with_length, "1042", "en") == InvoicePaymentReference("invoice_number", "1042")
+    assert invoice_payment_reference({**with_length, "invoice_show_ocr": False}, "1042", "sv") == InvoicePaymentReference("invoice_number", "1042")
+
+  def test_is_the_invoice_number_as_it_is_when_no_ocr_is_shown(self) -> None:
+    assert invoice_payment_reference({}, "F-2026-0042", "sv") == InvoicePaymentReference("invoice_number", "F-2026-0042")
+    assert invoice_payment_reference(self.GIRO, "F-2026-0042", "en") == InvoicePaymentReference("invoice_number", "F-2026-0042")
+    assert invoice_payment_reference({**self.GIRO, "invoice_show_ocr": False}, "1042", "sv") == InvoicePaymentReference("invoice_number", "1042")
+    assert invoice_payment_reference({**self.GIRO, "invoice_show_bankgiro": False}, "1042", "sv") == InvoicePaymentReference("invoice_number", "1042")
+
+  def test_says_which_kind_the_invoice_will_carry_before_it_has_a_number_with_no_reference_yet(self) -> None:
+    assert invoice_payment_reference(self.GIRO, None, "sv") == InvoicePaymentReference("ocr", None)
+    assert invoice_payment_reference(self.GIRO, "   ", "sv") == InvoicePaymentReference("ocr", None)
+    assert invoice_payment_reference({}, None, "sv") == InvoicePaymentReference("invoice_number", None)
+
+
+class TestInvoiceOcrReference:
+  def test_is_the_number_and_its_check_digit_with_the_length_digit_between_them_when_switched_on(self) -> None:
+    assert invoice_ocr_reference({}, "1042") == "10421"
+    assert invoice_ocr_reference({"invoice_ocr_length_digit": False}, "1042") == "10421"
+    assert invoice_ocr_reference({"invoice_ocr_length_digit": True}, "1042") == "104265"
+    # The length digit is the whole reference's length modulo 10: ten digits give 0.
+    assert invoice_ocr_reference({"invoice_ocr_length_digit": True}, "20260042") == "2026004206"
+
+  def test_keeps_the_plain_form_for_a_number_the_length_digit_form_cannot_carry(self) -> None:
+    # 24 digits: the plain reference is 25 digits, and a length digit would make 26.
+    number = "123456789012345678901234"
+    assert invoice_ocr_reference({"invoice_ocr_length_digit": True}, number) == invoice_ocr_reference({}, number)
+    assert len(invoice_ocr_reference({"invoice_ocr_length_digit": True}, number)) == 25
 
 
 class TestInvoicePrintsGiro:
@@ -255,6 +335,25 @@ class TestBuildCreditNoteFields:
     assert build_credit_note_fields(ORIGINAL, original_reference="1043", reason="Fel antal timmar.", today="2026-10-05")["notes"] == "Fel antal timmar."
     assert build_credit_note_fields(ORIGINAL, original_reference="1043", reason=None, today="2026-10-05")["notes"] == "Krediterar faktura 1043"
 
+  def test_carries_the_originals_own_oresavrundning_choice_so_both_print_the_same_amount(self) -> None:
+    # crm#1480: the credit note left ore_rounding out, so it inherited the company setting.
+    def fields(ore_rounding: bool) -> dict[str, Any]:
+      original = {**ORIGINAL, "currency": "SEK", "total": 4.38, "ore_rounding": ore_rounding}
+      return build_credit_note_fields(original, original_reference="1043", reason=None, today="2026-10-05")
+
+    unrounded = fields(False)
+    assert unrounded["ore_rounding"] is False
+    # Company on, invoice off: the credit note prints -4,38, as the invoice printed 4,38.
+    assert get_amount_to_pay(unrounded, {"ore_rounding": True}).to_pay == Decimal("-4.38")
+    rounded = fields(True)
+    assert rounded["ore_rounding"] is True
+    # Company off, invoice on: -4,00, never more than the invoice asked for.
+    assert get_amount_to_pay(rounded, {"ore_rounding": False}).to_pay == -4
+
+  def test_leaves_an_original_without_its_own_choice_without_one(self) -> None:
+    fields = build_credit_note_fields({**ORIGINAL, "ore_rounding": None}, original_reference="1043", reason=None, today="2026-10-05")
+    assert fields["ore_rounding"] is None
+
 
 def item(**overrides: Any) -> dict[str, Any]:
   return {
@@ -308,6 +407,11 @@ class TestBuildCreditNoteItem:
     }
     assert {k: result[k] for k in expected} == expected
 
+  def test_prints_the_article_number_the_original_printed(self) -> None:
+    result = build_credit_note_item("credit-1", item(article_id="art-1", article_number="A-100"))
+    assert (result["article_id"], result["article_number"]) == ("art-1", "A-100")
+    assert build_credit_note_item("credit-1", item())["article_number"] is None
+
   def test_carries_discount_percent_so_the_kreditfaktura_face_arithmetic_multiplies_out(self) -> None:
     result = build_credit_note_item("credit-1", item(discount_percent=10, line_total=1800, vat_amount=450))
     assert {k: result[k] for k in ("quantity", "discount_percent", "line_total", "vat_amount")} == {
@@ -317,6 +421,34 @@ class TestBuildCreditNoteItem:
       "vat_amount": -450,
     }
     assert build_credit_note_item("credit-1", item())["discount_percent"] == 0
+
+  def test_turns_a_rabatt_row_around_it_comes_back_positive_the_face_arithmetic_intact(self) -> None:
+    def credited(**row: Any) -> tuple[Any, ...]:
+      result = build_credit_note_item("credit-1", item(**row, line_total=-100, vat_amount=-25))
+      return tuple(result[k] for k in ("quantity", "unit_price", "line_total", "vat_amount"))
+
+    # A rabatt keyed as a negative price: 1 x -100. The same rabatt keyed as a negative quantity: -1 x 100.
+    assert credited(quantity=1, unit_price=-100) == (-1, -100, 100, 25)
+    assert credited(quantity=-1, unit_price=100) == (1, 100, 100, 25)
+
+  def test_writes_rows_that_add_up_to_the_credit_note_header(self) -> None:
+    items = [
+      item(quantity=1, unit_price=1000, line_total=1000, vat_amount=250),
+      item(id="item-2", description="Rabatt", quantity=1, unit_price=-100, line_total=-100, vat_amount=-25),
+    ]
+    original = {"id": "invoice-1", "subtotal": 900, "vat_amount": 225, "total": 1125, "items": items}
+    header = build_credit_note_fields(original, original_reference="F-1", reason=None, today="2026-10-19")
+    rows = [build_credit_note_item("credit-1", row) for row in items]
+
+    assert (header["subtotal"], header["vat_amount"], header["total"]) == (-900, -225, -1125)
+    assert sum(row["line_total"] for row in rows) == header["subtotal"]
+    assert sum(row["vat_amount"] for row in rows) == header["vat_amount"]
+
+  def test_never_writes_minus_0_for_a_zero_or_missing_amount(self) -> None:
+    result = build_credit_note_item("credit-1", item(line_type="text", quantity=0, line_total=0, vat_amount=None))
+    for value in (result["quantity"], result["line_total"], result["vat_amount"], credited_amount(None)):
+      assert value == 0
+      assert not value.is_signed()
 
 
 # ── email-recipients.ts ──

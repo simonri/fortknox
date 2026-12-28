@@ -77,7 +77,7 @@ def invoice_pdf_filename(
   document_type: str | None = "invoice",
   is_credit_note: bool = False,
 ) -> str:
-  """`Oppy x Kund AB Faktura nr 2621 20260721.pdf`."""
+  """`Säljare AB x Kund AB Faktura nr 2621 20260721.pdf`."""
   company = _safe_part(company_name, "Företag", _MAX_NAME_PART_LENGTH)
   customer = _safe_part(customer_name, "Kund", _MAX_NAME_PART_LENGTH)
   label = _document_label(document_type or "invoice", is_credit_note)

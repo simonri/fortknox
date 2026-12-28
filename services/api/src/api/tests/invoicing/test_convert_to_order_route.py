@@ -53,6 +53,7 @@ async def seed_source(session: AsyncSession, company: UUID, user: User, *, produ
     "status": "sent",
     "invoice_number": "P-2026001",
     "your_reference": "Anna",
+    "invoice_marking": "PO-4711",
     "notes": "Enligt offert",
     **invoice,
   }
@@ -266,6 +267,8 @@ async def test_creates_a_draft_order_from_the_proforma_cancels_it_and_answers_20
   assert order["currency"] == "SEK"
   assert order["your_reference"] == "Anna"
   assert order["notes"] == "Enligt offert"
+  # The buyer's Märkning travels with the agreement.
+  assert order["invoice_marking"] == "PO-4711"
   assert (order["subtotal"], order["vat_amount"], order["total"]) == (Decimal(1000), Decimal(250), Decimal(1250))
   # Lines copied in proforma sort order: product first, text row second.
   lines = await order_items(session, order["id"])
@@ -326,6 +329,7 @@ class TestQuoteSources:
     assert body["data"]["source_invoice_id"] == str(INVOICE)
     assert order["customer_id"] == CUSTOMER
     assert order["total"] == Decimal(1250)
+    assert order["invoice_marking"] == "PO-4711"
     # The quote is the customer's accepted agreement: accepted with a decision time, never cancelled.
     quote = await invoice_row(session, INVOICE)
     assert quote["quote_status"] == "accepted"

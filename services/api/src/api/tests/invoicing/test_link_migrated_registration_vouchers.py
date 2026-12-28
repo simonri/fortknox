@@ -1,4 +1,4 @@
-"""Port of src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts (36 cases).
+"""Port of src/lib/invoices/__tests__/link-migrated-registration-vouchers.test.ts (58 cases).
 
 The linker joins a migrated invoice to the SIE-imported verifikat that booked it in the source system (#1463): a link
 is written only for exactly one posted, unclaimed, amount-corroborated verifikat; every other case stays NULL with a
@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
@@ -23,7 +23,8 @@ from api.documents import voucher_ref_resolver as resolver
 from api.invoices import attach_settlement_voucher
 from api.invoices import link_migrated_registration_vouchers as module
 from api.invoices.link_migrated_registration_vouchers import link_migrated_registration_vouchers
-from api.money import round_ore
+from api.invoices.register_booked_rules import rate_giving_back
+from api.money import js_round2, round_ore
 from api.tests.banking.match_fakes import insert_supplier_invoice
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_fiscal_period, insert_lines, post, seed_company
 from api.tests.invoicing.conftest import insert_invoice, refuse
@@ -65,12 +66,14 @@ class World:
     *,
     lines: Sequence[Line],
     series: str | None = "A",
-    number: int = 329,
+    number: int | None = 329,
     period: str = "period-2025",
     entry_date: str = "2025-03-14",
     seeded: Seeded | None = None,
+    reversed_copy: bool = False,
   ) -> str:
-    """A posted, SIE-imported verifikat carrying source ref `<series><number>` (series None: a number-only ref)."""
+    """A posted, SIE-imported verifikat carrying source ref `<series><number>` (series None: a number-only ref).
+    `reversed_copy`: the copy an SIE re-sync replaced, reversed by a storno that carries no source ref."""
     self._number += 1
     owner = seeded or self.seeded
     entry = await insert_draft_journal_entry(
@@ -87,6 +90,9 @@ class World:
     await post(self.session, entry)
     self.entries[label] = str(entry)
     self.labels[str(entry)] = label
+    if reversed_copy:
+      storno = await self.voucher(f"storno-{label}", lines=lines, series=None, number=None, period=period, entry_date=entry_date)
+      await self.session.execute(text("UPDATE journal_entries SET status = 'reversed', reversed_by_id = :s WHERE id = :o"), {"s": storno, "o": entry})
     return str(entry)
 
   async def supplier_invoice(self, label: str, **columns: Any) -> str:
@@ -95,7 +101,9 @@ class World:
     return invoice_id
 
   async def customer_invoice(self, label: str, **columns: Any) -> str:
-    invoice_id = str(await insert_invoice(self.session, self.seeded.company_id, self.seeded.user_id, status="sent", invoice_number=f"F-{label}", **columns))
+    invoice_id = str(
+      await insert_invoice(self.session, self.seeded.company_id, self.seeded.user_id, **{"status": "sent", "invoice_number": f"F-{label}", **columns})
+    )
     self.invoices[label] = invoice_id
     return invoice_id
 
@@ -116,8 +124,9 @@ class World:
   async def run(self, invoices: list[dict[str, Any]], **options: Any) -> dict[str, Any]:
     result = await link_migrated_registration_vouchers(self.session, company_id=self.seeded.company_id, invoices=invoices, **options)
     for report in result["reports"]:
-      if "journalEntryId" in report:
-        report["journalEntryId"] = self.labels.get(report["journalEntryId"], report["journalEntryId"])
+      for key in ("journalEntryId", "replacesJournalEntryId"):
+        if key in report:
+          report[key] = self.labels.get(report[key], report[key])
     return result
 
   async def registration(self, label: str) -> str | None:
@@ -130,6 +139,9 @@ class World:
   async def customer_link(self, label: str) -> str | None:
     value = (await self.session.execute(text("SELECT journal_entry_id FROM invoices WHERE id = :id"), {"id": self.invoices[label]})).scalar_one()
     return self.labels.get(str(value), str(value)) if value else None
+
+  async def stored(self, label: str, columns: str, table: str = "invoices") -> tuple[Any, ...]:
+    return tuple((await self.session.execute(text(f"SELECT {columns} FROM {table} WHERE id = :id"), {"id": self.invoices[label]})).one())
 
   async def journal_snapshot(self) -> list[Any]:
     return [
@@ -187,6 +199,18 @@ class AttachMock:
     return self.result
 
 
+def meanwhile(monkeypatch: pytest.MonkeyPatch, statement: str, **params: Any) -> None:
+  """Runs `statement` right after the draft read, the linker's last read: what another writer did before the write."""
+  real = module._fetch_draft_ids
+
+  async def read_then_change(session: AsyncSession, company_id: str, ids: list[str]) -> set[str]:
+    drafts = await real(session, company_id, ids)
+    await session.execute(text(statement), params)
+    return drafts
+
+  monkeypatch.setattr(module, "_fetch_draft_ids", read_then_change)
+
+
 ZERO_COUNTS = {"scanned": 0, "linked": 0, "noRef": 0, "refNotFetched": 0, "unresolved": 0, "ambiguous": 0, "amountMismatch": 0, "alreadyLinked": 0}
 
 
@@ -228,6 +252,36 @@ class TestLinkMigratedRegistrationVouchers:
     assert result["linked"] == 1
     assert await world.customer_link("inv-1") == "je-2"
     assert await world.registration("bystander") is None
+
+  async def draft(self, world: World) -> dict[str, Any]:
+    await world.voucher("je-2", lines=customer_lines(2500), number=12)
+    await world.customer_invoice("inv-1", status="draft")
+    return await world.input("inv-1", kind="customer", sourceVoucher={"series": "A", "number": 12}, totalSek=2500)
+
+  async def test_marks_a_draft_customer_invoice_sent_in_the_write_that_links_its_verifikat(self, world: World) -> None:
+    # The source booked it, so it was issued there; a draft holding the verifikat booked the sale again on Skicka.
+    result = await world.run([await self.draft(world)])
+
+    assert (result["reports"][0]["outcome"], result["reports"][0]["reason"]) == ("linked", "registration voucher linked; the draft is marked sent")
+    assert await world.customer_link("inv-1") == "je-2"
+    assert await world.stored("inv-1", "status") == ("sent",)
+
+  async def test_reports_a_draft_that_stopped_being_one_before_the_write_as_already_linked(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    invoice = await self.draft(world)
+    meanwhile(monkeypatch, "UPDATE invoices SET status = 'cancelled' WHERE id = :id", id=invoice["invoiceId"])
+    result = await world.run([invoice])
+
+    assert (result["reports"][0]["outcome"], result["reports"][0]["reason"]) == (
+      "alreadyLinked",
+      "invoice already carried a registration link, or is no longer a draft",
+    )
+    assert await world.stored("inv-1", "status, journal_entry_id") == ("cancelled", None)
+
+  async def test_says_a_dry_run_would_mark_the_draft_sent_and_writes_nothing(self, world: World) -> None:
+    result = await world.run([await self.draft(world)], dry_run=True)
+
+    assert (result["reports"][0]["outcome"], result["reports"][0]["reason"]) == ("linked", "would link; the draft is marked sent (dry run)")
+    assert await world.stored("inv-1", "status, journal_entry_id") == ("draft", None)
 
   async def test_resolves_a_series_less_ref_when_exactly_one_verifikat_carries_the_number_in_that_year(self, world: World) -> None:
     await world.voucher("je-1", lines=supplier_lines())
@@ -367,26 +421,27 @@ class TestLinkMigratedRegistrationVouchers:
     assert result["reports"][0]["reason"] == "net credit on 244x is 999 but the invoice total is 1000 SEK"
     assert await world.registration("si-1") is None
 
-  async def test_explains_a_foreign_currency_mismatch_as_a_rate_difference_and_still_does_not_link(self, world: World) -> None:
-    # total_sek comes from our Riksbanken index; the source booked 2440 at its own rate.
+  async def test_does_not_link_a_foreign_currency_invoice_at_the_source_rate_when_its_row_cannot_be_read(self, world: World) -> None:
+    # Within the band the invoice takes the booked amount instead (crm#1039), but the rate is derived from its row, and
+    # this row is gone.
     await world.voucher("je-1", lines=supplier_lines(11240))
-    result = await world.run([await world.input("si-1", totalSek=11200, currencyCode="EUR")])
+    result = await world.run([await world.input("si-1", invoiceId=str(uuid4()), totalSek=11200, currencyCode="EUR")])
 
     assert (result["amountMismatch"], result["linked"]) == (1, 0)
-    assert result["reports"][0]["reason"] == (
-      "net credit on 244x is 11240 but the invoice total is 11200 SEK; the invoice is in EUR, its SEK total uses our rate index and the source "
-      + "booked at its own rate, so the amounts are not corroborated"
-    )
+    report = result["reports"][0]
+    assert report["reason"] == ("net credit on 244x is 11240 but the invoice total is 11200 SEK; the invoice is in EUR and its row cannot take the source rate")
+    # The two amounts travel with the report, so the import review can show the difference without parsing the reason.
+    assert (report["bookedSek"], report["expectedSek"]) == (11240, 11200)
     assert await world.registration("si-1") is None
 
   async def test_keeps_an_empty_currency_code_as_the_ts_nullish_fallback_did(self, world: World) -> None:
-    # Port-only (invoicing gate): (currencyCode ?? 'SEK') keeps '', so the long foreign-currency reason is reported.
+    # Port-only (invoicing gate): (currencyCode ?? 'SEK') keeps '', so the foreign-currency reason is reported, while
+    # isForeignCurrency('') is false and no row is read.
     await world.voucher("je-1", lines=supplier_lines(999))
     result = await world.run([await world.input("si-1", totalSek=1000, currencyCode="")])
 
     assert result["reports"][0]["reason"] == (
-      "net credit on 244x is 999 but the invoice total is 1000 SEK; the invoice is in , its SEK total uses our rate index and the source "
-      + "booked at its own rate, so the amounts are not corroborated"
+      "net credit on 244x is 999 but the invoice total is 1000 SEK; the invoice is in  and its row cannot take the source rate"
     )
 
   async def test_reports_unresolved_never_links_on_a_kontantmetod_style_voucher_with_no_244x_line(self, world: World) -> None:
@@ -412,6 +467,7 @@ class TestLinkMigratedRegistrationVouchers:
 
     assert result["amountMismatch"] == 1
     assert result["reports"][0]["reason"] == "invoice has no SEK total to corroborate against"
+    assert "bookedSek" not in result["reports"][0]
 
   async def test_tolerates_half_an_ore_and_sums_several_244x_lines(self, world: World) -> None:
     # journal_entry_lines stores two decimals, so the TS's 1000.004 debit is the 1000.00 the database keeps; the
@@ -557,7 +613,8 @@ class TestBokioCashPurchaseSourceReferences:
     report = (await world.run([await self.cash_input(world)]))["reports"][0]
 
     assert (report["outcome"], report["linkType"]) == ("linked", "settlement")
-    assert (attach.calls[0]["dryRun"], attach.calls[0]["journalEntryId"]) == (False, world.entries["cash"])
+    call = attach.calls[0]
+    assert (call["dryRun"], call["journalEntryId"], call["linkBasis"]) == (False, world.entries["cash"], "import_carried_over")
     assert await world.registration("paid") is None
 
   async def test_uses_the_source_entry_date_across_a_fiscal_year_boundary(self, world: World, attach: AttachMock) -> None:
@@ -576,3 +633,299 @@ class TestBokioCashPurchaseSourceReferences:
     mismatched = await world.run([await self.cash_input(world, sourceVoucher={"series": "A", "number": 329, "date": "2025-03-15"})])
     assert mismatched["linked"] == 0
     assert attach.calls == []
+
+
+class TestForeignCurrencyInvoicesAtTheSourceRate:
+  """crm#1039. 1 000 EUR imported at our 11.20 (11 200.00 kr); the source booked 1510 at its own 11.2345 (11 234.50 kr),
+  dated with the invoice."""
+
+  SOURCE_RATE = {
+    "total": 1000,
+    "totalSek": 11234.5,
+    "subtotalSek": 11234.5,
+    "vatAmountSek": 0,
+    "exchangeRate": 11.2345,
+    "exchangeRateDate": "2025-03-14",
+    "previousTotalSek": 11200,
+    "previousExchangeRate": 11.2,
+  }
+  STORED = "exchange_rate, CAST(exchange_rate_date AS text), total_sek, subtotal_sek, vat_amount_sek"
+
+  async def eur_customer(self, world: World, **columns: Any) -> dict[str, Any]:
+    await world.voucher("je-eur", lines=[Line("1510", debit_amount=11234.5), Line("3105", credit_amount=11234.5)], series="B", number=501)
+    await world.customer_invoice(
+      "inv-eur",
+      **{"currency": "EUR", "total": 1000, "subtotal": 1000, "vat_amount": 0, "total_sek": 11200, "exchange_rate": Decimal("11.2"), **columns},
+    )
+    return await world.input("inv-eur", kind="customer", sourceVoucher={"series": "B", "number": 501}, totalSek=11200, currencyCode="EUR")
+
+  async def test_links_the_invoice_and_reports_the_sek_amount_the_verifikat_books_writing_nothing_in_a_dry_run(self, world: World) -> None:
+    result = await world.run([await self.eur_customer(world)], dry_run=True)
+
+    assert (result["linked"], result["amountMismatch"]) == (1, 0)
+    report = result["reports"][0]
+    assert (report["outcome"], report["journalEntryId"], report["sourceRate"]) == ("linked", "je-eur", self.SOURCE_RATE)
+    # The rate gives the 1510 debit back the way the reskontra and the payment lines round it.
+    assert js_round2(1000 * report["sourceRate"]["exchangeRate"]) == Decimal("11234.5")
+    assert await world.stored("inv-eur", "journal_entry_id, total_sek, exchange_rate") == (None, 11200, Decimal("11.2"))
+
+  async def test_writes_the_link_and_the_sek_amount_in_one_update_from_null(self, world: World) -> None:
+    result = await world.run([await self.eur_customer(world)])
+
+    assert (result["reports"][0]["outcome"], result["reports"][0]["reason"]) == ("linked", "registration voucher linked at the source rate")
+    assert await world.customer_link("inv-eur") == "je-eur"
+    assert await world.stored("inv-eur", self.STORED) == (Decimal("11.2345"), "2025-03-14", Decimal("11234.5"), Decimal("11234.5"), 0)
+
+  async def test_writes_nothing_when_the_total_the_rate_was_derived_from_has_changed(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The TS asserts `.eq('total', 1000)` on the same update.
+    invoice = await self.eur_customer(world)
+    meanwhile(monkeypatch, "UPDATE invoices SET total = 900, subtotal = 900 WHERE id = :id", id=invoice["invoiceId"])
+    result = await world.run([invoice])
+
+    assert (result["reports"][0]["outcome"], result["reports"][0]["reason"]) == (
+      "alreadyLinked",
+      "invoice already carried a registration link, or its total changed since it was read",
+    )
+    assert await world.stored("inv-eur", "journal_entry_id, exchange_rate") == (None, Decimal("11.2"))
+
+  async def test_marks_a_draft_sent_in_the_same_write_that_takes_the_source_rate(self, world: World) -> None:
+    result = await world.run([await self.eur_customer(world, status="draft")])
+
+    assert (result["reports"][0]["outcome"], result["reports"][0]["reason"]) == (
+      "linked",
+      "registration voucher linked at the source rate; the draft is marked sent",
+    )
+    assert await world.customer_link("inv-eur") == "je-eur"
+    assert await world.stored("inv-eur", "status, exchange_rate") == ("sent", Decimal("11.2345"))
+
+  async def test_takes_a_supplier_credit_notes_magnitude_from_the_2440_debit(self, world: World) -> None:
+    # 250 EUR, imported at 11.30 (2 825.00 kr); the verifikat debits 2440 with 2 811.25 kr, the source's 11.245.
+    await world.voucher("je-cn", lines=[Line("2440", debit_amount=2811.25), Line("4010", credit_amount=2811.25)])
+    await world.supplier_invoice(
+      "scn-eur",
+      currency="EUR",
+      total=250,
+      subtotal=250,
+      vat_amount=0,
+      total_sek=2825,
+      exchange_rate=Decimal("11.3"),
+      is_credit_note=True,
+      remaining_amount=0,
+      status="credited",
+    )
+    result = await world.run([await world.input("scn-eur", currencyCode="EUR", totalSek=-2825)], dry_run=True)
+
+    report = result["reports"][0]
+    assert (report["outcome"], report["journalEntryId"]) == ("linked", "je-cn")
+    rate = report["sourceRate"]
+    assert (rate["total"], rate["totalSek"], rate["subtotalSek"], rate["exchangeRate"]) == (250, 2811.25, 2811.25, 11.245)
+
+  async def test_keeps_a_verifikat_more_than_ten_percent_from_the_sek_total_as_amount_mismatch(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    await world.voucher("je-1", lines=supplier_lines(12500))
+    rows = Spy(monkeypatch, module, "_fetch_foreign_invoice_rows")
+    result = await world.run([await world.input("si-1", totalSek=11200, currencyCode="EUR")])
+
+    assert result["amountMismatch"] == 1
+    assert result["reports"][0]["reason"] == (
+      "net credit on 244x is 12500 but the invoice total is 11200 SEK; the invoice is in EUR and the two are more than 10% apart, "
+      + "so the verifikat is not this invoice at another rate"
+    )
+    assert "sourceRate" not in result["reports"][0]
+    assert rows.calls == []
+    assert await world.registration("si-1") is None
+
+  async def test_never_re_rates_a_sek_invoice_whatever_the_difference(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    await world.voucher("je-1", lines=supplier_lines(1001))
+    rows = Spy(monkeypatch, module, "_fetch_foreign_invoice_rows")
+    result = await world.run([await world.input("si-1", totalSek=1000, currencyCode="SEK")])
+
+    assert result["amountMismatch"] == 1
+    assert "sourceRate" not in result["reports"][0]
+    assert rows.calls == []
+
+  async def test_falls_back_to_the_plain_quotient_when_no_four_or_six_decimal_rate_gives_the_booked_amount_back(self, world: World) -> None:
+    await world.voucher("je-big", lines=[Line("1510", debit_amount=Decimal("1688215.44")), Line("3105", credit_amount=Decimal("1688215.44"))])
+    total = Decimal("162973.57")
+    await world.customer_invoice("inv-big", currency="EUR", total=total, subtotal=total, vat_amount=0, total_sek=1688000, exchange_rate=Decimal("10.3575"))
+    result = await world.run([await world.input("inv-big", kind="customer", totalSek=1688000, currencyCode="EUR")], dry_run=True)
+
+    rate = result["reports"][0]["sourceRate"]["exchangeRate"]
+    assert rate == 1688215.44 / 162973.57
+    assert round_ore(162973.57 * rate) == Decimal("1688215.44")
+    assert js_round2(162973.57 * rate) == Decimal("1688215.44")
+
+  async def test_never_uses_the_band_to_choose_between_several_candidates_for_a_series_less_ref(self, world: World) -> None:
+    # Two series carry number 329 dated with the invoice, both within 10% of its SEK total: only an exact amount may
+    # pick one, so it stays ambiguous.
+    await world.voucher("je-a", lines=supplier_lines(11240), series="A")
+    await world.voucher("je-b", lines=supplier_lines(11180), series="B")
+    result = await world.run([await world.input("si-1", sourceVoucher={"series": None, "number": 329}, totalSek=11200, currencyCode="EUR")])
+
+    assert (result["ambiguous"], result["linked"]) == (1, 0)
+    assert await world.registration("si-1") is None
+
+
+class TestAFiscalYearAnSieReSyncReplaced:
+  """Replacing a fiscal year by an SIE re-sync reverses every verifikat the previous import brought in and imports the
+  year again: each source ref is then carried twice in that year, by the reversed first copy and by the live second one.
+  Every re-synced ref used to stop as ambiguous, and invoices an earlier run had linked kept pointing at the copies."""
+
+  async def copies(self, world: World, lines: Sequence[Line] | None = None, **copy: Any) -> None:
+    lines = lines or customer_lines(2500)
+    await world.voucher("je-copy", lines=lines, series="B", number=57, reversed_copy=True, **copy)
+    await world.voucher("je-live", lines=lines, series="B", number=57)
+
+  async def customer_input(self, world: World, label: str = "inv-1", **over: Any) -> dict[str, Any]:
+    return await world.input(label, **{"kind": "customer", "sourceVoucher": {"series": "B", "number": 57}, "totalSek": 2500, **over})
+
+  async def linked_to_copy(self, world: World, label: str = "inv-1", **columns: Any) -> None:
+    await world.customer_invoice(label, journal_entry_id=UUID(world.entries["je-copy"]), **columns)
+
+  async def test_resolves_the_live_copy_and_links_an_unlinked_invoice_from_null(self, world: World) -> None:
+    await self.copies(world)
+    result = await world.run([await self.customer_input(world)])
+
+    assert result["ambiguous"] == 0
+    report = result["reports"][0]
+    assert (report["outcome"], report["journalEntryId"], report["reason"]) == ("linked", "je-live", "registration voucher linked")
+    assert "replacesJournalEntryId" not in report
+    assert await world.customer_link("inv-1") == "je-live"
+
+  async def test_moves_the_link_of_an_invoice_that_still_points_at_the_reversed_copy(self, world: World) -> None:
+    await self.copies(world)
+    await self.linked_to_copy(world)
+    result = await world.run([await self.customer_input(world)])
+
+    assert result["linked"] == 1
+    report = result["reports"][0]
+    assert (report["outcome"], report["journalEntryId"], report["replacesJournalEntryId"], report["reason"]) == (
+      "linked",
+      "je-live",
+      "je-copy",
+      "registration voucher linked in place of its reversed copy",
+    )
+    assert await world.customer_link("inv-1") == "je-live"
+
+  async def test_reports_the_move_in_a_dry_run_and_writes_nothing(self, world: World) -> None:
+    await self.copies(world)
+    await self.linked_to_copy(world)
+    result = await world.run([await self.customer_input(world)], dry_run=True)
+
+    report = result["reports"][0]
+    assert (report["outcome"], report["journalEntryId"], report["replacesJournalEntryId"], report["reason"]) == (
+      "linked",
+      "je-live",
+      "je-copy",
+      "would move the link from its reversed copy (dry run)",
+    )
+    assert await world.customer_link("inv-1") == "je-copy"
+
+  async def test_reports_a_moved_link_that_no_longer_applies_as_already_linked(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    await self.copies(world)
+    await self.linked_to_copy(world)
+    meanwhile(monkeypatch, "UPDATE invoices SET journal_entry_id = NULL WHERE id = :id", id=world.invoices["inv-1"])
+    result = await world.run([await self.customer_input(world)])
+
+    report = result["reports"][0]
+    assert (report["outcome"], report["reason"]) == ("alreadyLinked", "invoice no longer points at the reversed copy")
+    assert "replacesJournalEntryId" not in report
+    # From the reversed copy only: an invoice without a link is not linked by a move.
+    assert await world.customer_link("inv-1") is None
+
+  async def test_leaves_both_links_alone_when_another_invoice_holds_the_reversed_copy(self, world: World) -> None:
+    await self.copies(world)
+    await self.linked_to_copy(world, "inv-other")
+    result = await world.run([await self.customer_input(world)])
+
+    report = result["reports"][0]
+    assert (report["outcome"], report["reason"]) == ("alreadyLinked", "a reversed copy of the verifikat is the registration voucher of another invoice")
+    assert (await world.customer_link("inv-1"), await world.customer_link("inv-other")) == (None, "je-copy")
+
+  async def test_moves_a_supplier_invoices_link_the_same_way(self, world: World) -> None:
+    copy = await world.voucher("je-copy", lines=supplier_lines(), reversed_copy=True)
+    await world.voucher("je-live", lines=supplier_lines())
+    await world.supplier_invoice("si-1", registration_journal_entry_id=UUID(copy))
+    result = await world.run([await world.input("si-1")])
+
+    report = result["reports"][0]
+    assert (report["outcome"], report["journalEntryId"], report["replacesJournalEntryId"]) == ("linked", "je-live", "je-copy")
+    assert await world.registration("si-1") == "je-live"
+
+  async def test_never_takes_a_reversed_copy_from_another_fiscal_year_for_this_ones(self, world: World) -> None:
+    # The same source ref a year earlier, reversed and linked to this invoice, is not a copy of this year's verifikat.
+    await self.copies(world, period="period-2024", entry_date="2024-03-14")
+    await self.linked_to_copy(world)
+    result = await world.run([await self.customer_input(world)])
+
+    report = result["reports"][0]
+    assert (report["outcome"], report["reason"]) == ("alreadyLinked", "invoice already carried a registration link")
+    assert await world.customer_link("inv-1") == "je-copy"
+
+  async def test_moves_the_link_at_the_source_rate_for_a_foreign_currency_invoice(self, world: World) -> None:
+    await self.copies(world, [Line("1510", debit_amount=4405), Line("3105", credit_amount=4405)])
+    await self.linked_to_copy(world, "inv-eur", currency="EUR", total=400, subtotal=400, vat_amount=0, total_sek=4398, exchange_rate=Decimal("10.995"))
+    result = await world.run([await self.customer_input(world, "inv-eur", totalSek=4398, currencyCode="EUR")])
+
+    report = result["reports"][0]
+    assert (report["outcome"], report["replacesJournalEntryId"], report["reason"]) == (
+      "linked",
+      "je-copy",
+      "registration voucher linked in place of its reversed copy at the source rate",
+    )
+    rate = report["sourceRate"]
+    assert (rate["total"], rate["totalSek"], rate["exchangeRate"]) == (400, 4405, 11.0125)
+    assert await world.customer_link("inv-eur") == "je-live"
+    assert await world.stored("inv-eur", "total_sek, exchange_rate") == (4405, Decimal("11.0125"))
+
+  async def test_reports_a_ref_only_reversed_copies_carry_as_unresolved_saying_so(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    await world.voucher("je-copy", lines=customer_lines(2500), series="B", number=57, reversed_copy=True)
+    lines = Spy(monkeypatch, module.entry_lines, "fetch_lines_by_entry_ids")
+    result = await world.run([await self.customer_input(world)])
+
+    assert (result["reports"][0]["outcome"], result["reports"][0]["reason"]) == (
+      "unresolved",
+      "source ref B57 is carried only by reversed (storno) verifikat in that fiscal year",
+    )
+    # Only the two index reads happened.
+    assert lines.calls == []
+
+  async def test_resolves_a_series_less_ref_past_the_reversed_copy_and_says_so_when_only_copies_carry_it(self, world: World) -> None:
+    await world.voucher("je-copy", lines=customer_lines(2500), series="B", number=57, reversed_copy=True)
+    invoice = await self.customer_input(world, sourceVoucher={"series": None, "number": 57})
+    copies_only = await world.run([invoice])
+    assert (copies_only["reports"][0]["outcome"], copies_only["reports"][0]["reason"]) == (
+      "unresolved",
+      "source number 57 is carried only by reversed (storno) verifikat in that fiscal year",
+    )
+
+    await world.voucher("je-live", lines=customer_lines(2500), series="B", number=57)
+    resolved = await world.run([invoice])
+    assert (resolved["reports"][0]["outcome"], resolved["reports"][0]["journalEntryId"]) == ("linked", "je-live")
+
+  async def test_keeps_two_live_copies_of_one_ref_ambiguous_whatever_is_reversed_beside_them(self, world: World) -> None:
+    await self.copies(world)
+    await world.voucher("je-live-2", lines=customer_lines(2500), series="B", number=57)
+    result = await world.run([await self.customer_input(world)])
+
+    assert result["ambiguous"] == 1
+    assert "more than one verifikat" in result["reports"][0]["reason"]
+    assert await world.customer_link("inv-1") is None
+
+
+class TestRateGivingBack:
+  """Port-only: rateGivingBack's order of candidates; its own TS cases arrive with register-booked-invoice.test.ts."""
+
+  @pytest.mark.parametrize(
+    ("total", "total_sek", "stated", "rate"),
+    [
+      (7, 80, None, 11.4286),
+      (300, 3334, None, 11.113333),
+      (7, 80, 11.42857, 11.42857),
+      (7, 80, 11.5, 11.4286),
+      (7, -80, None, None),
+      (0, 80, None, None),
+      (0.001, 100, None, None),
+    ],
+  )
+  def test_takes_the_first_rate_that_gives_the_booked_kronor_back(self, total: float, total_sek: float, stated: float | None, rate: float | None) -> None:
+    assert rate_giving_back(total, total_sek, stated) == rate

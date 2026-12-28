@@ -191,6 +191,11 @@ class TestSkattekontoStatus:
       """),
       {"c": tenant.company_id, "u": tenant.user_id, "v": json.dumps({"saldo": {"saldoSkatteverket": 700}, "fetchedAt": "2026-06-20T08:00:00Z"})},
     )
+    # Without a connection the stored saldo is not compared with (crm#1701).
+    await session.execute(
+      text("INSERT INTO skatteverket_tokens (user_id, company_id, access_token, expires_at) VALUES (:u, :c, 'x', now())"),
+      {"u": tenant.user_id, "c": tenant.company_id},
+    )
     for day, amount, linked in (("2026-05-13", 1000, je), ("2026-05-31", -300, None)):
       await session.execute(
         text("""

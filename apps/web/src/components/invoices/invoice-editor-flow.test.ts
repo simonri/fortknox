@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  deriveForvalChips,
   deriveNextStep,
   deriveRequiresHousing,
-  type ForvalChipsInput,
   filterArticleSuggestions,
   isComposingKey,
   type NextStepInput,
@@ -94,12 +92,23 @@ describe("deriveNextStep priority order", () => {
       field: "description",
     });
     items[2].description = "Rad";
+    // #3553: 0 and negative quantities are complete rows, except on a
+    // skattereduktion row.
     items[2].quantity = 0;
+    expect(deriveNextStep(stepInput({ items }))).not.toMatchObject({
+      kind: "row_incomplete",
+    });
+    items[2].quantity = -2;
+    expect(deriveNextStep(stepInput({ items }))).not.toMatchObject({
+      kind: "row_incomplete",
+    });
+    items[2].deduction_type = "rot";
     expect(deriveNextStep(stepInput({ items }))).toEqual({
       kind: "row_incomplete",
       index: 2,
       field: "quantity",
     });
+    items[2].deduction_type = null;
     items[2].quantity = Number.NaN;
     expect(deriveNextStep(stepInput({ items }))).toEqual({
       kind: "row_incomplete",
@@ -216,143 +225,6 @@ describe("deriveNextStep priority order", () => {
         }),
       ),
     ).toEqual({ kind: "ready" });
-  });
-});
-
-function chipsInput(
-  overrides: Partial<ForvalChipsInput> = {},
-): ForvalChipsInput {
-  return {
-    isSelfBilled: false,
-    documentType: "invoice",
-    currency: "SEK",
-    invoiceDate: "2026-08-17",
-    dueDate: "2026-09-16",
-    receivedDate: "",
-    deliveryDate: "",
-    paymentLink: null,
-    oreRounding: true,
-    dims: null,
-    ...overrides,
-  };
-}
-
-describe("deriveForvalChips", () => {
-  it("shows currency, invoice date and due terms for an all-default invoice", () => {
-    expect(deriveForvalChips(chipsInput())).toEqual([
-      { kind: "currency", currency: "SEK" },
-      { kind: "invoice_date", date: "2026-08-17" },
-      { kind: "due_days", days: 30, date: "2026-09-16" },
-    ]);
-  });
-
-  // Issue #1820: the invoice date silently defaulted to today inside the
-  // collapsed Förval panel; the chip makes the value visible in every mode.
-  it("surfaces the invoice date as a chip, and skips it while unset", () => {
-    expect(deriveForvalChips(chipsInput())).toContainEqual({
-      kind: "invoice_date",
-      date: "2026-08-17",
-    });
-    expect(
-      deriveForvalChips(chipsInput({ isSelfBilled: true })),
-    ).toContainEqual({
-      kind: "invoice_date",
-      date: "2026-08-17",
-    });
-    expect(
-      deriveForvalChips(chipsInput({ invoiceDate: "" })).find(
-        (c) => c.kind === "invoice_date",
-      ),
-    ).toBeUndefined();
-  });
-
-  it("surfaces a deviating document type first", () => {
-    expect(
-      deriveForvalChips(chipsInput({ documentType: "proforma" }))[0],
-    ).toEqual({
-      kind: "doc_type",
-      documentType: "proforma",
-    });
-  });
-
-  it("replaces the due chips with a valid-until chip for a quote", () => {
-    const chips = deriveForvalChips(
-      chipsInput({ documentType: "quote", validUntil: "2026-09-16" }),
-    );
-    expect(chips[0]).toEqual({ kind: "doc_type", documentType: "quote" });
-    expect(chips).toContainEqual({ kind: "valid_until", date: "2026-09-16" });
-    expect(chips.find((c) => c.kind === "due_days")).toBeUndefined();
-    expect(chips.find((c) => c.kind === "due_date")).toBeUndefined();
-  });
-
-  it("skips the valid-until chip while a quote has no expiry yet", () => {
-    const chips = deriveForvalChips(
-      chipsInput({ documentType: "quote", validUntil: "" }),
-    );
-    expect(chips.find((c) => c.kind === "valid_until")).toBeUndefined();
-    expect(chips.find((c) => c.kind === "due_days")).toBeUndefined();
-  });
-
-  it("falls back to a plain due date when the invoice date is missing or after", () => {
-    expect(deriveForvalChips(chipsInput({ invoiceDate: "" }))).toContainEqual({
-      kind: "due_date",
-      date: "2026-09-16",
-    });
-    expect(
-      deriveForvalChips(
-        chipsInput({ invoiceDate: "2026-10-01", dueDate: "2026-09-16" }),
-      ),
-    ).toContainEqual({ kind: "due_date", date: "2026-09-16" });
-  });
-
-  it("surfaces every deviation an edit/copy draft may carry", () => {
-    const chips = deriveForvalChips(
-      chipsInput({
-        documentType: "proforma",
-        currency: "EUR",
-        deliveryDate: "2026-08-20",
-        paymentLink: "manual",
-        oreRounding: false,
-        dims: "KS01 · P001",
-      }),
-    );
-    expect(chips).toContainEqual({
-      kind: "doc_type",
-      documentType: "proforma",
-    });
-    expect(chips).toContainEqual({ kind: "currency", currency: "EUR" });
-    expect(chips).toContainEqual({ kind: "delivery", date: "2026-08-20" });
-    expect(chips).toContainEqual({ kind: "payment_link", mode: "manual" });
-    expect(chips).toContainEqual({ kind: "dims", dims: "KS01 · P001" });
-    // ore_off is SEK-only: an EUR invoice has no öresavrundning to disable.
-    expect(chips.find((c) => c.kind === "ore_off")).toBeUndefined();
-  });
-
-  it("flags disabled öresavrundning on SEK invoices", () => {
-    expect(
-      deriveForvalChips(chipsInput({ oreRounding: false })),
-    ).toContainEqual({
-      kind: "ore_off",
-    });
-  });
-
-  it("reduces to currency, invoice date, due and received for self-billed mode", () => {
-    const chips = deriveForvalChips(
-      chipsInput({
-        isSelfBilled: true,
-        receivedDate: "2026-08-15",
-        documentType: "proforma",
-        paymentLink: "auto",
-        oreRounding: false,
-        dims: "KS01",
-      }),
-    );
-    expect(chips).toEqual([
-      { kind: "currency", currency: "SEK" },
-      { kind: "invoice_date", date: "2026-08-17" },
-      { kind: "due_days", days: 30, date: "2026-09-16" },
-      { kind: "received", date: "2026-08-15" },
-    ]);
   });
 });
 

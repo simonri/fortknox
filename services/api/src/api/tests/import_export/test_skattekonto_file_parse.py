@@ -10,7 +10,6 @@ import httpx
 import pytest
 from api.models.user import User
 from api.sie.bank_file.parser import generate_file_hash
-from api.tests.import_export import skattekonto_fakes
 from api.tests.parties.conftest import anonymous, insert_row
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -30,11 +29,6 @@ MODERN_CSV = "\r\n".join(
   ]
 )
 BANK_CSV = "Bokföringsdag;Valutadag;Verifikationsnummer;Text;Belopp;Saldo\n2024-01-15;2024-01-15;12345;SPOTIFY AB;-99,00;12345,67"
-
-
-@pytest.fixture(autouse=True)
-def dedup(monkeypatch: pytest.MonkeyPatch) -> None:
-  skattekonto_fakes.install(monkeypatch)
 
 
 async def _post(client: httpx.AsyncClient, content: str, filename: str = "Kontoutdrag.csv") -> httpx.Response:

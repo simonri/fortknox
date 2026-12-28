@@ -10,9 +10,9 @@ remainder times the rate: 176.70 EUR at 11.123 is 1965.43, and a registration of
 öre that was stranded on the ledger lands on 3960/7960 instead.
 
 The doors are the Python ports of the RPCs (api.reconciliation.service.match_batch_allocate,
-api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher). The
-preview's head body is invoicing's delta chunk: the cases that need it are xfail until it lands (FOLLOWUPS). fxDeviationTooLarge,
-sekBookedSettlement and document_carried_sek are PortStubs of bookkeeping, invoicing and documents (needs_stub).
+api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher), and
+the preview is api.invoices.service.build_batch_allocation_preview. The needs_stub mark on the sekBookedSettlement gate stays
+until wave 7 removes the marks (PLAN 4.10); its stub is implemented.
 match_batch_allocate resolved its actor from auth.uid(), so it runs under `as_user`.
 """
 
@@ -40,10 +40,6 @@ pytestmark = pytest.mark.asyncio
 D = Decimal
 
 _arrival = count(700_001)
-
-AWAITS_PREVIEW_DELTA = pytest.mark.xfail(
-  strict=False, reason="buildBatchAllocationPreview at head (no transaction currency) is invoicing's delta row; wave 7 makes it strict"
-)
 
 
 def js(value: Any) -> str:
@@ -287,7 +283,6 @@ class TestAFullSettlementClearsWhatTheRegistrationLeft:
 
 # Exact half öre: 30 x 10.9455 = 328.365, a prod pair. The float product is 328.36499..., and numeric rounds the
 # written decimals to 328.37.
-@AWAITS_PREVIEW_DELTA
 @pytest.mark.parametrize(("total", "rate", "sek"), [("30", "10.9455", "328.37"), ("1630", "11.1465", "18168.8"), ("33.33", "11.5", "383.3")])
 async def test_the_preview_shows_the_booking_the_rpc_posts_the_1510_the_preview_shows(session: AsyncSession, total: str, rate: str, sek: str) -> None:
   company = await seed_company(session)
@@ -312,7 +307,6 @@ async def test_the_preview_shows_the_booking_the_rpc_posts_the_1510_the_preview_
   assert preview_lines(preview) == sorted(posted_lines)
 
 
-@pytest.mark.needs_stub("api.documents.carried_sek.document_carried_sek")
 async def test_the_preview_of_a_foreign_invoice_that_has_a_ledger_shows_what_the_rpc_posts(session: AsyncSession) -> None:
   company = await seed_company(session)
   registration = await registration_on(session, company, "2440", D("1965.44"))
@@ -338,7 +332,6 @@ async def test_the_preview_of_a_foreign_invoice_that_has_a_ledger_shows_what_the
 EDGES = [("12100", True), ("12100.01", False), ("9900", True), ("9899.99", False)]
 
 
-@pytest.mark.needs_stub("api.invoices.sek_booked_settlement.sek_booked_settlement")
 @pytest.mark.parametrize(("sek", "inside"), EDGES)
 async def test_the_typescript_gate_of_the_link_doors_at_the_edge(sek: str, inside: bool) -> None:
   gate = sek_booked_settlement([{"currency": "SEK", "amount_in_currency": None, "sideSek": float(sek)}], "EUR", 11, 1000)

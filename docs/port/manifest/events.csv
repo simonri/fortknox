@@ -37,13 +37,13 @@ document.classified,documents,done,"services/api/src/api/events/types.py payload
 document.deleted,documents,done,"services/api/src/api/events/types.py payload model; emitted by delete_document (api.bookkeeping.document_service), services/api/src/api/tests/documents/test_document_routes.py test_deletes_the_row_and_emits_document_deleted_on_an_unlinked_doc"
 document.uploaded,documents,done,"services/api/src/api/events/types.py payload model; emitted by bookkeeping's upload_document (api.bookkeeping.document_service, services/api/src/api/tests/bookkeeping/test_document_service.py); subscribers events/handlers/document_read.py and documents/extraction_extension.py"
 employee.created,salary,done,emitted by services/api/src/api/salary/employee_commands.py create_employee through api.events.bus
-invoice.cancelled,invoicing,todo,
+invoice.cancelled,invoicing,done,services/api/src/api/events/types.py; emitted through api.events.bus by invoices/cancel_quote_or_proforma.py; tests/invoicing/test_cancel_route.py
 invoice.created,invoicing,done,"services/api/src/api/events/types.py InvoiceCreated; emitted through api.events.bus by invoices/endpoints.py (POST /invoices), collection_endpoints.py, convert_to_invoice.py, self_billed_sale.py and recurring_schedule_service.py"
 invoice.draft_deleted,invoicing,done,services/api/src/api/events/types.py InvoiceDraftDeleted; emitted through api.events.bus by invoices/drafts.py (DELETE /invoices/{id} of an unnumbered draft)
 invoice.match_confirmed,invoicing,done,"services/api/src/api/events/types.py InvoiceMatchConfirmed; emitted through api.events.bus by banking's transactions/invoice_match_endpoints.py, link_journal_entry.py and batch_allocation_events.py"
-invoice.paid,invoicing,done,services/api/src/api/events/types.py InvoicePaid; emitted through api.events.bus by invoices/paid_events.py emit_invoice_paid_if_settled (called by settle_invoice_payment.py
+invoice.paid,invoicing,done,"services/api/src/api/events/types.py InvoicePaid; emitted through api.events.bus by invoices/paid_events.py emit_invoice_paid_if_settled (called by settle_invoice_payment.py, the mark-paid and payment-match settlement)"
 invoice.sent,invoicing,done,"services/api/src/api/events/types.py InvoiceSent; emitted through api.events.bus by invoices/issue_and_book.py (mark-sent, bulk Bokför), send_endpoints.py (POST /invoices/{id}/send) and recurring_schedule_service.py (auto-send)"
-invoice.uncredited,invoicing,todo,
+invoice.uncredited,invoicing,done,services/api/src/api/events/types.py; emitted through api.events.bus by invoices/uncredit_invoice.py; tests/invoicing/test_uncredit_invoice.py
 journal_entry.cancelled,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts cancelDraftEntry (api.bookkeeping.engine, bookkeeping.api.05)"
 journal_entry.committed,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/bookkeeping/engine.ts (api.bookkeeping.engine: commitEntry and reverseEntry by bookkeeping.api.01; commitAssetDisposal, createAssetDepreciationEntry and replaceOpeningBalanceEntry by bookkeeping.api.05)"
 journal_entry.corrected,bookkeeping,done,"services/api/src/api/events/types.py payload model; emitted by src/lib/core/bookkeeping/storno-service.ts correctEntry (api.bookkeeping.storno_service.correct_entry, bookkeeping.api.02); test_storno_service.py test_emits_journal_entry_corrected_event"
@@ -79,10 +79,10 @@ signing.completed,corporate,todo,
 signing.declined,corporate,todo,
 signing.requested,corporate,todo,
 signing.signer_signed,corporate,todo,
-skattekonto.balance.changed,tax,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
-skattekonto.connection.expired,tax,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
-skattekonto.synced,tax,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
-skattekonto.transaction.upcoming,tax,todo,"blocked by open stub skatteverket:src/extensions/general/skatteverket/lib/skattekonto-sync.ts emitters (skatteverket, wave 4, not on master); payload model in services/api/src/api/events/types.py (RULINGS 14)"
+skattekonto.balance.changed,tax,done,emitted by services/api/src/api/skatteverket/skattekonto_sync.py through api.events.bus; payload model in services/api/src/api/events/types.py
+skattekonto.connection.expired,tax,done,emitted by services/api/src/api/skatteverket/skattekonto_sync.py through api.events.bus; payload model in services/api/src/api/events/types.py
+skattekonto.synced,tax,done,emitted by services/api/src/api/skatteverket/skattekonto_sync.py through api.events.bus; payload model in services/api/src/api/events/types.py
+skattekonto.transaction.upcoming,tax,done,emitted by services/api/src/api/skatteverket/skattekonto_sync.py through api.events.bus; payload model in services/api/src/api/events/types.py
 stripe.connected,events,done,services/api/src/api/events/types.py payload model; emitted by src/app/api/extensions/stripe/callback/route.ts (webshops.api.01)
 stripe.disconnected,events,done,services/api/src/api/events/types.py payload model; emitted by src/extensions/general/stripe/index.ts (webshops.api.02)
 supplier.created,parties,done,emitted by the parties routes through api.events.bus (no parties handler)

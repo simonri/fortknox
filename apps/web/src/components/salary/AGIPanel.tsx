@@ -37,6 +37,7 @@ import {
   type AgiSubmissionState,
   resolveRunAgiSubmission,
 } from "@/lib/salary/agi-submission-state";
+import { skvAuthorizeUrl } from "@/lib/skatteverket/oauth-hop";
 import {
   isSkvPopupOrigin,
   type SkvPopupMessage,
@@ -562,11 +563,7 @@ export function AGIPanel(props: AGIPanelProps) {
       typeof window !== "undefined"
         ? window.location.pathname + window.location.search
         : "";
-    const url = apiUrl(
-      `/extensions/ext/skatteverket/authorize${
-        returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ""
-      }`,
-    );
+    const url = skvAuthorizeUrl(returnTo);
     const tab = window.open(url, "_blank");
     popupRef.current = tab;
     if (!tab) {

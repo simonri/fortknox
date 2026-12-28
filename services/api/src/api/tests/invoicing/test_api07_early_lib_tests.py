@@ -1,5 +1,6 @@
 """Ports of seven src/lib/invoices/__tests__ files whose subjects invoicing.api.01 ported early: line-amounts.test.ts
-(8 cases), paid-at.test.ts (2), paid-events.test.ts (6), payment-accounts.test.ts (21), payment-confirmation.test.ts
+(12 cases, at head src/lib/bookkeeping/__tests__/invoice-line-amounts.test.ts),
+paid-at.test.ts (2), paid-events.test.ts (6), payment-accounts.test.ts (22, at head in src/lib/cash-accounts), payment-confirmation.test.ts
 (5), payment-rows.test.ts (16) and pdf-filename.test.ts (10). payment-qr.test.ts and pdf-render-helpers.test.ts have
 files of their own (test_payment_qr.py, test_pdf_render_helpers.py).
 
@@ -14,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from api.events.bus import event_bus
-from api.invoices.line_amounts import compute_line_amounts, compute_line_net, has_line_discount
+from api.invoices.line_amounts import compute_line_amounts, compute_line_net, compute_line_vat, has_line_discount
 from api.invoices.paid_events import emit_invoice_paid_if_settled, emit_supplier_invoice_paid_if_settled, paid_at_from_date
 from api.invoices.payment_accounts import (
   InvoicePaymentAccountMissingError,
@@ -36,6 +37,7 @@ from api.invoices.payment_rows import (
   build_invoice_payment_rows,
   format_iban_for_display,
   format_swish_for_display,
+  invoice_autogiro_payer_number,
   prints_payable_row,
 )
 from api.invoices.pdf_filename import invoice_pdf_filename, payment_confirmation_pdf_filename
@@ -45,7 +47,7 @@ from api.tests.fixtures.accounted_rows import make_invoice, make_supplier_invoic
 from api.tests.invoicing.test_build_invoice_write import BASE_HEADER, build, make_customer, ok
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# ── line-amounts.test.ts ────────────────────────────────────────────────────────────────────────────────────────
+# ── invoice-line-amounts.test.ts ────────────────────────────────────────────────────────────────────────────────────────
 
 
 def amounts(quantity: Any, unit_price: Any, discount: Any = None) -> dict[str, float]:
@@ -54,9 +56,10 @@ def amounts(quantity: Any, unit_price: Any, discount: Any = None) -> dict[str, f
 
 
 class TestComputeLineAmounts:
-  def test_passes_qty_times_price_through_untouched_when_no_discount_applies(self) -> None:
-    # Legacy parity: existing invoices store the unrounded product.
-    assert amounts(3, 33.333) == {"gross": 3 * 33.333, "discount": 0, "net": 3 * 33.333}
+  def test_rounds_qty_times_price_to_ore_when_no_discount_applies(self) -> None:
+    # A three-decimal unit price used to store 99.999 as the line net.
+    assert amounts(3, 33.333) == {"gross": 100, "discount": 0, "net": 100}
+    assert amounts(7, 14.285) == {"gross": 100, "discount": 0, "net": 100}
     assert amounts(2, 100, None) == {"gross": 200, "discount": 0, "net": 200}
     assert amounts(2, 100, 0) == {"gross": 200, "discount": 0, "net": 200}
 
@@ -78,11 +81,37 @@ class TestComputeLineAmounts:
     assert has_line_discount(0.5) is True
 
 
+class TestComputeLineVat:
+  def test_rounds_an_exact_half_ore_up_crm_1343(self) -> None:
+    # 5713 st x 0,10 kr = 571,30 kr; 25 % of it is exactly 142,825 kr, 14282.499999999998 öre in doubles.
+    net = compute_line_net(5713, 0.1)
+    assert net == 571.3
+    assert compute_line_vat(net, 25) == 142.83
+    assert compute_line_vat(38.98, 25) == 9.75
+    assert compute_line_vat(66.82, 25) == 16.71
+
+  def test_computes_ordinary_lines_at_every_swedish_rate(self) -> None:
+    cases = [(10000, 25, 2500), (100, 12, 12), (99.99, 6, 6), (99.99, 25, 25), (1500, 0, 0), (0, 25, 0)]
+    assert [compute_line_vat(net, rate) for net, rate, _ in cases] == [vat for *_, vat in cases]
+
+  @pytest.mark.parametrize("rate", [6, 12, 25])
+  def test_equals_exact_integer_ore_arithmetic_half_up_for_every_net_up_to_2_000_kr(self, rate: int) -> None:
+    wrong = [ore for ore in range(1, 200_001) if compute_line_vat(ore / 100, rate) != (ore * rate + 50) // 100 / 100]
+    assert wrong == []
+
+
 class TestComputeDeductionWithALineDiscount:
   def test_deducts_on_the_net_line_total_what_the_customer_pays(self) -> None:
     # 10 tim * 1000 = 10 000, 10% rabatt -> 9 000 net, incl VAT 11 250, ROT 30% = 3 375 (vs 3 750 undiscounted).
     assert compute_deduction({"unit_price": 1000, "quantity": 10, "discount_percent": 10, "deduction_type": "rot", "vat_rate": 25}) == 3375
     assert compute_deduction({"unit_price": 1000, "quantity": 10, "deduction_type": "rot", "vat_rate": 25}) == 3750
+
+
+class TestComputeDeductionOnAHalfOreVatLine:
+  def test_bases_the_deduction_on_the_line_vat_the_invoice_stores(self) -> None:
+    # 2,30 kr at 25 % is exactly 0,575 kr VAT, stored as 0,58: the RUT base is 2,88 incl. VAT and half of it is 1,44.
+    assert compute_line_vat(2.3, 25) == 0.58
+    assert compute_deduction({"unit_price": 2.3, "quantity": 1, "deduction_type": "rut", "vat_rate": 25}) == 1.44
 
 
 @pytest.mark.asyncio
@@ -326,6 +355,7 @@ class TestInvoicePaymentAccounts:
   def test_requires_payment_accounts_only_for_payable_invoice_documents(self) -> None:
     assert invoice_requires_payment_account(make_invoice()) is True
     assert invoice_requires_payment_account(make_invoice(credited_invoice_id="invoice-original")) is False
+    assert invoice_requires_payment_account(make_invoice(total=-500)) is False
     for document_type in ("delivery_note", "proforma", "quote"):
       assert invoice_requires_payment_account(make_invoice(document_type=document_type)) is False
 
@@ -340,20 +370,28 @@ class TestDescribeMissingInvoicePaymentAccount:
   def test_sek_names_the_domestic_options_and_never_talks_about_currency_accounts(self) -> None:
     texts = describe_missing_invoice_payment_account("SEK")
     sv, en = texts["sv"], texts["en"]
-    for word in ("bankgiro", "plusgiro", "Swish", "Inställningar → Fakturering"):
+    for word in ("bankgiro", "plusgiro", "Swish", "Inställningar → Försäljning → Fakturor"):
       assert word in sv
     assert "valuta" not in sv.lower()
     assert "IBAN" not in sv
     assert "bankgiro" in en
-    assert "Settings → Invoicing" in en
+    assert "Settings → Sales → Invoices" in en
     assert "currency" not in en.lower()
 
   def test_eur_asks_for_an_iban_account_in_that_currency(self) -> None:
     texts = describe_missing_invoice_payment_account("EUR")
     sv, en = texts["sv"], texts["en"]
-    assert "EUR" in sv and "IBAN" in sv and "Inställningar → Fakturering" in sv
+    assert "EUR" in sv and "IBAN" in sv and "Inställningar → Försäljning → Fakturor" in sv
     assert "routing number" not in sv
     assert "EUR" in en and "IBAN" in en
+
+  def test_eur_says_a_sek_account_with_an_iban_will_do_and_names_the_setting_that_picks_it_crm_1273(self) -> None:
+    message = describe_missing_invoice_payment_account("EUR")
+    sv, en = message["sv"], message["en"]
+    # Not "a payment account for EUR": that read as an account in EUR.
+    assert "betalningskonto för EUR" not in sv
+    assert "konto i SEK" in sv and "Lägg till valuta" in sv and "Standard EUR" in sv
+    assert "SEK account" in en and "Add currency" in en and "Default EUR" in en
 
   def test_usd_gbp_also_offers_the_non_iban_routing_path(self) -> None:
     assert "routing number" in describe_missing_invoice_payment_account("USD")["sv"]
@@ -453,6 +491,9 @@ class TestIsPaymentConfirmationEligible:
 
   def test_refuses_credit_notes_even_when_marked_paid(self) -> None:
     assert is_payment_confirmation_eligible(make_invoice(status="paid", credited_invoice_id="orig")) is False
+
+  def test_refuses_a_credit_note_an_import_left_paid_without_a_link(self) -> None:
+    assert is_payment_confirmation_eligible(make_invoice(status="paid", total=-500)) is False
 
   @pytest.mark.parametrize("document_type", ["proforma", "delivery_note"])
   def test_refuses_document_type(self, document_type: str) -> None:
@@ -557,6 +598,11 @@ class TestBuildInvoicePaymentRowsExactlyOneReferenceRow:
     # A stored but hidden bankgiro does not count: no OCR without a giro to pay it to.
     assert rows({"bankgiro": "5050-1055", "invoice_show_bankgiro": False})[-1].key == "message"
 
+  def test_prints_the_ocr_with_bankgirots_length_digit_when_the_company_switched_it_on(self) -> None:
+    on = rows({"bankgiro": "5050-1055", "invoice_ocr_length_digit": True})[-1]
+    assert as_dict(on) == {"key": "ocr", "label": "OCR/Referens:", "value": "104265", "emphasis": True}
+    assert rows({"bankgiro": "5050-1055", "invoice_ocr_length_digit": False})[-1].value == "10421"
+
   def test_is_meddelande_when_the_company_switched_the_ocr_row_off(self) -> None:
     assert rows({"bankgiro": "5050-1055", "invoice_show_ocr": False})[-1].key == "message"
 
@@ -615,31 +661,69 @@ class TestPrintsPayableRow:
     assert prints_payable_row([{"key": "routing_number"}, {"key": "ocr"}, {"key": "message"}]) is False
 
 
+class TestAutogiroThePayerNumberInsteadOfAWayToPay:
+  COMPANY: dict[str, Any] = {
+    "bankgiro": "5050-1055",
+    "bank_name": "Nordea",
+    "clearing_number": "3300",
+    "account_number": "1234567",
+    "swish": "1234567890",
+  }
+
+  def test_prints_only_the_payer_number_no_giro_account_swish_link_or_ocr_to_pay_by_hand(self) -> None:
+    list_ = rows(self.COMPANY, {"autogiro_payer_number": " 556677 ", "payment_link_url": "https://pay.example.test/x"})
+    assert [as_dict(row) for row in list_] == [{"key": "autogiro", "label": "Betalarnummer:", "value": "556677", "emphasis": True}]
+
+  def test_labels_it_in_english_on_an_english_invoice(self) -> None:
+    list_ = rows(self.COMPANY, {"autogiro_payer_number": "556677"}, "en")
+    assert [as_dict(row) for row in list_] == [{"key": "autogiro", "label": "Payer number:", "value": "556677", "emphasis": True}]
+
+  def test_counts_as_payable_so_the_send_check_does_not_ask_for_a_payee(self) -> None:
+    assert prints_payable_row(rows({}, {"autogiro_payer_number": "556677"})) is True
+
+  def test_leaves_an_invoice_without_a_payer_number_exactly_as_before(self) -> None:
+    before = rows(self.COMPANY)
+    assert rows(self.COMPANY, {"autogiro_payer_number": None}) == before
+    assert rows(self.COMPANY, {"autogiro_payer_number": "  "}) == before
+    assert keys(before) == ["bankgiro", "bank_account", "swish", "ocr"]
+
+  def test_reads_the_payer_number_trimmed_none_when_there_is_none(self) -> None:
+    assert invoice_autogiro_payer_number({"autogiro_payer_number": " 42 "}) == "42"
+    assert invoice_autogiro_payer_number({"autogiro_payer_number": ""}) is None
+    assert invoice_autogiro_payer_number({}) is None
+
+
 # ── pdf-filename.test.ts ────────────────────────────────────────────────────────────────────────────────────────
 
 
 class TestInvoicePdfFilename:
   def test_includes_company_customer_document_type_number_and_invoice_date(self) -> None:
-    filename = invoice_pdf_filename(company_name="Oppy", customer_name="Kund AB", invoice_number="2621", invoice_date="2026-07-21")
-    assert filename == "Oppy x Kund AB Faktura nr 2621 20260721.pdf"
+    filename = invoice_pdf_filename(company_name="Exempelbolaget", customer_name="Kund AB", invoice_number="2621", invoice_date="2026-07-21")
+    assert filename == "Exempelbolaget x Kund AB Faktura nr 2621 20260721.pdf"
 
   def test_uses_the_correct_label_for_credit_notes_and_other_document_types(self) -> None:
-    base: dict[str, Any] = {"company_name": "Oppy", "customer_name": "Kund AB", "invoice_number": "42", "invoice_date": "2026-07-21"}
+    base: dict[str, Any] = {"company_name": "Exempelbolaget", "customer_name": "Kund AB", "invoice_number": "42", "invoice_date": "2026-07-21"}
     assert "Kreditfaktura nr 42" in invoice_pdf_filename(**base, is_credit_note=True)
     assert "Proformafaktura nr 42" in invoice_pdf_filename(**base, document_type="proforma")
     assert "Följesedel nr 42" in invoice_pdf_filename(**base, document_type="delivery_note")
 
   def test_labels_a_quote_offert_with_its_of_number(self) -> None:
-    filename = invoice_pdf_filename(company_name="Oppy", customer_name="Kund AB", invoice_number="OF-001", invoice_date="2026-09-02", document_type="quote")
-    assert filename == "Oppy x Kund AB Offert nr OF-001 20260902.pdf"
+    filename = invoice_pdf_filename(
+      company_name="Exempelbolaget", customer_name="Kund AB", invoice_number="OF-001", invoice_date="2026-09-02", document_type="quote"
+    )
+    assert filename == "Exempelbolaget x Kund AB Offert nr OF-001 20260902.pdf"
 
   def test_keeps_drafts_identifiable_without_inventing_an_invoice_number(self) -> None:
-    filename = invoice_pdf_filename(company_name="Oppy", customer_name="Kund AB", invoice_id="bbbbbbbb-1111-2222-3333-cccccccccccc", invoice_date="2026-07-21")
-    assert filename == "Oppy x Kund AB Faktura utkast-bbbbbbbb 20260721.pdf"
+    filename = invoice_pdf_filename(
+      company_name="Exempelbolaget", customer_name="Kund AB", invoice_id="bbbbbbbb-1111-2222-3333-cccccccccccc", invoice_date="2026-07-21"
+    )
+    assert filename == "Exempelbolaget x Kund AB Faktura utkast-bbbbbbbb 20260721.pdf"
 
   def test_removes_characters_that_are_unsafe_in_cross_platform_filenames(self) -> None:
-    filename = invoice_pdf_filename(company_name="Oppy / Sverige", customer_name='Kund: "Nord" * AB', invoice_number="../26/21", invoice_date="2026-07-21")
-    assert filename == "Oppy Sverige x Kund Nord AB Faktura nr .. 26 21 20260721.pdf"
+    filename = invoice_pdf_filename(
+      company_name="Exempelbolaget / Sverige", customer_name='Kund: "Nord" * AB', invoice_number="../26/21", invoice_date="2026-07-21"
+    )
+    assert filename == "Exempelbolaget Sverige x Kund Nord AB Faktura nr .. 26 21 20260721.pdf"
 
   def test_falls_back_when_company_and_customer_names_are_empty(self) -> None:
     assert invoice_pdf_filename(company_name=" ", customer_name=None, invoice_number="2621", invoice_date="2026-07-21") == (

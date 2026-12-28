@@ -3,11 +3,13 @@ peppol_after_issue_messages. Plus the port's own cases for what the TS covered o
 (public_api's peppol-invoice-ops tests): get_invoice_peppol_readiness and the send's dry run, over the rows the send
 route's tests use."""
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 import pytest
 import structlog
+from api.billing import service as billing_service
 from api.common.structured_errors import get_error_entry
 from api.invoices import peppol_transport
 from api.invoices.peppol_send_service import get_invoice_peppol_readiness, peppol_after_issue_messages, send_invoice_via_peppol
@@ -15,7 +17,8 @@ from api.invoices.service import PeppolOperationContext
 from api.models.user import User
 from api.settings import settings
 from api.tests.invoicing.conftest import invoice_row
-from api.tests.invoicing.test_peppol_send_route import INVOICE_ID, FakeTransport, grant_access, ready, seed_company, seed_invoice
+from api.tests.invoicing.peppol_rows import insert_delivery
+from api.tests.invoicing.test_peppol_send_route import INVOICE_ID, FakeTransport, attach, grant_access, ready, seed_company, seed_invoice
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # ── peppol-send-service.test.ts ──────────────────────────────────────────────────────────────────────────────────
@@ -150,3 +153,59 @@ class TestSendDryRun:
     invoice = await invoice_row(session, INVOICE_ID)
     assert (invoice["invoice_number"], invoice["status"]) == (None, "draft")
     assert (transport.lookups, transport.submissions) == ([], [])
+
+
+REFUSAL = {
+  "ok": False,
+  "code": "USAGE_LIMIT_REACHED",
+  "details": {"kind": "peppol_send", "used": 10},
+  "messageSv": "Månadens 10 skickade e-fakturor är använda.",
+}
+
+
+@pytest.mark.asyncio
+class TestUsageGate:
+  @pytest.fixture(autouse=True)
+  def _at_the_included_amount(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def refusal(_session: Any, _company_id: Any, kind: str) -> Any:
+      assert kind == "peppol_send"
+      return REFUSAL
+
+    monkeypatch.setattr(billing_service, "usage_gate_refusal", refusal)
+
+  async def test_a_new_send_waits_with_the_gates_own_code_details_and_message(
+    self, session: AsyncSession, company: UUID, user: User, transport: FakeTransport
+  ) -> None:
+    await ready(session, company, user)
+    outcome = await send_invoice_via_peppol(_ctx(session, company, user), str(INVOICE_ID))
+    assert (outcome.ok, outcome.code, outcome.details, outcome.message_sv) == (False, REFUSAL["code"], REFUSAL["details"], REFUSAL["messageSv"])
+    assert (transport.lookups, transport.submissions) == ([], [])
+
+  async def test_a_staged_delivery_the_network_never_got_is_still_a_new_send(
+    self, session: AsyncSession, company: UUID, user: User, transport: FakeTransport
+  ) -> None:
+    await ready(session, company, user)
+    await insert_delivery(session, company, user.id, invoice_id=INVOICE_ID, submitted_at=None)
+    assert (await send_invoice_via_peppol(_ctx(session, company, user), str(INVOICE_ID))).code == "USAGE_LIMIT_REACHED"
+
+  async def test_an_invoice_the_network_already_has_goes_again(self, session: AsyncSession, company: UUID, user: User, transport: FakeTransport) -> None:
+    await ready(session, company, user)
+    await insert_delivery(session, company, user.id, invoice_id=INVOICE_ID, submitted_at=datetime(2026, 8, 20, 10, 0, tzinfo=UTC))
+    assert (await send_invoice_via_peppol(_ctx(session, company, user), str(INVOICE_ID), dry_run=True)).ok
+
+
+@pytest.mark.asyncio
+class TestReadinessAttachments:
+  async def test_a_file_the_e_faktura_cannot_carry_is_a_blocker_judged_on_the_stored_metadata(
+    self, session: AsyncSession, company: UUID, user: User, transport: FakeTransport
+  ) -> None:
+    await ready(session, company, user, status="draft", invoice_number=None)
+    await attach(session, company, user, "Tidrapport.pdf", b"%PDF-1.7 tidrapport")
+    ctx = _ctx(session, company, user)
+    assert (await get_invoice_peppol_readiness(ctx, str(INVOICE_ID))).data["blockers"] == []
+    await attach(session, company, user, "kvitto.png", b"\x89PNG\r\n\x1a\n" + bytes(16), "image/png")
+    [blocker] = (await get_invoice_peppol_readiness(ctx, str(INVOICE_ID))).data["blockers"]
+    # Both links carry the transaction's created_at, so the id decides which comes first.
+    assert (blocker["code"], blocker["field"] in ("attachments[0]", "attachments[1]")) == ("PEPPOL_ATTACHMENT_NOT_PDF", True)
+    assert "kvitto.png är ingen PDF" in blocker["message_sv"]
+    assert "kvitto.png is not a PDF" in blocker["message_en"]

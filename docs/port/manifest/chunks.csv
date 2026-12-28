@@ -129,7 +129,7 @@ invoicing.api.06,invoicing,api,3,21,4327,src/lib/invoices/email-recipients.ts,sr
 invoicing.api.07,invoicing,api,3,19,3432,src/lib/bookkeeping/invoice-line-amounts.ts,src/lib/invoices/pdf-render-helpers.ts,done,"all 35 file rows closed; ported at the pin b0b481b9d (upstream moved, see DECISIONS)"
 invoicing.api.08,invoicing,api,3,9,3934,src/lib/invoices/pdf-template.tsx,src/lib/invoices/peppol-bis-billing.ts,done,"all rows closed; Qvalia transport ported early (transports/qvalia.ts); template fixes from the layout tests: full-page draft watermark, <wbr> break opportunities"
 invoicing.api.09,invoicing,api,3,10,4237,src/lib/invoices/peppol-delivery-sync.ts,src/lib/invoices/peppol-registration.ts,done,10/10 file rows closed; ported at the pinned Accounted commit b0b481b9d (DECISIONS invoicing.api.09)
-invoicing.api.10,invoicing,api,3,10,4096,src/lib/invoices/peppol-send-service.ts,src/lib/invoices/recurring-schedule-service.ts,done,16/16 file rows closed (10 source
+invoicing.api.10,invoicing,api,3,10,4096,src/lib/invoices/peppol-send-service.ts,src/lib/invoices/recurring-schedule-service.ts,done,"16/16 file rows closed (10 source, 6 tests); ported at the pin b0b481b9d (DECISIONS invoicing.api.10); the api.01 send route ported with it (its test 38/39, the connector case waits for invoicing.api.13)"
 invoicing.api.11,invoicing,api,3,16,3567,src/lib/invoices/reminder-processor.ts,src/lib/invoices/rot-rut-reclaim.ts,done,"35/35 file rows closed (16 source, 19 tests; cases 229/230); ported at the pin b0b481b9d (DECISIONS invoicing.api.11); replace-invoice-items 11/12 (one case unreachable)"
 invoicing.api.12,invoicing,api,3,9,4066,src/lib/bookkeeping/invoice-rounding.ts,src/lib/invoices/supplier-settlement-side.ts,done,"18/18 file rows closed (9 source, 8 of them ported early; 9 tests; cases 184/184); ported at the pin b0b481b9d (DECISIONS invoicing.api.12)"
 invoicing.api.13,invoicing,api,3,9,4436,src/lib/invoices/supplier-voucher-matching.ts,src/lib/invoices/voucher-matching-shared.ts,done,"22/22 file rows closed (9 source, 4 of them ported early; 13 tests; cases 202/202, 11 needs_stub on purchasing); ported at the pin b0b481b9d (DECISIONS invoicing.api.13)"
@@ -166,16 +166,16 @@ salary.web.01,salary,web,3,10,3875,src/app/(dashboard)/salary/employees/[id]/pag
 salary.web.02,salary,web,3,7,3960,src/components/salary/AGIPanel.tsx,src/components/salary/NewEmployeeDialog.tsx,done,"all 7 file rows closed, each ported early by salary.web.01; no test files in the chunk"
 salary.web.03,salary,web,3,11,4291,src/components/salary/OpeningBalancesPanel.tsx,src/components/salary/run/RunJournalPreview.tsx,done,"all 11 file rows closed, each ported early by salary.web.01; no test files in the chunk"
 salary.web.04,salary,web,3,3,266,src/components/salary/run/RunKpiCards.tsx,src/components/salary/run/types.ts,done,"all 3 file rows closed, each ported early by salary.web.01; no test files in the chunk"
-closing.api.01,closing,api,4,9,3221,src/lib/bokslut/accruals/accrual-detector.ts,src/lib/bokslut/arsredovisning/asset-note-figures.ts,todo,
-closing.api.02,closing,api,4,8,4291,src/lib/bokslut/arsredovisning/build-data.ts,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,todo,
-closing.api.03,closing,api,4,15,3965,src/lib/bokslut/arsredovisning/model.ts,src/lib/bokslut/assets/asset-api.ts,todo,
-closing.api.04,closing,api,4,9,4946,src/lib/bokslut/assets/asset-service.ts,src/lib/bokslut/checklist.ts,todo,
-closing.api.05,closing,api,4,11,2923,src/lib/bokslut/dispositions-proposal-builder.ts,src/lib/bokslut/ixbrl/document/xml.ts,todo,
-closing.api.06,closing,api,4,2,1589,src/lib/bokslut/ixbrl/k2-mapper.ts,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,todo,
-closing.api.07,closing,api,4,1,13601,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,todo,
-closing.api.08,closing,api,4,14,3038,src/lib/bokslut/ixbrl/taxonomy/registry.ts,src/lib/bokslut/types.ts,todo,
-closing.script.01,closing,script,4,2,441,scripts/repair-result-appropriation.ts,scripts/validate-ixbrl.mjs,todo,
-closing.web.01,closing,web,4,2,1886,src/components/bokslut/AnnualReportStudio.tsx,src/components/bokslut/DigitalInlamning.tsx,todo,
+closing.api.01,closing,api,4,9,3221,src/lib/bokslut/accruals/accrual-detector.ts,src/lib/bokslut/arsredovisning/asset-note-figures.ts,done,all file rows closed; the 7 cases over buildCanonicalAnnualReport are needs_stub until closing.api.03
+closing.api.02,closing,api,4,8,4291,src/lib/bokslut/arsredovisning/build-data.ts,src/lib/bokslut/arsredovisning/k3-noter-builder.ts,done,"all file rows closed; the live iXBRL cases are needs_stub until closing.api.03, .05, .08 and .12"
+closing.api.03,closing,api,4,15,3965,src/lib/bokslut/arsredovisning/model.ts,src/lib/bokslut/assets/asset-api.ts,done,"all file rows closed; the live iXBRL and ledger cases of the annual report tests are needs_stub until closing.api.05, reports and corporate"
+closing.api.04,closing,api,4,9,4946,src/lib/bokslut/assets/asset-service.ts,src/lib/bokslut/checklist.ts,done,all rows closed
+closing.api.05,closing,api,4,11,2923,src/lib/bokslut/dispositions-proposal-builder.ts,src/lib/bokslut/ixbrl/document/xml.ts,done,all file rows closed
+closing.api.06,closing,api,4,2,1589,src/lib/bokslut/ixbrl/k2-mapper.ts,src/lib/bokslut/ixbrl/taxonomy/entry-points.ts,done,all file rows closed
+closing.api.07,closing,api,4,1,13601,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,src/lib/bokslut/ixbrl/taxonomy/generated/k2-ab-2024-09-12.json,done,ported early by closing.api.05
+closing.api.08,closing,api,4,14,3038,src/lib/bokslut/ixbrl/taxonomy/registry.ts,src/lib/bokslut/types.ts,done,all file rows closed; 21 cases about the tax adjustment detection are needs_stub until reports.api.14
+closing.script.01,closing,script,4,2,441,scripts/repair-result-appropriation.ts,scripts/validate-ixbrl.mjs,done,both scripts; no original tests
+closing.web.01,closing,web,4,2,1886,src/components/bokslut/AnnualReportStudio.tsx,src/components/bokslut/DigitalInlamning.tsx,done,both components; the Bolagsverket routes they call are company_lookup's
 reports.api.01,reports,api,4,41,3650,src/app/api/kpi/preferences/route.ts,src/app/api/reports/statement-reconciliation/route.ts,todo,
 reports.api.02,reports,api,4,28,3577,src/app/api/reports/supplier-ledger/pdf/route.ts,src/lib/reports/balansrapport.ts,todo,
 reports.api.03,reports,api,4,7,5434,src/lib/reports/behandlingshistorik-pdf-template.tsx,src/lib/reports/cash-flow-tax.ts,todo,
@@ -190,14 +190,14 @@ reports.web.02,reports,web,4,26,3628,src/components/dashboard/HemSkeletons.tsx,s
 reports.web.03,reports,web,4,15,3464,src/components/reports/BehandlingshistorikView.tsx,src/components/reports/SemesterskuldView.tsx,todo,
 reports.web.04,reports,web,4,20,7286,src/components/reports/SkatteverketPanel.tsx,src/components/reports/useRecentReports.ts,todo,
 reports.web.05,reports,web,4,1,3898,src/components/reports/views/index.tsx,src/components/reports/views/index.tsx,dropped,every file deleted upstream at f55bc8614
-skatteverket.api.01,skatteverket,api,4,10,2448,src/app/api/connect/skv/api/[...path]/route.ts,src/app/api/skatteverket/tax-payments/[period]/route.ts,todo,
-skatteverket.api.02,skatteverket,api,4,1,3393,src/extensions/general/skatteverket/index.ts,src/extensions/general/skatteverket/index.ts,todo,
-skatteverket.api.03,skatteverket,api,4,9,3735,src/extensions/general/skatteverket/lib/agi-client.ts,src/extensions/general/skatteverket/lib/core-actions.ts,todo,
-skatteverket.api.04,skatteverket,api,4,13,4316,src/extensions/general/skatteverket/lib/declaration-prep.ts,src/extensions/general/skatteverket/lib/skattekonto-client.ts,todo,
-skatteverket.api.05,skatteverket,api,4,13,4280,src/extensions/general/skatteverket/lib/skattekonto-match.ts,src/lib/skatteverket/extension-actions.ts,todo,
-skatteverket.api.06,skatteverket,api,4,11,1823,src/lib/skatteverket/format.ts,src/lib/skatteverket/sync-order.ts,todo,
-skatteverket.script.01,skatteverket,script,4,2,344,scripts/skv-cert-to-env.sh,scripts/smoke-skv-ombud.ts,todo,
-skatteverket.web.01,skatteverket,web,4,1,244,src/components/skatteverket/ombud-appoint.ts,src/components/skatteverket/ombud-appoint.ts,todo,
+skatteverket.api.01,skatteverket,api,4,10,2448,src/app/api/connect/skv/api/[...path]/route.ts,src/app/api/skatteverket/tax-payments/[period]/route.ts,done,"all 21 file rows closed (6 dropped: deleted upstream); the libs its routes run on ported early, see their rows"
+skatteverket.api.02,skatteverket,api,4,1,3393,src/extensions/general/skatteverket/index.ts,src/extensions/general/skatteverket/index.ts,done,"all 28 file rows closed; the libs its routes run on ported early, see their rows"
+skatteverket.api.03,skatteverket,api,4,9,3735,src/extensions/general/skatteverket/lib/agi-client.ts,src/extensions/general/skatteverket/lib/core-actions.ts,done,all 21 file rows closed; the nine libs were ported early by skatteverket.api.01 and .02
+skatteverket.api.04,skatteverket,api,4,13,4316,src/extensions/general/skatteverket/lib/declaration-prep.ts,src/extensions/general/skatteverket/lib/skattekonto-client.ts,done,all 34 file rows closed; the 13 libs were ported early by skatteverket.api.01 and .02
+skatteverket.api.05,skatteverket,api,4,13,4280,src/extensions/general/skatteverket/lib/skattekonto-match.ts,src/lib/skatteverket/extension-actions.ts,done,all file rows closed; the lib rows its routes run on were ported early by skatteverket.api.01 and .02
+skatteverket.api.06,skatteverket,api,4,11,1823,src/lib/skatteverket/format.ts,src/lib/skatteverket/sync-order.ts,done,all 22 file rows closed; most libs were ported early by skatteverket.api.01 and .02 or (web only) tax.web.01
+skatteverket.script.01,skatteverket,script,4,2,344,scripts/skv-cert-to-env.sh,scripts/smoke-skv-ombud.ts,done,both file rows closed
+skatteverket.web.01,skatteverket,web,4,1,244,src/components/skatteverket/ombud-appoint.ts,src/components/skatteverket/ombud-appoint.ts,done,both file rows closed; the page half of ombud-verify-retry and the web copy of ombud-appointment came with it
 tax.api.01,tax,api,4,18,3155,src/app/api/calendar/feed/[token]/route.ts,src/lib/reports/ink2/ink2-engine.ts,done,
 tax.api.02,tax,api,4,10,3862,src/lib/reports/ink2/official-ink2r-coupling.json,src/lib/tax/deadline-config.ts,done,
 tax.api.03,tax,api,4,3,1719,src/lib/tax/deadline-generator.ts,src/lib/tax/swedish-holidays.ts,done,
@@ -323,7 +323,7 @@ bookkeeping.tests.01,bookkeeping,tests,1,16,3312,tests/pg/accrual-schedules.pg.t
 bookkeeping.tests.02,bookkeeping,tests,1,6,3620,tests/pg/journal-posted-cancel-gate.pg.test.ts,tests/pg/underlag-attach-period-lock.pg.test.ts,done,"6 of 6 file rows closed (underlag-attach-period-lock ported earlier); cases 88/88: 45 run (cancel-gate 25, underlag 5, trial-balance 15), 43 needs_stub (link_invoice_to_voucher, link_supplier_invoice_to_voucher, match_batch_allocate, build_batch_allocation_preview, result_closing_entry_ids) plus 5 runnable twins"
 bookkeeping.tests.03,bookkeeping,tests,1,4,1098,tests/pg/verifikat-without-documents-rpc.pg.test.ts,tests/pg/voucher-series-standard-default.pg.test.ts,done,"4 of 4 file rows closed; cases 31/31 run (verifikat_without_documents 8, voucher-delete-registers 13, voucher-series-labels 7, voucher-series-standard-default 3); verifikat_without_documents RPC ported early"
 channels.tests.01,channels,tests,5,6,983,tests/pg/check-email-exists.pg.test.ts,tests/pg/whatsapp-channel.pg.test.ts,todo,
-closing.tests.01,closing,tests,4,5,1770,tests/pg/annual-report-versions.pg.test.ts,tests/pg/vat-totals-closing-entry.pg.test.ts,todo,
+closing.tests.01,closing,tests,4,5,1770,tests/pg/annual-report-versions.pg.test.ts,tests/pg/vat-totals-closing-entry.pg.test.ts,done,5 pg suites
 documents.tests.01,documents,tests,1,12,3695,tests/pg/account-reconciliation-attachments.pg.test.ts,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage RLS); pg tests 100/124 cases (11 needs_stub on the bookkeeping/banking surfaces, 2 on reconciliation's insert); new stubs: reconciliation insert_attachment_row, bookkeeping verifikat_without_documents, banking transactions_without_documents, agent NEEDS_DOC_SOURCE_TYPES (value)"
 import_export.tests.01,import_export,tests,5,9,3960,tests/pg/company-migration-reset.pg.test.ts,tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,todo,
 import_export.tests.02,import_export,tests,5,7,1136,tests/pg/replace-period-opening-balance-link.pg.test.ts,tests/pg/sie-rpc-statement-timeout.pg.test.ts,todo,
@@ -343,7 +343,7 @@ purchasing.tests.02,purchasing,tests,3,1,846,tests/pg/supplier-payment-batches.p
 reconciliation.tests.01,reconciliation,tests,2,8,3047,tests/pg/account-reconciliations.pg.test.ts,tests/pg/vat-ruta-drilldown-reconcile.pg.test.ts,done,"8 of 8 file rows closed (get_account_gl_lines_for_matching ported early by reconciliation.api.01); cases 65/65: 52 run whole, 4 run in part (their preview halves needs_stub build_batch_allocation_preview), 9 needs_stub (promote_psd2_cash_account 4, vat 5); the match_batch_allocate RPC is ported (its stub closed)"
 reports.tests.01,reports,tests,4,3,1797,tests/pg/kpi-report-aggregates-rpc.pg.test.ts,tests/pg/ledger-usage-stats-rpc.pg.test.ts,todo,
 salary.tests.01,salary,tests,3,9,1862,tests/pg/employee-vacation-balances.pg.test.ts,tests/pg/salary-settings-p1.pg.test.ts,done,"all 9 file rows closed (pg tests ported into services/api/src/api/tests/integrity/); 69/74 cases, 5 dropped (4 RLS/policy-existence, 1 migration backfill replay); 3 policy rows closed by the tenancy-gate cases"
-skatteverket.tests.01,skatteverket,tests,4,3,269,tests/pg/skatteverket-audit-system-calls.pg.test.ts,tests/pg/skatteverket-tokens-per-company.pg.test.ts,todo,
+skatteverket.tests.01,skatteverket,tests,4,3,269,tests/pg/skatteverket-audit-system-calls.pg.test.ts,tests/pg/skatteverket-tokens-per-company.pg.test.ts,done,all 3 file rows closed
 tax.tests.01,tax,tests,4,3,539,tests/pg/payroll-rates-calendar.pg.test.ts,tests/pg/vat-skattekonto-counter-entries.pg.test.ts,done,
 tenancy.tests.01,tenancy,tests,0,6,1056,tests/pg/byra-client-company-creation.pg.test.ts,tests/pg/resolve-active-company-rpc.pg.test.ts,done,"all 6 rows closed; 44/48 cases ported (4 dropped: role EXECUTE grants, PLAN 4.1 step 4); new stub api.supplier_invoices.service.claim_custom_domain (purchasing)"
 vat.tests.01,vat,tests,4,2,789,tests/pg/committed-at-preservation.pg.test.ts,tests/pg/vat-declaration-totals-rpc.pg.test.ts,done,both files closed; get_vat_declaration_totals ported with them
@@ -417,24 +417,24 @@ reconciliation.api.05,reconciliation,api,2,16,3478,src/lib/reconciliation/accoun
 reconciliation.api.06,reconciliation,api,2,6,1477,src/lib/unexplained/checks/unbooked-bank.ts,src/lib/unexplained/types.ts,done,every file row closed; parity fixture tests/parity/reconciliation/unexplained_checks now holds the six checks and the registry answers
 reconciliation.web.02,reconciliation,web,2,1,31,src/components/reconciliation/verdict.ts,src/components/reconciliation/verdict.ts,done,"ported early by reconciliation.delta.01 (its one file, verdict.ts)"
 assets.api.02,assets,api,3,8,271,src/app/api/assets/[id]/components/[componentId]/replace/route.ts,src/app/api/assets/car-benefits/route.ts,done,8 routes + 5 test files (39 cases); 24 closing stubs (stubs/assets.csv)
-invoicing.api.15,invoicing,api,3,49,3385,src/app/api/collections/availability/route.ts,src/lib/collections/amount-text.ts,todo,
-invoicing.api.16,invoicing,api,3,11,3212,src/lib/collections/autopilot.ts,src/lib/collections/case-actions.ts,todo,
-invoicing.api.17,invoicing,api,3,11,3340,src/lib/collections/case-card.ts,src/lib/collections/customer-exclusion.ts,todo,
-invoicing.api.18,invoicing,api,3,15,3400,src/lib/collections/eligibility.ts,src/lib/collections/readiness.ts,todo,
-invoicing.api.19,invoicing,api,3,12,3492,src/lib/collections/rebook.ts,src/lib/collections/settlements.ts,todo,
-invoicing.api.20,invoicing,api,3,25,3253,src/lib/collections/stages.ts,src/lib/invoices/autogiro/flag.ts,todo,
-invoicing.api.21,invoicing,api,3,9,2997,src/lib/invoices/autogiro/import-report.ts,src/lib/invoices/batch-cash-single-supplier.ts,todo,
-invoicing.api.22,invoicing,api,3,13,3302,src/lib/invoices/book-customer-bank-match.ts,src/lib/invoices/counterparty-setoff/reversal.ts,todo,
-invoicing.api.23,invoicing,api,3,22,3429,src/lib/invoices/counterparty-setoff/state.ts,src/lib/invoices/invoice-attachment-limits.ts,todo,
-invoicing.api.24,invoicing,api,3,16,3381,src/lib/invoices/invoice-attachments.ts,src/lib/invoices/migrated-deduction-apply.ts,todo,
-invoicing.api.25,invoicing,api,3,22,3347,src/lib/invoices/migrated-deduction-plan.ts,src/lib/invoices/recurring-schedule-run.ts,todo,
-invoicing.api.26,invoicing,api,3,15,3350,src/lib/invoices/refund-credit-note.ts,src/lib/invoices/send-order.ts,todo,
-invoicing.api.27,invoicing,api,3,21,3454,src/lib/invoices/settle-supplier-payment.ts,src/lib/reminders/facts.ts,todo,
-invoicing.api.28,invoicing,api,3,9,1848,src/lib/reminders/gather.ts,src/lib/reminders/withdraw.ts,todo,
-invoicing.web.08,invoicing,web,3,13,3344,src/app/(dashboard)/invoices/autogiro/page.tsx,src/components/collections/OverdueCollectionBanner.tsx,todo,
-invoicing.web.09,invoicing,web,3,19,3451,src/components/collections/SendToCollectionDialog.tsx,src/components/invoices/QuotePartDialog.tsx,todo,
-invoicing.web.10,invoicing,web,3,21,3312,src/components/invoices/RefundCreditNoteDialog.tsx,src/components/reminders/InvoiceListReminders.tsx,todo,
-invoicing.web.11,invoicing,web,3,9,1609,src/components/reminders/ReminderBatchDialog.tsx,src/lib/collections/payment-record.tsx,todo,
+invoicing.api.15,invoicing,api,3,49,3385,src/app/api/collections/availability/route.ts,src/lib/collections/amount-text.ts,done,
+invoicing.api.16,invoicing,api,3,11,3212,src/lib/collections/autopilot.ts,src/lib/collections/case-actions.ts,done,
+invoicing.api.17,invoicing,api,3,11,3340,src/lib/collections/case-card.ts,src/lib/collections/customer-exclusion.ts,done,
+invoicing.api.18,invoicing,api,3,15,3400,src/lib/collections/eligibility.ts,src/lib/collections/readiness.ts,done,
+invoicing.api.19,invoicing,api,3,12,3492,src/lib/collections/rebook.ts,src/lib/collections/settlements.ts,done,
+invoicing.api.20,invoicing,api,3,25,3253,src/lib/collections/stages.ts,src/lib/invoices/autogiro/flag.ts,done,
+invoicing.api.21,invoicing,api,3,9,2997,src/lib/invoices/autogiro/import-report.ts,src/lib/invoices/batch-cash-single-supplier.ts,done,
+invoicing.api.22,invoicing,api,3,13,3302,src/lib/invoices/book-customer-bank-match.ts,src/lib/invoices/counterparty-setoff/reversal.ts,done,
+invoicing.api.23,invoicing,api,3,22,3429,src/lib/invoices/counterparty-setoff/state.ts,src/lib/invoices/invoice-attachment-limits.ts,done,
+invoicing.api.24,invoicing,api,3,16,3381,src/lib/invoices/invoice-attachments.ts,src/lib/invoices/migrated-deduction-apply.ts,done,
+invoicing.api.25,invoicing,api,3,22,3347,src/lib/invoices/migrated-deduction-plan.ts,src/lib/invoices/recurring-schedule-run.ts,done,
+invoicing.api.26,invoicing,api,3,15,3350,src/lib/invoices/refund-credit-note.ts,src/lib/invoices/send-order.ts,done,15 of 15 files and their tests closed (parts 1 and 2); the two getPayoutRecognition stubs closed by the fix round
+invoicing.api.27,invoicing,api,3,21,3454,src/lib/invoices/settle-supplier-payment.ts,src/lib/reminders/facts.ts,done,35 of 35 files closed (parts 1 and 2); policy.ts and templates.ts of invoicing.api.28 ported early
+invoicing.api.28,invoicing,api,3,9,1848,src/lib/reminders/gather.ts,src/lib/reminders/withdraw.ts,done,18 of 18 files closed (parts 1 and 2)
+invoicing.web.08,invoicing,web,3,13,3344,src/app/(dashboard)/invoices/autogiro/page.tsx,src/components/collections/OverdueCollectionBanner.tsx,done,"13/13 file rows and 3/3 page rows closed; Accounted has no test of these files (0/0): 41 Fortknox-only vitest cases (12 in -invoice-money-pages.test.tsx, 8 in collections-web08.test.tsx, 21 in collections-web08-case.test.tsx); ten collections and invoicing web stubs closed"
+invoicing.web.09,invoicing,web,3,19,3451,src/components/collections/SendToCollectionDialog.tsx,src/components/invoices/QuotePartDialog.tsx,done,"19/19 file rows closed in two parts; cases 1/1 (collections-client.test.ts); the other files have no Accounted test: Fortknox-only vitest cases in collections-web09.test.tsx, customer-loss.test.tsx and invoice-web09.render.test.tsx"
+invoicing.web.10,invoicing,web,3,21,3312,src/components/invoices/RefundCreditNoteDialog.tsx,src/components/reminders/InvoiceListReminders.tsx,done,21/21 file rows closed in two parts; cases 12/12 (link-voucher-amount.test.ts); the other files have no Accounted test: Fortknox-only vitest cases in invoice-web10.render.test.tsx and invoice-web10-part2.render.test.tsx (24)
+invoicing.web.11,invoicing,web,3,9,1609,src/components/reminders/ReminderBatchDialog.tsx,src/lib/collections/payment-record.tsx,done,"all file rows closed; cases 8/8 (payment-record.test.ts, ported early by invoicing.api.17); Fortknox-only: 14 vitest cases, 5 pytest cases"
 purchasing.api.07,purchasing,api,3,34,3486,src/app/api/attest/[token]/decision/route.ts,src/lib/expenses/expense-claim-vat.ts,done,
 purchasing.api.08,purchasing,api,3,15,3328,src/lib/expenses/learned-account.ts,src/lib/supplier-invoices/attest-notify.ts,done,all 24 file rows closed (most ported early by the purchasing deltas and purchasing.api.07); no new stubs
 purchasing.api.09,purchasing,api,3,11,3431,src/lib/supplier-invoices/attest-policy-read.ts,src/lib/supplier-invoices/list-search.ts,done,
@@ -445,17 +445,17 @@ salary.api.11,salary,api,3,32,3481,src/app/api/salary/employees/[id]/benefits/fa
 salary.api.12,salary,api,3,20,3088,src/lib/salary/payment/instruction-bank.ts,src/lib/salary/vacation-balance.ts,done,all rows closed (parts 1-2)
 salary.api.13,salary,api,3,9,2531,src/lib/salary/vacation-days-pay.ts,src/lib/salary/variable-vacation-pay.ts,done,all rows closed (parts 1-2)
 salary.web.05,salary,web,3,11,2276,src/components/salary/HourlyTotalHours.tsx,src/components/salary/run/RunFoldSection.tsx,done,"all 11 file rows closed (6 ported early by salary.delta.01 and .03, part 1: 3, part 2: 2; ForaReportDialog and RunFoldSection compared to f55bc8614 again, no difference); no test files in the chunk"
-closing.api.09,closing,api,4,15,3430,src/lib/bokslut/accruals/manual-items.ts,src/lib/bokslut/arsredovisning/equity-specification.ts,todo,
-closing.api.10,closing,api,4,18,3460,src/lib/bokslut/arsredovisning/in-year-opening.ts,src/lib/bokslut/assets/carrying-amount.ts,todo,
-closing.api.11,closing,api,4,19,3431,src/lib/bokslut/assets/component-depreciation.ts,src/lib/bokslut/dispositions-business-event.ts,todo,
-closing.api.12,closing,api,4,20,3398,src/lib/bokslut/enskild-firma/declaration-inputs.ts,src/lib/bokslut/ixbrl/document/revisorspateckning-section.ts,todo,
-closing.api.13,closing,api,4,6,1865,src/lib/bokslut/ixbrl/document/sections.ts,src/lib/bokslut/ixbrl/revisorspateckning.ts,todo,
-closing.api.14,closing,api,4,1,25445,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,todo,
-closing.api.15,closing,api,4,17,3200,src/lib/bokslut/ixbrl/thousand-kronor.ts,src/lib/bokslut/pagaende-arbeten/posting.ts,todo,
-closing.api.16,closing,api,4,16,2499,src/lib/bokslut/pagaende-arbeten/register.ts,src/lib/bokslut/zeroed-tax.ts,todo,
-closing.script.02,closing,script,4,1,135,scripts/sim/build.ts,scripts/sim/build.ts,todo,
-closing.web.02,closing,web,4,8,3347,src/components/bokslut/ArsredovisningBankIdSigning.tsx,src/components/bokslut/StockCountRegister.tsx,todo,
-closing.knowledge.01,closing,knowledge,4,9,1764,tests/sim/answer-key.ts,tests/sim/setup.ts,todo,
+closing.api.09,closing,api,4,15,3430,src/lib/bokslut/accruals/manual-items.ts,src/lib/bokslut/arsredovisning/equity-specification.ts,done,15 files and 10 tests (114/114 cases)
+closing.api.10,closing,api,4,18,3460,src/lib/bokslut/arsredovisning/in-year-opening.ts,src/lib/bokslut/assets/carrying-amount.ts,done,18 files and 15 tests (242/242 cases)
+closing.api.11,closing,api,4,19,3431,src/lib/bokslut/assets/component-depreciation.ts,src/lib/bokslut/dispositions-business-event.ts,done,19 files and 10 tests (100/100 cases)
+closing.api.12,closing,api,4,20,3398,src/lib/bokslut/enskild-firma/declaration-inputs.ts,src/lib/bokslut/ixbrl/document/revisorspateckning-section.ts,done,20 files and 11 tests (135/135 cases)
+closing.api.13,closing,api,4,6,1865,src/lib/bokslut/ixbrl/document/sections.ts,src/lib/bokslut/ixbrl/revisorspateckning.ts,done,6 files and 4 tests (43/43 cases)
+closing.api.14,closing,api,4,1,25445,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,src/lib/bokslut/ixbrl/taxonomy/generated/k3-ab-2021-10-31.json,done,ported early by closing.api.05
+closing.api.15,closing,api,4,17,3200,src/lib/bokslut/ixbrl/thousand-kronor.ts,src/lib/bokslut/pagaende-arbeten/posting.ts,done,
+closing.api.16,closing,api,4,16,2499,src/lib/bokslut/pagaende-arbeten/register.ts,src/lib/bokslut/zeroed-tax.ts,done,
+closing.script.02,closing,script,4,1,135,scripts/sim/build.ts,scripts/sim/build.ts,done,the script and the harness it runs (8 rows of closing.knowledge.01); the chunk itself has no original tests
+closing.web.02,closing,web,4,8,3347,src/components/bokslut/ArsredovisningBankIdSigning.tsx,src/components/bokslut/StockCountRegister.tsx,done,no original tests
+closing.knowledge.01,closing,knowledge,4,9,1764,tests/sim/answer-key.ts,tests/sim/setup.ts,done,10/10 rows (8 with closing.script.02); also writes .claude/skills/sim-company/SKILL.md; no stubs
 reports.api.10,reports,api,4,37,3323,src/app/api/budgets/[id]/copy-actuals/route.ts,src/lib/forecast/adapters/recurring.ts,todo,
 reports.api.11,reports,api,4,14,3467,src/lib/forecast/adapters/salary.ts,src/lib/measures/registry.ts,todo,
 reports.api.12,reports,api,4,15,2273,src/lib/measures/types.ts,src/lib/reports/ink3/bas-ink3r-coupling.json,todo,
@@ -466,7 +466,7 @@ reports.script.01,reports,script,4,1,1275,scripts/reconcile-reports.ts,scripts/r
 reports.web.06,reports,web,4,17,3418,src/app/(dashboard)/budget/loading.tsx,src/components/dashboard/StepItems.tsx,todo,
 reports.web.07,reports,web,4,16,3013,src/components/dashboard/SuggestionCards.tsx,src/components/reports/Ink2FilingHelp.tsx,todo,
 reports.web.08,reports,web,4,11,2209,src/components/reports/LikviditetsprognosView.tsx,src/components/reports/report-view-shared.tsx,todo,
-skatteverket.api.07,skatteverket,api,4,16,2096,src/extensions/general/skatteverket/lib/agi-kontrollrapport.ts,src/lib/skatteverket/skattekonto-twin-probe.ts,todo,
+skatteverket.api.07,skatteverket,api,4,16,2096,src/extensions/general/skatteverket/lib/agi-kontrollrapport.ts,src/lib/skatteverket/skattekonto-twin-probe.ts,done,"all 33 file rows closed; most libs were ported early by skatteverket.api.01 and .02, the twin probe by tax.web.01 (web only)"
 tax.api.04,tax,api,4,19,2696,src/lib/deadlines/agi-filed.ts,src/lib/tax/ku-signal.ts,done,"32 of 32 file rows closed, the 19 lib files among them"
 tax.web.03,tax,web,4,3,373,src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,src/components/skattekonto/use-skattekonto-account.ts,done,
 vat.api.02,vat,api,4,20,3476,src/lib/vat/check-review-service.ts,src/lib/vat/reverse-charge-box.ts,done,all rows closed in 2 parts; voucher-vat-impact.ts and its tests (vat.api.03) ported early
@@ -542,17 +542,17 @@ bookkeeping.tests.05,bookkeeping,tests,1,10,3172,tests/pg/fiscal-period-close-lo
 bookkeeping.tests.06,bookkeeping,tests,1,8,2906,tests/pg/journal-entry-verified-principal.pg.test.ts,tests/pg/redate-fiscal-period-ink3.pg.test.ts,done,8 of 8 file rows closed (5 by part 1; 2 by part 2; 1 early by bookkeeping.delta.26); cases 60/63 (part 1: 47/49; part 2: 11/12; delta.26: 2/2); dropped: 3 cases on SQL grants
 bookkeeping.tests.07,bookkeeping,tests,1,8,2298,tests/pg/redate-fiscal-period.pg.test.ts,tests/pg/voucher-vat-impact-shapes.pg.test.ts,done,8 of 8 file rows closed (4 by part 1; 3 by part 2; 1 early by bookkeeping.delta.26); cases 58/62 (part 1: 22/25; part 2: 11/11; delta.26: 25/26); dropped: 4 cases on SQL grants
 channels.tests.02,channels,tests,5,2,231,tests/pg/digital-mailboxes.pg.test.ts,tests/pg/payment-failed-notification.pg.test.ts,todo,
-closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckning.pg.test.ts,tests/sim/moms.sim.test.ts,todo,
+closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckning.pg.test.ts,tests/sim/moms.sim.test.ts,done,13/13 rows; no stubs
 corporate.tests.01,corporate,tests,5,8,2499,tests/pg/bolaget-registers.pg.test.ts,tests/pg/signing-requests.pg.test.ts,todo,
 documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-registers-again.pg.test.ts,tests/pg/underlag-on-booking-doors.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage buckets and RLS); part 1: 8 files, part 2: 4; new stubs api.invoices.service.book_customer_bank_match and book_supplier_bank_match, api.agent.service.book_inbox_item_directly"
 events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,done,"4/4 files closed; cases 41/48 ported (7 dropped: client database roles, RLS and grants, PLAN 4.1 step 4)"
 import_export.tests.03,import_export,tests,5,16,3344,tests/pg/company-migration-reset-support.pg.test.ts,tests/pg/sie-import-admission-refusal.pg.test.ts,todo,
 import_export.tests.04,import_export,tests,5,9,2580,tests/pg/sie-import-invariants.pg.test.ts,tests/pg/sie-undo-reversal-retained.pg.test.ts,todo,
 integrations_core.tests.02,integrations_core,tests,0,2,223,tests/pg/extension-data-compare-and-set.pg.test.ts,tests/pg/extension-data-upsert.pg.test.ts,done,2/2 rows closed; 4/6 cases ported (2 replaced with schema-guard.ts)
-invoicing.tests.03,invoicing,tests,3,16,2967,tests/pg/accrued-income-on-invoices.pg.test.ts,tests/pg/invoice-voucher-books-sale-parity.pg.test.ts,todo,
-invoicing.tests.04,invoicing,tests,3,8,3434,tests/pg/invoice-write-offs.pg.test.ts,tests/pg/link-invoice-voucher-share.pg.test.ts,todo,
-invoicing.tests.05,invoicing,tests,3,4,3150,tests/pg/migrated-invoice-deduction.pg.test.ts,tests/pg/posting-parity-invoices.pg.test.ts,todo,
-invoicing.tests.06,invoicing,tests,3,7,3140,tests/pg/posting-parity-rot-rut.pg.test.ts,tests/pg/vat-invoice-deferral.pg.test.ts,todo,
+invoicing.tests.03,invoicing,tests,3,16,2967,tests/pg/accrued-income-on-invoices.pg.test.ts,tests/pg/invoice-voucher-books-sale-parity.pg.test.ts,done,"16/16 file rows closed (3 ported early by delta.18 and api.25); cases 97/105, the 8 dropped are EXECUTE and table grants (no database roles); 5 cases needs_stub on import_export (commit_provider_migration_records, apply_invoice_reminder_provider_status); no new stubs"
+invoicing.tests.04,invoicing,tests,3,8,3434,tests/pg/invoice-write-offs.pg.test.ts,tests/pg/link-invoice-voucher-share.pg.test.ts,done,"8/8 file rows closed in three parts; cases 105/107: 2 dropped as EXECUTE and table grants (no database roles), 1 of the ported is a strict xfail; one stub (undo_register_import, import_export)"
+invoicing.tests.05,invoicing,tests,3,4,3150,tests/pg/migrated-invoice-deduction.pg.test.ts,tests/pg/posting-parity-invoices.pg.test.ts,done,4/4 file rows closed in three parts; cases 27/27; no new stubs
+invoicing.tests.06,invoicing,tests,3,7,3140,tests/pg/posting-parity-rot-rut.pg.test.ts,tests/pg/vat-invoice-deferral.pg.test.ts,done,7/7 file rows closed in two parts; cases 55/55; new stub api.sie.service.replace_sie_import_job
 ledger.tests.02,ledger,tests,1,9,1979,tests/pg/chart-of-accounts-oss-country.pg.test.ts,tests/pg/supplier-default-dimensions.pg.test.ts,done,"9/9 rows closed (8 done, 1 dropped: dimension-switch-off-where-import-left-nothing replays a one-time data migration)"
 mcp.tests.02,mcp,tests,6,4,659,tests/pg/bank-connect-invites.pg.test.ts,tests/pg/oauth-partner-clients.pg.test.ts,todo,
 onboarding.tests.02,onboarding,tests,5,1,278,tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,tests/pg/sandbox-cleanup-failure-reasons.pg.test.ts,todo,
@@ -575,7 +575,7 @@ reconciliation.tests.03,reconciliation,tests,2,1,331,tests/pg/match-batch-alloca
 reports.tests.02,reports,tests,4,3,2824,tests/pg/ledger-account-days.pg.test.ts,tests/pg/vat-declaration-ledger-days.pg.test.ts,todo,
 salary.tests.02,salary,tests,3,12,3420,tests/pg/employee-pay-basis-audit.pg.test.ts,tests/pg/salary-line-settles-variable-vacation-pay.pg.test.ts,done,"all 12 file rows closed; cases 90/94 (3 signing or behandlingshistorik cases needs_stub), 4 dropped: 3 one-time backfill replays, 1 EXECUTE grants case"
 salary.tests.03,salary,tests,3,5,653,tests/pg/salary-payment-file-versions.pg.test.ts,tests/pg/vacation-year-basis-default.pg.test.ts,done,all 5 file rows closed; cases 25/25
-skatteverket.tests.02,skatteverket,tests,4,3,854,tests/pg/agi-kvittenser.pg.test.ts,tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,todo,
+skatteverket.tests.02,skatteverket,tests,4,3,854,tests/pg/agi-kvittenser.pg.test.ts,tests/pg/skatteverket-tokens-own-row-writes.pg.test.ts,done,all 3 file rows closed
 tax.tests.02,tax,tests,4,13,2848,tests/pg/backfill-seeded-account-sru-codes.pg.test.ts,tests/pg/tax-loss-carryforwards.pg.test.ts,done,13 of 13 file rows closed
 tenancy.tests.02,tenancy,tests,0,15,3200,tests/pg/allowlist-team-role-auto-join.pg.test.ts,tests/pg/oauth-client-registrations-per-user.pg.test.ts,done,15/15 files closed (part 1: 7
 tenancy.tests.03,tenancy,tests,0,3,895,tests/pg/oauth-partner-client-secrets.pg.test.ts,tests/pg/team-member-company-access.pg.test.ts,done,3/3 files closed
@@ -688,24 +688,24 @@ reconciliation.delta.04,reconciliation,delta,2,7,3194,src/lib/reconciliation/act
 reconciliation.delta.05,reconciliation,delta,2,19,3047,src/lib/reconciliation/items.ts,function:get_account_gl_lines_for_matching,done,"19 of 19 rows closed (2 parts; voucher-candidate.ts dropped, gone upstream); bank-balance-check.ts, get_bank_balance_facts and get_bank_reconciliation_items ported early; match_batch_allocate's fee rows ported ahead of reconciliation.delta.06"
 reconciliation.delta.06,reconciliation,delta,2,3,469,function:match_batch_allocate,policy:account_reconciliations.account_reconciliations_update,done,3 of 3 rows closed; match_batch_allocate at the pin; the pg suites of its new parameters are reconciliation.tests.02 and .03
 assets.delta.01,assets,delta,3,13,700,src/app/(dashboard)/assets/[id]/dispose/page.tsx,function:delete_never_posted_asset,done,"11 files (pages, routes, tests), 2 RPCs"
-invoicing.delta.01,invoicing,delta,3,4,3278,src/app/(dashboard)/invoices/[id]/credit/page.tsx,src/app/(dashboard)/invoices/loading.tsx,todo,
-invoicing.delta.02,invoicing,delta,3,15,3281,src/app/(dashboard)/invoices/page.tsx,src/app/api/invoices/[id]/convert-to-order/route.ts,todo,
-invoicing.delta.03,invoicing,delta,3,34,3486,src/app/api/invoices/[id]/convert/__tests__/route.test.ts,src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,todo,
-invoicing.delta.04,invoicing,delta,3,13,3405,src/app/api/invoices/recurring/[id]/route.ts,src/app/api/invoices/reminders/cron/route.ts,todo,
-invoicing.delta.05,invoicing,delta,3,27,3351,src/app/api/invoices/route.ts,src/components/invoices/NewRecurringScheduleDialog.tsx,todo,
-invoicing.delta.06,invoicing,delta,3,31,3491,src/components/invoices/PaymentBookingDialog.tsx,src/components/sales-orders/CreateInvoiceDialog.tsx,todo,
-invoicing.delta.07,invoicing,delta,3,42,3431,src/components/sales-orders/RegisterDeliveryDialog.tsx,src/lib/invoices/__tests__/customer-greeting-name.test.ts,todo,
-invoicing.delta.08,invoicing,delta,3,31,3073,src/lib/invoices/__tests__/delete-draft-invoice-recurring-period.test.ts,src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,todo,
-invoicing.delta.09,invoicing,delta,3,21,3456,src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,src/lib/invoices/__tests__/pdf-template-layout.test.ts,todo,
-invoicing.delta.10,invoicing,delta,3,22,2886,src/lib/invoices/__tests__/pdf-template-notices.test.ts,src/lib/invoices/__tests__/recurring-run-date.test.ts,todo,
-invoicing.delta.11,invoicing,delta,3,25,3359,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,todo,
-invoicing.delta.12,invoicing,delta,3,17,3420,src/lib/invoices/__tests__/settle-invoice-payment.engine-input.json,src/lib/invoices/__tests__/voucher-link-events.test.ts,todo,
-invoicing.delta.13,invoicing,delta,3,24,3382,src/lib/invoices/__tests__/voucher-matching-booked-ore.test.ts,src/lib/invoices/contrast-check.ts,todo,
-invoicing.delta.14,invoicing,delta,3,36,3443,src/lib/invoices/convert-to-invoice.ts,src/lib/invoices/editor/voucher-preview.ts,todo,
-invoicing.delta.15,invoicing,delta,3,30,3357,src/lib/invoices/ensure-invoice-number.ts,src/lib/invoices/pdf-render-helpers.ts,todo,
-invoicing.delta.16,invoicing,delta,3,28,3326,src/lib/invoices/pdf-template.tsx,src/lib/invoices/recurring-schedule-service.ts,todo,
-invoicing.delta.17,invoicing,delta,3,24,3476,src/lib/invoices/reminder-processor.ts,src/lib/invoices/transports/connector.ts,todo,
-invoicing.delta.18,invoicing,delta,3,29,2970,src/lib/invoices/transports/index.ts,policy:invoice_deliveries.invoice_deliveries_select,todo,
+invoicing.delta.01,invoicing,delta,3,4,3278,src/app/(dashboard)/invoices/[id]/credit/page.tsx,src/app/(dashboard)/invoices/loading.tsx,done,"4/4 file rows and 3/3 page rows closed, at the pin f55bc8614; Accounted has no test of these files (0/0)"
+invoicing.delta.02,invoicing,delta,3,15,3281,src/app/(dashboard)/invoices/page.tsx,src/app/api/invoices/[id]/convert-to-order/route.ts,done,"15/15 rows closed at the pin f55bc8614, with their routes, pages and tests"
+invoicing.delta.03,invoicing,delta,3,34,3486,src/app/api/invoices/[id]/convert/__tests__/route.test.ts,src/app/api/invoices/recurring/[id]/__tests__/route.test.ts,done,"34/34 rows closed at the pin f55bc8614 (3 parts), with their routes and tests"
+invoicing.delta.04,invoicing,delta,3,13,3405,src/app/api/invoices/recurring/[id]/route.ts,src/app/api/invoices/reminders/cron/route.ts,done,"13/13 rows closed at the pin f55bc8614 (3 parts), with their routes and tests; the reminder cron and its test are deleted upstream"
+invoicing.delta.05,invoicing,delta,3,27,3351,src/app/api/invoices/route.ts,src/components/invoices/NewRecurringScheduleDialog.tsx,done,"27/27 rows closed at the pin f55bc8614 (3 parts), with their routes and tests; InvoiceReviewContent is deleted upstream"
+invoicing.delta.06,invoicing,delta,3,31,3491,src/components/invoices/PaymentBookingDialog.tsx,src/components/sales-orders/CreateInvoiceDialog.tsx,done,"31/31 rows closed at the pin f55bc8614 (3 parts), with their tests; the webshop panels test runs once webshops.web.01 closes"
+invoicing.delta.07,invoicing,delta,3,42,3431,src/components/sales-orders/RegisterDeliveryDialog.tsx,src/lib/invoices/__tests__/customer-greeting-name.test.ts,done,"42/42 rows closed at the pin f55bc8614 (3 parts), with their tests; the backfill-invoice-payment-rows test is deleted upstream"
+invoicing.delta.08,invoicing,delta,3,31,3073,src/lib/invoices/__tests__/delete-draft-invoice-recurring-period.test.ts,src/lib/invoices/__tests__/invoice-vat-treatment-override.pg.test.ts,done,"31/31 delta rows closed, 20 by part 1 and 11 by part 2 (invoice-matching.ts, ocr-keys.ts, invoice-search.ts and invoice-pdf-source.ts brought to head early with their tests); invoice-register-coverage.test.ts dropped, moved upstream to reports"
+invoicing.delta.09,invoicing,delta,3,21,3456,src/lib/invoices/__tests__/issue-and-book-invoice.test.ts,src/lib/invoices/__tests__/pdf-template-layout.test.ts,done,"21/21 delta rows closed: 4 by part 1, 14 by part 2, 3 by part 3"
+invoicing.delta.10,invoicing,delta,3,22,2886,src/lib/invoices/__tests__/pdf-template-notices.test.ts,src/lib/invoices/__tests__/recurring-run-date.test.ts,done,"22/22 delta rows closed: 12 by part 1, 10 by part 2 (peppol-inbound.ts, peppol-registration.ts, peppol-transport.ts, transports/qvalia.ts and transports/index.ts brought to head early with their tests)"
+invoicing.delta.11,invoicing,delta,3,25,3359,src/lib/invoices/__tests__/recurring-schedule-service.test.ts,src/lib/invoices/__tests__/settle-invoice-payment-sale-first.test.ts,done,"25/25 delta rows closed: 8 by part 1, 16 by part 2, 1 by part 3 (settle-invoice-payment-sale-first)"
+invoicing.delta.12,invoicing,delta,3,17,3420,src/lib/invoices/__tests__/settle-invoice-payment.engine-input.json,src/lib/invoices/__tests__/voucher-link-events.test.ts,done,"17/17 delta rows closed: 6 by part 1, 9 by part 2, 2 by part 3 (vat-rules, voucher-link-events)"
+invoicing.delta.13,invoicing,delta,3,24,3382,src/lib/invoices/__tests__/voucher-matching-booked-ore.test.ts,src/lib/invoices/contrast-check.ts,done,"24/24 delta rows closed: 7 by part 1, 14 by part 2, 3 by part 3 (bulk-reconcile and contrast-check were at head by invoicing.delta.07)"
+invoicing.delta.14,invoicing,delta,3,36,3443,src/lib/invoices/convert-to-invoice.ts,src/lib/invoices/editor/voucher-preview.ts,done,"36/36 delta rows closed: 16 by part 1, 16 by part 2, 4 by part 3 (send-sequence, status-line, summary-vat, voucher-preview; at head since invoicing.delta.05)"
+invoicing.delta.15,invoicing,delta,3,30,3357,src/lib/invoices/ensure-invoice-number.ts,src/lib/invoices/pdf-render-helpers.ts,done,"30/30 delta rows closed: 15 by part 1, 13 by part 2, 2 by part 3 (pdf-fonts, pdf-render-helpers)"
+invoicing.delta.16,invoicing,delta,3,28,3326,src/lib/invoices/pdf-template.tsx,src/lib/invoices/recurring-schedule-service.ts,done,"28/28 delta rows closed: 16 by part 1, 11 by part 2, 1 by part 3 (recurring-schedule-service, at head since invoicing.delta.04)"
+invoicing.delta.17,invoicing,delta,3,24,3476,src/lib/invoices/reminder-processor.ts,src/lib/invoices/transports/connector.ts,done,"24/24 delta rows closed: 14 by part 1, 6 by part 2, 4 by part 3"
+invoicing.delta.18,invoicing,delta,3,29,2970,src/lib/invoices/transports/index.ts,policy:invoice_deliveries.invoice_deliveries_select,done,29 of 29 rows closed
 purchasing.delta.01,purchasing,delta,3,6,2923,src/app/(dashboard)/expenses/new/page.tsx,src/app/(dashboard)/supplier-invoices/loading.tsx,done,"all 6 delta rows closed in 3 parts (expenses/new dropped upstream, purchases re-homed to its redirect); attest-steps-render.test.ts stays open with purchasing.web.05"
 purchasing.delta.02,purchasing,delta,3,43,3315,src/app/(dashboard)/supplier-invoices/page.tsx,src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.engine-input.test.ts,done,"all 43 delta rows closed in 3 parts (approve route.overdue.test.ts dropped, deleted upstream); mark-paid's shadow and strict engine-input cases wait for invoicing.api.27"
 purchasing.delta.03,purchasing,delta,3,23,3248,src/app/api/supplier-invoices/[id]/mark-paid/__tests__/route.test.ts,src/components/expenses/__tests__/learned-account-prefill.test.ts,done,23/23 files; part 1 in 69c193b68

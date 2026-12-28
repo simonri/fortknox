@@ -1,12 +1,11 @@
-import { markPortStub } from "@/lib/port-stub";
+import { apiFetch } from "@/lib/extensions/api-fetch";
 import type { CreateJournalEntryLineInput } from "@/types";
 
 /**
- * Web side of Accounted's src/lib/invoices/rot-rut-payout-recognition.ts, owned by invoicing.api.26: the part of a
- * begäran's payout that kontantmetoden books as revenue and moms instead of against 1513. RotRutPayoutMatchDialog
- * previews with it (banking.delta.05); the reads belong in the API, as getPayoutOreRounding's do
- * (rot-rut-receivable.ts). Until the API settles a payout this way too, the preview names 1513, which is what the
- * settle books.
+ * Web side of Accounted's src/lib/invoices/rot-rut-payout-recognition.ts getPayoutRecognition (invoicing.api.26): the
+ * part of a begäran's payout that kontantmetoden books as revenue and moms instead of against 1513, which
+ * RotRutPayoutMatchDialog previews. It read the begäran over supabase-js; the read now runs in the API (GET
+ * /rot-rut/payout-requests/{id}/recognition), over the same function the settle books with.
  */
 export interface PayoutRecognition {
   /** Kronor of the leg's amount the lines below carry (moms included). */
@@ -26,15 +25,44 @@ export type PayoutRecognitionResult =
     }
   | { ok: false; error: unknown };
 
+const SPLIT_UNKNOWN = "ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN";
+
 /** Does not throw: the dialog's catch would drop the öresavrundning it previews beside this. */
 export async function getPayoutRecognition(
   _companyId: string,
-  _request: { id: string; requested_total: number | string },
-  _paidAmount: number,
-  _paymentDate: string,
+  request: { id: string; requested_total: number | string },
+  paidAmount: number,
+  paymentDate: string,
 ): Promise<PayoutRecognitionResult> {
-  markPortStub(
-    "src/lib/invoices/rot-rut-payout-recognition.ts:getPayoutRecognition",
-  );
-  return { ok: true, recognition: null };
+  try {
+    const params = new URLSearchParams({
+      paid_amount: String(paidAmount),
+      payment_date: paymentDate,
+    });
+    const res = await apiFetch(
+      `/rot-rut/payout-requests/${encodeURIComponent(request.id)}/recognition?${params.toString()}`,
+    );
+    const body = (await res.json().catch(() => null)) as {
+      data?: { recognition: PayoutRecognition | null };
+      error?: { code?: string; details?: Record<string, unknown> };
+    } | null;
+    if (res.ok && body?.data) {
+      return { ok: true, recognition: body.data.recognition };
+    }
+    if (body?.error?.code === SPLIT_UNKNOWN) {
+      return {
+        ok: false,
+        code: SPLIT_UNKNOWN,
+        details: body.error.details ?? {},
+      };
+    }
+    return {
+      ok: false,
+      error: new Error(
+        `Failed to read the payout's recognition: HTTP ${res.status}`,
+      ),
+    };
+  } catch (error) {
+    return { ok: false, error };
+  }
 }

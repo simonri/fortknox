@@ -32,16 +32,16 @@ def world(session: AsyncSession, company: UUID, user: User) -> MigratedWorld:
 
 
 @pytest.fixture
-def scans(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-  """The detector's ledger scans (the TS's get_unexplained_bank_legs calls)."""
-  seen: list[dict[str, Any]] = []
-  fetch = duplicate_payment_detection._fetch_bank_legs
+def scans(monkeypatch: pytest.MonkeyPatch) -> list[str | None]:
+  """The account of each ledger scan of the detector (the TS's get_unexplained_bank_legs calls)."""
+  seen: list[str | None] = []
+  fetch = duplicate_payment_detection.get_unexplained_bank_legs
 
-  async def record(session: AsyncSession, **kwargs: Any) -> Any:
-    seen.append(kwargs)
-    return await fetch(session, **kwargs)
+  async def record(session: AsyncSession, company_id: str, bank_account_number: str | None, *args: Any) -> Any:
+    seen.append(bank_account_number)
+    return await fetch(session, company_id, bank_account_number, *args)
 
-  monkeypatch.setattr(duplicate_payment_detection, "_fetch_bank_legs", record)
+  monkeypatch.setattr(duplicate_payment_detection, "get_unexplained_bank_legs", record)
   return seen
 
 
@@ -72,7 +72,7 @@ class TestMigrationCoverage:
     assert not any("open_bank_rows" in s for s in seen)
 
   async def test_marks_only_the_row_the_ledger_explains_never_a_row_the_old_system_did_not_book(
-    self, client: httpx.AsyncClient, world: MigratedWorld, scans: list[dict[str, Any]]
+    self, client: httpx.AsyncClient, world: MigratedWorld, scans: list[str | None]
   ) -> None:
     account = await migrated(world)
     # Paid two supplier invoices in one bank row: E19 + E20 on the same day.
@@ -85,7 +85,7 @@ class TestMigrationCoverage:
     assert res.status_code == 200
     assert res.json() == {"data": {"coverage_end": COVERAGE_END, "explained_ids": [batch]}}
     # A 1930 row is searched across the whole bank range, not on 1930 alone.
-    assert [s["bank_account_number"] for s in scans] == [None]
+    assert scans == [None]
 
   async def test_marks_nothing_when_the_ledger_scan_fails_the_marker_is_advisory_and_fails_open(
     self, client: httpx.AsyncClient, world: MigratedWorld, monkeypatch: pytest.MonkeyPatch
@@ -96,12 +96,12 @@ class TestMigrationCoverage:
     async def refused(*_args: Any, **_kwargs: Any) -> Any:
       raise RuntimeError("statement timeout")
 
-    monkeypatch.setattr(duplicate_payment_detection, "_fetch_bank_legs", refused)
+    monkeypatch.setattr(duplicate_payment_detection, "get_unexplained_bank_legs", refused)
     res = await client.get(PATH)
     assert res.status_code == 200
     assert res.json()["data"]["explained_ids"] == []
 
-  async def test_returns_no_ids_without_open_rows_in_the_period(self, client: httpx.AsyncClient, world: MigratedWorld, scans: list[dict[str, Any]]) -> None:
+  async def test_returns_no_ids_without_open_rows_in_the_period(self, client: httpx.AsyncClient, world: MigratedWorld, scans: list[str | None]) -> None:
     account = await migrated(world)
     await world.tx(date(2026, 10, 17), "-7874", cash_account_id=account)
     res = await client.get(PATH)

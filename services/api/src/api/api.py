@@ -20,10 +20,17 @@ from api.documents.endpoints import router as documents_router
 from api.events.endpoints import router as events_router
 from api.expenses.endpoints import router as expenses_router
 from api.integrations.endpoints import router as integrations_router
+from api.invoices import autogiro_endpoints as invoice_autogiro_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import book_endpoints as invoice_book_endpoints  # noqa: F401 - registers on the invoices router
+from api.invoices import case_endpoints as invoice_case_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import collection_endpoints as invoice_collection_endpoints  # noqa: F401 - registers on the invoices router
+from api.invoices import collections_endpoints as invoice_collections_endpoints  # noqa: F401 - registers on the invoices router
+from api.invoices import customer_loss_endpoints as invoice_customer_loss_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import detail_reads as invoice_detail_reads  # noqa: F401 - registers on the invoices router
+from api.invoices import digital_mailbox_endpoints as invoice_digital_mailbox_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import editor_reads as invoice_editor_reads  # noqa: F401 - registers on the invoices router
+from api.invoices import file_endpoints as invoice_file_endpoints  # noqa: F401 - registers on the invoices router
+from api.invoices import late_interest_endpoints as invoice_late_interest_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import list_reads as invoice_list_reads  # noqa: F401 - registers on the invoices router
 from api.invoices import mark_sent_endpoints as invoice_mark_sent_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import payment_endpoints as invoice_payment_endpoints  # noqa: F401 - registers on the invoices router
@@ -32,6 +39,7 @@ from api.invoices import peppol_endpoints as invoice_peppol_endpoints  # noqa: F
 from api.invoices import preview_endpoints as invoice_preview_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import recurring_endpoints as invoice_recurring_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import reminder_action_endpoints as invoice_reminder_action_endpoints  # noqa: F401 - registers on the invoices router
+from api.invoices import reminder_endpoints as invoice_reminder_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import rot_rut_endpoints as invoice_rot_rut_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import self_billed_endpoints as invoice_self_billed_endpoints  # noqa: F401 - registers on the invoices router
 from api.invoices import send_endpoints as invoice_send_endpoints  # noqa: F401 - registers on the invoices router
@@ -54,6 +62,7 @@ from api.sie.intake_storage import storage_router as sie_storage_router
 from api.sie.opening_balance import endpoints as opening_balance_import_endpoints  # noqa: F401 - registers on the import router
 from api.sie.skattekonto_file import endpoints as skattekonto_file_endpoints  # noqa: F401 - registers on the import router
 from api.sie.suppliers import endpoints as supplier_import_endpoints  # noqa: F401 - registers on the import router
+from api.skatteverket.endpoints import router as skatteverket_router
 from api.storage.endpoints import router as storage_router
 from api.supplier_invoices.endpoints import router as supplier_invoices_router
 from api.suppliers.endpoints import router as suppliers_router
@@ -123,6 +132,7 @@ router.include_router(sales_orders_router)
 router.include_router(parties_router)
 router.include_router(salary_router)
 router.include_router(assets_router)
+router.include_router(skatteverket_router)
 router.include_router(deadlines_router)
 router.include_router(tax_router)
 router.include_router(vat_router)

@@ -16,7 +16,6 @@ from api.common.zod import parse, safe_parse
 from api.tests.platform.api_schemas_helpers import VALID_UUID, data, invoice, invoice_item, issues, journal_entry_line, ok, supplier_invoice_item
 
 JAMKNING_STUB = "api.salary.service.validate_jamkning"
-HOUSEWORK_STUB = "api.invoices.service.normalize_housework_type"
 
 
 class TestCrossSchemaConsistency:
@@ -316,12 +315,10 @@ class TestCreateSalaryLineItemSchemaDerivedOnlyItemTypes:
 
 
 class TestHouseworkTypeSchema:
-  @pytest.mark.needs_stub(HOUSEWORK_STUB)
   def test_stores_a_skatteverket_work_type_code_upper_cased(self) -> None:
     assert parse(HouseworkTypeSchema, "stad") == "STAD"
     assert parse(HouseworkTypeSchema, "BYGG") == "BYGG"
 
-  @pytest.mark.needs_stub(HOUSEWORK_STUB)
   def test_accepts_the_bare_kind_rot_rut(self) -> None:
     # deduction only, no arbetstyp pre-fill
     assert parse(HouseworkTypeSchema, "rut") == "RUT"
@@ -334,7 +331,6 @@ class TestHouseworkTypeSchema:
     # undefined: an absent key stays absent.
     assert "housework_type" not in data(CreateArticleSchema, {"name": "Städ", "price_excl_vat": 100})
 
-  @pytest.mark.needs_stub(HOUSEWORK_STUB)
   def test_rejects_values_the_invoice_editor_could_never_interpret(self) -> None:
     for bad in ["1", "0", "Ja", "SNICKERI", "RUT-städning"]:
       assert not ok(HouseworkTypeSchema, bad)

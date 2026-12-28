@@ -6,8 +6,8 @@ autogiro_mandates_refresh_drafts and invoices_sync_autogiro_payer_number trigger
 Accounted's RLS policies are, in Fortknox (PLAN 4.1 step 4, 4.2):
 - the SELECT policies: the CompanyScoped hook on the ORM models (api.companies.scoping.company_scope);
 - the INSERT/UPDATE policies (company_id = the active company, and the caller may write): no trigger carries them on
-  these tables, so the write that does carries them, invoicing's saveAutogiroSettings port
-  (api.invoices.autogiro_service.save_autogiro_settings, a stub until invoicing.api.15): those cases are needs_stub.
+  these tables, so the writers carry them (api.invoices.autogiro_service): the settings' here, the mandates', files' and
+  debits' in tests/invoicing/test_autogiro_service.py (TestWritePolicies).
 
 Dropped under PLAN 4.1 step 4: 'grants: members read and write, never delete; service_role everything; anon nothing'
 and the 'members never delete a file' half of the report case (table grants to anon/authenticated/service_role; no
@@ -111,7 +111,6 @@ class TestAutogiroTables:
       assert list((await session.execute(select(AutogiroFile.company_id))).scalars()) == [a.company_id]
       assert list((await session.execute(select(AutogiroDebit.company_id))).scalars()) == [a.company_id]
 
-  @pytest.mark.needs_stub("api.invoices.autogiro_service.save_autogiro_settings")
   async def test_lets_members_write_their_own_company_only(self, session: AsyncSession) -> None:
     a = await seed_company(session)
     b = await seed_company(session)
@@ -127,7 +126,6 @@ class TestAutogiroTables:
     assert await settings_rows(session, b.company_id) == 0
     assert await settings_rows(session, a.company_id) == 1
 
-  @pytest.mark.needs_stub("api.invoices.autogiro_service.save_autogiro_settings")
   async def test_lets_a_viewer_read_but_not_write(self, session: AsyncSession) -> None:
     a = await seed_company(session)
     viewer = await insert_user(session)

@@ -12,7 +12,7 @@
 Counterparts (tests/invoicing/pdf_doc.py): react-pdf's element props become the decisions in invoice_pdf_view and the
 computed style of the laid-out boxes (`wrap={false}` is `break-inside: avoid`, `fixed` a repeated position: fixed box
 or a repeated table header); @react-pdf/layout's laid-out tree is WeasyPrint's; the content-stream checks read the PDF
-with pypdfium2. Where the engines differ by design (the payment area is laid out in flow, DECISIONS.md
+with pypdfium2. Where the engines differ by design (DECISIONS.md
 invoicing.api.01) the case checks what the TS case protects.
 """
 
@@ -419,8 +419,7 @@ class TestOversizeFreeText:
     assert box["may_split"] is False
 
     landed_on: set[int] = set()
-    # The fixed layout keeps totals, the box and the payment area together, so it takes more filler rows to move the
-    # box to a later page.
+    # The fixed layout keeps the totals and the box together, so the filler rows move them as one.
     for fillers in (0, 4, 8, 12, 16, 24, 32, 40):
       filler = [make_item(sort_order=i, id=f"fill-{i}", description=f"Rad {i + 1}") for i in range(fillers)]
       pages = lay_out(props(invoice, [*filler, *rot_items]))
@@ -481,20 +480,31 @@ class TestPageBreaks:
     pages = lay_out(p)
     rows = [b for page in pages for b in walk(page) if type(b).__name__ == "TableRowBox" and "Konsulttimmar" in page_text(b)]
     assert rows and all(breaks_inside_avoid(row) for row in rows)
-    [totals] = boxes_with_class(pages, "totals-block")
-    assert "Delsumma" in page_text(totals) and breaks_inside_avoid(totals)
+    [summary] = [b for page in pages for b in walk(page) if b.element is not None and b.element.get("id") == "summary" and "BlockBox" in type(b).__name__]
+    assert "Delsumma" in page_text(summary) and breaks_inside_avoid(summary)
     [notice] = boxes_with_class(pages, "notice-slot")
     assert breaks_inside_avoid(notice)
 
   def test_draws_the_payment_area_at_a_fixed_height_above_the_footer(self) -> None:
-    # react-pdf drew the area out of the flow from a fixed `render` frame; the port lays it out in flow at the end of
-    # the totals block (DECISIONS.md, invoicing.api.01). What the TS pins holds: one fixed height, above the footer.
+    # react-pdf drew the area out of the flow from a fixed `render` frame; here it is positioned against the bottom of
+    # the page area, over its reservation. What the TS pins holds: one fixed height, right above the footer's padding.
     for count in (1, 18):
       pages = lay_out(props(sent_invoice(), [make_item(sort_order=i, id=f"item-{i}", description=f"Rad {i + 1}") for i in range(count)]))
       [area] = boxes_with_class(pages, "payment-area")
       assert abs(area.border_height() * PX_TO_PT - PAYMENT_AREA_HEIGHT_PT) < 0.01
       bottom = (area.position_y + area.margin_height()) * PX_TO_PT
       assert bottom <= A4_HEIGHT_PT - PAGE_PADDING_BOTTOM_PT + 0.5
+
+  def test_starts_the_payment_rows_at_x_186_and_keeps_a_40_character_payment_link_on_one_line(self) -> None:
+    # Port only: react-pdf's widths include the padding, so the area's columns do too (styles.ts areaLeft, areaRowLabel).
+    pages = lay_out(props(sent_invoice(payment_link_url="https://pay.example.com/invoice/abcdef0123456789abcdef"), [make_item()]))
+    [middle] = boxes_with_class(pages, "area-middle")
+    assert abs(middle.position_x * PX_TO_PT - (PAGE_MARGIN_PT + 14 + 132)) < 0.01
+    assert abs(middle.position_x * PX_TO_PT - 186) < 0.01
+    [link] = [placed for placed in placed_texts(pages) if "pay.example.com" in placed.text]
+    assert link.text == "pay.example.com/invoice/abcdef0123456..." and len(link.text) == 40
+    assert len(link.lines) == 1
+    assert abs(link.left - (186 + 72)) < 0.01
 
   def test_keeps_the_table_header_with_the_rows_below_it_and_repeats_it_with_the_table(self) -> None:
     pages = lay_out(props(sent_invoice(), [make_item(sort_order=i, id=f"item-{i}", description=f"Rad {i + 1}") for i in range(40)]))

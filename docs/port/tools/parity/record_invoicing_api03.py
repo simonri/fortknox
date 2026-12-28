@@ -1,22 +1,22 @@
 """Re-record the invoicing.api.03 parity fixtures from Accounted (PLAN §6.2).
 
   docs/port/tools/parity/setup.sh                              # once: the Accounted copy and its node_modules
-  python3 -I docs/port/tools/parity/record_invoicing_api03.py  # writes the four fixtures below
+  python3 -I docs/port/tools/parity/record_invoicing_api03.py  # writes the fixtures below
 
 | Fixture (under invoicing/)                     | TS                                                                      | Python                                                              |
 | ---------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | plan_supplier_bank_match.expected.json.gz      | src/lib/invoices/apply-supplier-payment.ts#planSupplierBankMatch        | api.invoices.apply_supplier_payment.plan_supplier_bank_match        |
 | batch_allocation_preview.expected.json.gz      | src/lib/invoices/batch-allocation-preview.ts#buildBatchAllocationPreview | api.invoices.batch_allocation_preview.build_batch_allocation_preview |
-| invoice_payment_backfill.expected.json.gz      | src/lib/invoices/backfill-invoice-payment-rows.ts#planInvoicePaymentBackfill | api.invoices.backfill_invoice_payment_rows.plan_invoice_payment_backfill |
-| settlement_sek_from_lines.expected.json.gz     | src/lib/invoices/backfill-invoice-payment-rows.ts#settlementSekFromLines | api.invoices.backfill_invoice_payment_rows.settlement_sek_from_lines |
 
 The bank matches are seeded around the bands the plan draws: exact, short and over payments by öre, by just under and
 exactly one krona and by fees up to and past RESIDUAL_MAX_AMOUNT, part-paid invoices with and without a stored
 remaining, SEK and foreign invoices with and without a booking rate, SEK and foreign bank rows with and without
-amount_sek, with and without a payment-day rate and a ledger figure for 244x, booked and never-booked invoices under both
-accounting methods. The batches mix allocation orders,
+amount_sek, booked and never-booked invoices under both accounting methods, with and without the payment-day rate and
+what 244x carries. The batches mix allocation orders,
 öre and krona residuals, cross-currency rows with usable and unusable rates, missing invoice rows, totals off by more
-than the RPC's tolerance and mixed or empty batches (recorded as the throw). The backfill plans cover every skip reason.
+than the RPC's tolerance and mixed or empty batches (recorded as the throw). Half of them also carry what the ledger
+holds on the invoice, fee rows, rows from the bookkeeping kept before (on the right and the wrong side) or a
+kontantmetoden invoice's cash lines.
 """
 
 import json
@@ -81,13 +81,13 @@ def batch(rng: random.Random, k: int) -> list[object]:
   n = rng.choice([1, 1, 2, 3, 5])
   allocations = []
   invoices: dict[str, object] = {}
-  tx_currency = "SEK" if rng.random() < 0.9 else "EUR"
+  invoice_currency = "SEK" if rng.random() < 0.9 else "sek"
   for i in range(n):
     invoice_id = f"{rng.choice('0123456789abcdef')}{rng.randint(0, 16**7):07x}-0000-4000-8000-{k:06d}{i:06d}"
     remaining = rng.choice([1000, 1250.4, 1249.6, 62500, 25750, 999.99, 0.6]) if rng.random() < 0.6 else rng.randint(1, 10_000_000) / 100
-    currency = tx_currency if rng.random() < 0.75 else rng.choice(["EUR", "USD", None])
-    rate = rng.choice([11.2, 10.95, None, 0, 100000, 9.87654]) if currency and currency != tx_currency else None
-    if currency and currency != tx_currency and rate and 0 < rate < 100000:
+    currency = invoice_currency if rng.random() < 0.75 else rng.choice(["EUR", "USD", None])
+    rate = rng.choice([11.2, 10.95, None, 0, 100000, 9.87654]) if currency and currency != invoice_currency else None
+    if currency and currency != invoice_currency and rate and 0 < rate < 100000:
       amount = round(remaining * rate + rng.choice([0, 200, -150, 0.004, -0.37]), 2)
     else:
       amount = round(remaining + rng.choice([0, 0, -0.4, 0.4, -0.99, 1, -1, 5, 0.6]), 2)
@@ -110,7 +110,7 @@ def batch(rng: random.Random, k: int) -> list[object]:
   date_ = rng.choice(["2026-07-31T00:00:00+00:00", "2026-08-05", "2025-12-31T23:59:59Z"])
   return [
     {
-      "transaction": {"amount": tx_abs if is_customer else -tx_abs, "currency": tx_currency, "date": date_},
+      "transaction": {"amount": tx_abs if is_customer else -tx_abs, "date": date_},
       "bankAccount": rng.choice(["1930", "1931", "1940"]),
       "allocations": allocations,
       "invoices": invoices,
@@ -118,74 +118,80 @@ def batch(rng: random.Random, k: int) -> list[object]:
   ]
 
 
-def backfill(rng: random.Random) -> list[object]:
-  paid = rng.choice([12500, 5000, 1000, 0, None, 9999.995, -10, 0.004])
-  currency = rng.choice(["SEK", "SEK", None, "EUR"])
-  rate = rng.choice([None, 11.5, 0]) if currency == "EUR" else None
-  invoice = {
-    "id": "inv-1",
-    "company_id": "co-1",
-    "user_id": "user-1",
-    "invoice_number": "001",
-    "status": rng.choice(["paid", "partially_paid", "sent", "paid"]),
-    "document_type": rng.choice(["invoice", None, "invoice", "proforma"]),
-    "currency": currency,
-    "exchange_rate": rate,
-    "paid_amount": paid,
-    "paid_at": "2026-08-28T12:00:00+00:00",
-  }
-  base_sek = (paid or 0) * (rate or 1)
-  vouchers = []
-  for j in range(rng.choice([0, 1, 1, 1, 2, 3])):
-    voucher: dict[str, object] = {
-      "id": f"je-{j}",
-      "source_id": rng.choice(["inv-1", "inv-1", "inv-1", "inv-2", None]),
-      "source_type": rng.choice(["invoice_paid", "invoice_cash_payment", "invoice_created"]),
-      "status": rng.choice(["posted", "posted", "reversed", "draft"]),
-      "entry_date": rng.choice(["2026-08-28", "2025-12-30", "2026-01-01"]),
+def with_batch_rows(rng: random.Random, args: list[object]) -> list[object]:
+  """What a request and the ledger add to a batch, on half of the cases, from a generator of its own."""
+  params = args[0]
+  assert isinstance(params, dict)
+  allocations, invoices = params["allocations"], params["invoices"]
+  if rng.random() < 0.5 or not allocations:
+    return args
+  is_customer = allocations[0]["kind"] == "customer_invoice"
+  for invoice in invoices.values():
+    remaining = invoice["remaining_amount"] if invoice["remaining_amount"] is not None else invoice["total"]
+    if remaining is None or rng.random() < 0.3:
+      continue
+    if invoice["currency"] in (None, "SEK", "sek"):
+      invoice["carried_sek"] = rng.choice([round(remaining), round(remaining), round(remaining + 0.25, 2), remaining, round(remaining * 0.5, 2), 0])
+    else:
+      invoice["carried_sek"] = rng.choice([round(remaining * (invoice["exchange_rate"] or 11) + 0.01, 2), round(remaining * 10.5, 2), 0, None])
+  sign = 1 if params["transaction"]["amount"] >= 0 else -1
+  amount = abs(params["transaction"]["amount"])
+  extra: dict[str, object] = {}
+  if rng.random() < 0.4:
+    fees = [{"account": rng.choice(["6570", "6990"]), "amount": rng.choice([25, 1500, 20.004, 0.4])} for _ in range(rng.choice([1, 2]))]
+    if rng.random() < 0.5:
+      fees[0]["description"] = "  Avgift juni "
+    extra["fees"] = fees
+    amount += (-1 if is_customer else 1) * sum(round(f["amount"], 2) for f in fees)
+  if rng.random() < 0.4:
+    rows = [{"account": "1510" if is_customer else "2440", "amount": rng.choice([1250, 18521.5, 0.6])} for _ in range(rng.choice([1, 2]))]
+    if rng.random() < 0.5:
+      rows[0]["description"] = " Faktura 9001 "
+    wrong_side = rng.random() < 0.05
+    extra["customerReceivables" if is_customer != wrong_side else "supplierDebts"] = rows
+    amount += sum(r["amount"] for r in rows)
+  if is_customer and rng.random() < 0.3:
+    first = allocations[0]
+    vat = round(first["amount"] * 0.2, 2)
+    extra["cashLines"] = {
+      first["invoice_id"]: [
+        {"account_number": "3001", "debit_amount": 0, "credit_amount": round(first["amount"] - vat, 2)},
+        {"account_number": "2611", "debit_amount": 0, "credit_amount": vat if rng.random() < 0.9 else vat + 1},
+      ]
     }
-    choice = rng.random()
-    if choice < 0.8:
-      voucher["settlement_sek"] = round(base_sek + rng.choice([0, 0, 0.4, -0.5, 0.51, -0.51, 100, base_sek * 0.009, base_sek * 0.011]), 2)
-    elif choice < 0.9:
-      voucher["settlement_sek"] = None
-    vouchers.append(voucher)
-  count = rng.choice([0, 0, 0, 1, 2])
-  existing = {"count": count, "sum": 0 if count == 0 else rng.choice([paid or 0, (paid or 0) - 0.004, (paid or 0) - 100, (paid or 0) + 1])}
-  return [invoice, vouchers, existing]
+  return [{**params, **extra, "transaction": {**params["transaction"], "amount": sign * round(amount, 2)}}]
 
 
-def lines(rng: random.Random) -> list[object]:
-  accounts = ["1510", "1930", "1931", "1686", "1513", "3001", "2611", "3740", "19", "1510 "]
-  out = []
-  for _ in range(rng.choice([0, 1, 2, 3, 4])):
-    amount = rng.choice([12500, 0.4, 1250, 17500, 0, 0.1, 0.2]) if rng.random() < 0.6 else rng.randint(1, 10_000_000) / 100
-    debit = rng.random() < 0.5
-    out.append(
-      {
-        "account_number": rng.choice(accounts),
-        "debit_amount": amount if debit else rng.choice([0, None]),
-        "credit_amount": rng.choice([0, None]) if debit else amount,
-      }
-    )
-  return [out]
+def with_ledger_facts(rng: random.Random, args: list[object]) -> list[object]:
+  """The payment-day rate and what 244x carries, on half of the cases: near the booking rate, near what a cross-currency
+  row states, and off. Drawn from a generator of its own, so the batches below keep their seeds."""
+  params = args[0]
+  assert isinstance(params, dict)
+  if rng.random() < 0.5:
+    return args
+  invoice, transaction = params["invoice"], params["transaction"]
+  remaining = invoice["remaining_amount"] if invoice["remaining_amount"] is not None else invoice["total"] - (invoice["paid_amount"] or 0)
+  sek = -transaction["amount"] if transaction["currency"] == "SEK" else abs(transaction["amount_sek"] or 0)
+  implied = sek / remaining if remaining > 0 and sek else 11
+  rate = rng.choice([None, 0, 10.9455, round(implied, 4), round(implied * 1.015, 4), round(implied * 0.93, 4), round(implied * 1.4, 4)])
+  carried = rng.choice([None, round(remaining * (invoice["exchange_rate"] or 11), 2), round(remaining * 11, 2) + 0.01, round(remaining * 10.5, 2), 0])
+  return [{**params, "paymentRate": rate, "carriedSek": carried}]
 
 
 def record(module: str, export: str, cases: list[list[object]], out_name: str) -> None:
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / f"{out_name}.cases.json"
     inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
-    out = OUT / f"{out_name}.expected.json.gz"
-    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out), "--conditions", "react-server"], check=True)
+    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(OUT / f"{out_name}.expected.json.gz"), "--conditions", "react-server"], check=True)
 
 
 def main() -> None:
-  rng, fx_rng = random.Random(SEED), random.Random(SEED + 1)
+  rng = random.Random(SEED)
+  facts = random.Random(SEED + 1)
+  rows = random.Random(SEED + 2)
   OUT.mkdir(exist_ok=True)
-  record("src/lib/invoices/apply-supplier-payment.ts", "planSupplierBankMatch", [supplier_match(rng, fx_rng) for _ in range(4000)], "plan_supplier_bank_match")
-  record("src/lib/invoices/batch-allocation-preview.ts", "buildBatchAllocationPreview", [batch(rng, k) for k in range(2000)], "batch_allocation_preview")
-  record("src/lib/invoices/backfill-invoice-payment-rows.ts", "planInvoicePaymentBackfill", [backfill(rng) for _ in range(2000)], "invoice_payment_backfill")
-  record("src/lib/invoices/backfill-invoice-payment-rows.ts", "settlementSekFromLines", [lines(rng) for _ in range(1500)], "settlement_sek_from_lines")
+  record("src/lib/invoices/apply-supplier-payment.ts", "planSupplierBankMatch", [with_ledger_facts(facts, supplier_match(rng)) for _ in range(4000)], "plan_supplier_bank_match")
+  record("src/lib/invoices/batch-allocation-preview.ts", "buildBatchAllocationPreview", [with_batch_rows(rows, batch(rng, k)) for k in range(2000)], "batch_allocation_preview")
 
 
 if __name__ == "__main__":

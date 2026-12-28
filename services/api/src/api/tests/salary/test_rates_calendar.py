@@ -8,7 +8,6 @@ When this fails: add next year's figures from their official sources, never by c
 
 from datetime import UTC, datetime
 
-import pytest
 from api.bookkeeping.mapping_engine import CAPITALIZATION_THRESHOLD_YEARS
 from api.common.dates import today_iso_stockholm
 from api.invoices.late_payment_interest import has_referensranta_for
@@ -38,7 +37,6 @@ class TestYearlyFiguresInCode:
     for year in required_years(PAYROLL_RATES_DUE, datetime.now(UTC)):
       assert year in CAPITALIZATION_THRESHOLD_YEARS, f"api/bookkeeping/mapping_engine.py PRISBASBELOPP_HALVES has no {year}"
 
-  @pytest.mark.needs_stub("api.invoices.late_payment_interest.has_referensranta_for")
   def test_has_the_referensranta_for_the_half_year_that_has_begun(self) -> None:
     today = today_iso_stockholm()
     assert has_referensranta_for(today), (

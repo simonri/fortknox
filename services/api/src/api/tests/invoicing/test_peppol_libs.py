@@ -1,23 +1,35 @@
-"""Ports of src/lib/invoices/__tests__/peppol-access.test.ts (7), peppol-transport.test.ts (5) and
+"""Ports of src/lib/invoices/__tests__/peppol-access.test.ts (17), peppol-transport.test.ts (5) and
 peppol-delivery.test.ts (1): the Peppol gate, the transport registry and the delivery fingerprint, ported early by
 invoicing.api.01 for GET /invoices/{id}/peppol/deliveries.
 
 The TS queued the access row and the send count on a mocked service client. Here the access row and the deliveries
-are real rows; an upsert the TS inspected is read back from peppol_access.
+are real rows; an upsert the TS inspected is read back from peppol_access. The TS's two counts (submitted this month,
+unstamped and created this month) are one statement here, so its queries are read as what they count.
 """
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 import pytest
 from api.invoices import peppol_access, peppol_transport
-from api.invoices.peppol_access import check_peppol_send_permission, request_peppol_access, set_peppol_access, summarize_peppol_access
+from api.invoices.peppol_access import (
+  check_peppol_send_permission,
+  count_peppol_sends,
+  peppol_connection_state,
+  peppol_receiving_on,
+  peppol_send_period_start,
+  request_peppol_access,
+  set_peppol_access,
+  summarize_peppol_access,
+)
 from api.invoices.peppol_delivery import sha256_hex
 from api.invoices.peppol_transport import get_peppol_transport, get_peppol_transport_availability, register_peppol_transport
 from api.models.user import User
 from api.settings import settings
-from api.tests.fixtures.pg import insert_fiscal_period
+from api.tests.fixtures.pg import insert_company, insert_fiscal_period
 from api.tests.invoicing.conftest import insert_invoice
+from api.tests.invoicing.peppol_rows import insert_delivery
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +44,7 @@ def row(**overrides: Any) -> dict[str, Any]:
     "requested_by": "user-1",
     "request_note": None,
     "enabled_at": "2026-08-21T16:00:00.000Z",
-    "enabled_by": "jakob",
+    "enabled_by": "anna",
     "disabled_at": None,
     "note": None,
     "created_at": "2026-08-21T15:00:00.000Z",
@@ -91,59 +103,138 @@ class TestCheckPeppolSendPermission:
     assert counted == []
 
   async def test_refuses_a_requested_or_disabled_company(self, session: AsyncSession, company: UUID, user: User) -> None:
-    await request_peppol_access(session, company, user.id, None)
+    await request_peppol_access(session, company, user.id, None, wants_receiving=False)
     assert (await check_peppol_send_permission(session, company))["code"] == "PEPPOL_ACCESS_REQUIRED"
-    await set_peppol_access(session, company, status="disabled", by="jakob")
+    await set_peppol_access(session, company, status="disabled", by="anna")
     assert (await check_peppol_send_permission(session, company))["code"] == "PEPPOL_ACCESS_REQUIRED"
 
   async def test_allows_an_enabled_company_under_its_cap_and_refuses_at_the_cap(self, session: AsyncSession, company: UUID, user: User) -> None:
-    await set_peppol_access(session, company, status="enabled", max_sends=3, by="jakob")
+    await set_peppol_access(session, company, status="enabled", max_sends=3, by="anna")
     await insert_sends(session, company, user, 2)
     assert await check_peppol_send_permission(session, company) == {"ok": True, "remaining": 1}
 
-    await set_peppol_access(session, company, status="enabled", max_sends=2, by="jakob")
+    await set_peppol_access(session, company, status="enabled", max_sends=2, by="anna")
     result = await check_peppol_send_permission(session, company)
     assert (result["ok"], result["code"]) == (False, "PEPPOL_SEND_LIMIT_REACHED")
 
   async def test_treats_a_null_cap_as_unlimited(self, session: AsyncSession, company: UUID, user: User) -> None:
-    await set_peppol_access(session, company, status="enabled", max_sends=None, by="jakob")
+    await set_peppol_access(session, company, status="enabled", max_sends=None, by="anna")
     await insert_sends(session, company, user, 3)
     assert await check_peppol_send_permission(session, company) == {"ok": True, "remaining": None}
 
 
+class TestPeppolSendPeriodStart:
+  def test_starts_the_period_at_midnight_on_the_1st_in_stockholm_summer_and_winter_time(self) -> None:
+    assert peppol_send_period_start(datetime(2026, 10, 18, 10, 0, tzinfo=UTC)) == datetime(2026, 9, 30, 22, 0, tzinfo=UTC)
+    assert peppol_send_period_start(datetime(2026, 11, 18, 10, 0, tzinfo=UTC)) == datetime(2026, 10, 31, 23, 0, tzinfo=UTC)
+
+  def test_follows_the_stockholm_calendar_near_midnight_on_the_1st(self) -> None:
+    # 23:30Z on 31 October is already 00:30 on 1 November in Stockholm.
+    assert peppol_send_period_start(datetime(2026, 10, 31, 23, 30, tzinfo=UTC)) == datetime(2026, 10, 31, 23, 0, tzinfo=UTC)
+    # 22:30Z on 31 October is still October in Stockholm.
+    assert peppol_send_period_start(datetime(2026, 10, 31, 22, 30, tzinfo=UTC)) == datetime(2026, 9, 30, 22, 0, tzinfo=UTC)
+
+
 @pytest.mark.asyncio
-class TestRequestAndSetPeppolAccess:
-  async def test_creates_a_request_is_idempotent_on_a_second_ask_and_refuses_when_already_enabled(
+class TestCountPeppolSends:
+  async def test_counts_transmissions_submitted_this_calendar_month_plus_unstamped_ones_created_this_month(
     self, session: AsyncSession, company: UUID, user: User
   ) -> None:
-    first = await request_peppol_access(session, company, user.id, "offentlig sektor")
+    start = datetime(2026, 9, 30, 22, 0, tzinfo=UTC)
+    before = start - timedelta(seconds=1)
+    for _ in range(4):
+      await insert_delivery(session, company, user.id, submitted_at=start, created_at=before)
+    await insert_delivery(session, company, user.id, submitted_at=None, created_at=start)
+    # Not counted: submitted last month whenever created, unstamped from last month, never handed over, another company.
+    await insert_delivery(session, company, user.id, submitted_at=before, created_at=start)
+    await insert_delivery(session, company, user.id, submitted_at=None, created_at=before)
+    await insert_delivery(session, company, user.id, status="staged", provider=None, provider_submission_id=None, submitted_at=None, created_at=start)
+    await insert_delivery(session, await insert_company(session, user.id), user.id, submitted_at=start)
+    assert await count_peppol_sends(session, company, datetime(2026, 10, 18, 10, 0, tzinfo=UTC)) == 5
+
+  async def test_raises_naming_the_reason_when_the_count_fails(self, session: AsyncSession, company: UUID) -> None:
+    # The TS also reads the code or HTTP status of a refused count, because a HEAD answer has no body (crm#1641); a
+    # refused statement here always carries the database's message.
+    await session.execute(text("ALTER TABLE peppol_deliveries RENAME TO peppol_deliveries_gone"))
+    with pytest.raises(RuntimeError, match='Failed to count Peppol sends: .*"peppol_deliveries" does not exist'):
+      await count_peppol_sends(session, company)
+
+
+@pytest.mark.asyncio
+class TestRequestAndSetPeppolAccess:
+  async def test_creates_a_request_with_the_receiving_choice_is_idempotent_on_a_second_ask_and_refuses_when_already_enabled(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    first = await request_peppol_access(session, company, user.id, "offentlig sektor", wants_receiving=True)
     assert (first["ok"], first["created"]) == (True, True)
     stored = await stored_access(session, company)
-    assert (stored["status"], stored["requested_by"], stored["request_note"]) == ("requested", user.id, "offentlig sektor")
+    assert (stored["status"], stored["requested_by"], stored["request_note"], stored["receive_enabled"]) == (
+      "requested",
+      user.id,
+      "offentlig sektor",
+      True,
+    )
     requested_at = stored["requested_at"]
 
-    second = await request_peppol_access(session, company, user.id, None)
+    second = await request_peppol_access(session, company, user.id, None, wants_receiving=False)
     assert (second["ok"], second["created"]) == (True, False)
-    assert (await stored_access(session, company))["requested_at"] == requested_at
+    stored = await stored_access(session, company)
+    assert (stored["requested_at"], stored["receive_enabled"]) == (requested_at, True)
 
-    await set_peppol_access(session, company, status="enabled", by="jakob")
-    assert await request_peppol_access(session, company, user.id, None) == {"ok": False, "code": "PEPPOL_ACCESS_ALREADY_ENABLED"}
+    await set_peppol_access(session, company, status="enabled", by="anna")
+    assert await request_peppol_access(session, company, user.id, None, wants_receiving=False) == {
+      "ok": False,
+      "code": "PEPPOL_ACCESS_ALREADY_ENABLED",
+    }
+
+  async def test_keeps_a_row_the_operators_disabled_disabled_asking_again_goes_through_support(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await set_peppol_access(session, company, status="disabled", by="anna")
+    before = await stored_access(session, company)
+    assert await request_peppol_access(session, company, user.id, None, wants_receiving=False) == {"ok": False, "code": "PEPPOL_ACCESS_DISABLED"}
+    assert await stored_access(session, company) == before
 
   async def test_grants_with_a_cap_and_receiving_flag_and_disables_without_touching_the_cap(self, session: AsyncSession, company: UUID) -> None:
-    granted = await set_peppol_access(session, company, status="enabled", max_sends=25, receive_enabled=True, by="jakob")
+    granted = await set_peppol_access(session, company, status="enabled", max_sends=25, receive_enabled=True, by="anna")
     assert (granted["status"], granted["max_sends"], granted["receive_enabled"], granted["enabled_by"], granted["disabled_at"]) == (
       "enabled",
       25,
       True,
-      "jakob",
+      "anna",
       None,
     )
     assert isinstance(granted["enabled_at"], str)
 
-    disabled = await set_peppol_access(session, company, status="disabled", by="jakob")
+    disabled = await set_peppol_access(session, company, status="disabled", by="anna")
     assert disabled["status"] == "disabled"
     assert disabled["max_sends"] == 25
     assert isinstance(disabled["disabled_at"], str)
+
+
+class TestPeppolConnectionState:
+  def test_reads_send_only_access_without_a_registration_as_sending_not_off(self) -> None:
+    assert peppol_connection_state(summarize_peppol_access(row(receive_enabled=False, max_sends=10), 0), None) == "sending"
+
+  def test_reads_a_published_or_publishing_registration_as_receiving(self) -> None:
+    access = summarize_peppol_access(row(receive_enabled=True), 0)
+    assert peppol_connection_state(access, "registered") == "receiving"
+    assert peppol_connection_state(access, "pending") == "receiving"
+
+  def test_reads_send_and_receive_access_before_the_registration_as_sending(self) -> None:
+    access = summarize_peppol_access(row(receive_enabled=True), 0)
+    assert peppol_connection_state(access, None) == "sending"
+    assert peppol_connection_state(access, "deregistered") == "sending"
+
+  def test_reads_no_requested_or_disabled_access_as_off(self) -> None:
+    assert peppol_connection_state(None, None) == "off"
+    assert peppol_connection_state(summarize_peppol_access(None, 0), None) == "off"
+    assert peppol_connection_state(summarize_peppol_access(row(status="requested"), 0), None) == "off"
+    assert peppol_connection_state(summarize_peppol_access(row(status="disabled"), 0), "failed") == "off"
+
+  def test_peppol_receiving_on_is_true_only_for_registered_and_pending(self) -> None:
+    assert peppol_receiving_on("registered") is True
+    assert peppol_receiving_on("pending") is True
+    assert peppol_receiving_on("failed") is False
+    assert peppol_receiving_on(None) is False
 
 
 # ── peppol-transport.ts ──

@@ -10,11 +10,13 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+import pytest_asyncio
 import structlog
 from api.invoices import sale_first
 from api.models.user import User
 from api.reconciliation import match_batch_allocate as match_batch_rpc
 from api.supplier_invoices import registration_first
+from api.tests.banking.categorize_fakes import set_settings
 from api.tests.banking.conftest import insert_transaction, replica
 from api.tests.banking.match_fakes import insert_invoice, insert_supplier_invoice
 from api.transactions.match_batch import match_transaction_batch
@@ -66,8 +68,10 @@ class BatchWorld:
     return await match_transaction_batch(self.session, self.company, self.user.id, log, str(tx_id), {"allocations": allocations}, dry_run=dry_run)
 
 
-@pytest.fixture
-def world(session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> BatchWorld:
+@pytest_asyncio.fixture
+async def world(session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> BatchWorld:
+  # The kontantmetoden check refuses a batch whose company has no accounting method on record (accounted#58).
+  await set_settings(session, company, accounting_method="accrual")
   w = BatchWorld(session, company, user)
 
   async def plan_registrations(_ctx: Any, ids: list[str], *, settlement_date: Any) -> Any:
@@ -79,12 +83,12 @@ def world(session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.
     w.calls.append(("book_registrations", plans))
     return w.registration_booking
 
-  async def plan_sales(_session: Any, _company: Any, _user: Any, _log: Any, ids: list[str], settlement_date: Any) -> Any:
+  async def plan_sales(_ctx: Any, ids: list[str], settlement_date: Any) -> Any:
     w.calls.append(("plan_sales", ids))
     w.settlement_date = settlement_date
     return w.sale_plan
 
-  async def book_sales(_session: Any, _company: Any, _user: Any, _log: Any, plans: Any) -> Any:
+  async def book_sales(_ctx: Any, plans: Any) -> Any:
     w.calls.append(("book_sales", plans))
     return w.sale_booking
 

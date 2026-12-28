@@ -1,6 +1,7 @@
 import {
   buildInvoiceWritePayload,
   type DeductionItemFields,
+  type EditorVatStatement,
   type SelfBillingCarrierFields,
 } from "@/lib/invoices/editor-payload";
 
@@ -9,7 +10,8 @@ import {
  * /api/invoices/preview-pdf and preview-email), built from the same form
  * values and through the same body builder as the write path, so what the
  * preview prints is what the saved invoice prints. The preview schemas strip
- * the keys they do not render (article links, accounts, dimensions).
+ * the keys they do not render (accounts, dimensions); the article link stays
+ * for the article number column.
  */
 
 export interface QuoteValidityFields {
@@ -37,6 +39,10 @@ export interface EditorPreviewOptions {
   defaultDims: Record<string, string>;
   /** The number to print: the predicted next number, or the draft's own. */
   invoiceNumber: string | null;
+  /** The invoice's own VAT treatment, so the preview prints its notice. */
+  vatStatement?: EditorVatStatement;
+  /** The draft is a räntefaktura: the preview prints no late-payment terms, like the sent PDF. */
+  lateInterestInvoice?: boolean;
 }
 
 export function buildEditorPreviewRequest<
@@ -53,11 +59,41 @@ export function buildEditorPreviewRequest<
     ...buildInvoiceWritePayload(withQuoteValidity(values), {
       oreRounding: options.oreRounding,
       defaultDims: options.defaultDims,
+      vatStatement: options.vatStatement,
     }),
     // '' is "the company default" in the form; the preview reads null so.
     payment_cash_account_id: values.payment_cash_account_id || null,
     invoice_number: options.invoiceNumber,
+    ...(options.lateInterestInvoice ? { is_late_interest_invoice: true } : {}),
   };
+}
+
+/**
+ * What a preview's exchange rate is for: the currency and the rate date (the
+ * delivery date, else the invoice date, as the write path picks the rate).
+ * Null for a request without a currency.
+ */
+export function previewRateKey(
+  request: {
+    currency?: string | null;
+    invoice_date?: string | null;
+    delivery_date?: string | null;
+  } | null,
+): string | null {
+  if (!request?.currency) return null;
+  return `${request.currency}|${request.delivery_date || request.invoice_date || ""}`;
+}
+
+/** The same key read back from a request body as it was sent (JSON); null when unreadable. */
+export function previewRateKeyOfBody(body: string | null): string | null {
+  if (!body) return null;
+  try {
+    return previewRateKey(JSON.parse(body));
+  } catch {
+    // Safe to ignore: the body is the editor's own JSON, and an unreadable
+    // one only means its rate is not used (the total counts as unknown).
+    return null;
+  }
 }
 
 /** What the preview-pdf response headers say about the render. */

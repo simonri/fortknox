@@ -1,6 +1,7 @@
 // Types-only stub of Accounted's src/lib/signing/requests.ts (corporate.api.07) for the årsredovisning page
 // (bookkeeping.delta.01): SigningRequestView and SignerView copied, with the src/lib/signing/types.ts unions they use.
-// Corporate replaces it with its port. Row: docs/port/manifest/stubs/bookkeeping.csv.
+// closing.web.02 added CreatedSigningRequest and CreatedSigner. Corporate replaces it with its port. Rows:
+// docs/port/manifest/stubs/bookkeeping.csv and closing.csv.
 
 type SigningRequestStatus = "open" | "completed" | "declined" | "cancelled";
 type SigningRequestState = SigningRequestStatus | "expired";
@@ -47,4 +48,27 @@ export interface SigningRequestView {
   signed_document_id: string | null;
   evidence_document_id: string | null;
   signers: SignerView[];
+}
+
+export interface CreatedSigner {
+  signer_id: string;
+  position: number;
+  name: string;
+  email: string | null;
+  /** The årsredovisning slot this signer fills, on a request over a locked version. */
+  annual_report_signature_id: string | null;
+  lock: SignerLockKind;
+  email_sent: boolean;
+  /** The signer's link: answered only when no mail carried it. The URL is the credential. */
+  url: string | null;
+}
+
+export interface CreatedSigningRequest {
+  signing_request_id: string;
+  status: "open";
+  title: string;
+  document_id: string;
+  document_sha256: string;
+  expires_at: string;
+  signers: CreatedSigner[];
 }

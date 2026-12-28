@@ -108,6 +108,8 @@ SANCTION_FLAGS: dict[str, str] = {
   "gnubok.asset_component_split": "on",
   "gnubok.asset_components_sync": "on",
   "gnubok.k3_transition_commit": "on",
+  "gnubok.collections_rebook": "true",
+  "gnubok.customer_loss_status": "true",
 }
 
 

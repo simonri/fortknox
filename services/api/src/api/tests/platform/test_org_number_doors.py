@@ -205,7 +205,6 @@ class TestAFilingIdentityFitsTheLegalForm:
     with pytest.raises(FilingIdentityError):
       to_redovisare12(stored, "aktiebolag")
 
-  @pytest.mark.needs_stub("api.skatteverket.service.generate_skattekonto_ocr")
   @pytest.mark.parametrize("stored", REFUSED_ON_AN_AKTIEBOLAG)
   def test_refuses_at_every_door(self, stored: str) -> None:
     from api.salary.agi import xml_generator
@@ -323,7 +322,6 @@ class TestOneTenDigitKey:
     assert to_redovisare12(plus, "enskild_firma") == f"19{born_1925}"
     assert to_redovisare12(born_1925, "enskild_firma") == f"20{born_1925}"
 
-  @pytest.mark.needs_stub("api.invoices.service.beslut_file_is_for_company")
   def test_a_beslutsfil_is_this_companys_whichever_form_either_side_writes_the_number_in(self) -> None:
     from api.invoices.service import beslut_file_is_for_company
 
@@ -366,7 +364,8 @@ class TestLegalPersonOrNaturalPerson:
     from api.invoices.peppol_registration import prepare_peppol_participant
 
     settings = {"org_number": f"18{PERSON}", "company_name": "X", "vat_number": None, "city": None, "country": "SE", "entity_type": None}
-    assert prepare_peppol_participant(settings) == {"ok": False, "code": "PEPPOL_REGISTRATION_PERSONAL_NUMBER"}
+    refused = prepare_peppol_participant(settings)
+    assert (refused.ok, refused.code) == (False, "PEPPOL_REGISTRATION_PERSONAL_NUMBER")
 
 
 # ── the wrong-company check (import-org-number-key) ────────────────────────────────────────────────────────────

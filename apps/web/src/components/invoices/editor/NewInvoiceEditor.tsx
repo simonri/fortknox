@@ -3,13 +3,15 @@
 // Port of Accounted's src/components/invoices/editor/NewInvoiceEditor.tsx (invoicing.web.06, ported early by
 // invoicing.web.04 with the editor it mounts). Fortknox: the two supabase-js copy-source reads (the invoice by id and
 // company, its lines by invoice_id) are GET /invoices/{id} (lib/invoices/detail-reads' fetchInvoiceWithRelations,
-// which embeds the lines; DECISIONS invoicing.web.03), next/link is the router's Link and next-intl is use-intl.
+// which embeds the lines; DECISIONS invoicing.web.03), and next-intl is use-intl.
 
-import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
+import { ExclamationTriangleIcon } from "@/components/icons";
 import { InvoiceEditorShellSkeleton } from "@/components/invoices/editor/InvoiceEditorShellSkeleton";
 import InvoiceEditor from "@/components/invoices/InvoiceEditor";
+import { EmptyState } from "@/components/ui/empty-state";
+import { useViewerRedirect } from "@/components/ui/viewer-lock";
 import { useCompany } from "@/contexts/CompanyContext";
 import {
   buildInvoiceCopyInitial,
@@ -41,6 +43,9 @@ export default function NewInvoiceEditor({
 }: Props) {
   const t = useTranslations("invoice_editor");
   const { company } = useCompany();
+  const canWrite = useViewerRedirect(
+    documentType === "quote" ? "/quotes" : "/invoices",
+  );
   const [copyLoad, setCopyLoad] = useState<{
     sourceId: string | null;
     initial: InvoiceCopyInitial | null;
@@ -76,23 +81,26 @@ export default function NewInvoiceEditor({
     };
   }, [company?.id, copyFromId]);
 
+  // A read-only member gets the list, never the editor.
+  if (!canWrite) return null;
+
   if (copyFromId) {
     const copyInitial =
       copyLoad.sourceId === copyFromId ? copyLoad.initial : null;
     const copyLoadFailed = copyLoad.sourceId === copyFromId && copyLoad.failed;
     if (copyLoadFailed) {
+      // Full-bleed route: the editor owns its padding, so the state brings the
+      // gutter. No retry: the source is gone or cannot be a template.
       return (
-        <div className="space-y-2 px-4 py-12 text-center md:px-6">
-          <p className="text-[15px]">{t("copy_load_failed_title")}</p>
-          <p className="text-[13px] text-muted-foreground">
-            {t("copy_load_failed_description")}
-          </p>
-          <Link
-            to="/invoices"
-            className="text-[13px] underline underline-offset-4"
-          >
-            {t("back")}
-          </Link>
+        <div className="px-4 pt-4 md:px-6">
+          <EmptyState
+            tone="error"
+            icon={ExclamationTriangleIcon}
+            title={t("copy_load_failed_title")}
+            description={t("copy_load_failed_description")}
+            secondaryActionLabel={t("back")}
+            secondaryActionHref="/invoices"
+          />
         </div>
       );
     }

@@ -1,7 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/types.ts (closing.api.08): the whole file is types, copied so the
-// year-end wizard (bookkeeping.web.02) can type the dispositions response. Closing replaces it with its port.
-// Row: docs/port/manifest/stubs/bookkeeping.csv. At f55bc8614 (bookkeeping.delta.07): the TaxAdjustment* types
-// Accounted re-exports from src/lib/reports/tax-adjustments.ts are inlined.
+// The web copy of Accounted's src/lib/bokslut/types.ts at f55bc8614 (closing.api.08): the shapes the dispositions routes answer.
+// The TaxAdjustment* types it re-exports from src/lib/reports/tax-adjustments.ts are inlined.
 
 import type { DeferredTaxSnapshot } from "@/lib/bokslut/tax-provision/deferred-tax-service";
 import type { CreateJournalEntryLineInput, EntityType } from "@/types";

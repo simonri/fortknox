@@ -179,13 +179,13 @@ class TestThePublicFeed:
     assert "moms_monthly" not in ics and "Kund AB" not in ics
 
   async def test_an_invoice_is_only_there_while_it_can_be_owed(self, public: PublicFeed) -> None:
-    original = await public.invoice("1001")
-    await public.invoice("1002", status="paid")
-    await public.invoice("9001", credited_invoice_id=original, subtotal=-1000, vat_amount=-250, total=-1250)
-    await public.invoice("9002", document_type="proforma")
-    await public.invoice("9003", status="draft")
+    original = await public.invoice("F-1001")
+    await public.invoice("F-1002", status="paid")
+    await public.invoice("F-9001", credited_invoice_id=original, subtotal=-1000, vat_amount=-250, total=-1250)
+    await public.invoice("F-9002", document_type="proforma")
+    await public.invoice("F-9003", status="draft")
     ics = (await public.get()).text
-    assert [number for number in ("1001", "1002", "9001", "9002", "9003") if number in ics] == ["1001", "1002"]
+    assert [number for number in ("F-1001", "F-1002", "F-9001", "F-9002", "F-9003") if number in ics] == ["F-1001", "F-1002"]
 
   @pytest.mark.parametrize(
     ("instant", "first", "last", "before", "after"),

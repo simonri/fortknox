@@ -85,3 +85,24 @@ async def load_sales_order(session: AsyncSession, company_id: Any, order_id: str
   if error is not None or invoiced is None:
     return fail_db(error or RuntimeError("invoiced quantities"))
   return ServiceResult(ok=True, order=decorate(mask_embedded_customer(pg_row(row)), invoiced))
+
+
+async def load_sales_order_source_document(session: AsyncSession, company_id: Any, source_invoice_id: Any) -> tuple[dict[str, Any] | None, Exception | None]:
+  """loadSalesOrderSourceDocument: {document_type, invoice_number} of the proforma or offert the order was created from,
+  what its "Skapad från" row names. None when the order has none or the document is gone; a read error is returned for
+  the caller to log, never to fail the order."""
+  if not source_invoice_id:
+    return None, None
+  try:
+    async with session.begin_nested():
+      row = (
+        await session.execute(
+          text("SELECT document_type, invoice_number FROM invoices WHERE id = CAST(:id AS uuid) AND company_id = CAST(:c AS uuid)"),
+          {"id": str(source_invoice_id), "c": str(company_id)},
+        )
+      ).first()
+  except DBAPIError as e:
+    return None, e
+  if row is None or not row.document_type:
+    return None, None
+  return {"document_type": row.document_type, "invoice_number": row.invoice_number}, None

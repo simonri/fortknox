@@ -106,7 +106,6 @@ class TestInvoiceUnderlag:
     async with company_scope(session, viewer, s.company_id):
       assert await linked_documents(session, Link, invoice) == [linked]
 
-  @pytest.mark.needs_stub("route:POST /api/invoices/[id]/underlag")
   async def test_a_viewer_cannot_link_or_unlink(self, session: AsyncSession, client: httpx.AsyncClient, user: User) -> None:
     s = await seed_company(session)
     await insert_company_member(session, s.company_id, user.id, "viewer")

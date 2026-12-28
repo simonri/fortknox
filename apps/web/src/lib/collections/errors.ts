@@ -1,11 +1,9 @@
 /**
- * Web copy of the client-safe part of Accounted's src/lib/collections/errors.ts (invoicing, invoicing.api.18's row)
- * at the pin, copied by tenancy.web.09 for the collections settings section (collectionsErrorMessageFor in
- * components/collections/collections-client.ts): the provider's fallback name, the bilingual message templates and
- * the envelope code they are looked up under. CollectionsError, isCollectionsError and the COLLECTIONS_* code
- * constants are the server's and stay with invoicing's port; the connector code constants are inlined as their
- * values (lib/connect/instance/connector-error.ts). User-visible branding says Fortknox. invoicing replaces this file.
- * Row: docs/port/manifest/stubs/tenancy.csv.
+ * Web copy of the client-safe part of Accounted's src/lib/collections/errors.ts: the provider's fallback name, the
+ * bilingual message templates and the envelope code they are looked up under. CollectionsError, isCollectionsError
+ * and the COLLECTIONS_* code constants are the server's (api.invoices.collections_errors); the connector code
+ * constants are inlined as their values (lib/connect/instance/connector-error.ts). User-visible branding says
+ * Fortknox.
  */
 
 export const PROVIDER_FALLBACK_NAME = {

@@ -1,4 +1,4 @@
-"""Port of src/app/api/invoices/[id]/convert/__tests__/route.test.ts (16): POST /invoices/{id}/convert.
+"""Port of src/app/api/invoices/[id]/convert/__tests__/route.test.ts (33): POST /invoices/{id}/convert.
 
 The sources are inserted rows and the conversion runs against the database (api.invoices.convert_to_invoice). The
 TS's queued `{ error }` steps are statements the database refuses (`refuse`, a temporary trigger); its races are
@@ -7,20 +7,20 @@ insert) or just before the items insert (after the source was read). "Does not a
 company_settings counter itself.
 """
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from api.common.dates import add_days_iso, today_iso_stockholm
 from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.invoices import convert_to_invoice
 from api.models.user import User
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, invoice_row, refuse, upsert_settings
 from api.tests.ledger.conftest import anonymous
-from api.tests.port_manifest import behind_pin
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -31,10 +31,10 @@ pytestmark = pytest.mark.asyncio
 SOURCE_ID = UUID("0c2b6d0a-1e7f-4f7a-8f33-6a2d9b1c4e01")
 
 
-async def seed(session: AsyncSession, company: UUID, user: User, *, terms: int | None = None, **overrides: Any) -> UUID:
-  """baseProforma: a SEK draft proforma with one 10 000 kr line, the counter at F001."""
+async def seed(session: AsyncSession, company: UUID, user: User, *, terms: int | None = None, card: dict[str, Any] | None = None, **overrides: Any) -> UUID:
+  """baseProforma: a SEK draft proforma with one 10 000 kr line, the counter at F001; `card` is the customer's columns."""
   await upsert_settings(session, company, user.id, invoice_prefix="F", next_invoice_number=1)
-  customer = await insert_customer(session, company, user.id, default_payment_terms=terms)
+  customer = await insert_customer(session, company, user.id, default_payment_terms=terms, **(card or {}))
   values: dict[str, Any] = {"id": SOURCE_ID, "document_type": "proforma", "status": "draft", "invoice_number": "PF-001", "moms_ruta": "10"}
   await insert_invoice(session, company, user.id, customer_id=customer, **{**values, **overrides})
   await session.execute(
@@ -60,8 +60,8 @@ async def converted(session: AsyncSession) -> list[dict[str, Any]]:
   return [dict(r) for r in rows.mappings()]
 
 
-def post(client: httpx.AsyncClient, source_id: Any = SOURCE_ID) -> Any:
-  return client.post(f"/invoices/{source_id}/convert")
+def post(client: httpx.AsyncClient, source_id: Any = SOURCE_ID, body: Any = None) -> Any:
+  return client.post(f"/invoices/{source_id}/convert", json=body) if body is not None else client.post(f"/invoices/{source_id}/convert")
 
 
 class RateFake:
@@ -172,7 +172,7 @@ class TestQuotes:
     assert res.json()["error"]["code"] == "INVOICE_CONVERT_QUOTE_DECLINED"
     assert await counter(session, company) == 1
 
-  async def test_refuses_a_second_conversion_while_the_first_invoice_lives(
+  async def test_refuses_another_conversion_once_the_live_invoices_cover_the_quote(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
   ) -> None:
     await seed(session, company, user, terms=20, **quote(quote_status="accepted", quote_decided_at=datetime(2026, 6, 1, tzinfo=UTC)))
@@ -205,12 +205,109 @@ class TestQuotes:
     assert inserted["quote_status"] is None
     assert inserted["valid_until"] is None
     assert inserted["remaining_amount"] == Decimal(12500)
-    today = datetime.now(UTC).date()
-    assert inserted["invoice_date"] == today
-    assert inserted["due_date"] == today + timedelta(days=20)
+    today = today_iso_stockholm()
+    assert inserted["invoice_date"].isoformat() == today
+    assert inserted["due_date"].isoformat() == add_days_iso(today, 20)
     source = await invoice_row(session, SOURCE_ID)
     assert source["quote_status"] == "accepted"
     assert source["status"] == "sent"
+
+  @pytest.mark.parametrize(
+    ("column", "source_value", "expected"),
+    [
+      ("your_reference", None, "KST 4410"),
+      ("your_reference", "Anna Andersson", "Anna Andersson"),
+      ("invoice_marking", None, "4500012345"),
+      ("invoice_marking", "Projekt Norr", "Projekt Norr"),
+    ],
+    ids=[
+      "takes the customer card's Fakturareferens when the quote has no Er referens",
+      "keeps the quote's own Er referens over the customer card",
+      "takes the customer card's Märkning when the quote has none (crm#1477)",
+      "keeps the quote's own Märkning over the customer card",
+    ],
+  )
+  async def test_reference_and_marking_come_from_the_quote_else_the_customer_card(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, column: str, source_value: str | None, expected: str
+  ) -> None:
+    card = {"invoice_reference": "KST 4410", "invoice_marking": "4500012345"}
+    await seed(session, company, user, terms=20, card=card, **quote(**{column: source_value}))
+    assert (await post(client)).status_code == 200
+    [inserted] = await converted(session)
+    assert inserted[column] == expected
+
+  async def test_a_customer_without_terms_takes_the_company_default(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(convert_to_invoice, "today_iso_stockholm", lambda: "2026-07-01")
+    await seed(session, company, user, **quote())
+    await upsert_settings(session, company, user.id, invoice_default_days=10)
+    assert (await post(client)).status_code == 200
+    [inserted] = await converted(session)
+    assert inserted["due_date"] == date(2026, 7, 11)
+
+  async def test_a_customer_without_terms_refuses_on_a_failed_settings_read_instead_of_30_days(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await seed(session, company, user, **quote())
+
+    async def timeout(*args: Any) -> Any:
+      raise DBAPIError("SELECT", {}, Exception("timeout"))
+
+    monkeypatch.setattr(convert_to_invoice, "load_invoice_terms", timeout)
+    assert (await post(client)).status_code == 500
+    assert await converted(session) == []
+
+  @pytest.mark.parametrize(
+    ("instant", "invoice_date", "due_date"),
+    [
+      (datetime(2026, 7, 1, 23, 30, tzinfo=UTC), date(2026, 7, 2), date(2026, 7, 22)),
+      (datetime(2026, 1, 15, 23, 30, tzinfo=UTC), date(2026, 1, 16), date(2026, 2, 5)),
+    ],
+    ids=["summer", "winter"],
+  )
+  async def test_a_converted_quote_is_dated_on_the_swedish_day(
+    self,
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    company: UUID,
+    user: User,
+    monkeypatch: pytest.MonkeyPatch,
+    instant: datetime,
+    invoice_date: date,
+    due_date: date,
+  ) -> None:
+    monkeypatch.setattr(convert_to_invoice, "today_iso_stockholm", lambda: today_iso_stockholm(instant))
+    await seed(session, company, user, terms=20, **quote())
+    assert (await post(client)).status_code == 200
+    [inserted] = await converted(session)
+    assert inserted["invoice_date"] == invoice_date
+    assert inserted["due_date"] == due_date
+
+  async def test_carries_each_quote_lines_text_and_article_number_onto_the_invoice(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await seed(session, company, user, terms=20, **quote())
+    article = uuid4()
+    # The article was renamed since: the invoice prints what the quote printed (crm#1084).
+    await session.execute(
+      text("INSERT INTO articles (id, user_id, company_id, name, article_number) VALUES (:a, :u, :c, 'Konsulttimme', 'A-999')"),
+      {"a": article, "u": user.id, "c": company},
+    )
+    await session.execute(text("UPDATE invoice_items SET sort_order = 1 WHERE invoice_id = :i"), {"i": SOURCE_ID})
+    await session.execute(
+      text("""
+        INSERT INTO invoice_items (invoice_id, sort_order, description, quantity, unit, unit_price, line_total, article_id, article_number)
+        VALUES (:i, 0, 'Consulting hour', 10, 'tim', 1000, 10000, :a, 'A-100')
+      """),
+      {"i": SOURCE_ID, "a": article},
+    )
+    res = await post(client)
+    assert res.status_code == 200
+    assert [(i["description"], i["article_id"], i["article_number"]) for i in res.json()["data"]["items"]] == [
+      ("Consulting hour", str(article), "A-100"),
+      ("Konsultation", None, None),
+    ]
 
 
 class TestForeignCurrencySources:
@@ -232,7 +329,7 @@ class TestForeignCurrencySources:
     res = await post(client)
     assert res.status_code == 200
     assert rates.calls[0][0] == "EUR"
-    assert rates.calls[0][1] == datetime.now(UTC).date().isoformat()
+    assert rates.calls[0][1] == today_iso_stockholm()
     [inserted] = await converted(session)
     assert inserted["exchange_rate"] == Decimal("11.45")
     assert inserted["exchange_rate_date"] == date(2026, 7, 28)
@@ -262,8 +359,7 @@ async def insert_sales_order(session: AsyncSession, company: UUID, user_id: UUID
   )
 
 
-@behind_pin("files", "src/app/api/invoices/[id]/convert/__tests__/route.test.ts", "the one-live-conversion index changed at the pin")
-async def test_maps_the_one_live_conversion_unique_index_violation_to_invoice_quote_already_invoiced(
+async def test_maps_a_concurrent_conversion_of_the_whole_quote_to_invoice_quote_already_invoiced(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, rates: RateFake
 ) -> None:
   await seed(session, company, user, terms=30, **TestForeignCurrencySources.EUR)
@@ -312,3 +408,141 @@ async def test_removes_the_orphan_invoice_and_refuses_when_the_proforma_was_canc
   assert res.json()["error"]["code"] == "INVOICE_CONVERT_SOURCE_CHANGED"
   assert await counter(session, company) == 1
   assert await converted(session) == []
+
+
+async def test_maps_the_unique_index_the_guard_replaced_to_invoice_quote_already_invoiced(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  # A deploy ahead of the guard's migration: the index still refuses the second live conversion.
+  await seed(session, company, user, terms=30, **quote())
+  await session.execute(
+    text("""
+      CREATE FUNCTION one_live_conversion() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'duplicate key value violates unique constraint "idx_invoices_one_live_conversion"' USING ERRCODE = '23505'; END $$
+    """)
+  )
+  await session.execute(text("CREATE TRIGGER a_one_live_conversion BEFORE INSERT ON invoices FOR EACH ROW EXECUTE FUNCTION one_live_conversion()"))
+  res = await post(client)
+  assert res.status_code == 409
+  assert res.json()["error"]["code"] == "INVOICE_QUOTE_ALREADY_INVOICED"
+  assert await counter(session, company) == 1
+
+
+class TestAQuoteInParts:
+  """crm#1196: a 25 000 kr fixed-price quote billed in parts."""
+
+  QUOTE = quote(
+    invoice_number="OF-012",
+    quote_status="accepted",
+    quote_decided_at=datetime(2026, 6, 1, 10, tzinfo=UTC),
+    subtotal=Decimal(25000),
+    vat_amount=Decimal(6250),
+    total=Decimal(31250),
+    notes="Tack för förtroendet",
+  )
+
+  async def seed_quote(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await seed(session, company, user, terms=30, card={"language": "sv"}, **self.QUOTE)
+    await session.execute(
+      text("""
+        UPDATE invoice_items SET description = 'Webbprojekt, fast pris', quantity = 1, unit = 'st', unit_price = 25000, line_total = 25000,
+                                 vat_amount = 6250, revenue_account = '3041'
+        WHERE invoice_id = :i
+      """),
+      {"i": SOURCE_ID},
+    )
+
+  async def bill_half(self, session: AsyncSession, company: UUID, user: User) -> None:
+    half = await insert_invoice(session, company, user.id, converted_from_id=SOURCE_ID, subtotal=Decimal(12500), vat_amount=Decimal(3125), total=Decimal(15625))
+    await session.execute(
+      text("""
+        INSERT INTO invoice_items (invoice_id, sort_order, description, quantity, unit, unit_price, line_total, vat_rate, vat_amount, revenue_account)
+        VALUES (:i, 0, 'Webbprojekt, fast pris', 1, 'st', 12500, 12500, 25, 3125, '3041')
+      """),
+      {"i": half},
+    )
+
+  async def test_rejects_a_body_that_is_not_json_or_names_both_a_percent_and_an_amount_with_400(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await self.seed_quote(session, company, user)
+    assert (await client.post(f"/invoices/{SOURCE_ID}/convert", content="{")).status_code == 400
+    for body in ({"percent": 50, "amount": 100}, {"percent": 120}, {"amount": -5}, {"share": 50}):
+      res = await post(client, body=body)
+      assert res.status_code == 400
+      assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert await converted(session) == []
+
+  async def test_refuses_a_part_of_a_proforma_it_converts_in_full(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await seed(session, company, user)
+    res = await post(client, body={"percent": 50})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "INVOICE_CONVERT_PART_QUOTE_ONLY"
+    assert await converted(session) == []
+
+  async def test_bills_50_percent_of_the_quote_each_line_its_share_vat_per_line_a_note_naming_the_quote(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await self.seed_quote(session, company, user)
+    res = await post(client, body={"percent": 50})
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["invoice_number"] == "F001"
+    [inserted] = await converted(session)
+    keys = ("subtotal", "vat_amount", "total", "remaining_amount", "subtotal_sek", "total_sek")
+    assert [inserted[k] for k in keys] == [12500, 3125, 15625, 15625, 12500, 15625]
+    assert inserted["notes"] == "Delfakturering av offert OF-012: 12\u00a0500,00 av 25\u00a0000,00 SEK exkl. moms (50 %).\n\nTack för förtroendet"
+    [item] = data["items"]
+    assert item["description"] == "Webbprojekt, fast pris"
+    assert [item[k] for k in ("quantity", "unit_price", "line_total", "vat_rate", "vat_amount", "revenue_account")] == [1, 12500, 12500, 25, 3125, "3041"]
+
+  async def test_bills_what_remains_when_called_without_a_body_after_a_part_and_says_what_came_before(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await self.seed_quote(session, company, user)
+    await self.bill_half(session, company, user)
+    res = await post(client)
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert [data[k] for k in ("subtotal", "vat_amount", "total")] == [12500, 3125, 15625]
+    assert "Tidigare fakturerat: 12\u00a0500,00 SEK." in data["notes"]
+
+  async def test_refuses_a_part_above_what_remains_with_409_and_the_remaining_amount(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await self.seed_quote(session, company, user)
+    await self.bill_half(session, company, user)
+    res = await post(client, body={"amount": 15000})
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "INVOICE_QUOTE_PART_OUT_OF_RANGE"
+    assert res.json()["error"]["details"] == {"quote_subtotal": 25000, "invoiced": 12500, "remaining": 12500, "requested": 15000}
+    assert len(await converted(session)) == 1
+
+  async def test_maps_the_guard_refusing_a_part_that_a_concurrent_conversion_made_too_large(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await self.seed_quote(session, company, user)
+    real = convert_to_invoice.load_invoice_terms
+
+    async def concurrent_part(s: AsyncSession, *args: Any) -> int:
+      await insert_invoice(s, company, user.id, converted_from_id=SOURCE_ID, subtotal=Decimal(15000), vat_amount=Decimal(3750), total=Decimal(18750))
+      return await real(s, *args)
+
+    monkeypatch.setattr(convert_to_invoice, "load_invoice_terms", concurrent_part)
+    res = await post(client, body={"percent": 50})
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "INVOICE_QUOTE_PART_OUT_OF_RANGE"
+    assert await counter(session, company) == 1
+
+
+async def test_a_series_that_is_behind_refuses_with_its_own_code_and_restores_the_source(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+) -> None:
+  await seed(session, company, user)
+  await insert_invoice(session, company, user.id, status="sent", invoice_number="F668")
+  res = await post(client)
+  assert res.status_code == 409
+  assert res.json()["error"]["code"] == "INVOICE_NUMBER_SERIES_BEHIND"
+  assert res.json()["error"]["details"] == {"prefix": "F", "highest_number": 668, "first_allowed": 669}
+  assert await converted(session) == []
+  assert (await invoice_row(session, SOURCE_ID))["status"] == "draft"

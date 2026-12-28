@@ -1,7 +1,8 @@
-"""The ways an invoice can go out, in the recommended order (lib/invoices/send-order.ts, invoicing.api.26).
+"""src/lib/invoices/send-order.ts: the ways an invoice can go out to a customer, in the recommended order.
 
-Typed stub: only what lib/api/schemas.ts reads at the f55bc8614 pin, ported early by platform.delta.03
-(stubs/platform.csv).
+The API reads the list alone: the settings and customer schemas and the customer record validate
+company_settings.invoice_send_order and customers.invoice_send_way against it. The rest of the TS file (the order the editor
+tries, the order list on Utskick) runs in the browser: apps/web/src/lib/invoices/send-order.ts.
 """
 
 from typing import Literal, get_args

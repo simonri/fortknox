@@ -30,6 +30,8 @@ interface ImportMetaEnv {
   readonly FORTKNOX_POSTHOG_PROJECT_TOKEN?: string;
   // Cloudflare Turnstile public site key (RULINGS ruling 7). Unset: the challenge stays off.
   readonly FORTKNOX_TURNSTILE_SITE_KEY?: string;
+  // The origin of the redirect_uri registered with Skatteverket, when it is not the web app's own. Unset: only that one.
+  readonly FORTKNOX_SKV_OAUTH_BASE_URL?: string;
   // The deploy's build id (Accounted's NEXT_PUBLIC_BUILD_ID), compared with the API's /version. Unset: no check.
   readonly FORTKNOX_BUILD_ID?: string;
   // Operator-set system notice deadline, an ISO timestamp with an offset (Accounted's
@@ -43,6 +45,15 @@ interface ImportMetaEnv {
   readonly FORTKNOX_CONTRACT_REVENUE_ENABLED?: string;
   readonly FORTKNOX_FINANCE_LEASE_ENABLED?: string;
   readonly FORTKNOX_FX_MONTHLY_REVALUATION_ENABLED?: string;
+  // "true" to switch on the reminders for overdue customer invoices (Accounted's NEXT_PUBLIC_REMINDERS_SENDING_ENABLED;
+  // the API reads its own variable of the same name).
+  readonly FORTKNOX_REMINDERS_SENDING_ENABLED?: string;
+  // "true" when a K3 årsredovisning may be locked and filed on paper (Accounted's NEXT_PUBLIC_K3_ARSREDOVISNING_ENABLED;
+  // the API reads its own variable of the same name).
+  readonly FORTKNOX_K3_ARSREDOVISNING_ENABLED?: string;
+  // "true" when digital filing with Bolagsverket is released (Accounted's NEXT_PUBLIC_BOLAGSVERKET_FILING_ENABLED; the
+  // API reads its own variable of the same name).
+  readonly FORTKNOX_BOLAGSVERKET_FILING_ENABLED?: string;
 }
 
 interface ImportMeta {

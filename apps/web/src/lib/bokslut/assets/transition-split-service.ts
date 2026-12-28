@@ -1,6 +1,5 @@
-// Types-only stub of Accounted's src/lib/bokslut/assets/transition-split-service.ts for the year-end cards
-// (bookkeeping.web.10). Closing owns the file and replaces this copy with its port. Row:
-// docs/port/manifest/stubs/bookkeeping.csv.
+// The types of Accounted's src/lib/bokslut/assets/transition-split-service.ts the year-end cards need. The split is the
+// API's (api.closing.asset_transition_split).
 
 import type { AssetCategory } from "@/types";
 

@@ -226,12 +226,12 @@ class TestPlanSupplierBankMatchFaktureringsmetodenForeignCurrency:
   def test_splits_a_eur_card_fee_on_top_at_the_bank_row_rate(self) -> None:
     r = plan(eur(total=1739.43, remaining_amount=1739.43, exchange_rate=11.055), tx(-1749.7, "EUR", -19382.3))
     assert matches(r, {"ok": True, "plan": {"newStatus": "paid", "newPaidAmount": D("1739.43"), "bankFeeSek": D("113.77")}})
-    # apInInvoiceCurrency is the invoice's EUR, not the row's: the fee is not 2440's.
     assert r["plan"]["booking"] == {
       "kind": "clearing",
       "paymentAmount": D("19229.4"),
       "exchangeRateDifference": D("-39.13"),
       "bankFeeSek": D("113.77"),
+      # The invoice's EUR, not the row's: the fee is not 2440's.
       "apInInvoiceCurrency": D("1739.43"),
     }
 

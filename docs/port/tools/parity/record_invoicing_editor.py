@@ -184,6 +184,8 @@ def settings(rng: random.Random) -> dict[str, object]:
     "ore_rounding": rng.choice([True, False, None]),
     "invoice_credit_terms_text": rng.choice([None, "Betalning inom 30 dagar.\nAndra raden.", "  ", "Netto 10"]),
     "invoice_late_fee_text": rng.choice([None, "Dröjsmålsränta enligt räntelagen.", " "]),
+    "invoice_credit_terms_text_en": rng.choice([None, "Payment within 30 days.\nSecond line.", " "]),
+    "invoice_late_fee_text_en": rng.choice([None, "Interest on late payment.", ""]),
   }
   if rng.random() < 0.35:
     s["invoice_payment_accounts"] = {rng.choice(["EUR", "USD", "SEK"]): account(rng)}
@@ -229,7 +231,7 @@ def record(name: str, module: str, export: str, cases: list[list[object]]) -> No
     inputs = Path(tmp) / f"{name}.cases.json"
     inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
     out = OUT / f"{name}.expected.json.gz"
-    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out)], check=True)
+    subprocess.run(["node", str(RUN), module, export, str(inputs), "--out", str(out), "--conditions", "react-server"], check=True)
 
 
 def main() -> None:

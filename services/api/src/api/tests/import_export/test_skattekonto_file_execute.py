@@ -11,7 +11,6 @@ import httpx
 import pytest
 from api.models.user import User
 from api.skatteverket import service as skatteverket
-from api.tests.import_export import skattekonto_fakes
 from api.tests.parties.conftest import anonymous, as_viewer
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -43,7 +42,6 @@ def derived(monkeypatch: pytest.MonkeyPatch) -> list[UUID]:
   async def derive(session: AsyncSession, company_id: UUID, on_error: Callable[[Exception], Any]) -> None:
     companies.append(company_id)
 
-  skattekonto_fakes.install(monkeypatch)
   monkeypatch.setattr(skatteverket, "ensure_skattekonto_account_derived", derive)
   return companies
 

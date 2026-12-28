@@ -23,9 +23,7 @@ const ALLOWED = new Set(["apps/web/src/lib/browser/download-file.ts"]);
  * leaves this set when the delta chunk named beside it brings the file to the pin; the last case fails while an
  * entry here no longer offends, so the set only shrinks.
  */
-const BEHIND_PIN = new Map<string, string>([
-  ["apps/web/src/routes/_app/invoices/$id/index.tsx", "invoicing.delta.01"],
-]);
+const BEHIND_PIN = new Map<string, string>([]);
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];

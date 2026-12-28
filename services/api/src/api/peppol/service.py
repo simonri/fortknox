@@ -54,8 +54,8 @@ async def record_peppol_delivery_event(
   """The `record_peppol_delivery_event` RPC (db_objects: peppol, python_service, with its helper
   peppol_delivery_status_rank), called by src/lib/invoices/peppol-delivery.ts persistVerifiedPeppolEvent. Appends one
   provider event to the delivery the idempotency key names (deduplicated on the provider event and the event hash),
-  moves the delivery's status forward by rank, and returns the delivery summary (list_peppol_delivery_summaries'
-  columns) as PostgREST JSON. Stub (PLAN 4.10), needed by invoicing.api.09."""
+  moves the delivery's status forward by rank, and returns the delivery summary (never the XML payload)
+  as PostgREST JSON. Stub (PLAN 4.10), needed by invoicing.api.09."""
   raise PortStub("function:record_peppol_delivery_event")
 
 
@@ -77,10 +77,3 @@ async def record_peppol_delivery_evidence(
   key names (deduplicated on the evidence hash), stamps the delivery's evidence_retrieved_at and returns the evidence
   row's id. Stub (PLAN 4.10), needed by invoicing.api.09."""
   raise PortStub("function:record_peppol_delivery_evidence")
-
-
-async def list_peppol_delivery_summaries(session: AsyncSession, *, company_id: UUID | str, invoice_id: str) -> list[dict[str, Any]]:
-  """The `list_peppol_delivery_summaries` RPC (db_objects: peppol, python_service), called by
-  src/lib/invoices/peppol-delivery.ts listPeppolDeliverySummaries: one invoice's deliveries for a member of the
-  company, newest first, without the XML payload. Stub (PLAN 4.10), needed by invoicing.api.09."""
-  raise PortStub("function:list_peppol_delivery_summaries")

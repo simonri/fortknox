@@ -1,4 +1,4 @@
-"""Port of src/lib/invoices/__tests__/peppol-health.test.ts (15): the Peppol health check (invoicing.api.09).
+"""Port of src/lib/invoices/__tests__/peppol-health.test.ts (21): the Peppol health check (invoicing.api.09).
 
 The TS answered each rule from a table mock and read back the claim, read and delete calls it recorded. Here the
 deliveries, inbound documents and claims are real rows, and a claim the TS saw deleted is a peppol_alerts row that is
@@ -14,12 +14,13 @@ import pytest_asyncio
 from api.common.logger import LogRecord, create_test_logger
 from api.companies import service as companies_service
 from api.invoices import peppol_health
-from api.invoices.peppol_health import run_peppol_health_check
+from api.invoices.peppol_health import get_peppol_alert_recipients, run_peppol_health_check
 from api.mailer import brand_sender
 from api.mailer.brand_sender import BrandSender
 from api.mailer.service import SendEmailResult
 from api.models.user import User
 from api.notifications import service as notifications
+from api.settings import settings
 from api.tests.invoicing.conftest import FakeEmailService, insert_customer, insert_invoice, upsert_settings
 from api.tests.invoicing.peppol_rows import insert_delivery, insert_inbound, refuse_statement
 from sqlalchemy import text
@@ -60,6 +61,7 @@ def _mail_identity(monkeypatch: pytest.MonkeyPatch) -> None:
   monkeypatch.setattr(brand_sender, "get_sender_for_company", sender)
   monkeypatch.setattr(brand_sender, "get_base_url_for_brand", lambda brand: "https://app.example.test")
   monkeypatch.setattr(peppol_health, "get_support_recipient_email", lambda: "ops@example.test")
+  monkeypatch.setattr(settings, "PEPPOL_ALERT_RECIPIENTS", "")
 
 
 class SequencedEmail(FakeEmailService):
@@ -162,6 +164,18 @@ async def unrouted_document(session: AsyncSession) -> dict[str, Any]:
   )
 
 
+async def held_document(session: AsyncSession, company: UUID | None = None, **columns: Any) -> dict[str, Any]:
+  values: dict[str, Any] = {
+    "provider_document_id": "qv-123",
+    "company_id": company,
+    "recipient_identifier": "5561234567",
+    "sender_name": "Leverantör AB",
+    **columns,
+  }
+  values["created_at"] = values["created_at"].isoformat()
+  return await insert_inbound(session, {}, **values)
+
+
 async def alerts(session: AsyncSession) -> list[tuple[str, str, str | None]]:
   rows = await session.execute(text("SELECT kind, ref_id, company_id FROM peppol_alerts ORDER BY kind, ref_id"))
   return [(kind, str(ref_id), str(company_id) if company_id is not None else None) for kind, ref_id, company_id in rows.all()]
@@ -218,7 +232,7 @@ class TestRunPeppolHealthCheck:
     assert await alerts(session) == [("delivery_failed", str(delivery["id"]), str(acme))]
     assert len(email_service.sent) == 2
     digest, sender_mail = email_service.sent
-    assert digest.to == "ops@example.test"
+    assert digest.to == ["ops@example.test"]
     assert digest.subject == f"{subject_prefix()} 1 nytt Peppol-problem"
     assert f"Leverans misslyckades | Acme AB ({acme}) | faktura 1042 (leverans {delivery['id']}) | 1 tim | Validation error: BR-CO-15" in digest.text
 
@@ -294,6 +308,14 @@ class TestRunPeppolHealthCheck:
     assert (summary.sender_mails["failed"], summary.released) == (1, 1)
     paged = [r for r in sink if r["msg"] == "peppol health: sender mail failed, claim released for the next run"]
     assert (paged[0]["alert"], paged[0]["reason"]) == (True, "socket hang up")
+
+  async def test_sends_the_digest_to_peppol_alert_recipients_instead_of_the_support_address_when_set(
+    self, session: AsyncSession, acme: UUID, user: User, email_service: FakeEmailService, member_emails: MemberEmails, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "PEPPOL_ALERT_RECIPIENTS", "founder@example.test")
+    await stuck_delivery(session, acme, user)
+    await run_peppol_health_check(session, now=NOW, log=create_test_logger("test", []))
+    assert [mail.to for mail in email_service.sent] == [["founder@example.test"]]
 
   async def test_releases_every_claim_and_mails_no_sender_when_the_team_digest_fails_so_nobody_is_mailed_twice(
     self, session: AsyncSession, acme: UUID, user: User, sequenced_email: Any, member_emails: MemberEmails
@@ -385,6 +407,47 @@ class TestRunPeppolHealthCheck:
     assert f"Inkommande dokument har fastnat | inget bolag | Invoice qv-123 ({where}) | 45 min | ingen orsak angiven" in email_service.sent[0].text
     assert summary.claimed["inbound_unrouted"] == 1
 
+  async def test_reports_a_document_held_back_from_the_inbox_for_hours_which_was_only_ever_a_warning_in_the_log(
+    self, session: AsyncSession, acme: UUID, email_service: FakeEmailService, member_emails: MemberEmails
+  ) -> None:
+    held = await held_document(session, acme, status="routed", last_error="awaiting owner member", created_at=ago(5 * HOUR))
+    # Not before three hours: a hold is a state first, and the XML retry has its own page.
+    await held_document(session, acme, provider_document_id="young", status="routed", last_error="awaiting xml", created_at=ago(3 * HOUR))
+    # A week back, not the unrouted rule's 30 days: the first runs do not mail a month of old holds.
+    await held_document(session, acme, provider_document_id="old", status="routed", last_error="awaiting xml", created_at=ago(7 * DAY + MINUTE))
+    # Terminal rows ('xml unavailable' keeps the status routed) are paged by the inbound cron, not mailed again.
+    await held_document(
+      session, acme, provider_document_id="gone", status="routed", last_error="terminal: xml unavailable upstream after 3 attempts", created_at=ago(5 * HOUR)
+    )
+
+    summary = await run_peppol_health_check(session, now=NOW, log=create_test_logger("test", []))
+
+    # The existing claim: one report per document, however many runs see it held.
+    assert await alerts(session) == [("inbound_unrouted", held["id"], str(acme))]
+    assert len(email_service.sent) == 1
+    where = f"dokument {held['id']}, routed, mottagare 0007:5561234567, avsändare Leverantör AB"
+    assert f"Inkommande dokument har fastnat | Acme AB ({acme}) | Invoice qv-123 ({where}) | 5 tim | awaiting owner member" in email_service.sent[0].text
+    assert (summary.found["inbound_unrouted"], summary.claimed["inbound_unrouted"]) == (1, 1)
+
+  async def test_reports_a_document_never_routed_archived_by_a_run_that_ended_before_routing_it(
+    self, session: AsyncSession, email_service: FakeEmailService, member_emails: MemberEmails
+  ) -> None:
+    never_routed = await held_document(session, status="received", created_at=ago(4 * HOUR))
+    summary = await run_peppol_health_check(session, now=NOW, log=create_test_logger("test", []))
+    assert f"Invoice qv-123 (dokument {never_routed['id']}, received, mottagare 0007:5561234567" in email_service.sent[0].text
+    assert summary.claimed["inbound_unrouted"] == 1
+
+  async def test_lists_a_document_the_re_listing_found_from_before_its_delivery_window_held_for_a_person_to_decide(
+    self, session: AsyncSession, email_service: FakeEmailService, member_emails: MemberEmails
+  ) -> None:
+    marker = "terminal: held for review, found again by the re-listing (received 2026-08-14)"
+    recovered = await held_document(session, status="received", last_error=marker, created_at=ago(20 * MINUTE))
+    summary = await run_peppol_health_check(session, now=NOW, log=create_test_logger("test", []))
+    assert len(email_service.sent) == 1
+    assert f"(dokument {recovered['id']}, received, mottagare 0007:5561234567" in email_service.sent[0].text
+    assert marker in email_service.sent[0].text
+    assert summary.claimed["inbound_unrouted"] == 1
+
   async def test_lists_every_new_problem_in_one_digest_per_run(
     self, session: AsyncSession, acme: UUID, user: User, email_service: FakeEmailService, member_emails: MemberEmails
   ) -> None:
@@ -395,7 +458,7 @@ class TestRunPeppolHealthCheck:
 
     await run_peppol_health_check(session, now=NOW, log=create_test_logger("test", []))
 
-    digests = [mail for mail in email_service.sent if mail.to == "ops@example.test"]
+    digests = [mail for mail in email_service.sent if "ops@example.test" in ([mail.to] if isinstance(mail.to, str) else mail.to)]
     assert len(digests) == 1
     assert digests[0].subject == f"{subject_prefix()} 4 nya Peppol-problem"
     assert len([line for line in digests[0].text.split("\n") if line.startswith("- ")]) == 4
@@ -452,3 +515,14 @@ class TestRunPeppolHealthCheck:
     with pytest.raises(RuntimeError, match="Failed to claim Peppol alerts: permission denied"):
       await run_peppol_health_check(session, now=NOW, log=create_test_logger("test", []))
     assert email_service.sent == []
+
+
+class TestGetPeppolAlertRecipients:
+  def test_uses_peppol_alert_recipients_comma_separated_dropping_blanks_and_non_addresses(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "PEPPOL_ALERT_RECIPIENTS", " a@example.test, ,nope, b@example.test ")
+    assert get_peppol_alert_recipients() == ["a@example.test", "b@example.test"]
+
+  def test_falls_back_to_the_support_address_when_unset_or_empty(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert get_peppol_alert_recipients() == ["ops@example.test"]
+    monkeypatch.setattr(settings, "PEPPOL_ALERT_RECIPIENTS", " , ")
+    assert get_peppol_alert_recipients() == ["ops@example.test"]

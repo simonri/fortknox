@@ -9,9 +9,8 @@
 Requests run through the real routes and wrappers against the migrated database. Where the TS mocked the service a
 route calls (fillRegisteredOfficeFromRegistry, the skattekonto account service, the operations and stageOperation),
 the same function is replaced here. The data-sharing suite ran workspace's store over a mocked client; the store is a
-stub until workspace lands, so its two functions are replaced with what the store answers for the mocked rows. The
-accounting-policies cases that exercise closing's development-model.ts wait for it (needs_stub). Refusals whose code
-the generated registry does not have yet are behind the pin of platform's structured-errors delta.
+stub until workspace lands, so its two functions are replaced with what the store answers for the mocked rows. Refusals
+whose code the generated registry does not have yet are behind the pin of platform's structured-errors delta.
 """
 
 from typing import Any
@@ -36,7 +35,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 STRUCTURED_ERRORS_AT_PIN = behind_pin("files", "src/lib/errors/structured-errors.ts", "the code joins the registry with platform's delta")
-DEVELOPMENT_MODEL = "src/lib/bokslut/assets/development-model.ts"
 
 
 class Calls(list[tuple[Any, ...]]):
@@ -73,21 +71,23 @@ class TestAccountingPolicies:
     assert (await client.patch("/company/accounting-policies", json={"development_expenditure_model": "capitalise"})).status_code == 403
     assert calls == []
 
-  @pytest.mark.needs_stub(f"{DEVELOPMENT_MODEL}:setDevelopmentModel")
-  async def test_saves_the_aktiveringsmodell_for_a_k3_company_and_reads_it_back(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
+  async def test_saves_the_aktiveringsmodell_for_a_k3_company_and_reads_it_back(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
     await session.execute(text("UPDATE companies SET accounting_framework = 'k3' WHERE id = :c"), {"c": company})
     response = await client.patch("/company/accounting-policies", json={"development_expenditure_model": "capitalise"})
     assert response.status_code == 200
     assert response.json()["data"]["development_expenditure_model"] == "capitalise"
+    # Through the audited RPC: who changed the model, and to what.
     audit = await session.execute(
-      text("SELECT count(*) FROM audit_log WHERE company_id = :c AND table_name = 'companies' AND description ILIKE '%development%'"), {"c": company}
+      text("SELECT user_id, actor_type FROM audit_log WHERE company_id = :c AND new_state = CAST(:new AS jsonb)"),
+      {"c": company, "new": '{"development_expenditure_model": "capitalise"}'},
     )
-    assert audit.scalar_one() >= 1
+    assert [tuple(row) for row in audit] == [(user.id, "user")]
     read = await client.get("/company/accounting-policies")
     assert read.status_code == 200
     assert read.json()["data"]["development_expenditure_model"] == "capitalise"
 
-  @pytest.mark.needs_stub(f"{DEVELOPMENT_MODEL}:setDevelopmentModel")
   async def test_writes_nothing_when_the_model_already_stands(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID) -> None:
     await session.execute(text("UPDATE companies SET accounting_framework = 'k3', development_expenditure_model = 'capitalise' WHERE id = :c"), {"c": company})
     before = (await session.execute(text("SELECT count(*) FROM audit_log WHERE company_id = :c"), {"c": company})).scalar_one()

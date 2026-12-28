@@ -556,7 +556,6 @@ class TestPutSettings:
 # lib/api/schemas.ts gained (platform.delta.03): behind_pin on that row until its chunk closes.
 
 SCHEMA_AT_PIN = behind_pin("files", "src/lib/api/schemas.ts", "UpdateSettingsSchema's fields at the pin (platform.delta.03)")
-needs_withdraw = pytest.mark.needs_stub("api.invoices.service.withdraw_pending_reminder_batches")
 
 
 async def pending_reminder_batch(session: AsyncSession, user: User, company_id: UUID) -> UUID:
@@ -579,7 +578,6 @@ class TestTurningRemindersOff:
   """accounted#104: a pending reminder batch can no longer be approved once reminders are off; it used to wait in Att
   göra for the next cron sweep."""
 
-  @needs_withdraw
   async def test_withdraws_the_companys_pending_reminder_batch_as_the_cron_would(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -753,7 +751,6 @@ class TestInvoiceNumberSeries:
   """ML 17 kap 24 § p. 2: a next number the series already has, or one under its highest number, would fill a hole in
   the series or restart it."""
 
-  @pytest.mark.needs_stub("api.invoices.numbering.invoice_number_series_status")
   async def test_refuses_a_next_invoice_number_the_series_already_has_naming_the_number_to_use(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -765,7 +762,6 @@ class TestInvoiceNumberSeries:
     assert "669 eller högre" in res.json()["error"]
     assert await column(session, company, "next_invoice_number") == 669
 
-  @pytest.mark.needs_stub("api.invoices.numbering.invoice_number_series_status")
   async def test_accepts_a_next_invoice_number_past_the_highest_one_in_the_series(
     self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID
   ) -> None:
@@ -774,7 +770,6 @@ class TestInvoiceNumberSeries:
     await system_deadlines(session, user, company, 5)
     assert (await put(client, {"next_invoice_number": 669})).status_code == 200
 
-  @pytest.mark.needs_stub("api.invoices.numbering.invoice_number_series_status")
   async def test_judges_a_new_prefix_as_its_own_series(self, client: httpx.AsyncClient, session: AsyncSession, user: User, company: UUID) -> None:
     await stored(session, company, entity_type="aktiebolag", invoice_prefix=None, next_invoice_number=1)
     await issued_invoice(session, user, company, "668")

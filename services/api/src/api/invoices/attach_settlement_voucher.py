@@ -65,9 +65,11 @@ def _js_trim(value: str) -> str:
 
 async def attach_supplier_invoice_settlement_voucher(session: AsyncSession, params: Mapping[str, Any]) -> dict[str, Any]:
   """attachSupplierInvoiceSettlementVoucher: one pair through the RPC. `params`: {companyId, userId, supplierInvoiceId,
-  journalEntryId, notes?, dryRun?}. {ok: True, dryRun, paymentId, supplierInvoiceId, journalEntryId, paymentDate,
+  journalEntryId, notes?, dryRun?, linkBasis? (a ScopeFreeLinkBasis: why the pair is linked, on a door no person chose it
+  on)}. {ok: True, dryRun, paymentId, supplierInvoiceId, journalEntryId, paymentDate,
   amount, voucherCapacityAfter} or {ok: False, code, details?}; a database error or a malformed result is
   ATTACH_SI_SETTLEMENT_DB_ERROR, never a success."""
+  basis: dict[str, Any] = {"link_basis": params["linkBasis"]} if params.get("linkBasis") else {}
   try:
     async with session.begin_nested():
       data = await supplier_invoices.attach_supplier_invoice_settlement_voucher(
@@ -78,6 +80,7 @@ async def attach_supplier_invoice_settlement_voucher(session: AsyncSession, para
         company_id=params["companyId"],
         notes=params.get("notes"),
         dry_run=params.get("dryRun") or False,
+        **basis,
       )
   except DBAPIError as error:
     message = pg_error_message(error)

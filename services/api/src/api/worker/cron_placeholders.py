@@ -60,10 +60,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/zettle/orders/cron", "30 3 * * *", "webshops", "zettle.orders"),
   _route("/api/sandbox/cleanup/cron", "0 4 * * *", "onboarding", "onboarding.sandbox_cleanup"),
   _route("/api/pending-operations/expire/cron", "30 2 * * *", "agent", "operations.expire_pending"),
-  _route("/api/extensions/skatteverket/ombud/sync/cron", "50 * * * *", "skatteverket", "skatteverket.ombud_sync"),
-  _route("/api/extensions/skatteverket/skattekonto/sync/cron", "0 * * * *", "skatteverket", "skatteverket.skattekonto_sync"),
-  _route("/api/extensions/skatteverket/agi/kvittenser/cron", "*/15 * * * *", "skatteverket", "skatteverket.agi_kvittenser"),
-  _route("/api/extensions/skatteverket/vat/kvittenser/cron", "30 */2 * * *", "skatteverket", "skatteverket.vat_kvittenser"),
   _route("/api/extensions/whatsapp-inbox/sweep/cron", "* * * * *", "channels", "whatsapp.inbox_sweep"),
   _route("/api/extensions/whatsapp-inbox/retention/cron", "15 4 * * *", "channels", "whatsapp.inbox_retention"),
   _route("/api/peppol/inbound/cron", "*/10 * * * *", "peppol", "peppol.inbound"),
@@ -76,8 +72,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/bank/open-payments/sync/cron", "*/10 * * * *", "banking", "transactions.open_payments_sync"),
   _route("/api/bank/open-payments/unended-consents/cron", "5 4 * * *", "banking", "transactions.open_payments_unended_consents"),
   _route("/api/billing/usage/cron", "0 6 1 * *", "billing", "billing.usage"),
-  _route("/api/collections/ladder/cron", "15 6 * * *", "invoicing", "invoices.collections_ladder"),
-  _route("/api/collections/sync/cron", "*/10 * * * *", "invoicing", "invoices.collections_sync"),
   _route("/api/digital-mailboxes/cron", "3-59/10 * * * *", "channels", "notifications.digital_mailboxes"),
   _route("/api/extensions/arcim-migration/document-import/cron", "* * * * *", "import_export", "migration_providers.arcim_document_import"),
   _route("/api/extensions/arcim-migration/fortnox-topup/cron", "0 2,4 * * *", "import_export", "migration_providers.arcim_fortnox_topup"),
@@ -85,7 +79,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/extensions/tic/budget/cron", "20 6 * * *", "company_lookup", "company_lookup.tic_budget"),
   _route("/api/peppol/daily-report/cron", "0 5 * * *", "peppol", "peppol.daily_report"),
   _route("/api/pos-sales/cron", "25 * * * *", "webshops", "webshop_orders.pos_sales"),
-  _route("/api/reminders/batch/cron", "45 6 * * *", "invoicing", "invoices.reminders_batch"),
   _route("/api/reports/ledger-account-days/build/cron", "*/10 * * * *", "reports", "reports.ledger_account_days_build"),
 )
 

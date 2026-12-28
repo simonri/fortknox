@@ -9,7 +9,7 @@
 
 The grid crosses every customer type (domestic, EU with and without a validated VAT number, export), quantities and
 unit prices that leave sub-öre line totals, every permitted rate plus refused ones, absent per-line rates (the
-customer's default), mixed-rate drafts, SEK and foreign currencies with awkward rates, and a missing rate and customer.
+customer's default), mixed-rate drafts, negative lines, a stated VAT per rate that fits or does not, SEK and foreign currencies with awkward rates, and a missing rate and customer.
 The inputs are seeded, so a re-record against the same Accounted commit reproduces the file byte for byte.
 """
 
@@ -51,12 +51,34 @@ def item(rng: random.Random) -> dict[str, object]:
   return line
 
 
+def stated_vat(rng: random.Random, lines: list[dict[str, object]]) -> list[dict[str, object]]:
+  """A document's VAT per rate: the VAT on the summed base give or take a few öre, now and then a rate too many, too few,
+  twice, or off by kronor."""
+  bases: dict[object, float] = {}
+  for line in lines:
+    rate = line.get("vat_rate", 25)
+    bases[rate] = bases.get(rate, 0.0) + line["quantity"] * line["unit_price"]  # type: ignore[operator]
+  jitter = [0, 0, 0, 0.01, -0.01, 0.02, -0.02, 5]
+  stated = [{"vat_rate": rate, "vat_amount": round(base * rate / 100 + rng.choice(jitter), 2) + 0.0} for rate, base in bases.items()]  # type: ignore[operator]
+  odd = rng.random()
+  if odd < 0.05:
+    stated.append(dict(stated[0]))
+  elif odd < 0.1:
+    stated.pop()
+  elif odd < 0.15:
+    stated.append({"vat_rate": 12, "vat_amount": 1})
+  return stated
+
+
 def cases(rng: random.Random, n: int) -> list[list[object]]:
   out: list[list[object]] = []
   for _ in range(n):
     customer = rng.choice(CUSTOMERS)
     currency, rate = rng.choice(CURRENCIES)
     lines = [item(rng) for _ in range(rng.choice([1, 1, 2, 3, 4]))]
+    if len(lines) > 1 and rng.random() < 0.3:
+      lines[-1]["unit_price"] = -lines[-1]["unit_price"]  # type: ignore[operator]
+    stated = {"vat_breakdown": stated_vat(rng, lines)} if rng.random() < 0.4 else {}
     rate_row = None if rate is None or rng.random() < 0.04 else {"rate": rate, "date": "2026-07-01"}
     out.append(
       [
@@ -69,6 +91,7 @@ def cases(rng: random.Random, n: int) -> list[list[object]]:
           "due_date": "2026-08-01",
           "currency": currency,
           "items": lines,
+          **stated,
         },
       ]
     )
@@ -82,7 +105,7 @@ def main() -> None:
     inputs = Path(tmp) / "self_billed.cases.json"
     inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases(rng, 3000)]}))
     out = OUT / "self_billed_sale_draft.expected.json.gz"
-    subprocess.run(["node", str(RUN), "parity:invoicing_self_billed_oracle.ts", "resolveDraft", str(inputs), "--out", str(out)], check=True)
+    subprocess.run(["node", str(RUN), "parity:invoicing_self_billed_oracle.ts", "resolveDraft", str(inputs), "--out", str(out), "--conditions", "react-server"], check=True)
 
 
 if __name__ == "__main__":
