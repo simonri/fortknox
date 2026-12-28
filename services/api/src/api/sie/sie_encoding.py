@@ -6,7 +6,7 @@ under it). The bytes decide."""
 
 from typing import Final, Literal
 
-from api.sie.file_encoding import windows_1252
+from api.sie.shared.encoding import windows_1252
 
 type SieEncoding = Literal["cp437", "utf8", "windows1252"]
 

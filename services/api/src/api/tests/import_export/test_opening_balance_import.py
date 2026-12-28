@@ -19,7 +19,7 @@ from api.sie.opening_balance import cascade, service
 from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.fixtures.streamed_xlsx import XlsxSheet, streamed_xlsx
 from api.tests.import_export import parser_fakes
-from api.tests.import_export.workbooks import xlsx
+from api.tests.import_export.workbooks import cut_off_xls, xlsx
 from api.tests.parties.conftest import anonymous, row
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -176,6 +176,9 @@ class TestParse:
     error = response.json()["error"]
     assert "spara den utan lösenord som Excel-arbetsbok (.xlsx) eller som CSV" in error["message"]
     assert "save it without a password as an Excel workbook (.xlsx) or as CSV" in error["message_en"]
+
+  async def test_refuses_an_old_excel_file_that_was_cut_off_the_same_way(self, client: httpx.AsyncClient, company: UUID) -> None:
+    assert await _refusal(await self._post(client, cut_off_xls(), "balans.xls")) == (400, "IMPORT_WORKBOOK_UNREADABLE")
 
   async def test_reads_a_net_balance_by_the_mapping_the_user_made(self, client: httpx.AsyncClient, company: UUID) -> None:
     csv = b"A;B;C\n1930;1 000,50;x\n1930;1,00;x\n2099;-900,00;x\n3001;-1;x\n12;5;x\nSumma;1;x\n"

@@ -13,7 +13,7 @@ _WINDOWS_1252 = {byte: bytes((byte,)).decode("cp1252") for byte in range(0x80, 0
 _SEPARATOR_HINT = re.compile(r'"?sep=.?"?\s*', re.IGNORECASE)
 
 
-def _windows_1252(data: bytes) -> str:
+def windows_1252(data: bytes) -> str:
   """TextDecoder('windows-1252'): the five bytes the code page leaves undefined read as the same code point."""
   return data.decode("latin-1").translate(_WINDOWS_1252)
 
@@ -33,9 +33,9 @@ def decode_file_content(data: bytes) -> str:
   if data.startswith(codecs.BOM_UTF8):
     rest = data[3:]
     text = rest.decode("utf-8", "replace")
-    return _windows_1252(rest) if _REPLACEMENT in text else text.removeprefix("\ufeff")
+    return windows_1252(rest) if _REPLACEMENT in text else text.removeprefix("\ufeff")
   text = data.decode("utf-8", "replace")
-  return _windows_1252(data) if has_encoding_issues(text) else text
+  return windows_1252(data) if has_encoding_issues(text) else text
 
 
 def decode_string_content(content: str) -> str:

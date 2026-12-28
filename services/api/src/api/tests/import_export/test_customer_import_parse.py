@@ -10,7 +10,7 @@ import pytest
 from api.models.user import User
 from api.tests.fixtures.damaged_xlsx import damaged_xlsx
 from api.tests.fixtures.streamed_xlsx import XlsxSheet, streamed_xlsx
-from api.tests.import_export.workbooks import xlsx
+from api.tests.import_export.workbooks import cut_off_xls, xlsx
 from api.tests.parties.conftest import anonymous, insert_customer
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,6 +44,10 @@ class TestParseCustomers:
     assert error["code"] == "IMPORT_WORKBOOK_UNREADABLE"
     assert "spara den utan lösenord som Excel-arbetsbok (.xlsx) eller som CSV" in error["message"]
     assert "save it without a password as an Excel workbook (.xlsx) or as CSV" in error["message_en"]
+
+  async def test_refuses_an_old_excel_file_that_was_cut_off_the_same_way(self, client: httpx.AsyncClient, company: UUID) -> None:
+    response = await client.post(URL, files={"file": ("kunder.xls", cut_off_xls())})
+    assert (response.status_code, response.json()["error"]["code"]) == (400, "IMPORT_WORKBOOK_UNREADABLE")
 
   async def test_refuses_damaged_compressed_data_with_the_same_400_at_once(self, client: httpx.AsyncClient, company: UUID) -> None:
     started = time.perf_counter()

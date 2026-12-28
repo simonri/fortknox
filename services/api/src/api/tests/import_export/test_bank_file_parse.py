@@ -14,7 +14,7 @@ from api.sie.bank_file.parser import generate_file_hash
 from api.tests.fixtures.streamed_xlsx import HANDELSBANKEN_XLSX_ROWS, XlsxSheet, streamed_xlsx
 from api.tests.import_export import parser_fakes
 from api.tests.import_export.conftest import insert_import
-from api.tests.import_export.workbooks import xlsx
+from api.tests.import_export.workbooks import cut_off_xls, xlsx
 from api.tests.parties.conftest import anonymous, insert_row
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -243,6 +243,10 @@ class TestHandelsbankenAndUnreadable:
     response = await _post(client, streamed_xlsx(XlsxSheet(rows=HANDELSBANKEN_XLSX_ROWS))[:900], "Handelsbanken 2026-11-17.xlsx")
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "BANK_FILE_WORKBOOK_UNREADABLE"
+
+  async def test_refuses_an_old_excel_file_that_was_cut_off_the_same_way(self, client: httpx.AsyncClient, company: UUID, uploads: Uploads) -> None:
+    response = await _post(client, cut_off_xls(), "kontoutdrag.xls")
+    assert (response.status_code, response.json()["error"]["code"]) == (400, "BANK_FILE_WORKBOOK_UNREADABLE")
     assert "Excelfilen kunde inte läsas" in response.json()["error"]["message"]
     assert uploads == []
 

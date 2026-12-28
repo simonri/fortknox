@@ -3,9 +3,11 @@ its answers, both written by it), the text a workbook becomes on its way to the 
 src/lib/import/shared/__tests__/workbook-reader.test.ts."""
 
 import json
+import re
 import struct
 import time
 import zipfile
+from collections.abc import Callable
 from datetime import date
 from io import BytesIO
 from pathlib import Path
@@ -20,6 +22,7 @@ from api.sie.shared.workbook_reader import UnreadableWorkbookError, read_best_sh
 from api.tests.fixtures.damaged_xlsx import damaged_xlsx
 from api.tests.fixtures.streamed_xlsx import XlsxSheet, streamed_xlsx
 from api.tests.import_export.workbooks import xlsx
+from xlrd.compdoc import CompDocError
 
 _FILES = Path(__file__).parent.parent / "fixtures" / "workbooks"
 _EXPECTED: dict[str, dict[str, Any]] = json.loads((_FILES / "expected.json").read_text())
@@ -164,6 +167,30 @@ class TestUnreadable:
     with pytest.raises(UnreadableWorkbookError, match=r"^The workbook could not be read: \S") as refused:
       read_best_sheet(streamed_xlsx(XlsxSheet([*_ROWS]))[:600], "kunder.xlsx")
     assert isinstance(refused.value.__cause__, Exception)
+
+  @pytest.mark.parametrize("name", ["biff8.xls", "biff5.xls"])
+  @pytest.mark.parametrize("read", [read_best_sheet, read_best_sheet_values])
+  def test_refuses_an_xls_that_was_cut_off(self, name: str, read: Callable[[bytes, str], object]) -> None:
+    data = (_FILES / name).read_bytes()
+    with pytest.raises(UnreadableWorkbookError) as refused:
+      read(data[: len(data) // 10], name)
+    assert classify_error(refused.value).code == "IMPORT_WORKBOOK_UNREADABLE"
+
+  @pytest.mark.parametrize("name", ["biff8.xls", "biff5.xls"])
+  def test_refuses_an_xls_with_a_corrupt_ole2_header(self, name: str) -> None:
+    data = bytearray((_FILES / name).read_bytes())
+    data[28:30] = b"\x00\x00"  # The byte order mark.
+    with pytest.raises(UnreadableWorkbookError) as refused:
+      read_best_sheet(bytes(data), name)
+    assert isinstance(refused.value.__cause__, CompDocError)
+
+  @pytest.mark.parametrize("name", ["biff8.xls", "biff5.xls"])
+  def test_refuses_an_xls_that_names_no_sheet(self, name: str) -> None:
+    data = (_FILES / name).read_bytes()
+    boundsheet = re.compile(rb"\x85\x00(?=[\x07-\x28]\x00)")
+    assert len(boundsheet.findall(data)) == 2
+    with pytest.raises(UnreadableWorkbookError, match="no worksheet"):
+      read_best_sheet(boundsheet.sub(b"\xff\x0f", data), name)
 
   @pytest.mark.parametrize("fill", [0x00, 0xFF])
   def test_refuses_a_damaged_sheet_at_once(self, fill: int) -> None:

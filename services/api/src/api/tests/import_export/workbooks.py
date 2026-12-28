@@ -3,9 +3,12 @@
 import io
 from collections.abc import Sequence
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 from openpyxl import Workbook
+
+_FILES = Path(__file__).parent.parent / "fixtures" / "workbooks"
 
 
 def xlsx(rows: Sequence[Sequence[Any]], sheet: str = "Blad1", *, before: Sequence[Sequence[Any]] | None = None) -> bytes:
@@ -27,3 +30,9 @@ def xlsx(rows: Sequence[Sequence[Any]], sheet: str = "Blad1", *, before: Sequenc
   out = io.BytesIO()
   workbook.save(out)
   return out.getvalue()
+
+
+def cut_off_xls() -> bytes:
+  """The first tenth of an Excel 97 workbook."""
+  data = (_FILES / "biff8.xls").read_bytes()
+  return data[: len(data) // 10]

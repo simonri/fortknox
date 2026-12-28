@@ -63,6 +63,7 @@ class TestHasEncodingIssues:
     pytest.param(b"\xef\xbb\xbf" + "Bokföringsdag;Belopp".encode(), "Bokföringsdag;Belopp", id="utf-8 with a mark"),
     # The mark's bytes never enter the Windows-1252 reading.
     pytest.param(b"\xef\xbb\xbfDatum;\xd6", "Datum;Ö", id="windows-1252 behind a utf-8 mark"),
+    pytest.param(b"\xef\xbb\xbf\xef\xbb\xbfx", "x", id="two utf-8 marks"),
     pytest.param(b"\xff\xfe\xd6\x00r\x00e\x00", "Öre", id="utf-16 le"),
     pytest.param(b"\xfe\xff\x00\xd6\x00r\x00e", "Öre", id="utf-16 be"),
   ],

@@ -40,7 +40,7 @@ from api.invoices.autogiro_flag import is_autogiro_enabled
 from api.invoices.autogiro_writer import encode_autogiro_file
 from api.invoices.endpoints import _is_zod_uuid, _json, router
 from api.sie import service as sie_service
-from api.sie.file_encoding import decode_file_content
+from api.sie.shared.encoding import decode_file_content
 
 _MAX_REPORT_BYTES = 10 * 1024 * 1024
 

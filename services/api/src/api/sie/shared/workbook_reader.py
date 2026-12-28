@@ -13,7 +13,6 @@ import math
 import posixpath
 import re
 import zipfile
-import zlib
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -360,6 +359,8 @@ def _read_xls(data: bytes) -> Workbook:
           sheet.cells[(r, c)] = cell
     sheet.ref = _used_range(used)
     result.sheets[source.name] = sheet
+  if not result.sheets:
+    raise UnreadableWorkbookError("no worksheet in the file")
   return result
 
 
@@ -705,20 +706,7 @@ def read_workbook(data: bytes, filename: str, *, raw: bool = False) -> Workbook:
     return _read_binary(data, raw=raw)
   except UnreadableWorkbookError:
     raise
-  except (
-    zipfile.BadZipFile,
-    zlib.error,
-    EOFError,
-    NotImplementedError,
-    RuntimeError,
-    ElementTree.ParseError,
-    xlrd.XLRDError,
-    ArithmeticError,
-    AssertionError,
-    LookupError,
-    TypeError,
-    ValueError,
-  ) as err:
+  except Exception as err:
     raise UnreadableWorkbookError(err) from err
 
 
