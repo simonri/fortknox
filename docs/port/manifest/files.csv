@@ -9816,13 +9816,13 @@ src/lib/reports/__tests__/vat-filing-gate.test.ts,test,api,412,reports,reports.a
 src/lib/reports/__tests__/vat-filing-verdict.test.ts,test,api,126,reports,reports.api.14,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 7/7
 src/lib/reports/__tests__/vat-invoice-deferral.test.ts,test,api,181,reports,reports.api.08,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
 src/lib/reports/__tests__/vat-manual-filing.test.ts,test,api,82,reports,reports.api.09,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
-src/lib/reports/__tests__/vat-period-comparison.test.ts,test,api,217,reports,reports.api.15,todo,
+src/lib/reports/__tests__/vat-period-comparison.test.ts,test,api,217,reports,reports.api.15,done,services/api/src/api/tests/reports/test_vat_period_comparison.py; cases 19/19
 src/lib/reports/__tests__/vat-period-resolution.test.ts,test,api,131,reports,reports.api.08,done,services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9
 src/lib/reports/__tests__/vat-revenue-accounts.test.ts,test,api,389,reports,reports.api.09,done,services/api/src/api/tests/reports/test_vat_revenue_accounts.py; cases 21/21
-src/lib/reports/__tests__/vat-settlement-account-drift.test.ts,test,api,426,reports,reports.api.15,todo,
+src/lib/reports/__tests__/vat-settlement-account-drift.test.ts,test,api,426,reports,reports.api.15,done,services/api/src/api/tests/reports/test_vat_settlement_account_drift.py; cases 26/26
 src/lib/reports/__tests__/vat-settlement-booking.engine-input.json,test,api,126,reports,reports.api.09,done,"services/api/src/api/tests/reports/vat_settlement_booking.engine-input.json, verbatim"
 src/lib/reports/__tests__/vat-settlement-booking.engine-input.test.ts,test,api,263,reports,reports.api.09,done,services/api/src/api/tests/reports/test_vat_settlement_booking.py (TestEngineInput); cases 4/4
-src/lib/reports/__tests__/vat-settlement-match.test.ts,test,api,1560,reports,reports.api.15,todo,
+src/lib/reports/__tests__/vat-settlement-match.test.ts,test,api,1560,reports,reports.api.15,done,services/api/src/api/tests/reports/test_vat_settlement_match.py; cases 75/75; partlySettledRestBooksAlone on fixed lines also web: apps/web/src/lib/vat/partly-settled-rest.test.ts
 src/lib/reports/__tests__/vat-settlement.test.ts,test,api,529,reports,reports.api.09,done,services/api/src/api/tests/reports/test_vat_settlement.py; cases 25/25
 src/lib/reports/__tests__/xlsx-export.test.ts,test,api,304,reports,reports.api.09,done,services/api/src/api/tests/reports/test_xlsx_export.py; cases 19/19
 src/lib/reports/__tests__/year-end-entry-ids.test.ts,test,api,45,reports,reports.api.08,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 4/4, on real verifikat"

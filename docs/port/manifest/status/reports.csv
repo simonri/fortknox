@@ -1024,3 +1024,10 @@ tests,src/lib/reports/__tests__/vat-filing-verdict.test.ts,done,services/api/src
 stubs,api.reports.vat_close_check.to_completeness_findings,done,"ported by reports.api.14: services/api/src/api/reports/vat_close_check.py, with the review inputs"
 stubs,api.reports.vat_close_check.vat_filing_verdict,done,ported by reports.api.14: services/api/src/api/reports/vat_close_check.py
 chunks,reports.api.14,done,"all 21 file rows closed; vat-period-comparison.ts, vat-settlement-account-drift.ts (reports.api.15) and vat-period-args.ts (mcp.api.05) ported early"
+files,src/lib/reports/__tests__/vat-period-comparison.test.ts,done,services/api/src/api/tests/reports/test_vat_period_comparison.py; cases 19/19
+tests,src/lib/reports/__tests__/vat-period-comparison.test.ts,done,services/api/src/api/tests/reports/test_vat_period_comparison.py; cases 19/19
+files,src/lib/reports/__tests__/vat-settlement-account-drift.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_account_drift.py; cases 26/26
+tests,src/lib/reports/__tests__/vat-settlement-account-drift.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_account_drift.py; cases 26/26
+files,src/lib/reports/__tests__/vat-settlement-match.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_match.py; cases 75/75; partlySettledRestBooksAlone on fixed lines also web: apps/web/src/lib/vat/partly-settled-rest.test.ts
+tests,src/lib/reports/__tests__/vat-settlement-match.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_match.py; cases 75/75; partlySettledRestBooksAlone on fixed lines also web: apps/web/src/lib/vat/partly-settled-rest.test.ts
+chunks,reports.api.15,done,"all 8 file rows closed; zip-writer (reports.api.05), vat-settlement-match.ts (reports.api.09), vat-period-comparison.ts and vat-settlement-account-drift.ts (reports.api.14) ported early"
