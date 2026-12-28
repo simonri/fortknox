@@ -8,12 +8,12 @@ Accounted refused its anonymous (sandbox) sessions here; Fortknox has no anonymo
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
 from api.auth.schemas import UserInfo
 from api.common.errors import error_response
-from api.common.logger import create_logger
 from api.companies.http import require_auth
 from api.logging import Logger
 from api.models.user import User
@@ -29,7 +29,7 @@ class FormationRouteContext:
 async def formation_route(
   name: str, session: AsyncSession, route_user: UserInfo | None, handler: Callable[[FormationRouteContext], Awaitable[Response]]
 ) -> Response:
-  log = create_logger("formation", {"route": name})
+  log = structlog.get_logger("formation").bind(route=name)
   user = await require_auth(session, route_user)
   if isinstance(user, Response):
     return user

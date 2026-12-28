@@ -405,7 +405,7 @@ class TestTheWrongCompanyCheck:
 # ── the company's own number (company-org-number-source) ───────────────────────────────────────────────────────
 
 
-@pytest.mark.needs_stub("api.companies.service.company_org_number, api.corporate.service.company_identity, api.corporate.service.company_for_pdf")
+@pytest.mark.needs_stub("api.companies.service.company_org_number, api.corporate.service.company_identity")
 class TestTheCompanysOwnNumber:
   """The TS reads a Supabase double whose company_settings row holds `settings` and companies row `company`; the
   owners run these on a company seeded with those numbers."""
@@ -413,7 +413,8 @@ class TestTheCompanysOwnNumber:
   @pytest.mark.asyncio
   async def test_every_reader_finds_a_number_held_in_settings_only(self) -> None:
     from api.companies.service import company_org_number
-    from api.corporate.service import company_for_pdf, company_identity
+    from api.corporate.service import company_identity
+    from api.corporate.session import company_for_pdf
 
     db = {"settings_org_number": LEGAL, "company_org_number": None}
     assert await company_org_number(db, "c1") == LEGAL
@@ -422,7 +423,8 @@ class TestTheCompanysOwnNumber:
 
   @pytest.mark.asyncio
   async def test_an_empty_string_on_the_company_row_hides_nothing(self) -> None:
-    from api.corporate.service import company_for_pdf, company_identity
+    from api.corporate.service import company_identity
+    from api.corporate.session import company_for_pdf
 
     db = {"settings_org_number": LEGAL, "company_org_number": ""}
     assert (await company_identity(db))["org_number"] == LEGAL

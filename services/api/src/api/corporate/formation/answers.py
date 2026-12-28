@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Annotated, Any, Final, Literal, get_args
 
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 
 from api.common.zod import OMIT, ZBool, ZInt, ZodModel, ZString, gte, js_trim, length, lte, max_len, min_len, parse, regex, trim, zod_output
 from api.money import round_ore
@@ -107,7 +107,8 @@ class TaxSchema(ZodModel):
 
 
 class FormationAnswersSchema(ZodModel):
-  version: Literal[1] = 1
+  # Python's True equals 1; z.literal(1) refuses it.
+  version: Annotated[Literal[1], BeforeValidator(lambda value: None if value is True else value)] = 1
   names: Annotated[list[_Text120], max_len(MAX_NAME_PROPOSALS)] = Field(default_factory=lambda: [""])
   # The rest of the sentence after "Aktiebolaget ska bedriva".
   description: Annotated[ZString, trim(), max_len(1000)] = ""

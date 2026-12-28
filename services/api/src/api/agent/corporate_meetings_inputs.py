@@ -64,9 +64,14 @@ class AttendeeIn(StrictBody):
   present: ZBool
 
 
-class MeetingPatchBody(_MeetingFields):
+class _MeetingWhen(StrictBody):
   meeting_date: SaneIsoDate = Field(OMIT, description="Moving the date takes the röstlängd from the aktiebok again.")
   is_digital: ZBool = OMIT
+
+
+class MeetingPatchBody(_MeetingFields, _MeetingWhen):
+  """The meeting is in the path."""
+
   presence: Annotated[list[PresenceIn], max_len(500)] | None = Field(None, description="Röstlängd: who was present or represented.")
   attendees: Annotated[list[AttendeeIn], max_len(100)] | None = Field(
     None,
