@@ -12276,7 +12276,7 @@ tests/pg/utlagg-via-lon.pg.test.ts,pg_test,api,398,platform,platform.tests.03,do
 tests/pg/vacation-liability-remeasure.pg.test.ts,pg_test,api,135,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_vacation_liability_remeasure.py; cases 4/4; the DELETE grant half of the member case dropped under PLAN 4.1 step 4
 tests/pg/vacation-year-basis-default.pg.test.ts,pg_test,api,76,salary,salary.tests.03,done,services/api/src/api/tests/integrity/test_pg_vacation_year_basis_default.py; cases 3/3; the replay runs the baseline's own statement
 tests/pg/vat-check-reviews.pg.test.ts,pg_test,api,159,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_check_reviews.py
-tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,api,475,reports,reports.tests.02,todo,
+tests/pg/vat-declaration-ledger-days.pg.test.ts,pg_test,api,475,reports,reports.tests.02,done,"services/api/src/api/tests/reports/test_pg_vat_declaration_ledger_days.py; cases 6/6, against the bodies of migration 20261021000500 as pg_temp functions (tests/vat/accounted_vat_totals_before_days.sql, extract_vat_totals_sql.py); the stranger case is not compared with the old body, whose empty answer was RLS (PLAN 4.1 step 4)"
 tests/pg/vat-declaration-totals-rpc.pg.test.ts,pg_test,api,507,vat,vat.tests.01,done,services/api/src/api/tests/vat/test_pg_declaration_totals.py
 tests/pg/vat-eu-trade-fiscal-years.pg.test.ts,pg_test,api,115,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_eu_trade_fiscal_years.py
 tests/pg/vat-filing-record-unique.pg.test.ts,pg_test,api,124,vat,vat.tests.02,done,services/api/src/api/tests/vat/test_pg_vat_filing_record_unique.py
