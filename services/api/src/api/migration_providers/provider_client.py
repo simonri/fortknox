@@ -406,8 +406,9 @@ class ResolvedConsent(TypedDict):
   providerCompanyId: NotRequired[str | None]
 
 
-async def resolve_consent(session: AsyncSession, company_id: str, consent_id: str) -> ResolvedConsent:
-  """The company's consent with a live access token, refreshed when it has expired."""
+async def resolve_consent(session: AsyncSession, company_id: str, consent_id: str, *, rejected_access_token: str | None = None) -> ResolvedConsent:
+  """The company's consent with a live access token, refreshed when it has expired, or when the token held is
+  `rejected_access_token`: the one the provider just answered 401 to."""
   raise PortStub("src/lib/providers/resolve-consent.ts:resolveConsent")
 
 
