@@ -1,6 +1,5 @@
 """The contract of a provider migration job (src/lib/providers/migration-contract.ts): the parts the API reads. The
-wizard's own half (messages, progress) is apps/web/src/lib/providers/migration-contract.ts; the rest is
-import_export.api.14's."""
+wizard's own half (messages, progress, refusals) is apps/web/src/lib/providers/migration-contract.ts."""
 
 from typing import Final
 

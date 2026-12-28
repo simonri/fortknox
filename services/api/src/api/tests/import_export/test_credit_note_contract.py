@@ -35,8 +35,8 @@ _CONFIGS = {
   "bjornlunden": "BL_RESOURCE_CONFIGS",
   "wint": "WINT_RESOURCE_CONFIGS",
 }
-_UNPORTED = ("fortnox", "visma", "wint")
-"""Providers whose mapper and config wait for their port: import_export.api.14 part 2 (Fortnox), import_export.api.15."""
+_UNPORTED = ("visma", "wint")
+"""Providers whose mapper and config wait for their port: import_export.api.15."""
 
 
 def _marks(provider: str) -> tuple[pytest.MarkDecorator, ...]:
@@ -105,7 +105,6 @@ def _fortnox(case: Case, payload: str, **over: Any) -> Dto:
   return _map(case, case[payload] | over)
 
 
-@pytest.mark.needs_stub("api.migration_providers.fortnox_mapper")
 class TestFortnoxSalesCreditOnTheWire:
   case = SALES[0]
 
@@ -126,7 +125,6 @@ class TestFortnoxSalesCreditOnTheWire:
     assert _fortnox(self.case, "flaggedCredit", CreditInvoiceReference=reference).get("creditedInvoiceRef") is None
 
 
-@pytest.mark.needs_stub("api.migration_providers.fortnox_mapper")
 class TestFortnoxSupplierCreditOnTheWire:
   case = SUPPLIER[0]
 

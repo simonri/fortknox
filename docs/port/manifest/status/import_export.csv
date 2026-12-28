@@ -1,6 +1,6 @@
 table,key,status,notes
 tests,tests/pg/mark-entry-as-opening-balance.pg.test.ts,todo,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 8/15 (immutability retag carve-out, block_transaction_link_to_opening_balance); the other 7 test the mark_entry_as_opening_balance RPC (python_service, import_export) and move with its port"
-files,src/lib/providers/migration-contract.ts,todo,"also web: apps/web/src/lib/providers/migration-contract.ts (integrations_core.web.02; at the pin by integrations_core.delta.02, ProviderRefusalReason spelled inline)"
+files,src/lib/providers/migration-contract.ts,done,"services/api/src/api/migration_providers/migration_contract.py (what the server reads); also web: apps/web/src/lib/providers/migration-contract.ts (the wizard's messages and progress, at the pin)"
 files,src/lib/auth/__tests__/callback-origin.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_callback_origin.py; cases 7/7
 tests,src/lib/auth/__tests__/callback-origin.test.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_callback_origin.py; cases 7/7
 files,src/lib/auth/callback-origin.ts,done,ported early by import_export.api.05 part 1: services/api/src/api/auth/callback_origin.py
@@ -860,8 +860,8 @@ chunks,import_export.api.08,done,
 files,src/lib/import/sie-object-balances.ts,done,services/api/src/api/sie/object_balances.py
 files,src/lib/import/shared/file-columns.ts,done,apps/web/src/lib/import/shared/file-columns.ts (web only: just RegisterReviewDetails uses it); its cellOrNull is in shared/column-utils.ts
 files,src/lib/import/sie-dimensions.ts,done,services/api/src/api/sie/dimensions.py; parity import_export/collect_sie_dimension_usage
-files,src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub api.reports.service.generate_sie_export)
-tests,src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub api.reports.service.generate_sie_export)
+files,src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub compute_prior_opening_balances, which the export reads)
+tests,src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub compute_prior_opening_balances, which the export reads)
 files,src/lib/import/__tests__/sie-file-extensions.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 7/9; the 2 that read SieStep.tsx's source move with it to onboarding.web.03 (FOLLOWUPS)
 tests,src/lib/import/__tests__/sie-file-extensions.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 7/9; the 2 that read SieStep.tsx's source move with it to onboarding.web.03 (FOLLOWUPS)
 files,src/lib/import/shared/__tests__/encoding.test.ts,done,services/api/src/api/tests/import_export/test_import_encoding.py; cases 23/23
@@ -963,8 +963,8 @@ files,src/lib/import/__tests__/sie-job-input.test.ts,done,services/api/src/api/t
 tests,src/lib/import/__tests__/sie-job-input.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_input.py; cases 31/31
 files,src/lib/import/__tests__/sie-legacy-recovery.test.ts,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
 tests,src/lib/import/__tests__/sie-legacy-recovery.test.ts,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
-files,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6"
-tests,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6"
+files,src/lib/import/__tests__/sie-merge.test.ts,done,services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6
+tests,src/lib/import/__tests__/sie-merge.test.ts,done,services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6
 files,src/lib/import/__tests__/sie-object-balances.test.ts,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
 tests,src/lib/import/__tests__/sie-object-balances.test.ts,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
 files,src/lib/import/__tests__/sie-org-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_org_number.py; cases 11/11
@@ -993,8 +993,8 @@ files,src/lib/import/__tests__/sie-parser.test.ts,done,"services/api/src/api/tes
 tests,src/lib/import/__tests__/sie-parser.test.ts,done,"services/api/src/api/tests/import_export/test_sie_parser.py, test_sie_file_validation.py and test_sie_encoding.py; cases 114/114, and 700 damaged files in tests/parity/import_export/test_parity_sie_parser.py"
 files,src/lib/import/__tests__/sie-period-read.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_read.py; cases 8/8 on real Postgres
 tests,src/lib/import/__tests__/sie-period-read.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_read.py; cases 8/8 on real Postgres
-files,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub api.reports.service.generate_sie_export"
-tests,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub api.reports.service.generate_sie_export"
+files,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub compute_prior_opening_balances, which the export reads"
+tests,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub compute_prior_opening_balances, which the export reads"
 files,src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
 tests,src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
 files,src/lib/import/__tests__/sie-valuta.test.ts,done,services/api/src/api/tests/import_export/test_sie_valuta.py; cases 7/7
@@ -1037,10 +1037,10 @@ files,src/lib/onboarding-books/cash-series.ts,done,apps/web/src/lib/onboarding-b
 files,src/lib/onboarding-books/ledger.ts,done,apps/web/src/lib/onboarding-books/ledger.ts; ledgerClaims and allocateLedgers also services/api/src/api/sie/onboarding_ledgers.py; parity onboarding_ledgers
 files,src/lib/onboarding-books/__tests__/cash-series.test.ts,done,apps/web/src/lib/onboarding-books/cash-series.test.ts; cases 6/6
 files,src/lib/onboarding-books/__tests__/ledger.test.ts,done,apps/web/src/lib/onboarding-books/ledger.test.ts; cases 26/26
-files,src/lib/onboarding-books/__tests__/job-progress.test.ts,done,"apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6"
+files,src/lib/onboarding-books/__tests__/job-progress.test.ts,done,apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6
 tests,src/lib/onboarding-books/__tests__/cash-series.test.ts,done,apps/web/src/lib/onboarding-books/cash-series.test.ts; cases 6/6
 tests,src/lib/onboarding-books/__tests__/ledger.test.ts,done,apps/web/src/lib/onboarding-books/ledger.test.ts; cases 26/26
-tests,src/lib/onboarding-books/__tests__/job-progress.test.ts,done,"apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6"
+tests,src/lib/onboarding-books/__tests__/job-progress.test.ts,done,apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6
 stubs,api.sie.service.ledger_claims,done,ported: services/api/src/api/sie/onboarding_ledgers.py
 stubs,api.sie.service.allocate_ledgers,done,ported: services/api/src/api/sie/onboarding_ledgers.py
 stubs,web:apps/web/src/lib/onboarding-books/ledger.ts,done,"the web copy is final, with its suite"
@@ -1102,5 +1102,49 @@ files,src/lib/providers/__tests__/register-page-timeout.test.ts,done,services/ap
 tests,src/lib/providers/__tests__/register-page-timeout.test.ts,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 for each of the 5 clients
 files,src/lib/providers/fortnox/__tests__/permission-error.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_refusal.py; cases 10/10 (isFortnoxPermissionError is fortnox_refusal(error) is not None at its callers)
 tests,src/lib/providers/fortnox/__tests__/permission-error.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_refusal.py; cases 10/10 (isFortnoxPermissionError is fortnox_refusal(error) is not None at its callers)
-files,src/lib/providers/__tests__/credit-note-contract.test.ts,todo,"services/api/src/api/tests/import_export/test_credit_note_contract.py holds all 16 cases; Bokio, Briox and Bjorn Lunden run. Open: import_export.api.14 part 2 takes fortnox out of _UNPORTED (and the two Fortnox classes' markers) and closes this row; import_export.api.15 does the same for visma and wint"
-tests,src/lib/providers/__tests__/credit-note-contract.test.ts,todo,"services/api/src/api/tests/import_export/test_credit_note_contract.py holds all 16 cases; Bokio, Briox and Bjorn Lunden run. Open: import_export.api.14 part 2 takes fortnox out of _UNPORTED (and the two Fortnox classes' markers) and closes this row; import_export.api.15 does the same for visma and wint"
+files,src/lib/providers/__tests__/credit-note-contract.test.ts,done,services/api/src/api/tests/import_export/test_credit_note_contract.py; cases 16/16; needs_stub for visma and wint until import_export.api.15 empties _UNPORTED
+tests,src/lib/providers/__tests__/credit-note-contract.test.ts,done,services/api/src/api/tests/import_export/test_credit_note_contract.py; cases 16/16; needs_stub for visma and wint until import_export.api.15 empties _UNPORTED
+files,src/lib/providers/fortnox/mapper.ts,done,services/api/src/api/migration_providers/fortnox_mapper.py (mapFortnoxToCompanyInformation: company_information.py); parity import_export/fortnox_mapper
+files,src/lib/providers/fortnox/config.ts,done,"services/api/src/api/migration_providers/fortnox_config.py; FORTNOX_BASE_URL and FORTNOX_RATE_LIMIT in fortnox_client.py, the login URLs in provider_oauth.py"
+files,src/lib/providers/source-voucher.ts,done,services/api/src/api/migration_providers/source_voucher.py; parity import_export/source_voucher; ported early by import_export.api.14
+files,src/lib/providers/__tests__/source-voucher.test.ts,done,services/api/src/api/tests/import_export/test_source_voucher.py; cases 6/6; ported early by import_export.api.14
+tests,src/lib/providers/__tests__/source-voucher.test.ts,done,services/api/src/api/tests/import_export/test_source_voucher.py; cases 6/6; ported early by import_export.api.14
+files,src/lib/providers/fortnox/__tests__/mapper-country.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 4/4
+tests,src/lib/providers/fortnox/__tests__/mapper-country.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 4/4
+files,src/lib/providers/fortnox/__tests__/mapper-customer-metadata.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 2/2
+tests,src/lib/providers/fortnox/__tests__/mapper-customer-metadata.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 2/2
+files,src/lib/providers/fortnox/__tests__/mapper-payment-status.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 16/16
+tests,src/lib/providers/fortnox/__tests__/mapper-payment-status.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 16/16
+files,src/lib/providers/fortnox/__tests__/mapper-phone.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 7/7
+tests,src/lib/providers/fortnox/__tests__/mapper-phone.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 7/7
+files,src/lib/providers/fortnox/__tests__/mapper-source-voucher.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 9/9
+tests,src/lib/providers/fortnox/__tests__/mapper-source-voucher.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 9/9
+files,src/lib/providers/fortnox/__tests__/mapper-supplier-bank.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 2/2
+tests,src/lib/providers/fortnox/__tests__/mapper-supplier-bank.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 2/2
+files,src/lib/providers/fortnox/__tests__/mapper-supplier-number.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 4/4
+tests,src/lib/providers/fortnox/__tests__/mapper-supplier-number.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 4/4
+files,src/lib/providers/fortnox/__tests__/mapper-terms-of-payment.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 2/2
+tests,src/lib/providers/fortnox/__tests__/mapper-terms-of-payment.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 2/2
+files,src/lib/providers/fortnox/__tests__/mapper-vat.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 15/15
+tests,src/lib/providers/fortnox/__tests__/mapper-vat.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 15/15
+files,src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 6/6
+tests,src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_mapper.py; cases 6/6
+files,src/lib/providers/fortnox/__tests__/vat-codes.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_vat_codes.py; cases 6/6
+tests,src/lib/providers/fortnox/__tests__/vat-codes.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_vat_codes.py; cases 6/6
+files,src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_token_errors.py; cases 3/3
+tests,src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_token_errors.py; cases 3/3
+files,src/lib/providers/__tests__/provider-party-schemas.test.ts,done,services/api/src/api/tests/import_export/test_provider_party_schemas.py; cases 6/6 (needs_stub for the visma and wint mappers until import_export.api.15 removes the markers)
+tests,src/lib/providers/__tests__/provider-party-schemas.test.ts,done,services/api/src/api/tests/import_export/test_provider_party_schemas.py; cases 6/6 (needs_stub for the visma and wint mappers until import_export.api.15 removes the markers)
+files,src/lib/providers/__tests__/migration-contract.test.ts,done,apps/web/src/lib/providers/migration-contract.test.ts; cases 27/27 (its subjects are the wizard's half)
+tests,src/lib/providers/__tests__/migration-contract.test.ts,done,apps/web/src/lib/providers/migration-contract.test.ts; cases 27/27 (its subjects are the wizard's half)
+stubs,api.migration_providers.fortnox_mapper.map_fortnox_to_sales_invoice,done,ported: services/api/src/api/migration_providers/fortnox_mapper.py
+stubs,api.migration_providers.fortnox_mapper.map_fortnox_to_supplier,done,ported: services/api/src/api/migration_providers/fortnox_mapper.py
+stubs,api.reports.full_archive_export.stream_base_data_archive,done,landed with the reports module: services/api/src/api/reports/full_archive_export.py
+stubs,api.reports.full_archive_export.ARCHIVE_OVERHEAD_BYTES,done,landed with the reports module: services/api/src/api/reports/full_archive_export.py
+stubs,api.reports.archive_readme.build_drive_folder_readme,done,landed with the reports module: services/api/src/api/reports/archive_readme.py
+stubs,api.reports.service.export_filename,done,landed with the reports module: services/api/src/api/reports/xlsx_export.py
+stubs,api.reports.service.UTF8_BOM,done,landed with the reports module: services/api/src/api/reports/xlsx_export.py
+stubs,api.reports.service.SIE_RESERVED_DIMENSIONS,done,landed with the reports module: services/api/src/api/reports/sie_export.py
+stubs,api.reports.service.generate_sie_export,done,landed with the reports module: services/api/src/api/reports/sie_export.py
+stubs,api.reports.service.find_untransferred_results,done,landed with the reports module: services/api/src/api/reports/imbalance_diagnosis.py
+chunks,import_export.api.14,done,all rows closed (parts 1-2)

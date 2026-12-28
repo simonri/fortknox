@@ -88,7 +88,6 @@ class TestVatOnANetAmountExactHalfOreUpAtEveryDoor:
 
 
 class TestTheVatInsideAGrossAmountVatFirstNetAsWhatIsLeft:
-  @pytest.mark.needs_stub("api.migration_providers.fortnox_mapper.map_fortnox_to_sales_invoice")
   def test_a_fortnox_row_stated_including_vat(self) -> None:
     dto = fortnox_mapper.map_fortnox_to_sales_invoice(
       {
@@ -106,7 +105,7 @@ class TestTheVatInsideAGrossAmountVatFirstNetAsWhatIsLeft:
         "InvoiceRows": [{"RowId": 1, "Description": "Rad", "DeliveredQuantity": 1, "Price": 1.26, "Total": 1.26, "VAT": 12}],
       }
     )
-    assert dto["lines"][0]["lineExtensionAmount"]["value"] == 1.12
+    assert dto["lines"][0]["lineExtensionAmount"]["value"] == Decimal("1.12")
 
   def test_the_total_first_row_of_a_supplier_invoice(self) -> None:
     assert total_first.row_net_from_invoice_totals(total=1.26, vat=None, rate=0.12, reverse_charge=False) == 1.12

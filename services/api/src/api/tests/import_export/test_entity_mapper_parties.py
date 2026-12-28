@@ -404,7 +404,6 @@ class TestSupplierBankDetails:
 # ── entity-mapper-supplier-default-account.test.ts ────────────────────────────────────────────────────────────────
 
 
-@pytest.mark.needs_stub("api.migration_providers.fortnox_mapper.map_fortnox_to_supplier")
 def test_fortnox_reads_pre_defined_account_and_an_empty_one_as_none() -> None:
   assert map_fortnox_to_supplier(WIRES["predefined_account"][1])["defaultExpenseAccount"] == "5410"
   assert map_fortnox_to_supplier(WIRES["predefined_account_empty"][1]).get("defaultExpenseAccount") is None
