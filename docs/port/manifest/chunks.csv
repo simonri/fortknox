@@ -458,7 +458,7 @@ closing.web.02,closing,web,4,8,3347,src/components/bokslut/ArsredovisningBankIdS
 closing.knowledge.01,closing,knowledge,4,9,1764,tests/sim/answer-key.ts,tests/sim/setup.ts,done,10/10 rows (8 with closing.script.02); also writes .claude/skills/sim-company/SKILL.md; no stubs
 reports.api.10,reports,api,4,37,3323,src/app/api/budgets/[id]/copy-actuals/route.ts,src/lib/forecast/adapters/recurring.ts,done,"all 37 file rows closed, over two parts"
 reports.api.11,reports,api,4,14,3467,src/lib/forecast/adapters/salary.ts,src/lib/measures/registry.ts,done,"all file rows closed, over two parts"
-reports.api.12,reports,api,4,15,2273,src/lib/measures/types.ts,src/lib/reports/ink3/bas-ink3r-coupling.json,todo,
+reports.api.12,reports,api,4,15,2273,src/lib/measures/types.ts,src/lib/reports/ink3/bas-ink3r-coupling.json,done,"all 22 file rows closed, over two parts"
 reports.api.13,reports,api,4,11,3281,src/lib/reports/ink3/field-table-2026P4.json,src/lib/reports/kassaflodesanalys-layout.ts,todo,
 reports.api.14,reports,api,4,12,3317,src/lib/reports/kassaflodesanalys-statement.ts,src/lib/reports/vat-close-check.ts,todo,
 reports.api.15,reports,api,4,4,1091,src/lib/reports/vat-period-comparison.ts,src/lib/reports/zip-writer.ts,todo,

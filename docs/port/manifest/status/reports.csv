@@ -980,3 +980,4 @@ stubs,api.reports.closing_reconciliation.ClosingReconciliation,done,ported by re
 stubs,api.reports.service.has_eu_trade,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
 stubs,api.reports.service.helarsmoms_has_eu_trade,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
 stubs,api.reports.service.eu_trade_in_rutor,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
+chunks,reports.api.12,done,"all 22 file rows closed, over two parts"
