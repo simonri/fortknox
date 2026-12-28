@@ -1031,3 +1031,5 @@ tests,src/lib/reports/__tests__/vat-settlement-account-drift.test.ts,done,servic
 files,src/lib/reports/__tests__/vat-settlement-match.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_match.py; cases 75/75; partlySettledRestBooksAlone on fixed lines also web: apps/web/src/lib/vat/partly-settled-rest.test.ts
 tests,src/lib/reports/__tests__/vat-settlement-match.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_match.py; cases 75/75; partlySettledRestBooksAlone on fixed lines also web: apps/web/src/lib/vat/partly-settled-rest.test.ts
 chunks,reports.api.15,done,"all 8 file rows closed; zip-writer (reports.api.05), vat-settlement-match.ts (reports.api.09), vat-period-comparison.ts and vat-settlement-account-drift.ts (reports.api.14) ported early"
+files,scripts/reconcile-reports.ts,done,"services/api/src/api/cli/reports/ (`python -m api.cli reports reconcile --out <dir>`, same flags and output files); no tests upstream; parity and command tests api/tests/reports/test_reconcile_script.py"
+chunks,reports.script.01,done,

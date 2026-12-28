@@ -462,7 +462,7 @@ reports.api.12,reports,api,4,15,2273,src/lib/measures/types.ts,src/lib/reports/i
 reports.api.13,reports,api,4,11,3281,src/lib/reports/ink3/field-table-2026P4.json,src/lib/reports/kassaflodesanalys-layout.ts,done,"all 15 file rows closed, ported early by reports.api.01, .04, .10 and invoicing.delta.15; checked against the pin"
 reports.api.14,reports,api,4,12,3317,src/lib/reports/kassaflodesanalys-statement.ts,src/lib/reports/vat-close-check.ts,done,"all 21 file rows closed; vat-period-comparison.ts, vat-settlement-account-drift.ts (reports.api.15) and vat-period-args.ts (mcp.api.05) ported early"
 reports.api.15,reports,api,4,4,1091,src/lib/reports/vat-period-comparison.ts,src/lib/reports/zip-writer.ts,done,"all 8 file rows closed; zip-writer (reports.api.05), vat-settlement-match.ts (reports.api.09), vat-period-comparison.ts and vat-settlement-account-drift.ts (reports.api.14) ported early"
-reports.script.01,reports,script,4,1,1275,scripts/reconcile-reports.ts,scripts/reconcile-reports.ts,todo,
+reports.script.01,reports,script,4,1,1275,scripts/reconcile-reports.ts,scripts/reconcile-reports.ts,done,
 reports.web.06,reports,web,4,17,3418,src/app/(dashboard)/budget/loading.tsx,src/components/dashboard/StepItems.tsx,todo,
 reports.web.07,reports,web,4,16,3013,src/components/dashboard/SuggestionCards.tsx,src/components/reports/Ink2FilingHelp.tsx,todo,
 reports.web.08,reports,web,4,11,2209,src/components/reports/LikviditetsprognosView.tsx,src/components/reports/report-view-shared.tsx,todo,
