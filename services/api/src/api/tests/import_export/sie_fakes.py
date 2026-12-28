@@ -23,7 +23,7 @@ def _day(value: str) -> date:
 
 def parse_sie_file(content: str) -> dict[str, Any]:
   parsed: dict[str, Any] = {
-    "header": {"companyName": None, "orgNumber": None, "fiscalYears": []},
+    "header": {"sieType": 4, "currency": "SEK", "companyName": None, "orgNumber": None, "fiscalYears": []},
     **{key: [] for key in ("accounts", "openingBalances", "closingBalances", "resultBalances", "vouchers", "dimensions", "dimensionValues", "issues")},
   }
   balances = {"#IB": "openingBalances", "#UB": "closingBalances", "#RES": "resultBalances"}

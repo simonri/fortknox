@@ -35,12 +35,12 @@ class TestLabel:
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.sie.service.submit_sie_job")
+@pytest.mark.needs_stub("api.sie.service.parse_sie_file")
 class TestManifest:
   @staticmethod
   async def submitted(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, actor: CommitActor | None, **source: Any) -> dict[str, Any]:
     """The manifest the job is started with."""
-    monkeypatch.setattr(settings, "SIE_IMPORT_JOBS", True)
+    monkeypatch.setattr(settings, "SIE_IMPORT_JOBS", "true")
     s = await seed_company(session)
     started: list[dict[str, Any]] = []
 

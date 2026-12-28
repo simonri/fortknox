@@ -58,7 +58,6 @@ class TestRetiredRpcs:
   async def test_is_no_sql_function(self, session: AsyncSession, name: str) -> None:
     assert await scalar(session, "SELECT count(*) FROM pg_proc WHERE proname = :name", name=name) == 0
 
-  @pytest.mark.needs_stub("api.sie.service.replace_sie_import_job")
   async def test_an_import_from_before_the_jobs_waits_for_reviewed_reconciliation(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     legacy = await _insert_import(session, seeded, str(uuid4()), "failed")

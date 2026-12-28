@@ -1,6 +1,4 @@
-"""An SIE import job on real Postgres for the suites of src/lib/import/__tests__/sie-job*.test.ts: the job is admitted and
-its undo requested by the rows start_sie_import_job and request_sie_import_undo write, so the worker's half is tested on
-its own (their guards are those functions' suites)."""
+"""An SIE import job on real Postgres for the suites of src/lib/import/__tests__/sie-job*.test.ts."""
 
 import hashlib
 import json
@@ -15,7 +13,7 @@ from api.bookkeeping.journal_rpc import commit_journal_entry
 from api.common.file_storage import file_storage
 from api.sie import job_rpc as rpc
 from api.sie import job_worker, service
-from api.tests.bookkeeping.sie_jobs import SieJob, job_manifest, seed_sie_job
+from api.tests.bookkeeping.sie_jobs import FISCAL_YEAR, SieJob, job_manifest, seed_sie_job
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_fiscal_period, insert_lines, scalar
 from api.tests.import_export.sie_files import parsed_file, voucher
 from sqlalchemy import text
@@ -33,24 +31,7 @@ async def rows(session: AsyncSession, statement: str, **params: Any) -> list[dic
 
 
 async def admit(job: SieJob, manifest: dict[str, Any] | None = None, file_hash: str = SOURCE_HASH) -> None:
-  """start_sie_import_job for an empty year."""
-  given = {**(manifest or job_manifest()), "prior_activity": False}
-  job.id = await scalar(
-    job.session,
-    """
-    INSERT INTO sie_imports (company_id, user_id, filename, file_hash, sie_type, fiscal_period_id, fiscal_year_start, fiscal_year_end,
-      status, job_state, job_phase, manifest, file_storage_path, execution_actor_id)
-    VALUES (:c, :u, 'synthetic.se', :hash, 4, :p, DATE '2026-01-01', DATE '2026-12-31', 'pending', 'queued', 'prepare',
-      CAST(:manifest AS jsonb), :path, :u) RETURNING id
-    """,
-    c=job.s.company_id,
-    u=job.s.user_id,
-    p=job.s.fiscal_period_id,
-    hash=file_hash,
-    manifest=json.dumps(given),
-    path=given["file_storage_path"],
-  )
-  await job.session.execute(text("UPDATE fiscal_periods SET import_hold = :i WHERE id = :p"), {"i": job.id, "p": job.s.fiscal_period_id})
+  await job.start(file_hash, manifest or job_manifest())
 
 
 async def started_job(session: AsyncSession, manifest: dict[str, Any] | None = None) -> SieJob:
@@ -62,14 +43,7 @@ async def started_job(session: AsyncSession, manifest: dict[str, Any] | None = N
 
 
 async def request_undo(job: SieJob, actor_type: str | None = None, label: str | None = None) -> None:
-  await job.session.execute(
-    text("""
-      UPDATE sie_imports SET job_state = 'undoing', job_phase = 'undo', job_attempt = job_attempt + 1, worker_id = NULL, lease_until = NULL,
-        next_attempt_at = NULL, error_message = NULL, undo_actor_type = :t, undo_actor_label = :l WHERE id = :i
-    """),
-    {"i": job.id, "t": actor_type, "l": label},
-  )
-  await job.session.execute(text("UPDATE fiscal_periods SET import_hold = :i WHERE id = :p"), {"i": job.id, "p": job.s.fiscal_period_id})
+  await service.request_sie_import_undo(job.session, job.s.company_id, job.id, job.s.user_id, actor_type, label)
 
 
 def lease(job: SieJob) -> tuple[AsyncSession, UUID, UUID, UUID, int]:
@@ -215,13 +189,12 @@ def parse_small_sie(content: str) -> dict[str, Any]:
 async def submitted_job(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, content: str, mappings: list[dict[str, Any]], **options: Any) -> SieJob:
   """A queued job for the archived file `content`, as submitSIEJob leaves it."""
   monkeypatch.setattr(service, "parse_sie_file", parse_small_sie)
-  monkeypatch.setattr(service, "validate_sie_job_input", lambda *_: None)
   digest = hashlib.sha256(content.encode()).hexdigest()
   job = await seed_sie_job(session)
   path = f"{job.s.company_id}/sie-jobs/{digest}.se"
   await file_storage().put(f"sie-files/{path}", content.encode(), "text/plain")
   given = {"filename": "synthetic.se", "createFiscalPeriod": True, "importOpeningBalances": True, "importTransactions": True, **options}
-  manifest = {"input": {"version": 1, "sourceHash": digest, "mappings": mappings, "options": given}, "file_storage_path": path}
+  manifest = {"input": {"version": 1, "sourceHash": digest, "mappings": mappings, "options": given, "fiscalYear": FISCAL_YEAR}, "file_storage_path": path}
   await admit(job, manifest, digest)
   await session.commit()
   return job

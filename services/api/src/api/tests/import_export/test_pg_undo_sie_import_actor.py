@@ -1,6 +1,4 @@
-"""Port of src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts: who may ask for a completed SIE import to be undone.
-
-needs_stub: request_sie_import_undo is a PortStub in api.sie.service until the SIE job chunk ports it; wave 7 runs these."""
+"""Port of src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts: who may ask for a completed SIE import to be undone."""
 
 from uuid import UUID, uuid4
 
@@ -10,7 +8,7 @@ from api.tests.fixtures.pg import Seeded, as_user, insert_company_member, insert
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.sie.service.request_sie_import_undo")]
+pytestmark = pytest.mark.asyncio
 
 
 async def _completed_import(session: AsyncSession, role: str) -> tuple[Seeded, UUID, UUID]:

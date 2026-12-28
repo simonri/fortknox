@@ -154,8 +154,8 @@ class TestDryRun:
     )
     outcome = await act(job, dry_run=True)
     assert (outcome.code, outcome.details) == ("SIE_IMPORT_ACTION_CONFLICT", {"reason": "Another SIE execution must finish before undo."})
-    await request_undo(job)
     await session.execute(text("UPDATE sie_imports SET supersedes_import_id = :i WHERE id = :o"), {"i": job.id, "o": other})
+    await request_undo(job)
     assert (await act(job, dry_run=True)).preview["would_change"] is True
 
   async def test_an_import_already_undone_changes_nothing(self, session: AsyncSession) -> None:

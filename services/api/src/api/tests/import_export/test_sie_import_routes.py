@@ -653,13 +653,13 @@ class TestExecute:
     assert (spoken["message"], "1000-8999" in spoken["message_en"]) == ("Egen mening.", True)
 
 
-@pytest.mark.needs_stub("api.sie.service.submit_sie_job")
+@pytest.mark.needs_stub("api.sie.service.parse_sie_file")
 class TestExecuteThroughTheRealSubmission:
   """The cases that run submitSIEJob and the upload's own mapping decision for real."""
 
   @pytest.fixture(autouse=True)
   def admitted(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("SIE_IMPORT_JOBS", "true")
+    monkeypatch.setattr(settings, "SIE_IMPORT_JOBS", "true")
 
   async def _nothing_admitted(self, session: AsyncSession, company: UUID) -> bool:
     return (await session.execute(text("SELECT count(*) FROM sie_imports WHERE company_id = :c"), {"c": company})).scalar_one() == 0

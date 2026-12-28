@@ -29,6 +29,7 @@ _INTAKE_NAME = re.compile(r"[a-f0-9-]{36}\.se")
 class SIERequestFile:
   name: str
   content: bytes
+  content_type: str = "application/octet-stream"
 
 
 def is_sie_intake_path(company_id: UUID | str, path: str) -> bool:
@@ -57,7 +58,7 @@ async def read_sie_request_file(form: FormData, company_id: UUID | str) -> SIERe
   file = form.get("file")
   if not isinstance(file, UploadFile):
     return None
-  return SIERequestFile(file.filename or "", await file.read())
+  return SIERequestFile(file.filename or "", await file.read(), file.content_type or "application/octet-stream")
 
 
 class SIEArchiveUnavailableError(Exception):

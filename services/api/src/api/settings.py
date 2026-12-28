@@ -46,6 +46,9 @@ class Settings(BaseSettings):
   # "true" relays an agent's gnubok_feedback report to SUPPORT_RECIPIENT_EMAIL as a support ticket
   # (api.events.handlers.agent_feedback_relay; Accounted's AGENT_FEEDBACK_RELAY). Off unless both are set.
   AGENT_FEEDBACK_RELAY: str = ""
+  # Whether new SIE imports are admitted (api.sie.job_submission.accepts_sie_jobs): hosted only while "true"; with
+  # SELF_HOSTED unless "false".
+  SIE_IMPORT_JOBS: str = ""
   # "true" stops the SIE import worker (api.sie.job_worker): admitted jobs wait where they are.
   SIE_IMPORT_WORKER_PAUSED: str = ""
   # "true" has an SIE import's verifikat logged per chunk in audit_log instead of per row.

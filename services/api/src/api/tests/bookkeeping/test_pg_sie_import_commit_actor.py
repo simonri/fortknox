@@ -1,8 +1,6 @@
 """Port of tests/pg/sie-import-commit-actor.pg.test.ts (20261015235000_sie_import_commit_actor): an SIE import's
 verifikat record the actor that submitted the import (sealed into the job manifest as commit_actor by submitSIEJob),
 with commit_method 'migration', and the audit rows name the same actor instead of defaulting to 'user'.
-
-needs_stub: the job protocol is import_export's (python_service RPCs, PortStubs in api.sie.service); wave 7 runs it.
 """
 
 from typing import Any
@@ -14,7 +12,7 @@ from api.tests.bookkeeping.sie_jobs import SieJob, job_manifest, seed_sie_job
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.sie.service.start_sie_import_job")]
+pytestmark = pytest.mark.asyncio
 
 CLAUDE_ACTOR = {"type": "mcp_oauth", "label": "SIE import: Claude (Anthropic)"}
 

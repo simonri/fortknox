@@ -1,5 +1,4 @@
-"""An SIE file's balances per object, #OIB and #OUB (issue #3313; port of src/lib/import/sie-object-balances.ts, whose
-preview text lands with the rest of import_export.api.11).
+"""An SIE file's balances per object, #OIB and #OUB (issue #3313; port of src/lib/import/sie-object-balances.ts).
 
 A balance sheet account's opening balance is split into one tagged line per object of an accumulating dimension and an
 untagged remainder, so the account's total never changes."""
@@ -7,7 +6,7 @@ untagged remainder, so the account's total never changes."""
 import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from api.common.js_json import js_to_number
 from api.dimensions.carry import ObjectBalanceSplit, carries_object_balances
@@ -90,6 +89,39 @@ def plan_object_balances(rows: Sequence[Mapping[str, Any]], accumulating: Collec
     if parts:
       plan.by_account[account] = parts
   return plan
+
+
+_SOURCE_LABELS: Final = {"oib": "#OIB", "prior_oub": "#OUB för föregående år", "oub": "#OUB"}
+
+
+def describe_object_balance_plan(plan: ObjectBalancePlan, source: Literal["oib", "prior_oub", "oub"]) -> list[dict[str, str]]:
+  """describeObjectBalancePlan: what the split will do, for the preview: one issue per outcome, {severity, message}."""
+  rows = f"objektbalanser ({_SOURCE_LABELS[source]})"
+  skipped = plan.skipped
+  told = (
+    (
+      plan.applied,
+      f"fördelar den ingående balansen per projekt på {len(plan.by_account)} konton: "
+      + "varje objekt får en egen IB-rad och resten av kontots IB bokförs utan objekt",
+    ),
+    (skipped["result_account"], "på resultatkonton hoppas över: resultatkonton har ingen ingående balans"),
+    (
+      skipped["vat_account"],
+      "på momskonton (26xx) hoppas över: momskontonas ingående balans fördelas inte per projekt utan bokförs utan objekt",
+    ),
+    (
+      skipped["resetting_dimension"],
+      "på dimensioner som nollställs vid årsskiftet (till exempel kostnadsställe) hoppas över: "
+      + "bara dimensioner som ackumuleras över åren (projekt) förs vidare till IB",
+    ),
+    (skipped["invalid_code"], 'hoppas över: objektkoden är ogiltig (1-40 tecken, inte " { })'),
+  )
+  issues = [{"severity": "info", "message": f"{count} {rows} {outcome}"} for count, outcome in told if count > 0]
+  for entry in plan.multi_dimension_accounts:
+    dimensions = ", ".join([entry.used_dim_no, *entry.ignored_dim_nos])
+    message = f"Konto {entry.account} har objektbalanser på flera dimensioner som förs vidare ({dimensions}): "
+    issues.append({"severity": "warning", "message": f"{message}IB delas upp på dimension {entry.used_dim_no}, övriga bokförs utan objekt"})
+  return issues
 
 
 def opening_balance_split_refused_notice(refusal: Mapping[str, Any]) -> tuple[str, ImportNotice]:

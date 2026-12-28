@@ -1,5 +1,5 @@
 """An SIE import that adds to a year already imported (issue #108). Stubs of src/lib/import/sie-append.ts
-(import_export.api.20) for the job's preparation (PLAN 4.10)."""
+(import_export.api.20) for the job's submission and preparation (PLAN 4.10)."""
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -29,6 +29,22 @@ class SIEAppendGroupResult:
   possible_duplicates_included: int
   conflicts: list[dict[str, Any]]
   invalid: list[dict[str, Any]]
+
+
+@dataclass(frozen=True, slots=True)
+class SIEAppendPlan:
+  """What the submission reads of planSIEAppend's plan; its counts, vouchers, series and warnings come with the port."""
+
+  fiscal_period_id: str | None
+  base_import_id: str | None
+  refusal: SIEAppendRefusal | None
+
+
+async def plan_sie_append(
+  session: AsyncSession, company_id: UUID | str, parsed: Mapping[str, Any], mappings: Sequence[Mapping[str, Any]], options: Mapping[str, Any]
+) -> SIEAppendPlan:
+  """planSIEAppend: the verdict, read-only, on adding `parsed`, which carries its fiscal year, to the year it belongs to."""
+  raise PortStub(f"{_SOURCE}:planSIEAppend")
 
 
 async def read_sie_append_verdicts(

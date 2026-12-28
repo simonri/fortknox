@@ -71,6 +71,14 @@ async def _row(session: AsyncSession, statement: str, **params: Any) -> Job | No
   return None if row is None else dict(row)
 
 
+async def authorize(session: AsyncSession, company_id: Id, actor: Id | None) -> None:
+  """`authorize_sie_execution`, refused as the functions that call it refuse."""
+  try:
+    await authorize_sie_execution(session, uid(company_id), None if actor is None else uid(actor))
+  except SieExecutionDenied as denied:
+    raise RpcError(str(denied), denied.sqlstate) from None
+
+
 async def lock_sie_execution(session: AsyncSession, company_id: Id, import_id: Id, worker_id: Id | None, attempt: int | None) -> Job:
   """`lock_sie_execution`: the job's row, locked for this step, when `worker_id` still holds its lease on this attempt and
   the job its fiscal year; the lease is extended. The company's lock comes first."""
@@ -79,10 +87,7 @@ async def lock_sie_execution(session: AsyncSession, company_id: Id, import_id: I
   job = await _row(session, "SELECT * FROM sie_imports WHERE id = :i AND company_id = :c FOR UPDATE", i=job_id, c=company)
   if job is None or job["job_state"] is None:
     raise RpcError("SIE execution not found", "P0002")
-  try:
-    await authorize_sie_execution(session, company, job_actor(job))
-  except SieExecutionDenied as denied:
-    raise RpcError(str(denied), denied.sqlstate) from None
+  await authorize(session, company, job_actor(job))
   # clock_timestamp(), not the transaction's now(): the wait for the locks above may have outlived the lease.
   leased = await _row(
     session,

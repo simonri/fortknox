@@ -43,7 +43,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-START = pytest.mark.needs_stub("api.sie.service.start_sie_import_job")
 ACKNOWLEDGE = pytest.mark.needs_stub("api.sie.service.acknowledge_sie_opening_balance_review")
 
 
@@ -202,7 +201,6 @@ class TestAudit:
 
 
 class TestAdmission:
-  @START
   async def test_a_source_year_outside_the_period_is_refused(self, session: AsyncSession) -> None:
     job = await started_job(session)
     forged = job_manifest()
@@ -210,7 +208,6 @@ class TestAdmission:
     async with rejects("source fiscal year"):
       await sie.start_sie_import_job(session, job.s.company_id, job.s.user_id, job.s.fiscal_period_id, "wrong-year.se", "b" * 64, forged)
 
-  @START
   async def test_a_caller_cannot_supply_progress(self, session: AsyncSession) -> None:
     job = await started_job(session)
     await rpc.fail_sie_preparation(*lease(job), "Test refusal")
@@ -219,7 +216,6 @@ class TestAdmission:
     assert started["manifest"] == {**job_manifest(), "originalSource": None, "prior_activity": False}
     assert started["chunks_done"] == 0
 
-  @START
   async def test_the_admission_holds_the_year(self, session: AsyncSession) -> None:
     job = await started_job(session)
     await finish_one(job)
@@ -229,7 +225,6 @@ class TestAdmission:
     started = await sie.start_sie_import_job(session, job.s.company_id, job.s.user_id, year, "2027.se", "c" * 64, manifest)
     assert await set_year(session, year, "import_hold") == started["id"]
 
-  @pytest.mark.needs_stub("api.sie.service: start_sie_import_job, request_sie_import_undo")
   async def test_an_undo_waits_for_another_years_import(self, session: AsyncSession) -> None:
     job = await started_job(session)
     await finish_one(job)
@@ -240,7 +235,6 @@ class TestAdmission:
     async with rejects("Another SIE execution"):
       await sie.request_sie_import_undo(session, job.s.company_id, job.id, job.s.user_id)
 
-  @pytest.mark.needs_stub("api.sie.service: replace_sie_import_job, resume_sie_import_job")
   async def test_a_replacement_waits_through_a_resume_and_takes_over_the_year(self, session: AsyncSession) -> None:
     job = await started_job(session)
     await finish_one(job)
@@ -257,7 +251,6 @@ class TestAdmission:
     assert claimed is not None
     assert claimed["id"] == following["id"]
 
-  @START
   async def test_an_undone_file_is_imported_again_after_the_import_it_replaces(self, session: AsyncSession) -> None:
     job = await started_job(session)
     await finish_one(job)
@@ -268,7 +261,7 @@ class TestAdmission:
     assert started["supersedes_import_id"] == job.id
     assert started["manifest"]["prior_activity"] is False
 
-  @pytest.mark.needs_stub("api.sie.service: start_sie_import_job, acquire_sie_period_read, finish_sie_period_read")
+  @pytest.mark.needs_stub("api.sie.service: acquire_sie_period_read, finish_sie_period_read")
   async def test_a_download_and_an_import_exclude_each_other(self, session: AsyncSession) -> None:
     job = await started_job(session)
     company = job.s.company_id

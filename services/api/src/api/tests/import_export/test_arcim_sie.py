@@ -785,7 +785,7 @@ FORTNOX_YEAR = [
 ]
 
 
-@pytest.mark.needs_stub("api.sie.service.submit_sie_job")
+@pytest.mark.needs_stub("api.sie.service.parse_sie_file")
 class TestRealJobAdmission:
   """sie-data-class9.test.ts (#3312) and sie-data-source-system-accounts.test.ts: the parser, the mapper and the job's
   own validator, which later import_export chunks port, so every service here is the real one."""

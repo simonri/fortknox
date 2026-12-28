@@ -1,5 +1,5 @@
-"""The SIE import job's refusals and its resume and undo requests (part of src/lib/import/sie-jobs.ts; submission and its
-validation are import_export.api.11's, stubbed in api.sie.service)."""
+"""The SIE import job's refusals and its resume and undo requests (part of src/lib/import/sie-jobs.ts; the submission is
+api.sie.job_submission, its validation api.sie.job_validation)."""
 
 from collections.abc import Iterable
 from typing import Any, Final, Literal

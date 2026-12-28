@@ -19,6 +19,7 @@ from api.sie.import_fiscal_year import ensure_sie_fiscal_period as ensure_sie_fi
 from api.sie.import_fiscal_year import precheck_fiscal_period as precheck_fiscal_period
 from api.sie.import_lookup import load_mappings as load_mappings
 from api.sie.import_preview import generate_import_preview as generate_import_preview
+from api.sie.merge import merge_parsed_sie_files as merge_parsed_sie_files
 from api.sie.object_balances import is_valid_registry_code as is_valid_registry_code
 from api.sie.register_export import build_register_export as build_register_export
 from api.sie.register_export import parse_export_format as parse_export_format
@@ -79,7 +80,9 @@ async def start_sie_import_job(
   p_supersedes_import_id)` RPC (db_objects: import_export, python_service): admit an SIE import job and take the
   period's exclusive execution hold; returns the new sie_imports row. Refused with SQLSTATE 55000 while a report read
   lease holds the period; under a lock_timeout it fails with 55P03 behind an uncommitted observer of the period."""
-  raise PortStub("function:start_sie_import_job")
+  from api.sie.job_admission import start_sie_import_job as port
+
+  return await port(session, company_id, actor, period_id, filename, file_hash, manifest, supersedes_import_id)
 
 
 async def acquire_sie_period_read(session: AsyncSession, company_id: UUID, purpose: str) -> UUID:
@@ -118,9 +121,10 @@ async def replace_sie_import_job(
 ) -> dict[str, Any]:
   """The `replace_sie_import_job(p_company_id, p_actor, p_period_id, p_filename, p_file_hash, p_manifest,
   p_supersedes_import_id)` RPC (db_objects: import_export, python_service): Ersätt import, admitting a corrected file that
-  waits behind the undo of the import it supersedes; returns the new sie_imports row. Stub (PLAN 4.10), needed by
-  invoicing.tests.06."""
-  raise PortStub("function:replace_sie_import_job")
+  waits behind the undo of the import it supersedes; returns the new sie_imports row."""
+  from api.sie.job_admission import replace_sie_import_job as port
+
+  return await port(session, company_id, actor, period_id, filename, file_hash, manifest, supersedes_import_id)
 
 
 async def import_sie_chunk(
@@ -221,8 +225,10 @@ async def start_sie_append_job(
 ) -> dict[str, Any]:
   """The `start_sie_append_job(p_company_id, p_actor, p_period_id, p_filename, p_file_hash, p_manifest,
   p_base_import_id)` RPC (db_objects: import_export, python_service): admit an import that adds to the year's completed
-  one; returns the new sie_imports row. Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
-  raise PortStub("function:start_sie_append_job")
+  one; returns the new sie_imports row."""
+  from api.sie.job_admission import start_sie_append_job as port
+
+  return await port(session, company_id, actor, period_id, filename, file_hash, manifest, base_import_id)
 
 
 async def request_sie_import_undo(
@@ -234,16 +240,19 @@ async def request_sie_import_undo(
   actor_label: str | None = None,
 ) -> dict[str, Any]:
   """The `request_sie_import_undo(p_company_id, p_import_id, p_actor, p_actor_type, p_actor_label)` RPC (db_objects:
-  import_export, python_service): Ångra import, re-arming the job in its undo phase; returns the sie_imports row. Stub
-  (PLAN 4.10), needed by bookkeeping.tests.07."""
-  raise PortStub("function:request_sie_import_undo")
+  import_export, python_service): Ångra import, re-arming the job in its undo phase; returns the sie_imports row."""
+  from api.sie.job_admission import request_sie_import_undo as port
+
+  return await port(session, company_id, import_id, actor, actor_type, actor_label)
 
 
 async def resume_sie_import_job(session: AsyncSession, company_id: UUID | str, import_id: UUID | str, actor: UUID | str) -> dict[str, Any]:
   """The `resume_sie_import_job(p_company_id, p_import_id, p_actor)` RPC (db_objects: import_export, python_service): clear
   the wait before the next attempt and reconcile the job; returns the sie_imports row (unchanged for a finished job). A
-  refusal raises api.bookkeeping.journal_rpc.RpcError. Stub (PLAN 4.10), needed by import_export.api.01."""
-  raise PortStub("function:resume_sie_import_job")
+  refusal raises api.bookkeeping.journal_rpc.RpcError."""
+  from api.sie.job_admission import resume_sie_import_job as port
+
+  return await port(session, company_id, import_id, actor)
 
 
 async def stop_sie_import_job(
@@ -470,8 +479,10 @@ def suggest_sie_mappings(
 
 def validate_sie_job_input(content: str, parsed: Any, mappings: list[dict[str, Any]], options: dict[str, Any]) -> None:
   """src/lib/import/sie-jobs.ts validateSIEJobInput: raises SIEJobValidationError (api.sie.import_jobs) for a file or a
-  mapping no job may start on. Stub (PLAN 4.10), needed by import_export.api.06's tests."""
-  raise PortStub("src/lib/import/sie-jobs.ts:validateSIEJobInput")
+  mapping no job may start on."""
+  from api.sie.job_validation import validate_sie_job_input as port
+
+  port(content, parsed, mappings, options)
 
 
 def detect_sie_encoding(data: bytes) -> str:
@@ -489,12 +500,6 @@ async def diagnose_opening_balance_continuity(
   raise PortStub("src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity")
 
 
-def merge_parsed_sie_files(files: list[Any]) -> Any:
-  """src/lib/import/sie-merge.ts mergeParsedSIEFiles: one ParsedSIEFile over several fiscal years, oldest first. Stub (PLAN
-  4.10), needed by import_export.api.02."""
-  raise PortStub("src/lib/import/sie-merge.ts:mergeParsedSIEFiles")
-
-
 def build_theater_model(parsed: Any) -> dict[str, Any]:
   """src/lib/import/theater-model.ts buildTheaterModel: the TheaterModel dict, under its TS keys. Stub (PLAN 4.10), needed
   by import_export.api.02."""
@@ -503,8 +508,10 @@ def build_theater_model(parsed: Any) -> dict[str, Any]:
 
 def sie_accounts_offered_for_mapping(accounts: list[dict[str, Any]], files: list[Any]) -> list[dict[str, Any]]:
   """src/lib/import/sie-amounts-without-target.ts sieAccountsOfferedForMapping: every account except a source-system one
-  (0xxx) that carries no amount in any of the files. Stub (PLAN 4.10), needed by import_export.api.02."""
-  raise PortStub("src/lib/import/sie-amounts-without-target.ts:sieAccountsOfferedForMapping")
+  (0xxx) that carries no amount in any of the files."""
+  from api.sie.amounts_without_target import sie_accounts_offered_for_mapping as port
+
+  return port(accounts, files)
 
 
 async def submit_sie_job(
@@ -521,8 +528,10 @@ async def submit_sie_job(
   """src/lib/import/sie-jobs.ts submitSIEJob: validate, archive and admit the import; the sie_imports row. `original_file`
   is an api.sie.intake.SIERequestFile, `arrival` the door the file came through (SIEArrivalDoor, under its TS keys).
   A refusal raises api.sie.import_jobs' SIEJobValidationError or
-  SIEJobDatabaseError. Stub (PLAN 4.10), needed by import_export.api.01."""
-  raise PortStub("src/lib/import/sie-jobs.ts:submitSIEJob")
+  SIEJobDatabaseError."""
+  from api.sie.job_submission import submit_sie_job as port
+
+  return await port(session, company_id, user_id, content, mappings, options, original_file, source, arrival)
 
 
 async def run_sie_worker(import_id: str | None = None) -> dict[str, Any]:
