@@ -963,8 +963,8 @@ files,src/lib/import/__tests__/sie-job-input.test.ts,done,services/api/src/api/t
 tests,src/lib/import/__tests__/sie-job-input.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_input.py; cases 31/31
 files,src/lib/import/__tests__/sie-legacy-recovery.test.ts,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
 tests,src/lib/import/__tests__/sie-legacy-recovery.test.ts,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
-files,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6, the theater half needs_stub api.sie.service.build_theater_model"
-tests,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6, the theater half needs_stub api.sie.service.build_theater_model"
+files,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6"
+tests,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6"
 files,src/lib/import/__tests__/sie-object-balances.test.ts,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
 tests,src/lib/import/__tests__/sie-object-balances.test.ts,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
 files,src/lib/import/__tests__/sie-org-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_org_number.py; cases 11/11
@@ -1022,3 +1022,13 @@ files,src/lib/import/skattekonto-file/__tests__/parser.test.ts,done,services/api
 tests,src/lib/import/__tests__/sie-post-import-sweep.test.ts,done,"services/api/src/api/tests/import_export/test_sie_post_import_sweep.py; cases 16/16, on real rows"
 tests,src/lib/import/__tests__/sie-preview-mappings.test.ts,done,services/api/src/api/tests/import_export/test_sie_preview_mappings.py; cases 25/25; parity preview_mappings
 tests,src/lib/import/skattekonto-file/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_skattekonto_file_parser.py; cases 29/29
+files,src/lib/import/theater-model.ts,done,services/api/src/api/sie/theater_model.py; the web keeps the types only: apps/web/src/lib/import/theater-model.ts
+files,src/lib/import/__tests__/theater-model.test.ts,done,services/api/src/api/tests/import_export/test_sie_theater_model.py; cases 6/6; parity theater_model
+tests,src/lib/import/__tests__/theater-model.test.ts,done,services/api/src/api/tests/import_export/test_sie_theater_model.py; cases 6/6; parity theater_model
+files,src/lib/import/suppliers/__tests__/column-detector.test.ts,done,services/api/src/api/tests/import_export/test_supplier_file_parser.py; cases 10/10
+tests,src/lib/import/suppliers/__tests__/column-detector.test.ts,done,services/api/src/api/tests/import_export/test_supplier_file_parser.py; cases 10/10
+files,src/lib/import/suppliers/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_supplier_file_parser.py; cases 12/12
+tests,src/lib/import/suppliers/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_supplier_file_parser.py; cases 12/12
+stubs,api.sie.service.build_theater_model,done,ported: services/api/src/api/sie/theater_model.py (imported from there; the stub is gone)
+stubs,web:apps/web/src/lib/import/theater-model.ts TheaterModel,done,"the types, final: apps/web/src/lib/import/theater-model.ts"
+stubs,web:apps/web/src/lib/import/theater-model.ts buildTheaterModel,done,removed: the API builds the model (services/api/src/api/sie/theater_model.py)

@@ -3,10 +3,10 @@
 from typing import Any
 
 import pytest
-from api.sie import service
 from api.sie.import_preview import generate_import_preview
 from api.sie.merge import merge_parsed_sie_files
 from api.sie.parser import parse_sie_file as parse
+from api.sie.theater_model import build_theater_model
 
 
 def _voucher(number: int, day: str, description: str, account: str, amount: int = 100) -> list[str]:
@@ -75,9 +75,8 @@ def test_an_empty_newest_file_and_a_rich_older_one_make_a_rich_view(rich_and_emp
   assert (preview["voucherCount"], preview["accountCount"]) == (3, 5)
 
 
-@pytest.mark.needs_stub("api.sie.service.build_theater_model")
 def test_the_theater_gets_the_whole_history(rich_and_empty: dict[str, Any]) -> None:
-  model = service.build_theater_model(rich_and_empty)
+  model = build_theater_model(rich_and_empty)
   assert (model["totalVouchers"], len(model["years"]) >= 2, len(model["accounts"]) > 0) == (3, True, True)
   assert "Loopia" in [counterparty["name"] for counterparty in model["counterparties"]]
 

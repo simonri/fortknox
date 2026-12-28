@@ -5,8 +5,7 @@ export type { ImportNotice };
 
 /**
  * Stub of Accounted's src/lib/import/types.ts (import_export.api.12): the shapes the migration wizard
- * (ArcimMigrationWorkspace, integrations_core.web.02) reads, copied from the TS. ParsedSIEFile is opaque here: the
- * wizard only hands it to buildTheaterModel. The
+ * (ArcimMigrationWorkspace, integrations_core.web.02) reads, copied from the TS. The
  * import_export module ports the file and keeps these shapes.
  */
 
@@ -16,9 +15,6 @@ export type AccountMatchType =
   | "class"
   | "manual"
   | "bas_range";
-
-/** Opaque until import_export ports the parser's types. */
-export type ParsedSIEFile = Record<string, unknown>;
 
 /** One set of basis legs a file's vouchers book beside a cost account. */
 export interface RcBasisPairShape {

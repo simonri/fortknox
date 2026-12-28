@@ -468,12 +468,6 @@ async def diagnose_opening_balance_continuity(
   raise PortStub("src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity")
 
 
-def build_theater_model(parsed: Any) -> dict[str, Any]:
-  """src/lib/import/theater-model.ts buildTheaterModel: the TheaterModel dict, under its TS keys. Stub (PLAN 4.10), needed
-  by import_export.api.02."""
-  raise PortStub("src/lib/import/theater-model.ts:buildTheaterModel")
-
-
 def sie_accounts_offered_for_mapping(accounts: list[dict[str, Any]], files: list[Any]) -> list[dict[str, Any]]:
   """src/lib/import/sie-amounts-without-target.ts sieAccountsOfferedForMapping: every account except a source-system one
   (0xxx) that carries no amount in any of the files."""

@@ -3218,7 +3218,7 @@ src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,test,import
 src/lib/import/__tests__/sie-job.pg.test.ts,pg_test,import_export,33,608,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 2 needs_stub (compute_prior_opening_balances and the review acknowledgement)"
 src/lib/import/__tests__/sie-legacy-recovery.test.ts,test,import_export,15,147,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
 src/lib/import/__tests__/sie-live-corrections.test.ts,test,import_export,14,185,todo,
-src/lib/import/__tests__/sie-merge.test.ts,test,import_export,6,175,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6, the theater half needs_stub api.sie.service.build_theater_model"
+src/lib/import/__tests__/sie-merge.test.ts,test,import_export,6,175,done,services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6
 src/lib/import/__tests__/sie-numbering-texts.test.ts,test,import_export,4,83,done,"services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4, the append's own half needs_stub api.sie.append.select_sie_append_entries"
 src/lib/import/__tests__/sie-object-balances.test.ts,test,import_export,30,472,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
 src/lib/import/__tests__/sie-org-number.test.ts,test,import_export,11,142,done,services/api/src/api/tests/import_export/test_sie_org_number.py; cases 11/11
@@ -3237,7 +3237,7 @@ src/lib/import/__tests__/sie-valuta.test.ts,test,import_export,7,84,done,service
 src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
 src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
 src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
-src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,todo,
+src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,done,services/api/src/api/tests/import_export/test_sie_theater_model.py; cases 6/6; parity theater_model
 src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,import_export,6,260,done,"services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 5/6 (EXECUTE grants to anon and PUBLIC have no counterpart: no Postgres roles in Fortknox; the spoofed actor is a member at the route, which passes only the signed-in user)"
 src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,import_export,4,34,done,services/api/src/api/tests/import_export/test_pg_undo_sie_import_actor.py; cases 4/4
 src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (each upload step is checked from the commit that ports it: import_export.web.02 to web.04)
@@ -3293,8 +3293,8 @@ src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,import_export,29,3
 src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,import_export,33,551,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
 src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,test,import_export,18,176,done,apps/web/src/lib/import/source-chart/parse-chart-csv.test.ts; cases 18/18; ported early by import_export.api.06
 src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,test,import_export,17,177,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.test.ts; cases 17/17; ported early by import_export.api.06
-src/lib/import/suppliers/__tests__/column-detector.test.ts,test,import_export,10,107,todo,
-src/lib/import/suppliers/__tests__/parser.test.ts,test,import_export,12,173,todo,
+src/lib/import/suppliers/__tests__/column-detector.test.ts,test,import_export,10,107,done,services/api/src/api/tests/import_export/test_supplier_file_parser.py; cases 10/10
+src/lib/import/suppliers/__tests__/parser.test.ts,test,import_export,12,173,done,services/api/src/api/tests/import_export/test_supplier_file_parser.py; cases 12/12
 src/lib/inkorg/__tests__/dates.test.ts,test,documents,7,41,done,apps/web/src/lib/inkorg/dates.test.ts; cases 7/7
 src/lib/inkorg/__tests__/decision.test.ts,test,documents,73,650,done,services/api/src/api/tests/documents/test_inkorg_decision.py (nothingRead) and apps/web/src/lib/inkorg/decision.test.ts (verbatim); cases 73/73
 src/lib/inkorg/__tests__/digital-mailbox-row.test.ts,test,documents,14,128,done,apps/web/src/lib/inkorg/digital-mailbox-row.test.ts; cases 14/14

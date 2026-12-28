@@ -37,6 +37,7 @@ from api.sie.artifact_scan import format_sie_artifact_warning, scan_sie_for_cp12
 from api.sie.import_endpoints import sie_job_validation_response
 from api.sie.import_jobs import SIEIntakeNotFoundError, SIEIntakePathError, SIEJobDatabaseError, SIEJobValidationError
 from api.sie.import_lookup import find_overlapping_period_imports
+from api.sie.theater_model import build_theater_model
 from api.supplier_invoices.inbox_common import BodyError, read_json
 
 # ── GET /preview ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -247,7 +248,7 @@ async def _sie_data(ctx: ExtensionContext, consent_id: str, years: list[int] | N
     {
       # Built here: the whole parse is as large as the files and stays on the server with them.
       "accounts": merged["accounts"],
-      "theater": sie_service.build_theater_model(merged),
+      "theater": build_theater_model(merged),
       "mappings": mappings,
       "mappingStats": mapping_stats,
       "preview": pg_value(preview),

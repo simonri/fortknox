@@ -1,7 +1,7 @@
 """POST /import/sie/parse (port of src/app/api/import/sie/parse/__tests__/route.test.ts).
 
-The company's chart, years, imports and stored mappings are real rows. The import theater and the
-continuity check are later chunks' stubs: sie_fakes stands in until they land.
+The company's chart, years, imports and stored mappings are real rows. The continuity check is a
+later chunk's stub: sie_fakes stands in until it lands.
 
 A file whose text was decoded wrongly upstream and saved again as UTF-8 decodes without error here, so only the artifact
 scan can catch it. The mojibake literals are the subject under test and must stay byte-exact."""
