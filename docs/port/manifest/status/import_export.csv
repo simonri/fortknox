@@ -563,3 +563,10 @@ stubs,api.migration_providers.service.provider_migration_counts,done,ported by i
 stubs,web:apps/web/src/extensions/general/arcim-migration/lib/migrate-plan.ts,done,ported by import_export.api.03: apps/web/src/extensions/general/arcim-migration/lib/migrate-plan.ts
 stubs,web:apps/web/src/extensions/general/arcim-migration/lib/mapping-step.ts,done,ported by import_export.api.03: apps/web/src/extensions/general/arcim-migration/lib/mapping-step.ts
 chunks,import_export.api.03,done,see the file rows
+db_objects,function:claim_provider_migration_job,done,"disposition=python_service; ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py claim_provider_migration_job; tests services/api/src/api/tests/purchasing/test_pg_supplier_invoice_fortnox_number.py, services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py, services/api/src/api/tests/integrity/test_pg_org_number_key.py, services/api/src/api/tests/import_export/test_migration_job_worker.py"
+stubs,api.migration_providers.service.claim_provider_migration_job,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py (stub removed)
+stubs,api.migration_providers.service.save_provider_migration_page,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py (stub removed)
+stubs,api.migration_providers.service.commit_provider_migration_records,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py (stub removed)
+stubs,api.migration_providers.service.advance_provider_migration_job,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py (stub removed)
+stubs,api.migration_providers.service.commit_provider_migration_followup,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py (stub removed)
+stubs,api.migration_providers.service.resolve_provider_migration_party,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py (stub removed)

@@ -6,8 +6,6 @@ number into one card, else the one with the name the invoice gives. The backgrou
 card of its own, so it can resolve the record's supplier to another card than the one holding the invoice. The invoice is
 still that invoice: adopted, never inserted a second time. One booked or paid here, one on a card that does not name the
 record's supplier, or two of them, are refused; the resolved card is asked first.
-
-import_export's provider-migration RPCs are PortStubs, so the test is needs_stub.
 """
 
 from collections.abc import Sequence
@@ -160,7 +158,6 @@ class Migration:
     return (await self.session.execute(text("SELECT * FROM supplier_invoices WHERE id = :id"), {"id": invoice_id})).one()
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.commit_provider_migration_records")
 async def test_adopts_a_fortnox_invoice_the_company_holds_on_another_supplier_card(session: AsyncSession) -> None:
   s = await seed_company(session)
   m = Migration(session, s)

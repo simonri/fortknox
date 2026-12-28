@@ -4,10 +4,10 @@ issues a draft the import links to its source verifikat".
 
 An invoice with a verifikat is never a draft. The script asserts two things, one class each:
 
-- the CHECK invoices_draft_has_no_verifikat refuses every way to reach a draft that holds a verifikat: runs now, on
+- the CHECK invoices_draft_has_no_verifikat refuses every way to reach a draft that holds a verifikat, on
   invoices inserted as the script's import leaves them;
-- the import's link write marks a draft sent when it links the verifikat the source booked it with. Its RPCs are
-  import_export's provider-migration services, still PortStubs, so this class is needs_stub.
+- the import's link write marks a draft sent when it links the verifikat the source booked it with
+  (api.migration_providers.service).
 """
 
 from dataclasses import dataclass
@@ -163,7 +163,6 @@ def link_report(chunk_id: UUID, entry_id: UUID) -> dict[str, Any]:
   return {"id": str(chunk_id), "journal_entry_id": str(entry_id), "report": report}
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.claim_provider_migration_job")
 class TestTheImportIssuesADraftItLinksToItsSourceVerifikat:
   async def test_links_and_issues_the_draft_in_one_write_and_leaves_the_others_as_they_were(self, session: AsyncSession, vouchers: Vouchers) -> None:
     s, consent, worker = vouchers.seeded, uuid4(), uuid4()

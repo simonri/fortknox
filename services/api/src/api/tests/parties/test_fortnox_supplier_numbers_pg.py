@@ -5,7 +5,7 @@
 - tests/pg/fortnox-supplier-number-repair.pg.test.ts (7 cases; 6 ported, 1 dropped): the repair of the numbers the
   import stored as löpnummer, and its revert
 
-import_export's provider-migration RPCs are PortStubs, so the first suite is needs_stub. The repair and its revert are
+The provider-migration RPCs are import_export's (api.migration_providers.service). The repair and its revert are
 purchasing's (api.supplier_invoices.fortnox_number_rpc). The scripts ran as service_role: the user-less server path here. Dropped: "is callable by
 service_role only" and the same half of "needs a company, a correlation id ...", which asserted EXECUTE grants (PLAN 4.1
 step 4: no database roles). A refusal is an exception carrying the RPC's sqlstate.
@@ -148,7 +148,6 @@ def picked(payload: dict[str, Any], *keys: str) -> dict[str, Any]:
   return {key: payload[key] for key in keys}
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.commit_provider_migration_records")
 class TestReusedSupplierNumber:
   async def test_keeps_every_fortnox_invoice_of_a_supplier_that_reuses_its_invoice_number(self, session: AsyncSession) -> None:
     u = await insert_user(session)

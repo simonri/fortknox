@@ -8,9 +8,8 @@ python_service helper with no SQL function (replaced). The table holds each agai
 (parity platform/tests09_values, platform_tests09_oracle.ts): the two SQL functions, and the Python ports of all three
 (api.common.invariants.org_number), which the python_service doors read.
 
-The party link trigger (the kept link_party_on_role_write) runs. resolve_provider_migration_party (and the
-create_provider_migration_job it needs) is import_export's: those cases are needs_stub on the stubs in
-api.migration_providers.service.
+The party link trigger (the kept link_party_on_role_write) runs, and so does import_export's
+resolve_provider_migration_party (api.migration_providers.service).
 
 LEGAL passes the check digit; PERSON is a fabricated samordningsnummer.
 """
@@ -63,7 +62,7 @@ async def migration_job(session: AsyncSession, c: Seeded) -> UUID:
   await session.execute(
     text("""
       INSERT INTO sie_imports (company_id, user_id, filename, file_hash, sie_type, status)
-      VALUES (:c, :u, 'test.se', md5(CAST(:c AS text)), 4, 'completed')
+      VALUES (:c, :u, 'test.se', md5(CAST(CAST(:c AS uuid) AS text)), 4, 'completed')
     """),
     {"c": c.company_id, "u": c.user_id},
   )
@@ -109,7 +108,6 @@ class TestThePartyARoleRowLinksTo:
     assert len(set(parties)) == 1
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.resolve_provider_migration_party")
 class TestResolveProviderMigrationParty:
   @pytest.mark.parametrize("written", [f"16{LEGAL}", "556677-8899", LEGAL])
   async def test_adopts_the_card_holding_the_same_number_written(self, session: AsyncSession, written: str) -> None:
