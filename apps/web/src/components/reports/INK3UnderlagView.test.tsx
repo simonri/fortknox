@@ -153,20 +153,20 @@ const plain = (text: string | null | undefined) =>
   (text ?? "").replace(/\s/g, " ").replace(/\u2212/g, "-");
 const page = () => plain(document.body.textContent);
 
-/** Answers the two reads, and a save as the API does: the inputs as they are stored. */
+/** Answers the two reads, and keeps a save as the API does. */
 function answers(inputs: Ink3Inputs, underlag: Ink3Underlag = UNDERLAG) {
+  let stored = inputs;
   apiFetch.mockImplementation(async (url: string, init?: RequestInit) => {
     if (init?.method === "PUT") {
       const body = JSON.parse(init.body as string);
-      return json({
-        data: {
-          allmannyttig: body.allmannyttig,
-          accountTreatments: body.account_treatments,
-          fieldOverrides: body.field_overrides,
-        },
-      });
+      stored = {
+        allmannyttig: body.allmannyttig,
+        accountTreatments: body.account_treatments,
+        fieldOverrides: body.field_overrides,
+      };
+      return json({ data: stored });
     }
-    return json({ data: url.includes("/inputs") ? inputs : underlag });
+    return json({ data: url.includes("/inputs") ? stored : underlag });
   });
 }
 const saves = () =>
