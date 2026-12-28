@@ -160,11 +160,9 @@ class TestSubmission:
   async def test_the_arrival_points_at_the_archived_file(self, submit: Submitter) -> None:
     source = YEAR + CONTENT
     job = await submit(source)
-    arrival = (
-      await submit.session.execute(
-        text("SELECT source, source_ref, source_meta, original_path, original_sha256, original_size, fetched_by FROM arrivals WHERE company_id = :c"), {"c": submit.s.company_id}
-      )
-    ).mappings().one()  # fmt: skip
+    columns = "source, source_ref, source_meta, original_path, original_sha256, original_size, fetched_by"
+    rows = await submit.session.execute(text(f"SELECT {columns} FROM arrivals WHERE company_id = :c"), {"c": submit.s.company_id})
+    arrival = rows.mappings().one()
     assert (arrival["source"], arrival["source_ref"]) == ("sie", str(job["id"]))
     assert arrival["fetched_by"] == {"type": "user", "user_id": str(submit.s.user_id)}
     assert (arrival["source_meta"]["via"], arrival["source_meta"]["original_format"]) == ("app", "provided_text")

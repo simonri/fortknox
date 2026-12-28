@@ -103,3 +103,4 @@ api.sie.result_transfer.result_transfer_notice,import_export,import_export.api.1
 api.sie.service.sweep_bank_rows_after_sie_import,import_export,import_export.api.11,src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport
 api.sie.service.read_sie_undo_lock_refusal,import_export,import_export.api.11,src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal (function:sie_undo_lock_refusal)
 api.reports.service.find_untransferred_results,reports,import_export.api.11,src/lib/reports/imbalance-diagnosis.ts:findUntransferredResults
+api.sie.append.plan_sie_append,import_export,import_export.api.11,src/lib/import/sie-append.ts:planSIEAppend

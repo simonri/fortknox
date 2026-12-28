@@ -19,8 +19,8 @@ from uuid import UUID
 
 import pytest
 import pytest_asyncio
-from api.bookkeeping.service import commit_journal_entry, next_voucher_number
 from api.bookkeeping.journal_rpc import RpcError
+from api.bookkeeping.service import commit_journal_entry, next_voucher_number
 from api.common.db.postgres import create_async_engine
 from api.sie.service import acquire_sie_period_read, finish_sie_period_read, start_sie_import_job
 from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_posted_journal_entry, insert_transaction, seed_company
