@@ -1094,7 +1094,7 @@ src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,done,apps/
 src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,import_export,1,30,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
 src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,import_export,2,44,done,apps/web/src/components/import/opening-balance-result-resume-sie.test.ts; cases 2/2
-src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,332,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7 (the upload step's rows run once SIEUploadStep, part 2 of this chunk, is no longer a stub)"
+src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,332,done,apps/web/src/components/import/sie-import-english.test.ts; cases 7/7
 src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,import_export,2,62,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
 src/components/import/__tests__/sie-preview-step.test.ts,test,import_export,4,82,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
 src/components/import/__tests__/underlag-include-all.test.ts,test,import_export,6,57,todo,
@@ -3240,7 +3240,7 @@ src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120
 src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,done,services/api/src/api/tests/import_export/test_sie_theater_model.py; cases 6/6; parity theater_model
 src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,import_export,6,260,done,"services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 5/6 (EXECUTE grants to anon and PUBLIC have no counterpart: no Postgres roles in Fortknox; the spoofed actor is a member at the route, which passes only the signed-in user)"
 src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,import_export,4,34,done,services/api/src/api/tests/import_export/test_pg_undo_sie_import_actor.py; cases 4/4
-src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (each upload step is checked from the commit that ports it: import_export.web.02 to web.04)
+src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (all five upload steps)
 src/lib/import/articles/__tests__/browser-parse.test.ts,test,import_export,7,164,todo,
 src/lib/import/articles/__tests__/bulk-update.test.ts,test,import_export,5,84,todo,
 src/lib/import/articles/__tests__/column-detector.test.ts,test,import_export,7,62,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7

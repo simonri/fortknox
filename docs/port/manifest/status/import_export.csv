@@ -267,7 +267,7 @@ files,src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,done,services/api
 tests,src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 4/4
 files,src/app/api/import/sie/create-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 tests,src/app/api/import/sie/create-accounts/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 8/8
-files,src/lib/import/sie-file-extensions.ts,done,"services/api/src/api/sie/file_extensions.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/sie-file-extensions.ts,done,"services/api/src/api/sie/file_extensions.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/sie-file-extensions.ts (without the schemas' pattern; its cases beside it) (import_export.web.04)"
 files,src/lib/import/sie-job-validation-response.ts,done,"services/api/src/api/sie/import_endpoints.py sie_job_validation_response; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/sie-legacy-recovery.ts,done,"services/api/src/api/sie/legacy_recovery.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/sie-legacy-recovery.ts (legacySIENextStep and the answer type, with its cases) (import_export.web.04)"
 files,src/lib/import/sie-import-invariants.ts,done,"services/api/src/api/sie/import_invariants.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -777,8 +777,8 @@ tests,src/lib/import/__tests__/sie-import.undone-slot.pg.test.ts,done,services/a
 files,src/lib/import/__tests__/source-vat-code-order.test.ts,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
 files,src/lib/import/__tests__/swedish-amount-parity.test.ts,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
 tests,src/lib/import/__tests__/swedish-amount-parity.test.ts,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
-files,src/lib/import/__tests__/upload-step-dropzone.test.ts,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (each upload step is checked from the commit that ports it: import_export.web.02 to web.04)
-tests,src/lib/import/__tests__/upload-step-dropzone.test.ts,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (each upload step is checked from the commit that ports it: import_export.web.02 to web.04)
+files,src/lib/import/__tests__/upload-step-dropzone.test.ts,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (all five upload steps)
+tests,src/lib/import/__tests__/upload-step-dropzone.test.ts,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (all five upload steps)
 files,src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
 tests,src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
 files,src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,done,apps/web/src/lib/import/source-chart/parse-chart-csv.test.ts; cases 18/18; ported early by import_export.api.06
@@ -1294,8 +1294,8 @@ files,src/components/import/SIEImportHoldBanner.tsx,done,apps/web/src/components
 files,src/components/import/SIEJobProgress.tsx,done,apps/web/src/components/import/SIEJobProgress.tsx; component test sie-job-register-steps.test.tsx
 files,src/components/import/SIELegacyRecoveryPanel.tsx,done,apps/web/src/components/import/SIELegacyRecoveryPanel.tsx; component test sie-job-register-steps.test.tsx
 files,src/components/import/SIEPreviewStep.tsx,done,apps/web/src/components/import/SIEPreviewStep.tsx
-files,src/components/import/__tests__/sie-import-english.test.ts,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7 (the upload step's rows run once SIEUploadStep, part 2 of this chunk, is no longer a stub)"
-tests,src/components/import/__tests__/sie-import-english.test.ts,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7 (the upload step's rows run once SIEUploadStep, part 2 of this chunk, is no longer a stub)"
+files,src/components/import/__tests__/sie-import-english.test.ts,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7"
+tests,src/components/import/__tests__/sie-import-english.test.ts,done,"apps/web/src/components/import/sie-import-english.test.ts; cases 7/7"
 files,src/components/import/__tests__/sie-preview-org-mismatch.test.ts,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
 tests,src/components/import/__tests__/sie-preview-org-mismatch.test.ts,done,apps/web/src/components/import/sie-preview-org-mismatch.test.ts; cases 2/2
 files,src/components/import/__tests__/sie-preview-step.test.ts,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
@@ -1315,3 +1315,12 @@ stubs,web:apps/web/src/components/import/SIEImportHistory.tsx,done,ported by imp
 stubs,web:apps/web/src/components/import/SIEImportHoldBanner.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SIEImportHoldBanner.tsx
 stubs,web:apps/web/src/components/import/SIEJobProgress.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SIEJobProgress.tsx
 stubs,web:apps/web/src/components/import/SIEPreviewStep.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SIEPreviewStep.tsx
+files,src/components/import/SIEUploadStep.tsx,done,apps/web/src/components/import/SIEUploadStep.tsx; component test upload-skattekonto-steps.test.tsx
+files,src/components/import/SkattekontoFilePreviewStep.tsx,done,apps/web/src/components/import/SkattekontoFilePreviewStep.tsx; component test upload-skattekonto-steps.test.tsx
+files,src/components/import/SkattekontoFileResultStep.tsx,done,apps/web/src/components/import/SkattekontoFileResultStep.tsx; component test upload-skattekonto-steps.test.tsx
+files,src/components/import/SkattekontoFileUploadStep.tsx,done,apps/web/src/components/import/SkattekontoFileUploadStep.tsx; component test upload-skattekonto-steps.test.tsx
+stubs,web:apps/web/src/components/import/SIEUploadStep.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SIEUploadStep.tsx
+stubs,web:apps/web/src/components/import/SkattekontoFilePreviewStep.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SkattekontoFilePreviewStep.tsx
+stubs,web:apps/web/src/components/import/SkattekontoFileResultStep.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SkattekontoFileResultStep.tsx
+stubs,web:apps/web/src/components/import/SkattekontoFileUploadStep.tsx,done,ported by import_export.web.04: apps/web/src/components/import/SkattekontoFileUploadStep.tsx
+chunks,import_export.web.04,done,all rows closed (parts 1-2)

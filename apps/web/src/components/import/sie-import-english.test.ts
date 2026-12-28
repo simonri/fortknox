@@ -6,8 +6,6 @@
  * look Swedish by the same rule check:guards applies to the source
  * (scripts/checks/swedish-ui-literal.mjs). Popovers and tooltips render their
  * content inline here, so the help text behind every "?" is read too.
- *
- * The upload step's cases wait, skipped, while SIEUploadStep is a throwing stub (part 2 of import_export.web.04).
  */
 
 import { createElement, type ReactElement, type ReactNode } from "react";
@@ -380,35 +378,19 @@ const STEPS: Array<[string, ReactElement]> = [
   ],
 ];
 
-const uploadStepWaiting = (
-  import.meta.glob<string>("./SIEUploadStep.tsx", {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  })["./SIEUploadStep.tsx"] ?? "new PortStub("
-).includes("new PortStub(");
-/** Only the steps that are ported: the suite's other cases read the ported ones either way. */
-const RUNNING = STEPS.filter(
-  ([name]) => !(uploadStepWaiting && name.startsWith("upload, ")),
-);
-
 describe("SIE import wizard under the English locale (crm#1356)", () => {
-  it.each(RUNNING)("%s: no Swedish text reaches the page", (_, element) => {
+  it.each(STEPS)("%s: no Swedish text reaches the page", (_, element) => {
     expect(swedishIn(render(element, "en"))).toEqual([]);
   });
 
-  it.each(RUNNING)(
-    "%s: the Swedish locale still reads Swedish",
-    (_, element) => {
-      // The same render in Swedish is what the check above would flag: proof
-      // the extraction sees the text at all.
-      expect(swedishIn(render(element, "sv")).length).toBeGreaterThan(0);
-    },
-  );
+  it.each(STEPS)("%s: the Swedish locale still reads Swedish", (_, element) => {
+    // The same render in Swedish is what the check above would flag: proof
+    // the extraction sees the text at all.
+    expect(swedishIn(render(element, "sv")).length).toBeGreaterThan(0);
+  });
 
   it("shows the strings this fix moved into the catalogue", () => {
-    if (!uploadStepWaiting)
-      expect(render(STEPS[0][1], "en")).toContain("Upload SIE file");
+    expect(render(STEPS[0][1], "en")).toContain("Upload SIE file");
     expect(
       render(STEPS.find(([name]) => name === "mapping, all rows")![1], "en"),
     ).toContain("Showing 1-50 of 60");
