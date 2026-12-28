@@ -6,10 +6,8 @@ ways.
 Like the TS (a report client and a writer client, each in a transaction with a 500 ms lock_timeout) the cases run on a
 scratch database of this module's own with the seed committed first (api.tests.fixtures.scratch).
 
-needs_stub: acquire_sie_period_read and finish_sie_period_read are import_export's
-python_service RPCs (PortStubs in api.sie.service) until it ports them (PLAN 4.10). The TS's service_role switch
-around the lease and import calls is gone (no database roles, PLAN 4.1 step 4); they are the trusted server path.
-'continues checking both attachment and detachment of a bank pointer' needs none of them and runs now.
+The TS's service_role switch around the lease and import calls is gone (no database roles, PLAN 4.1 step 4); they are the
+trusted server path.
 """
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
@@ -106,7 +104,6 @@ async def sqlstate_of(work: Awaitable[Any]) -> str | None:
 
 
 class TestSieReportLeasesCoexistWithOrdinaryBookkeeping:
-  @pytest.mark.needs_stub("api.sie.service.acquire_sie_period_read")
   async def test_does_not_block_a_native_commit_allocating_its_first_voucher_sequence(self, engine: AsyncEngine) -> None:
     async def seed(session: AsyncSession) -> tuple[Seeded, UUID]:
       company = await seed_company(session)
@@ -117,7 +114,6 @@ class TestSieReportLeasesCoexistWithOrdinaryBookkeeping:
       await acquire_read(report, company)
       assert await commit_journal_entry(writer, company.company_id, entry)
 
-  @pytest.mark.needs_stub("api.sie.service.acquire_sie_period_read")
   @pytest.mark.parametrize("report_first", [False, True], ids=lambda v: f"report-first={str(v).lower()}")
   @pytest.mark.parametrize("source_type", ["year_end", "storno"])
   async def test_allows_posting(self, engine: AsyncEngine, source_type: str, report_first: bool) -> None:
@@ -139,7 +135,6 @@ class TestSieReportLeasesCoexistWithOrdinaryBookkeeping:
         await commit_journal_entry(writer, company.company_id, entry)
         assert isinstance(await acquire_read(report, company), UUID)
 
-  @pytest.mark.needs_stub("api.sie.service.acquire_sie_period_read")
   @pytest.mark.parametrize("report_first", [False, True], ids=lambda v: f"report-first={str(v).lower()}")
   async def test_allows_an_imported_bank_anchor_edit(self, engine: AsyncEngine, report_first: bool) -> None:
     async def seed(session: AsyncSession) -> tuple[Seeded, UUID]:
@@ -161,8 +156,6 @@ class TestSieReportLeasesCoexistWithOrdinaryBookkeeping:
         await edit(writer)
         assert isinstance(await acquire_read(report, company), UUID)
 
-  @pytest.mark.needs_stub("api.sie.service.acquire_sie_period_read")
-  @pytest.mark.needs_stub("api.sie.service.finish_sie_period_read")
   async def test_keeps_admission_excluded_for_the_entire_committed_report_lease(self, engine: AsyncEngine) -> None:
     company = await seeded(engine, seed_company)
     async with sessions(engine) as (report, writer):
@@ -174,7 +167,6 @@ class TestSieReportLeasesCoexistWithOrdinaryBookkeeping:
         await finish_sie_period_read(report, company.company_id, token, True)
         await report.commit()
 
-  @pytest.mark.needs_stub("api.sie.service.acquire_sie_period_read")
   async def test_keeps_an_uncommitted_import_hold_excluded_from_report_acquisition(self, engine: AsyncEngine) -> None:
     company = await seeded(engine, seed_company)
     async with sessions(engine) as (report, writer):

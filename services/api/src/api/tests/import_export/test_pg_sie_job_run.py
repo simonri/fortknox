@@ -56,17 +56,17 @@ async def opening_lines(job: SieJob) -> list[tuple[str, float, float, dict[str, 
   return [(line["account_number"], line["debit_amount"], line["credit_amount"], line["dimensions"]) for line in found]
 
 
-async def sales_job(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, vouchers: int = 205) -> SieJob:
+async def sales_job(session: AsyncSession, vouchers: int = 205) -> SieJob:
   mappings = same_account("1930", "3001")
   options = {"importOpeningBalances": False, "updateAccountNames": True, "markImportedNoDocRequired": True}
-  return await submitted_job(session, monkeypatch, sales_file(vouchers), [*mappings, mappings[0]], **options)
+  return await submitted_job(session, sales_file(vouchers), [*mappings, mappings[0]], **options)
 
 
 class TestRun:
   async def test_a_file_with_repeated_accounts_is_prepared_resumed_completed_and_undone(
     self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, learn: AsyncMock, sweep: AsyncMock
   ) -> None:
-    job = await sales_job(session, monkeypatch)
+    job = await sales_job(session)
     await prepared_job(job)
     finished = await run(job)
     assert (finished["error_message"], finished["job_state"], finished["transactions_count"]) == (None, "completed", 205)
@@ -106,7 +106,7 @@ class TestRun:
   async def test_an_import_records_one_business_event_naming_its_submitter(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     recorded = AsyncMock(return_value=None)
     monkeypatch.setattr(job_worker, "record_event", recorded)
-    job = await sales_job(session, monkeypatch, 2)
+    job = await sales_job(session, 2)
     sealed = """UPDATE sie_imports SET manifest = manifest || '{"commit_actor": {"type": "api_key", "label": "SIE import: Nyckel"}}' WHERE id = :i"""
     await session.execute(text(sealed), {"i": job.id})
     assert (await run(job))["job_state"] == "completed"
@@ -117,7 +117,7 @@ class TestRun:
     assert event["evidence"]["voucher_count"] == 2
 
   async def test_a_preparation_out_of_time_goes_on_where_it_stopped(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    job = await sales_job(session, monkeypatch)
+    job = await sales_job(session)
     clock = {"now": 0.0}
 
     def tick() -> float:
@@ -147,16 +147,16 @@ class TestRun:
     await job_rpc.yield_sie_import_job(session, job.s.company_id, job.id, job.worker, claimed["job_attempt"])
     assert (await run(job, 240_000))["transactions_count"] == 205
 
-  async def test_a_file_no_job_can_be_prepared_from_fails_the_job(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    job = await sales_job(session, monkeypatch, 1)
+  async def test_a_file_no_job_can_be_prepared_from_fails_the_job(self, session: AsyncSession) -> None:
+    job = await sales_job(session, 1)
     await session.execute(text("UPDATE sie_imports SET file_storage_path = 'elsewhere.se' WHERE id = :i"), {"i": job.id})
     failed = await run(job)
     assert (failed["job_state"], failed["error_message"]) == ("failed", "Importens arkivlänk är ogiltig.")
     assert await scalar(session, "SELECT import_hold FROM fiscal_periods WHERE id = :p", p=job.s.fiscal_period_id) is None
 
-  async def test_an_opening_balance_difference_is_booked_and_told(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_an_opening_balance_difference_is_booked_and_told(self, session: AsyncSession) -> None:
     content = "\n".join([*HEAD, '#KONTO 1930 "Bank"', '#KONTO 2081 "Share capital"', "#IB 0 1930 5000", "#IB 0 2081 -4000"])
-    job = await submitted_job(session, monkeypatch, content, same_account("1930", "2081"), updateAccountNames=False)
+    job = await submitted_job(session, content, same_account("1930", "2081"), updateAccountNames=False)
     manifest = await prepared_job(job)
     assert (manifest["openingBalanceRounding"], manifest["openingBalanceDifferenceAccount"]) == (1000, "2099")
     finished = await run(job)
@@ -168,10 +168,10 @@ class TestRun:
 class TestOpeningBalancePerProject:
   """Issue #3313."""
 
-  async def test_the_ib_is_split_per_project(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_the_ib_is_split_per_project(self, session: AsyncSession) -> None:
     sale = ['#VER A 1 20260201 "Arbete"', "{", '#TRANS 1470 {6 "P1"} 100', '#TRANS 3001 {6 "P1"} -100', "}"]
     content = "\n".join([*HEAD, *CHART, *OPENING, '#OIB 0 1470 {6 "P1"} 1200.00', '#OIB 0 1470 {1 "K1"} 99.00', *sale])
-    job = await submitted_job(session, monkeypatch, content, same_account("1470", "2081", "3001"), updateAccountNames=False)
+    job = await submitted_job(session, content, same_account("1470", "2081", "3001"), updateAccountNames=False)
     await prepared_job(job)
     finished = await run(job)
     assert (finished["error_message"], finished["job_state"]) == (None, "completed")
@@ -183,7 +183,7 @@ class TestOpeningBalancePerProject:
   ) -> None:
     sale = ['#VER A 1 20260201 "Arbete"', "{", "#TRANS 1470 {} 100", "#TRANS 3001 {} -100", "}"]
     content = "\n".join([*HEAD, *CHART, *OPENING, '#OIB 0 1470 {6 "P1"} 1200.00', *sale])
-    job = await submitted_job(session, monkeypatch, content, same_account("1470", "2081", "3001"), updateAccountNames=False)
+    job = await submitted_job(session, content, same_account("1470", "2081", "3001"), updateAccountNames=False)
     # Dimensions on, and P1 archived before the import, which leaves it so.
     who = {"c": job.s.company_id, "u": job.s.user_id}
     await session.execute(text("INSERT INTO company_settings (company_id, user_id, dimensions_enabled) VALUES (:c, :u, true)"), who)

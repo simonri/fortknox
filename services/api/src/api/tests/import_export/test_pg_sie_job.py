@@ -261,7 +261,6 @@ class TestAdmission:
     assert started["supersedes_import_id"] == job.id
     assert started["manifest"]["prior_activity"] is False
 
-  @pytest.mark.needs_stub("api.sie.service: acquire_sie_period_read, finish_sie_period_read")
   async def test_a_download_and_an_import_exclude_each_other(self, session: AsyncSession) -> None:
     job = await started_job(session)
     company = job.s.company_id

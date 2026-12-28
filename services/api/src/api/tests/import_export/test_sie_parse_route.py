@@ -1,6 +1,6 @@
 """POST /import/sie/parse (port of src/app/api/import/sie/parse/__tests__/route.test.ts).
 
-The company's chart, years, imports and stored mappings are real rows. The parser and the preview's own services are later
+The company's chart, years, imports and stored mappings are real rows. The mapping suggestions and the preview's other services are later
 chunks' stubs: sie_fakes stands in until they land, and the cases that test those services themselves wait for them.
 
 A file whose text was decoded wrongly upstream and saved again as UTF-8 decodes without error here, so only the artifact

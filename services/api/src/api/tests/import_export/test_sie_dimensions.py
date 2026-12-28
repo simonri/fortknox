@@ -1,6 +1,5 @@
 """Port of src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts: the dimensions an SIE file mentions, and that a
-parse, an import and an export of them lose nothing. Until import_export.api.11 ports the parser a stand-in reads the
-files (sie_fakes)."""
+parse, an import and an export of them lose nothing."""
 
 from typing import Any
 from uuid import UUID
@@ -11,7 +10,6 @@ from api.reports.service import generate_sie_export
 from api.sie import service
 from api.sie.dimensions import collect_sie_dimension_usage
 from api.tests.fixtures.pg import Line, insert_posted_journal_entry, seed_company
-from api.tests.import_export import sie_fakes
 from api.tests.ledger.conftest import insert_dimension_value
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -72,10 +70,6 @@ def _line_dimensions(parsed: Any) -> list[dict[str, str] | None]:
 
 
 class TestCollectUsage:
-  @pytest.fixture(autouse=True)
-  def _parser(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    sie_fakes.install(monkeypatch)
-
   def test_collects_what_the_file_declares_and_the_object_it_only_references(self) -> None:
     parsed = service.parse_sie_file(SOURCE_SIE)
     usage = collect_sie_dimension_usage(parsed)

@@ -35,7 +35,6 @@ class TestLabel:
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("parser")
 class TestManifest:
   @staticmethod
   async def submitted(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, actor: CommitActor | None, **source: Any) -> dict[str, Any]:

@@ -284,7 +284,6 @@ def test_a_verifikat_that_is_the_opening_balance_leaves_nothing_to_derive() -> N
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("parser")
 async def test_the_job_seals_the_forenings_account_and_books_the_difference_on_it(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   from api.tests.bookkeeping.sie_jobs import FISCAL_YEAR, job_manifest, seed_sie_job
 

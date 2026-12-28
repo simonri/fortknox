@@ -6,7 +6,7 @@ import pytest
 from api.sie import service
 from api.sie.import_preview import generate_import_preview
 from api.sie.merge import merge_parsed_sie_files
-from api.tests.import_export.sie_recorded import parse
+from api.sie.parser import parse_sie_file as parse
 
 
 def _voucher(number: int, day: str, description: str, account: str, amount: int = 100) -> list[str]:

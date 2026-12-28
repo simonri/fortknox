@@ -18,11 +18,11 @@ from api.sie.import_jobs import SIEJobValidationError
 from api.sie.job_preparation import SNAPSHOT, job_input
 from api.sie.job_rpc import as_json
 from api.sie.job_validation import validate_sie_accounting_amounts, validate_sie_job_input
+from api.sie.parser import parse_sie_file as parse
 from api.tests.bookkeeping.sie_jobs import FISCAL_YEAR, SieJob, seed_sie_job
 from api.tests.fixtures.pg import insert_company, insert_company_member, insert_fiscal_period, insert_user, seed_company
 from api.tests.import_export.sie_files import mapping
 from api.tests.import_export.sie_job_kit import admit, job_row, store_checkpoint
-from api.tests.import_export.sie_recorded import parse
 from api.tests.import_export.sie_submission import MAPPINGS, OPTIONS, Submitter, submit_untouched
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -304,7 +304,6 @@ class TestValidation:
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("parser")
 class TestPreparation:
   """The worker asks again, whatever an earlier version of the code let through."""
 

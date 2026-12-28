@@ -23,7 +23,6 @@ from api.sie.file_extensions import (
   lacks_file_extension,
 )
 from api.sie.voucher_only import is_voucher_only_sie
-from api.tests.import_export import sie_fakes
 from api.tests.import_export.test_sie_parse_route import CLEAN_SIE, MOJIBAKE_SIE
 
 _MESSAGES = Path(__file__).resolve().parents[6] / "apps" / "web" / "src" / "messages"
@@ -103,8 +102,7 @@ class TestVoucherOnly:
       (("#UB 0 1930 1000.00",), False),
     ],
   )
-  def test_is_true_for_verifikat_without_any_balance(self, monkeypatch: pytest.MonkeyPatch, lines: tuple[str, ...], expected: bool) -> None:
-    sie_fakes.install(monkeypatch)
+  def test_is_true_for_verifikat_without_any_balance(self, lines: tuple[str, ...], expected: bool) -> None:
     assert is_voucher_only_sie(service.parse_sie_file("\n".join([*self.HEADER, *lines]))) is expected
 
   def test_object_balances_are_balances(self) -> None:
@@ -143,8 +141,7 @@ class TestArtifactScan:
     scan = _scan(names, _voucher("L”neutbetalning"))
     assert (scan.artifact_count, scan.samples) == (6, ["Ink”p material", "Ink”p tj„nster inom EU", "L”ner tj„nstem„n"])
 
-  def test_flags_a_parsed_file(self, monkeypatch: pytest.MonkeyPatch) -> None:
-    sie_fakes.install(monkeypatch)
+  def test_flags_a_parsed_file(self) -> None:
     flagged = scan_sie_for_cp1252_artifacts(service.parse_sie_file(MOJIBAKE_SIE.removeprefix("\ufeff")))
     assert (flagged.flagged, flagged.artifact_count) == (True, 3)
     clean = scan_sie_for_cp1252_artifacts(service.parse_sie_file(CLEAN_SIE.removeprefix("\ufeff")))

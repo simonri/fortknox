@@ -786,3 +786,52 @@ describe("a reverse-charge basis the file books on a separate pair (crm#1096)", 
     ).toBe(false);
   });
 });
+
+// sie-eg-vat-mapping.test.ts (#2525). That the file is decoded to these labels
+// and what they suggest is services/api's
+// tests/import_export/test_sie_eg_vat_mapping.py.
+describe("accounts labelled EG rather than EU (EU-BAS 97)", () => {
+  const rows = enrichAccountMappingsWithVat(
+    [
+      mapping("3045", "Försäljn tjänst utanför EG momsfri"),
+      mapping("3046", "Försäljn tjänst till EG 25%"),
+      mapping("3048", "Försäljn tjänst EG momsfri"),
+      mapping("3055", "Försäljn varor utanför EG momsfri"),
+      mapping("3056", "Försäljn varor till EG 25% momspliktig"),
+      mapping("3057", "Treparts försäljn varor till EG 25%"),
+      mapping("3058", "Försäljn varor EG momsfri"),
+      mapping("4056", "Inköp varor 25% EG"),
+      mapping("4057", "Inköp varor 12% EG"),
+      mapping("4058", "Inköp varor EG 6%"),
+      mapping("4059", "Inköp varor EG momsfri"),
+    ],
+    [],
+  );
+
+  it("suggests the momskod and its rate, and none where the label does not settle it", () => {
+    expect(
+      rows.map((row) => [
+        row.sourceAccount,
+        row.defaultVatTreatment,
+        row.defaultVatRate,
+      ]),
+    ).toEqual([
+      ["3045", "export_services", 0],
+      ["3046", "reverse_charge_eu_services", 0],
+      ["3048", "reverse_charge_eu_services", 0],
+      ["3055", "export_goods", 0],
+      ["3056", null, null],
+      ["3057", "triangulation_eu_goods", 0],
+      ["3058", "reverse_charge_eu_goods", 0],
+      ["4056", "reverse_charge_eu_goods", 0.25],
+      ["4057", "reverse_charge_eu_goods", 0.12],
+      ["4058", "reverse_charge_eu_goods", 0.06],
+      ["4059", null, null],
+    ]);
+  });
+
+  it("keeps every one behind the review gate", () => {
+    expect(rows.every((row) => row.requiresVatTreatmentReview)).toBe(true);
+    expect(rows.every((row) => row.vatTreatmentReviewed === false)).toBe(true);
+  });
+});

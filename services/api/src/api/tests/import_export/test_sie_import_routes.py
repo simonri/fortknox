@@ -658,7 +658,7 @@ class TestExecuteThroughTheRealSubmission:
   """The cases that run submitSIEJob and the upload's own mapping decision for real."""
 
   @pytest.fixture(autouse=True)
-  def admitted(self, monkeypatch: pytest.MonkeyPatch, parser: None) -> None:
+  def admitted(self, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "SIE_IMPORT_JOBS", "true")
 
   async def _nothing_admitted(self, session: AsyncSession, company: UUID) -> bool:

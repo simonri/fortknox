@@ -5,7 +5,7 @@ import-sie-no-direct-savemappings.test.ts (2), sie-data-class9.test.ts (3) and
 sie-data-source-system-accounts.test.ts (3): GET /preview, GET /sie-data and POST /import-sie.
 
 The provider's answers and the job submission are replaced, as in the TS; the consents, the imports, the stored files
-and the class 9 mapping rows are real. The SIE parser and mapper are later chunks' and faked while they are stubs
+and the class 9 mapping rows are real. The mapping suggestions are a later chunk's and faked while they are a stub
 (sie_fakes); the two suites that are about those rules wait for them (needs_stub)."""
 
 import re
@@ -785,7 +785,7 @@ FORTNOX_YEAR = [
 ]
 
 
-@pytest.mark.needs_stub("api.sie.service.parse_sie_file")
+@pytest.mark.needs_stub("api.sie.service.suggest_sie_mappings")
 class TestRealJobAdmission:
   """sie-data-class9.test.ts (#3312) and sie-data-source-system-accounts.test.ts: the parser, the mapper and the job's
   own validator, which later import_export chunks port, so every service here is the real one."""

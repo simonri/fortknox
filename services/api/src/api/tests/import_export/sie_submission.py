@@ -29,7 +29,7 @@ class Submitter:
 
 
 @pytest_asyncio.fixture
-async def submit(session: AsyncSession, monkeypatch: MonkeyPatch, parser: None) -> Submitter:
+async def submit(session: AsyncSession, monkeypatch: MonkeyPatch) -> Submitter:
   monkeypatch.setattr(settings, "SIE_IMPORT_JOBS", "true")
   return Submitter(session, await seed_company(session))
 

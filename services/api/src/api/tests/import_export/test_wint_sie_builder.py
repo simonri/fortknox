@@ -1,5 +1,4 @@
-"""Port of src/lib/providers/wint/__tests__/sie-builder.test.ts. The cases that read the file back through our own parser wait
-for it (needs_stub); what they say of the text itself is asserted here on the text."""
+"""Port of src/lib/providers/wint/__tests__/sie-builder.test.ts."""
 
 from dataclasses import replace
 from decimal import Decimal
@@ -96,7 +95,6 @@ class TestBuild:
       "",
     ]
 
-  @pytest.mark.needs_stub("api.sie.service.parse_sie_file")
   async def test_our_own_parser_accepts_it(self) -> None:
     parsed = sie_service.parse_sie_file(await build_wint_sie_file(FILE))
     header = parsed["header"]

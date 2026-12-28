@@ -37,7 +37,7 @@ class TestSubmission:
       await submit_untouched(CONTENT)
     assert str(refused.value) == HOSTED
 
-  async def test_self_hosted_gets_past_the_gate_with_nothing_configured(self, monkeypatch: pytest.MonkeyPatch, parser: None) -> None:
+  async def test_self_hosted_gets_past_the_gate_with_nothing_configured(self, monkeypatch: pytest.MonkeyPatch) -> None:
     deployment(monkeypatch, self_hosted=True, flag="")
     # Only the validation after the gate refuses a class 9 target.
     with pytest.raises(SIEJobValidationError) as refused:

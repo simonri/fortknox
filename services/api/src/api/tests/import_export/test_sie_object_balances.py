@@ -16,8 +16,8 @@ from api.sie.import_entries import build_sie_opening_balance_entry, validate_ib_
 from api.sie.job_contract import CHUNK_LINES
 from api.sie.job_preparation import prepare_sie_opening_balance, to_prepared
 from api.sie.object_balances import describe_object_balance_plan, opening_balance_split_refused_notice, plan_object_balances
+from api.sie.parser import parse_sie_file as parse
 from api.tests.fixtures.pg import Seeded, seed_company
-from api.tests.import_export.sie_recorded import parse
 from api.tests.ledger.conftest import insert_dimension, insert_dimension_value
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
