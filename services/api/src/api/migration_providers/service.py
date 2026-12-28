@@ -1,11 +1,12 @@
-"""Provider migration services: the migration job RPCs and the worker's entry, and stubs for the parts other modules need before
-import_export is ported (PLAN 4.10)."""
+"""Provider migration services: the migration job RPCs, the migration reset of a company and the worker's
+entry, and stubs for the parts other modules need before import_export is ported (PLAN 4.10)."""
 
 from typing import Any
 from uuid import UUID
 
 from api.common.db import DBContext, db_context
 from api.common.port_stub import PortStub
+from api.migration_providers.company_reset import get_company_migration_reset_eligibility, reset_company_for_migration, support_reset_company_for_migration
 from api.migration_providers.migration_job_rpc import (
   adopt_provider_migration_invoice_party,
   advance_provider_migration_job,
@@ -34,39 +35,16 @@ __all__ = [
   "commit_provider_migration_records",
   "commit_provider_migration_source_rate_links",
   "create_provider_migration_job",
+  "get_company_migration_reset_eligibility",
   "provider_migration_counts",
   "release_provider_migration_job",
+  "reset_company_for_migration",
   "resolve_provider_migration_party",
   "retry_provider_migration_job",
   "save_provider_migration_page",
   "skip_provider_migration_resource",
+  "support_reset_company_for_migration",
 ]
-
-
-async def get_company_migration_reset_eligibility(session: Any, company_id: Any) -> dict[str, Any]:
-  """The `get_company_migration_reset_eligibility(p_company_id)` RPC (db_objects: import_export, python_service): the
-  owner-only, fail-closed eligibility preview, `{ok: true, eligibility}` or `{ok: false, code, details}`."""
-  raise PortStub("function:get_company_migration_reset_eligibility")
-
-
-async def reset_company_for_migration(
-  session: Any, company_id: Any, *, confirmed_name: str, reason: str, confirm_no_filed_declarations: bool, confirm_retained_archive: bool
-) -> dict[str, Any]:
-  """The `reset_company_for_migration(...)` RPC (db_objects: import_export, python_service): archives the source
-  company and creates a clean replacement atomically. `{ok: true, reset_id, source_company_id,
-  replacement_company_id, archived_at, counts}` or `{ok: false, code, details}`."""
-  raise PortStub("function:reset_company_for_migration")
-
-
-async def support_reset_company_for_migration(
-  session: Any, company_id: Any, owner_user_id: Any, *, confirmed_name: str, case_ref: str, support_actor: str, reason: str
-) -> dict[str, Any]:
-  """The `support_reset_company_for_migration(...)` function (db_objects: import_export; service role only, no TS
-  caller): runs reset_company_for_migration as the company owner with the 90-day window and locked-period blockers
-  lifted for that one company (app.migration_reset_support_company), the reason recording "Support (<case>, <who>):
-  <reason>". `{ok: false, code: COMPANY_RESET_SUPPORT_CASE_REQUIRED | COMPANY_RESET_FORBIDDEN}` or the reset's result
-  with `support_case`. Stub (PLAN 4.10), needed by platform.schema.05: its body calls the Python-ported reset."""
-  raise PortStub("function:support_reset_company_for_migration")
 
 
 async def compute_prior_opening_balances(session: Any, company_id: Any, period_start: str, dimensions: dict[str, str] | None = None) -> list[dict[str, Any]]:

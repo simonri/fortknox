@@ -9,8 +9,7 @@ inbox address, payslips, AGI and payment files read). The company_settings_sync_
   companies.name along; a save that carries an unchanged name writes nothing to companies when they agree, and heals
   a row that had drifted; "Skapa ny inkorgsadress" (api.supplier_invoices.service.rotate_company_inbox) slugs the
   current name.
-- needs_stub: the migration reset's replacement takes the settings name, on import_export's
-  api.migration_providers.service.reset_company_for_migration.
+- the migration reset's replacement takes the settings name (api.migration_providers.service.reset_company_for_migration).
 - dropped (2 cases and the backfill halves of a third): "backfill: syncs a drifted company ... idempotent", "backfill:
   leaves archived companies and blank settings names alone" and the backfill run in "never touches a migration reset
   source" replay the migration's one-time UPDATE over rows written before the trigger existed. Fortknox starts with
@@ -123,7 +122,6 @@ class TestCompanyNameSync:
     assert row["status"] == "active"
     assert re.fullmatch(r"forthright-ost-ab-[a-z0-9]{4}", row["local_part"])
 
-  @pytest.mark.needs_stub("api.migration_providers.service.reset_company_for_migration")
   async def test_a_migration_reset_replacement_takes_the_settings_name(self, session: AsyncSession) -> None:
     s = await seed_company(session)
     await insert_settings(session, s.user_id, s.company_id, "Reset AB")

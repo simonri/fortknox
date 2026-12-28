@@ -1338,3 +1338,9 @@ stubs,web:apps/web/src/components/providers/ReferenceDataSeed.tsx,done,ported by
 files,src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,done,apps/web/src/extensions/general/cloud-backup/components/CloudBackupCard.tsx; component test CloudBackupCard.test.tsx
 stubs,web:apps/web/src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,done,ported by import_export.web.05
 chunks,import_export.web.05,done,all rows closed (parts 1-2)
+files,tests/pg/company-migration-reset.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_company_migration_reset.py; cases 19/20 (dropped 1: the EXECUTE grants of the entry points, PLAN 4.1 step 4; +1 case runs the route against the real reset)"
+tests,tests/pg/company-migration-reset.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_company_migration_reset.py; cases 19/20 (dropped 1: the EXECUTE grants of the entry points, PLAN 4.1 step 4; +1 case runs the route against the real reset)"
+db_objects,function:reset_company_for_migration,done,disposition=python_service services/api/src/api/migration_providers/company_reset.py reset_company_for_migration
+stubs,api.migration_providers.service.get_company_migration_reset_eligibility,done,ported: services/api/src/api/migration_providers/company_reset.py get_company_migration_reset_eligibility
+stubs,api.migration_providers.service.reset_company_for_migration,done,ported: services/api/src/api/migration_providers/company_reset.py reset_company_for_migration
+stubs,api.migration_providers.service.support_reset_company_for_migration,done,ported: services/api/src/api/migration_providers/company_reset.py support_reset_company_for_migration
