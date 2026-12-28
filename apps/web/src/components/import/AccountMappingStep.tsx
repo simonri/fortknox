@@ -1,6 +1,7 @@
 "use client";
 
 import type { ImportNotice } from "@/lib/import/notices";
+import type { SourceChartSummary } from "@/lib/import/source-chart/apply-source-chart";
 import type { AccountMapping } from "@/lib/import/types";
 import { PortStub } from "@/lib/port-stub";
 import type { BASAccount } from "@/lib/reference-data/hooks";
@@ -9,7 +10,7 @@ import type { AccountVatTreatment } from "@/lib/vat/account-vat-treatment";
 /**
  * Stub of Accounted's src/components/import/AccountMappingStep.tsx (import_export.web.02), with its props, for the
  * migration wizard's mapping step (ArcimMigrationWorkspace, integrations_core.web.02). Rendering it throws until the
- * import_export module ports the step. SourceChartSummary (src/lib/import/source-chart.ts) is typed loosely.
+ * import_export module ports the step.
  */
 interface AccountMappingStepProps {
   mappings: AccountMapping[];
@@ -28,7 +29,7 @@ interface AccountMappingStepProps {
   onConfirmAllVatTreatments: () => void;
   onSourceChartSelected?: (file: File) => void;
   sourceChart?: {
-    summary: Record<string, unknown>;
+    summary: SourceChartSummary;
     notices: ImportNotice[];
   } | null;
   onContinue: () => void;

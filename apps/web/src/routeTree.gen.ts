@@ -21,6 +21,7 @@ import { Route as AppBokforRouteImport } from './routes/_app/bokfor'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
 import { Route as AppDeadlinesRouteImport } from './routes/_app/deadlines'
+import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
 import { Route as AppKpiRouteImport } from './routes/_app/kpi'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
@@ -197,6 +198,11 @@ const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
 const AppDeadlinesRoute = AppDeadlinesRouteImport.update({
   id: '/deadlines',
   path: '/deadlines',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportRoute = AppImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInkorgRoute = AppInkorgRouteImport.update({
@@ -825,6 +831,7 @@ export interface FileRoutesByFullPath {
   '/budget': typeof AppBudgetRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/deadlines': typeof AppDeadlinesRoute
+  '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
@@ -955,6 +962,7 @@ export interface FileRoutesByTo {
   '/budget': typeof AppBudgetRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/deadlines': typeof AppDeadlinesRoute
+  '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
@@ -1087,6 +1095,7 @@ export interface FileRoutesById {
   '/_app/budget': typeof AppBudgetRoute
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/_app/deadlines': typeof AppDeadlinesRoute
+  '/_app/import': typeof AppImportRoute
   '/_app/inkorg': typeof AppInkorgRoute
   '/_app/kpi': typeof AppKpiRoute
   '/_app/mileage': typeof AppMileageRoute
@@ -1221,6 +1230,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/chart-of-accounts'
     | '/deadlines'
+    | '/import'
     | '/inkorg'
     | '/kpi'
     | '/mileage'
@@ -1351,6 +1361,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/chart-of-accounts'
     | '/deadlines'
+    | '/import'
     | '/inkorg'
     | '/kpi'
     | '/mileage'
@@ -1482,6 +1493,7 @@ export interface FileRouteTypes {
     | '/_app/budget'
     | '/_app/chart-of-accounts'
     | '/_app/deadlines'
+    | '/_app/import'
     | '/_app/inkorg'
     | '/_app/kpi'
     | '/_app/mileage'
@@ -1717,6 +1729,13 @@ declare module '@tanstack/react-router' {
       path: '/deadlines'
       fullPath: '/deadlines'
       preLoaderRoute: typeof AppDeadlinesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/import': {
+      id: '/_app/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AppImportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/inkorg': {
@@ -2615,6 +2634,7 @@ interface AppRouteChildren {
   AppBudgetRoute: typeof AppBudgetRoute
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppDeadlinesRoute: typeof AppDeadlinesRoute
+  AppImportRoute: typeof AppImportRoute
   AppInkorgRoute: typeof AppInkorgRoute
   AppKpiRoute: typeof AppKpiRoute
   AppMileageRoute: typeof AppMileageRoute
@@ -2696,6 +2716,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBudgetRoute: AppBudgetRoute,
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppDeadlinesRoute: AppDeadlinesRoute,
+  AppImportRoute: AppImportRoute,
   AppInkorgRoute: AppInkorgRoute,
   AppKpiRoute: AppKpiRoute,
   AppMileageRoute: AppMileageRoute,

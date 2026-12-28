@@ -143,7 +143,7 @@ files,src/lib/import/bank-file/undo.ts,done,"services/api/src/api/sie/bank_file/
 files,src/lib/import/bank-file/undo-operation.ts,done,"services/api/src/api/sie/bank_file/undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/import-file.ts,done,"services/api/src/api/sie/bank_file/import_file.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/workbook.ts,done,"services/api/src/api/sie/bank_file/workbook.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/shared/encoding.ts,done,"services/api/src/api/sie/shared/encoding.py, the one definition (invoicing.api.15's api.sie.file_encoding is gone); ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/shared/encoding.ts, prepareContent (import_export.api.06)"
+files,src/lib/import/shared/encoding.ts,done,"services/api/src/api/sie/shared/encoding.py, the one definition (invoicing.api.15's api.sie.file_encoding is gone); ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/shared/encoding.ts, prepareContent (import_export.api.06); decodeFileContent and hasEncodingIssues on the web too (import_export.web.01)"
 files,src/lib/import/shared/column-utils.ts,done,"services/api/src/api/sie/shared/column_utils.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/shared/workbook-reader.ts,done,"services/api/src/api/sie/shared/workbook_reader.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/shared/register-parse-route.ts,done,"services/api/src/api/sie/shared/register_parse_route.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -223,7 +223,7 @@ files,src/lib/import/opening-balance/cascade.ts,done,"services/api/src/api/sie/o
 files,src/lib/import/opening-balance/column-detector.ts,done,"services/api/src/api/sie/opening_balance/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/opening-balance/execute-helpers.ts,done,"services/api/src/api/sie/opening_balance/lines.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/opening-balance/parser.ts,done,"services/api/src/api/sie/opening_balance/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/opening-balance/types.ts,done,"services/api/src/api/sie/opening_balance/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/opening-balance/types.ts,done,"services/api/src/api/sie/opening_balance/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/opening-balance/types.ts (import_export.web.01)"
 files,src/lib/import/import-business-events.ts,done,ported early by import_export.api.01 and import_export.api.11: services/api/src/api/sie/opening_balance/business_events.py (its test row stays with its own chunk)
 db_objects,function:commit_opening_balance_replacement,done,services/api/src/api/sie/opening_balance/replacement.py commit_opening_balance_replacement
 db_objects,function:replace_period_opening_balance_link,done,services/api/src/api/sie/opening_balance/replacement.py replace_period_opening_balance_link
@@ -331,7 +331,7 @@ files,src/app/api/import/suppliers/__tests__/parse.test.ts,done,services/api/src
 tests,src/app/api/import/suppliers/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_supplier_import_parse.py; cases 4/4
 files,src/lib/import/bank-file/date-utils.ts,done,"services/api/src/api/sie/bank_file/date_utils.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/bank-file/date-utils.ts (import_export.api.06)"
 files,src/lib/import/skattekonto-file/parser.ts,done,"services/api/src/api/sie/skattekonto_file/parser.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/skattekonto-file/types.ts,done,"services/api/src/api/sie/skattekonto_file/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/skattekonto-file/types.ts,done,"services/api/src/api/sie/skattekonto_file/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/skattekonto-file/types.ts (import_export.web.01)"
 files,src/lib/import/suppliers/column-detector.ts,done,"services/api/src/api/sie/suppliers/column_detector.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/suppliers/parser.ts,done,"services/api/src/api/sie/suppliers/parser.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/suppliers/types.ts,done,"services/api/src/api/sie/suppliers/types.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
@@ -1149,8 +1149,8 @@ stubs,api.reports.service.find_untransferred_results,done,landed with the report
 chunks,import_export.api.14,done,all rows closed (parts 1-2)
 files,src/lib/providers/provider-data-fetcher.ts,done,services/api/src/api/migration_providers/provider_data_fetcher.py; fetchCompanyInfoDirect in company_information.py
 files,src/lib/providers/resolve-consent.ts,done,"services/api/src/api/migration_providers/consent_resolution.py, re-exported by provider_client.py"
-files,src/lib/providers/visma/config.ts,done,"services/api/src/api/migration_providers/visma_config.py; ported early by part 1"
-files,src/lib/providers/wint/config.ts,done,"services/api/src/api/migration_providers/wint_config.py; ported early by part 1"
+files,src/lib/providers/visma/config.ts,done,services/api/src/api/migration_providers/visma_config.py; ported early by part 1
+files,src/lib/providers/wint/config.ts,done,services/api/src/api/migration_providers/wint_config.py; ported early by part 1
 files,src/lib/providers/__tests__/bjornlunden-registers.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 3/3
 tests,src/lib/providers/__tests__/bjornlunden-registers.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 3/3
 files,src/lib/providers/__tests__/bokio-credit-notes.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 8/8
@@ -1219,3 +1219,11 @@ files,src/lib/providers/__tests__/with-provider-call.test.ts,done,services/api/s
 tests,src/lib/providers/__tests__/with-provider-call.test.ts,done,services/api/src/api/tests/import_export/test_provider_error_classification.py; cases 34/34
 chunks,import_export.api.16,done,all rows closed
 chunks,import_export.script.01,done,"all rows closed: 24 scripts deleted upstream at f55bc8614, the renamed fixture ported by import_export.api.15"
+files,src/app/(dashboard)/import/page.tsx,done,"apps/web/src/routes/_app/import.tsx: every wizard of the page in the route file. The step components of web.02 to web.06 are throwing stubs with their props (stubs/import_export.csv); no Accounted test renders the page, so -import-route.test.tsx (33 cases) pins its requests, steps and deep links"
+pages,src/app/(dashboard)/import/page.tsx,done,apps/web/src/routes/_app/import.tsx
+files,src/components/import/ImportWizardRail.tsx,done,apps/web/src/components/import/ImportWizardRail.tsx; ported early by import_export.web.01
+files,src/lib/import/bank-file/card-statement.ts,done,apps/web/src/lib/import/bank-file/card-statement.ts; ported early by import_export.web.01 (only the import page and BankFilePreviewStep read it: no API copy)
+files,src/lib/import/bank-file/__tests__/card-statement.test.ts,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8 (import_export.web.01)
+files,src/lib/import/sie-append.ts,todo,"also web: apps/web/src/lib/import/sie-append.ts (the append plan types, import_export.web.01)"
+chunks,import_export.web.01,done,
+tests,src/lib/import/bank-file/__tests__/card-statement.test.ts,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8

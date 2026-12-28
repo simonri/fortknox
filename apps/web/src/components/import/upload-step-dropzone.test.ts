@@ -6,12 +6,15 @@ import { describe, expect, it } from "vitest";
  * a page-global file input id is the copy coming back; two of those copies
  * put the picker behind a label a keyboard could not reach.
  *
- * A step is checked once it is ported (import_export.web.02 to web.04).
+ * A step is checked once it is ported (import_export.web.02 to web.04); until then its file is a throwing stub.
  */
 const sources = import.meta.glob<string>(
   ["./*UploadStep.tsx", "../settings/LogoUpload.tsx"],
   { query: "?raw", import: "default", eager: true },
 );
+
+const waiting = (step: string) =>
+  sources[step]?.includes("new PortStub(") ?? true;
 
 describe("import steps on the shared dropzone", () => {
   for (const step of [
@@ -21,7 +24,7 @@ describe("import steps on the shared dropzone", () => {
     "./OpeningBalanceUploadStep.tsx",
     "./RegisterUploadStep.tsx",
   ]) {
-    it.skipIf(!(step in sources))(step, () => {
+    it.skipIf(waiting(step))(step, () => {
       const src = sources[step];
       expect(src).toContain("<FileDropzone");
       expect(src).not.toContain("onDrop=");
@@ -30,7 +33,7 @@ describe("import steps on the shared dropzone", () => {
     });
   }
 
-  it.skipIf(!("./SIEUploadStep.tsx" in sources))(
+  it.skipIf(waiting("./SIEUploadStep.tsx"))(
     "the SIE step leaves the accept attribute off (Safari greys out .sie files)",
     () => {
       const src = sources["./SIEUploadStep.tsx"];

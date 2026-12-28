@@ -232,7 +232,7 @@ import_export.api.14,import_export,api,5,14,3334,src/lib/providers/briox/mapper.
 import_export.api.15,import_export,api,5,17,3453,src/lib/providers/provider-data-fetcher.ts,src/lib/providers/wint/oauth.ts,done,all rows closed (parts 1-2)
 import_export.api.16,import_export,api,5,2,685,src/lib/providers/wint/sie-builder.ts,src/lib/providers/with-provider-call.ts,done,all rows closed
 import_export.script.01,import_export,script,5,24,2624,scripts/migrate-sie-files-to-company-paths.ts,scripts/sie-import/test-staging.mjs,done,"all rows closed: 24 scripts deleted upstream at f55bc8614, the renamed fixture ported by import_export.api.15"
-import_export.web.01,import_export,web,5,1,2396,src/app/(dashboard)/import/page.tsx,src/app/(dashboard)/import/page.tsx,todo,
+import_export.web.01,import_export,web,5,1,2396,src/app/(dashboard)/import/page.tsx,src/app/(dashboard)/import/page.tsx,done,
 import_export.web.02,import_export,web,5,11,3467,src/components/import/AccountMappingStep.tsx,src/components/import/FiscalYearGapNotice.tsx,todo,
 import_export.web.03,import_export,web,5,16,3371,src/components/import/FullArchiveDialog.tsx,src/components/import/RegisterImportHistory.tsx,todo,
 import_export.web.04,import_export,web,5,14,2912,src/components/import/RegisterResultStep.tsx,src/components/import/TheaterCanvas.tsx,todo,

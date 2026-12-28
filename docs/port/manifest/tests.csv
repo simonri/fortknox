@@ -3248,7 +3248,7 @@ src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,import_export,
 src/lib/import/articles/__tests__/parser.test.ts,test,import_export,21,344,done,services/api/src/api/tests/import_export/test_article_file_parser.py; cases 21/21
 src/lib/import/bank-file/__tests__/account-identity.test.ts,test,import_export,15,163,todo,
 src/lib/import/bank-file/__tests__/arrival.test.ts,test,import_export,9,155,todo,
-src/lib/import/bank-file/__tests__/card-statement.test.ts,test,import_export,8,89,todo,
+src/lib/import/bank-file/__tests__/card-statement.test.ts,test,import_export,8,89,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8
 src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,import_export,3,44,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
 src/lib/import/bank-file/__tests__/date-utils.test.ts,test,import_export,15,92,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
 src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)

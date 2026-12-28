@@ -1,12 +1,62 @@
 /**
  * Text of an import file the browser parses, ready for the parsers (Accounted src/lib/import/shared/encoding.ts; the
- * server decodes the bytes in api.sie.shared.encoding).
+ * server decodes the bytes in api.sie.shared.encoding; decodeFileContent is here for the bank file wizard, which shows
+ * the file it uploaded).
  */
 
 import {
   hasMojibakeSignature,
   reverseMojibake,
 } from "@/lib/bookkeeping/charset-repair";
+
+/**
+ * Decode file content, handling BOMs plus UTF-8 and Windows-1252 encodings.
+ *
+ * Strategy: inspect the leading BYTES first.
+ * - FF FE / FE FF: UTF-16LE/BE (e.g. Excel "Unicode text" re-saves). Decode
+ *   as such; TextDecoder consumes the BOM itself.
+ * - EF BB BF (UTF-8 BOM): strip the three bytes and decode the REMAINDER.
+ *   If the remainder still contains U+FFFD (invalid UTF-8 somewhere in the
+ *   file), decode the remainder as Windows-1252. The BOM bytes are never
+ *   re-included, so the fallback can no longer produce a literal mojibake
+ *   "ï»¿" prefix that breaks exact-match header detection.
+ * - No BOM: try UTF-8; fall back to Windows-1252 on replacement characters
+ *   or garbled Swedish chars (unchanged behavior).
+ */
+export function decodeFileContent(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder("utf-16le", { fatal: false }).decode(buffer);
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return new TextDecoder("utf-16be", { fatal: false }).decode(buffer);
+  }
+
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0xef &&
+    bytes[1] === 0xbb &&
+    bytes[2] === 0xbf
+  ) {
+    const rest = bytes.subarray(3);
+    const utf8Rest = new TextDecoder("utf-8", { fatal: false }).decode(rest);
+    if (!utf8Rest.includes("�")) {
+      return utf8Rest;
+    }
+    return new TextDecoder("windows-1252", { fatal: false }).decode(rest);
+  }
+
+  const utf8Decoder = new TextDecoder("utf-8", { fatal: false });
+  const utf8Result = utf8Decoder.decode(buffer);
+
+  if (!hasEncodingIssues(utf8Result)) {
+    return utf8Result;
+  }
+
+  const latin1Decoder = new TextDecoder("windows-1252", { fatal: false });
+  return latin1Decoder.decode(buffer);
+}
 
 /**
  * Re-decode a string that suffered the canonical "UTF-8 bytes read as
@@ -23,6 +73,18 @@ import {
 export function decodeStringContent(content: string): string {
   if (!hasMojibakeSignature(content)) return content;
   return reverseMojibake(content) ?? content;
+}
+
+/**
+ * Check if a string has encoding issues (garbled Swedish characters).
+ */
+export function hasEncodingIssues(text: string): boolean {
+  if (text.includes("\uFFFD")) return true;
+
+  // Common garbled patterns when Windows-1252 is read as UTF-8:
+  // Ã¥ = å, Ã¤ = ä, Ã¶ = ö, Ã… = Å, Ã„ = Ä, Ã– = Ö
+  const garbledPatterns = ["Ã¥", "Ã¤", "Ã¶", "Ã\u0085", "Ã\u0084", "Ã\u0096"];
+  return garbledPatterns.some((pattern) => text.includes(pattern));
 }
 
 /**

@@ -181,7 +181,7 @@ const MODULES = import.meta.glob<AnyModule>(
 
 /**
  * Components ported at the previous pin whose owner's delta chunk (named) has not yet replaced their Swedish
- * literals with catalogue reads: their surfaces wait for it and run once that chunk closes (ownerAtPin).
+ * literals with catalogue reads, and a throwing stub (OpeningBalanceEditStep): their surfaces wait for it and run once that chunk closes (ownerAtPin).
  */
 const AT_PREVIOUS_PIN = new Map<string, string>([
   ["./bookkeeping/CreatePeriodDialog.tsx", "bookkeeping.delta.05"],
@@ -190,6 +190,7 @@ const AT_PREVIOUS_PIN = new Map<string, string>([
   ["./dimensions/DimensionCombobox.tsx", "ledger.delta.01"],
   ["./extensions/ExtensionWorkspaceLoader.tsx", "integrations_core.delta.01"],
   ["./bookkeeping/JournalEntryReviewContent.tsx", "bookkeeping.delta.06"],
+  ["./import/OpeningBalanceEditStep.tsx", "import_export.web.03"],
 ]);
 
 const noop = () => {};
