@@ -125,11 +125,11 @@ src/app/api/billing/__tests__/portal.test.ts,test,billing,12,277,todo,
 src/app/api/billing/__tests__/status.test.ts,test,billing,31,604,todo,
 src/app/api/billing/__tests__/usage.test.ts,test,billing,7,128,todo,
 src/app/api/billing/usage/requests/__tests__/route.test.ts,test,billing,4,78,todo,
-src/app/api/bolaget/__tests__/admin-doors.test.ts,test,corporate,1,202,todo,
-src/app/api/bolaget/__tests__/routes.test.ts,test,corporate,30,376,todo,
-src/app/api/bolaget/capital/__tests__/routes.test.ts,test,corporate,24,249,todo,
-src/app/api/bolaget/meetings/__tests__/routes.test.ts,test,corporate,23,216,todo,
-src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,test,corporate,27,281,todo,
+src/app/api/bolaget/__tests__/admin-doors.test.ts,test,corporate,1,202,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
+src/app/api/bolaget/__tests__/routes.test.ts,test,corporate,30,376,done,"services/api/src/api/tests/corporate/test_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
+src/app/api/bolaget/capital/__tests__/routes.test.ts,test,corporate,24,249,done,services/api/src/api/tests/corporate/test_capital_routes.py; cases 24/24
+src/app/api/bolaget/meetings/__tests__/routes.test.ts,test,corporate,23,216,done,services/api/src/api/tests/corporate/test_meeting_routes.py; cases 23/23
+src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,test,corporate,27,281,done,services/api/src/api/tests/corporate/test_owner_tax_routes.py; cases 27/27
 src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,ledger,4,106,done,services/api/src/api/tests/ledger/test_account_read_routes.py; cases 4/4
 src/app/api/bookkeeping/accounts/__tests__/accounts.test.ts,test,ledger,42,878,done,"services/api/src/api/tests/ledger/test_chart_account_routes.py; cases 42/42; delta b0b481b9d..f55bc8614: comment dashes only, no case changed"
 src/app/api/bookkeeping/accounts/__tests__/oss-countries.test.ts,test,ledger,5,95,done,"services/api/src/api/tests/ledger/test_oss_countries_route.py; cases 5/5 (404, bad country and success needs_stub on api.vat.service.set_oss_account_countries)"
@@ -245,7 +245,7 @@ src/app/api/collections/candidates/__tests__/route.test.ts,test,invoicing,4,90,d
 src/app/api/collections/ladder/cron/__tests__/route.test.ts,test,invoicing,3,122,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the others through the job over the real library in services/api/src/api/tests/invoicing/test_collections_autopilot.py TestTheJob
 src/app/api/collections/settlements/__tests__/route.test.ts,test,invoicing,16,318,done,"cases 16/16: test_collections_routes.py (11, the library patched) and test_collections_settlements_view.py (TestSettlementRoutes: the 5 the real settlements-view.ts decides)"
 src/app/api/collections/sync/cron/__tests__/route.test.ts,test,invoicing,3,123,done,cases 2/3: the cron secret has no counterpart (PLAN 4.5); the two runs in test_collections_sync.py TestTheCron
-src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,todo,
+src/app/api/commitments/__tests__/routes.test.ts,test,corporate,19,228,done,services/api/src/api/tests/corporate/test_commitment_routes.py; cases 19/19
 src/app/api/community/approved/__tests__/route.test.ts,test,agent,4,50,todo,
 src/app/api/community/submissions/__tests__/route.test.ts,test,agent,9,120,todo,
 src/app/api/community/sync/cron/__tests__/route.test.ts,test,agent,2,40,todo,
@@ -2376,7 +2376,7 @@ src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,closing,17,241
 src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,corporate,2,40,todo,
 src/lib/bolaget/__tests__/briefing.test.ts,test,corporate,4,71,todo,
 src/lib/bolaget/__tests__/derived.test.ts,test,corporate,17,272,todo,
-src/lib/bolaget/__tests__/gate.test.ts,test,corporate,5,60,todo,
+src/lib/bolaget/__tests__/gate.test.ts,test,corporate,5,60,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
 src/lib/bolaget/__tests__/hub.test.ts,test,corporate,4,23,todo,
 src/lib/bolaget/__tests__/people.test.ts,test,corporate,18,164,todo,
 src/lib/bolaget/__tests__/register-state.test.ts,test,corporate,22,276,todo,
@@ -2384,7 +2384,7 @@ src/lib/bolaget/__tests__/services.test.ts,test,corporate,41,636,todo,
 src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,corporate,15,159,todo,
 src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,corporate,14,234,todo,
 src/lib/bolaget/capital/__tests__/dividends.test.ts,test,corporate,20,357,todo,
-src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,corporate,6,50,todo,
+src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,corporate,6,50,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
 src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,corporate,10,261,todo,
 src/lib/bolaget/capital/__tests__/ku31.test.ts,test,corporate,11,242,todo,
 src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,corporate,3,39,todo,
@@ -3142,8 +3142,8 @@ src/lib/forecast/__tests__/realise.test.ts,test,reports,14,162,done,services/api
 src/lib/forecast/__tests__/report-view.test.ts,test,reports,12,159,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12
 src/lib/formation/__tests__/documents.test.ts,test,corporate,31,429,todo,
 src/lib/formation/__tests__/docx.test.ts,test,corporate,3,59,todo,
-src/lib/formation/__tests__/rules.test.ts,test,corporate,16,119,todo,
-src/lib/formation/__tests__/store.test.ts,test,corporate,13,101,todo,
+src/lib/formation/__tests__/rules.test.ts,test,corporate,16,119,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
+src/lib/formation/__tests__/store.test.ts,test,corporate,13,101,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
 src/lib/grants/__tests__/actions-and-review.test.ts,test,agent,14,296,todo,
 src/lib/grants/__tests__/enforce.test.ts,test,agent,13,218,todo,
 src/lib/handles/__tests__/handles.test.ts,test,platform,20,276,done,services/api/src/api/tests/platform/test_handles.py; cases 20/20

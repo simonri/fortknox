@@ -1,0 +1,153 @@
+table,key,status,notes
+files,src/app/api/bolaget/aktiebok/export/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/aktiebok/export/route.ts,done,GET /bolaget/aktiebok/export: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/aktiebrev/[eventId]/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/aktiebrev/[eventId]/route.ts,done,GET /bolaget/aktiebrev/[eventId]: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/as-of.ts,done,"services/api/src/api/corporate/http.py (malformed_as_of, read_as_of)"
+files,src/app/api/bolaget/beneficial-owners/assessments/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/beneficial-owners/assessments/route.ts,done,POST /bolaget/beneficial-owners/assessments: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/beneficial-owners/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/beneficial-owners/route.ts,done,GET /bolaget/beneficial-owners: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/capital/changes/[id]/book/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/changes/[id]/book/route.ts,done,POST /bolaget/capital/changes/[id]/book: services/api/src/api/corporate/capital/endpoints.py
+files,src/app/api/bolaget/capital/changes/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/changes/route.ts,done,POST /bolaget/capital/changes: services/api/src/api/corporate/capital/endpoints.py
+files,src/app/api/bolaget/capital/contributions/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/contributions/route.ts,done,POST /bolaget/capital/contributions: services/api/src/api/corporate/capital/endpoints.py
+files,src/app/api/bolaget/capital/dividends/[id]/book/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/dividends/[id]/book/route.ts,done,POST /bolaget/capital/dividends/[id]/book: services/api/src/api/corporate/capital/endpoints.py
+files,src/app/api/bolaget/capital/dividends/[id]/cancel/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/dividends/[id]/cancel/route.ts,done,POST /bolaget/capital/dividends/[id]/cancel: services/api/src/api/corporate/capital/endpoints.py
+files,src/app/api/bolaget/capital/dividends/[id]/pay/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/dividends/[id]/pay/route.ts,done,POST /bolaget/capital/dividends/[id]/pay: services/api/src/api/corporate/capital/endpoints.py
+files,src/app/api/bolaget/capital/dividends/ledger/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/dividends/ledger/route.ts,done,"GET /bolaget/capital/dividends/ledger, POST /bolaget/capital/dividends/ledger: services/api/src/api/corporate/capital/endpoints.py"
+files,src/app/api/bolaget/capital/dividends/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/dividends/route.ts,done,POST /bolaget/capital/dividends: services/api/src/api/corporate/capital/endpoints.py
+files,src/app/api/bolaget/capital/ku31/[year]/file/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/ku31/[year]/file/route.ts,done,GET /bolaget/capital/ku31/[year]/file: services/api/src/api/corporate/capital/endpoints.py
+files,src/app/api/bolaget/capital/ku31/[year]/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/ku31/[year]/route.ts,done,"GET /bolaget/capital/ku31/[year], PUT /bolaget/capital/ku31/[year]: services/api/src/api/corporate/capital/endpoints.py"
+files,src/app/api/bolaget/capital/route.ts,done,services/api/src/api/corporate/capital/endpoints.py
+routes,src/app/api/bolaget/capital/route.ts,done,GET /bolaget/capital: services/api/src/api/corporate/capital/endpoints.py
+files,src/app/api/bolaget/holders/[partyId]/extract/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/holders/[partyId]/extract/route.ts,done,GET /bolaget/holders/[partyId]/extract: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/meetings/[id]/bankid/route.ts,done,services/api/src/api/corporate/meetings/endpoints.py
+routes,src/app/api/bolaget/meetings/[id]/bankid/route.ts,done,POST /bolaget/meetings/[id]/bankid: services/api/src/api/corporate/meetings/endpoints.py
+files,src/app/api/bolaget/meetings/[id]/decisions/[decisionId]/route.ts,done,services/api/src/api/corporate/meetings/endpoints.py
+routes,src/app/api/bolaget/meetings/[id]/decisions/[decisionId]/route.ts,done,DELETE /bolaget/meetings/[id]/decisions/[decisionId]: services/api/src/api/corporate/meetings/endpoints.py
+files,src/app/api/bolaget/meetings/[id]/decisions/route.ts,done,services/api/src/api/corporate/meetings/endpoints.py
+routes,src/app/api/bolaget/meetings/[id]/decisions/route.ts,done,POST /bolaget/meetings/[id]/decisions: services/api/src/api/corporate/meetings/endpoints.py
+files,src/app/api/bolaget/meetings/[id]/hold/route.ts,done,services/api/src/api/corporate/meetings/endpoints.py
+routes,src/app/api/bolaget/meetings/[id]/hold/route.ts,done,POST /bolaget/meetings/[id]/hold: services/api/src/api/corporate/meetings/endpoints.py
+files,src/app/api/bolaget/meetings/[id]/pdf/route.ts,done,services/api/src/api/corporate/meetings/endpoints.py
+routes,src/app/api/bolaget/meetings/[id]/pdf/route.ts,done,GET /bolaget/meetings/[id]/pdf: services/api/src/api/corporate/meetings/endpoints.py
+files,src/app/api/bolaget/meetings/[id]/route.ts,done,services/api/src/api/corporate/meetings/endpoints.py
+routes,src/app/api/bolaget/meetings/[id]/route.ts,done,"DELETE /bolaget/meetings/[id], GET /bolaget/meetings/[id], PATCH /bolaget/meetings/[id]: services/api/src/api/corporate/meetings/endpoints.py"
+files,src/app/api/bolaget/meetings/[id]/sign/route.ts,done,services/api/src/api/corporate/meetings/endpoints.py
+routes,src/app/api/bolaget/meetings/[id]/sign/route.ts,done,POST /bolaget/meetings/[id]/sign: services/api/src/api/corporate/meetings/endpoints.py
+files,src/app/api/bolaget/meetings/route.ts,done,services/api/src/api/corporate/meetings/endpoints.py
+routes,src/app/api/bolaget/meetings/route.ts,done,"GET /bolaget/meetings, POST /bolaget/meetings: services/api/src/api/corporate/meetings/endpoints.py"
+files,src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/pdf/route.ts,done,services/api/src/api/corporate/owner_tax/endpoints.py
+routes,src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/pdf/route.ts,done,GET /bolaget/owner-tax/k10/[year]/owners/[partyId]/pdf: services/api/src/api/corporate/owner_tax/endpoints.py
+files,src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/route.ts,done,services/api/src/api/corporate/owner_tax/endpoints.py
+routes,src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/route.ts,done,PUT /bolaget/owner-tax/k10/[year]/owners/[partyId]: services/api/src/api/corporate/owner_tax/endpoints.py
+files,src/app/api/bolaget/owner-tax/ku20/[year]/file/route.ts,done,services/api/src/api/corporate/owner_tax/endpoints.py
+routes,src/app/api/bolaget/owner-tax/ku20/[year]/file/route.ts,done,GET /bolaget/owner-tax/ku20/[year]/file: services/api/src/api/corporate/owner_tax/endpoints.py
+files,src/app/api/bolaget/owner-tax/loans/[id]/interest/route.ts,done,services/api/src/api/corporate/owner_tax/endpoints.py
+routes,src/app/api/bolaget/owner-tax/loans/[id]/interest/route.ts,done,POST /bolaget/owner-tax/loans/[id]/interest: services/api/src/api/corporate/owner_tax/endpoints.py
+files,src/app/api/bolaget/owner-tax/loans/[id]/route.ts,done,services/api/src/api/corporate/owner_tax/endpoints.py
+routes,src/app/api/bolaget/owner-tax/loans/[id]/route.ts,done,PATCH /bolaget/owner-tax/loans/[id]: services/api/src/api/corporate/owner_tax/endpoints.py
+files,src/app/api/bolaget/owner-tax/loans/route.ts,done,services/api/src/api/corporate/owner_tax/endpoints.py
+routes,src/app/api/bolaget/owner-tax/loans/route.ts,done,POST /bolaget/owner-tax/loans: services/api/src/api/corporate/owner_tax/endpoints.py
+files,src/app/api/bolaget/owner-tax/route.ts,done,services/api/src/api/corporate/owner_tax/endpoints.py
+routes,src/app/api/bolaget/owner-tax/route.ts,done,GET /bolaget/owner-tax: services/api/src/api/corporate/owner_tax/endpoints.py
+files,src/app/api/bolaget/owner-tax/special-list/[year]/route.ts,done,services/api/src/api/corporate/owner_tax/endpoints.py
+routes,src/app/api/bolaget/owner-tax/special-list/[year]/route.ts,done,GET /bolaget/owner-tax/special-list/[year]: services/api/src/api/corporate/owner_tax/endpoints.py
+files,src/app/api/bolaget/owner-tax/year.ts,done,"services/api/src/api/corporate/http.py (parse_income_year, read_income_year)"
+files,src/app/api/bolaget/people/[partyId]/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/people/[partyId]/route.ts,done,PATCH /bolaget/people/[partyId]: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/roles/[id]/end/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/roles/[id]/end/route.ts,done,POST /bolaget/roles/[id]/end: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/roles/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/roles/route.ts,done,"GET /bolaget/roles, POST /bolaget/roles: services/api/src/api/corporate/register_endpoints.py"
+files,src/app/api/bolaget/settings/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/settings/route.ts,done,PATCH /bolaget/settings: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/share-classes/[id]/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/share-classes/[id]/route.ts,done,PATCH /bolaget/share-classes/[id]: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/share-classes/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/share-classes/route.ts,done,POST /bolaget/share-classes: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/share-register/events/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/share-register/events/route.ts,done,POST /bolaget/share-register/events: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/share-register/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/share-register/route.ts,done,GET /bolaget/share-register: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/share-register/setup/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/share-register/setup/route.ts,done,POST /bolaget/share-register/setup: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/bolaget/signatory-rules/route.ts,done,services/api/src/api/corporate/register_endpoints.py
+routes,src/app/api/bolaget/signatory-rules/route.ts,done,POST /bolaget/signatory-rules: services/api/src/api/corporate/register_endpoints.py
+files,src/app/api/commitments/agreements/[id]/end/route.ts,done,services/api/src/api/corporate/commitments/endpoints.py
+routes,src/app/api/commitments/agreements/[id]/end/route.ts,done,POST /commitments/agreements/[id]/end: services/api/src/api/corporate/commitments/endpoints.py
+files,src/app/api/commitments/agreements/[id]/route.ts,done,services/api/src/api/corporate/commitments/endpoints.py
+routes,src/app/api/commitments/agreements/[id]/route.ts,done,PATCH /commitments/agreements/[id]: services/api/src/api/corporate/commitments/endpoints.py
+files,src/app/api/commitments/agreements/route.ts,done,services/api/src/api/corporate/commitments/endpoints.py
+routes,src/app/api/commitments/agreements/route.ts,done,POST /commitments/agreements: services/api/src/api/corporate/commitments/endpoints.py
+files,src/app/api/commitments/group-links/[id]/route.ts,done,services/api/src/api/corporate/commitments/endpoints.py
+routes,src/app/api/commitments/group-links/[id]/route.ts,done,PATCH /commitments/group-links/[id]: services/api/src/api/corporate/commitments/endpoints.py
+files,src/app/api/commitments/group-links/route.ts,done,services/api/src/api/corporate/commitments/endpoints.py
+routes,src/app/api/commitments/group-links/route.ts,done,POST /commitments/group-links: services/api/src/api/corporate/commitments/endpoints.py
+files,src/app/api/commitments/route.ts,done,services/api/src/api/corporate/commitments/endpoints.py
+routes,src/app/api/commitments/route.ts,done,GET /commitments: services/api/src/api/corporate/commitments/endpoints.py
+files,src/app/api/commitments/securities/[id]/route.ts,done,services/api/src/api/corporate/commitments/endpoints.py
+routes,src/app/api/commitments/securities/[id]/route.ts,done,PATCH /commitments/securities/[id]: services/api/src/api/corporate/commitments/endpoints.py
+files,src/app/api/commitments/securities/route.ts,done,services/api/src/api/corporate/commitments/endpoints.py
+routes,src/app/api/commitments/securities/route.ts,done,POST /commitments/securities: services/api/src/api/corporate/commitments/endpoints.py
+files,src/app/api/formation/[id]/documents/[slug]/route.ts,done,services/api/src/api/corporate/formation/endpoints.py
+routes,src/app/api/formation/[id]/documents/[slug]/route.ts,done,GET /formation/[id]/documents/[slug]: services/api/src/api/corporate/formation/endpoints.py
+files,src/app/api/formation/[id]/route.ts,done,services/api/src/api/corporate/formation/endpoints.py
+routes,src/app/api/formation/[id]/route.ts,done,PUT /formation/[id]: services/api/src/api/corporate/formation/endpoints.py
+files,src/app/api/formation/[id]/setup/route.ts,done,services/api/src/api/corporate/formation/endpoints.py
+routes,src/app/api/formation/[id]/setup/route.ts,done,POST /formation/[id]/setup: services/api/src/api/corporate/formation/endpoints.py
+files,src/app/api/bolaget/__tests__/admin-doors.test.ts,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
+tests,src/app/api/bolaget/__tests__/admin-doors.test.ts,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
+files,src/app/api/bolaget/__tests__/routes.test.ts,done,"services/api/src/api/tests/corporate/test_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
+tests,src/app/api/bolaget/__tests__/routes.test.ts,done,"services/api/src/api/tests/corporate/test_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
+files,src/app/api/bolaget/capital/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_capital_routes.py; cases 24/24
+tests,src/app/api/bolaget/capital/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_capital_routes.py; cases 24/24
+files,src/app/api/bolaget/meetings/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_meeting_routes.py; cases 23/23
+tests,src/app/api/bolaget/meetings/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_meeting_routes.py; cases 23/23
+files,src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_owner_tax_routes.py; cases 27/27
+tests,src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_owner_tax_routes.py; cases 27/27
+files,src/app/api/commitments/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_commitment_routes.py; cases 19/19
+tests,src/app/api/commitments/__tests__/routes.test.ts,done,services/api/src/api/tests/corporate/test_commitment_routes.py; cases 19/19
+files,src/lib/bolaget/__tests__/gate.test.ts,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
+tests,src/lib/bolaget/__tests__/gate.test.ts,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
+files,src/lib/bolaget/capital/__tests__/filing-year.test.ts,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
+tests,src/lib/bolaget/capital/__tests__/filing-year.test.ts,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
+files,src/lib/formation/__tests__/rules.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
+tests,src/lib/formation/__tests__/rules.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
+files,src/lib/formation/__tests__/store.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
+tests,src/lib/formation/__tests__/store.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
+files,src/lib/bolaget/session.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/session.py
+files,src/lib/bolaget/gate.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/gate.py
+files,src/lib/bolaget/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/bolaget/capital/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/bolaget/capital/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/schemas.py; parity tests/parity/corporate/schemas
+files,src/lib/bolaget/capital/filing-year.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/filing_year.py
+files,src/lib/bolaget/owner-tax/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/bolaget/owner-tax/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/schemas.py; parity tests/parity/corporate/schemas
+files,src/lib/bolaget/owner-tax/k10-parameters.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/k10_parameters.py; parity tests/parity/corporate/vocabulary
+files,src/lib/bolaget/meetings/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/commitments/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/commitments/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/schemas.py; parity tests/parity/corporate/schemas
+files,src/lib/formation/flags.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/flags.py
+files,src/lib/formation/constants.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/constants.py
+files,src/lib/formation/fiscal-year.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/fiscal_year.py
+files,src/lib/formation/document-model.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/document_model.py
+files,src/lib/formation/answers.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/answers.py; parity tests/parity/corporate/schemas
+files,src/lib/formation/rules.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/rules.py; parity tests/parity/corporate/formation_rules
+files,src/lib/formation/store.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/store.py and formation/repository.py
+files,src/lib/formation/route.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/route.py (no anonymous-session check: Auth0 has none)
+files,src/lib/formation/documents/context.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/context.py
+files,src/lib/formation/documents/catalog.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/catalog.py; parity tests/parity/corporate/vocabulary
+stubs,api.corporate.service.company_for_pdf,done,ported by corporate.api.01: services/api/src/api/corporate/session.py
+stubs,api.corporate.gate.bolaget_gate,done,ported by corporate.api.01 with bolaget_hub_access: services/api/src/api/corporate/gate.py

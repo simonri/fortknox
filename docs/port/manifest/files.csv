@@ -458,55 +458,55 @@ src/app/api/billing/usage/cron/route.ts,route,api,49,billing,billing.api.02,todo
 src/app/api/billing/usage/requests/__tests__/route.test.ts,test,api,78,billing,billing.api.02,todo,
 src/app/api/billing/usage/requests/route.ts,route,api,42,billing,billing.api.02,todo,
 src/app/api/billing/usage/route.ts,route,api,18,billing,billing.api.02,todo,
-src/app/api/bolaget/__tests__/admin-doors.test.ts,test,api,202,corporate,corporate.api.01,todo,
-src/app/api/bolaget/__tests__/routes.test.ts,test,api,376,corporate,corporate.api.01,todo,
-src/app/api/bolaget/aktiebok/export/route.ts,route,api,51,corporate,corporate.api.01,todo,
-src/app/api/bolaget/aktiebrev/[eventId]/route.ts,route,api,41,corporate,corporate.api.01,todo,
-src/app/api/bolaget/as-of.ts,lib,api,8,corporate,corporate.api.01,todo,
-src/app/api/bolaget/beneficial-owners/assessments/route.ts,route,api,27,corporate,corporate.api.01,todo,
-src/app/api/bolaget/beneficial-owners/route.ts,route,api,16,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/__tests__/routes.test.ts,test,api,249,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/changes/[id]/book/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/changes/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/contributions/route.ts,route,api,33,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/[id]/book/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/[id]/cancel/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/[id]/pay/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/ledger/route.ts,route,api,50,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/dividends/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/ku31/[year]/file/route.ts,route,api,33,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/ku31/[year]/route.ts,route,api,44,corporate,corporate.api.01,todo,
-src/app/api/bolaget/capital/route.ts,route,api,18,corporate,corporate.api.01,todo,
-src/app/api/bolaget/holders/[partyId]/extract/route.ts,route,api,35,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/bankid/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/decisions/[decisionId]/route.ts,route,api,22,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/decisions/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/hold/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/pdf/route.ts,route,api,26,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/route.ts,route,api,61,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/[id]/sign/route.ts,route,api,59,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/__tests__/routes.test.ts,test,api,216,corporate,corporate.api.01,todo,
-src/app/api/bolaget/meetings/route.ts,route,api,43,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,test,api,281,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/pdf/route.ts,route,api,29,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/route.ts,route,api,34,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/ku20/[year]/file/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/loans/[id]/interest/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/loans/[id]/route.ts,route,api,32,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/loans/route.ts,route,api,34,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/route.ts,route,api,49,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/special-list/[year]/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/bolaget/owner-tax/year.ts,lib,api,21,corporate,corporate.api.01,todo,
-src/app/api/bolaget/people/[partyId]/route.ts,route,api,69,corporate,corporate.api.01,todo,
-src/app/api/bolaget/roles/[id]/end/route.ts,route,api,27,corporate,corporate.api.01,todo,
-src/app/api/bolaget/roles/route.ts,route,api,48,corporate,corporate.api.01,todo,
-src/app/api/bolaget/settings/route.ts,route,api,26,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-classes/[id]/route.ts,route,api,26,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-classes/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-register/events/route.ts,route,api,28,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-register/route.ts,route,api,44,corporate,corporate.api.01,todo,
-src/app/api/bolaget/share-register/setup/route.ts,route,api,33,corporate,corporate.api.01,todo,
-src/app/api/bolaget/signatory-rules/route.ts,route,api,24,corporate,corporate.api.01,todo,
+src/app/api/bolaget/__tests__/admin-doors.test.ts,test,api,202,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
+src/app/api/bolaget/__tests__/routes.test.ts,test,api,376,corporate,corporate.api.01,done,"services/api/src/api/tests/corporate/test_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
+src/app/api/bolaget/aktiebok/export/route.ts,route,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/aktiebrev/[eventId]/route.ts,route,api,41,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/as-of.ts,lib,api,8,corporate,corporate.api.01,done,"services/api/src/api/corporate/http.py (malformed_as_of, read_as_of)"
+src/app/api/bolaget/beneficial-owners/assessments/route.ts,route,api,27,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/beneficial-owners/route.ts,route,api,16,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/capital/__tests__/routes.test.ts,test,api,249,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_capital_routes.py; cases 24/24
+src/app/api/bolaget/capital/changes/[id]/book/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/changes/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/contributions/route.ts,route,api,33,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/[id]/book/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/[id]/cancel/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/[id]/pay/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/ledger/route.ts,route,api,50,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/dividends/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/ku31/[year]/file/route.ts,route,api,33,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/ku31/[year]/route.ts,route,api,44,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/capital/route.ts,route,api,18,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/endpoints.py
+src/app/api/bolaget/holders/[partyId]/extract/route.ts,route,api,35,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/meetings/[id]/bankid/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/decisions/[decisionId]/route.ts,route,api,22,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/decisions/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/hold/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/pdf/route.ts,route,api,26,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/route.ts,route,api,61,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/[id]/sign/route.ts,route,api,59,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/meetings/__tests__/routes.test.ts,test,api,216,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_meeting_routes.py; cases 23/23
+src/app/api/bolaget/meetings/route.ts,route,api,43,corporate,corporate.api.01,done,services/api/src/api/corporate/meetings/endpoints.py
+src/app/api/bolaget/owner-tax/__tests__/routes.test.ts,test,api,281,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_owner_tax_routes.py; cases 27/27
+src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/pdf/route.ts,route,api,29,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/k10/[year]/owners/[partyId]/route.ts,route,api,34,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/ku20/[year]/file/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/loans/[id]/interest/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/loans/[id]/route.ts,route,api,32,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/loans/route.ts,route,api,34,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/route.ts,route,api,49,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/special-list/[year]/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/owner_tax/endpoints.py
+src/app/api/bolaget/owner-tax/year.ts,lib,api,21,corporate,corporate.api.01,done,"services/api/src/api/corporate/http.py (parse_income_year, read_income_year)"
+src/app/api/bolaget/people/[partyId]/route.ts,route,api,69,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/roles/[id]/end/route.ts,route,api,27,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/roles/route.ts,route,api,48,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/settings/route.ts,route,api,26,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-classes/[id]/route.ts,route,api,26,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-classes/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-register/events/route.ts,route,api,28,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-register/route.ts,route,api,44,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/share-register/setup/route.ts,route,api,33,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
+src/app/api/bolaget/signatory-rules/route.ts,route,api,24,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
 src/app/api/bookkeeping/account-balances/__tests__/route.test.ts,test,api,106,ledger,ledger.api.01,done,services/api/src/api/tests/ledger/test_account_read_routes.py
 src/app/api/bookkeeping/account-balances/route.ts,route,api,139,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (GET /bookkeeping/account-balances)
 src/app/api/bookkeeping/accounts/[number]/route.ts,route,api,57,ledger,ledger.api.01,done,services/api/src/api/accounts/endpoints.py (PUT/DELETE /bookkeeping/accounts/{number})
@@ -757,15 +757,15 @@ src/app/api/collections/settlements/__tests__/route.test.ts,test,api,318,invoici
 src/app/api/collections/settlements/route.ts,route,api,15,invoicing,invoicing.api.15,done,services/api/src/api/invoices/collections_endpoints.py; over the library's stubs (invoicing.api.16-20)
 src/app/api/collections/sync/cron/__tests__/route.test.ts,test,api,123,invoicing,invoicing.api.15,done,services/api/src/api/tests/invoicing/test_collections_routes.py and services/api/src/api/tests/invoicing/test_collections_sync.py TestTheCron
 src/app/api/collections/sync/cron/route.ts,route,api,26,invoicing,invoicing.api.15,done,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
-src/app/api/commitments/__tests__/routes.test.ts,test,api,228,corporate,corporate.api.01,todo,
-src/app/api/commitments/agreements/[id]/end/route.ts,route,api,21,corporate,corporate.api.01,todo,
-src/app/api/commitments/agreements/[id]/route.ts,route,api,21,corporate,corporate.api.01,todo,
-src/app/api/commitments/agreements/route.ts,route,api,23,corporate,corporate.api.01,todo,
-src/app/api/commitments/group-links/[id]/route.ts,route,api,21,corporate,corporate.api.01,todo,
-src/app/api/commitments/group-links/route.ts,route,api,20,corporate,corporate.api.01,todo,
-src/app/api/commitments/route.ts,route,api,51,corporate,corporate.api.01,todo,
-src/app/api/commitments/securities/[id]/route.ts,route,api,21,corporate,corporate.api.01,todo,
-src/app/api/commitments/securities/route.ts,route,api,20,corporate,corporate.api.01,todo,
+src/app/api/commitments/__tests__/routes.test.ts,test,api,228,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_commitment_routes.py; cases 19/19
+src/app/api/commitments/agreements/[id]/end/route.ts,route,api,21,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/agreements/[id]/route.ts,route,api,21,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/agreements/route.ts,route,api,23,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/group-links/[id]/route.ts,route,api,21,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/group-links/route.ts,route,api,20,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/route.ts,route,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/securities/[id]/route.ts,route,api,21,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
+src/app/api/commitments/securities/route.ts,route,api,20,corporate,corporate.api.01,done,services/api/src/api/corporate/commitments/endpoints.py
 src/app/api/community/approved/__tests__/route.test.ts,test,api,50,agent,agent.api.01,todo,
 src/app/api/community/approved/route.ts,route,api,37,agent,agent.api.01,todo,
 src/app/api/community/items/[slug]/approve/route.ts,route,api,27,agent,agent.api.01,todo,
@@ -1001,9 +1001,9 @@ src/app/api/extensions/zettle/callback/__tests__/route.test.ts,test,api,266,webs
 src/app/api/extensions/zettle/callback/route.ts,route,api,64,webshops,webshops.api.01,todo,
 src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,test,api,117,webshops,webshops.api.01,todo,
 src/app/api/extensions/zettle/orders/cron/route.ts,route,api,25,webshops,webshops.api.01,todo,
-src/app/api/formation/[id]/documents/[slug]/route.ts,route,api,42,corporate,corporate.api.01,todo,
-src/app/api/formation/[id]/route.ts,route,api,18,corporate,corporate.api.01,todo,
-src/app/api/formation/[id]/setup/route.ts,route,api,56,corporate,corporate.api.01,todo,
+src/app/api/formation/[id]/documents/[slug]/route.ts,route,api,42,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
+src/app/api/formation/[id]/route.ts,route,api,18,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
+src/app/api/formation/[id]/setup/route.ts,route,api,56,corporate,corporate.api.01,done,services/api/src/api/corporate/formation/endpoints.py
 src/app/api/formation/[id]/skill/route.ts,route,api,43,corporate,corporate.api.01,todo,
 src/app/api/formation/[id]/submitted/route.ts,route,api,27,corporate,corporate.api.01,todo,
 src/app/api/formation/__tests__/routes.test.ts,test,api,181,corporate,corporate.api.01,todo,
@@ -6004,7 +6004,7 @@ src/lib/bokslut/zeroed-tax.ts,lib,api,40,closing,closing.api.16,done,ported earl
 src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,api,40,corporate,corporate.api.01,todo,
 src/lib/bolaget/__tests__/briefing.test.ts,test,api,71,corporate,corporate.api.01,todo,
 src/lib/bolaget/__tests__/derived.test.ts,test,api,272,corporate,corporate.api.01,todo,
-src/lib/bolaget/__tests__/gate.test.ts,test,api,60,corporate,corporate.api.02,todo,
+src/lib/bolaget/__tests__/gate.test.ts,test,api,60,corporate,corporate.api.02,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
 src/lib/bolaget/__tests__/hub.test.ts,test,api,23,corporate,corporate.api.02,todo,
 src/lib/bolaget/__tests__/people.test.ts,test,api,164,corporate,corporate.api.04,todo,
 src/lib/bolaget/__tests__/register-state.test.ts,test,api,276,corporate,corporate.api.04,todo,
@@ -6014,7 +6014,7 @@ src/lib/bolaget/briefing.ts,lib,api,51,corporate,corporate.api.01,todo,
 src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,api,159,corporate,corporate.api.01,todo,
 src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,api,234,corporate,corporate.api.01,todo,
 src/lib/bolaget/capital/__tests__/dividends.test.ts,test,api,357,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,api,50,corporate,corporate.api.02,todo,
+src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,api,50,corporate,corporate.api.02,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
 src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,api,261,corporate,corporate.api.02,todo,
 src/lib/bolaget/capital/__tests__/ku31.test.ts,test,api,242,corporate,corporate.api.02,todo,
 src/lib/bolaget/capital/capital-changes.ts,lib,api,424,corporate,corporate.api.01,todo,
@@ -6023,17 +6023,17 @@ src/lib/bolaget/capital/deadlines.ts,lib,api,96,corporate,corporate.api.01,todo,
 src/lib/bolaget/capital/dividend-math.ts,lib,api,110,corporate,corporate.api.01,todo,
 src/lib/bolaget/capital/dividends.ts,lib,api,872,corporate,corporate.api.02,todo,
 src/lib/bolaget/capital/famans.ts,lib,api,31,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/filing-year.ts,lib,api,26,corporate,corporate.api.02,todo,
+src/lib/bolaget/capital/filing-year.ts,lib,api,26,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/filing_year.py
 src/lib/bolaget/capital/free-equity.ts,lib,api,143,corporate,corporate.api.02,todo,
 src/lib/bolaget/capital/ku31-xml.ts,lib,api,306,corporate,corporate.api.02,todo,
 src/lib/bolaget/capital/ku31.ts,lib,api,426,corporate,corporate.api.02,todo,
 src/lib/bolaget/capital/postings.ts,lib,api,156,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/schemas.ts,lib,api,77,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/types.ts,lib,api,79,corporate,corporate.api.02,todo,
+src/lib/bolaget/capital/schemas.ts,lib,api,77,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/schemas.py; parity tests/parity/corporate/schemas
+src/lib/bolaget/capital/types.ts,lib,api,79,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/types.py; parity tests/parity/corporate/vocabulary
 src/lib/bolaget/capital/view.ts,lib,api,106,corporate,corporate.api.02,todo,
 src/lib/bolaget/csv.ts,lib,api,44,corporate,corporate.api.02,todo,
 src/lib/bolaget/errors.ts,lib,api,44,corporate,corporate.api.02,todo,
-src/lib/bolaget/gate.ts,lib,api,47,corporate,corporate.api.02,todo,
+src/lib/bolaget/gate.ts,lib,api,47,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/gate.py
 src/lib/bolaget/hub.ts,lib,api,53,corporate,corporate.api.02,todo,
 src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,api,39,corporate,corporate.api.02,todo,
 src/lib/bolaget/meetings/__tests__/rules.test.ts,test,api,413,corporate,corporate.api.03,todo,
@@ -6050,7 +6050,7 @@ src/lib/bolaget/meetings/signing-sync.ts,lib,api,103,corporate,corporate.api.03,
 src/lib/bolaget/meetings/signing.ts,lib,api,174,corporate,corporate.api.03,todo,
 src/lib/bolaget/meetings/store.ts,lib,api,1009,corporate,corporate.api.03,todo,
 src/lib/bolaget/meetings/template.ts,lib,api,274,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/types.ts,lib,api,182,corporate,corporate.api.03,todo,
+src/lib/bolaget/meetings/types.ts,lib,api,182,corporate,corporate.api.03,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary
 src/lib/bolaget/meetings/view.ts,lib,api,272,corporate,corporate.api.03,todo,
 src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,api,118,corporate,corporate.api.03,todo,
 src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,test,api,122,corporate,corporate.api.03,todo,
@@ -6063,7 +6063,7 @@ src/lib/bolaget/owner-tax/arl-note.ts,lib,api,96,corporate,corporate.api.03,todo
 src/lib/bolaget/owner-tax/cost-basis.ts,lib,api,153,corporate,corporate.api.03,todo,
 src/lib/bolaget/owner-tax/insiders.ts,lib,api,79,corporate,corporate.api.03,todo,
 src/lib/bolaget/owner-tax/k10-math.ts,lib,api,207,corporate,corporate.api.03,todo,
-src/lib/bolaget/owner-tax/k10-parameters.ts,lib,api,63,corporate,corporate.api.03,todo,
+src/lib/bolaget/owner-tax/k10-parameters.ts,lib,api,63,corporate,corporate.api.03,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/k10_parameters.py; parity tests/parity/corporate/vocabulary
 src/lib/bolaget/owner-tax/k10.ts,lib,api,315,corporate,corporate.api.03,todo,
 src/lib/bolaget/owner-tax/ku20-xml.ts,lib,api,146,corporate,corporate.api.04,todo,
 src/lib/bolaget/owner-tax/ku20.ts,lib,api,225,corporate,corporate.api.04,todo,
@@ -6074,8 +6074,8 @@ src/lib/bolaget/owner-tax/loans.ts,lib,api,525,corporate,corporate.api.04,todo,
 src/lib/bolaget/owner-tax/payroll.ts,lib,api,127,corporate,corporate.api.04,todo,
 src/lib/bolaget/owner-tax/pdf.tsx,lib,api,152,corporate,corporate.api.04,todo,
 src/lib/bolaget/owner-tax/reconcile.ts,lib,api,63,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/schemas.ts,lib,api,83,corporate,corporate.api.04,todo,
-src/lib/bolaget/owner-tax/types.ts,lib,api,77,corporate,corporate.api.04,todo,
+src/lib/bolaget/owner-tax/schemas.ts,lib,api,83,corporate,corporate.api.04,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/schemas.py; parity tests/parity/corporate/schemas
+src/lib/bolaget/owner-tax/types.ts,lib,api,77,corporate,corporate.api.04,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/types.py; parity tests/parity/corporate/vocabulary
 src/lib/bolaget/pdf-data.ts,lib,api,430,corporate,corporate.api.04,todo,
 src/lib/bolaget/pdf.tsx,lib,api,260,corporate,corporate.api.04,todo,
 src/lib/bolaget/people.ts,lib,api,510,corporate,corporate.api.04,todo,
@@ -6083,11 +6083,11 @@ src/lib/bolaget/reconcile.ts,lib,api,43,corporate,corporate.api.04,todo,
 src/lib/bolaget/register-state.ts,lib,api,422,corporate,corporate.api.04,todo,
 src/lib/bolaget/roles.ts,lib,api,346,corporate,corporate.api.05,todo,
 src/lib/bolaget/roster.ts,lib,api,31,corporate,corporate.api.05,todo,
-src/lib/bolaget/session.ts,lib,api,46,corporate,corporate.api.05,todo,
+src/lib/bolaget/session.ts,lib,api,46,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/session.py
 src/lib/bolaget/share-register.ts,lib,api,922,corporate,corporate.api.05,todo,
 src/lib/bolaget/system-deadlines.ts,lib,api,87,corporate,corporate.api.05,todo,
 src/lib/bolaget/tic-seed.ts,lib,api,125,corporate,corporate.api.05,todo,
-src/lib/bolaget/types.ts,lib,api,232,corporate,corporate.api.05,todo,
+src/lib/bolaget/types.ts,lib,api,232,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary
 src/lib/bolaget/view.ts,lib,api,239,corporate,corporate.api.05,todo,
 src/lib/booking-review/__tests__/approval-gate.test.ts,test,api,63,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
 src/lib/booking-review/__tests__/enforcement.test.ts,test,api,168,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
@@ -6806,9 +6806,9 @@ src/lib/commitments/group-links.ts,lib,api,224,corporate,corporate.api.05,todo,
 src/lib/commitments/note-text.ts,lib,api,117,corporate,corporate.api.05,todo,
 src/lib/commitments/register-view.ts,lib,api,63,corporate,corporate.api.05,todo,
 src/lib/commitments/schedule.ts,lib,api,85,corporate,corporate.api.05,todo,
-src/lib/commitments/schemas.ts,lib,api,153,corporate,corporate.api.05,todo,
+src/lib/commitments/schemas.ts,lib,api,153,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/schemas.py; parity tests/parity/corporate/schemas
 src/lib/commitments/securities.ts,lib,api,209,corporate,corporate.api.05,todo,
-src/lib/commitments/types.ts,lib,api,148,corporate,corporate.api.06,todo,
+src/lib/commitments/types.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; parity tests/parity/corporate/vocabulary
 src/lib/community/__tests__/discord-invite.test.ts,test,api,32,agent,agent.api.16,todo,
 src/lib/community/discord-invite.ts,lib,api,31,agent,agent.api.16,todo,
 src/lib/company/__tests__/accounting-framework.test.ts,test,api,273,tenancy,tenancy.api.05,done,services/api/src/api/tests/tenancy/test_accounting_framework.py; cases 22/22 (four changeAccountingFramework cases in test_accounting_framework_change.py; +1: frameworkOnDate)
@@ -7646,19 +7646,19 @@ src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,done,"services/api/s
 src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py; also web: apps/web/src/lib/forecast/types.ts
 src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,todo,
 src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,todo,
-src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,todo,
-src/lib/formation/__tests__/store.test.ts,test,api,101,corporate,corporate.api.06,todo,
-src/lib/formation/answers.ts,lib,api,148,corporate,corporate.api.06,todo,
-src/lib/formation/constants.ts,lib,api,8,corporate,corporate.api.06,todo,
-src/lib/formation/document-model.ts,lib,api,25,corporate,corporate.api.06,todo,
+src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
+src/lib/formation/__tests__/store.test.ts,test,api,101,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
+src/lib/formation/answers.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/answers.py; parity tests/parity/corporate/schemas
+src/lib/formation/constants.ts,lib,api,8,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/constants.py
+src/lib/formation/document-model.ts,lib,api,25,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/document_model.py
 src/lib/formation/documents/aktieagaravtal.ts,lib,api,169,corporate,corporate.api.06,todo,
 src/lib/formation/documents/aktiebok.ts,lib,api,60,corporate,corporate.api.06,todo,
 src/lib/formation/documents/answer-sheet.ts,lib,api,304,corporate,corporate.api.06,todo,
 src/lib/formation/documents/bank.ts,lib,api,111,corporate,corporate.api.06,todo,
 src/lib/formation/documents/bolaget-md.ts,lib,api,190,corporate,corporate.api.06,todo,
 src/lib/formation/documents/bolagsordning.ts,lib,api,92,corporate,corporate.api.06,todo,
-src/lib/formation/documents/catalog.ts,lib,api,48,corporate,corporate.api.06,todo,
-src/lib/formation/documents/context.ts,lib,api,14,corporate,corporate.api.06,todo,
+src/lib/formation/documents/catalog.ts,lib,api,48,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/catalog.py; parity tests/parity/corporate/vocabulary
+src/lib/formation/documents/context.ts,lib,api,14,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/context.py
 src/lib/formation/documents/facts.ts,lib,api,201,corporate,corporate.api.06,todo,
 src/lib/formation/documents/format.ts,lib,api,138,corporate,corporate.api.06,todo,
 src/lib/formation/documents/index.ts,lib,api,57,corporate,corporate.api.06,todo,
@@ -7667,13 +7667,13 @@ src/lib/formation/documents/skatteverket.ts,lib,api,176,corporate,corporate.api.
 src/lib/formation/documents/stiftelseurkund.ts,lib,api,144,corporate,corporate.api.06,todo,
 src/lib/formation/documents/styrelseprotokoll.ts,lib,api,140,corporate,corporate.api.06,todo,
 src/lib/formation/docx.ts,lib,api,179,corporate,corporate.api.06,todo,
-src/lib/formation/fiscal-year.ts,lib,api,35,corporate,corporate.api.06,todo,
-src/lib/formation/flags.ts,lib,api,10,corporate,corporate.api.06,todo,
+src/lib/formation/fiscal-year.ts,lib,api,35,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/fiscal_year.py
+src/lib/formation/flags.ts,lib,api,10,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/flags.py
 src/lib/formation/pdf.tsx,lib,api,147,corporate,corporate.api.06,todo,
-src/lib/formation/route.ts,lib,api,39,corporate,corporate.api.06,todo,
-src/lib/formation/rules.ts,lib,api,201,corporate,corporate.api.06,todo,
+src/lib/formation/route.ts,lib,api,39,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/route.py (no anonymous-session check: Auth0 has none)
+src/lib/formation/rules.ts,lib,api,201,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/rules.py; parity tests/parity/corporate/formation_rules
 src/lib/formation/setup.ts,lib,api,399,corporate,corporate.api.06,todo,
-src/lib/formation/store.ts,lib,api,204,corporate,corporate.api.06,todo,
+src/lib/formation/store.ts,lib,api,204,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/store.py and formation/repository.py
 src/lib/global-singleton.ts,lib,api,41,platform,platform.api.10,dropped,"per-process values on globalThis are module state in Python (api.common.init, api.events.bus); Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
 src/lib/grants/__tests__/actions-and-review.test.ts,test,api,296,agent,agent.api.17,todo,
 src/lib/grants/__tests__/enforce.test.ts,test,api,218,agent,agent.api.17,todo,

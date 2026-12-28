@@ -19210,3 +19210,1337 @@ export type UpdateKpiPreferencesResponses = {
    */
   200: unknown;
 };
+
+export type ExportAktiebokData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/aktiebok/export";
+};
+
+export type ExportAktiebokResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetAktiebrevData = {
+  body?: never;
+  path: {
+    /**
+     * Event Id
+     */
+    event_id: string;
+  };
+  query?: never;
+  url: "/bolaget/aktiebrev/{event_id}";
+};
+
+export type GetAktiebrevErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetAktiebrevError = GetAktiebrevErrors[keyof GetAktiebrevErrors];
+
+export type GetAktiebrevResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetBeneficialOwnersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/beneficial-owners";
+};
+
+export type GetBeneficialOwnersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ConfirmBeneficialOwnersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/beneficial-owners/assessments";
+};
+
+export type ConfirmBeneficialOwnersResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type GetHolderExtractData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/bolaget/holders/{party_id}/extract";
+};
+
+export type GetHolderExtractErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetHolderExtractError =
+  GetHolderExtractErrors[keyof GetHolderExtractErrors];
+
+export type GetHolderExtractResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdatePersonData = {
+  body?: never;
+  path: {
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/bolaget/people/{party_id}";
+};
+
+export type UpdatePersonErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdatePersonError = UpdatePersonErrors[keyof UpdatePersonErrors];
+
+export type UpdatePersonResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListRolesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/roles";
+};
+
+export type ListRolesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateRoleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/roles";
+};
+
+export type CreateRoleResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type EndRoleData = {
+  body?: never;
+  path: {
+    /**
+     * Role Id
+     */
+    role_id: string;
+  };
+  query?: never;
+  url: "/bolaget/roles/{role_id}/end";
+};
+
+export type EndRoleErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type EndRoleError = EndRoleErrors[keyof EndRoleErrors];
+
+export type EndRoleResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateSettings2Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/settings";
+};
+
+export type UpdateSettings2Responses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateShareClassData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/share-classes";
+};
+
+export type CreateShareClassResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type UpdateShareClassData = {
+  body?: never;
+  path: {
+    /**
+     * Share Class Id
+     */
+    share_class_id: string;
+  };
+  query?: never;
+  url: "/bolaget/share-classes/{share_class_id}";
+};
+
+export type UpdateShareClassErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateShareClassError =
+  UpdateShareClassErrors[keyof UpdateShareClassErrors];
+
+export type UpdateShareClassResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetShareRegisterData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/share-register";
+};
+
+export type GetShareRegisterResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateShareRegisterEventData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/share-register/events";
+};
+
+export type CreateShareRegisterEventResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type CompleteShareRegisterSetupData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/share-register/setup";
+};
+
+export type CompleteShareRegisterSetupResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetSignatoryRuleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/signatory-rules";
+};
+
+export type SetSignatoryRuleResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type GetCapitalData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/capital";
+};
+
+export type GetCapitalResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateCapitalChangeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/capital/changes";
+};
+
+export type CreateCapitalChangeResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type BookCapitalChangeData = {
+  body?: never;
+  path: {
+    /**
+     * Change Id
+     */
+    change_id: string;
+  };
+  query?: never;
+  url: "/bolaget/capital/changes/{change_id}/book";
+};
+
+export type BookCapitalChangeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookCapitalChangeError =
+  BookCapitalChangeErrors[keyof BookCapitalChangeErrors];
+
+export type BookCapitalChangeResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateContributionData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/capital/contributions";
+};
+
+export type CreateContributionResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type CreateDividendData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/capital/dividends";
+};
+
+export type CreateDividendResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type ListLedgerDividendsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/capital/dividends/ledger";
+};
+
+export type ListLedgerDividendsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RecordLedgerDividendData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/capital/dividends/ledger";
+};
+
+export type RecordLedgerDividendResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type BookDividendData = {
+  body?: never;
+  path: {
+    /**
+     * Dividend Id
+     */
+    dividend_id: string;
+  };
+  query?: never;
+  url: "/bolaget/capital/dividends/{dividend_id}/book";
+};
+
+export type BookDividendErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookDividendError = BookDividendErrors[keyof BookDividendErrors];
+
+export type BookDividendResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CancelDividendData = {
+  body?: never;
+  path: {
+    /**
+     * Dividend Id
+     */
+    dividend_id: string;
+  };
+  query?: never;
+  url: "/bolaget/capital/dividends/{dividend_id}/cancel";
+};
+
+export type CancelDividendErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CancelDividendError =
+  CancelDividendErrors[keyof CancelDividendErrors];
+
+export type CancelDividendResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PayDividendData = {
+  body?: never;
+  path: {
+    /**
+     * Dividend Id
+     */
+    dividend_id: string;
+  };
+  query?: never;
+  url: "/bolaget/capital/dividends/{dividend_id}/pay";
+};
+
+export type PayDividendErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PayDividendError = PayDividendErrors[keyof PayDividendErrors];
+
+export type PayDividendResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetKu31StatusData = {
+  body?: never;
+  path: {
+    /**
+     * Year
+     */
+    year: string;
+  };
+  query?: never;
+  url: "/bolaget/capital/ku31/{year}";
+};
+
+export type GetKu31StatusErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetKu31StatusError = GetKu31StatusErrors[keyof GetKu31StatusErrors];
+
+export type GetKu31StatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SaveKu31SettingsData = {
+  body?: never;
+  path: {
+    /**
+     * Year
+     */
+    year: string;
+  };
+  query?: never;
+  url: "/bolaget/capital/ku31/{year}";
+};
+
+export type SaveKu31SettingsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SaveKu31SettingsError =
+  SaveKu31SettingsErrors[keyof SaveKu31SettingsErrors];
+
+export type SaveKu31SettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetKu31FileData = {
+  body?: never;
+  path: {
+    /**
+     * Year
+     */
+    year: string;
+  };
+  query?: never;
+  url: "/bolaget/capital/ku31/{year}/file";
+};
+
+export type GetKu31FileErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetKu31FileError = GetKu31FileErrors[keyof GetKu31FileErrors];
+
+export type GetKu31FileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetCommitmentsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/commitments";
+};
+
+export type GetCommitmentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateAgreementData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/commitments/agreements";
+};
+
+export type CreateAgreementResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type UpdateAgreementData = {
+  body?: never;
+  path: {
+    /**
+     * Agreement Id
+     */
+    agreement_id: string;
+  };
+  query?: never;
+  url: "/commitments/agreements/{agreement_id}";
+};
+
+export type UpdateAgreementErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateAgreementError =
+  UpdateAgreementErrors[keyof UpdateAgreementErrors];
+
+export type UpdateAgreementResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type EndAgreementData = {
+  body?: never;
+  path: {
+    /**
+     * Agreement Id
+     */
+    agreement_id: string;
+  };
+  query?: never;
+  url: "/commitments/agreements/{agreement_id}/end";
+};
+
+export type EndAgreementErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type EndAgreementError = EndAgreementErrors[keyof EndAgreementErrors];
+
+export type EndAgreementResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateGroupLinkData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/commitments/group-links";
+};
+
+export type CreateGroupLinkResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type UpdateGroupLinkData = {
+  body?: never;
+  path: {
+    /**
+     * Group Link Id
+     */
+    group_link_id: string;
+  };
+  query?: never;
+  url: "/commitments/group-links/{group_link_id}";
+};
+
+export type UpdateGroupLinkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateGroupLinkError =
+  UpdateGroupLinkErrors[keyof UpdateGroupLinkErrors];
+
+export type UpdateGroupLinkResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateSecurityData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/commitments/securities";
+};
+
+export type CreateSecurityResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type UpdateSecurityData = {
+  body?: never;
+  path: {
+    /**
+     * Security Id
+     */
+    security_id: string;
+  };
+  query?: never;
+  url: "/commitments/securities/{security_id}";
+};
+
+export type UpdateSecurityErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateSecurityError =
+  UpdateSecurityErrors[keyof UpdateSecurityErrors];
+
+export type UpdateSecurityResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SaveFormationData = {
+  body?: never;
+  path: {
+    /**
+     * Formation Id
+     */
+    formation_id: string;
+  };
+  query?: never;
+  url: "/formation/{formation_id}";
+};
+
+export type SaveFormationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SaveFormationError = SaveFormationErrors[keyof SaveFormationErrors];
+
+export type SaveFormationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetupFormationData = {
+  body?: never;
+  path: {
+    /**
+     * Formation Id
+     */
+    formation_id: string;
+  };
+  query?: never;
+  url: "/formation/{formation_id}/setup";
+};
+
+export type SetupFormationErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetupFormationError =
+  SetupFormationErrors[keyof SetupFormationErrors];
+
+export type SetupFormationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetFormationDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Formation Id
+     */
+    formation_id: string;
+    /**
+     * Slug
+     */
+    slug: string;
+  };
+  query?: never;
+  url: "/formation/{formation_id}/documents/{slug}";
+};
+
+export type GetFormationDocumentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetFormationDocumentError =
+  GetFormationDocumentErrors[keyof GetFormationDocumentErrors];
+
+export type GetFormationDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListMeetingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/meetings";
+};
+
+export type ListMeetingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateMeetingData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/meetings";
+};
+
+export type CreateMeetingResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type DeleteMeetingData = {
+  body?: never;
+  path: {
+    /**
+     * Meeting Id
+     */
+    meeting_id: string;
+  };
+  query?: never;
+  url: "/bolaget/meetings/{meeting_id}";
+};
+
+export type DeleteMeetingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteMeetingError = DeleteMeetingErrors[keyof DeleteMeetingErrors];
+
+export type DeleteMeetingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetMeetingData = {
+  body?: never;
+  path: {
+    /**
+     * Meeting Id
+     */
+    meeting_id: string;
+  };
+  query?: never;
+  url: "/bolaget/meetings/{meeting_id}";
+};
+
+export type GetMeetingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetMeetingError = GetMeetingErrors[keyof GetMeetingErrors];
+
+export type GetMeetingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UpdateMeetingData = {
+  body?: never;
+  path: {
+    /**
+     * Meeting Id
+     */
+    meeting_id: string;
+  };
+  query?: never;
+  url: "/bolaget/meetings/{meeting_id}";
+};
+
+export type UpdateMeetingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateMeetingError = UpdateMeetingErrors[keyof UpdateMeetingErrors];
+
+export type UpdateMeetingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type RequestMeetingBankidData = {
+  body?: never;
+  path: {
+    /**
+     * Meeting Id
+     */
+    meeting_id: string;
+  };
+  query?: never;
+  url: "/bolaget/meetings/{meeting_id}/bankid";
+};
+
+export type RequestMeetingBankidErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RequestMeetingBankidError =
+  RequestMeetingBankidErrors[keyof RequestMeetingBankidErrors];
+
+export type RequestMeetingBankidResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type RecordDecisionData = {
+  body?: never;
+  path: {
+    /**
+     * Meeting Id
+     */
+    meeting_id: string;
+  };
+  query?: never;
+  url: "/bolaget/meetings/{meeting_id}/decisions";
+};
+
+export type RecordDecisionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RecordDecisionError =
+  RecordDecisionErrors[keyof RecordDecisionErrors];
+
+export type RecordDecisionResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type DeleteDecisionData = {
+  body?: never;
+  path: {
+    /**
+     * Meeting Id
+     */
+    meeting_id: string;
+    /**
+     * Decision Id
+     */
+    decision_id: string;
+  };
+  query?: never;
+  url: "/bolaget/meetings/{meeting_id}/decisions/{decision_id}";
+};
+
+export type DeleteDecisionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteDecisionError =
+  DeleteDecisionErrors[keyof DeleteDecisionErrors];
+
+export type DeleteDecisionResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type HoldMeetingData = {
+  body?: never;
+  path: {
+    /**
+     * Meeting Id
+     */
+    meeting_id: string;
+  };
+  query?: never;
+  url: "/bolaget/meetings/{meeting_id}/hold";
+};
+
+export type HoldMeetingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type HoldMeetingError = HoldMeetingErrors[keyof HoldMeetingErrors];
+
+export type HoldMeetingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetMeetingPdfData = {
+  body?: never;
+  path: {
+    /**
+     * Meeting Id
+     */
+    meeting_id: string;
+  };
+  query?: never;
+  url: "/bolaget/meetings/{meeting_id}/pdf";
+};
+
+export type GetMeetingPdfErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetMeetingPdfError = GetMeetingPdfErrors[keyof GetMeetingPdfErrors];
+
+export type GetMeetingPdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SignMeetingData = {
+  body?: never;
+  path: {
+    /**
+     * Meeting Id
+     */
+    meeting_id: string;
+  };
+  query?: never;
+  url: "/bolaget/meetings/{meeting_id}/sign";
+};
+
+export type SignMeetingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SignMeetingError = SignMeetingErrors[keyof SignMeetingErrors];
+
+export type SignMeetingResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetOwnerTaxData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/owner-tax";
+};
+
+export type GetOwnerTaxResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetK10InputsData = {
+  body?: never;
+  path: {
+    /**
+     * Year
+     */
+    year: string;
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/bolaget/owner-tax/k10/{year}/owners/{party_id}";
+};
+
+export type SetK10InputsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetK10InputsError = SetK10InputsErrors[keyof SetK10InputsErrors];
+
+export type SetK10InputsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetK10PdfData = {
+  body?: never;
+  path: {
+    /**
+     * Year
+     */
+    year: string;
+    /**
+     * Party Id
+     */
+    party_id: string;
+  };
+  query?: never;
+  url: "/bolaget/owner-tax/k10/{year}/owners/{party_id}/pdf";
+};
+
+export type GetK10PdfErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetK10PdfError = GetK10PdfErrors[keyof GetK10PdfErrors];
+
+export type GetK10PdfResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetKu20FileData = {
+  body?: never;
+  path: {
+    /**
+     * Year
+     */
+    year: string;
+  };
+  query?: never;
+  url: "/bolaget/owner-tax/ku20/{year}/file";
+};
+
+export type GetKu20FileErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetKu20FileError = GetKu20FileErrors[keyof GetKu20FileErrors];
+
+export type GetKu20FileResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateOwnerLoanData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/bolaget/owner-tax/loans";
+};
+
+export type CreateOwnerLoanResponses = {
+  /**
+   * Successful Response
+   */
+  201: unknown;
+};
+
+export type UpdateOwnerLoanData = {
+  body?: never;
+  path: {
+    /**
+     * Loan Id
+     */
+    loan_id: string;
+  };
+  query?: never;
+  url: "/bolaget/owner-tax/loans/{loan_id}";
+};
+
+export type UpdateOwnerLoanErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateOwnerLoanError =
+  UpdateOwnerLoanErrors[keyof UpdateOwnerLoanErrors];
+
+export type UpdateOwnerLoanResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SetOwnerLoanInterestData = {
+  body?: never;
+  path: {
+    /**
+     * Loan Id
+     */
+    loan_id: string;
+  };
+  query?: never;
+  url: "/bolaget/owner-tax/loans/{loan_id}/interest";
+};
+
+export type SetOwnerLoanInterestErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SetOwnerLoanInterestError =
+  SetOwnerLoanInterestErrors[keyof SetOwnerLoanInterestErrors];
+
+export type SetOwnerLoanInterestResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSpecialListData = {
+  body?: never;
+  path: {
+    /**
+     * Year
+     */
+    year: string;
+  };
+  query?: never;
+  url: "/bolaget/owner-tax/special-list/{year}";
+};
+
+export type GetSpecialListErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSpecialListError =
+  GetSpecialListErrors[keyof GetSpecialListErrors];
+
+export type GetSpecialListResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};

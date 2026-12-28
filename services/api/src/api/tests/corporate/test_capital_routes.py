@@ -1,4 +1,4 @@
-"""Port of src/app/api/bolaget/capital/__tests__/routes.test.ts (25): dividends, KU31, tillskott and capital changes."""
+"""Port of src/app/api/bolaget/capital/__tests__/routes.test.ts (24): dividends, KU31, tillskott and capital changes."""
 
 from typing import Any
 from uuid import UUID

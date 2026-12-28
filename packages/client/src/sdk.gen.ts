@@ -177,8 +177,14 @@ import type {
   BokslutReadinessData,
   BokslutReadinessErrors,
   BokslutReadinessResponses,
+  BookCapitalChangeData,
+  BookCapitalChangeErrors,
+  BookCapitalChangeResponses,
   BookContractRevenueYearData,
   BookContractRevenueYearResponses,
+  BookDividendData,
+  BookDividendErrors,
+  BookDividendResponses,
   BookedCoverageData,
   BookedCoverageResponses,
   BookFinanceLeaseYearData,
@@ -243,6 +249,9 @@ import type {
   CancelCashForecastRowErrors,
   CancelCashForecastRowResponses,
   CancelData,
+  CancelDividendData,
+  CancelDividendErrors,
+  CancelDividendResponses,
   CancelErrors,
   CancelInvoiceData,
   CancelInvoiceErrors,
@@ -306,6 +315,10 @@ import type {
   CompleteDeadlineData,
   CompleteDeadlineErrors,
   CompleteDeadlineResponses,
+  CompleteShareRegisterSetupData,
+  CompleteShareRegisterSetupResponses,
+  ConfirmBeneficialOwnersData,
+  ConfirmBeneficialOwnersResponses,
   ConfirmSuggestionsData,
   ConfirmSuggestionsResponses,
   ConvertInvoiceData,
@@ -330,6 +343,8 @@ import type {
   CountInvoicesResponses,
   CreateAccrualData,
   CreateAccrualResponses,
+  CreateAgreementData,
+  CreateAgreementResponses,
   CreateApiKeyData,
   CreateApiKeyResponses,
   CreateArticleData,
@@ -352,12 +367,16 @@ import type {
   CreateBudgetResponses,
   CreateByraTaskRulesData,
   CreateByraTaskRulesResponses,
+  CreateCapitalChangeData,
+  CreateCapitalChangeResponses,
   CreateCashAccountData,
   CreateCashAccountResponses,
   CreateChartAccountData,
   CreateChartAccountResponses,
   CreateContractData,
   CreateContractResponses,
+  CreateContributionData,
+  CreateContributionResponses,
   CreateCustomerData,
   CreateCustomerResponses,
   CreateDeadlineData,
@@ -369,6 +388,8 @@ import type {
   CreateDimensionValueData,
   CreateDimensionValueErrors,
   CreateDimensionValueResponses,
+  CreateDividendData,
+  CreateDividendResponses,
   CreateEmployeeData,
   CreateEmployeeResponses,
   CreateExpenseClaimData,
@@ -379,6 +400,8 @@ import type {
   CreateFinanceLeaseResponses,
   CreateFiscalPeriodData,
   CreateFiscalPeriodResponses,
+  CreateGroupLinkData,
+  CreateGroupLinkResponses,
   CreateInviteData,
   CreateInviteResponses,
   CreateInvoiceData,
@@ -396,10 +419,14 @@ import type {
   CreateLinksData,
   CreateLinksErrors,
   CreateLinksResponses,
+  CreateMeetingData,
+  CreateMeetingResponses,
   CreateNoticeData,
   CreateNoticeResponses,
   CreateOrderData,
   CreateOrderResponses,
+  CreateOwnerLoanData,
+  CreateOwnerLoanResponses,
   CreatePaymentBatchData,
   CreatePaymentBatchResponses,
   CreatePayoutData,
@@ -415,13 +442,21 @@ import type {
   CreateRecurringLineResponses,
   CreateRecurringScheduleData,
   CreateRecurringScheduleResponses,
+  CreateRoleData,
+  CreateRoleResponses,
   CreateRunRouteData,
   CreateRunRouteResponses,
   CreateSalaryPain001VersionData,
   CreateSalaryPain001VersionErrors,
   CreateSalaryPain001VersionResponses,
+  CreateSecurityData,
+  CreateSecurityResponses,
   CreateSelfBilledInvoiceData,
   CreateSelfBilledInvoiceResponses,
+  CreateShareClassData,
+  CreateShareClassResponses,
+  CreateShareRegisterEventData,
+  CreateShareRegisterEventResponses,
   CreateSignoffData,
   CreateSignoffErrors,
   CreateSignoffResponses,
@@ -507,6 +542,9 @@ import type {
   DeleteDeadlineData,
   DeleteDeadlineErrors,
   DeleteDeadlineResponses,
+  DeleteDecisionData,
+  DeleteDecisionErrors,
+  DeleteDecisionResponses,
   DeleteDimensionData,
   DeleteDimensionErrors,
   DeleteDimensionResponses,
@@ -549,6 +587,9 @@ import type {
   DeleteLinkResponses,
   DeleteLogoData,
   DeleteLogoResponses,
+  DeleteMeetingData,
+  DeleteMeetingErrors,
+  DeleteMeetingResponses,
   DeleteOrderData,
   DeleteOrderErrors,
   DeleteOrderResponses,
@@ -653,9 +694,15 @@ import type {
   EmailHookResponses,
   EnableBankingCallbackData,
   EnableBankingCallbackResponses,
+  EndAgreementData,
+  EndAgreementErrors,
+  EndAgreementResponses,
   EndByraTaskRuleData,
   EndByraTaskRuleErrors,
   EndByraTaskRuleResponses,
+  EndRoleData,
+  EndRoleErrors,
+  EndRoleResponses,
   EnrichCandidatesData,
   EnrichCandidatesErrors,
   EnrichCandidatesResponses,
@@ -669,6 +716,8 @@ import type {
   EuTradeSignalResponses,
   ExplainVoucherGapData,
   ExplainVoucherGapResponses,
+  ExportAktiebokData,
+  ExportAktiebokResponses,
   ExportArticlesData,
   ExportArticlesResponses,
   ExportBookingTemplatesData,
@@ -709,6 +758,9 @@ import type {
   GetAgiXmlData,
   GetAgiXmlErrors,
   GetAgiXmlResponses,
+  GetAktiebrevData,
+  GetAktiebrevErrors,
+  GetAktiebrevResponses,
   GetAnalyticsConsentData,
   GetAnalyticsConsentResponses,
   GetAnpassaData,
@@ -764,6 +816,8 @@ import type {
   GetBasketResponses,
   GetBehandlingshistorikData,
   GetBehandlingshistorikResponses,
+  GetBeneficialOwnersData,
+  GetBeneficialOwnersResponses,
   GetBokslutsbilagorData,
   GetBokslutsbilagorResponses,
   GetBookingScreenData,
@@ -773,12 +827,16 @@ import type {
   GetBudgetGridResponses,
   GetByraBrandData,
   GetByraBrandResponses,
+  GetCapitalData,
+  GetCapitalResponses,
   GetCashForecastData,
   GetCashForecastResponses,
   GetCollectionsAvailabilityData,
   GetCollectionsAvailabilityResponses,
   GetCollectionsSettingsData,
   GetCollectionsSettingsResponses,
+  GetCommitmentsData,
+  GetCommitmentsResponses,
   GetConnectInvitePageData,
   GetConnectInvitePageErrors,
   GetConnectInvitePageResponses,
@@ -853,6 +911,9 @@ import type {
   GetForenklatArsbokslutData,
   GetForenklatArsbokslutErrors,
   GetForenklatArsbokslutResponses,
+  GetFormationDocumentData,
+  GetFormationDocumentErrors,
+  GetFormationDocumentResponses,
   GetFullArchiveData,
   GetFullArchiveResponses,
   GetGeneralLedgerAccountsData,
@@ -863,6 +924,9 @@ import type {
   GetGeneralLedgerXlsxResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
+  GetHolderExtractData,
+  GetHolderExtractErrors,
+  GetHolderExtractResponses,
   GetIncomeStatementData,
   GetIncomeStatementPdfData,
   GetIncomeStatementPdfResponses,
@@ -918,6 +982,9 @@ import type {
   GetJournalRegisterPageResponses,
   GetJournalRegisterXlsxData,
   GetJournalRegisterXlsxResponses,
+  GetK10PdfData,
+  GetK10PdfErrors,
+  GetK10PdfResponses,
   GetK3TransitionData,
   GetK3TransitionResponses,
   GetKassaflodesanalysData,
@@ -928,6 +995,15 @@ import type {
   GetKpiPreferencesData,
   GetKpiPreferencesResponses,
   GetKpiResponses,
+  GetKu20FileData,
+  GetKu20FileErrors,
+  GetKu20FileResponses,
+  GetKu31FileData,
+  GetKu31FileErrors,
+  GetKu31FileResponses,
+  GetKu31StatusData,
+  GetKu31StatusErrors,
+  GetKu31StatusResponses,
   GetLatePaymentInterestData,
   GetLatePaymentInterestResponses,
   GetLinkBankData,
@@ -942,6 +1018,12 @@ import type {
   GetMcpConnectorData,
   GetMcpConnectorResponses,
   GetMeData,
+  GetMeetingData,
+  GetMeetingErrors,
+  GetMeetingPdfData,
+  GetMeetingPdfErrors,
+  GetMeetingPdfResponses,
+  GetMeetingResponses,
   GetMeResponses,
   GetMfaStatusData,
   GetMfaStatusResponses,
@@ -960,6 +1042,8 @@ import type {
   GetOrderResponses,
   GetOwnBankidIdentityData,
   GetOwnBankidIdentityResponses,
+  GetOwnerTaxData,
+  GetOwnerTaxResponses,
   GetPaidAtIssueAccountsData,
   GetPaidAtIssueAccountsResponses,
   GetPaymentAccountData,
@@ -1054,6 +1138,8 @@ import type {
   GetSettlementData,
   GetSettlementErrors,
   GetSettlementResponses,
+  GetShareRegisterData,
+  GetShareRegisterResponses,
   GetSieExportData,
   GetSieExportResponses,
   GetSigningLinkPageData,
@@ -1063,6 +1149,9 @@ import type {
   GetSignupAccessResponses,
   GetSkattekontoAccountData,
   GetSkattekontoAccountResponses,
+  GetSpecialListData,
+  GetSpecialListErrors,
+  GetSpecialListResponses,
   GetStatementReconciliationData,
   GetStatementReconciliationResponses,
   GetStepItemsData,
@@ -1125,6 +1214,9 @@ import type {
   HideBookingTemplateData,
   HideBookingTemplateErrors,
   HideBookingTemplateResponses,
+  HoldMeetingData,
+  HoldMeetingErrors,
+  HoldMeetingResponses,
   HostBrandData,
   HostBrandErrors,
   HostBrandResponses,
@@ -1302,6 +1394,8 @@ import type {
   ListInvoiceVoucherCandidatesResponses,
   ListJournalEntriesData,
   ListJournalEntriesResponses,
+  ListLedgerDividendsData,
+  ListLedgerDividendsResponses,
   ListLedgerSuggestionsData,
   ListLedgerSuggestionsResponses,
   ListLinkBanksData,
@@ -1310,6 +1404,8 @@ import type {
   ListLinkVoucherCandidatesData,
   ListLinkVoucherCandidatesErrors,
   ListLinkVoucherCandidatesResponses,
+  ListMeetingsData,
+  ListMeetingsResponses,
   ListMembersData,
   ListMembersResponses,
   ListNoticesData,
@@ -1342,6 +1438,8 @@ import type {
   ListRecurringLinesResponses,
   ListRecurringSchedulesData,
   ListRecurringSchedulesResponses,
+  ListRolesData,
+  ListRolesResponses,
   ListRulesData,
   ListRulesResponses,
   ListRunsData,
@@ -1507,6 +1605,9 @@ import type {
   PatchRuleResponses,
   PatchSignupAccessData,
   PatchSignupAccessResponses,
+  PayDividendData,
+  PayDividendErrors,
+  PayDividendResponses,
   PayoutOreRoundingData,
   PayoutOreRoundingErrors,
   PayoutOreRoundingResponses,
@@ -1647,6 +1748,11 @@ import type {
   RecordCustomerLossData,
   RecordCustomerLossErrors,
   RecordCustomerLossResponses,
+  RecordDecisionData,
+  RecordDecisionErrors,
+  RecordDecisionResponses,
+  RecordLedgerDividendData,
+  RecordLedgerDividendResponses,
   ReferencesData,
   ReferencesErrors,
   ReferencesResponses,
@@ -1714,6 +1820,9 @@ import type {
   RequestArsredovisningSignaturesData,
   RequestArsredovisningSignaturesErrors,
   RequestArsredovisningSignaturesResponses,
+  RequestMeetingBankidData,
+  RequestMeetingBankidErrors,
+  RequestMeetingBankidResponses,
   RequestPeppolAccessData,
   RequestPeppolAccessResponses,
   RequestStockCountBankidData,
@@ -1810,6 +1919,12 @@ import type {
   SaveDeferredTaxData,
   SaveDeferredTaxErrors,
   SaveDeferredTaxResponses,
+  SaveFormationData,
+  SaveFormationErrors,
+  SaveFormationResponses,
+  SaveKu31SettingsData,
+  SaveKu31SettingsErrors,
+  SaveKu31SettingsResponses,
   SaveTaxLossCarryforwardData,
   SaveTaxLossCarryforwardResponses,
   SearchCompaniesData,
@@ -1850,6 +1965,9 @@ import type {
   SetExtensionDataData,
   SetExtensionDataErrors,
   SetExtensionDataResponses,
+  SetK10InputsData,
+  SetK10InputsErrors,
+  SetK10InputsResponses,
   SetLocaleData,
   SetLocaleResponses,
   SetNoDocumentRequiredData,
@@ -1860,6 +1978,9 @@ import type {
   SetOpeningBalancesResponses,
   SetOssAccountCountriesData,
   SetOssAccountCountriesResponses,
+  SetOwnerLoanInterestData,
+  SetOwnerLoanInterestErrors,
+  SetOwnerLoanInterestResponses,
   SetPasswordData,
   SetPasswordResponses,
   SetPayeeDefaultData,
@@ -1872,6 +1993,8 @@ import type {
   SetRemindersExclusionData,
   SetRemindersExclusionErrors,
   SetRemindersExclusionResponses,
+  SetSignatoryRuleData,
+  SetSignatoryRuleResponses,
   SetSkattekontoAccountData,
   SetSkattekontoAccountResponses,
   SetTaxPlanData,
@@ -1884,11 +2007,17 @@ import type {
   SettlePayoutRequestResponses,
   SetUiStateData,
   SetUiStateResponses,
+  SetupFormationData,
+  SetupFormationErrors,
+  SetupFormationResponses,
   SetVacationLiabilityMethodData,
   SetVacationLiabilityMethodResponses,
   SieFileOpeningBalanceData,
   SieFileOpeningBalanceErrors,
   SieFileOpeningBalanceResponses,
+  SignMeetingData,
+  SignMeetingErrors,
+  SignMeetingResponses,
   SignStockCountData,
   SignStockCountErrors,
   SignStockCountResponses,
@@ -2047,6 +2176,9 @@ import type {
   UnmatchedOutgoingResponses,
   UpdateAccountingPoliciesData,
   UpdateAccountingPoliciesResponses,
+  UpdateAgreementData,
+  UpdateAgreementErrors,
+  UpdateAgreementResponses,
   UpdateApiKeyData,
   UpdateApiKeyErrors,
   UpdateApiKeyResponses,
@@ -2110,6 +2242,9 @@ import type {
   UpdateForenklatArsbokslutData,
   UpdateForenklatArsbokslutErrors,
   UpdateForenklatArsbokslutResponses,
+  UpdateGroupLinkData,
+  UpdateGroupLinkErrors,
+  UpdateGroupLinkResponses,
   UpdateIdentificationData,
   UpdateIdentificationErrors,
   UpdateIdentificationResponses,
@@ -2134,6 +2269,9 @@ import type {
   UpdateLineResponses,
   UpdateMeData,
   UpdateMeErrors,
+  UpdateMeetingData,
+  UpdateMeetingErrors,
+  UpdateMeetingResponses,
   UpdateMemberRoleData,
   UpdateMemberRoleErrors,
   UpdateMemberRoleResponses,
@@ -2144,6 +2282,12 @@ import type {
   UpdateOrderData,
   UpdateOrderErrors,
   UpdateOrderResponses,
+  UpdateOwnerLoanData,
+  UpdateOwnerLoanErrors,
+  UpdateOwnerLoanResponses,
+  UpdatePersonData,
+  UpdatePersonErrors,
+  UpdatePersonResponses,
   UpdatePortalData,
   UpdatePortalErrors,
   UpdatePortalResponses,
@@ -2162,8 +2306,16 @@ import type {
   UpdateRunEmployeeResponses,
   UpdateRunErrors,
   UpdateRunResponses,
+  UpdateSecurityData,
+  UpdateSecurityErrors,
+  UpdateSecurityResponses,
+  UpdateSettings2Data,
+  UpdateSettings2Responses,
   UpdateSettingsData,
   UpdateSettingsResponses,
+  UpdateShareClassData,
+  UpdateShareClassErrors,
+  UpdateShareClassResponses,
   UpdateStockCountData,
   UpdateStockCountErrors,
   UpdateStockCountResponses,
@@ -18833,5 +18985,1078 @@ export const updateKpiPreferences = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/kpi/preferences",
+    ...options,
+  });
+
+/**
+ * The aktiebok printout as of a date, as PDF or CSV
+ *
+ * ?format=pdf|csv&as_of=&view=: the full history appended (ABL 5:10, 7:28), or CSV (view shares, holders or history).
+ * An owner or admin gets the full personnummer the aktiebok must hold (5:5); everyone else masked.
+ */
+export const exportAktiebok = <ThrowOnError extends boolean = false>(
+  options?: Options<ExportAktiebokData, ThrowOnError>,
+): RequestResult<ExportAktiebokResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ExportAktiebokResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/aktiebok/export",
+    ...options,
+  });
+
+/**
+ * The printable aktiebrev of an 'aktiebrev issued' entry
+ *
+ * ABL 6:2: the holder on the issue date, the share numbers, the class and its förbehåll, with the board's printed names
+ * (6:3). 404 for any other entry.
+ */
+export const getAktiebrev = <ThrowOnError extends boolean = false>(
+  options: Options<GetAktiebrevData, ThrowOnError>,
+): RequestResult<GetAktiebrevResponses, GetAktiebrevErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetAktiebrevResponses,
+    GetAktiebrevErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/aktiebrev/{event_id}",
+    ...options,
+  });
+
+/**
+ * Verkliga huvudmän: the proposal, the confirmed set and the assessments
+ */
+export const getBeneficialOwners = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBeneficialOwnersData, ThrowOnError>,
+): RequestResult<GetBeneficialOwnersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBeneficialOwnersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/beneficial-owners",
+    ...options,
+  });
+
+/**
+ * Record the assessment of verkliga huvudmän
+ *
+ * The LRVH 2:1 assessment; a changed set adds the Bolagsverket filing deadline.
+ */
+export const confirmBeneficialOwners = <ThrowOnError extends boolean = false>(
+  options?: Options<ConfirmBeneficialOwnersData, ThrowOnError>,
+): RequestResult<ConfirmBeneficialOwnersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ConfirmBeneficialOwnersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/beneficial-owners/assessments",
+    ...options,
+  });
+
+/**
+ * One holder's extract of the aktiebok as a PDF
+ *
+ * Their shares on the date (?as_of=) and every entry that names them. 404 for a party the register does not name.
+ */
+export const getHolderExtract = <ThrowOnError extends boolean = false>(
+  options: Options<GetHolderExtractData, ThrowOnError>,
+): RequestResult<
+  GetHolderExtractResponses,
+  GetHolderExtractErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetHolderExtractResponses,
+    GetHolderExtractErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/holders/{party_id}/extract",
+    ...options,
+  });
+
+/**
+ * The name, identity and postal address the aktiebok prints for a holder
+ *
+ * ABL 5:5. The personnummer is stored encrypted with a keyed HMAC and answered masked; this is the only door that takes
+ * one (never v1 or MCP). A changed name or organisationsnummer of a party the aktiebok names is entered in the register by
+ * the database as a dated note, and a replaced identity number or address is kept (ABL 5:3, 5:9).
+ */
+export const updatePerson = <ThrowOnError extends boolean = false>(
+  options: Options<UpdatePersonData, ThrowOnError>,
+): RequestResult<UpdatePersonResponses, UpdatePersonErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdatePersonResponses,
+    UpdatePersonErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/people/{party_id}",
+    ...options,
+  });
+
+/**
+ * Styrelse, VD and revisor over time, and the firmateckning
+ */
+export const listRoles = <ThrowOnError extends boolean = false>(
+  options?: Options<ListRolesData, ThrowOnError>,
+): RequestResult<ListRolesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListRolesResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/roles",
+    ...options,
+  });
+
+/**
+ * Add a role from a date
+ */
+export const createRole = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateRoleData, ThrowOnError>,
+): RequestResult<CreateRoleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<CreateRoleResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/roles",
+    ...options,
+  });
+
+/**
+ * End a role on its last day
+ */
+export const endRole = <ThrowOnError extends boolean = false>(
+  options: Options<EndRoleData, ThrowOnError>,
+): RequestResult<EndRoleResponses, EndRoleErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    EndRoleResponses,
+    EndRoleErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/roles/{role_id}/end",
+    ...options,
+  });
+
+/**
+ * Mark the company an avstämningsbolag, or not
+ *
+ * The central securities depository then keeps the aktiebok (ABL 5:11-12) and this register takes no entries; what is in
+ * it stays.
+ */
+export const updateSettings2 = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateSettings2Data, ThrowOnError>,
+): RequestResult<UpdateSettings2Responses, unknown, ThrowOnError> =>
+  (options?.client ?? client).patch<
+    UpdateSettings2Responses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/settings",
+    ...options,
+  });
+
+/**
+ * Add a share class
+ */
+export const createShareClass = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateShareClassData, ThrowOnError>,
+): RequestResult<CreateShareClassResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateShareClassResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/share-classes",
+    ...options,
+  });
+
+/**
+ * Change a class's name, votes or förbehåll
+ */
+export const updateShareClass = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateShareClassData, ThrowOnError>,
+): RequestResult<
+  UpdateShareClassResponses,
+  UpdateShareClassErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateShareClassResponses,
+    UpdateShareClassErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/share-classes/{share_class_id}",
+    ...options,
+  });
+
+/**
+ * The Aktiebok page in one read
+ *
+ * The register as of the date (?as_of=), every entry, the roles (for the ABL 8:45 flags) and every person and company the
+ * registers name, with masked identity. Never a full personnummer.
+ *
+ * The postal address, e-mail and birth date of the people go to an owner or admin only: they fill in the form that keeps
+ * them. A member or viewer reads who holds what, which needs none of the three.
+ */
+export const getShareRegister = <ThrowOnError extends boolean = false>(
+  options?: Options<GetShareRegisterData, ThrowOnError>,
+): RequestResult<GetShareRegisterResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetShareRegisterResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/share-register",
+    ...options,
+  });
+
+/**
+ * Add an aktiebok entry
+ *
+ * ?dry_run=true previews the holdings before and after.
+ */
+export const createShareRegisterEvent = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateShareRegisterEventData, ThrowOnError>,
+): RequestResult<CreateShareRegisterEventResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateShareRegisterEventResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/share-register/events",
+    ...options,
+  });
+
+/**
+ * Take the aktiebok into use
+ *
+ * Say that every share of the company is entered (?dry_run=true answers what the register holds and what the step means,
+ * and saves nothing). From then on an entry carries the day it is made and no opening holding is taken; the completion is
+ * entered in the register as a dated note. Done once.
+ */
+export const completeShareRegisterSetup = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<CompleteShareRegisterSetupData, ThrowOnError>,
+): RequestResult<CompleteShareRegisterSetupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CompleteShareRegisterSetupResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/share-register/setup",
+    ...options,
+  });
+
+/**
+ * Set the firmateckning from a date
+ */
+export const setSignatoryRule = <ThrowOnError extends boolean = false>(
+  options?: Options<SetSignatoryRuleData, ThrowOnError>,
+): RequestResult<SetSignatoryRuleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SetSignatoryRuleResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/signatory-rules",
+    ...options,
+  });
+
+/**
+ * The capital events page
+ *
+ * Dividends with the split per holder, tillskott and capital changes (names and masked identities only), the years that
+ * have a dividend, and whether the caller may download KU31 (an owner or admin: the file carries personnummer).
+ */
+export const getCapital = <ThrowOnError extends boolean = false>(
+  options?: Options<GetCapitalData, ThrowOnError>,
+): RequestResult<GetCapitalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetCapitalResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital",
+    ...options,
+  });
+
+/**
+ * Record a nyemission, fondemission or minskning
+ *
+ * With its deadlines (?dry_run=true previews).
+ */
+export const createCapitalChange = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateCapitalChangeData, ThrowOnError>,
+): RequestResult<CreateCapitalChangeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateCapitalChangeResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/changes",
+    ...options,
+  });
+
+/**
+ * Book a nyemission's payment or the registration of a capital change
+ *
+ * ?dry_run=true previews.
+ */
+export const bookCapitalChange = <ThrowOnError extends boolean = false>(
+  options: Options<BookCapitalChangeData, ThrowOnError>,
+): RequestResult<
+  BookCapitalChangeResponses,
+  BookCapitalChangeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    BookCapitalChangeResponses,
+    BookCapitalChangeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/changes/{change_id}/book",
+    ...options,
+  });
+
+/**
+ * Register and book an aktieägartillskott or its repayment
+ *
+ * ?dry_run=true previews.
+ */
+export const createContribution = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateContributionData, ThrowOnError>,
+): RequestResult<CreateContributionResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateContributionResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/contributions",
+    ...options,
+  });
+
+/**
+ * Record a dividend the stämma decided
+ *
+ * Split per holder (?dry_run=true previews).
+ */
+export const createDividend = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateDividendData, ThrowOnError>,
+): RequestResult<CreateDividendResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateDividendResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/dividends",
+    ...options,
+  });
+
+/**
+ * Dividend payouts in the ledger the register does not know
+ *
+ * The payouts of a year (?year=) already in the ledger (posted verifikat debiting 2898) that no dividend in the register
+ * points at: where the one-time "who received" step starts for a dividend paid before the aktiebok existed.
+ */
+export const listLedgerDividends = <ThrowOnError extends boolean = false>(
+  options?: Options<ListLedgerDividendsData, ThrowOnError>,
+): RequestResult<ListLedgerDividendsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListLedgerDividendsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/dividends/ledger",
+    ...options,
+  });
+
+/**
+ * Record who received a dividend the ledger already holds
+ *
+ * ?dry_run=true previews. Books nothing. App only: the recipients' personnummer are completed in the person form.
+ */
+export const recordLedgerDividend = <ThrowOnError extends boolean = false>(
+  options?: Options<RecordLedgerDividendData, ThrowOnError>,
+): RequestResult<RecordLedgerDividendResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    RecordLedgerDividendResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/dividends/ledger",
+    ...options,
+  });
+
+/**
+ * Book the dividend decision
+ *
+ * Through the engine, D 2098 or 2091 / K 2898 (?dry_run=true previews).
+ */
+export const bookDividend = <ThrowOnError extends boolean = false>(
+  options: Options<BookDividendData, ThrowOnError>,
+): RequestResult<BookDividendResponses, BookDividendErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookDividendResponses,
+    BookDividendErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/dividends/{dividend_id}/book",
+    ...options,
+  });
+
+/**
+ * Cancel a dividend recorded by mistake
+ *
+ * While nothing is booked.
+ */
+export const cancelDividend = <ThrowOnError extends boolean = false>(
+  options: Options<CancelDividendData, ThrowOnError>,
+): RequestResult<CancelDividendResponses, CancelDividendErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CancelDividendResponses,
+    CancelDividendErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/dividends/{dividend_id}/cancel",
+    ...options,
+  });
+
+/**
+ * Book the dividend payout, or link the one already booked
+ *
+ * D 2898 / K bank (?dry_run=true previews).
+ */
+export const payDividend = <ThrowOnError extends boolean = false>(
+  options: Options<PayDividendData, ThrowOnError>,
+): RequestResult<PayDividendResponses, PayDividendErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    PayDividendResponses,
+    PayDividendErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/dividends/{dividend_id}/pay",
+    ...options,
+  });
+
+/**
+ * The KU31 status of an inkomstår
+ *
+ * Masked identities and blockers.
+ */
+export const getKu31Status = <ThrowOnError extends boolean = false>(
+  options: Options<GetKu31StatusData, ThrowOnError>,
+): RequestResult<GetKu31StatusResponses, GetKu31StatusErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetKu31StatusResponses,
+    GetKu31StatusErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/ku31/{year}",
+    ...options,
+  });
+
+/**
+ * The fåmansföretag answer and the KU31 contact person of a year
+ *
+ * The answer a person confirms for the year (field 061 or 062).
+ */
+export const saveKu31Settings = <ThrowOnError extends boolean = false>(
+  options: Options<SaveKu31SettingsData, ThrowOnError>,
+): RequestResult<
+  SaveKu31SettingsResponses,
+  SaveKu31SettingsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    SaveKu31SettingsResponses,
+    SaveKu31SettingsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/ku31/{year}",
+    ...options,
+  });
+
+/**
+ * The KU31 XML file for Skatteverket
+ *
+ * For the e-service "Lämna kontrolluppgifter" (filöverföring). An owner or administrator only: the file carries full
+ * personnummer, read and decrypted here and nowhere else. No API key or agent door.
+ */
+export const getKu31File = <ThrowOnError extends boolean = false>(
+  options: Options<GetKu31FileData, ThrowOnError>,
+): RequestResult<GetKu31FileResponses, GetKu31FileErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetKu31FileResponses,
+    GetKu31FileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/capital/ku31/{year}/file",
+    ...options,
+  });
+
+/**
+ * Everything the Avtal och åtaganden page shows
+ *
+ * The agreements with their next payment and dates, the payments due in the next 90 days and the ones missed lately,
+ * ställda säkerheter and eventualförpliktelser with today's note texts, and the group structure.
+ */
+export const getCommitments = <ThrowOnError extends boolean = false>(
+  options?: Options<GetCommitmentsData, ThrowOnError>,
+): RequestResult<GetCommitmentsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetCommitmentsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/commitments",
+    ...options,
+  });
+
+/**
+ * Register an agreement by hand
+ *
+ * Its expected payments and its dates in Viktiga datum are written with it.
+ */
+export const createAgreement = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateAgreementData, ThrowOnError>,
+): RequestResult<CreateAgreementResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateAgreementResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/commitments/agreements",
+    ...options,
+  });
+
+/**
+ * Change a manual agreement
+ *
+ * Its payments and dates follow.
+ */
+export const updateAgreement = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateAgreementData, ThrowOnError>,
+): RequestResult<
+  UpdateAgreementResponses,
+  UpdateAgreementErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateAgreementResponses,
+    UpdateAgreementErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/commitments/agreements/{agreement_id}",
+    ...options,
+  });
+
+/**
+ * End a manual agreement
+ *
+ * Default today.
+ */
+export const endAgreement = <ThrowOnError extends boolean = false>(
+  options: Options<EndAgreementData, ThrowOnError>,
+): RequestResult<EndAgreementResponses, EndAgreementErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    EndAgreementResponses,
+    EndAgreementErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/commitments/agreements/{agreement_id}/end",
+    ...options,
+  });
+
+/**
+ * Register a parent, subsidiary or associate
+ */
+export const createGroupLink = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateGroupLinkData, ThrowOnError>,
+): RequestResult<CreateGroupLinkResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateGroupLinkResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/commitments/group-links",
+    ...options,
+  });
+
+/**
+ * Change a group link, or end it with valid_to
+ */
+export const updateGroupLink = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateGroupLinkData, ThrowOnError>,
+): RequestResult<
+  UpdateGroupLinkResponses,
+  UpdateGroupLinkErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateGroupLinkResponses,
+    UpdateGroupLinkErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/commitments/group-links/{group_link_id}",
+    ...options,
+  });
+
+/**
+ * Register a ställd säkerhet or an eventualförpliktelse
+ */
+export const createSecurity = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateSecurityData, ThrowOnError>,
+): RequestResult<CreateSecurityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateSecurityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/commitments/securities",
+    ...options,
+  });
+
+/**
+ * Change a security, or release it with valid_to
+ */
+export const updateSecurity = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateSecurityData, ThrowOnError>,
+): RequestResult<UpdateSecurityResponses, UpdateSecurityErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateSecurityResponses,
+    UpdateSecurityErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/commitments/securities/{security_id}",
+    ...options,
+  });
+
+/**
+ * Save the formation's answers (autosave from the interview)
+ */
+export const saveFormation = <ThrowOnError extends boolean = false>(
+  options: Options<SaveFormationData, ThrowOnError>,
+): RequestResult<SaveFormationResponses, SaveFormationErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    SaveFormationResponses,
+    SaveFormationErrors,
+    ThrowOnError
+  >({ url: "/formation/{formation_id}", ...options });
+
+/**
+ * Create the registered company and set it up from the formation
+ *
+ * The one approval after registration. Safe to repeat: a retry continues where an earlier run stopped, and a formation
+ * already set up answers its company.
+ */
+export const setupFormation = <ThrowOnError extends boolean = false>(
+  options: Options<SetupFormationData, ThrowOnError>,
+): RequestResult<SetupFormationResponses, SetupFormationErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SetupFormationResponses,
+    SetupFormationErrors,
+    ThrowOnError
+  >({ url: "/formation/{formation_id}/setup", ...options });
+
+/**
+ * One document of the formation package
+ *
+ * ?format=pdf|docx: built from the founder's answers on every request (nothing is stored before the company exists). The
+ * package is free; a formation whose answers still break a rule is refused.
+ */
+export const getFormationDocument = <ThrowOnError extends boolean = false>(
+  options: Options<GetFormationDocumentData, ThrowOnError>,
+): RequestResult<
+  GetFormationDocumentResponses,
+  GetFormationDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetFormationDocumentResponses,
+    GetFormationDocumentErrors,
+    ThrowOnError
+  >({ url: "/formation/{formation_id}/documents/{slug}", ...options });
+
+/**
+ * The company's meetings
+ *
+ * ?kind=&fiscal_period_id=
+ */
+export const listMeetings = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMeetingsData, ThrowOnError>,
+): RequestResult<ListMeetingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListMeetingsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/bolaget/meetings",
+      ...options,
+    },
+  );
+
+/**
+ * Plan a meeting, an årsstämma prefilled
+ *
+ * ?dry_run=true previews.
+ */
+export const createMeeting = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateMeetingData, ThrowOnError>,
+): RequestResult<CreateMeetingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateMeetingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings",
+    ...options,
+  });
+
+/**
+ * Delete a draft meeting
+ *
+ * Held and signed minutes are kept.
+ */
+export const deleteMeeting = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteMeetingData, ThrowOnError>,
+): RequestResult<DeleteMeetingResponses, DeleteMeetingErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteMeetingResponses,
+    DeleteMeetingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings/{meeting_id}",
+    ...options,
+  });
+
+/**
+ * One meeting with its minutes
+ *
+ * In step with its signing.
+ */
+export const getMeeting = <ThrowOnError extends boolean = false>(
+  options: Options<GetMeetingData, ThrowOnError>,
+): RequestResult<GetMeetingResponses, GetMeetingErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetMeetingResponses,
+    GetMeetingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings/{meeting_id}",
+    ...options,
+  });
+
+/**
+ * Change a meeting whose minutes are unsigned
+ */
+export const updateMeeting = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateMeetingData, ThrowOnError>,
+): RequestResult<UpdateMeetingResponses, UpdateMeetingErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateMeetingResponses,
+    UpdateMeetingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings/{meeting_id}",
+    ...options,
+  });
+
+/**
+ * Send the minutes for BankID signing
+ *
+ * Where signing is open for the company (FORTKNOX_SIGNING_ENABLED and the plan). The PDF is archived; the signers get a
+ * link by mail, or the answer carries the link of a signer without an address. The minutes are frozen while the request runs
+ * and signed when it completes.
+ */
+export const requestMeetingBankid = <ThrowOnError extends boolean = false>(
+  options: Options<RequestMeetingBankidData, ThrowOnError>,
+): RequestResult<
+  RequestMeetingBankidResponses,
+  RequestMeetingBankidErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RequestMeetingBankidResponses,
+    RequestMeetingBankidErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings/{meeting_id}/bankid",
+    ...options,
+  });
+
+/**
+ * Add or change a decision
+ *
+ * 201 for a new decision, 200 for a changed one.
+ */
+export const recordDecision = <ThrowOnError extends boolean = false>(
+  options: Options<RecordDecisionData, ThrowOnError>,
+): RequestResult<RecordDecisionResponses, RecordDecisionErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RecordDecisionResponses,
+    RecordDecisionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings/{meeting_id}/decisions",
+    ...options,
+  });
+
+/**
+ * Remove a paragraph from unsigned minutes
+ *
+ * The rest are renumbered.
+ */
+export const deleteDecision = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteDecisionData, ThrowOnError>,
+): RequestResult<DeleteDecisionResponses, DeleteDecisionErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteDecisionResponses,
+    DeleteDecisionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings/{meeting_id}/decisions/{decision_id}",
+    ...options,
+  });
+
+/**
+ * Mark the meeting as held
+ *
+ * ?dry_run=true previews.
+ */
+export const holdMeeting = <ThrowOnError extends boolean = false>(
+  options: Options<HoldMeetingData, ThrowOnError>,
+): RequestResult<HoldMeetingResponses, HoldMeetingErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    HoldMeetingResponses,
+    HoldMeetingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings/{meeting_id}/hold",
+    ...options,
+  });
+
+/**
+ * The minutes as a PDF
+ *
+ * With the röstlängd and, for a stämma, the aktiebok as of the meeting day (ABL 7:28, 7:48). An owner or admin gets the
+ * aktiebok with full personnummer, as the aktiebok printout; everyone else masked.
+ */
+export const getMeetingPdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetMeetingPdfData, ThrowOnError>,
+): RequestResult<GetMeetingPdfResponses, GetMeetingPdfErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetMeetingPdfResponses,
+    GetMeetingPdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings/{meeting_id}/pdf",
+    ...options,
+  });
+
+/**
+ * The minutes signed on paper
+ *
+ * multipart/form-data: `signed_on` (YYYY-MM-DD), `signature_names` (who signed) and, optionally, `file`: the signed
+ * minutes scanned, archived as the signed copy. The elections take effect in the roles and the minutes are frozen.
+ */
+export const signMeeting = <ThrowOnError extends boolean = false>(
+  options: Options<SignMeetingData, ThrowOnError>,
+): RequestResult<SignMeetingResponses, SignMeetingErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SignMeetingResponses,
+    SignMeetingErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/meetings/{meeting_id}/sign",
+    ...options,
+  });
+
+/**
+ * The Ägarskatt och närstående page for an inkomstår
+ *
+ * ?year=YYYY: the K10 underlag per delägare, the owner loan register (reconciled today), the 21:10 special list and the
+ * ÅRL 5:18 note of the year, the KU20 status, and whether the caller may download KU20 (an owner or admin: the file carries
+ * personnummer). Names and masked identities only.
+ */
+export const getOwnerTax = <ThrowOnError extends boolean = false>(
+  options?: Options<GetOwnerTaxData, ThrowOnError>,
+): RequestResult<GetOwnerTaxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetOwnerTaxResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/owner-tax",
+    ...options,
+  });
+
+/**
+ * Save what a delägare enters for the K10 underlag
+ *
+ * ?dry_run=true previews.
+ */
+export const setK10Inputs = <ThrowOnError extends boolean = false>(
+  options: Options<SetK10InputsData, ThrowOnError>,
+): RequestResult<SetK10InputsResponses, SetK10InputsErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    SetK10InputsResponses,
+    SetK10InputsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/owner-tax/k10/{year}/owners/{party_id}",
+    ...options,
+  });
+
+/**
+ * The K10 underlag of one delägare as a PDF
+ *
+ * Every line with its source. Masked identity only: the owner files K10 with their own personnummer.
+ */
+export const getK10Pdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetK10PdfData, ThrowOnError>,
+): RequestResult<GetK10PdfResponses, GetK10PdfErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetK10PdfResponses,
+    GetK10PdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/owner-tax/k10/{year}/owners/{party_id}/pdf",
+    ...options,
+  });
+
+/**
+ * The KU20 XML file for Skatteverket
+ *
+ * For the e-service "Lämna kontrolluppgifter" (filöverföring). An owner or administrator only: the file carries full
+ * personnummer, read and decrypted here and nowhere else. No API key or agent door.
+ */
+export const getKu20File = <ThrowOnError extends boolean = false>(
+  options: Options<GetKu20FileData, ThrowOnError>,
+): RequestResult<GetKu20FileResponses, GetKu20FileErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetKu20FileResponses,
+    GetKu20FileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/owner-tax/ku20/{year}/file",
+    ...options,
+  });
+
+/**
+ * Register a loan between the company and an owner or related person
+ *
+ * Or security for one (?dry_run=true previews). The låneförbud check warns, never refuses; nothing is booked.
+ */
+export const createOwnerLoan = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateOwnerLoanData, ThrowOnError>,
+): RequestResult<CreateOwnerLoanResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateOwnerLoanResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/owner-tax/loans",
+    ...options,
+  });
+
+/**
+ * Update an owner loan
+ *
+ * Outstanding, terms, exception, repaid or cancelled (?dry_run=true previews).
+ */
+export const updateOwnerLoan = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateOwnerLoanData, ThrowOnError>,
+): RequestResult<
+  UpdateOwnerLoanResponses,
+  UpdateOwnerLoanErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateOwnerLoanResponses,
+    UpdateOwnerLoanErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/owner-tax/loans/{loan_id}",
+    ...options,
+  });
+
+/**
+ * The interest on an owner loan for an inkomstår
+ *
+ * And the tax withheld (KU20 fields 503 and 001; ?dry_run=true previews).
+ */
+export const setOwnerLoanInterest = <ThrowOnError extends boolean = false>(
+  options: Options<SetOwnerLoanInterestData, ThrowOnError>,
+): RequestResult<
+  SetOwnerLoanInterestResponses,
+  SetOwnerLoanInterestErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SetOwnerLoanInterestResponses,
+    SetOwnerLoanInterestErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/owner-tax/loans/{loan_id}/interest",
+    ...options,
+  });
+
+/**
+ * The special list of loans to insiders as a PDF
+ *
+ * Loans and security granted under the business-loan exception or a dispensation that were owed in the year (ABL 21:10),
+ * to keep ten years.
+ */
+export const getSpecialList = <ThrowOnError extends boolean = false>(
+  options: Options<GetSpecialListData, ThrowOnError>,
+): RequestResult<GetSpecialListResponses, GetSpecialListErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetSpecialListResponses,
+    GetSpecialListErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/bolaget/owner-tax/special-list/{year}",
     ...options,
   });

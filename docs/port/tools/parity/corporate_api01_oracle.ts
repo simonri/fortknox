@@ -3,22 +3,23 @@
  * answer a body with, the vocabularies their types mirror, and the formation rules. Recorded by
  * docs/port/tools/parity/record_corporate_api01.py.
  */
-import * as bolagetTypes from "@/lib/bolaget/types";
-import * as capitalTypes from "@/lib/bolaget/capital/types";
-import * as capitalSchemas from "@/lib/bolaget/capital/schemas";
-import * as filingYear from "@/lib/bolaget/capital/filing-year";
-import * as k10 from "@/lib/bolaget/owner-tax/k10-parameters";
-import * as ownerTaxTypes from "@/lib/bolaget/owner-tax/types";
-import * as ownerTaxSchemas from "@/lib/bolaget/owner-tax/schemas";
-import * as meetingTypes from "@/lib/bolaget/meetings/types";
-import * as commitmentTypes from "@/lib/commitments/types";
-import * as commitmentSchemas from "@/lib/commitments/schemas";
+
 import { BO_CONTROL_KINDS } from "@/lib/bolaget/beneficial-owners";
+import * as filingYear from "@/lib/bolaget/capital/filing-year";
+import * as capitalSchemas from "@/lib/bolaget/capital/schemas";
+import * as capitalTypes from "@/lib/bolaget/capital/types";
+import * as meetingTypes from "@/lib/bolaget/meetings/types";
+import * as k10 from "@/lib/bolaget/owner-tax/k10-parameters";
+import * as ownerTaxSchemas from "@/lib/bolaget/owner-tax/schemas";
+import * as ownerTaxTypes from "@/lib/bolaget/owner-tax/types";
+import * as bolagetTypes from "@/lib/bolaget/types";
+import * as commitmentSchemas from "@/lib/commitments/schemas";
+import * as commitmentTypes from "@/lib/commitments/types";
 import * as formationAnswers from "@/lib/formation/answers";
-import * as formationRules from "@/lib/formation/rules";
 import { BOLAGSVERKET_FEES } from "@/lib/formation/constants";
 import { FORMATION_CATALOG } from "@/lib/formation/documents/catalog";
 import { firstFiscalYear } from "@/lib/formation/fiscal-year";
+import * as formationRules from "@/lib/formation/rules";
 import * as registers from "@/lib/operations/bolaget";
 import * as capital from "@/lib/operations/bolaget-capital";
 import * as meetings from "@/lib/operations/corporate-meetings";
@@ -27,10 +28,14 @@ const SCHEMAS: Record<string, any> = {
   ShareEventIn: registers.shareRegisterEventsCreate.input,
   ShareClassCreateIn: registers.shareClassesCreate.input,
   ShareClassUpdateIn: registers.ShareClassUpdateIn,
-  ShareClassPatchBody: registers.ShareClassUpdateIn.omit({ share_class_id: true }),
+  ShareClassPatchBody: registers.ShareClassUpdateIn.omit({
+    share_class_id: true,
+  }),
   CompanyRoleCreateIn: registers.companyRolesCreate.input,
   CompanyRoleEndIn: registers.CompanyRoleEndIn,
-  CompanyRoleEndBody: registers.CompanyRoleEndIn.omit({ company_role_id: true }),
+  CompanyRoleEndBody: registers.CompanyRoleEndIn.omit({
+    company_role_id: true,
+  }),
   SignatoryRuleSetIn: registers.signatoryRulesSet.input,
   BeneficialOwnersConfirmIn: registers.beneficialOwnersConfirm.input,
   DividendCreateIn: capital.dividendsCreate.input,
@@ -38,7 +43,9 @@ const SCHEMAS: Record<string, any> = {
   CapitalChangeCreateIn: capital.capitalChangesCreate.input,
   CreateMeetingIn: meetings.CreateMeetingIn,
   UpdateMeetingIn: meetings.UpdateMeetingIn,
-  MeetingPatchBody: meetings.UpdateMeetingIn.omit({ corporate_meeting_id: true }),
+  MeetingPatchBody: meetings.UpdateMeetingIn.omit({
+    corporate_meeting_id: true,
+  }),
   RecordDecisionIn: meetings.RecordDecisionIn,
   DecisionBody: meetings.RecordDecisionIn.omit({ corporate_meeting_id: true }),
   DividendBookBody: capitalSchemas.DividendBookBody,
@@ -69,17 +76,30 @@ export function schemaFields(name: string) {
     while (inner?.def?.innerType) inner = inner.def.innerType;
     return inner?.options && inner.def.type === "enum" ? inner.options : [];
   };
-  return Object.entries(SCHEMAS[name].shape).map(([key, field]) => [key, options(field)]);
+  return Object.entries(SCHEMAS[name].shape).map(([key, field]) => [
+    key,
+    options(field),
+  ]);
 }
 
 export function schemaAnswer(name: string, body: unknown) {
   const parsed = SCHEMAS[name].safeParse(body);
   if (parsed.success) return { data: parsed.data };
-  return { issues: parsed.error.issues.map((i: any) => ({ code: i.code, path: i.path, message: i.message })) };
+  return {
+    issues: parsed.error.issues.map((i: any) => ({
+      code: i.code,
+      path: i.path,
+      message: i.message,
+    })),
+  };
 }
 
 const plain = (module: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(module).filter(([, value]) => typeof value !== "function" && !(value instanceof RegExp)));
+  Object.fromEntries(
+    Object.entries(module).filter(
+      ([, value]) => typeof value !== "function" && !(value instanceof RegExp),
+    ),
+  );
 
 export const vocabulary = () => ({
   types: plain(bolagetTypes),
@@ -89,11 +109,19 @@ export const vocabulary = () => ({
   commitments: plain(commitmentTypes),
   k10: plain(k10),
   beneficial_owners: { BO_CONTROL_KINDS },
-  answers: Object.fromEntries(Object.entries(plain(formationAnswers)).filter(([key]) => key === key.toUpperCase())),
+  answers: Object.fromEntries(
+    Object.entries(plain(formationAnswers)).filter(
+      ([key]) => key === key.toUpperCase(),
+    ),
+  ),
   rules: plain(formationRules),
   constants: { BOLAGSVERKET_FEES },
   loan_account_pattern: ownerTaxTypes.LOAN_ACCOUNT_PATTERN.source,
-  catalog: FORMATION_CATALOG.map(({ slug, titleKey, formats }) => ({ slug, titleKey, formats })),
+  catalog: FORMATION_CATALOG.map(({ slug, titleKey, formats }) => ({
+    slug,
+    titleKey,
+    formats,
+  })),
 });
 
 /** The small functions beside the vocabularies, by module and name. */
@@ -122,6 +150,8 @@ export function formation(raw: unknown) {
     founders: formationAnswers.founders(a).map((p) => p.id),
     board: formationAnswers.boardMembers(a).map((p) => p.id),
     deputies: formationAnswers.deputies(a).map((p) => p.id),
-    documents: FORMATION_CATALOG.filter((entry) => entry.available(a)).map((entry) => entry.slug),
+    documents: FORMATION_CATALOG.filter((entry) => entry.available(a)).map(
+      (entry) => entry.slug,
+    ),
   };
 }
