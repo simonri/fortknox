@@ -2,8 +2,8 @@
 that ends in the middle of a run is refreshed once; a reconnect is asked for only when Fortnox refuses the refresh, or the
 token it just handed out.
 
-In the TS everything below the worker was real. resolve_consent, the Fortnox client and the fetcher land with
-import_export.api.13 to api.15, so the fake here stands at their surface: a token register and the provider's answers."""
+In the TS everything below the worker was real. The fake here stands at the surface of resolve_consent and the fetcher (a
+token register and the provider's answers), which test_consent_resolution.py and test_provider_registers.py cover."""
 
 import time
 from typing import Any

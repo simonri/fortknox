@@ -105,3 +105,5 @@ api.sie.service.read_sie_undo_lock_refusal,import_export,import_export.api.11,sr
 api.reports.service.find_untransferred_results,reports,import_export.api.11,src/lib/reports/imbalance-diagnosis.ts:findUntransferredResults
 api.sie.append.plan_sie_append,import_export,import_export.api.11,src/lib/import/sie-append.ts:planSIEAppend
 web:apps/web/src/components/onboarding/books/lib/job-progress.ts,onboarding,import_export.api.12,"src/components/onboarding/books/lib/job-progress.ts (web copy, whole, for job-progress.test.ts)"
+api.migration_providers.visma_mapper,import_export,import_export.api.15,src/lib/providers/visma/mapper.ts (the mappers visma_config.py names)
+api.migration_providers.wint_mapper,import_export,import_export.api.15,src/lib/providers/wint/mapper.ts (the mappers wint_config.py names)

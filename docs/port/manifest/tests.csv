@@ -4005,27 +4005,27 @@ src/lib/posting/__tests__/sql-posting-doors.rpc-input.test.ts,test,bookkeeping,2
 src/lib/processing-history/__tests__/append.test.ts,test,platform,6,121,done,services/api/src/api/tests/platform/test_processing_history.py; cases 6/6; real Postgres rows and FK refusal; the @ts-expect-error case checks every catalog type against processing_event_types
 src/lib/providers/__tests__/amounts.test.ts,test,import_export,20,124,done,services/api/src/api/tests/import_export/test_provider_amounts.py; cases 20/20
 src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,import_export,2,22,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 2/2
-src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,import_export,3,94,todo,
-src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,import_export,8,228,todo,
-src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,test,import_export,9,133,todo,
+src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,import_export,3,94,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 3/3
+src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,import_export,8,228,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 8/8
+src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,test,import_export,9,133,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 9/9
 src/lib/providers/__tests__/catalog-token-credentials.test.ts,test,import_export,4,34,todo,
 src/lib/providers/__tests__/consent-tokens.test.ts,test,import_export,21,238,todo,
 src/lib/providers/__tests__/credit-note-contract.test.ts,test,import_export,16,479,done,services/api/src/api/tests/import_export/test_credit_note_contract.py; cases 16/16; needs_stub for visma and wint until import_export.api.15 empties _UNPORTED
 src/lib/providers/__tests__/document-number.test.ts,test,import_export,5,39,done,services/api/src/api/tests/import_export/test_provider_dto.py; cases 5/5
 src/lib/providers/__tests__/document-state-doors.test.ts,test,import_export,10,144,todo,
 src/lib/providers/__tests__/document-state.test.ts,test,import_export,8,52,done,services/api/src/api/tests/import_export/test_document_state.py; cases 8/8; ported early by import_export.api.13
-src/lib/providers/__tests__/hydrate-customers.test.ts,test,import_export,6,147,todo,
-src/lib/providers/__tests__/hydrate-invoices-select.test.ts,test,import_export,3,110,todo,
-src/lib/providers/__tests__/hydrate-invoices.test.ts,test,import_export,13,358,todo,
-src/lib/providers/__tests__/hydrate-suppliers.test.ts,test,import_export,4,129,todo,
-src/lib/providers/__tests__/invoice-completion-pages.test.ts,test,import_export,5,66,todo,
+src/lib/providers/__tests__/hydrate-customers.test.ts,test,import_export,6,147,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 6/6
+src/lib/providers/__tests__/hydrate-invoices-select.test.ts,test,import_export,3,110,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 3/3
+src/lib/providers/__tests__/hydrate-invoices.test.ts,test,import_export,13,358,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 13/13
+src/lib/providers/__tests__/hydrate-suppliers.test.ts,test,import_export,4,129,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 4/4
+src/lib/providers/__tests__/invoice-completion-pages.test.ts,test,import_export,5,66,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 5/5
 src/lib/providers/__tests__/migration-contract.test.ts,test,import_export,27,279,done,apps/web/src/lib/providers/migration-contract.test.ts; cases 27/27 (its subjects are the wizard's half)
-src/lib/providers/__tests__/migration-load-pages.test.ts,test,import_export,1,44,todo,
-src/lib/providers/__tests__/migration-pages.test.ts,test,import_export,14,107,todo,
+src/lib/providers/__tests__/migration-load-pages.test.ts,test,import_export,1,44,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1 (Visma needs_stub until part 2 ports its mapper; Bokio runs)
+src/lib/providers/__tests__/migration-pages.test.ts,test,import_export,14,107,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 14/14 (the Visma mapper case needs_stub until part 2)
 src/lib/providers/__tests__/migration-payload.test.ts,test,import_export,2,29,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 2/2; ported early by import_export.api.03
 src/lib/providers/__tests__/preview-counts.test.ts,test,import_export,8,47,todo,
-src/lib/providers/__tests__/provider-data-fetcher.test.ts,test,import_export,6,119,todo,
-src/lib/providers/__tests__/provider-load-fixtures.ts,test,import_export,0,37,todo,
+src/lib/providers/__tests__/provider-data-fetcher.test.ts,test,import_export,6,119,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 6/6 (the company read with nothing to fetch in test_provider_logins.py)
+src/lib/providers/__tests__/provider-load-fixtures.ts,test,import_export,0,37,done,services/api/src/api/tests/import_export/test_provider_registers.py _load_invoice (a test helper; no cases)
 src/lib/providers/__tests__/provider-party-schemas.test.ts,test,import_export,6,156,done,services/api/src/api/tests/import_export/test_provider_party_schemas.py; cases 6/6 (needs_stub for the visma and wint mappers until import_export.api.15 removes the markers)
 src/lib/providers/__tests__/provider-text.test.ts,test,import_export,5,46,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 5/5; ported early by import_export.api.03
 src/lib/providers/__tests__/rate-limiter-budget.test.ts,test,import_export,3,56,done,"services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 (the Upstash client options retry, timeout and analytics have no counterpart); ported early by import_export.api.03"
@@ -4034,10 +4034,10 @@ src/lib/providers/__tests__/rate-limiter.test.ts,test,import_export,4,67,done,se
 src/lib/providers/__tests__/read-refusal.test.ts,test,import_export,4,46,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 4/4; ported early by import_export.api.03
 src/lib/providers/__tests__/register-page-timeout.test.ts,test,import_export,3,85,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 for each of the 5 clients
 src/lib/providers/__tests__/resolve-consent.pg.test.ts,pg_test,platform,2,63,done,services/api/src/api/tests/integrity/test_pg_resolve_consent.py; cases 2/2
-src/lib/providers/__tests__/resolve-consent.test.ts,test,import_export,27,440,todo,
+src/lib/providers/__tests__/resolve-consent.test.ts,test,import_export,27,440,done,"services/api/src/api/tests/import_export/test_consent_resolution.py; cases 26/27 (dropped: the rotation before the credential_revision column exists, which the baseline has)"
 src/lib/providers/__tests__/settlement.test.ts,test,import_export,15,115,todo,
 src/lib/providers/__tests__/source-voucher.test.ts,test,import_export,6,56,done,services/api/src/api/tests/import_export/test_source_voucher.py; cases 6/6; ported early by import_export.api.14
-src/lib/providers/__tests__/underlag-import.test.ts,test,import_export,1,14,todo,
+src/lib/providers/__tests__/underlag-import.test.ts,test,import_export,1,14,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
 src/lib/providers/__tests__/with-provider-call.test.ts,test,import_export,30,386,todo,
 src/lib/providers/__tests__/year-selection.test.ts,test,import_export,13,87,todo,
 src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,import_export,5,56,done,services/api/src/api/tests/import_export/test_lundify_activation.py; cases 5/5

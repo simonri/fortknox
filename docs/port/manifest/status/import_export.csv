@@ -82,7 +82,7 @@ db_objects,function:check_sie_import_invariants,dropped,dropped upstream at f55b
 db_objects,function:replace_sie_import,dropped,dropped upstream at f55bc8614
 db_objects,function:undo_sie_import,dropped,dropped upstream at f55bc8614
 files,src/lib/providers/catalog.ts,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/catalog.ts (integrations_core.delta.02)
-files,src/lib/providers/types.ts,todo,also web: apps/web/src/lib/providers/types.ts (integrations_core.delta.02)
+files,src/lib/providers/types.ts,done,"services/api/src/api/migration_providers/: ResourceConfig in provider_dto.py and each provider's in its <provider>_config.py, RateLimitConfig in rate_limiter.py, OAuthConfig and TokenResponse in provider_oauth.py, ProviderName in provider_catalog.py; also web: apps/web/src/lib/providers/types.ts (integrations_core.delta.02)"
 files,src/lib/providers/preview-counts.ts,todo,also web: apps/web/src/lib/providers/preview-counts.ts (integrations_core.delta.02)
 files,src/lib/providers/year-selection.ts,todo,also web: apps/web/src/lib/providers/year-selection.ts (integrations_core.delta.02)
 files,src/lib/providers/underlag-import.ts,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/underlag-import.ts (at the pin by integrations_core.delta.02)
@@ -511,7 +511,7 @@ tests,src/lib/providers/fortnox/__tests__/attachments.test.ts,done,services/api/
 stubs,api.migration_providers.import_documents.import_provider_documents,done,ported: services/api/src/api/migration_providers/import_documents.py
 stubs,web:apps/web/src/extensions/general/arcim-migration/lib/import-documents.ts,done,the result types checked against the TS at f55bc8614; the sweep itself is api.migration_providers.import_documents
 files,src/extensions/general/arcim-migration/lib/invoice-completion-routes.ts,done,services/api/src/api/migration_providers/invoice_completion_routes.py
-files,src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts,done,services/api/src/api/migration_providers/invoice_completion_worker.py; the provider listing and detail reads are stubs until api.15
+files,src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts,done,services/api/src/api/migration_providers/invoice_completion_worker.py; the provider listing and detail reads in provider_data_fetcher.py
 files,src/extensions/general/arcim-migration/lib/invoice-scope.ts,done,services/api/src/api/migration_providers/invoice_scope.py
 files,src/extensions/general/arcim-migration/lib/migration-job-routes.ts,done,"services/api/src/api/migration_providers/migration_job_routes.py; after() is the actor migration_providers.run_job, sent after the commit; the worker it runs is api.04's stub"
 files,src/extensions/general/arcim-migration/lib/mapping-step.ts,done,apps/web/src/extensions/general/arcim-migration/lib/mapping-step.ts (web only: the wizard is its one caller)
@@ -1148,3 +1148,47 @@ stubs,api.reports.service.SIE_RESERVED_DIMENSIONS,done,landed with the reports m
 stubs,api.reports.service.generate_sie_export,done,landed with the reports module: services/api/src/api/reports/sie_export.py
 stubs,api.reports.service.find_untransferred_results,done,landed with the reports module: services/api/src/api/reports/imbalance_diagnosis.py
 chunks,import_export.api.14,done,all rows closed (parts 1-2)
+files,src/lib/providers/provider-data-fetcher.ts,done,services/api/src/api/migration_providers/provider_data_fetcher.py; fetchCompanyInfoDirect in company_information.py
+files,src/lib/providers/resolve-consent.ts,done,"services/api/src/api/migration_providers/consent_resolution.py, re-exported by provider_client.py"
+files,src/lib/providers/visma/config.ts,done,"services/api/src/api/migration_providers/visma_config.py; ported early by part 1, its mappers port_stub_callable until part 2 ports visma/mapper.ts"
+files,src/lib/providers/wint/config.ts,done,"services/api/src/api/migration_providers/wint_config.py; ported early by part 1, its mappers port_stub_callable until part 2 ports wint/mapper.ts"
+files,src/lib/providers/__tests__/bjornlunden-registers.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 3/3
+tests,src/lib/providers/__tests__/bjornlunden-registers.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 3/3
+files,src/lib/providers/__tests__/bokio-credit-notes.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 8/8
+tests,src/lib/providers/__tests__/bokio-credit-notes.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 8/8
+files,src/lib/providers/__tests__/migration-pages.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 14/14 (the Visma mapper case needs_stub until part 2)
+tests,src/lib/providers/__tests__/migration-pages.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 14/14 (the Visma mapper case needs_stub until part 2)
+files,src/lib/providers/__tests__/migration-load-pages.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1 (Visma needs_stub until part 2 ports its mapper; Bokio runs)
+tests,src/lib/providers/__tests__/migration-load-pages.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1 (Visma needs_stub until part 2 ports its mapper; Bokio runs)
+files,src/lib/providers/__tests__/invoice-completion-pages.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 5/5
+tests,src/lib/providers/__tests__/invoice-completion-pages.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 5/5
+files,src/lib/providers/__tests__/provider-data-fetcher.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 6/6 (the company read with nothing to fetch in test_provider_logins.py)
+tests,src/lib/providers/__tests__/provider-data-fetcher.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 6/6 (the company read with nothing to fetch in test_provider_logins.py)
+files,src/lib/providers/__tests__/hydrate-invoices.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 13/13
+tests,src/lib/providers/__tests__/hydrate-invoices.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 13/13
+files,src/lib/providers/__tests__/hydrate-invoices-select.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 3/3
+tests,src/lib/providers/__tests__/hydrate-invoices-select.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 3/3
+files,src/lib/providers/__tests__/hydrate-customers.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 6/6
+tests,src/lib/providers/__tests__/hydrate-customers.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 6/6
+files,src/lib/providers/__tests__/hydrate-suppliers.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 4/4
+tests,src/lib/providers/__tests__/hydrate-suppliers.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 4/4
+files,src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 9/9
+tests,src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 9/9
+files,src/lib/providers/__tests__/resolve-consent.test.ts,done,"services/api/src/api/tests/import_export/test_consent_resolution.py; cases 26/27 (dropped: the rotation before the credential_revision column exists, which the baseline has)"
+tests,src/lib/providers/__tests__/resolve-consent.test.ts,done,"services/api/src/api/tests/import_export/test_consent_resolution.py; cases 26/27 (dropped: the rotation before the credential_revision column exists, which the baseline has)"
+stubs,api.migration_providers.provider_client.resolve_consent,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_client.fetch_accounting_accounts_direct,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.fetch_supplier_invoices_direct,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.hydrate_supplier_invoices,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.fetch_invoice_completion_page,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.fetch_invoice_completion_detail,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.fetch_migration_page,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.hydrate_sales_invoices,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.hydrate_customers,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.hydrate_suppliers,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.fetch_sales_invoices_hydrated,done,ported by import_export.api.15
+stubs,api.migration_providers.provider_data_fetcher.fetch_supplier_invoices_hydrated,done,ported by import_export.api.15
+files,src/lib/providers/__tests__/underlag-import.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
+files,src/lib/providers/__tests__/provider-load-fixtures.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py _load_invoice (a test helper; no cases)
+tests,src/lib/providers/__tests__/underlag-import.test.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
+tests,src/lib/providers/__tests__/provider-load-fixtures.ts,done,services/api/src/api/tests/import_export/test_provider_registers.py _load_invoice (a test helper; no cases)
