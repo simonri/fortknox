@@ -1,16 +1,53 @@
 """The people of the registers and their private particulars (src/lib/bolaget/people.ts, corporate.api.04).
 
-Stubs for the routes of corporate.api.01, which land before the library."""
+check_party_ref is ported; the rest is stubs for corporate.api.01, which lands before the library."""
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Literal, TypedDict
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.common.invariants.org_number import is_valid_org_number
 from api.common.port_stub import PortStub
-from api.corporate.types import RegisterParty
+from api.common.zod import js_trim
+from api.corporate.types import PartyKind, RegisterParty
+from api.customers.personal_number_shape import looks_like_swedish_personal_number
+
+
+class PartyRef(TypedDict, total=False):
+  """A person or company of the registers: an existing party, or a new one by name."""
+
+  party_id: str | None
+  name: str | None
+  kind: PartyKind | None
+  org_number: str | None
+
+
+class PartyRefError(Exception):
+  def __init__(self, code: Literal["BOLAGET_PARTY_NOT_FOUND", "BOLAGET_PARTY_INVALID", "BOLAGET_PERSONNUMMER_IN_APP_ONLY"], message: str) -> None:
+    self.code = code
+    super().__init__(message)
+
+
+def check_party_ref(ref: PartyRef, label: str) -> None:
+  """What a reference must hold before anything is written; `label` names it in the refusal (e.g. "aktieägaren")."""
+  if ref.get("party_id"):
+    return
+  name = js_trim(ref.get("name") or "")
+  if not name:
+    raise PartyRefError("BOLAGET_PARTY_INVALID", f"Ange {label}: en befintlig person eller ett namn.")
+  org = js_trim(ref.get("org_number") or "")
+  if org and looks_like_swedish_personal_number(org):
+    raise PartyRefError("BOLAGET_PERSONNUMMER_IN_APP_ONLY", "Ett personnummer registreras bara i Fortknox, under Aktiebok, aldrig i ett anrop.")
+  if org and not is_valid_org_number(org):
+    raise PartyRefError("BOLAGET_PARTY_INVALID", f"Organisationsnumret för {name} är inte giltigt.")
+
+
+async def ensure_register_party(ctx: OperationContext, ref: PartyRef) -> str:
+  """ensureRegisterParty: The party's id, created when the reference is a new name. Stub (PLAN 4.10)."""
+  raise PortStub("src/lib/bolaget/people.ts:ensureRegisterParty")
 
 
 async def load_register_parties(session: AsyncSession, company_id: UUID, party_ids: Sequence[str]) -> dict[str, RegisterParty]:

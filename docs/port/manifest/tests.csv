@@ -2373,16 +2373,16 @@ src/lib/bokslut/stock-count/__tests__/stock-count-many-articles.test.ts,test,clo
 src/lib/bokslut/stock-count/__tests__/stock-count.test.ts,test,closing,14,276,done,cases 14/14 (tests/closing/test_pg_stock_count.py)
 src/lib/bokslut/stock-count/__tests__/valuation.test.ts,test,closing,8,93,done,"cases 8/8 (tests/closing/test_stock_count_valuation.py; all 8 also in apps/web/src/lib/bokslut/stock-count/valuation.test.ts, parseStockPaste's 2 only there)"
 src/lib/bokslut/tax-provision/__tests__/deferred-tax.test.ts,test,closing,17,241,done,"cases 17/17 (tests/closing/test_deferred_tax.py, tests/closing/test_pg_deferred_tax_service.py)"
-src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,corporate,2,40,todo,
-src/lib/bolaget/__tests__/briefing.test.ts,test,corporate,4,71,todo,
-src/lib/bolaget/__tests__/derived.test.ts,test,corporate,17,272,todo,
+src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,corporate,2,40,done,cases 2/2: services/api/src/api/tests/corporate/test_beneficial_owners.py
+src/lib/bolaget/__tests__/briefing.test.ts,test,corporate,4,71,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
+src/lib/bolaget/__tests__/derived.test.ts,test,corporate,17,272,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.02/04)
 src/lib/bolaget/__tests__/gate.test.ts,test,corporate,5,60,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
 src/lib/bolaget/__tests__/hub.test.ts,test,corporate,4,23,todo,
 src/lib/bolaget/__tests__/people.test.ts,test,corporate,18,164,todo,
 src/lib/bolaget/__tests__/register-state.test.ts,test,corporate,22,276,todo,
 src/lib/bolaget/__tests__/services.test.ts,test,corporate,41,636,todo,
-src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,corporate,15,159,todo,
-src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,corporate,14,234,todo,
+src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,corporate,15,159,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
+src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,corporate,14,234,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
 src/lib/bolaget/capital/__tests__/dividends.test.ts,test,corporate,20,357,todo,
 src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,corporate,6,50,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
 src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,corporate,10,261,todo,

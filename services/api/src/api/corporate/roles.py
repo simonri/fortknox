@@ -6,7 +6,17 @@ from collections.abc import Mapping
 from typing import Any
 
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
+from api.common.dates import add_days_iso
 from api.common.port_stub import PortStub
+
+
+def active_on(row: Mapping[str, Any], as_of: str) -> bool:
+  """Whether a dated row (valid_from, valid_to, both inclusive, either open) holds on a day."""
+  return (row["valid_from"] is None or row["valid_from"] <= as_of) and (row["valid_to"] is None or row["valid_to"] >= as_of)
+
+
+def day_before(iso: str) -> str:
+  return add_days_iso(iso, -1)
 
 
 async def add_company_role(ctx: OperationContext, input_: Mapping[str, Any], *, dry_run: bool) -> OperationOutcome:

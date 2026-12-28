@@ -216,3 +216,32 @@ files,src/lib/signing/route.ts,done,ported early by corporate.api.01: services/a
 files,src/lib/signing/ceremony-routes.ts,done,ported early by corporate.api.01: services/api/src/api/signing/ceremony_routes.py
 stubs,api.signing.brand.SigningSenderBrand,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
 stubs,api.signing.brand.signing_sender_brand,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
+files,src/lib/bolaget/beneficial-owners.ts,done,services/api/src/api/corporate/beneficial_owners.py; parity tests/parity/corporate/capital_propose
+files,src/lib/bolaget/briefing.ts,done,services/api/src/api/corporate/briefing.py
+files,src/lib/bolaget/capital/capital-changes.ts,done,services/api/src/api/corporate/capital/capital_changes.py
+files,src/lib/bolaget/capital/contributions.ts,done,services/api/src/api/corporate/capital/contributions.py
+files,src/lib/bolaget/capital/deadlines.ts,done,services/api/src/api/corporate/capital/deadlines.py
+files,src/lib/bolaget/capital/dividend-math.ts,done,services/api/src/api/corporate/capital/dividend_math.py; parity tests/parity/corporate/capital_split
+files,src/lib/bolaget/capital/postings.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/postings.py; parity tests/parity/corporate/capital_lines
+files,src/lib/bolaget/capital/famans.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/famans.py; parity tests/parity/corporate/capital_famans
+files,src/lib/bolaget/errors.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/errors.py
+files,src/lib/bolaget/system-deadlines.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/system_deadlines.py
+files,src/lib/bolaget/reconcile.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/share_capital_reconciliation.py; parity tests/parity/corporate/capital_reconcile
+files,src/lib/bolaget/tic-seed.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/tic_seed.py; parity tests/parity/corporate/capital_snapshot
+files,src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,done,cases 2/2: services/api/src/api/tests/corporate/test_beneficial_owners.py
+tests,src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,done,cases 2/2: services/api/src/api/tests/corporate/test_beneficial_owners.py
+files,src/lib/bolaget/__tests__/briefing.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
+tests,src/lib/bolaget/__tests__/briefing.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
+files,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.02/04)
+tests,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.02/04)
+files,src/lib/bolaget/capital/__tests__/capital-math.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
+tests,src/lib/bolaget/capital/__tests__/capital-math.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
+files,src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
+tests,src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
+stubs,api.corporate.beneficial_owners.load_beneficial_owner_view,done,ported by corporate.api.01: services/api/src/api/corporate/beneficial_owners.py
+stubs,api.corporate.beneficial_owners.confirm_beneficial_owners,done,ported by corporate.api.01: services/api/src/api/corporate/beneficial_owners.py
+stubs,api.corporate.capital.contributions.create_shareholder_contribution,done,ported by corporate.api.01: services/api/src/api/corporate/capital/contributions.py
+stubs,api.corporate.capital.capital_changes.create_capital_change,done,ported by corporate.api.01: services/api/src/api/corporate/capital/capital_changes.py
+stubs,api.corporate.capital.capital_changes.book_capital_change,done,ported by corporate.api.01: services/api/src/api/corporate/capital/capital_changes.py
+chunks,corporate.api.01,done,part 1 and part 2
+stubs,api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,done,ported early by corporate.api.01 with reconcile_with_settings: services/api/src/api/corporate/share_capital_reconciliation.py

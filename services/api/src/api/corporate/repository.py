@@ -1,14 +1,18 @@
 """Corporate (Bolaget) queries."""
 
-from datetime import date
+from collections.abc import Sequence
+from datetime import UTC, date, datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.rows import pg_row
 from api.models.bookkeeping import FiscalPeriod
-from api.models.corporate import ShareRegisterEvent
-from api.models.tenancy import Company
+from api.models.corporate import BeneficialOwnerAssessment, ShareRegisterEvent
+from api.models.tax import Deadline
+from api.models.tenancy import Company, CompanyRole, CompanyRoleRole, CompanySettings
 
 
 async def has_share_register_events(session: AsyncSession, company_id: UUID) -> bool:
@@ -27,3 +31,85 @@ async def period_end_in_year(session: AsyncSession, company_id: UUID, year: int)
     .order_by(FiscalPeriod.period_end.desc())
     .limit(1)
   )
+
+
+async def deadline_by_source_key(session: AsyncSession, company_id: UUID, source_key: str) -> dict[str, Any] | None:
+  statement = select(Deadline.id, Deadline.due_date, Deadline.title, Deadline.is_completed, Deadline.dismissed_at, Deadline.status).where(
+    Deadline.company_id == company_id, Deadline.source_key == source_key
+  )
+  row = (await session.execute(statement)).mappings().one_or_none()
+  return pg_row(row) if row is not None else None
+
+
+async def insert_deadline(session: AsyncSession, company_id: UUID, **values: Any) -> None:
+  """A system reminder nobody has answered yet."""
+  await session.execute(
+    insert(Deadline).values(company_id=company_id, user_id=None, deadline_type="other", is_completed=False, source="system", is_auto_generated=True, **values)
+  )
+
+
+async def update_deadline(session: AsyncSession, company_id: UUID, deadline_id: str, values: dict[str, Any]) -> None:
+  await session.execute(update(Deadline).where(Deadline.company_id == company_id, Deadline.id == UUID(deadline_id)).values(**values))
+
+
+async def complete_deadlines(session: AsyncSession, company_id: UUID, source_key_prefix: str) -> None:
+  now = datetime.now(UTC)
+  await session.execute(
+    update(Deadline)
+    .where(Deadline.company_id == company_id, Deadline.source_key.like(f"{source_key_prefix}%"), Deadline.is_completed.is_(False))
+    .values(is_completed=True, completed_at=now, status="confirmed", status_changed_at=now)
+  )
+
+
+async def completed_source_keys(session: AsyncSession, company_id: UUID, source_keys: Sequence[str]) -> set[str]:
+  statement = select(Deadline.source_key).where(Deadline.company_id == company_id, Deadline.source_key.in_(source_keys), Deadline.is_completed.is_(True))
+  return {key for key in await session.scalars(statement) if key is not None}
+
+
+async def kontrolluppgifter_enabled(session: AsyncSession, company_id: UUID) -> bool:
+  return bool(await session.scalar(select(CompanySettings.kontrolluppgifter_enabled).where(CompanySettings.company_id == company_id)))
+
+
+async def beneficial_owner_roles(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  r = CompanyRole
+  columns = (r.id, r.party_id, r.role, r.valid_from, r.valid_to, r.source, r.decision_id, r.registered_at, r.details, r.created_at)
+  statement = select(*columns).where(r.company_id == company_id, r.role == CompanyRoleRole.VERKLIG_HUVUDMAN)
+  return [pg_row(row) for row in (await session.execute(statement)).mappings()]
+
+
+async def insert_beneficial_owner_role(session: AsyncSession, company_id: UUID, **values: Any) -> str:
+  statement = insert(CompanyRole).values(company_id=company_id, role=CompanyRoleRole.VERKLIG_HUVUDMAN, source="person", **values).returning(CompanyRole.id)
+  return str((await session.execute(statement)).scalar_one())
+
+
+async def end_role(session: AsyncSession, company_id: UUID, role_id: str, *, valid_to: date, details: dict[str, Any]) -> None:
+  """Ends a role still open."""
+  await session.execute(
+    update(CompanyRole)
+    .where(CompanyRole.company_id == company_id, CompanyRole.id == UUID(role_id), CompanyRole.valid_to.is_(None))
+    .values(valid_to=valid_to, details=details)
+  )
+
+
+async def beneficial_owner_assessments(session: AsyncSession, company_id: UUID, limit: int) -> list[dict[str, Any]]:
+  a = BeneficialOwnerAssessment
+  columns = (
+    a.id.label("beneficial_owner_assessment_id"),
+    a.assessed_on,
+    a.basis,
+    a.conclusion,
+    a.owners,
+    a.family_aggregation_checked,
+    a.family_note,
+    a.control_agreements,
+    a.control_note,
+    a.changed,
+    a.created_at,
+  )
+  statement = select(*columns).where(a.company_id == company_id).order_by(a.assessed_on.desc(), a.created_at.desc()).limit(limit)
+  return [pg_row(row) for row in (await session.execute(statement)).mappings()]
+
+
+async def insert_beneficial_owner_assessment(session: AsyncSession, company_id: UUID, **values: Any) -> str:
+  statement = insert(BeneficialOwnerAssessment).values(company_id=company_id, **values).returning(BeneficialOwnerAssessment.id)
+  return str((await session.execute(statement)).scalar_one())

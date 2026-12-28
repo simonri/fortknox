@@ -106,3 +106,8 @@ api.signing.seal.ensure_sealed,corporate,corporate.api.01,"src/lib/signing/seal.
 api.signing.verify.verify_signed_file,corporate,corporate.api.01,"src/lib/signing/verify.ts:verifySignedFile (same module, corporate.api.07)"
 api.corporate.formation.documents.bolaget_md.build_bolaget_markdown,corporate,corporate.api.01,"src/lib/formation/documents/bolaget-md.ts:buildBolagetMarkdown (same module, corporate.api.06)"
 api.corporate.formation.start_company_skill.read_start_company_skill,public_api,corporate.api.01,skills/accounted-start-company/SKILL.md (public_api.package.12 ships the file)
+api.corporate.people.ensure_register_party,corporate,corporate.api.01,"src/lib/bolaget/people.ts:ensureRegisterParty (same module, corporate.api.04)"
+api.corporate.register_state.summarize_holdings,corporate,corporate.api.01,"src/lib/bolaget/register-state.ts:summarizeHoldings (same module, corporate.api.04)"
+api.corporate.pdf_data.describe_event,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:describeEvent (same module, corporate.api.04)"
+api.corporate.pdf_data.company_category,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:companyCategory (same module, corporate.api.04)"
+api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"src/lib/bolaget/capital/free-equity.ts:checkFreeEquity (same module, corporate.api.02)"

@@ -802,7 +802,7 @@ api.sie.service.read_sie_job_source,import_export,closing.api.02,src/lib/import/
 api.sie.service.apply_sie_fiscal_year,import_export,closing.api.02,src/lib/import/sie-jobs.ts:applySIEFiscalYear,todo,
 api.sie.service.parse_sie_file,import_export,closing.api.02,src/lib/import/sie-parser.ts:parseSIEFile,todo,
 api.sie.service.get_effective_opening_balances,import_export,closing.api.02,src/lib/import/sie-parser.ts:getEffectiveOpeningBalances,todo,
-api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,corporate,closing.api.02,src/lib/bolaget/reconcile.ts:ShareCapitalReconciliation and ShareCapitalStatus (value stub; reconcileWithSettings is not ported),todo,
+api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,corporate,closing.api.02,src/lib/bolaget/reconcile.ts:ShareCapitalReconciliation and ShareCapitalStatus (value stub; reconcileWithSettings is not ported),done,ported early by corporate.api.01 with reconcile_with_settings: services/api/src/api/corporate/share_capital_reconciliation.py
 api.closing.service.build_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput (same module, closing.api.05)",done,ported by closing.api.05: delegates to services/api/src/api/annual_report/ixbrl/build_input.py
 api.closing.service.get_version_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/arsredovisning/version-ixbrl.ts:getVersionIxbrlInput (same module, closing.api.03)",done,implemented by closing.api.03: delegates to services/api/src/api/annual_report/version_ixbrl.py
 api.corporate.service.load_share_capital_reconciliation,corporate,closing.api.03,src/lib/bolaget/share-register.ts:loadShareCapitalReconciliation (None without an aktiebok; open only for a company that keeps one),todo,
@@ -857,8 +857,8 @@ api.corporate.pdf_data.build_aktiebrev_data,corporate,corporate.api.01,"src/lib/
 api.corporate.pdf.render_aktiebok_pdf,corporate,corporate.api.01,"src/lib/bolaget/pdf.tsx:renderAktiebokPdf (same module, corporate.api.04)",todo,
 api.corporate.pdf.render_holder_extract_pdf,corporate,corporate.api.01,"src/lib/bolaget/pdf.tsx:renderHolderExtractPdf (same module, corporate.api.04)",todo,
 api.corporate.pdf.render_aktiebrev_pdf,corporate,corporate.api.01,"src/lib/bolaget/pdf.tsx:renderAktiebrevPdf (same module, corporate.api.04)",todo,
-api.corporate.beneficial_owners.load_beneficial_owner_view,corporate,corporate.api.01,"src/lib/bolaget/beneficial-owners.ts:loadBeneficialOwnerView (same module, corporate.api.01 (part 2))",todo,
-api.corporate.beneficial_owners.confirm_beneficial_owners,corporate,corporate.api.01,"src/lib/bolaget/beneficial-owners.ts:confirmBeneficialOwners (same module, corporate.api.01 (part 2))",todo,
+api.corporate.beneficial_owners.load_beneficial_owner_view,corporate,corporate.api.01,"src/lib/bolaget/beneficial-owners.ts:loadBeneficialOwnerView (same module, corporate.api.01 (part 2))",done,ported by corporate.api.01: services/api/src/api/corporate/beneficial_owners.py
+api.corporate.beneficial_owners.confirm_beneficial_owners,corporate,corporate.api.01,"src/lib/bolaget/beneficial-owners.ts:confirmBeneficialOwners (same module, corporate.api.01 (part 2))",done,ported by corporate.api.01: services/api/src/api/corporate/beneficial_owners.py
 api.corporate.capital.view.load_capital_view,corporate,corporate.api.01,"src/lib/bolaget/capital/view.ts:loadCapitalView (same module, corporate.api.02)",todo,
 api.corporate.capital.dividends.create_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:createDividend (same module, corporate.api.02)",todo,
 api.corporate.capital.dividends.book_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:bookDividend (same module, corporate.api.02)",todo,
@@ -869,9 +869,9 @@ api.corporate.capital.dividends.record_ledger_dividend,corporate,corporate.api.0
 api.corporate.capital.ku31.load_ku31_status,corporate,corporate.api.01,"src/lib/bolaget/capital/ku31.ts:loadKu31Status (same module, corporate.api.02)",todo,
 api.corporate.capital.ku31.save_ku31_settings,corporate,corporate.api.01,"src/lib/bolaget/capital/ku31.ts:saveKu31Settings (same module, corporate.api.02)",todo,
 api.corporate.capital.ku31.generate_ku31_file,corporate,corporate.api.01,"src/lib/bolaget/capital/ku31.ts:generateKu31File (same module, corporate.api.02)",todo,
-api.corporate.capital.contributions.create_shareholder_contribution,corporate,corporate.api.01,"src/lib/bolaget/capital/contributions.ts:createShareholderContribution (same module, corporate.api.01 (part 2))",todo,
-api.corporate.capital.capital_changes.create_capital_change,corporate,corporate.api.01,"src/lib/bolaget/capital/capital-changes.ts:createCapitalChange (same module, corporate.api.01 (part 2))",todo,
-api.corporate.capital.capital_changes.book_capital_change,corporate,corporate.api.01,"src/lib/bolaget/capital/capital-changes.ts:bookCapitalChange (same module, corporate.api.01 (part 2))",todo,
+api.corporate.capital.contributions.create_shareholder_contribution,corporate,corporate.api.01,"src/lib/bolaget/capital/contributions.ts:createShareholderContribution (same module, corporate.api.01 (part 2))",done,ported by corporate.api.01: services/api/src/api/corporate/capital/contributions.py
+api.corporate.capital.capital_changes.create_capital_change,corporate,corporate.api.01,"src/lib/bolaget/capital/capital-changes.ts:createCapitalChange (same module, corporate.api.01 (part 2))",done,ported by corporate.api.01: services/api/src/api/corporate/capital/capital_changes.py
+api.corporate.capital.capital_changes.book_capital_change,corporate,corporate.api.01,"src/lib/bolaget/capital/capital-changes.ts:bookCapitalChange (same module, corporate.api.01 (part 2))",done,ported by corporate.api.01: services/api/src/api/corporate/capital/capital_changes.py
 api.corporate.meetings.store.create_meeting,corporate,corporate.api.01,"src/lib/bolaget/meetings/store.ts:createMeeting (same module, corporate.api.03)",todo,
 api.corporate.meetings.store.update_meeting,corporate,corporate.api.01,"src/lib/bolaget/meetings/store.ts:updateMeeting (same module, corporate.api.03)",todo,
 api.corporate.meetings.store.delete_meeting,corporate,corporate.api.01,"src/lib/bolaget/meetings/store.ts:deleteMeeting (same module, corporate.api.03)",todo,
@@ -941,6 +941,11 @@ api.signing.seal.ensure_sealed,corporate,corporate.api.01,"src/lib/signing/seal.
 api.signing.verify.verify_signed_file,corporate,corporate.api.01,"src/lib/signing/verify.ts:verifySignedFile (same module, corporate.api.07)",todo,
 api.corporate.formation.documents.bolaget_md.build_bolaget_markdown,corporate,corporate.api.01,"src/lib/formation/documents/bolaget-md.ts:buildBolagetMarkdown (same module, corporate.api.06)",todo,
 api.corporate.formation.start_company_skill.read_start_company_skill,public_api,corporate.api.01,skills/accounted-start-company/SKILL.md (public_api.package.12 ships the file),todo,
+api.corporate.people.ensure_register_party,corporate,corporate.api.01,"src/lib/bolaget/people.ts:ensureRegisterParty (same module, corporate.api.04)",todo,
+api.corporate.register_state.summarize_holdings,corporate,corporate.api.01,"src/lib/bolaget/register-state.ts:summarizeHoldings (same module, corporate.api.04)",todo,
+api.corporate.pdf_data.describe_event,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:describeEvent (same module, corporate.api.04)",todo,
+api.corporate.pdf_data.company_category,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:companyCategory (same module, corporate.api.04)",todo,
+api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"src/lib/bolaget/capital/free-equity.ts:checkFreeEquity (same module, corporate.api.02)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,
