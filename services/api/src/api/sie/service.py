@@ -129,7 +129,9 @@ async def import_sie_chunk(
   import_export, python_service): write one chunk of an SIE import job's vouchers (or finalize the job) under its
   execution lease and return the completion receipt (SIEChunkResult). Only api.bookkeeping.engine.commit_sie_import_chunk
   calls it (PLAN 4.3). A refusal raises api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
-  raise PortStub("function:import_sie_chunk")
+  from api.sie.job_writer import import_sie_chunk as port
+
+  return await port(session, company_id, import_id, worker_id, attempt, phase, chunk_no)
 
 
 async def write_sie_job_entries(
@@ -138,7 +140,9 @@ async def write_sie_job_entries(
   """The `write_sie_job_entries(p_company_id, p_user_id, p_fiscal_period_id, p_entries)` RPC (db_objects: import_export,
   python_service), import_sie_chunk's writer: post the prepared entries, numbered per series in payload order, with their
   gaps and correction history, or nothing; `{inserted_entries: [{id, sourceId, series, voucherNumber, sourceType}]}`."""
-  raise PortStub("function:write_sie_job_entries")
+  from api.sie.job_writer import write_sie_job_entries as port
+
+  return await port(session, company_id, user_id, period_id, entries)
 
 
 async def prepare_sie_job(session: AsyncSession, job: dict[str, Any], deadline: float) -> bool:
@@ -150,8 +154,10 @@ async def prepare_sie_job(session: AsyncSession, job: dict[str, Any], deadline: 
 async def claim_sie_import_job(session: AsyncSession, worker_id: UUID | str, import_id: UUID | str | None = None) -> dict[str, Any] | None:
   """The `claim_sie_import_job(p_worker_id, p_import_id)` RPC (db_objects: import_export, python_service): take the
   two-minute execution lease of a due SIE job (the oldest, or `import_id`'s) and give it its next attempt. Returns the
-  claimed sie_imports row, or None when nothing is due. Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
-  raise PortStub("function:claim_sie_import_job")
+  claimed sie_imports row, or None when nothing is due."""
+  from api.sie.job_rpc import claim_sie_import_job as port
+
+  return await port(session, worker_id, import_id)
 
 
 async def save_sie_import_chunk(
@@ -160,25 +166,29 @@ async def save_sie_import_chunk(
   """The `save_sie_import_chunk(p_company_id, p_import_id, p_worker_id, p_attempt, p_phase, p_chunk_no, p_payload)` RPC
   (db_objects: import_export, python_service): store one prepared chunk under the execution lease. Stub (PLAN 4.10),
   needed by bookkeeping.tests.07."""
-  raise PortStub("function:save_sie_import_chunk")
+  from api.sie.job_rpc import save_sie_import_chunk as port
+
+  return await port(session, company_id, import_id, worker_id, attempt, phase, chunk_no, payload)
 
 
 async def seal_sie_import_preparation(
   session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, manifest: dict[str, Any], chunks_total: int
 ) -> None:
   """The `seal_sie_import_preparation(p_company_id, p_import_id, p_worker_id, p_attempt, p_manifest, p_chunks_total)`
-  RPC (db_objects: import_export, python_service): seal the prepared chunks and move the job to its vouchers phase.
-  Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
-  raise PortStub("function:seal_sie_import_preparation")
+  RPC (db_objects: import_export, python_service): seal the prepared chunks and move the job to its vouchers phase."""
+  from api.sie.job_rpc import seal_sie_import_preparation as port
+
+  return await port(session, company_id, import_id, worker_id, attempt, manifest, chunks_total)
 
 
 async def set_sie_import_audit_mode(
   session: AsyncSession, company_id: UUID | str, import_id: UUID | str, worker_id: UUID | str, attempt: int, mode: str
 ) -> None:
   """The `set_sie_import_audit_mode(p_company_id, p_import_id, p_worker_id, p_attempt, p_mode)` RPC (db_objects:
-  import_export, python_service): one audit row per verifikat, or one compact row per chunk (`chunk`). Stub (PLAN
-  4.10), needed by bookkeeping.tests.07."""
-  raise PortStub("function:set_sie_import_audit_mode")
+  import_export, python_service): one audit row per verifikat, or one compact row per chunk (`chunk`)."""
+  from api.sie.job_rpc import set_sie_import_audit_mode as port
+
+  return await port(session, company_id, import_id, worker_id, attempt, mode)
 
 
 async def complete_sie_import_job(
@@ -191,9 +201,10 @@ async def complete_sie_import_job(
   documentation: dict[str, Any],
 ) -> None:
   """The `complete_sie_import_job(p_company_id, p_import_id, p_worker_id, p_attempt, p_result, p_documentation)` RPC
-  (db_objects: import_export, python_service): complete the job and release its fiscal year. Stub (PLAN 4.10), needed
-  by bookkeeping.tests.07."""
-  raise PortStub("function:complete_sie_import_job")
+  (db_objects: import_export, python_service): complete the job and release its fiscal year."""
+  from api.sie.job_rpc import complete_sie_import_job as port
+
+  return await port(session, company_id, import_id, worker_id, attempt, result, documentation)
 
 
 async def start_sie_append_job(
@@ -240,8 +251,10 @@ async def stop_sie_import_job(
   import_export, python_service; 20261122224500): end a run no retry can pass, under its lease. A job that booked
   nothing fails and gives its year back; one with booked verifikat is paused with no automatic attempt and keeps its
   hold for Ångra. A refusal raises api.bookkeeping.journal_rpc.RpcError: 22023 without a reason, 55000 for a stale lease
-  or attempt. Stub (PLAN 4.10), needed by bookkeeping.tests.07."""
-  raise PortStub("function:stop_sie_import_job")
+  or attempt."""
+  from api.sie.job_rpc import stop_sie_import_job as port
+
+  return await port(session, company_id, import_id, worker_id, attempt, reason)
 
 
 async def undo_sie_import_chunk(session: AsyncSession, company_id: UUID | str, import_id: str, worker_id: str, attempt: int) -> dict[str, Any] | None:
@@ -249,7 +262,9 @@ async def undo_sie_import_chunk(session: AsyncSession, company_id: UUID | str, i
   python_service): reverse one chunk of an SIE import's vouchers and commit its receipt under the execution lease.
   Returns {reversed, done}. Only api.bookkeeping.engine.reverse_sie_import_chunk calls it. A refusal raises
   api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
-  raise PortStub("function:undo_sie_import_chunk")
+  from api.sie.job_writer import undo_sie_import_chunk as port
+
+  return await port(session, company_id, import_id, worker_id, attempt)
 
 
 async def undo_sie_duplicate_repair_chunk(session: AsyncSession, company_id: UUID | str, import_id: str, worker_id: str, attempt: int) -> dict[str, Any] | None:
@@ -257,7 +272,9 @@ async def undo_sie_duplicate_repair_chunk(session: AsyncSession, company_id: UUI
   import_export, python_service; it sets app.sie_repair_job with SET LOCAL): undo one chunk of a duplicate-repair job.
   Returns {reversed, done}. Only api.bookkeeping.engine.reverse_sie_import_chunk calls it. A refusal raises
   api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
-  raise PortStub("function:undo_sie_duplicate_repair_chunk")
+  from api.sie.job_writer import undo_sie_duplicate_repair_chunk as port
+
+  return await port(session, company_id, import_id, worker_id, attempt)
 
 
 async def commit_opening_balance_replacement(

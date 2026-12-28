@@ -25,7 +25,7 @@ from api.tests.bookkeeping.sie_jobs import FISCAL_YEAR, SieJob, job_manifest, se
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.sie.service.stop_sie_import_job")]
+pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.sie.service.start_sie_import_job")]
 
 MANIFEST = job_manifest()
 REASON = (

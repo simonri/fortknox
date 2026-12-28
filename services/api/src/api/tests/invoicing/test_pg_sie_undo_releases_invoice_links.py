@@ -22,7 +22,7 @@ from api.tests.invoicing.conftest import insert_customer, insert_invoice
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.sie.service.undo_sie_import_chunk")]
+pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.sie.service.start_sie_import_job, api.sie.service.request_sie_import_undo")]
 
 
 def job_manifest(filename: str = "synthetic-2024.se") -> dict[str, Any]:

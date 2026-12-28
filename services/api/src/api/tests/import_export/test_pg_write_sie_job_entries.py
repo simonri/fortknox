@@ -10,11 +10,11 @@ import pytest
 from api.bookkeeping.journal_rpc import commit_journal_entry
 from api.sie import service
 from api.tests.fixtures.pg import Seeded, insert_balanced_lines, insert_draft_journal_entry, seed_company
+from api.tests.fixtures.sie_writer import sie_writer_entries
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-WRITER = pytest.mark.needs_stub("api.sie.service.write_sie_job_entries")
 
 
 def line(account: str | None, debit: float = 0, credit: float = 0, order: int = 0, **values: Any) -> dict[str, Any]:
@@ -30,7 +30,8 @@ def entry(source_id: str, day: str, description: str, rows: list[dict[str, Any]]
 
 
 async def write(session: AsyncSession, s: Seeded, *entries: dict[str, Any], period: UUID | None = None) -> list[dict[str, Any]]:
-  return (await service.write_sie_job_entries(session, s.company_id, s.user_id, period or s.fiscal_period_id, list(entries)))["inserted_entries"]
+  batch = await sie_writer_entries(session, s.company_id, s.user_id, list(entries))
+  return (await service.write_sie_job_entries(session, s.company_id, s.user_id, period or s.fiscal_period_id, batch))["inserted_entries"]
 
 
 async def refused(session: AsyncSession, s: Seeded, match: str, *entries: dict[str, Any], period: UUID | None = None) -> None:
@@ -53,7 +54,6 @@ async def insert_sie_import(session: AsyncSession, s: Seeded) -> UUID:
   return (await session.execute(text(statement), {"c": s.company_id, "u": s.user_id, "h": uuid4().hex})).scalar_one()
 
 
-@WRITER
 class TestWriter:
   async def test_a_refused_line_takes_the_header_and_the_number_with_it(self, session: AsyncSession) -> None:
     bad = [line("1930", 100, line_description="Bank"), line(None, credit=100, order=1, line_description="Invalid line")]
