@@ -9,7 +9,7 @@ _WINDOWS_1252 = {**{b: bytes([b]).decode("cp1252", "replace") for b in range(256
 _GARBLED = ("Ã¥", "Ã¤", "Ã¶", "Ã\u0085", "Ã\u0084", "Ã\u0096")
 
 
-def _windows_1252(data: bytes) -> str:
+def windows_1252(data: bytes) -> str:
   return "".join(_WINDOWS_1252[b] for b in data)
 
 
@@ -27,6 +27,6 @@ def decode_file_content(data: bytes) -> str:
     return data[2:].decode("utf-16-be", "replace")
   if data.startswith(codecs.BOM_UTF8):
     rest = data[3:].decode("utf-8", "replace")
-    return rest if "\ufffd" not in rest else _windows_1252(data[3:])
+    return rest if "\ufffd" not in rest else windows_1252(data[3:])
   utf8 = data.decode("utf-8", "replace")
-  return _windows_1252(data) if has_encoding_issues(utf8) else utf8
+  return windows_1252(data) if has_encoding_issues(utf8) else utf8

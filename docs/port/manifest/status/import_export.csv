@@ -316,7 +316,7 @@ files,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/ap
 tests,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
 files,src/lib/import/account-mapper.ts,todo,"services/api/src/api/sie/account_mapper.py is complete but for resolveAccountMatch and applyMappingOverride, which only the web uses (import_export.api.01 and .03); its test file is open"
 files,src/lib/import/sie-import.ts,todo,"services/api/src/api/sie/import_lookup.py holds checkDuplicateImport, findOverlappingPeriodImports, checkDuplicatePeriodImport and loadMappings (import_export.api.01)"
-files,src/lib/import/sie-parser.ts,todo,services/api/src/api/sie/import_lookup.py holds calculateFileHash (import_export.api.01)
+files,src/lib/import/sie-parser.ts,todo,"services/api/src/api/sie/import_lookup.py holds calculateFileHash (import_export.api.01); services/api/src/api/sie/sie_encoding.py holds detectEncoding and decodeBuffer (import_export.api.05, with their test cases in test_sie_encoding.py)"
 files,src/lib/import/skattekonto-file/import-file.ts,todo,services/api/src/api/sie/skattekonto_file/import_file.py holds recordSkattekontoFileImport (import_export.api.01); importSkattekontoFile is import_export.api.12's
 chunks,import_export.api.01,done,
 files,src/app/api/import/skattekonto-file/parse/route.ts,done,services/api/src/api/sie/skattekonto_file/endpoints.py parse_skattekonto_file_upload
@@ -351,7 +351,7 @@ files,src/lib/providers/fortnox/vat-codes.ts,done,"services/api/src/api/migratio
 files,src/lib/providers/bjornlunden/activation.ts,done,"services/api/src/api/migration_providers/lundify.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 files,src/lib/providers/unfinished-connect.ts,done,"services/api/src/api/migration_providers/unfinished_connect.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 files,src/extensions/general/arcim-migration/lib/provider-client.ts,done,"services/api/src/api/migration_providers/provider_client.py, with the provider logins in provider_oauth.py; resolve_consent and fetch_accounting_accounts_direct, which it re-exports, stay stubs of import_export.api.15"
-files,src/extensions/general/arcim-migration/lib/sie-fetcher.ts,todo,"services/api/src/api/migration_providers/sie_fetcher.py: classifySieFetchFailure, getAllowedFiscalYears, the year limit and FiscalYearSelectionError ported by import_export.api.02 (providerSupportsSie in provider_catalog.py); open: fetchProviderSieFiles (stub)"
+files,src/extensions/general/arcim-migration/lib/sie-fetcher.ts,done,"services/api/src/api/migration_providers/sie_fetcher.py (classification, window and year limit by import_export.api.02; providerSupportsSie in provider_catalog.py; the fetchers by import_export.api.05); also web: apps/web/src/extensions/general/arcim-migration/lib/sie-fetcher.ts (SieFetchFailure)"
 files,src/extensions/general/arcim-migration/lib/entity-mapper.ts,done,"services/api/src/api/migration_providers/entity_mapper.py; the invoice mappers and VAT resolution by import_export.api.02, the party mappers, type inference and buildFxRateIndex by import_export.api.03 (parity: tests/parity/import_export map_customer, map_supplier, map_*_invoice)"
 files,src/extensions/general/arcim-migration/lib/import-documents.ts,done,"services/api/src/api/migration_providers/import_documents.py (the sweep) and services/api/src/api/migration_providers/underlag_sources.py (the Bokio, Visma and Fortnox sources)"
 files,src/extensions/general/arcim-migration/__tests__/bl-lundify-activation.test.ts,done,services/api/src/api/tests/import_export/test_arcim_oauth_callback.py
@@ -636,3 +636,21 @@ env,FORTNOX_ASSET_SCOPES_APPROVED,done,"FORTKNOX_FORTNOX_ASSET_SCOPES_APPROVED (
 env,BJORN_LUNDEN_CLIENT_ID,done,"FORTKNOX_BJORN_LUNDEN_CLIENT_ID (api.settings, read by api/migration_providers/provider_oauth.py)"
 env,BJORN_LUNDEN_CLIENT_SECRET,done,"FORTKNOX_BJORN_LUNDEN_CLIENT_SECRET (api.settings, read by api/migration_providers/provider_oauth.py)"
 chunks,import_export.api.04,done,see the file rows
+files,src/extensions/general/arcim-migration/lib/relink-registration-vouchers.ts,done,services/api/src/api/migration_providers/relink_registration_vouchers.py (joinKey and uniqueByKey in supplier_invoice_identity.py)
+files,src/extensions/general/arcim-migration/manifest.json,done,the arcim-migration entry of services/api/src/api/integrations/catalog.py (its env vars are FORTKNOX_* in api.settings)
+files,src/extensions/general/arcim-migration/types.ts,done,"the result contract: apps/web/src/extensions/general/arcim-migration/types.ts (type-only for the wizard); on the server the results are dicts under the same keys (migration_run.py), ARCIM_PROVIDERS is provider_catalog.MIGRATION_PROVIDERS and ConsentRecord/OtcResponse are provider_client.py's"
+files,src/extensions/general/arcim-migration/__tests__/provider-catalog.test.ts,done,services/api/src/api/tests/import_export/test_provider_catalog.py; cases 2/2
+tests,src/extensions/general/arcim-migration/__tests__/provider-catalog.test.ts,done,services/api/src/api/tests/import_export/test_provider_catalog.py; cases 2/2
+files,src/extensions/general/arcim-migration/lib/__tests__/relink-registration-vouchers.test.ts,done,services/api/src/api/tests/import_export/test_relink_registration_vouchers.py; cases 7/7 on real invoice rows
+tests,src/extensions/general/arcim-migration/lib/__tests__/relink-registration-vouchers.test.ts,done,services/api/src/api/tests/import_export/test_relink_registration_vouchers.py; cases 7/7 on real invoice rows
+files,src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,done,"services/api/src/api/tests/import_export/test_sie_fetcher.py; cases 22/22, plus the empty export, the older WINT selection and the hole in WINT's years"
+tests,src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,done,"services/api/src/api/tests/import_export/test_sie_fetcher.py; cases 22/22, plus the empty export, the older WINT selection and the hole in WINT's years"
+files,src/lib/providers/wint/sie-builder.ts,done,ported early by import_export.api.05: services/api/src/api/migration_providers/wint_sie_builder.py; parity import_export/render_wint_sie
+files,src/lib/providers/wint/__tests__/sie-builder.test.ts,done,ported early by import_export.api.05: services/api/src/api/tests/import_export/test_wint_sie_builder.py; cases 14/14 (what the 4 cases read through our own parser is one needs_stub test on api.sie.service.parse_sie_file; the text itself is asserted whole)
+tests,src/lib/providers/wint/__tests__/sie-builder.test.ts,done,ported early by import_export.api.05: services/api/src/api/tests/import_export/test_wint_sie_builder.py; cases 14/14 (what the 4 cases read through our own parser is one needs_stub test on api.sie.service.parse_sie_file; the text itself is asserted whole)
+stubs,api.sie.service.decode_sie_file,done,ported by import_export.api.05: services/api/src/api/sie/sie_encoding.py
+stubs,api.sie.service.detect_sie_encoding,done,ported by import_export.api.05: services/api/src/api/sie/sie_encoding.py
+stubs,api.migration_providers.sie_fetcher.fetch_provider_sie_files,done,ported by import_export.api.05: services/api/src/api/migration_providers/sie_fetcher.py
+stubs,api.migration_providers.migration_run.relink_registration_vouchers,done,ported by import_export.api.05: services/api/src/api/migration_providers/relink_registration_vouchers.py
+stubs,web:apps/web/src/extensions/general/arcim-migration/types.ts,done,the web's copy of the result contract stays there (import_export.api.05)
+stubs,web:apps/web/src/extensions/general/arcim-migration/lib/sie-fetcher.ts,done,the web's copy of SieFetchFailure stays there (import_export.api.05)

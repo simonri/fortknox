@@ -14,7 +14,15 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from api.invoices import bulk_reconcile_supplier_vouchers as bulk_reconcile
-from api.migration_providers import complete_bokio_supplier_invoices, migrate_routes, migration_run, provider_client, refresh_migrated_payment_state, sie_routes
+from api.migration_providers import (
+  complete_bokio_supplier_invoices,
+  migrate_routes,
+  migration_run,
+  provider_client,
+  refresh_migrated_payment_state,
+  relink_registration_vouchers,
+  sie_routes,
+)
 from api.migration_providers.provider_errors import ProviderCallError
 from api.models.user import User
 from api.supplier_invoices.inbox_common import own_sessions
@@ -286,7 +294,7 @@ class TestReconcile:
   @pytest.fixture(autouse=True)
   def _passes(self, run: Migration) -> None:
     run.fakes.patch(bulk_reconcile, "reconcile_supplier_invoice_vouchers", PAYMENT_RESULT)
-    run.fakes.patch(migration_run, "relink_registration_vouchers", LINK_RESULT)
+    run.fakes.patch(relink_registration_vouchers, "relink_registration_vouchers", LINK_RESULT)
     run.fakes.patch(refresh_migrated_payment_state, "refresh_migrated_supplier_payment_state", REFRESH_RESULT)
 
   async def test_without_a_consent_runs_the_payment_reconcile_only(self, run: Migration) -> None:
@@ -366,7 +374,7 @@ class TestReconcilePersistence:
   async def _own_session(self, run: Migration) -> AsyncIterator[None]:
     run.fakes.patch(bulk_reconcile, "reconcile_supplier_invoice_vouchers", PAYMENT_RESULT)
     run.fakes.patch(refresh_migrated_payment_state, "refresh_migrated_supplier_payment_state", REFRESH_RESULT)
-    run.fakes.patch(migration_run, "relink_registration_vouchers", LINK_RESULT)
+    run.fakes.patch(relink_registration_vouchers, "relink_registration_vouchers", LINK_RESULT)
     async with own_sessions(run.session)() as session:
       run.session = session
       run.ctx = context(session, user_id=run.user.id, company_id=run.company)

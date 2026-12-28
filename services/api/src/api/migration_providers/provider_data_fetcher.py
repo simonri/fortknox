@@ -73,6 +73,16 @@ async def hydrate_supplier_invoices(
   raise PortStub(f"{_TS}:hydrateSupplierInvoices")
 
 
+async def fetch_sales_invoices_hydrated(provider: str, access_token: str, provider_company_id: str | None = None) -> HydratedInvoices:
+  """The provider's sales invoice register, each invoice with its detail form as far as the default budget reaches."""
+  raise PortStub(f"{_TS}:fetchSalesInvoicesHydrated")
+
+
+async def fetch_supplier_invoices_hydrated(provider: str, access_token: str, provider_company_id: str | None = None) -> HydratedInvoices:
+  """The supplier twin of fetch_sales_invoices_hydrated."""
+  raise PortStub(f"{_TS}:fetchSupplierInvoicesHydrated")
+
+
 async def fetch_invoice_completion_page(provider: str, access_token: str, provider_company_id: str | None, part: str, page: int) -> dict[str, Any]:
   """One page of the provider's customer invoices as the discovery evidence of the invoice-row pass, no customer, line or
   amount: `{sources: [{id, detailId, invoiceNumber, issueDate, creditNote}], nextPage, nextPart}`."""

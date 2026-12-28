@@ -1,5 +1,4 @@
-"""What /migrate and /reconcile run: the port of src/extensions/general/arcim-migration/lib/migration-orchestrator.ts, and the
-provider-backed repair passes (stubs, PLAN 4.10), each owned by a later import_export chunk.
+"""What /migrate and /reconcile run: the port of src/extensions/general/arcim-migration/lib/migration-orchestrator.ts.
 
 /migrate imports what a provider's API holds beside the ledger (accounts, balances and vouchers arrive through SIE files) and
 the registers, which the background job imports (migration_job_worker): company information, Fortnox's asset register, the
@@ -17,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.error_messages import get_provider_resource_forbidden_message
 from api.common.js_error import error_message
-from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.companies.settings_writer import write_company_settings
 from api.invoices.bulk_reconcile_supplier_vouchers import reconcile_supplier_invoice_vouchers
@@ -29,8 +27,6 @@ from api.parties.suggest import suggest_parties_for_company
 from api.vat.vat_number import is_valid_swedish_vat_number, normalize_vat_number
 
 log = structlog.get_logger("extensions/arcim-migration/migration-orchestrator")
-
-_LIB = "src/extensions/general/arcim-migration/lib"
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,11 +190,3 @@ async def _import_company_info(session: AsyncSession, options: MigrationOptions,
     run.step_failed("companyInfo", written.code, written.message_sv or "Företagsinformationen kunde inte sparas.")
   else:
     run.results["companyInfo"] = {"imported": True}
-
-
-async def relink_registration_vouchers(session: AsyncSession, *, company_id: str, consent_id: str, dry_run: bool) -> dict[str, Any]:
-  """The verifikat that booked each migrated invoice, linked by the voucher reference re-fetched from the provider:
-  `{providerInvoices, matched, linked, refNotFetched, ambiguous, amountMismatch, ...}`.
-
-  A real run commits after each invoice it writes: POST /reconcile rolls back what a database error leaves open."""
-  raise PortStub(f"{_LIB}/relink-registration-vouchers.ts:relinkRegistrationVouchers")

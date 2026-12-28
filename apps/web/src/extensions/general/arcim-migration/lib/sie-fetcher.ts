@@ -1,8 +1,6 @@
 /**
- * Stub of Accounted's src/extensions/general/arcim-migration/lib/sie-fetcher.ts (import_export.api.05): SieFetchFailure,
- * the shape of a failed year that the wizard (ArcimMigrationWorkspace) imports type-only, copied from the TS with
- * ProviderCallErrorCode and ProviderRefusalReason (src/lib/providers/with-provider-call.ts) spelled out. The
- * import_export module ports the file and replaces this one.
+ * SieFetchFailure of Accounted's src/extensions/general/arcim-migration/lib/sie-fetcher.ts: the shape of a failed year,
+ * as api.migration_providers.sie_fetcher answers it.
  */
 
 type ProviderCallErrorCode =

@@ -17,7 +17,13 @@ from api.common.js_error import UNDEFINED
 from api.common.js_json import js_stringify, json_parse
 from api.integrations.types import ExtensionContext
 from api.invoices import bulk_reconcile_supplier_vouchers as bulk_reconcile
-from api.migration_providers import complete_bokio_supplier_invoices, migration_run, provider_client, refresh_migrated_payment_state
+from api.migration_providers import (
+  complete_bokio_supplier_invoices,
+  migration_run,
+  provider_client,
+  refresh_migrated_payment_state,
+  relink_registration_vouchers,
+)
 from api.migration_providers.migration_run import MigrationOptions, keep_finished_writes
 from api.migration_providers.provider_catalog import MIGRATION_PROVIDERS
 from api.migration_providers.provider_client import ConsentNotFoundError
@@ -242,7 +248,9 @@ async def reconcile(request: Request, ctx: ExtensionContext) -> Response:
   registration_links, links_error = None, refresh_error
   if refresh_error is None:
     try:
-      registration_links = await migration_run.relink_registration_vouchers(ctx.session, company_id=ctx.company_id, consent_id=consent_id, dry_run=dry_run)
+      registration_links = await relink_registration_vouchers.relink_registration_vouchers(
+        ctx.session, company_id=ctx.company_id, consent_id=consent_id, dry_run=dry_run
+      )
       if not dry_run:
         await ctx.session.commit()
       counted = ("providerInvoices", "matched", "linked", "refNotFetched", "ambiguous", "amountMismatch")

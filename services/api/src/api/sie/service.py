@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.sie import sie_encoding
 
 
 async def with_sie_period_read[T](
@@ -457,8 +458,8 @@ def parse_sie_file(content: str) -> Any:
 
 def decode_sie_file(data: bytes) -> str:
   """src/lib/import/sie-parser.ts decodeBuffer(buffer, detectEncoding(buffer)): the file as text, whichever of CP437,
-  UTF-8 and Windows-1252 it is in. Stub (PLAN 4.10), needed by import_export.api.01."""
-  raise PortStub("src/lib/import/sie-parser.ts:decodeBuffer")
+  UTF-8 and Windows-1252 it is in."""
+  return sie_encoding.decode_sie(data, sie_encoding.detect_sie_encoding(data))
 
 
 def suggest_sie_mappings(
@@ -478,8 +479,8 @@ async def load_mappings(session: AsyncSession, company_id: UUID) -> list[dict[st
 
 def detect_sie_encoding(data: bytes) -> str:
   """src/lib/import/sie-parser.ts detectEncoding: the encoding decode_sie_file reads the file in, as the preview names it
-  ('cp437', 'utf8' or 'windows1252'). Stub (PLAN 4.10), needed by import_export.api.01."""
-  raise PortStub("src/lib/import/sie-parser.ts:detectEncoding")
+  ('cp437', 'utf8' or 'windows1252')."""
+  return sie_encoding.detect_sie_encoding(data)
 
 
 def generate_import_preview(parsed: Any, mappings: list[dict[str, Any]]) -> dict[str, Any]:
