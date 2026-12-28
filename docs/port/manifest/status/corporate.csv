@@ -290,3 +290,19 @@ stubs,api.corporate.meetings.payloads.parse_decision_payload,done,ported by corp
 chunks,corporate.api.02,done,
 files,src/lib/bolaget/meetings/rules.ts,done,services/api/src/api/corporate/meetings/rules.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
 files,src/lib/bolaget/meetings/template.ts,done,ported early by corporate.api.03 part 1 (the store reads all of it): services/api/src/api/corporate/meetings/template.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
+files,src/lib/bolaget/meetings/store.ts,done,services/api/src/api/corporate/meetings/store.py; tests services/api/src/api/tests/corporate/test_meeting_store.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
+files,src/lib/bolaget/meetings/signing.ts,done,services/api/src/api/corporate/meetings/signing.py; tests services/api/src/api/tests/corporate/test_meeting_signing.py
+files,src/lib/bolaget/meetings/signing-sync.ts,done,services/api/src/api/corporate/meetings/signing_sync.py; tests services/api/src/api/tests/corporate/test_meeting_signing.py
+files,src/lib/bolaget/meetings/__tests__/rules.test.ts,done,cases 25/25: services/api/src/api/tests/corporate/test_meeting_rules.py
+files,src/lib/bolaget/meetings/__tests__/services.test.ts,done,"cases 18/18: services/api/src/api/tests/corporate/test_meeting_store.py (15), services/api/src/api/tests/corporate/test_register_effects.py (3)"
+tests,src/lib/bolaget/meetings/__tests__/rules.test.ts,done,cases 25/25: services/api/src/api/tests/corporate/test_meeting_rules.py
+tests,src/lib/bolaget/meetings/__tests__/services.test.ts,done,"cases 18/18: services/api/src/api/tests/corporate/test_meeting_store.py (15), services/api/src/api/tests/corporate/test_register_effects.py (3)"
+stubs,api.corporate.meetings.store.create_meeting,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/store.py
+stubs,api.corporate.meetings.store.update_meeting,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/store.py
+stubs,api.corporate.meetings.store.delete_meeting,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/store.py
+stubs,api.corporate.meetings.store.hold_meeting,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/store.py
+stubs,api.corporate.meetings.store.record_decision,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/store.py
+stubs,api.corporate.meetings.store.delete_decision,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/store.py
+stubs,api.corporate.meetings.signing.render_meeting_pdf,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/signing.py
+stubs,api.corporate.meetings.signing.request_meeting_signatures,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/signing.py
+stubs,api.corporate.meetings.signing.sign_meeting_manually,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/signing.py

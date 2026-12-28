@@ -16,7 +16,7 @@ _TEMPLATE = "corporate/minutes.html"
 
 
 def render_minutes_html(data: MinutesPdfData) -> str:
-  return render_html(_TEMPLATE, {"data": data}, [_TEMPLATES_DIR])
+  return render_html(_TEMPLATE, {"data": data, "document_title": None}, [_TEMPLATES_DIR])
 
 
 async def render_minutes_pdf(data: MinutesPdfData, *, document_title: str | None = None) -> bytes:

@@ -113,3 +113,4 @@ api.corporate.pdf_data.company_category,corporate,corporate.api.01,"src/lib/bola
 api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"src/lib/bolaget/capital/free-equity.ts:checkFreeEquity (same module, corporate.api.02)"
 api.corporate.people.load_full_personnummer,corporate,corporate.api.02,"src/lib/bolaget/people.ts:loadFullPersonnummer (same module, corporate.api.04)"
 api.corporate.meetings.payloads.parse_decision_payload,corporate,corporate.api.02,"src/lib/bolaget/meetings/payloads.ts:parseDecisionPayload (same module, corporate.api.02 part 3)"
+api.corporate.meetings.view.build_meeting_view,corporate,corporate.api.03,"src/lib/bolaget/meetings/view.ts:buildMeetingView (same module, corporate.api.03 part 2)"

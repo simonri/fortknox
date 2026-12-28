@@ -19,7 +19,7 @@ from api.models.corporate import SigningRequest, SigningRequestSigner
 from api.models.platform import CorporateDecision, CorporateMeeting
 
 _MEETING = tuple(getattr(CorporateMeeting, name) for name in MEETING_COLUMNS.split(", "))
-_DECISION = tuple(getattr(CorporateDecision, "text_" if name == "text" else name) for name in DECISION_COLUMNS.split(", "))
+_DECISION = tuple((CorporateDecision.text_.label("text") if name == "text" else getattr(CorporateDecision, name)) for name in DECISION_COLUMNS.split(", "))
 _DATES = frozenset({"meeting_date", "kallelse_date"})
 _IDS = frozenset({"chair_party_id", "secretary_party_id", "fiscal_period_id", "minutes_document_id", "signed_document_id", "signing_request_id"})
 

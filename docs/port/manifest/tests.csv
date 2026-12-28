@@ -2388,8 +2388,8 @@ src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,corporate,6,50,done,s
 src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,corporate,10,261,done,cases 10/10: services/api/src/api/tests/corporate/test_ku31_xml.py
 src/lib/bolaget/capital/__tests__/ku31.test.ts,test,corporate,11,242,done,cases 11/11: services/api/src/api/tests/corporate/test_ku31.py
 src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,corporate,3,39,done,cases 3/3: services/api/src/api/tests/corporate/test_annual_report_proposal.py
-src/lib/bolaget/meetings/__tests__/rules.test.ts,test,corporate,25,413,todo,
-src/lib/bolaget/meetings/__tests__/services.test.ts,test,corporate,18,296,todo,
+src/lib/bolaget/meetings/__tests__/rules.test.ts,test,corporate,25,413,done,cases 25/25: services/api/src/api/tests/corporate/test_meeting_rules.py
+src/lib/bolaget/meetings/__tests__/services.test.ts,test,corporate,18,296,done,"cases 18/18: services/api/src/api/tests/corporate/test_meeting_store.py (15), services/api/src/api/tests/corporate/test_register_effects.py (3)"
 src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,corporate,6,118,todo,
 src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,test,corporate,9,122,todo,
 src/lib/bolaget/owner-tax/__tests__/ku20-xml.test.ts,test,corporate,3,79,todo,

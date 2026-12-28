@@ -6036,8 +6036,8 @@ src/lib/bolaget/errors.ts,lib,api,44,corporate,corporate.api.02,done,ported earl
 src/lib/bolaget/gate.ts,lib,api,47,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/gate.py
 src/lib/bolaget/hub.ts,lib,api,53,corporate,corporate.api.02,done,apps/web/src/lib/bolaget/hub.ts (the server's gate reads api.corporate.gate)
 src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,api,39,corporate,corporate.api.02,done,cases 3/3: services/api/src/api/tests/corporate/test_annual_report_proposal.py
-src/lib/bolaget/meetings/__tests__/rules.test.ts,test,api,413,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/__tests__/services.test.ts,test,api,296,corporate,corporate.api.03,todo,
+src/lib/bolaget/meetings/__tests__/rules.test.ts,test,api,413,corporate,corporate.api.03,done,cases 25/25: services/api/src/api/tests/corporate/test_meeting_rules.py
+src/lib/bolaget/meetings/__tests__/services.test.ts,test,api,296,corporate,corporate.api.03,done,"cases 18/18: services/api/src/api/tests/corporate/test_meeting_store.py (15), services/api/src/api/tests/corporate/test_register_effects.py (3)"
 src/lib/bolaget/meetings/disposition-sentence.ts,lib,api,59,corporate,corporate.api.02,done,"services/api/src/api/corporate/disposition_sentence.py, apps/web/src/lib/bolaget/meetings/disposition-sentence.ts; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py"
 src/lib/bolaget/meetings/effects.ts,lib,api,123,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/effects.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
 src/lib/bolaget/meetings/errors.ts,lib,api,53,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/errors.py
@@ -6045,11 +6045,11 @@ src/lib/bolaget/meetings/minutes-pdf-data.ts,lib,api,133,corporate,corporate.api
 src/lib/bolaget/meetings/minutes-pdf.tsx,lib,api,127,corporate,corporate.api.02,done,"services/api/src/api/corporate/meetings/minutes_pdf.py, templates/corporate/minutes.html; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py"
 src/lib/bolaget/meetings/minutes-text.ts,lib,api,245,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/minutes_text.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
 src/lib/bolaget/meetings/payloads.ts,lib,api,188,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/payloads.py; parity tests/parity/corporate/test_parity_corporate_api02_payloads.py
-src/lib/bolaget/meetings/rules.ts,lib,api,456,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/signing-sync.ts,lib,api,103,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/signing.ts,lib,api,174,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/store.ts,lib,api,1009,corporate,corporate.api.03,todo,
-src/lib/bolaget/meetings/template.ts,lib,api,274,corporate,corporate.api.03,todo,
+src/lib/bolaget/meetings/rules.ts,lib,api,456,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/rules.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
+src/lib/bolaget/meetings/signing-sync.ts,lib,api,103,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/signing_sync.py; tests services/api/src/api/tests/corporate/test_meeting_signing.py
+src/lib/bolaget/meetings/signing.ts,lib,api,174,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/signing.py; tests services/api/src/api/tests/corporate/test_meeting_signing.py
+src/lib/bolaget/meetings/store.ts,lib,api,1009,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/store.py; tests services/api/src/api/tests/corporate/test_meeting_store.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
+src/lib/bolaget/meetings/template.ts,lib,api,274,corporate,corporate.api.03,done,ported early by corporate.api.03 part 1 (the store reads all of it): services/api/src/api/corporate/meetings/template.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
 src/lib/bolaget/meetings/types.ts,lib,api,182,corporate,corporate.api.03,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary
 src/lib/bolaget/meetings/view.ts,lib,api,272,corporate,corporate.api.03,todo,
 src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,api,118,corporate,corporate.api.03,todo,
