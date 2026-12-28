@@ -4157,7 +4157,7 @@ src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,test,api,
 src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,test,api,23,import_export,import_export.api.05,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py TestRevoke; cases 2/2
 src/extensions/general/cloud-backup/lib/__tests__/run-claim.test.ts,test,api,263,import_export,import_export.api.18,done,ported early by import_export.api.05 part 1: services/api/src/api/tests/import_export/test_backup_run_claim.py; cases 16/17 (an unreadable record: a failed query raises by itself here)
 src/extensions/general/cloud-backup/lib/__tests__/schedule-record.ts,test,api,58,import_export,import_export.api.05,done,a helper without cases; its counterpart is services/api/src/api/tests/import_export/backup_records.py (real rows)
-src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,api,320,import_export,import_export.api.05,todo,
+src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,test,api,320,import_export,import_export.api.05,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats"
 src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,api,295,import_export,import_export.api.06,todo,
 src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,api,835,import_export,import_export.api.06,todo,
 src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,api,66,import_export,import_export.api.18,done,"ported early by import_export.api.05 part 2: services/api/src/api/tests/import_export/test_backup_upload_chunks.py; cases 5/5, plus closing the source when an upload ends early"

@@ -704,3 +704,6 @@ tests,src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts
 tests,src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,done,"services/api/src/api/tests/import_export/test_backup_google_drive.py; cases 26/26 through the real fetch, plus google-provider.ts (folder pair, in place or new)"
 tests,src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py; cases 14/14
 tests,src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py TestRevoke; cases 2/2
+files,src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats"
+tests,src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats"
+chunks,import_export.api.05,done,see the file rows
