@@ -154,6 +154,12 @@ class TestPutInputs:
   async def test_400s(self, client: httpx.AsyncClient, forening: Books, body: dict[str, Any]) -> None:
     assert (await client.put(INPUTS, params=asked(forening), json=body)).status_code == 400
 
+  @pytest.mark.parametrize("number", ["1e999", "-1e999", "1" + "0" * 400])
+  async def test_400s_an_override_that_overflows_to_infinity(self, client: httpx.AsyncClient, forening: Books, number: str) -> None:
+    raw = f'{{"allmannyttig":true,"account_treatments":{{}},"field_overrides":{{"8671":{number}}}}}'
+    res = await client.put(INPUTS, params=asked(forening), content=raw, headers={"content-type": "application/json"})
+    assert res.status_code == 400, res.text
+
   async def test_400s_a_missing_period_id(self, client: httpx.AsyncClient) -> None:
     assert (await client.put(INPUTS, json=BODY)).status_code == 400
 

@@ -4,6 +4,7 @@ CHECKs hold the shape; the field-level rules (which codes exist, their value set
 are checked here before a save."""
 
 import json
+import math
 import re
 from collections.abc import Mapping
 from typing import Annotated, Any, Literal
@@ -36,7 +37,7 @@ def _field_value(value: Any) -> Ink3FieldValue:
     return value
   if isinstance(value, str):
     return run_checks(value, max_len(_MAX_TEXT))  # type: ignore[no-any-return]
-  if isinstance(value, int | float) and value == int(value):
+  if isinstance(value, int) or (isinstance(value, float) and math.isfinite(value) and value == int(value)):
     return run_checks(int(value), int_check(), gte(-_MAX_AMOUNT), lte(_MAX_AMOUNT))  # type: ignore[no-any-return]
   raise zod_issue("invalid_union", "Invalid input")
 
