@@ -2,21 +2,19 @@
 sentences, their content and what their PDF prints), what an election does to the roles and the disposition sentence.
 docs/port/tools/parity/record_corporate_api02_minutes.py records the fixtures."""
 
-from collections.abc import Sequence
 from datetime import datetime
+from decimal import Decimal
 from html.parser import HTMLParser
-from typing import Any
+from typing import Any, cast
 
-import pytest
 from api.corporate import disposition_sentence
 from api.corporate.capital import ku31
 from api.corporate.csv_export import aktiebok_csv
-from api.corporate.meetings import payloads
 from api.corporate.meetings.effects import changes_roles, register_effects_from
 from api.corporate.meetings.minutes_pdf import render_minutes_html
 from api.corporate.meetings.minutes_pdf_data import build_minutes_pdf_data, minutes_filename
 from api.corporate.meetings.minutes_text import decision_text
-from api.corporate.meetings.payloads import PayloadCheck
+from api.corporate.meetings.rules import DecisionShape
 from api.tests.parity.conftest import ParityCase, load_parity, parity_diff
 
 
@@ -26,14 +24,17 @@ def _cases(name: str) -> list[ParityCase]:
   return cases
 
 
-def _parses_as_recorded(monkeypatch: pytest.MonkeyPatch, decisions: Sequence[Any], parsed: Sequence[Any]) -> None:
-  """parse_decision_payload lands with corporate.api.02's part 3: until then the terms are the ones Accounted parsed."""
+def _doubles(value: Any) -> Any:
+  """Recorded terms as they are read from the database (JSON numbers)."""
+  if isinstance(value, dict):
+    return {key: _doubles(item) for key, item in value.items()}
+  if isinstance(value, list):
+    return [_doubles(item) for item in value]
+  return float(value) if isinstance(value, Decimal) else value
 
-  def parse_decision_payload(kind: str, payload: Any) -> PayloadCheck:
-    found = next(p for d, p in zip(decisions, parsed, strict=True) if (d["kind"], d["payload"]) == (kind, payload))
-    return PayloadCheck(ok=found["ok"], payload=found["payload"])
 
-  monkeypatch.setattr(payloads, "parse_decision_payload", parse_decision_payload)
+def _stored(decision: dict[str, Any]) -> dict[str, Any]:
+  return {**decision, "payload": _doubles(decision["payload"])}
 
 
 def test_the_aktiebok_as_csv() -> None:
@@ -53,21 +54,19 @@ def test_the_time_a_file_was_made() -> None:
     assert ku31.stockholm_timestamp(datetime.fromisoformat(case.args[0])) == case.result
 
 
-def test_the_sentence_of_every_kind_of_decision(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_sentence_of_every_kind_of_decision() -> None:
   texts = set()
   for case in _cases("text"):
     decision, ctx = case.args
-    _parses_as_recorded(monkeypatch, [decision], [case.result["parsed"]])
-    assert decision_text(decision, ctx) == case.result["text"], case.args
-    texts.add(case.result["text"])
+    assert decision_text(_stored(decision), ctx) == case.result, case.args
+    texts.add(case.result)
   assert len(texts) > 200
 
 
-def test_what_the_elections_do_to_the_roles(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_what_the_elections_do_to_the_roles() -> None:
   for case in _cases("effects"):
     roles, decisions, meeting_date = case.args
-    _parses_as_recorded(monkeypatch, decisions, case.result["parsed"])
-    view = register_effects_from(roles, decisions, meeting_date)
+    view = register_effects_from(roles, [cast(DecisionShape, _stored(d)) for d in decisions], meeting_date)
     assert not parity_diff(view, case.result["view"], str(case.args))
     assert changes_roles(view) is case.result["changes"]
 

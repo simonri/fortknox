@@ -285,3 +285,6 @@ stubs,api.corporate.service.company_identity,done,ported by corporate.api.02: se
 stubs,api.corporate.disposition_sentence,done,ported by corporate.api.02: services/api/src/api/corporate/disposition_sentence.py
 stubs,web:apps/web/src/lib/bolaget/hub.ts,done,ported by corporate.api.02: apps/web/src/lib/bolaget/hub.ts
 stubs,web:apps/web/src/lib/bolaget/meetings/disposition-sentence.ts,done,ported by corporate.api.02: apps/web/src/lib/bolaget/meetings/disposition-sentence.ts
+files,src/lib/bolaget/meetings/payloads.ts,done,services/api/src/api/corporate/meetings/payloads.py; parity tests/parity/corporate/test_parity_corporate_api02_payloads.py
+stubs,api.corporate.meetings.payloads.parse_decision_payload,done,ported by corporate.api.02: services/api/src/api/corporate/meetings/payloads.py
+chunks,corporate.api.02,done,

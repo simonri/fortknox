@@ -1,6 +1,6 @@
 """What signed minutes do to the roles, the meeting services' failures and the minutes file (corporate.api.02 part 2). The three
 applyRegisterEffects cases of src/lib/bolaget/meetings/__tests__/services.test.ts are ported here with their subject; the roles service
-(corporate.api.05) and parse_decision_payload (corporate.api.02 part 3) answer what the TS did. The plan itself, the sentences and the
+(corporate.api.05) answers what the TS did. The plan itself, the sentences and the
 content of the minutes are pinned by tests/parity/corporate/test_parity_corporate_api02_minutes.py."""
 
 from typing import Any, cast
@@ -12,12 +12,10 @@ import structlog
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.corporate import roles as company_roles
 from api.corporate import service
-from api.corporate.meetings import payloads
 from api.corporate.meetings.effects import apply_register_effects
 from api.corporate.meetings.errors import MeetingError, meeting_failure
 from api.corporate.meetings.minutes_pdf import render_minutes_pdf
 from api.corporate.meetings.minutes_pdf_data import MinutesPdfData
-from api.corporate.meetings.payloads import PayloadCheck
 from api.corporate.meetings.rules import DecisionShape
 from api.corporate.people import PartyRefError
 from api.tests.corporate.conftest import done, refused
@@ -76,7 +74,6 @@ def roles(monkeypatch: pytest.MonkeyPatch) -> Roles:
   monkeypatch.setattr(service, "load_roles", load_roles)
   monkeypatch.setattr(company_roles, "end_company_role", end_company_role)
   monkeypatch.setattr(company_roles, "add_company_role", add_company_role)
-  monkeypatch.setattr(payloads, "parse_decision_payload", lambda _kind, payload: PayloadCheck(ok=True, payload=payload))
   return roles
 
 

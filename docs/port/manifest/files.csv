@@ -6044,7 +6044,7 @@ src/lib/bolaget/meetings/errors.ts,lib,api,53,corporate,corporate.api.02,done,se
 src/lib/bolaget/meetings/minutes-pdf-data.ts,lib,api,133,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/minutes_pdf_data.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
 src/lib/bolaget/meetings/minutes-pdf.tsx,lib,api,127,corporate,corporate.api.02,done,"services/api/src/api/corporate/meetings/minutes_pdf.py, templates/corporate/minutes.html; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py"
 src/lib/bolaget/meetings/minutes-text.ts,lib,api,245,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/minutes_text.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
-src/lib/bolaget/meetings/payloads.ts,lib,api,188,corporate,corporate.api.02,todo,
+src/lib/bolaget/meetings/payloads.ts,lib,api,188,corporate,corporate.api.02,done,services/api/src/api/corporate/meetings/payloads.py; parity tests/parity/corporate/test_parity_corporate_api02_payloads.py
 src/lib/bolaget/meetings/rules.ts,lib,api,456,corporate,corporate.api.03,todo,
 src/lib/bolaget/meetings/signing-sync.ts,lib,api,103,corporate,corporate.api.03,todo,
 src/lib/bolaget/meetings/signing.ts,lib,api,174,corporate,corporate.api.03,todo,

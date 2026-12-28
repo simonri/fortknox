@@ -1,7 +1,6 @@
 /**
  * Oracle for corporate.api.02 (part 2): the aktiebok as CSV, how a kontrolluppgift names its recipient, the minutes (their
- * sentences, their content and their PDF), what an election does to the roles and the disposition sentence. The payloads each
- * decision parses to are recorded beside the result, for a port that runs before payloads.ts does.
+ * sentences, their content and their PDF), what an election does to the roles and the disposition sentence.
  * Recorded by docs/port/tools/parity/record_corporate_api02_minutes.py.
  */
 
@@ -22,7 +21,6 @@ import {
   minutesFilename,
 } from "@/lib/bolaget/meetings/minutes-pdf-data";
 import { decisionText } from "@/lib/bolaget/meetings/minutes-text";
-import { parseDecisionPayload } from "@/lib/bolaget/meetings/payloads";
 
 export function csv(data: any, view: any) {
   return aktiebokCsv(data, view);
@@ -45,24 +43,13 @@ export function timestamp(iso: string) {
   return stockholmTimestamp(new Date(iso));
 }
 
-function parsedPayload(decision: any) {
-  const parsed = parseDecisionPayload(decision.kind, decision.payload);
-  return parsed.ok
-    ? { ok: true, payload: parsed.payload }
-    : { ok: false, payload: {} };
-}
-
 export function text(decision: any, ctx: any) {
-  return {
-    parsed: parsedPayload(decision),
-    text: decisionText(decision, ctx),
-  };
+  return decisionText(decision, ctx);
 }
 
 export function effects(roles: any, decisions: any[], meetingDate: string) {
   const view = registerEffectsFrom(roles, decisions, meetingDate);
   return {
-    parsed: decisions.map(parsedPayload),
     view,
     changes: changesRoles(view),
   };
