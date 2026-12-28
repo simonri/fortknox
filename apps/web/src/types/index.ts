@@ -3,6 +3,8 @@
  * port is api.common.shared_types), first needed by the settings sections tenancy.web.01 ports. Verbatim but for the
  * types it imports from files the web side does not have yet, and the inbound-domain types, all noted inline.
  */
+import type { Class8GroupKey } from "@/lib/reports/class-8-groups";
+
 // Entity types (legal forms). Every form-dependent fact lives in one profile
 // per form under lib/company/forms/ (docs/LEGAL-FORMS.md); call sites read a
 // capability through lib/company/entity-type.ts and never compare the form to
@@ -3101,15 +3103,6 @@ export interface ResultatrapportRow {
   /** Set when the report has an applied budget. */
   budget?: BudgetComparison;
 }
-
-// Fortknox web copy: reports' Class8GroupKey (lib/reports/class-8-groups.ts), spelled out until reports' web side
-// has the file.
-type Class8GroupKey =
-  | "finansiella_poster"
-  | "ovriga_finansiella_poster"
-  | "bokslutsdispositioner"
-  | "skatter"
-  | "arets_resultat";
 
 /**
  * One block of class 8 in the resultatrapport, as the resultaträkning's

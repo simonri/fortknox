@@ -12,7 +12,6 @@ import pytest
 import structlog
 from api import rate_limit
 from api.common import endpoints
-from api.common.port_stub import PortStub
 from api.common.utils import utc_now
 from api.idempotency import jobs as idempotency_jobs
 from api.idempotency import store_idempotency_response
@@ -101,15 +100,6 @@ class TestGetVersion:
     monkeypatch.setattr(settings, "RELEASE", "")
     monkeypatch.setattr(endpoints, "record_app_release", record)
     assert (await client.get("/version")).json() == {"id": ""}
-
-  @pytest.mark.asyncio
-  async def test_survives_the_unported_recorder(self, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def record(version: str | None) -> str | None:
-      raise PortStub("src/lib/reports/app-releases.ts:recordAppRelease")
-
-    monkeypatch.setattr(settings, "RELEASE", "abc")
-    monkeypatch.setattr(endpoints, "record_app_release", record)
-    assert (await client.get("/version")).status_code == 200
 
 
 class LogSpy:

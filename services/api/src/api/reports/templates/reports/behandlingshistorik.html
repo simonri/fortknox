@@ -1,0 +1,73 @@
+{#- The behandlingshistorik (port of src/lib/reports/behandlingshistorik-pdf-template.tsx). One table holds every section, so that its
+head repeats on each page. -#}
+{% extends "pdf/base.html" %}
+{#- The running header takes no room of its own: a subtitle that wraps gets it from the margin. -#}
+{% set page_margin = (106 + 12 * (subtitle | length // 120)) ~ "pt 36pt 54pt 36pt" %}
+{% block head %}
+<meta name="author" content="{{ company.name }}">
+<meta name="description" content="Behandlingshistorik enligt BFL 5 kap. 11 §">
+{% endblock %}
+{% block style %}
+html { color: #1a1a1a; font-size: 8.5pt; line-height: 1.2; }
+@page { size: A4 landscape; @top-left { content: element(header); width: 100%; vertical-align: top; padding-top: 36pt; } @bottom-left { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 22pt; } }
+.footer { position: running(footer); display: flex; justify-content: space-between; padding-top: 5pt; border-top: 0.5pt solid #d4d4d4; font-size: 7.5pt; color: #888; }
+.pages::after { content: "Sida " counter(page) " av " counter(pages); }
+.header { position: running(header); display: flex; justify-content: space-between; padding-bottom: 10pt; border-bottom: 1pt solid #d4d4d4; }
+.titles { flex: 1; }
+.title { font-size: 18pt; font-weight: 700; margin-bottom: 3pt; }
+.subtitle { font-size: 9.5pt; color: #333; margin-bottom: 2pt; }
+.legal { font-size: 8pt; color: #666; }
+.company { text-align: right; }
+.company-name { font-size: 10pt; font-weight: 700; margin-bottom: 2pt; }
+.company-meta { color: #666; }
+.meta { display: flex; flex-wrap: wrap; margin-bottom: 10pt; }
+.meta div { width: 25%; box-sizing: border-box; padding-right: 10pt; margin-bottom: 4pt; font-size: 9pt; }
+.meta span { display: block; font-size: 7pt; color: #666; text-transform: uppercase; letter-spacing: 0.4pt; }
+.summary { color: #333; margin-bottom: 10pt; }
+table { table-layout: fixed; }
+th { font-size: 7.5pt; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.5pt; padding: 4pt 8pt 4pt 0; border-bottom: 0.5pt solid #1a1a1a; }
+td { padding: 2.5pt 8pt 2.5pt 0; border-bottom: 0.5pt solid #ececec; overflow-wrap: anywhere; }
+tr { page-break-inside: avoid; }
+.section { page-break-after: avoid; }
+.section td { padding: 12pt 0 4pt; border-bottom: none; }
+.section div { font-size: 10.5pt; font-weight: 700; margin-bottom: 4pt; padding-bottom: 3pt; border-bottom: 0.5pt solid #888; }
+.section span { font-size: 8pt; color: #666; }
+.time { font-size: 7.5pt; color: #666; font-variant-numeric: tabular-nums; }
+.actor { color: #333; }
+.sub { font-size: 7.5pt; color: #666; margin-top: 1pt; }
+.details { font-size: 7.5pt; color: #444; padding-right: 0; }
+.empty { color: #666; font-style: italic; padding: 6pt 0; border-bottom: none; }
+{% endblock %}
+{% macro section(title, note, events) %}
+<tr class="section"><td colspan="4"><div>{{ title }}</div><span>{{ note }}</span></td></tr>
+{% for e in events %}
+<tr><td class="time">{{ e.time }}</td><td>{{ e.event }}{% if e.object %}<div class="sub">{{ e.object }}</div>{% endif %}</td><td class="actor">{{ e.actor }}{% if e.verified %}<div class="sub">{{ e.verified }}</div>{% endif %}</td><td class="details">{{ e.details }}</td></tr>
+{% else %}
+<tr><td class="empty" colspan="4">Inga händelser i urvalet.</td></tr>
+{% endfor %}
+{% endmacro %}
+{% block body %}
+<div class="header">
+  <div class="titles">
+    <div class="title">Behandlingshistorik</div>
+    <div class="subtitle">{{ subtitle }}</div>
+    <div class="legal">BFL 5 kap. 11 § · BFNAR 2013:2 punkt 9.16 · Tider i Europe/Stockholm</div>
+  </div>
+  <div class="company">
+    {% if company.name %}<div class="company-name">{{ company.name }}</div>{% endif %}
+    {% if company.org_number %}<div class="company-meta">Org.nr: {{ company.org_number }}</div>{% endif %}
+  </div>
+</div>
+<div class="footer"><span>{{ company.name }}{% if company.org_number %} · {{ company.org_number }}{% endif %} · Behandlingshistorik</span><span class="pages">Genererad {{ generated }} · </span></div>
+<div class="meta">{% for label, value in meta %}<div><span>{{ label }}</span>{{ value }}</div>{% endfor %}</div>
+{% if summary %}<div class="summary">{{ summary }}</div>{% endif %}
+<table>
+  <colgroup><col style="width: 100pt"><col style="width: 190pt"><col style="width: 140pt"><col></colgroup>
+  <thead><tr><th>Tidpunkt</th><th>Händelse</th><th>Utförd av</th><th>Detaljer</th></tr></thead>
+  <tbody>
+  {{ section("Ändringar i bokföringssystemet", "Kontoplan, inställningar som styr bokföringen, räkenskapsår, importer och åtkomst, med tidpunkt och utförare (BFNAR 2013:2 punkt 9.16 andra stycket).", system_events) }}
+  {{ section("Bokföringsposter i registreringsordning", "Varje bokförd verifikation med registreringstidpunkt och utförare, samt makuleringar, rättelser och raderingar (BFNAR 2013:2 punkt 9.16 första stycket).", voucher_events) }}
+  {{ section("Beslut och förslag", "Beslut om banktransaktioner och underlag: vilka förslag som fanns (regler, mallar, tidigare bokningar, assistenten, dokumentläsning), vilket som valdes, vem som beslutade och om beslutet kom via API-nyckel eller agent.", decision_events) }}
+  </tbody>
+</table>
+{% endblock %}

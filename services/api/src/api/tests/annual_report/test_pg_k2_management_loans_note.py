@@ -38,7 +38,6 @@ def _titles(model: Any) -> list[str]:
 
 
 class TestTheK2NoteOnLoansToManagement:
-  @pytest.mark.needs_stub("api.reports.service.generate_trial_balance")
   async def test_prints_the_stated_answer_in_the_report_and_the_pdf_and_tags_it_in_the_ixbrl_document(self, session: AsyncSession) -> None:
     model = await _build(session, {"applies": True, "confirmed": True, "text": f"{LOAN}\n\n{TERMS}"}, include_ixbrl=True)
     report = model["report"]
@@ -60,14 +59,12 @@ class TestTheK2NoteOnLoansToManagement:
     baseline = await _build(session, None, include_ixbrl=True)
     assert [i["code"] for i in model["validation"]["issues"]] == [i["code"] for i in baseline["validation"]["issues"]]
 
-  @pytest.mark.needs_stub("api.reports.service.generate_trial_balance")
   async def test_prints_no_note_when_the_year_has_not_stated_it_or_stated_that_it_does_not_apply(self, session: AsyncSession) -> None:
     for answer in (None, {"applies": False}):
       model = await _build(session, answer)
       assert TITLE not in _titles(model)
       assert LAW not in "\n".join([*model["report"]["warnings"], *(model["report"].get("errors") or [])])
 
-  @pytest.mark.needs_stub("api.reports.service.generate_trial_balance")
   async def test_blocks_the_document_when_the_year_says_it_applies_but_states_nothing_to_print(self, session: AsyncSession) -> None:
     model = await _build(session, {"applies": True})
     assert TITLE not in _titles(model)

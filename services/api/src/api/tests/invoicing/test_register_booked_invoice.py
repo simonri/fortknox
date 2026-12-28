@@ -45,10 +45,8 @@ from api.reports import service as reports
 from api.settings import settings as app_settings
 from api.tests.banking.categorize_fakes import posted_entry
 from api.tests.banking.conftest import replica
-from api.tests.bookkeeping import year_end_fakes
 from api.tests.bookkeeping.conftest import refuse_writes
 from api.tests.invoicing.conftest import insert_customer, insert_invoice, upsert_settings
-from api.tests.ledger.owner_fakes import fake_if_stubbed
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -584,8 +582,7 @@ class TestRegisterBookedInvoice:
     assert refused.value.code == "42501"
     assert await books.invoices() == []
 
-  async def test_keeps_the_as_of_reskontra_right_once_the_rest_is_paid(self, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_if_stubbed(monkeypatch, reports, "resolve_outstanding_as_of", year_end_fakes.resolve_outstanding_as_of)
+  async def test_keeps_the_as_of_reskontra_right_once_the_rest_is_paid(self, books: Books) -> None:
     result = await books.register(**PARTLY_PAID)
     # The rest arrives later and is recorded by the one payment-row writer.
     recorded = await record_invoice_payment_row(
@@ -603,11 +600,10 @@ class TestRegisterBookedInvoice:
     assert recorded["ok"], recorded
     rows = await books.payments()
     invoice = {"id": result.invoice_id, "paid_at": "2026-05-15T00:00:00Z"}
-    resolve: Any = reports.resolve_outstanding_as_of
 
     def outstanding_at(as_of: str) -> Any:
-      paid = float(sum(row["amount"] for row in rows if row["payment_date"] <= as_of))
-      return resolve(invoice, 12500.0, 0.0, {"paidThrough": {invoice["id"]: paid}, "hasRows": {invoice["id"]}}, as_of)["outstanding"]
+      paid = sum((Decimal(str(row["amount"])) for row in rows if row["payment_date"] <= as_of), Decimal(0))
+      return reports.outstanding_as_of(invoice, 12500, 0, reports.PaymentsAsOf({invoice["id"]: paid}, {invoice["id"]}), as_of)
 
     assert outstanding_at("2026-12-31") == 0
     assert outstanding_at("2026-04-30") == 5000

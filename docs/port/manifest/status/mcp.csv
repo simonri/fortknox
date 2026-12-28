@@ -1,6 +1,6 @@
 table,key,status,notes
 files,src/lib/pending-operations/staging-pii-guard.ts,todo,"renamed upstream from src/extensions/general/mcp-server/staging-pii-guard.ts (b0b481b9d..f55bc8614, similarity 91%)"
-files,src/lib/reports/vat-period-args.ts,todo,"renamed upstream from src/extensions/general/mcp-server/vat-period-args.ts (b0b481b9d..f55bc8614, similarity 94%)"
+files,src/lib/reports/vat-period-args.ts,done,"ported early by reports.api.14: services/api/src/api/reports/vat_period_args.py; parity tests/parity/reports/test_parity_vat_close_check.py (vat_period_args); renamed upstream from src/extensions/general/mcp-server/vat-period-args.ts (b0b481b9d..f55bc8614, similarity 94%)"
 files,scripts/issue-connector-key.ts,dropped,deleted upstream at f55bc8614
 files,src/extensions/general/mcp-server/__tests__/kontantmetod-cutoff-suspension.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/extensions/general/mcp-server/__tests__/kontantmetod-cutoff-suspension.test.ts,dropped,deleted upstream at f55bc8614

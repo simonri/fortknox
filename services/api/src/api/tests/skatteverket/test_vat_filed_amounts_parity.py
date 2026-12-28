@@ -210,7 +210,7 @@ class Outputs:
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.reports.vat_declaration.calculate_vat_declaration, build_vat_settlement_proposal, build_eskd_file, build_manual_filing_rows")
+@pytest.mark.needs_stub("api.invoices.service.vat_invoice_deferral_shares")
 class TestOneLedgerFourOutputs:
   async def test_a_refund_asks_for_what_the_settlement_books_on_1650(self, world: World) -> None:
     out = await Outputs.of(

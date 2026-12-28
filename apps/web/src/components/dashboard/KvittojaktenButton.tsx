@@ -1,22 +1,221 @@
 "use client";
 
-import type { AiClient } from "@/lib/onboarding/ai-clients";
-import { markPortStub } from "@/lib/port-stub";
+// Port of Accounted's src/components/dashboard/KvittojaktenButton.tsx.
+
+import { Button } from "@fortknox/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@fortknox/ui/components/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@fortknox/ui/components/dropdown-menu";
+import { useState } from "react";
+import { useTranslations } from "use-intl";
+import {
+  ArrowTopRightOnSquareIcon,
+  CheckIcon,
+  ChevronDownIcon,
+} from "@/components/icons";
+import {
+  AI_CLIENTS,
+  type AiClient,
+  aiPrefilledChatLink,
+  openAiConnector,
+  pickConnectedAiClient,
+} from "@/lib/onboarding/ai-clients";
 
 /**
- * Stub of Accounted's src/components/dashboard/KvittojaktenButton.tsx (reports.web.02), with its props, for the
- * receipt-hunt handoff in the invoice inbox's header (InvoiceInboxWorkspace, integrations_core.web.04). The inbox
- * mounts it whenever GET /receipt-hunt/agent-handoff answers, so it renders nothing and marks itself instead of
- * throwing; reports replaces this file with the port.
+ * Kvittojakten needs two connections, and Fortknox can only see one of them.
+ * The button renders on an MCP OAuth key, which proves Fortknox reached the
+ * client; whether a *mailbox* is connected inside that client is invisible
+ * from here. Saying so once, before the first run, is convention 10 (confirm
+ * up front) rather than letting the user find out from an empty report.
  */
-export function KvittojaktenButton(_props: {
+const PREREQ_KEY = "accounted.kvittojakten.prereq";
+
+function prereqSeen(): boolean {
+  try {
+    return window.localStorage.getItem(PREREQ_KEY) === "seen";
+  } catch {
+    return false;
+  }
+}
+
+function markPrereqSeen(): void {
+  try {
+    window.localStorage.setItem(PREREQ_KEY, "seen");
+  } catch {
+    // Private windows and blocked site data: showing the card once more is
+    // the whole consequence, so there is nothing to recover from.
+  }
+}
+
+/**
+ * "Kvittojakten": one click opens the connected AI client with the prompt
+ * already typed in. The AI then starts it with get_task kind
+ * "agent:kvittojakten", as the Instruktioner page does, so the knowledge the
+ * company chose there and its company facts come along with the workflow
+ * written for that client (kvittojakten-claude, -chatgpt, -grok). It searches
+ * the user's own mailbox for the underlag that are missing and stages the
+ * links for approval.
+ *
+ * Unlike AiTaskAction there is no review dialog and no clipboard step: the
+ * prompt names the flow and the client and nothing else, so it may travel in
+ * the chat URL (see aiPrefilledChatLink). Renders nothing while no client is
+ * connected.
+ *
+ * The same outline button on an Att göra row and in a page header alike.
+ */
+export function KvittojaktenButton({
+  clients,
+  preferredClient,
+  onOpen,
+  disabled = false,
+}: {
   clients: AiClient[];
   preferredClient?: AiClient;
   onOpen?: () => void;
   disabled?: boolean;
 }) {
-  markPortStub(
-    "src/components/dashboard/KvittojaktenButton.tsx:KvittojaktenButton",
+  const t = useTranslations("dashboard");
+  const [pending, setPending] = useState<AiClient | null>(null);
+
+  const connected = AI_CLIENTS.filter((c) => clients.includes(c.id));
+  if (connected.length === 0) return null;
+
+  const primaryId = pickConnectedAiClient(clients, preferredClient);
+  const primary = connected.find((client) => client.id === primaryId)!;
+  const others = connected.filter((client) => client.id !== primaryId);
+  const pendingClient = connected.find((client) => client.id === pending);
+
+  function open(client: AiClient) {
+    if (disabled) return;
+    if (prereqSeen()) {
+      run(client);
+      return;
+    }
+    setPending(client);
+  }
+
+  function run(client: AiClient) {
+    markPrereqSeen();
+    setPending(null);
+    const prompt = t("ai_kvittojakten_prompt", { client });
+    openAiConnector(aiPrefilledChatLink(client, prompt));
+    onOpen?.();
+  }
+
+  const logo = (src: string, className: string) => (
+    <img src={src} alt="" className={className} />
   );
-  return null;
+
+  return (
+    <>
+      <span className="inline-flex items-center gap-1">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => open(primary.id)}
+          disabled={disabled}
+          title={t("ai_kvittojakten_hint", { client: primary.name })}
+        >
+          {logo(primary.logo, "mr-1.5 h-3.5 w-3.5 rounded-full")}
+          {t("ai_kvittojakten")}
+        </Button>
+        {others.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                disabled={disabled}
+                aria-label={t("ai_fix_first_other")}
+              >
+                <ChevronDownIcon className="h-3.5 w-3.5" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {others.map((c) => (
+                <DropdownMenuItem key={c.id} onSelect={() => open(c.id)}>
+                  {logo(c.logo, "mr-2 h-4 w-4")}
+                  {t("ai_kvittojakten_with", { client: c.name })}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </span>
+      <Dialog
+        open={!!pendingClient}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPending(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("ai_kvittojakten_prereq_title")}</DialogTitle>
+            <DialogDescription>
+              {t("ai_kvittojakten_prereq_description", {
+                client: pendingClient?.name ?? "",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-3 text-[13px]">
+            <li className="flex items-center gap-2">
+              <CheckIcon
+                className="h-4 w-4 shrink-0 text-success"
+                aria-hidden
+              />
+              <span>
+                {t("ai_kvittojakten_prereq_done", {
+                  client: pendingClient?.name ?? "",
+                })}
+              </span>
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="text-muted-foreground">
+                {t("ai_kvittojakten_prereq_mailbox", {
+                  client: pendingClient?.name ?? "",
+                })}
+              </span>
+            </li>
+          </ul>
+          <DialogFooter className="sm:flex-wrap sm:gap-2 sm:space-x-0">
+            {pendingClient && (
+              <Button type="button" variant="outline" asChild>
+                <a
+                  href={pendingClient.home}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("ai_kvittojakten_prereq_open", {
+                    client: pendingClient.name,
+                  })}
+                  <ArrowTopRightOnSquareIcon
+                    className="ml-2 h-4 w-4"
+                    aria-hidden
+                  />
+                </a>
+              </Button>
+            )}
+            {pendingClient && (
+              <Button type="button" onClick={() => run(pendingClient.id)}>
+                {t("ai_kvittojakten_prereq_run")}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }

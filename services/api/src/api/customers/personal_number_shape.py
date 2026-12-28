@@ -13,7 +13,6 @@ masked on read (GDPR art. 5.1 c data minimisation). Crypto-free, like mask_perso
 from datetime import datetime
 from typing import Any
 
-from api.common.dates import today_iso_stockholm
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
 
@@ -128,6 +127,8 @@ def expand_personnummer_to_12(value: str, now: datetime | None = None) -> str | 
   birth_day = day - 60 if day > 60 else day
 
   # Dates compare as yyyymmdd integers, so a month or day not yet validated never rolls over.
+  from api.common.dates import today_iso_stockholm
+
   today = int(today_iso_stockholm(now).replace("-", ""))
   year = today // 1_000_000 * 100 + yy
   if year * 10000 + month * 100 + birth_day > today:

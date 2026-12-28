@@ -1,7 +1,6 @@
 // Web copy of Accounted's src/lib/reports/data-status.ts (reports.api.04), types only: the report data hooks
-// (lib/reports/report-data.ts, web_shell.web.07) carry a route's data_status beside its data before reports lands.
-// The builder is server code and stays with reports, which replaces this file and closes the row in
-// stubs/web_shell.csv.
+// (lib/reports/report-data.ts, web_shell.web.07) carry a route's data_status beside its data.
+// The builder is server code: services/api/src/api/reports/data_status.py.
 
 /**
  * How far a report's numbers can be trusted, returned next to the numbers.

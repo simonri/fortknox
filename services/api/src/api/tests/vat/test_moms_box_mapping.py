@@ -121,9 +121,6 @@ class TestVatAccountTableParityWithTheCopiesItReplaced:
     sides = {"c": "credit", "d": "debit"}
     expected = {account: {"box": f"ruta{box}", "side": sides[side]} for account, box, side in (row.split(":") for row in OLD_ACCOUNT_RUTA.split())}
     assert expected == ACCOUNT_RUTA
-    # reports' ACCOUNT_RUTA is its owner's copy until reports.api.08 derives it; the table itself says the same.
-    declared = {a: {"box": f"ruta{row['box']}", "side": row["side"]} for a, row in VAT_ACCOUNT_TABLE.items() if row.get("declared") is not False}
-    assert expected == declared
 
   def test_account_to_box_equals_the_old_box_map_label_only_accounts_included(self) -> None:
     assert dict(row.split(":") for row in OLD_ACCOUNT_TO_BOX.split()) == ACCOUNT_TO_BOX

@@ -1,6 +1,6 @@
 table,key,status,notes
-files,src/app/api/reports/general-ledger/accounts/route.ts,todo,"renamed upstream from src/app/api/reports/general-ledger/route.ts (b0b481b9d..f55bc8614, similarity 76%)"
-routes,src/app/api/reports/general-ledger/accounts/route.ts,todo,"renamed upstream from src/app/api/reports/general-ledger/route.ts (b0b481b9d..f55bc8614, similarity 76%)"
+files,src/app/api/reports/general-ledger/accounts/route.ts,done,services/api/src/api/reports/dimension_pnl_endpoints.py
+routes,src/app/api/reports/general-ledger/accounts/route.ts,done,GET /reports/general-ledger/accounts: services/api/src/api/reports/dimension_pnl_endpoints.py
 files,src/app/api/reports/audit-trail/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/app/api/reports/audit-trail/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 files,src/app/api/reports/audit-trail/route.ts,dropped,deleted upstream at f55bc8614
@@ -28,3 +28,1088 @@ files,src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,dropped,de
 tests,src/lib/reports/__tests__/vat-momsredovisning-detection.test.ts,dropped,deleted upstream at f55bc8614
 files,src/lib/reports/avgifter-basis.ts,dropped,deleted upstream at f55bc8614
 chunks,reports.web.05,dropped,every file deleted upstream at f55bc8614
+files,src/app/api/kpi/preferences/route.ts,done,services/api/src/api/kpi/endpoints.py
+routes,src/app/api/kpi/preferences/route.ts,done,"GET, PUT /kpi/preferences: services/api/src/api/kpi/endpoints.py"
+files,src/app/api/kpi/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
+files,src/lib/reports/kpi-definitions.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_definitions.py; also web: apps/web/src/lib/reports/kpi-definitions.ts
+files,src/app/api/reports/ar-ledger/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
+files,src/app/api/reports/ar-ledger/pdf/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
+files,src/app/api/reports/ar-ledger/xlsx/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
+files,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,done,services/api/src/api/reports/ar_ledger_endpoints.py
+routes,src/app/api/reports/ar-ledger/route.ts,done,GET /reports/ar-ledger: services/api/src/api/reports/ar_ledger_endpoints.py
+routes,src/app/api/reports/ar-ledger/pdf/route.ts,done,GET /reports/ar-ledger/pdf: services/api/src/api/reports/ar_ledger_endpoints.py
+routes,src/app/api/reports/ar-ledger/xlsx/route.ts,done,GET /reports/ar-ledger/xlsx: services/api/src/api/reports/ar_ledger_endpoints.py
+routes,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/route.ts,done,GET /reports/ar-ledger/customer/{customer_id}/invoices: services/api/src/api/reports/ar_ledger_endpoints.py
+files,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 13/13
+files,src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 9/9
+files,src/lib/reports/ar-ledger.ts,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger.py
+files,src/lib/reports/ar-ledger-invoices.ts,done,ported early by reports.api.01: services/api/src/api/reports/ar_ledger_invoices.py
+files,src/lib/reports/ar-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/ar_reconciliation.py
+files,src/lib/reports/credit-note-settlement.ts,done,ported early by reports.api.01: services/api/src/api/reports/credit_note_settlement.py
+files,src/lib/reports/credited-pairs.ts,done,ported early by reports.api.01: services/api/src/api/reports/credited_pairs.py
+files,src/lib/reports/date-range.ts,done,ported early by reports.api.01: services/api/src/api/reports/date_range.py
+files,src/lib/reports/latest-vouchers.ts,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py
+files,src/lib/reports/latest-vouchers-format.ts,done,ported early by reports.api.01: services/api/src/api/reports/latest_vouchers.py; also web: apps/web/src/lib/reports/latest-vouchers-format.ts
+files,src/lib/reports/ledger-as-of.ts,done,ported early by reports.api.01: services/api/src/api/reports/ledger_as_of.py
+files,src/lib/reports/ledger-as-of-refusal.ts,done,ported early by reports.api.01: services/api/src/api/reports/ledger_as_of.py
+files,src/lib/reports/opening-balances.ts,done,ported early by reports.api.01: services/api/src/api/reports/opening_balances.py
+files,src/lib/reports/reskontra-balance-date.ts,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_balance_date.py
+files,src/lib/reports/reskontra-payments.ts,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_payments.py
+files,src/lib/reports/reskontra-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/reskontra_pdf.py + templates/reports/reskontra.html
+files,src/lib/reports/trial-balance.ts,done,ported early by reports.api.01: services/api/src/api/reports/trial_balance.py
+files,src/lib/reports/xlsx-export.ts,done,ported early by reports.api.01: services/api/src/api/reports/xlsx_export.py (openpyxl)
+files,src/lib/import/opening-balance/unlinked.ts,done,ported early by reports.api.01: services/api/src/api/sie/opening_balance_unlinked.py
+stubs,api.reports.service.generate_ar_reconciliation,done,"ported by reports.api.01: services/api/src/api/reports/ar_reconciliation.py, re-exported from the service"
+stubs,api.reports.service.generate_trial_balance,done,"ported by reports.api.01: services/api/src/api/reports/trial_balance.py, re-exported from the service"
+stubs,api.reports.service.get_opening_balances,done,"ported by reports.api.01: services/api/src/api/reports/opening_balances.py, re-exported from the service"
+stubs,api.reports.service.build_trial_balance_rows,done,"ported by reports.api.01: services/api/src/api/reports/trial_balance.py, re-exported from the service"
+stubs,api.reports.service.fetch_payments_as_of,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.fetch_credited_after,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.resolve_outstanding_as_of,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.outstanding_as_of,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.PaymentsAsOf,done,"ported by reports.api.01: services/api/src/api/reports/reskontra_payments.py, re-exported from the service"
+stubs,api.reports.service.text_column,done,"ported by reports.api.01: services/api/src/api/reports/xlsx_export.py, re-exported from the service"
+stubs,api.reports.service.decimal_column,done,"ported by reports.api.01: services/api/src/api/reports/xlsx_export.py, re-exported from the service"
+stubs,api.reports.service.integer_column,done,"ported by reports.api.01: services/api/src/api/reports/xlsx_export.py, re-exported from the service"
+stubs,api.reports.service.report_to_workbook,done,"ported by reports.api.01: services/api/src/api/reports/xlsx_export.py, re-exported from the service"
+stubs,api.reports.service.parse_ledger_as_of_date,done,"ported by reports.api.01: services/api/src/api/reports/ledger_as_of.py, re-exported from the service"
+stubs,api.reports.service.today_iso_date,done,removed by reports.api.01: todayIsoDate is gone upstream at the pin (todayIsoStockholm) and nothing called it
+stubs,api.reports.ledgers.generate_ar_ledger,done,ported by reports.api.01: services/api/src/api/reports/ar_ledger.py
+files,src/app/api/reports/balance-sheet/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balance-sheet/route.ts,done,GET /reports/balance-sheet: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balance-sheet/pdf/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balance-sheet/pdf/route.ts,done,GET /reports/balance-sheet/pdf: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balance-sheet/xlsx/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balance-sheet/xlsx/route.ts,done,GET /reports/balance-sheet/xlsx: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balansrapport/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balansrapport/route.ts,done,GET /reports/balansrapport: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balansrapport/pdf/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balansrapport/pdf/route.ts,done,GET /reports/balansrapport/pdf: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/balansrapport/xlsx/route.ts,done,services/api/src/api/reports/balance_endpoints.py
+routes,src/app/api/reports/balansrapport/xlsx/route.ts,done,GET /reports/balansrapport/xlsx: services/api/src/api/reports/balance_endpoints.py
+files,src/app/api/reports/dimension-pnl/route.ts,done,services/api/src/api/reports/dimension_pnl_endpoints.py
+routes,src/app/api/reports/dimension-pnl/route.ts,done,GET /reports/dimension-pnl: services/api/src/api/reports/dimension_pnl_endpoints.py
+files,src/app/api/reports/dimension-pnl/xlsx/route.ts,done,services/api/src/api/reports/dimension_pnl_endpoints.py
+routes,src/app/api/reports/dimension-pnl/xlsx/route.ts,done,GET /reports/dimension-pnl/xlsx: services/api/src/api/reports/dimension_pnl_endpoints.py
+files,src/app/api/reports/bokslutsbilagor/route.ts,done,services/api/src/api/reports/archive_endpoints.py; answers 500 until api.closing.service.build_bokslut_checklist is ported (closing.api.04)
+routes,src/app/api/reports/bokslutsbilagor/route.ts,done,GET /reports/bokslutsbilagor: services/api/src/api/reports/archive_endpoints.py; answers 500 until api.closing.service.build_bokslut_checklist is ported (closing.api.04)
+files,src/app/api/reports/behandlingshistorik/route.ts,done,"services/api/src/api/reports/archive_endpoints.py; over the reports.api.03 stubs of the generator, the csv/xlsx export and the PDF"
+routes,src/app/api/reports/behandlingshistorik/route.ts,done,"GET /reports/behandlingshistorik: services/api/src/api/reports/archive_endpoints.py; over the reports.api.03 stubs of the generator, the csv/xlsx export and the PDF"
+files,src/app/api/reports/full-archive/route.ts,done,services/api/src/api/reports/archive_endpoints.py; over the reports.api.05 stubs of the archive and its size
+routes,src/app/api/reports/full-archive/route.ts,done,GET /reports/full-archive: services/api/src/api/reports/archive_endpoints.py; over the reports.api.05 stubs of the archive and its size
+tests,src/app/api/kpi/preferences/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_preferences.py; cases 14/14
+tests,src/app/api/reports/ar-ledger/customer/[customerId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 13/13
+tests,src/app/api/reports/ar-ledger/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py; cases 9/9
+files,src/app/api/reports/balance-sheet/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 7/7
+tests,src/app/api/reports/balance-sheet/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 7/7
+files,src/app/api/reports/balansrapport/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 6/6
+tests,src/app/api/reports/balansrapport/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py; cases 6/6
+files,src/app/api/reports/dimension-pnl/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 11/11
+tests,src/app/api/reports/dimension-pnl/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 11/11
+files,src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 5/5
+tests,src/app/api/reports/general-ledger/accounts/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_routes.py; cases 5/5
+files,src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 5/5
+tests,src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 5/5
+files,src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 12/12
+tests,src/app/api/reports/behandlingshistorik/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 12/12
+files,src/app/api/reports/full-archive/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
+tests,src/app/api/reports/full-archive/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 14/14
+files,src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py + services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 4/4
+files,src/app/api/reports/__tests__/operational-report-period-doors.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py + services/api/src/api/tests/reports/test_result_routes.py; cases 6/6
+tests,src/app/api/reports/__tests__/ledger-as-of-doors.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger_routes.py + services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 4/4
+tests,src/app/api/reports/__tests__/operational-report-period-doors.test.ts,done,services/api/src/api/tests/reports/test_balance_routes.py + services/api/src/api/tests/reports/test_result_routes.py; cases 6/6
+files,src/lib/reports/balance-sheet.ts,done,ported early by reports.api.01: services/api/src/api/reports/balance_sheet.py
+files,src/lib/reports/balansrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/balansrapport.py
+files,src/lib/reports/data-status.ts,done,ported early by reports.api.01: services/api/src/api/reports/data_status.py
+files,src/lib/reports/dimension-filter.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_filter.py
+files,src/lib/reports/dimension-pnl.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
+files,src/lib/reports/dimension-pnl-measure.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py; also web: apps/web/src/lib/reports/dimension-pnl-measure.ts
+files,src/lib/reports/imbalance-diagnosis.ts,done,ported early by reports.api.01: services/api/src/api/reports/imbalance_diagnosis.py
+files,src/lib/reports/result-class-labels.ts,done,ported early by reports.api.01: services/api/src/api/reports/result_rows.py; also web: apps/web/src/lib/reports/result-class-labels.ts
+files,src/lib/reports/bokslutsbilagor.ts,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
+files,src/lib/reports/bokslutsbilagor-types.ts,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
+files,src/lib/reports/bokslutsbilagor-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html (its own pdfText and document metadata: reports.api.03)
+files,src/lib/budgets/months.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_months.py
+files,src/lib/budgets/report-budget.ts,done,ported early by reports.api.01: services/api/src/api/reports/report_budget.py
+files,src/lib/budgets/sums.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_sums.py
+files,src/lib/reports/financial-statement-pdf.ts,done,ported early by reports.api.01: services/api/src/api/reports/financial_statement_pdf.py; also web: apps/web/src/lib/reports/financial-statement-pdf.ts (incomeStatementLayout)
+files,src/lib/reports/financial-statement-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/templates/reports/financial_statement.html
+files,src/lib/reports/resultatrapport.ts,done,ported early by reports.api.01: services/api/src/api/reports/resultatrapport.py
+files,src/lib/reports/general-ledger.ts,done,"services/api/src/api/reports/general_ledger.py; generateGeneralLedger and the overview by reports.api.01. The full ledger is one statement at every size, so LedgerReadLimits, the ledger marks and the second read are not ported (docs/port/DECISIONS.md)"
+files,src/lib/reports/behandlingshistorik.ts,done,"services/api/src/api/reports/behandlingshistorik.py (generator, exports) with _labels, _values, _periods, _audit, _imports, _other and _repository; both RPCs are Python in _repository"
+db_objects,function:get_ledger_line_counts,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
+db_objects,function:get_general_ledger_lines,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_dimension_routes.py
+stubs,api.reports.budget_sums.get_budget_line_sums,done,ported by reports.api.01: services/api/src/api/reports/budget_sums.py
+stubs,api.reports.service.resolve_user_labels_from_profiles,done,"ported by reports.api.01: services/api/src/api/reports/behandlingshistorik.py, re-exported from the service"
+files,src/app/api/reports/income-statement/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/income-statement/route.ts,done,GET /reports/income-statement: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/income-statement/pdf/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/income-statement/pdf/route.ts,done,GET /reports/income-statement/pdf: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/income-statement/xlsx/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/income-statement/xlsx/route.ts,done,GET /reports/income-statement/xlsx: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/resultatrapport/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/resultatrapport/route.ts,done,GET /reports/resultatrapport: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/resultatrapport/pdf/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/resultatrapport/pdf/route.ts,done,GET /reports/resultatrapport/pdf: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/resultatrapport/xlsx/route.ts,done,services/api/src/api/reports/result_endpoints.py
+routes,src/app/api/reports/resultatrapport/xlsx/route.ts,done,GET /reports/resultatrapport/xlsx: services/api/src/api/reports/result_endpoints.py
+files,src/app/api/reports/general-ledger/xlsx/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/general-ledger/xlsx/route.ts,done,GET /reports/general-ledger/xlsx: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/journal-register/xlsx/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/journal-register/xlsx/route.ts,done,GET /reports/journal-register/xlsx: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/salary-journal/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/salary-journal/route.ts,done,GET /reports/salary-journal: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/salary-journal/xlsx/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/salary-journal/xlsx/route.ts,done,GET /reports/salary-journal/xlsx: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/monthly-breakdown/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/monthly-breakdown/route.ts,done,GET /reports/monthly-breakdown: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/kpi/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/kpi/route.ts,done,GET /reports/kpi: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/statement-reconciliation/route.ts,done,services/api/src/api/reports/register_endpoints.py
+routes,src/app/api/reports/statement-reconciliation/route.ts,done,GET /reports/statement-reconciliation: services/api/src/api/reports/register_endpoints.py
+files,src/app/api/reports/ink2/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/ink2/route.ts,done,GET /reports/ink2: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/ne-bilaga/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/ne-bilaga/route.ts,done,GET /reports/ne-bilaga: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/kassaflodesanalys/route.ts,done,"services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
+routes,src/app/api/reports/kassaflodesanalys/route.ts,done,"GET /reports/kassaflodesanalys: services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
+files,src/app/api/reports/kassaflodesanalys/pdf/route.ts,done,"services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
+routes,src/app/api/reports/kassaflodesanalys/pdf/route.ts,done,"GET /reports/kassaflodesanalys/pdf: services/api/src/api/reports/filing_endpoints.py; reads closing's result_closing_entry_ids, a stub"
+files,src/app/api/reports/periodisk-sammanstallning/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/periodisk-sammanstallning/route.ts,done,GET /reports/periodisk-sammanstallning: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/periodisk-sammanstallning/csv/route.ts,done,services/api/src/api/reports/filing_endpoints.py
+routes,src/app/api/reports/periodisk-sammanstallning/csv/route.ts,done,GET /reports/periodisk-sammanstallning/csv: services/api/src/api/reports/filing_endpoints.py
+files,src/app/api/reports/sie-export/route.ts,done,"services/api/src/api/reports/filing_endpoints.py; behind import_export's period lease, a stub (api.sie.service.with_sie_period_read)"
+routes,src/app/api/reports/sie-export/route.ts,done,"GET /reports/sie-export: services/api/src/api/reports/filing_endpoints.py; behind import_export's period lease, a stub (api.sie.service.with_sie_period_read)"
+files,src/app/api/reports/supplier-ledger/route.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
+routes,src/app/api/reports/supplier-ledger/route.ts,done,ported early by reports.api.01: GET /reports/supplier-ledger: services/api/src/api/reports/supplier_ledger_endpoints.py
+files,src/app/api/reports/supplier-ledger/pdf/route.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
+routes,src/app/api/reports/supplier-ledger/pdf/route.ts,done,ported early by reports.api.01: GET /reports/supplier-ledger/pdf: services/api/src/api/reports/supplier_ledger_endpoints.py
+files,src/app/api/reports/supplier-ledger/xlsx/route.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_endpoints.py
+routes,src/app/api/reports/supplier-ledger/xlsx/route.ts,done,ported early by reports.api.01: GET /reports/supplier-ledger/xlsx: services/api/src/api/reports/supplier_ledger_endpoints.py
+files,src/app/api/reports/income-statement/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 8/8
+tests,src/app/api/reports/income-statement/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 8/8
+files,src/app/api/reports/income-statement/__tests__/xlsx.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+tests,src/app/api/reports/income-statement/__tests__/xlsx.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+files,src/app/api/reports/resultatrapport/__tests__/budget.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 5/5
+tests,src/app/api/reports/resultatrapport/__tests__/budget.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 5/5
+files,src/app/api/reports/resultatrapport/__tests__/xlsx.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+tests,src/app/api/reports/resultatrapport/__tests__/xlsx.test.ts,done,services/api/src/api/tests/reports/test_result_routes.py; cases 4/4
+files,src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+tests,src/app/api/reports/general-ledger/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+files,src/app/api/reports/salary-journal/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+tests,src/app/api/reports/salary-journal/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 4/4
+files,src/app/api/reports/salary-journal/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+tests,src/app/api/reports/salary-journal/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+files,src/app/api/reports/statement-reconciliation/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+tests,src/app/api/reports/statement-reconciliation/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_register_routes.py; cases 5/5
+files,src/app/api/reports/ink2/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 6/6
+tests,src/app/api/reports/ink2/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 6/6
+files,src/app/api/reports/ne-bilaga/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 3/3
+tests,src/app/api/reports/ne-bilaga/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 3/3
+files,src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 7/7
+tests,src/app/api/reports/kassaflodesanalys/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_filing_routes.py; cases 7/7
+files,src/app/api/reports/kpi/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_route.py; cases 15/15
+tests,src/app/api/reports/kpi/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_kpi_route.py; cases 15/15
+files,src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
+tests,src/app/api/reports/supplier-ledger/pdf/__tests__/route.test.ts,done,ported early by reports.api.01: services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 5/5
+files,src/lib/reports/class-8-groups.ts,done,ported early by reports.api.01: services/api/src/api/reports/class_8_groups.py; also web: apps/web/src/lib/reports/class-8-groups.ts with its 5 test cases
+files,src/lib/reports/dimension-labels.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_labels.py
+files,src/lib/reports/income-definitions.ts,done,ported early by reports.api.01: services/api/src/api/reports/income_definitions.py; also web: apps/web/src/lib/reports/income-definitions.ts (NET_RESULT_LABEL)
+files,src/lib/reports/income-statement.ts,done,ported early by reports.api.01: services/api/src/api/reports/income_statement.py
+files,src/lib/reports/kpi-aggregates.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_aggregates.py
+files,src/lib/reports/kpi-report.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi_report.py
+files,src/lib/reports/kpi.ts,done,ported early by reports.api.01: services/api/src/api/reports/kpi.py
+files,src/lib/reports/monthly-breakdown.ts,done,ported early by reports.api.01: services/api/src/api/reports/monthly_breakdown.py
+files,src/lib/reports/salary-journal.ts,done,ported early by reports.api.01: services/api/src/api/reports/salary_journal.py
+files,src/lib/reports/statement-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/statement_reconciliation.py; parity: reports/test_db_parity_statement_reconciliation.py
+files,src/lib/reports/supplier-ledger-invoices.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger_invoices.py
+files,src/lib/reports/supplier-ledger.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_ledger.py
+files,src/lib/reports/supplier-reconciliation.ts,done,ported early by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py
+files,src/lib/budgets/budget-vs-actual.ts,done,ported early by reports.api.01: services/api/src/api/reports/budget_vs_actual.py
+files,src/lib/reports/journal-register.ts,done,services/api/src/api/reports/journal_register.py; generateJournalRegister by reports.api.01
+files,src/lib/reports/filing-report-service.ts,done,"services/api/src/api/reports/filing_report_service.py (buildSruZip and getPeriodiskSammanstallningCsv ported early by reports.api.01, getVatEskdFile by reports.api.02)"
+db_objects,function:get_kpi_report_aggregates,done,"services/api/src/api/reports/kpi_aggregates.py; tests/reports/test_kpi_route.py, tests/reports/test_register_routes.py"
+stubs,api.reports.service.generate_income_statement,done,"ported by reports.api.01: services/api/src/api/reports/income_statement.py, re-exported from the service"
+stubs,api.reports.service.generate_supplier_reconciliation,done,"ported by reports.api.01: services/api/src/api/reports/supplier_reconciliation.py, re-exported from the service"
+stubs,api.reports.service.fetch_kpi_aggregates,done,"ported by reports.api.01: services/api/src/api/reports/kpi_aggregates.py, re-exported from the service"
+stubs,api.reports.service.build_opening_balances,done,"ported by reports.api.01: services/api/src/api/reports/kpi_aggregates.py, re-exported from the service"
+stubs,api.reports.service.calculate_cash_position,done,"ported by reports.api.01: services/api/src/api/reports/kpi.py, re-exported from the service"
+stubs,api.reports.service.calculate_vat_liability,done,"ported by reports.api.01: services/api/src/api/reports/kpi.py, re-exported from the service"
+stubs,api.reports.service.to_salary_journal_row,done,"ported by reports.api.01: services/api/src/api/reports/salary_journal.py, re-exported from the service"
+stubs,api.reports.service.salary_journal_totals,done,"ported by reports.api.01: services/api/src/api/reports/salary_journal.py, re-exported from the service"
+stubs,api.reports.kpi.aggregate_top_suppliers,done,ported by reports.api.01: services/api/src/api/reports/kpi.py
+stubs,api.reports.kpi.fetch_payment_days_in_range,done,ported by reports.api.01: services/api/src/api/reports/kpi.py
+stubs,api.reports.kpi.fetch_top_supplier_invoices,done,ported by reports.api.01: services/api/src/api/reports/kpi.py
+stubs,api.reports.general_ledger.generate_general_ledger,done,ported by reports.api.01: services/api/src/api/reports/general_ledger.py
+stubs,api.reports.class_8_groups.Class8GroupKey,done,ported by reports.api.01: services/api/src/api/reports/class_8_groups.py
+stubs,api.reports.ledgers.generate_supplier_ledger,done,"ported by reports.api.01: services/api/src/api/reports/supplier_ledger.py, re-exported from ledgers"
+chunks,reports.api.01,done,"67 of 67 file rows closed (61 ported, 6 dropped upstream), over two parts and a fix round; the libs behind the routes ported early, the SIE export, the periodisk sammanställning, the kassaflödesanalys and the momsdeklaration off the ledger included; behandlingshistorik.ts, full-archive-export.ts and the SRU and NE declarations are stubs of their own chunks"
+files,src/lib/reports/sie-export.ts,done,ported early by reports.api.01: services/api/src/api/reports/sie_export.py
+files,src/lib/reports/periodisk-sammanstallning.ts,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
+files,src/lib/reports/periodisk-sammanstallning-csv.ts,done,ported early by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning_csv.py
+files,src/lib/reports/kassaflodesanalys.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys.py; also web: apps/web/src/lib/reports/kassaflodesanalys.ts (KassaflodesanalysReport)
+files,src/lib/reports/kassaflodesanalys-statement.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_statement.py
+files,src/lib/reports/kassaflodesanalys-layout.ts,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_layout.py; also web: apps/web/src/lib/reports/kassaflodesanalys-layout.ts
+files,src/lib/reports/kassaflodesanalys-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/kassaflodesanalys_pdf.py and templates/reports/kassaflodesanalys.html
+files,src/lib/reports/cash-flow-tax.ts,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_tax.py
+files,src/lib/reports/cash-flow-evidence.ts,done,ported early by reports.api.01: services/api/src/api/reports/cash_flow_evidence.py
+files,src/lib/reports/vat-revenue-accounts.ts,done,ported early by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
+files,src/lib/reports/period-dates.ts,done,"ported early by reports.api.01: services/api/src/api/reports/period_dates.py; also web: apps/web/src/lib/reports/period-dates.ts, in part (reports.web.04)"
+files,src/lib/reports/vat-declaration.ts,done,services/api/src/api/reports/vat_declaration.py and vat_accounts.py (the ledger part ported early by reports.api.01); the web reads its account lists from apps/web/src/lib/reports/vat-declaration.ts
+files,src/lib/reports/vat-filing-gate.ts,done,"services/api/src/api/reports/vat_filing_gate.py; also web: apps/web/src/lib/reports/vat-filing-gate.ts (whole, held to the same Node recording: vat-filing-gate.test.ts; reports.web.04)"
+stubs,api.reports.sie_export.generate_sie_export,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
+stubs,api.reports.sie_export.encode_sie_to_cp437,done,ported by reports.api.01: services/api/src/api/reports/sie_export.py
+stubs,api.reports.periodisk_sammanstallning.generate_periodisk_sammanstallning,done,ported by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
+stubs,api.reports.periodisk_sammanstallning.reconcile_ps_against_vat_declaration,done,ported by reports.api.01: services/api/src/api/reports/periodisk_sammanstallning.py
+stubs,api.reports.kassaflodesanalys_pdf.render_kassaflodesanalys_pdf,done,ported by reports.api.01: services/api/src/api/reports/kassaflodesanalys_pdf.py
+stubs,api.reports.filing_report_service.get_periodisk_sammanstallning_csv,done,ported by reports.api.01: services/api/src/api/reports/filing_report_service.py
+stubs,api.reports.service.generate_kassaflodesanalys_with_statement,done,"ported by reports.api.01: services/api/src/api/reports/kassaflodesanalys.py, re-exported from the service"
+stubs,api.reports.vat_revenue_accounts.fetch_dynamic_vat_accounts,done,ported by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
+stubs,api.reports.vat_revenue_accounts.infer_domestic_sales_rate,done,ported by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
+stubs,api.reports.period_dates.fiscal_period_for_vat_year,done,ported by reports.api.01: services/api/src/api/reports/period_dates.py
+stubs,api.reports.period_dates.format_period_label,done,ported by reports.api.01: services/api/src/api/reports/period_dates.py
+stubs,api.reports.service.resolve_period_dates,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.rutor_from_totals,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.customer_loss_vat_adjustment,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.compute_vat_declaration,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.load_vat_declaration_ledger,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.service.ACCOUNT_RUTA,done,"ported by reports.api.01: services/api/src/api/reports/vat_declaration.py, re-exported from the service"
+stubs,api.reports.vat_declaration.calculate_vat_declaration,done,ported by reports.api.01: services/api/src/api/reports/vat_declaration.py
+stubs,api.reports.vat_declaration.fetch_vat_account_totals,done,ported by reports.api.01: services/api/src/api/reports/vat_declaration.py
+stubs,api.reports.vat_filing_gate.rc_basis_totals_by_rate,done,ported by reports.api.01: services/api/src/api/reports/vat_filing_gate.py
+files,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/route.ts,done,services/api/src/api/reports/supplier_ledger_endpoints.py
+routes,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/route.ts,done,GET /reports/supplier-ledger/supplier/{supplier_id}/invoices: services/api/src/api/reports/supplier_ledger_endpoints.py
+files,src/app/api/reports/systemdokumentation/route.ts,done,services/api/src/api/reports/systemdokumentation_endpoints.py
+routes,src/app/api/reports/systemdokumentation/route.ts,done,GET /reports/systemdokumentation: services/api/src/api/reports/systemdokumentation_endpoints.py
+files,src/app/api/reports/trial-balance/route.ts,done,services/api/src/api/reports/trial_balance_endpoints.py
+routes,src/app/api/reports/trial-balance/route.ts,done,GET /reports/trial-balance: services/api/src/api/reports/trial_balance_endpoints.py
+files,src/app/api/reports/trial-balance/xlsx/route.ts,done,services/api/src/api/reports/trial_balance_endpoints.py
+routes,src/app/api/reports/trial-balance/xlsx/route.ts,done,GET /reports/trial-balance/xlsx: services/api/src/api/reports/trial_balance_endpoints.py
+files,src/app/api/reports/trial-balance/account/[accountNumber]/sources/route.ts,done,services/api/src/api/reports/trial_balance_endpoints.py
+routes,src/app/api/reports/trial-balance/account/[accountNumber]/sources/route.ts,done,GET /reports/trial-balance/account/{account_number}/sources: services/api/src/api/reports/trial_balance_endpoints.py
+files,src/app/api/reports/vacation-liability/route.ts,done,services/api/src/api/reports/vacation_liability_endpoints.py
+routes,src/app/api/reports/vacation-liability/route.ts,done,GET /reports/vacation-liability: services/api/src/api/reports/vacation_liability_endpoints.py
+files,src/app/api/reports/vat-declaration/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/route.ts,done,GET /reports/vat-declaration: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/eskd/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/eskd/route.ts,done,GET /reports/vat-declaration/eskd: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/filings/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/filings/route.ts,done,GET POST DELETE /reports/vat-declaration/filings: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/pdf/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/pdf/route.ts,done,GET /reports/vat-declaration/pdf: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/rc-basis-gaps/route.ts,done,GET /reports/vat-declaration/rc-basis-gaps: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/fix/route.ts,done,services/api/src/api/reports/rc_basis_fix_endpoints.py
+routes,src/app/api/reports/vat-declaration/rc-basis-gaps/fix/route.ts,done,POST /reports/vat-declaration/rc-basis-gaps/fix: services/api/src/api/reports/rc_basis_fix_endpoints.py
+files,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 6/6
+tests,src/app/api/reports/supplier-ledger/supplier/[supplierId]/invoices/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_supplier_ledger_routes.py; cases 6/6
+files,src/app/api/reports/systemdokumentation/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_systemdokumentation.py; cases 6/6
+tests,src/app/api/reports/systemdokumentation/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_systemdokumentation.py; cases 6/6
+files,src/app/api/reports/trial-balance/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 9/9
+tests,src/app/api/reports/trial-balance/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 9/9
+files,src/app/api/reports/trial-balance/account/[accountNumber]/sources/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 14/14
+tests,src/app/api/reports/trial-balance/account/[accountNumber]/sources/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 14/14
+files,src/app/api/reports/trial-balance/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 6/6
+tests,src/app/api/reports/trial-balance/xlsx/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_trial_balance_routes.py; cases 6/6
+files,src/app/api/reports/vacation-liability/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+tests,src/app/api/reports/vacation-liability/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+files,src/app/api/reports/vat-declaration/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 12/12
+tests,src/app/api/reports/vat-declaration/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 12/12
+files,src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 5/5
+tests,src/app/api/reports/vat-declaration/eskd/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 5/5
+files,src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 17/17
+tests,src/app/api/reports/vat-declaration/filings/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 17/17
+files,src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
+tests,src/app/api/reports/vat-declaration/pdf/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 4/4
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
+tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_routes.py; cases 8/8
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters)
+tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 23/23 (25 with parameters)
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
+tests,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.test.ts,done,services/api/src/api/tests/reports/test_rc_basis_fix_route.py; cases 5/5
+files,src/app/api/reports/vat-declaration/rc-basis-gaps/__tests__/fix.engine-input.json,done,services/api/src/api/tests/reports/rc_basis_fix.engine-input.json
+files,src/lib/reports/rc-basis-gaps.ts,done,ported early by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py; also web: apps/web/src/lib/reports/rc-basis-gaps.ts (the RcBasisGap type)
+files,src/lib/reports/vat-manual-filing.ts,done,"ported early by reports.api.02: services/api/src/api/reports/vat_manual_filing.py; also web: apps/web/src/lib/reports/vat-manual-filing.ts, in part (buildFiledAmounts; reports.web.04)"
+files,src/lib/reports/vat-eskd-file.ts,done,ported early by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
+files,src/lib/reports/vat-declaration-pdf-template.tsx,done,ported early by reports.api.02: services/api/src/api/reports/vat_declaration_pdf.py
+files,src/lib/reports/vacation-liability.ts,done,ported early by reports.api.02: services/api/src/api/reports/vacation_liability.py
+files,src/lib/reports/semesterskuld-pdf-template.tsx,done,ported early by reports.api.02: services/api/src/api/reports/semesterskuld_pdf.py
+files,src/lib/reports/systemdokumentation.ts,done,ported early by reports.api.02: services/api/src/api/reports/systemdokumentation.py
+files,src/lib/reports/systemdokumentation-types.ts,done,ported early by reports.api.02: services/api/src/api/reports/systemdokumentation.py
+files,src/lib/reports/systemdokumentation-pdf-template.tsx,done,ported early by reports.api.02: services/api/src/api/reports/systemdokumentation_pdf.py
+files,src/lib/reports/system-rules.ts,done,ported early by reports.api.02: services/api/src/api/reports/system_rules.py
+files,src/lib/reports/__tests__/rc-basis-gaps.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
+tests,src/lib/reports/__tests__/rc-basis-gaps.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
+files,src/lib/reports/__tests__/vat-manual-filing.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
+tests,src/lib/reports/__tests__/vat-manual-filing.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
+files,src/lib/reports/__tests__/vat-eskd-file.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 13/13
+tests,src/lib/reports/__tests__/vat-eskd-file.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 13/13
+files,src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
+tests,src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
+files,src/lib/reports/__tests__/vacation-liability-opening.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 7/7
+tests,src/lib/reports/__tests__/vacation-liability-opening.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 7/7
+files,src/lib/reports/__tests__/vacation-liability-window.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+tests,src/lib/reports/__tests__/vacation-liability-window.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
+files,src/lib/reports/__tests__/semesterskuld-pdf.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2
+tests,src/lib/reports/__tests__/semesterskuld-pdf.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 2/2
+files,src/lib/reports/__tests__/systemdokumentation.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 20/20
+tests,src/lib/reports/__tests__/systemdokumentation.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 20/20
+files,src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 2/2
+tests,src/lib/reports/__tests__/systemdokumentation-pdf-template.test.ts,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_systemdokumentation.py; cases 2/2
+stubs,api.reports.service.build_filed_amounts,done,ported by reports.api.02: services/api/src/api/reports/vat_manual_filing.py
+stubs,api.reports.service.build_eskd_file,done,ported by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
+stubs,api.reports.rc_basis_gaps.rc_basis_counted_twice,done,ported by reports.api.02: services/api/src/api/reports/rc_basis_gaps.py
+stubs,api.reports.service.generate_vacation_liability,done,ported by reports.api.02: services/api/src/api/reports/vacation_liability.py
+stubs,api.reports.service.generate_booked_vacation_spec,done,ported by reports.api.02: services/api/src/api/reports/vacation_liability.py
+db_objects,function:get_general_ledger_account_page,done,services/api/src/api/reports/general_ledger.py; tests/reports/test_trial_balance_routes.py compares it with the SQL
+files,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/route.ts,done,GET /reports/vat-declaration/ruta/{ruta}/sources: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 19/19
+tests,src/app/api/reports/vat-declaration/ruta/[ruta]/sources/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 19/19
+files,src/app/api/reports/vat-declaration/settlement-proposal/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/settlement-proposal/route.ts,done,GET /reports/vat-declaration/settlement-proposal: services/api/src/api/reports/vat_endpoints.py
+files,src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 7/7
+tests,src/app/api/reports/vat-declaration/settlement-proposal/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_drilldown_routes.py; cases 7/7
+files,src/app/api/reports/vat-declaration/xlsx/route.ts,done,services/api/src/api/reports/vat_endpoints.py
+routes,src/app/api/reports/vat-declaration/xlsx/route.ts,done,GET /reports/vat-declaration/xlsx: services/api/src/api/reports/vat_endpoints.py
+files,src/lib/dashboard/nav-flags.ts,done,services/api/src/api/reports/nav_flags.py (no fallback probes: the ported RPC ships with it)
+files,src/lib/reports/app-releases.ts,done,services/api/src/api/reports/app_releases.py
+files,src/lib/reports/app-version.ts,done,services/api/src/api/reports/app_version.py
+files,src/lib/reports/archive-csv.ts,done,services/api/src/api/reports/archive_csv.py
+files,src/lib/reports/archive-readme.ts,done,services/api/src/api/reports/archive_readme.py
+files,src/lib/dashboard/__tests__/nav-flags.test.ts,done,services/api/src/api/tests/reports/test_nav_flags.py; cases 5/6 (the fallback while the RPC is not deployed has no counterpart)
+tests,src/lib/dashboard/__tests__/nav-flags.test.ts,done,services/api/src/api/tests/reports/test_nav_flags.py; cases 5/6 (the fallback while the RPC is not deployed has no counterpart)
+files,src/lib/reports/__tests__/app-releases.test.ts,done,services/api/src/api/tests/reports/test_app_releases.py; cases 9/9
+tests,src/lib/reports/__tests__/app-releases.test.ts,done,services/api/src/api/tests/reports/test_app_releases.py; cases 9/9
+files,src/lib/reports/__tests__/ar-ledger.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger.py; cases 48/48
+tests,src/lib/reports/__tests__/ar-ledger.test.ts,done,services/api/src/api/tests/reports/test_ar_ledger.py; cases 48/48
+files,src/lib/reports/__tests__/ar-reconciliation.test.ts,done,services/api/src/api/tests/reports/test_ar_reconciliation.py; cases 27/27
+tests,src/lib/reports/__tests__/ar-reconciliation.test.ts,done,services/api/src/api/tests/reports/test_ar_reconciliation.py; cases 27/27
+files,src/lib/reports/__tests__/archive-csv.test.ts,done,services/api/src/api/tests/reports/test_archive_csv.py; cases 5/5; parity in tests/parity/reports
+tests,src/lib/reports/__tests__/archive-csv.test.ts,done,services/api/src/api/tests/reports/test_archive_csv.py; cases 5/5; parity in tests/parity/reports
+files,src/lib/reports/__tests__/balance-sheet.test.ts,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
+tests,src/lib/reports/__tests__/balance-sheet.test.ts,done,services/api/src/api/tests/reports/test_balance_sheet.py; cases 16/16
+files,src/lib/reports/__tests__/balansrapport.test.ts,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
+tests,src/lib/reports/__tests__/balansrapport.test.ts,done,services/api/src/api/tests/reports/test_balansrapport.py; cases 30/30 (some merged)
+files,src/lib/reports/__tests__/closing-balance-of.test.ts,done,services/api/src/api/tests/reports/test_ar_reconciliation.py TestClosingBalanceOf; cases 4/4
+tests,src/lib/reports/__tests__/closing-balance-of.test.ts,done,services/api/src/api/tests/reports/test_ar_reconciliation.py TestClosingBalanceOf; cases 4/4
+files,src/lib/reports/__tests__/public-doc-templates.test.ts,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
+tests,src/lib/reports/__tests__/public-doc-templates.test.ts,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
+files,src/lib/reports/__tests__/closed-year-fixture.ts,done,services/api/src/api/tests/reports/closed_year.py
+tests,src/lib/reports/__tests__/closed-year-fixture.ts,done,services/api/src/api/tests/reports/closed_year.py
+stubs,api.reports.service.get_dashboard_nav_flags,done,ported by reports.api.02: services/api/src/api/reports/nav_flags.py
+stubs,api.reports.service.record_app_release,done,ported by reports.api.02: services/api/src/api/reports/app_releases.py
+stubs,api.reports.service.current_app_version,done,ported by reports.api.02: services/api/src/api/reports/app_version.py
+chunks,reports.api.02,done,"all file rows closed, over two parts"
+files,src/lib/reports/behandlingshistorik-pdf-template.tsx,done,services/api/src/api/reports/behandlingshistorik_pdf.py and templates/reports/behandlingshistorik.html
+files,src/lib/reports/behandlingshistorik-types.ts,done,services/api/src/api/reports/behandlingshistorik_types.py
+files,src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
+tests,src/lib/reports/__tests__/behandlingshistorik-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_pdf.py; cases 4/4
+files,src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 3/3
+tests,src/lib/reports/__tests__/behandlingshistorik-arkiv.test.ts,done,services/api/src/api/tests/reports/test_behandlingshistorik_arkiv.py; cases 3/3
+stubs,api.reports.behandlingshistorik_types.BEHANDLINGSHISTORIK_CATEGORIES,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_types.py
+stubs,api.reports.behandlingshistorik.render_behandlingshistorik_pdf,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_pdf.py
+files,src/lib/reports/__tests__/behandlingshistorik.test.ts,done,"services/api/src/api/tests/reports/test_behandlingshistorik_ledger.py, _changes.py, _other.py and test_behandlingshistorik.py; cases 173/174 (the read without undone_at until its migration has run is dropped: the column exists)"
+tests,src/lib/reports/__tests__/behandlingshistorik.test.ts,done,"services/api/src/api/tests/reports/test_behandlingshistorik_ledger.py, _changes.py, _other.py and test_behandlingshistorik.py; cases 173/174 (the read without undone_at until its migration has run is dropped: the column exists)"
+files,src/lib/reports/__tests__/resolve-user-labels.test.ts,done,services/api/src/api/tests/reports/test_resolve_user_labels.py; cases 3/3
+tests,src/lib/reports/__tests__/resolve-user-labels.test.ts,done,services/api/src/api/tests/reports/test_resolve_user_labels.py; cases 3/3
+stubs,api.reports.service.generate_behandlingshistorik,done,"ported by reports.api.03: services/api/src/api/reports/behandlingshistorik.py, re-exported from the service"
+stubs,api.reports.behandlingshistorik.build_behandlingshistorik_export,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik.py
+stubs,api.reports.behandlingshistorik.behandlingshistorik_sources,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_repository.py
+stubs,api.reports.behandlingshistorik.behandlingshistorik_decisions,done,ported by reports.api.03: services/api/src/api/reports/behandlingshistorik_repository.py
+stubs,api.reports.behandlingshistorik.audited_tables,done,ported by reports.api.03 as the constant AUDITED_TABLES: services/api/src/api/reports/behandlingshistorik_labels.py
+stubs,api.reports.behandlingshistorik.global_actions,done,ported by reports.api.03 as the constant GLOBAL_ACTIONS: services/api/src/api/reports/behandlingshistorik_labels.py
+files,src/lib/reports/__tests__/bokslutsbilagor.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor.py; cases 4/4; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
+tests,src/lib/reports/__tests__/bokslutsbilagor.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor.py; cases 4/4; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
+files,src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
+tests,src/lib/reports/__tests__/bokslutsbilagor-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_bokslutsbilagor_pdf.py; cases 2/2; parity: tests/parity/reports/test_parity_bokslutsbilagor.py
+chunks,reports.api.03,done,"all 13 file rows closed, over three parts"
+files,src/lib/reports/catalog.ts,done,apps/web/src/lib/reports/catalog.ts (web only: its readers are the report pages and components)
+files,src/lib/reports/continuity-check.ts,done,services/api/src/api/reports/continuity_check.py; parity in reports/company_reports
+files,src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,done,apps/web/src/lib/reports/catalog-forenklat-arsbokslut.test.ts; cases 2/2
+tests,src/lib/reports/__tests__/catalog-forenklat-arsbokslut.test.ts,done,apps/web/src/lib/reports/catalog-forenklat-arsbokslut.test.ts; cases 2/2
+files,src/lib/reports/__tests__/catalog-payroll.test.ts,done,apps/web/src/lib/reports/catalog-payroll.test.ts; cases 3/3
+tests,src/lib/reports/__tests__/catalog-payroll.test.ts,done,apps/web/src/lib/reports/catalog-payroll.test.ts; cases 3/3
+files,src/lib/reports/__tests__/catalog.test.ts,done,apps/web/src/lib/reports/catalog.test.ts; cases 5/5
+tests,src/lib/reports/__tests__/catalog.test.ts,done,apps/web/src/lib/reports/catalog.test.ts; cases 5/5
+files,src/lib/reports/__tests__/report-search.test.ts,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
+tests,src/lib/reports/__tests__/report-search.test.ts,done,apps/web/src/lib/reports/report-search.test.ts; cases 7/7
+files,src/lib/reports/__tests__/continuity-check.test.ts,done,services/api/src/api/tests/reports/test_continuity_check.py; cases 13/13
+tests,src/lib/reports/__tests__/continuity-check.test.ts,done,services/api/src/api/tests/reports/test_continuity_check.py; cases 13/13
+files,src/lib/reports/__tests__/data-status.test.ts,done,services/api/src/api/tests/reports/test_data_status.py; cases 28/28
+tests,src/lib/reports/__tests__/data-status.test.ts,done,services/api/src/api/tests/reports/test_data_status.py; cases 28/28
+files,src/lib/reports/__tests__/date-range.test.ts,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 7/7
+tests,src/lib/reports/__tests__/date-range.test.ts,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 7/7
+files,src/lib/reports/__tests__/dimension-labels.test.ts,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 6/6
+tests,src/lib/reports/__tests__/dimension-labels.test.ts,done,services/api/src/api/tests/reports/test_date_range_and_labels.py; cases 6/6
+files,src/lib/reports/__tests__/dimension-pnl.test.ts,done,services/api/src/api/tests/reports/test_dimension_pnl.py; cases 15/15
+tests,src/lib/reports/__tests__/dimension-pnl.test.ts,done,services/api/src/api/tests/reports/test_dimension_pnl.py; cases 15/15
+files,src/lib/reports/__tests__/dimension-statutory-guard.test.ts,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the route list grows as the rest of the routes land, FOLLOWUPS)"
+tests,src/lib/reports/__tests__/dimension-statutory-guard.test.ts,done,"services/api/src/api/tests/reports/test_dimension_statutory_guard.py + apps/web/src/lib/reports/dimension-statutory-guard.test.ts; cases 10/10 (the operation and MCP cases wait for their registries, needs_stub; the route list grows as the rest of the routes land, FOLLOWUPS)"
+stubs,api.reports.service.validate_balance_continuity,done,ported by reports.api.04: services/api/src/api/reports/continuity_check.py
+files,src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 4/4
+tests,src/lib/reports/__tests__/financial-statement-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 4/4
+files,src/lib/reports/__tests__/financial-statement-pdf.test.ts,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 6/6
+tests,src/lib/reports/__tests__/financial-statement-pdf.test.ts,done,services/api/src/api/tests/reports/test_financial_statement_pdf.py; cases 6/6
+files,src/lib/reports/dimension-cross.ts,done,ported early by reports.api.04: services/api/src/api/reports/dimension_cross.py
+files,src/lib/reports/ink3/account-mapping.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/account_mapping.py
+files,src/lib/reports/ink3/bas-ink3r-coupling.json,done,ported early by reports.api.04: services/api/src/api/reports/ink3/bas_ink3r_coupling.json
+files,src/lib/reports/ink3/field-table-2026P4.json,done,ported early by reports.api.04: services/api/src/api/reports/ink3/field_table_2026P4.json
+files,src/lib/reports/ink3/field-table.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/field_table.py
+files,src/lib/reports/ink3/ink3-engine.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/engine.py
+files,src/lib/reports/ink3/layout.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/layout.py
+files,src/lib/reports/ink3/types.ts,done,ported early by reports.api.04: services/api/src/api/reports/ink3/types.py; also web: apps/web/src/lib/reports/ink3/types.ts (reports.web.07)
+files,src/lib/reports/ink3/inputs.ts,done,ported early by reports.api.04 and reports.api.10: services/api/src/api/reports/ink3/inputs.py; parity tests/parity/reports/ink3_inputs.expected.json.gz
+files,src/lib/reports/__tests__/dimension-cross.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_dimension_cross.py; cases 10/10
+tests,src/lib/reports/__tests__/dimension-cross.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_dimension_cross.py; cases 10/10
+files,src/lib/reports/ink3/__tests__/account-mapping.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 7/7
+tests,src/lib/reports/ink3/__tests__/account-mapping.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 7/7
+files,src/lib/reports/ink3/__tests__/field-table.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 16/16
+tests,src/lib/reports/ink3/__tests__/field-table.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_tables.py; cases 16/16
+files,src/lib/reports/ink3/__tests__/ink3-engine.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; cases 23/23
+tests,src/lib/reports/ink3/__tests__/ink3-engine.test.ts,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; cases 23/23
+files,src/lib/reports/ink3/__tests__/generate.test.ts,done,ported early by reports.api.04 and reports.api.10: services/api/src/api/tests/reports/test_ink3_underlag.py (the 5 generateInk3Underlag cases) and test_ink3_routes.py (the PDF and the inputs service); cases 9/9
+tests,src/lib/reports/ink3/__tests__/generate.test.ts,done,ported early by reports.api.04 and reports.api.10: services/api/src/api/tests/reports/test_ink3_underlag.py (the 5 generateInk3Underlag cases) and test_ink3_routes.py (the PDF and the inputs service); cases 9/9
+chunks,reports.api.04,done,"all 10 file rows closed, over two parts"
+stubs,api.reports.service.generate_kassaflodesanalys,done,ported: services/api/src/api/reports/kassaflodesanalys.py
+stubs,api.reports.cash_flow_tax.CashFlowTaxAllocationError,done,ported: services/api/src/api/reports/cash_flow_tax.py
+stubs,api.reports.income_definitions,done,ported: services/api/src/api/reports/income_definitions.py
+stubs,api.reports.service.generate_balance_sheet,done,ported: services/api/src/api/reports/balance_sheet.py
+stubs,api.reports.behandlingshistorik.audit_row_to_event,done,ported: services/api/src/api/reports/behandlingshistorik_audit.py
+stubs,api.reports.vat_revenue_accounts.resolve_revenue_declaration_box,done,ported: services/api/src/api/reports/vat_revenue_accounts.py
+stubs,api.reports.vat_revenue_accounts.RUTA_05_EXCLUDED_ACCOUNTS,done,ported: services/api/src/api/reports/vat_revenue_accounts.py
+stubs,api.reports.service.build_manual_filing_rows,done,ported: services/api/src/api/reports/vat_manual_filing.py
+files,src/lib/reports/full-archive-export.ts,done,"services/api/src/api/reports/full_archive_export.py (generate, stream, base data archive, estimate) and archive_tables.py (the table contract)"
+files,src/lib/reports/__tests__/full-archive-export.test.ts,done,"services/api/src/api/tests/reports/test_full_archive_export.py; cases 39/39, on real rows; plus one company's archive file for file against Node (reports/full_archive.expected.json.gz)"
+tests,src/lib/reports/__tests__/full-archive-export.test.ts,done,"services/api/src/api/tests/reports/test_full_archive_export.py; cases 39/39, on real rows; plus one company's archive file for file against Node (reports/full_archive.expected.json.gz)"
+files,src/lib/reports/archive-folder.ts,done,ported early by reports.api.05 (the archive writes through it): services/api/src/api/reports/archive_folder.py
+files,src/lib/reports/zip-writer.ts,done,ported early by reports.api.05 (the archive writes through it): services/api/src/api/reports/zip_writer.py
+files,src/lib/reports/__tests__/archive-folder.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_archive_folder.py; cases 15/15; bytes against Node in tests/parity/reports/test_parity_archive.py
+tests,src/lib/reports/__tests__/archive-folder.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_archive_folder.py; cases 15/15; bytes against Node in tests/parity/reports/test_parity_archive.py
+files,src/lib/reports/__tests__/zip-writer.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_zip_writer.py; cases 10/10; bytes against Node in tests/parity/reports/test_parity_archive.py
+tests,src/lib/reports/__tests__/zip-writer.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_zip_writer.py; cases 10/10; bytes against Node in tests/parity/reports/test_parity_archive.py
+stubs,api.reports.full_archive_export.stream_full_archive,done,ported: services/api/src/api/reports/full_archive_export.py
+stubs,api.reports.full_archive_export.estimate_archive_size,done,ported: services/api/src/api/reports/full_archive_export.py
+stubs,api.reports.full_archive_export.generate_full_archive,done,ported: services/api/src/api/reports/full_archive_export.py
+stubs,api.reports.full_archive_export.MasterDataTableSpec,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
+stubs,api.reports.full_archive_export.MASTER_DATA_DUMP_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
+stubs,api.reports.full_archive_export.ARCHIVE_COVERED_ELSEWHERE_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
+stubs,api.reports.full_archive_export.ARCHIVE_EXCLUDED_TABLES,done,"ported: services/api/src/api/reports/archive_tables.py, re-exported"
+files,src/lib/reports/general-ledger-rows.ts,done,ported early by reports.api.05 (the arranged page sorts and searches with it): services/api/src/api/reports/general_ledger_rows.py; also web: apps/web/src/lib/reports/general-ledger-rows.ts with its 21 test cases
+files,src/lib/reports/__tests__/general-ledger-rows.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_general_ledger_rows.py; cases 21/21; 600 arrangements against Node (reports/ledger_rows.expected.json.gz)
+tests,src/lib/reports/__tests__/general-ledger-rows.test.ts,done,ported early by reports.api.05: services/api/src/api/tests/reports/test_general_ledger_rows.py; cases 21/21; 600 arrangements against Node (reports/ledger_rows.expected.json.gz)
+files,src/lib/reports/__tests__/general-ledger.test.ts,done,"services/api/src/api/tests/reports/test_general_ledger.py; cases 34/42, on real verifikat; the 8 on keeping separate page reads consistent have no counterpart, the ledger being one statement (TestOneRead, docs/port/DECISIONS.md); plus Node parity in test_db_parity_company_reports.py"
+tests,src/lib/reports/__tests__/general-ledger.test.ts,done,"services/api/src/api/tests/reports/test_general_ledger.py; cases 34/42, on real verifikat; the 8 on keeping separate page reads consistent have no counterpart, the ledger being one statement (TestOneRead, docs/port/DECISIONS.md); plus Node parity in test_db_parity_company_reports.py"
+files,src/lib/reports/__tests__/journal-register.test.ts,done,"services/api/src/api/tests/reports/test_journal_register.py; cases 10/10, on real verifikat; plus Node parity in test_db_parity_company_reports.py"
+tests,src/lib/reports/__tests__/journal-register.test.ts,done,"services/api/src/api/tests/reports/test_journal_register.py; cases 10/10, on real verifikat; plus Node parity in test_db_parity_company_reports.py"
+files,src/lib/reports/__tests__/imbalance-diagnosis.test.ts,done,services/api/src/api/tests/reports/test_imbalance_diagnosis.py; cases 8/8
+tests,src/lib/reports/__tests__/imbalance-diagnosis.test.ts,done,services/api/src/api/tests/reports/test_imbalance_diagnosis.py; cases 8/8
+files,src/lib/reports/__tests__/income-definitions.test.ts,done,services/api/src/api/tests/reports/test_income_definitions.py; cases 7/7
+tests,src/lib/reports/__tests__/income-definitions.test.ts,done,services/api/src/api/tests/reports/test_income_definitions.py; cases 7/7
+files,src/lib/reports/__tests__/income-statement.test.ts,done,services/api/src/api/tests/reports/test_income_statement.py; cases 22/22; plus Node parity in test_db_parity_company_reports.py
+tests,src/lib/reports/__tests__/income-statement.test.ts,done,services/api/src/api/tests/reports/test_income_statement.py; cases 22/22; plus Node parity in test_db_parity_company_reports.py
+files,src/lib/reports/__tests__/income-statement-bokio-integration.test.ts,done,"services/api/src/api/tests/reports/test_income_statement.py TestBokioYears; cases 2/2, on the files' totals: the customer SIE files are in no repository (Accounted skips the suite without them)"
+tests,src/lib/reports/__tests__/income-statement-bokio-integration.test.ts,done,"services/api/src/api/tests/reports/test_income_statement.py TestBokioYears; cases 2/2, on the files' totals: the customer SIE files are in no repository (Accounted skips the suite without them)"
+files,src/lib/reports/__tests__/closed-year-statements.test.ts,done,"services/api/src/api/tests/reports/test_closed_year_statements.py; cases 7/7, on the year booked as verifikat"
+tests,src/lib/reports/__tests__/closed-year-statements.test.ts,done,"services/api/src/api/tests/reports/test_closed_year_statements.py; cases 7/7, on the year booked as verifikat"
+files,src/lib/reports/__tests__/cross-surface-agreement.test.ts,done,"services/api/src/api/tests/reports/test_cross_surface_agreement.py; cases 10/10, on the year booked as verifikat"
+tests,src/lib/reports/__tests__/cross-surface-agreement.test.ts,done,"services/api/src/api/tests/reports/test_cross_surface_agreement.py; cases 10/10, on the year booked as verifikat"
+files,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)
+tests,src/lib/reports/__tests__/kassaflodesanalys-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_kassaflodesanalys_pdf.py; cases 3/3; plus the text of 16 PDFs against Node (reports/kassaflodesanalys_pdf.expected.json.gz)
+chunks,reports.api.05,done,"all file rows closed, over three parts"
+files,src/lib/reports/__tests__/kpi.test.ts,done,services/api/src/api/tests/reports/test_kpi.py; cases 32/32
+tests,src/lib/reports/__tests__/kpi.test.ts,done,services/api/src/api/tests/reports/test_kpi.py; cases 32/32
+files,src/lib/reports/__tests__/kpi-definitions.test.ts,done,services/api/src/api/tests/reports/test_kpi.py (TestPreferences); cases 5/5
+tests,src/lib/reports/__tests__/kpi-definitions.test.ts,done,services/api/src/api/tests/reports/test_kpi.py (TestPreferences); cases 5/5
+files,src/lib/reports/__tests__/kpi-aggregates.test.ts,done,services/api/src/api/tests/reports/test_kpi_aggregates.py; cases 12/12; plus 300 generated balances against Node (reports/kpi_balance_rows.expected.json.gz)
+tests,src/lib/reports/__tests__/kpi-aggregates.test.ts,done,services/api/src/api/tests/reports/test_kpi_aggregates.py; cases 12/12; plus 300 generated balances against Node (reports/kpi_balance_rows.expected.json.gz)
+files,src/lib/reports/__tests__/latest-vouchers.test.ts,done,services/api/src/api/tests/reports/test_latest_vouchers.py; cases 11/11
+tests,src/lib/reports/__tests__/latest-vouchers.test.ts,done,services/api/src/api/tests/reports/test_latest_vouchers.py; cases 11/11
+files,src/lib/reports/__tests__/monthly-breakdown.test.ts,done,"services/api/src/api/tests/reports/test_monthly_breakdown.py; cases 14/14, each class rule on both the aggregate and the line path; plus 300 generated periods against Node (reports/months.expected.json.gz)"
+tests,src/lib/reports/__tests__/monthly-breakdown.test.ts,done,"services/api/src/api/tests/reports/test_monthly_breakdown.py; cases 14/14, each class rule on both the aggregate and the line path; plus 300 generated periods against Node (reports/months.expected.json.gz)"
+files,src/lib/reports/__tests__/kassaflodesanalys.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 11/11, booked as verifikat"
+tests,src/lib/reports/__tests__/kassaflodesanalys.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 11/11, booked as verifikat"
+files,src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 9/9, booked as verifikat, the 200 generated ledgers the same as the TS drew"
+tests,src/lib/reports/__tests__/kassaflodesanalys-classification.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys.py; cases 9/9, booked as verifikat, the 200 generated ledgers the same as the TS drew"
+files,src/lib/reports/__tests__/kassaflodesanalys-tax.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_tax.py; cases 18/18, booked as verifikat"
+tests,src/lib/reports/__tests__/kassaflodesanalys-tax.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_tax.py; cases 18/18, booked as verifikat"
+stubs,web:apps/web/src/lib/bokslut/arsredovisning/types.ts KassaflodesAnalysisSummary,done,Omit<KassaflodesanalysReport> again; the report type: apps/web/src/lib/reports/kassaflodesanalys.ts
+files,src/lib/reports/operational-report-pdf-template.tsx,done,"services/api/src/api/reports/operational_report_pdf.py; templates balansrapport.html, resultatrapport.html, dimension_cross.html"
+files,src/lib/reports/owner-identity-mask.ts,done,services/api/src/api/reports/owner_identity_mask.py; tests test_owner_identity_mask.py and 400 values against Node (reports/owner_mask.expected.json.gz)
+files,src/lib/reports/__tests__/opening-balances.test.ts,done,"services/api/src/api/tests/reports/test_opening_balances.py; cases 28/28, booked as verifikat"
+tests,src/lib/reports/__tests__/opening-balances.test.ts,done,"services/api/src/api/tests/reports/test_opening_balances.py; cases 28/28, booked as verifikat"
+files,src/lib/reports/__tests__/operational-report-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_operational_report_pdf.py; cases 7/7; plus the dimension cross and 38 PDFs against Node (reports/operational_pdf.expected.json.gz)
+tests,src/lib/reports/__tests__/operational-report-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_operational_report_pdf.py; cases 7/7; plus the dimension cross and 38 PDFs against Node (reports/operational_pdf.expected.json.gz)
+files,src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,done,services/api/src/api/tests/reports/test_periodisk_sammanstallning_csv.py; cases 14/14
+tests,src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,done,services/api/src/api/tests/reports/test_periodisk_sammanstallning_csv.py; cases 14/14
+files,src/lib/reports/__tests__/project-opening-balances.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
+tests,src/lib/reports/__tests__/project-opening-balances.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
+files,src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,done,"services/api/src/api/tests/reports/test_periodisk_sammanstallning.py; cases 66/66, booked as verifikat; the paged read the RPC cases compare with does not exist here, so those run over the journal lines and over the day summaries"
+tests,src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,done,"services/api/src/api/tests/reports/test_periodisk_sammanstallning.py; cases 66/66, booked as verifikat; the paged read the RPC cases compare with does not exist here, so those run over the journal lines and over the day summaries"
+chunks,reports.api.06,done,"all file rows closed, over three parts"
+files,src/lib/reports/report-drilldown.ts,done,apps/web/src/lib/reports/report-drilldown.ts (URL contract between report pages: the browser alone runs it)
+stubs,web:apps/web/src/lib/reports/report-drilldown.ts,done,ported whole by reports.api.07: apps/web/src/lib/reports/report-drilldown.ts
+files,src/lib/reports/__tests__/report-drilldown.test.ts,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
+tests,src/lib/reports/__tests__/report-drilldown.test.ts,done,apps/web/src/lib/reports/report-drilldown.test.ts; cases 11/11
+files,src/lib/reports/__tests__/reskontra-payments.test.ts,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8
+tests,src/lib/reports/__tests__/reskontra-payments.test.ts,done,services/api/src/api/tests/reports/test_reskontra_payments.py; cases 8/8
+files,src/lib/reports/__tests__/reskontra-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_reskontra_pdf.py; cases 7/7; the text against Node in tests/parity/reports/test_parity_operational.py
+tests,src/lib/reports/__tests__/reskontra-pdf-template.test.ts,done,services/api/src/api/tests/reports/test_reskontra_pdf.py; cases 7/7; the text against Node in tests/parity/reports/test_parity_operational.py
+files,src/lib/reports/__tests__/resultatrapport.test.ts,done,"services/api/src/api/tests/reports/test_resultatrapport.py; cases 27/27, booked as verifikat"
+tests,src/lib/reports/__tests__/resultatrapport.test.ts,done,"services/api/src/api/tests/reports/test_resultatrapport.py; cases 27/27, booked as verifikat"
+files,src/lib/reports/__tests__/report-budget-columns.test.ts,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
+tests,src/lib/reports/__tests__/report-budget-columns.test.ts,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
+files,src/lib/reports/sign-reclassification.ts,done,ported early by tax.api.01: services/api/src/api/reports/sign_reclassification.py
+files,src/lib/reports/source-lines.ts,done,apps/web/src/lib/reports/source-lines.ts (the browser's row expansion alone runs the loader; the API's lines are typed by their routes in reports/*_endpoints.py)
+files,src/lib/reports/__tests__/source-lines.test.ts,done,apps/web/src/lib/reports/source-lines.test.ts; cases 8/8
+tests,src/lib/reports/__tests__/source-lines.test.ts,done,apps/web/src/lib/reports/source-lines.test.ts; cases 8/8
+files,src/lib/reports/__tests__/sign-reclassification.test.ts,done,services/api/src/api/tests/reports/test_sign_reclassification.py; cases 15/15
+tests,src/lib/reports/__tests__/sign-reclassification.test.ts,done,services/api/src/api/tests/reports/test_sign_reclassification.py; cases 15/15
+files,src/lib/reports/__tests__/sign-reclassification-scope.test.ts,done,"services/api/src/api/tests/reports/test_sign_reclassification.py; cases 5/5, balansräkningen over a year booked as verifikat"
+tests,src/lib/reports/__tests__/sign-reclassification-scope.test.ts,done,"services/api/src/api/tests/reports/test_sign_reclassification.py; cases 5/5, balansräkningen over a year booked as verifikat"
+files,src/lib/reports/__tests__/salary-journal.test.ts,done,"services/api/src/api/tests/reports/test_salary_journal.py; cases 8/8, the journal over stored salary runs"
+tests,src/lib/reports/__tests__/salary-journal.test.ts,done,"services/api/src/api/tests/reports/test_salary_journal.py; cases 8/8, the journal over stored salary runs"
+files,src/lib/reports/__tests__/statement-reconciliation.test.ts,done,"services/api/src/api/tests/reports/test_statement_reconciliation.py; cases 9/9, booked as verifikat; ideell_forening for the form without a declaration (the companies CHECK has no handelsbolag)"
+tests,src/lib/reports/__tests__/statement-reconciliation.test.ts,done,"services/api/src/api/tests/reports/test_statement_reconciliation.py; cases 9/9, booked as verifikat; ideell_forening for the form without a declaration (the companies CHECK has no handelsbolag)"
+files,src/lib/reports/__tests__/sie-export.test.ts,done,"services/api/src/api/tests/reports/test_sie_export.py; cases 39/39, booked as verifikat"
+tests,src/lib/reports/__tests__/sie-export.test.ts,done,"services/api/src/api/tests/reports/test_sie_export.py; cases 39/39, booked as verifikat"
+files,src/lib/reports/__tests__/sie-export-prior-year.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_prior_year.py; cases 3/3 (14 runs), the files byte for byte against Accounted's snapshot"
+tests,src/lib/reports/__tests__/sie-export-prior-year.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_prior_year.py; cases 3/3 (14 runs), the files byte for byte against Accounted's snapshot"
+files,src/lib/reports/__tests__/__snapshots__/sie-export-prior-year.test.ts.snap,done,"services/api/src/api/tests/reports/sie_export_prior_year.snap, unchanged"
+files,src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_result_through_8999.py; cases 7/7, booked as verifikat"
+tests,src/lib/reports/__tests__/sie-export-result-through-8999.test.ts,done,"services/api/src/api/tests/reports/test_sie_export_result_through_8999.py; cases 7/7, booked as verifikat"
+files,src/lib/reports/__tests__/report-query-counts.test.ts,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads: the årsredovisning's one chart read, 6 aggregates and a total of 59 (Accounted's 49 counts an RPC as one read)
+tests,src/lib/reports/__tests__/report-query-counts.test.ts,done,services/api/src/api/tests/reports/test_report_query_counts.py; cases 2/2; counts SQL reads: the årsredovisning's one chart read, 6 aggregates and a total of 59 (Accounted's 49 counts an RPC as one read)
+stubs,api.reports.sign_reclassification,done,real since tax.api.01; its tests by reports.api.07: services/api/src/api/tests/reports/test_sign_reclassification.py
+stubs,web:apps/web/src/lib/reports/statement-reconciliation.ts,done,the types are the whole browser half; the comparison is services/api/src/api/reports/statement_reconciliation.py
+stubs,web:apps/web/src/components/bookkeeping/year-end/StatementReconciliationPanel.tsx statement-reconciliation route,done,ported by reports.api.01: services/api/src/api/reports/register_endpoints.py
+files,src/lib/reports/__tests__/supplier-ledger.test.ts,done,"services/api/src/api/tests/reports/test_supplier_ledger.py; cases 13/13, over stored supplier invoices"
+files,src/lib/reports/__tests__/supplier-reconciliation.test.ts,done,"services/api/src/api/tests/reports/test_supplier_reconciliation.py; cases 14/14, booked as verifikat"
+tests,src/lib/reports/__tests__/supplier-ledger.test.ts,done,"services/api/src/api/tests/reports/test_supplier_ledger.py; cases 13/13, over stored supplier invoices"
+tests,src/lib/reports/__tests__/supplier-reconciliation.test.ts,done,"services/api/src/api/tests/reports/test_supplier_reconciliation.py; cases 14/14, booked as verifikat"
+chunks,reports.api.07,done,"all file rows closed, over three parts"
+files,src/lib/reports/__tests__/trial-balance-rpc.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 18/18, on real verifikat; the read count and arguments of the RPC as the one call of get_trial_balance_aggregates"
+files,src/lib/reports/__tests__/trial-balance-reuse.test.ts,done,services/api/src/api/tests/reports/test_trial_balance.py; cases 5/5; the chart still in flight has no counterpart: one session reads in turn
+files,src/lib/reports/__tests__/year-end-entry-ids.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 4/4, on real verifikat"
+tests,src/lib/reports/__tests__/trial-balance-rpc.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 18/18, on real verifikat; the read count and arguments of the RPC as the one call of get_trial_balance_aggregates"
+tests,src/lib/reports/__tests__/trial-balance-reuse.test.ts,done,services/api/src/api/tests/reports/test_trial_balance.py; cases 5/5; the chart still in flight has no counterpart: one session reads in turn
+tests,src/lib/reports/__tests__/year-end-entry-ids.test.ts,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 4/4, on real verifikat"
+files,src/lib/reports/vat-declaration-checks.ts,done,"services/api/src/api/reports/vat_declaration_checks.py; also web: apps/web/src/lib/reports/vat-declaration-checks.ts (whole, held to the same Node recording: vat-filing-gate.test.ts; reports.web.04)"
+files,src/lib/reports/__tests__/vat-declaration-checks.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
+tests,src/lib/reports/__tests__/vat-declaration-checks.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
+stubs,api.reports.vat_declaration_checks.run_vat_declaration_checks,done,ported by reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
+stubs,api.reports.vat_declaration_checks.VAT_DECLARATION_CHECK_CODES,done,reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
+stubs,api.reports.vat_declaration_checks.self_assessed_vat_without_any_input_vat,done,reports.api.08: services/api/src/api/reports/vat_declaration_checks.py
+files,src/lib/reports/__tests__/vat-declaration.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py on stored verifikat, test_vat_declaration_accounts.py for the pure cases; cases 112/112"
+tests,src/lib/reports/__tests__/vat-declaration.test.ts,done,"services/api/src/api/tests/reports/test_vat_declaration.py on stored verifikat, test_vat_declaration_accounts.py for the pure cases; cases 112/112"
+files,src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration.py and test_vat_declaration_accounts.py; cases 11/12; a database without invoice_write_offs has no counterpart: Fortknox migrates before it serves
+tests,src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration.py and test_vat_declaration_accounts.py; cases 11/12; a database without invoice_write_offs has no counterpart: Fortknox migrates before it serves
+files,src/lib/reports/__tests__/vat-filing-gate.test.ts,done,services/api/src/api/tests/reports/test_vat_filing_gate.py; cases 32/32; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
+tests,src/lib/reports/__tests__/vat-filing-gate.test.ts,done,services/api/src/api/tests/reports/test_vat_filing_gate.py; cases 32/32; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
+files,src/lib/reports/__tests__/vat-invoice-deferral.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
+tests,src/lib/reports/__tests__/vat-invoice-deferral.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
+files,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9
+tests,src/lib/reports/__tests__/vat-period-resolution.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration.py; cases 9/9
+files,src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 6/6
+tests,src/lib/reports/__tests__/revenue-account-needs-vat-code.test.ts,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 6/6
+stubs,api.reports.vat_filing_gate,done,reports.api.08: services/api/src/api/reports/vat_filing_gate.py
+stubs,api.reports.vat_filing_gate.rc_basis_account_rate,done,reports.api.08: services/api/src/api/reports/vat_filing_gate.py
+stubs,api.reports.vat_filing_gate.with_rc_basis_gap_findings,done,reports.api.08: services/api/src/api/reports/vat_filing_gate.py
+stubs,api.reports.service.VAT_ACCOUNTS,done,"reports.api.08: services/api/src/api/reports/vat_accounts.py, off VAT_ACCOUNT_TABLE; re-exported from the service"
+stubs,api.reports.service.VAT_OUTPUT_ACCOUNTS,done,"reports.api.08: services/api/src/api/reports/vat_accounts.py, off VAT_ACCOUNT_TABLE; re-exported from the service"
+stubs,api.reports.service.VAT_INPUT_ACCOUNTS,done,"reports.api.08: services/api/src/api/reports/vat_accounts.py, off VAT_ACCOUNT_TABLE; re-exported from the service"
+stubs,api.reports.service.VAT_SETTLEMENT_NET_ACCOUNTS,done,"reports.api.08: services/api/src/api/reports/vat_accounts.py, off VAT_ACCOUNT_TABLE; re-exported from the service"
+stubs,"api.reports.vat_declaration (RUTA_49_TERMS, is_moms_account, vat_ruta_contributions, read_deferred_sale_lines, fetch_invoice_deferral_shares)",done,reports.api.08: services/api/src/api/reports/vat_declaration.py
+stubs,web:apps/web/src/lib/reports/vat-filing-gate.ts,done,the two exports are the f55bc8614 text; the rest of the web's gate comes with VatChecksCard's web chunk
+stubs,"web:apps/web/src/lib/reports/vat-declaration.ts VAT_ACCOUNTS, VAT_SETTLEMENT_NET_ACCOUNTS",done,"the two lists are what the f55bc8614 file derives, off the same VAT_ACCOUNT_TABLE"
+chunks,reports.api.08,done,"all file rows closed, over three parts"
+files,src/lib/reports/vat-settlement.ts,done,"services/api/src/api/reports/vat_settlement.py; parity: reports/test_db_parity_vat_settlement.py (446 proposals of 160 generated ledgers); also web: apps/web/src/lib/reports/vat-settlement.ts, in part (the proposal shapes and what its existing entries say; reports.web.04)"
+files,src/lib/reports/vat-settlement-booking.ts,done,services/api/src/api/reports/vat_settlement_booking.py; its reads in reports/repository.py; fingerprint and source_id in the same parity
+files,src/lib/reports/vat-settlement-match.ts,done,ported early by reports.api.09: services/api/src/api/reports/vat_settlement_match.py; its own test is reports.api.15
+files,src/lib/reports/__tests__/vat-revenue-accounts.test.ts,done,services/api/src/api/tests/reports/test_vat_revenue_accounts.py; cases 21/21
+tests,src/lib/reports/__tests__/vat-revenue-accounts.test.ts,done,services/api/src/api/tests/reports/test_vat_revenue_accounts.py; cases 21/21
+files,src/lib/reports/__tests__/vat-settlement.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement.py; cases 25/25
+tests,src/lib/reports/__tests__/vat-settlement.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement.py; cases 25/25
+files,src/lib/reports/__tests__/vat-settlement-booking.engine-input.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_booking.py (TestEngineInput); cases 4/4
+tests,src/lib/reports/__tests__/vat-settlement-booking.engine-input.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_booking.py (TestEngineInput); cases 4/4
+files,src/lib/reports/__tests__/vat-settlement-booking.engine-input.json,done,"services/api/src/api/tests/reports/vat_settlement_booking.engine-input.json, verbatim"
+stubs,api.reports.vat_settlement_booking.book_vat_settlement,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_booking.py
+stubs,api.reports.vat_settlement_booking.gate_reviewed_vat_settlement,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_booking.py
+stubs,api.reports.vat_settlement_booking.reviewed_vat_settlement_race_lost,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_booking.py
+stubs,api.reports.vat_settlement_booking.vat_settlement_source_id,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_booking.py
+stubs,api.reports.vat_settlement.build_vat_settlement_proposal,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement.py
+stubs,api.reports.vat_settlement.find_posted_vat_settlement,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement.py
+stubs,api.reports.vat_settlement.vat_period_holding,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement.py
+stubs,api.reports.vat_settlement_match.settlements_dated,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_match.py
+stubs,api.reports.vat_settlement_match.settles_period,done,ported by reports.api.09: services/api/src/api/reports/vat_settlement_match.py
+files,src/lib/reports/__tests__/xlsx-export.test.ts,done,services/api/src/api/tests/reports/test_xlsx_export.py; cases 19/19
+tests,src/lib/reports/__tests__/xlsx-export.test.ts,done,services/api/src/api/tests/reports/test_xlsx_export.py; cases 19/19
+chunks,reports.api.09,done,
+files,src/app/(dashboard)/kpi/loading.tsx,done,pendingComponent in apps/web/src/routes/_app/kpi.tsx
+files,src/app/(dashboard)/kpi/page.tsx,done,apps/web/src/routes/_app/kpi.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+files,src/app/(dashboard)/reports/[slug]/loading.tsx,done,pendingComponent ReportPageLoading in apps/web/src/routes/_app/reports/$slug.tsx
+files,src/app/(dashboard)/reports/[slug]/page.tsx,done,apps/web/src/routes/_app/reports/$slug.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+files,src/app/(dashboard)/reports/kassaflodesanalys/KassaflodesanalysClient.tsx,done,apps/web/src/components/reports/KassaflodesanalysClient.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+files,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,done,apps/web/src/routes/_app/reports/kassaflodesanalys.tsx
+files,src/app/(dashboard)/reports/loading.tsx,done,apps/web/src/components/reports/ReportsLoading.tsx (pendingComponent)
+files,src/app/(dashboard)/reports/page.tsx,done,apps/web/src/routes/_app/reports/index.tsx; tests: apps/web/src/routes/_app/-reports-web01-pages.test.tsx
+files,src/components/dashboard/AiTaskAction.tsx,done,apps/web/src/components/dashboard/AiTaskAction.tsx
+pages,src/app/(dashboard)/kpi/page.tsx,done,apps/web/src/routes/_app/kpi.tsx
+pages,src/app/(dashboard)/reports/[slug]/page.tsx,done,apps/web/src/routes/_app/reports/$slug.tsx
+pages,src/app/(dashboard)/reports/kassaflodesanalys/page.tsx,done,apps/web/src/routes/_app/reports/kassaflodesanalys.tsx
+pages,src/app/(dashboard)/reports/page.tsx,done,apps/web/src/routes/_app/reports/index.tsx
+files,src/components/reports/ReportLoading.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLoading.tsx
+files,src/components/reports/ReportPrintHeader.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/ReportPrintHeader.tsx
+files,src/components/reports/ReportLibrary.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/ReportLibrary.tsx
+files,src/components/reports/useRecentReports.ts,done,ported early by reports.web.01: apps/web/src/components/reports/useRecentReports.ts; tests: apps/web/src/components/reports/reports-web04-hooks.test.ts
+files,src/components/reports/DimensionFilter.tsx,done,ported early by reports.web.01: apps/web/src/components/reports/DimensionFilter.tsx
+files,src/components/kpi/KPIFreshness.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIFreshness.tsx
+files,src/components/kpi/KPIMonthsTable.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIMonthsTable.tsx
+files,src/components/kpi/KPISettingsDialog.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPISettingsDialog.tsx
+files,src/components/kpi/KPIStory.tsx,done,ported early by reports.web.01: apps/web/src/components/kpi/KPIStory.tsx
+files,src/components/kpi/load-preferences.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/load-preferences.ts
+files,src/components/kpi/save-preferences.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.ts
+files,src/components/kpi/month-values.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.ts
+files,src/components/kpi/months-table.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.ts
+files,src/components/kpi/__tests__/kpi-panes-order.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/kpi-panes-order.test.ts; cases 2/2
+tests,src/components/kpi/__tests__/kpi-panes-order.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/kpi-panes-order.test.ts; cases 2/2
+files,src/components/kpi/__tests__/load-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/load-preferences.test.ts; cases 13/13
+tests,src/components/kpi/__tests__/load-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/load-preferences.test.ts; cases 13/13
+files,src/components/kpi/__tests__/months-table.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.test.ts; cases 4/4
+tests,src/components/kpi/__tests__/months-table.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/months-table.test.ts; cases 4/4
+files,src/components/kpi/__tests__/month-values.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.test.ts; cases 13/13
+tests,src/components/kpi/__tests__/month-values.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/month-values.test.ts; cases 13/13
+files,src/components/kpi/__tests__/save-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.test.ts; cases 11/11
+tests,src/components/kpi/__tests__/save-preferences.test.ts,done,ported early by reports.web.01: apps/web/src/components/kpi/save-preferences.test.ts; cases 11/11
+files,src/components/dashboard/AttGoraSection.tsx,done,apps/web/src/components/dashboard/AttGoraSection.tsx; tests: AttGoraSection.test.tsx, att-gora-cards.test.tsx (the two batch reads and dialogs behind it are stubs)
+files,src/components/dashboard/CompanySwitcher.tsx,done,apps/web/src/components/dashboard/CompanySwitcher.tsx; tests: CompanySwitcher.test.tsx
+files,src/components/dashboard/need-count.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-count.ts
+files,src/components/dashboard/need-model.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.ts
+files,src/components/dashboard/need-rows.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.ts
+files,src/components/dashboard/att-gora-views.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/att-gora-views.tsx
+files,src/components/dashboard/hem-slot.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/hem-slot.ts
+files,src/components/dashboard/SuggestionCards.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/SuggestionCards.tsx
+files,src/components/dashboard/use-company-row-details.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/use-company-row-details.ts
+files,src/components/dashboard/company-initials.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/company-initials.ts
+files,src/components/dashboard/KopplingarChips.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/KopplingarChips.tsx
+files,src/components/dashboard/GrantPostings.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/GrantPostings.tsx
+files,src/components/dashboard/__tests__/need-model.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.test.ts; cases 46/46
+tests,src/components/dashboard/__tests__/need-model.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-model.test.ts; cases 46/46
+files,src/components/dashboard/__tests__/need-rows.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.test.ts; cases 15/15
+tests,src/components/dashboard/__tests__/need-rows.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/need-rows.test.ts; cases 15/15
+files,src/components/dashboard/__tests__/shell-parts.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/shell-parts.test.ts; cases 3/3
+tests,src/components/dashboard/__tests__/shell-parts.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/shell-parts.test.ts; cases 3/3
+files,src/components/dashboard/CompanyTabSync.tsx,done,apps/web/src/components/dashboard/CompanyTabSync.tsx (guards every request to the API's own base URL; no server actions); tests: CompanyTabSync.test.tsx
+files,src/components/dashboard/DashboardContent.tsx,done,apps/web/src/components/dashboard/DashboardContent.tsx; tests: hem-shell.test.tsx
+files,src/components/dashboard/DashboardNav.tsx,done,"apps/web/src/components/dashboard/DashboardNav.tsx; tests: DashboardNav.test.tsx, nav-favorites-wiring.test.ts, nav-prefetch.test.ts"
+files,src/components/dashboard/DashboardRouteShell.tsx,done,apps/web/src/components/dashboard/DashboardRouteShell.tsx; tests: hem-shell.test.tsx
+files,src/components/dashboard/HemNotices.tsx,done,apps/web/src/components/dashboard/HemNotices.tsx; tests: hem-shell.test.tsx
+files,src/components/dashboard/__tests__/__snapshots__/nav-v3.test.ts.snap,done,apps/web/src/components/dashboard/__snapshots__/nav-v3.test.ts.snap (verbatim)
+files,src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,done,apps/web/src/components/dashboard/nav-favorites-wiring.test.ts (sources compared without quotes and whitespace; the layout is DashboardShell); cases 9/9
+tests,src/components/dashboard/__tests__/nav-favorites-wiring.test.ts,done,apps/web/src/components/dashboard/nav-favorites-wiring.test.ts (sources compared without quotes and whitespace; the layout is DashboardShell); cases 9/9
+files,src/components/dashboard/__tests__/row-overflow.test.ts,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03); cases 3/3"
+tests,src/components/dashboard/__tests__/row-overflow.test.ts,done,"apps/web/src/components/dashboard/row-overflow.test.ts (OperationPreview waits, skipped, for agent.web.03); cases 3/3"
+files,src/components/dashboard/__tests__/shell-widths.test.ts,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
+tests,src/components/dashboard/__tests__/shell-widths.test.ts,done,apps/web/src/components/dashboard/shell-widths.test.ts (over packages/ui's globals.css); cases 4/4
+files,src/components/dashboard/NavLink.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/NavLink.tsx
+files,src/components/dashboard/NewClientCompanyDialog.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/NewClientCompanyDialog.tsx
+files,src/components/dashboard/NoticeLines.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/NoticeLines.tsx
+files,src/components/dashboard/UserMenu.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/UserMenu.tsx
+files,src/components/dashboard/nav-prefetch.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-prefetch.ts
+files,src/components/dashboard/nav-row-claim.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-row-claim.ts
+files,src/components/dashboard/nav-v2.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-v2.ts
+files,src/components/dashboard/AreaSidebar.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/AreaSidebar.tsx
+files,src/components/dashboard/CompanyTabDialog.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/CompanyTabDialog.tsx
+files,src/components/dashboard/ShellRail.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/ShellRail.tsx
+files,src/components/dashboard/nav-v3.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-v3.ts
+files,src/components/dashboard/use-nav-favorites.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/use-nav-favorites.ts
+files,src/components/dashboard/SidebarFiscalYear.tsx,done,ported early by reports.web.01: apps/web/src/components/dashboard/SidebarFiscalYear.tsx
+files,src/components/dashboard/nav-row-class.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-row-class.ts
+files,src/components/dashboard/__tests__/nav-prefetch.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-prefetch.test.ts; cases 8/8
+tests,src/components/dashboard/__tests__/nav-prefetch.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-prefetch.test.ts; cases 8/8
+files,src/components/dashboard/__tests__/nav-modules.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-modules.test.ts; cases 3/3
+tests,src/components/dashboard/__tests__/nav-modules.test.ts,done,ported early by reports.web.01: apps/web/src/components/dashboard/nav-modules.test.ts; cases 3/3
+files,src/components/dashboard/__tests__/nav-v3.test.ts,done,"ported early by reports.web.01: apps/web/src/components/dashboard/nav-v3.test.ts (the routes from pages.csv against the verbatim snapshot, and every route file of Fortknox's own); cases 26/26"
+tests,src/components/dashboard/__tests__/nav-v3.test.ts,done,"ported early by reports.web.01: apps/web/src/components/dashboard/nav-v3.test.ts (the routes from pages.csv against the verbatim snapshot, and every route file of Fortknox's own); cases 26/26"
+stubs,web:apps/web/src/components/dashboard/SidebarFiscalYear.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/nav-row-claim.ts,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/DashboardNav.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/DashboardRouteShell.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/CompanyTabSync.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/nav-v3.ts,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/nav-v2.ts,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/NewClientCompanyDialog.tsx,done,ported whole by reports.web.01
+stubs,web:apps/web/src/components/dashboard/nav-row-class.ts,done,ported whole by reports.web.01
+chunks,reports.web.01,done,"CompanyTabSync, the shell navigation and the menu tree by part 3"
+stubs,web:source-pin suites waiting on reports.web.07,done,nav-v3 ported early by reports.web.01; palette-pages.test.ts's tree cases run without waiting
+files,src/components/dashboard/HemSkeletons.tsx,done,apps/web/src/components/dashboard/HemSkeletons.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/HomeDomainSignpost.tsx,done,apps/web/src/components/dashboard/HomeDomainSignpost.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/KvittojaktenButton.tsx,done,apps/web/src/components/dashboard/KvittojaktenButton.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/MainContainer.tsx,done,apps/web/src/components/dashboard/MainContainer.tsx (the SIE hold banner is import_export's stub); tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/ResumePane.tsx,done,apps/web/src/components/dashboard/ResumePane.tsx (ResumeItem is a type copy in apps/web/src/lib/worklist/resume.ts; reports.web.06 mounts it); tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/SandboxBanner.tsx,done,apps/web/src/components/dashboard/SandboxBanner.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/StartCard.tsx,done,apps/web/src/components/dashboard/StartCard.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/SystemNoticeBanner.tsx,done,apps/web/src/components/dashboard/SystemNoticeBanner.tsx; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/startkort-assets.ts,done,ported by part 1 for StartCard: apps/web/src/components/dashboard/startkort-assets.ts; tests: dashboard-chrome.test.tsx
+files,src/components/dashboard/system-notice.ts,done,ported by part 1 for SystemNoticeBanner: apps/web/src/components/dashboard/system-notice.ts
+files,src/components/dashboard/__tests__/system-notice.test.ts,done,apps/web/src/components/dashboard/system-notice.test.ts; cases 7/7
+tests,src/components/dashboard/__tests__/system-notice.test.ts,done,apps/web/src/components/dashboard/system-notice.test.ts; cases 7/7
+stubs,web:apps/web/src/components/dashboard/StartCard.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/KvittojaktenButton.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/MainContainer.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/MainContainer.tsx PADDED_CANVAS_CLASS,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/SandboxBanner.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/SystemNoticeBanner.tsx,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/system-notice.ts,done,ported whole by reports.web.02
+stubs,web:apps/web/src/components/dashboard/HomeDomainSignpost.tsx,done,ported whole by reports.web.02
+stubs,web:row-overflow KvittojaktenButton case,done,"reports.web.02 closed, the case runs"
+stubs,web:source-pin suites waiting on reports.web.02,done,reports.web.02 closed; fab-clearance's MainContainer case runs
+chunks,reports.web.02,done,
+files,src/components/reports/BehandlingshistorikView.tsx,done,apps/web/src/components/reports/BehandlingshistorikView.tsx (its types: apps/web/src/lib/reports/behandlingshistorik-types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/BokslutsbilagorView.tsx,done,apps/web/src/components/reports/BokslutsbilagorView.tsx (its types: apps/web/src/lib/reports/bokslutsbilagor-types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/DeclarationRutaRow.tsx,done,apps/web/src/components/reports/DeclarationRutaRow.tsx; tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/FocusedReport.tsx,done,apps/web/src/components/reports/FocusedReport.tsx; tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/INK2DeclarationView.tsx,done,apps/web/src/components/reports/INK2DeclarationView.tsx (its tables: apps/web/src/lib/reports/ink2/types.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/IncomeExpenseChart.tsx,done,apps/web/src/components/reports/IncomeExpenseChart.tsx (recharts added to apps/web); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/LonejournalView.tsx,done,apps/web/src/components/reports/LonejournalView.tsx (its types: apps/web/src/lib/reports/salary-journal.ts); tests: apps/web/src/components/reports/reports-web03-views.test.tsx
+files,src/components/reports/chart-tooltip.ts,done,ported early by reports.web.03: apps/web/src/components/reports/chart-tooltip.ts
+files,src/components/reports/drilldown-click.ts,done,ported early by reports.web.03: apps/web/src/components/reports/drilldown-click.ts
+files,src/components/reports/BudgetPicker.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/BudgetPicker.tsx; tests: apps/web/src/components/reports/BudgetPicker.test.tsx; GET /budgets answers from reports.api.10
+files,src/components/reports/Ink2FilingHelp.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/Ink2FilingHelp.tsx
+files,src/components/reports/NeFilingHelp.tsx,done,ported early by reports.web.03: apps/web/src/components/reports/NeFilingHelp.tsx
+files,src/components/reports/__tests__/drilldown-click.test.ts,done,ported early by reports.web.04: apps/web/src/components/reports/drilldown-click.test.ts; the source scan reads with Vite's parser
+tests,src/components/reports/__tests__/drilldown-click.test.ts,done,ported early by reports.web.04: apps/web/src/components/reports/drilldown-click.test.ts; the source scan reads with Vite's parser; cases 12/12
+stubs,web:apps/web/src/components/reports/FocusedReport.tsx,done,reports.web.03: apps/web/src/components/reports/FocusedReport.tsx
+stubs,web:apps/web/src/components/reports/IncomeExpenseChart.tsx,done,reports.web.03: apps/web/src/components/reports/IncomeExpenseChart.tsx
+npm_deps,recharts,done,"apps/web/package.json (^3.9.1, reports.web.03)"
+files,src/components/reports/NEDeclarationView.tsx,done,apps/web/src/components/reports/NEDeclarationView.tsx (its types: apps/web/src/lib/reports/ne-bilaga/types.ts); tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+files,src/components/reports/PeriodiskSammanstallningView.tsx,done,apps/web/src/components/reports/PeriodiskSammanstallningView.tsx (its types: apps/web/src/lib/reports/periodisk-sammanstallning.ts); tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+files,src/components/reports/ReportExportMenu.tsx,done,apps/web/src/components/reports/ReportExportMenu.tsx; tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+files,src/components/reports/ReportRowExpansion.tsx,done,apps/web/src/components/reports/ReportRowExpansion.tsx; tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+files,src/components/reports/SemesterskuldView.tsx,done,apps/web/src/components/reports/SemesterskuldView.tsx (its types: apps/web/src/lib/reports/vacation-liability.ts); tests: apps/web/src/components/reports/reports-web03-declarations.test.tsx
+stubs,web:apps/web/src/components/reports/ReportExportMenu.tsx,done,ported whole by reports.web.03
+stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.03,done,ported by reports.web.03 part 2; FocusedReport imports the views and their stubs are deleted
+chunks,reports.web.03,done,
+files,src/components/reports/SkatteverketPanel.tsx,done,apps/web/src/components/reports/SkatteverketPanel.tsx; tests: apps/web/src/components/reports/reports-web04-skatteverket.test.tsx
+files,src/components/reports/SystemdokumentationView.tsx,done,apps/web/src/components/reports/SystemdokumentationView.tsx (its types: apps/web/src/lib/reports/systemdokumentation-types.ts); tests: apps/web/src/components/reports/reports-web04-skatteverket.test.tsx
+files,src/components/reports/TrialBalanceChart.tsx,done,apps/web/src/components/reports/TrialBalanceChart.tsx; tests: apps/web/src/components/reports/reports-web04-skatteverket.test.tsx
+files,src/components/reports/VatChecksCard.tsx,done,"apps/web/src/components/reports/VatChecksCard.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx; its reviews wait for GET, POST and DELETE /reports/vat-declaration/check-reviews (reports.api.10)"
+files,src/components/reports/VatFilingStatusCard.tsx,done,apps/web/src/components/reports/VatFilingStatusCard.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
+files,src/components/reports/lazy-views/ARLedgerView.tsx,done,apps/web/src/components/reports/lazy-views/ARLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx and reskontra-aging-cell.test.tsx
+files,src/components/reports/lazy-views/BalanceSheetView.tsx,done,apps/web/src/components/reports/lazy-views/BalanceSheetView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
+files,src/components/reports/VatFiledPeriodLock.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/VatFiledPeriodLock.tsx (VatFilingStatusCard renders it); tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx
+files,src/components/reports/report-view-shared.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/report-view-shared.tsx; tests: apps/web/src/components/reports/reports-web04-vat-ledgers.test.tsx and reskontra-aging-cell.test.tsx
+files,src/components/reports/__tests__/reskontra-aging-cell.test.ts,done,apps/web/src/components/reports/reskontra-aging-cell.test.tsx
+tests,src/components/reports/__tests__/reskontra-aging-cell.test.ts,done,apps/web/src/components/reports/reskontra-aging-cell.test.tsx; cases 5/5
+files,src/components/reports/lazy-views/BalansrapportView.tsx,done,apps/web/src/components/reports/lazy-views/BalansrapportView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
+files,src/components/reports/lazy-views/DimensionPnlView.tsx,done,apps/web/src/components/reports/lazy-views/DimensionPnlView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
+files,src/components/reports/lazy-views/GeneralLedgerView.tsx,done,"apps/web/src/components/reports/lazy-views/GeneralLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx, general-ledger-export-query.test.tsx and general-ledger-heads-and-search.test.tsx; a large ledger's lines wait for GET /reports/general-ledger/lines (reports.api.10)"
+files,src/components/reports/lazy-views/IncomeStatementView.tsx,done,apps/web/src/components/reports/lazy-views/IncomeStatementView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
+files,src/components/reports/lazy-views/JournalRegisterView.tsx,done,apps/web/src/components/reports/lazy-views/JournalRegisterView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx; its rows wait for GET /reports/journal-register/page (reports.api.10)
+files,src/components/reports/lazy-views/ResultatrapportView.tsx,done,apps/web/src/components/reports/lazy-views/ResultatrapportView.tsx; tests: apps/web/src/components/reports/reports-web04-results.test.tsx
+files,src/components/reports/__tests__/general-ledger-export-query.test.ts,done,apps/web/src/components/reports/general-ledger-export-query.test.tsx; cases 3/3
+tests,src/components/reports/__tests__/general-ledger-export-query.test.ts,done,apps/web/src/components/reports/general-ledger-export-query.test.tsx; cases 3/3
+files,src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,done,"apps/web/src/components/reports/general-ledger-heads-and-search.test.tsx; cases 3/3, each in sv and en"
+tests,src/components/reports/__tests__/general-ledger-heads-and-search.test.ts,done,"apps/web/src/components/reports/general-ledger-heads-and-search.test.tsx; cases 3/3, each in sv and en"
+files,src/components/reports/lazy-views/SupplierLedgerView.tsx,done,apps/web/src/components/reports/lazy-views/SupplierLedgerView.tsx; tests: apps/web/src/components/reports/reports-web04-balances.test.tsx and reskontra-aging-cell.test.tsx
+files,src/components/reports/lazy-views/TrialBalanceView.tsx,done,apps/web/src/components/reports/lazy-views/TrialBalanceView.tsx; tests: apps/web/src/components/reports/reports-web04-balances.test.tsx and drilldown-click.test.ts
+files,src/components/reports/lazy-views/VatDeclarationView.tsx,done,"apps/web/src/components/reports/lazy-views/VatDeclarationView.tsx; tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx and apps/web/src/lib/reports/vat-filing-gate.test.ts; its ""not momsredovisning"" marks wait for GET, POST and DELETE /reports/vat-declaration/not-momsredovisning (reports.api.10)"
+files,src/components/reports/use-vat-settlement-proposal.ts,done,ported early by reports.web.04 part 5 (VatDeclarationView reads it): apps/web/src/components/reports/use-vat-settlement-proposal.ts; tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx and apps/web/src/components/reports/reports-web04-hooks.test.ts
+files,src/components/reports/VatFiledChangesLine.tsx,done,ported early by reports.web.04: apps/web/src/components/reports/VatFiledChangesLine.tsx (VatDeclarationView renders it); tests: apps/web/src/components/reports/reports-web04-vat-declaration.test.tsx
+stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.04,done,ported by reports.web.04 parts 1 to 5; FocusedReport imports the views and their stubs are deleted
+chunks,reports.web.04,done,
+stubs,web:source-pin suites waiting on reports.web.04,done,reports.web.04 is closed: the VatDeclarationView cases of dialog-escape.test.ts run and pass
+files,tests/pg/kpi-report-aggregates-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_kpi_aggregates_pg.py; cases 11/11; subject services/api/src/api/reports/kpi_aggregates.py
+tests,tests/pg/kpi-report-aggregates-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_kpi_aggregates_pg.py; cases 11/11
+files,tests/pg/ledger-deep-context-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_ledger_deep_context_pg.py; cases 11/11; subject services/api/src/api/agent/ledger_context.py
+tests,tests/pg/ledger-deep-context-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_ledger_deep_context_pg.py; cases 11/11
+files,tests/pg/ledger-usage-stats-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_ledger_usage_stats_pg.py; cases 20/20; subject services/api/src/api/agent/ledger_context.py
+tests,tests/pg/ledger-usage-stats-rpc.pg.test.ts,done,services/api/src/api/tests/reports/test_ledger_usage_stats_pg.py; cases 20/20
+db_objects,function:get_ledger_usage_stats,done,"services/api/src/api/agent/ledger_context.py get_ledger_usage_stats; tests/reports/test_ledger_usage_stats_pg.py, tests/integrity/test_pg_card_account_kind.py"
+stubs,api.agent.ledger_context.get_ledger_usage_stats,done,ported by reports.tests.01: services/api/src/api/agent/ledger_context.py
+db_objects,function:get_ledger_deep_context,done,"services/api/src/api/agent/ledger_context.py get_ledger_deep_context; tests/reports/test_ledger_deep_context_pg.py, tests/integrity/test_pg_card_account_kind.py"
+stubs,api.agent.ledger_context.get_ledger_deep_context,done,ported by reports.tests.01: services/api/src/api/agent/ledger_context.py
+chunks,reports.tests.01,done,
+files,src/app/api/budgets/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/route.ts,done,GET POST /budgets: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/route.ts,done,PATCH DELETE /budgets/{id}: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/copy-actuals/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/copy-actuals/route.ts,done,POST /budgets/{id}/copy-actuals: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/lines/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/lines/route.ts,done,POST /budgets/{id}/lines: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/spread/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/spread/route.ts,done,POST /budgets/{id}/spread: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/grid/route.ts,done,services/api/src/api/reports/budget_endpoints.py
+routes,src/app/api/budgets/[id]/grid/route.ts,done,GET /budgets/{id}/grid: services/api/src/api/reports/budget_endpoints.py
+files,src/app/api/budgets/[id]/import/route.ts,done,services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+routes,src/app/api/budgets/[id]/import/route.ts,done,POST /budgets/{id}/import: services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+files,src/app/api/budgets/[id]/import/preview/route.ts,done,services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+routes,src/app/api/budgets/[id]/import/preview/route.ts,done,POST /budgets/{id}/import/preview: services/api/src/api/reports/budget_endpoints.py; the import itself is the stub api.sie.budget_import.import_budget_file (import_export.api.19)
+files,src/app/api/reports/dimension-cross/route.ts,done,services/api/src/api/reports/dimension_cross_endpoints.py
+routes,src/app/api/reports/dimension-cross/route.ts,done,GET /reports/dimension-cross: services/api/src/api/reports/dimension_cross_endpoints.py
+files,src/app/api/reports/dimension-cross/lines/route.ts,done,services/api/src/api/reports/dimension_cross_endpoints.py
+routes,src/app/api/reports/dimension-cross/lines/route.ts,done,GET /reports/dimension-cross/lines: services/api/src/api/reports/dimension_cross_endpoints.py
+files,src/app/api/reports/dimension-cross/xlsx/route.ts,done,services/api/src/api/reports/dimension_cross_endpoints.py
+routes,src/app/api/reports/dimension-cross/xlsx/route.ts,done,GET /reports/dimension-cross/xlsx: services/api/src/api/reports/dimension_cross_endpoints.py
+files,src/app/api/reports/dimension-cross/pdf/route.ts,done,services/api/src/api/reports/dimension_cross_endpoints.py
+routes,src/app/api/reports/dimension-cross/pdf/route.ts,done,GET /reports/dimension-cross/pdf: services/api/src/api/reports/dimension_cross_endpoints.py
+files,src/app/api/reports/general-ledger/lines/route.ts,done,services/api/src/api/reports/ledger_page_endpoints.py
+routes,src/app/api/reports/general-ledger/lines/route.ts,done,GET /reports/general-ledger/lines: services/api/src/api/reports/ledger_page_endpoints.py
+files,src/app/api/reports/journal-register/page/route.ts,done,services/api/src/api/reports/ledger_page_endpoints.py
+routes,src/app/api/reports/journal-register/page/route.ts,done,GET /reports/journal-register/page: services/api/src/api/reports/ledger_page_endpoints.py
+files,src/app/api/reports/vat-declaration/check-reviews/route.ts,done,services/api/src/api/reports/vat_review_endpoints.py
+routes,src/app/api/reports/vat-declaration/check-reviews/route.ts,done,DELETE GET POST /reports/vat-declaration/check-reviews: services/api/src/api/reports/vat_review_endpoints.py
+files,src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,done,services/api/src/api/reports/vat_review_endpoints.py
+routes,src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,done,DELETE GET POST /reports/vat-declaration/not-momsredovisning: services/api/src/api/reports/vat_review_endpoints.py
+files,src/app/api/reports/cash-forecast/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py
+routes,src/app/api/reports/cash-forecast/route.ts,done,GET /reports/cash-forecast: services/api/src/api/reports/cash_forecast_endpoints.py
+files,src/app/api/reports/cash-forecast/rows/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py
+routes,src/app/api/reports/cash-forecast/rows/route.ts,done,POST /reports/cash-forecast/rows: services/api/src/api/reports/cash_forecast_endpoints.py
+files,src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py
+routes,src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,done,POST /reports/cash-forecast/rows/{id}/cancel: services/api/src/api/reports/cash_forecast_endpoints.py
+files,src/lib/budgets/schemas.ts,done,services/api/src/api/reports/budget_schemas.py
+files,src/lib/budgets/copy.ts,done,services/api/src/api/reports/budget_copy.py; parity tests/parity/reports/budget_copy.expected.json.gz
+files,src/lib/budgets/spread.ts,done,services/api/src/api/reports/budget_spread.py; parity tests/parity/reports/budget_spread.expected.json.gz
+files,src/lib/budgets/session.ts,done,"services/api/src/api/reports/budget_endpoints.py (WithBudgetId, _is_dry_run, _operation)"
+files,src/lib/budgets/grid.ts,done,web: apps/web/src/lib/budgets/grid.ts (browser code: only the /budget page reads it)
+files,src/lib/budgets/service.ts,done,"services/api/src/api/reports/budget_service.py; tests: services/api/src/api/tests/reports/test_budget_routes.py and test_budget_operations.py (getBudget and budgetVsActual, which only the v1 and MCP doors reach)"
+files,src/lib/reports/dimension-cross-request.ts,done,"ported early by reports.api.10: services/api/src/api/reports/dimension_cross_endpoints.py (_read_request, _failure)"
+files,src/lib/forecast/rows.ts,done,"services/api/src/api/reports/forecast_rows.py; upsertForecastRows tested by services/api/src/api/tests/reports/test_forecast_rows_upsert.py, its RPC by tests/integrity/test_pg_cash_forecast_rows.py; also web: apps/web/src/lib/forecast/rows.ts (categories, confidences and the row type)"
+files,src/app/api/budgets/__tests__/budgets.test.ts,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
+tests,src/app/api/budgets/__tests__/budgets.test.ts,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
+files,src/app/api/reports/cash-forecast/__tests__/routes.test.ts,done,services/api/src/api/tests/reports/test_cash_forecast_routes.py; cases 12/12
+tests,src/app/api/reports/cash-forecast/__tests__/routes.test.ts,done,services/api/src/api/tests/reports/test_cash_forecast_routes.py; cases 12/12
+files,src/app/api/reports/dimension-cross/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_cross_routes.py; cases 15/15
+tests,src/app/api/reports/dimension-cross/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_dimension_cross_routes.py; cases 15/15
+files,src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 16/16
+tests,src/app/api/reports/general-ledger/lines/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 16/16
+files,src/app/api/reports/journal-register/page/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 4/4
+tests,src/app/api/reports/journal-register/page/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_page_routes.py; cases 4/4
+files,src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+tests,src/app/api/reports/vat-declaration/check-reviews/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+files,src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+tests,src/app/api/reports/vat-declaration/not-momsredovisning/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_vat_review_routes.py; cases 13/13
+files,src/lib/budgets/__tests__/budget-vs-actual.test.ts,done,services/api/src/api/tests/reports/test_budget_vs_actual.py; cases 8/8
+tests,src/lib/budgets/__tests__/budget-vs-actual.test.ts,done,services/api/src/api/tests/reports/test_budget_vs_actual.py; cases 8/8
+files,src/lib/budgets/__tests__/copy.test.ts,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 7/7
+tests,src/lib/budgets/__tests__/copy.test.ts,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 7/7
+files,src/lib/budgets/__tests__/spread.test.ts,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 10/10
+tests,src/lib/budgets/__tests__/spread.test.ts,done,services/api/src/api/tests/reports/test_budget_copy_and_spread.py; cases 10/10
+files,src/lib/budgets/__tests__/report-budget.test.ts,done,services/api/src/api/tests/reports/test_report_budget.py; cases 7/7
+tests,src/lib/budgets/__tests__/report-budget.test.ts,done,services/api/src/api/tests/reports/test_report_budget.py; cases 7/7
+files,src/lib/budgets/__tests__/grid.test.ts,done,apps/web/src/lib/budgets/grid.test.ts; cases 4/4
+tests,src/lib/budgets/__tests__/grid.test.ts,done,apps/web/src/lib/budgets/grid.test.ts; cases 4/4
+files,src/app/api/reports/ink3/route.ts,done,services/api/src/api/reports/ink3_endpoints.py
+routes,src/app/api/reports/ink3/route.ts,done,GET /reports/ink3: services/api/src/api/reports/ink3_endpoints.py
+files,src/app/api/reports/ink3/inputs/route.ts,done,services/api/src/api/reports/ink3_endpoints.py
+routes,src/app/api/reports/ink3/inputs/route.ts,done,GET PUT /reports/ink3/inputs: services/api/src/api/reports/ink3_endpoints.py
+files,src/app/api/reports/ledger-account-days/build/cron/route.ts,done,services/api/src/api/reports/jobs.py run_ledger_account_days_build; not ported: the cron secret and the break while the tag sets' migration is missing (no counterpart)
+routes,src/app/api/reports/ledger-account-days/build/cron/route.ts,replaced,"actor reports.ledger_account_days_build, */10 * * * * UTC (services/api/src/api/reports/jobs.py)"
+files,src/app/api/reports/ink3/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ink3_routes.py; cases 15/15
+files,src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_account_days_cron.py; cases 11/13; not ported: the 401 without the cron secret (an actor has no route) and the run before the tag sets' migration (no counterpart)
+tests,src/app/api/reports/ink3/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ink3_routes.py; cases 15/15
+tests,src/app/api/reports/ledger-account-days/build/cron/__tests__/route.test.ts,done,services/api/src/api/tests/reports/test_ledger_account_days_cron.py; cases 11/13; not ported: the 401 without the cron secret (an actor has no route) and the run before the tag sets' migration (no counterpart)
+files,src/lib/reports/ink3/inputs-service.ts,done,ported early by reports.api.10: services/api/src/api/reports/ink3/inputs_service.py
+files,src/lib/reports/ink3/presentation.ts,done,ported early by reports.api.10: services/api/src/api/reports/ink3/presentation.py; parity tests/parity/reports/ink3_layout.expected.json.gz; also web: apps/web/src/lib/reports/ink3/presentation.ts (reports.web.07), held to the same fixture in presentation.test.ts
+files,src/lib/reports/ink3/pdf-template.tsx,done,ported early by reports.api.10: services/api/src/api/reports/ink3/pdf.py and services/api/src/api/reports/templates/reports/ink3_underlag.html
+db_objects,function:build_ledger_account_days,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py build_ledger_account_days (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py
+db_objects,function:compact_ledger_account_days,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py compact_ledger_account_days (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py
+db_objects,function:ledger_account_days_pending,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py ledger_account_days_pending (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py
+db_objects,function:ledger_account_days_unfolded,done,disposition=python_service; services/api/src/api/reports/ledger_account_days.py ledger_account_days_unfolded (reports.api.10); no SQL function; tests/reports/test_ledger_account_days_cron.py
+files,src/lib/forecast/adapters/forecast-rows.ts,done,services/api/src/api/reports/forecast_adapters/forecast_rows.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+files,src/lib/forecast/adapters/invoices.ts,done,services/api/src/api/reports/forecast_adapters/invoices.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+files,src/lib/forecast/adapters/opening.ts,done,services/api/src/api/reports/forecast_adapters/opening.py; reads: repository.py; the booked balance is the measure bank_balance (api.reports.measures); parity tests/parity/reports/forecast_adapters.expected.json.gz
+files,src/lib/forecast/adapters/payment-orders.ts,done,services/api/src/api/reports/forecast_adapters/payment_orders.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+files,src/lib/forecast/adapters/recurring.ts,done,services/api/src/api/reports/forecast_adapters/recurring.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+files,src/lib/forecast/__tests__/adapters.test.ts,done,"services/api/src/api/tests/reports/test_forecast_adapters.py and test_forecast_adapter_reads.py (the loader case, over real rows); cases 23/23"
+tests,src/lib/forecast/__tests__/adapters.test.ts,done,"services/api/src/api/tests/reports/test_forecast_adapters.py and test_forecast_adapter_reads.py (the loader case, over real rows); cases 23/23"
+files,src/lib/forecast/types.ts,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py; also web: apps/web/src/lib/forecast/types.ts
+files,src/lib/forecast/adapters/salary.ts,done,services/api/src/api/reports/forecast_adapters/salary.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+files,src/lib/forecast/adapters/tax.ts,done,services/api/src/api/reports/forecast_adapters/tax.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+files,src/lib/forecast/calendar.ts,done,services/api/src/api/reports/forecast_calendar.py; also web: apps/web/src/lib/forecast/calendar.ts
+chunks,reports.api.10,done,"all 37 file rows closed, over two parts"
+files,src/lib/forecast/build.ts,done,services/api/src/api/reports/forecast_build.py; parity tests/parity/reports/cash_forecast.expected.json.gz
+files,src/lib/forecast/project.ts,done,services/api/src/api/reports/forecast_project.py; parity tests/parity/reports/cash_forecast.expected.json.gz
+files,src/lib/forecast/realise.ts,done,"services/api/src/api/reports/forecast_realise.py, re-exported from api.reports.service; the match rule is arkiv's, ported ahead at api.arkiv.agreements.observe (stubs/reports.csv)"
+files,src/lib/forecast/report-view.ts,done,"web: apps/web/src/lib/forecast/report-view.ts (only LikviditetsprognosView reads it, reports.web.08), with its types.ts"
+stubs,api.reports.service.realise_forecast_rows,done,"ported by reports.api.11: services/api/src/api/reports/forecast_realise.py, re-exported from the service"
+stubs,api.reports.forecast_rows.upsert_cash_forecast_rows,done,ported by reports.api.11: services/api/src/api/reports/forecast_rows.py
+stubs,api.reports.forecast_build.build_cash_forecast,done,ported by reports.api.11: services/api/src/api/reports/forecast_build.py
+stubs,api.reports.forecast_calendar,done,kept by reports.api.11 as the port: services/api/src/api/reports/forecast_calendar.py
+stubs,web:apps/web/src/lib/forecast/calendar.ts,done,kept by reports.api.11 as the web copy
+files,src/lib/forecast/__tests__/build.test.ts,done,services/api/src/api/tests/reports/test_forecast_build.py (and the route over the real tables); cases 4/4; parity tests/parity/reports/cash_forecast.expected.json.gz
+tests,src/lib/forecast/__tests__/build.test.ts,done,services/api/src/api/tests/reports/test_forecast_build.py (and the route over the real tables); cases 4/4; parity tests/parity/reports/cash_forecast.expected.json.gz
+files,src/lib/forecast/__tests__/project.test.ts,done,services/api/src/api/tests/reports/test_forecast_project.py; cases 7/7
+tests,src/lib/forecast/__tests__/project.test.ts,done,services/api/src/api/tests/reports/test_forecast_project.py; cases 7/7
+files,src/lib/forecast/__tests__/realise.test.ts,done,services/api/src/api/tests/reports/test_forecast_realise.py; cases 14/14 (the 5 loader cases over real rows); parity tests/parity/reports/forecast_realisations.expected.json.gz
+tests,src/lib/forecast/__tests__/realise.test.ts,done,services/api/src/api/tests/reports/test_forecast_realise.py; cases 14/14 (the 5 loader cases over real rows); parity tests/parity/reports/forecast_realisations.expected.json.gz
+files,src/lib/forecast/__tests__/report-view.test.ts,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12
+tests,src/lib/forecast/__tests__/report-view.test.ts,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12
+files,src/lib/measures/definitions.ts,done,"services/api/src/api/reports/measures/definitions.py (the nine measures in balances.py, income.py, vat.py, registers.py); parity tests/parity/reports/measures.expected.json.gz and measure_list.expected.json.gz"
+files,src/lib/measures/explain.ts,done,services/api/src/api/reports/measures/explain.py; parity tests/parity/reports/measures.expected.json.gz
+files,src/lib/measures/index.ts,done,services/api/src/api/reports/measures/__init__.py re-exports nothing: callers import the registry; services/api/src/api/tests/reports/test_measures.py
+files,src/lib/measures/params.ts,done,services/api/src/api/reports/measures/params.py; parity tests/parity/reports/measures.expected.json.gz
+files,src/lib/measures/registry.ts,done,services/api/src/api/reports/measures/registry.py; parity tests/parity/reports/measures.expected.json.gz
+files,src/lib/measures/types.ts,done,ported early by reports.api.11: services/api/src/api/reports/measures/types.py
+files,src/lib/measures/__tests__/explain-year-end.test.ts,done,"services/api/src/api/tests/reports/test_measures.py TestLedgerForAccounts, over real rows; cases 2/2"
+tests,src/lib/measures/__tests__/explain-year-end.test.ts,done,"services/api/src/api/tests/reports/test_measures.py TestLedgerForAccounts, over real rows; cases 2/2"
+files,src/lib/measures/__tests__/explain.test.ts,done,services/api/src/api/tests/reports/test_measures.py; cases 11/11; parity tests/parity/reports/measures.expected.json.gz
+tests,src/lib/measures/__tests__/explain.test.ts,done,services/api/src/api/tests/reports/test_measures.py; cases 11/11; parity tests/parity/reports/measures.expected.json.gz
+files,src/lib/measures/__tests__/parity.test.ts,done,"services/api/src/api/tests/reports/test_measures_parity.py, both sides over real rows; cases 17/17; parity tests/parity/reports/measures.expected.json.gz"
+tests,src/lib/measures/__tests__/parity.test.ts,done,"services/api/src/api/tests/reports/test_measures_parity.py, both sides over real rows; cases 17/17; parity tests/parity/reports/measures.expected.json.gz"
+files,src/lib/measures/__tests__/refusals.test.ts,done,"services/api/src/api/tests/reports/test_measures.py; cases 18/18, the MEASURE_ID_LIST one needs_stub until agent.api.22; the foreign country's jurisdiction is patched in, the column being CHECK-pinned to SE"
+tests,src/lib/measures/__tests__/refusals.test.ts,done,"services/api/src/api/tests/reports/test_measures.py; cases 18/18, the MEASURE_ID_LIST one needs_stub until agent.api.22; the foreign country's jurisdiction is patched in, the column being CHECK-pinned to SE"
+files,src/lib/measures/__tests__/fake-ledger.ts,done,replaced by Postgres: services/api/src/api/tests/reports/measure_world.py; run by the oracle docs/port/tools/parity/reports_measures_oracle.ts
+files,src/lib/measures/__tests__/fixtures.ts,done,"services/api/src/api/tests/reports/measure_world.py inserts the same company, recorded in measures.expected.json.gz"
+tests,src/lib/measures/__tests__/fake-ledger.ts,done,"a helper, no cases; see its files row"
+tests,src/lib/measures/__tests__/fixtures.ts,done,"a helper, no cases; see its files row"
+stubs,api.reports.measures.registry.get_measure,done,ported by reports.api.11: services/api/src/api/reports/measures/registry.py
+stubs,api.reports.measures.explain.page_of,done,ported by reports.api.11: services/api/src/api/reports/measures/explain.py
+chunks,reports.api.11,done,"all file rows closed, over two parts"
+files,src/lib/reports/closing-reconciliation.ts,done,services/api/src/api/reports/closing_reconciliation.py
+files,src/lib/reports/eu-trade.ts,done,"services/api/src/api/reports/eu_trade.py (has_eu_trade, helarsmoms_has_eu_trade and eu_trade_in_rutor re-exported by api.reports.service); 400 declarations against Node (reports/eu_trade.expected.json.gz)"
+files,src/lib/reports/__tests__/class-8-groups.test.ts,done,services/api/src/api/tests/reports/test_class_8_groups.py; cases 5/5
+tests,src/lib/reports/__tests__/class-8-groups.test.ts,done,services/api/src/api/tests/reports/test_class_8_groups.py; cases 5/5
+files,src/lib/reports/__tests__/credit-note-settlement.test.ts,done,services/api/src/api/tests/reports/test_credit_note_settlement.py; cases 15/15; 800 sets of rows against Node (reports/credit_used.expected.json.gz)
+tests,src/lib/reports/__tests__/credit-note-settlement.test.ts,done,services/api/src/api/tests/reports/test_credit_note_settlement.py; cases 15/15; 800 sets of rows against Node (reports/credit_used.expected.json.gz)
+files,src/lib/reports/__tests__/reskontra-population-reads.test.ts,done,"services/api/src/api/tests/reports/test_reskontra_population_reads.py; cases 5/5, over real invoices"
+tests,src/lib/reports/__tests__/reskontra-population-reads.test.ts,done,"services/api/src/api/tests/reports/test_reskontra_population_reads.py; cases 5/5, over real invoices"
+stubs,api.reports.closing_reconciliation.ClosingReconciliation,done,ported by reports.api.12: services/api/src/api/reports/closing_reconciliation.py
+stubs,api.reports.service.has_eu_trade,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
+stubs,api.reports.service.helarsmoms_has_eu_trade,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
+stubs,api.reports.service.eu_trade_in_rutor,done,"ported by reports.api.12: services/api/src/api/reports/eu_trade.py, re-exported from the service"
+chunks,reports.api.12,done,"all 22 file rows closed, over two parts"
+stubs,route:PUT /api/reports/ink3/inputs,done,"implemented by reports.api.10: services/api/src/api/reports/ink3_endpoints.py; updated_by is the caller (tests/reports/test_ink3_routes.py)"
+chunks,reports.api.13,done,"all 15 file rows closed, ported early by reports.api.01, .04, .10 and invoicing.delta.15; checked against the pin"
+files,src/lib/reports/missing-underlag-errands.ts,done,services/api/src/api/reports/missing_underlag_errands.py; wired in api.common.composition.missing_underlag_errands
+files,src/lib/reports/reconciliation-signoffs.ts,done,services/api/src/api/reports/reconciliation_signoffs.py; wired in api.common.composition.reconciliation_signoffs
+files,src/lib/reports/report-data.ts,done,web: apps/web/src/lib/reports/report-data.ts (client-side code; fetchReportData sends the bearer token to the API origin)
+files,src/lib/reports/report-range-preset.ts,done,"web: apps/web/src/lib/reports/report-range-preset.ts (client-side code, verbatim)"
+files,src/lib/reports/tax-adjustments.ts,done,"services/api/src/api/reports/tax_adjustments.py; parity tests/parity/reports/test_parity_tax_adjustments.py (tax_adjustment_accounts, tax_adjustments)"
+files,src/lib/reports/__tests__/kassaflodesanalys-statement.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_statement.py; cases 13/13, booked as verifikat, the 150 generated ledgers drawn by the TS generator"
+tests,src/lib/reports/__tests__/kassaflodesanalys-statement.test.ts,done,"services/api/src/api/tests/reports/test_kassaflodesanalys_statement.py; cases 13/13, booked as verifikat, the 150 generated ledgers drawn by the TS generator"
+files,src/lib/reports/__tests__/ledger-as-of.test.ts,done,services/api/src/api/tests/reports/test_ledger_as_of.py; cases 5/5
+tests,src/lib/reports/__tests__/ledger-as-of.test.ts,done,services/api/src/api/tests/reports/test_ledger_as_of.py; cases 5/5
+files,src/lib/reports/__tests__/report-data.test.ts,done,apps/web/src/lib/reports/report-data.test.ts; cases 18/18
+tests,src/lib/reports/__tests__/report-data.test.ts,done,apps/web/src/lib/reports/report-data.test.ts; cases 18/18
+files,src/lib/reports/__tests__/report-range-preset.test.ts,done,apps/web/src/lib/reports/report-range-preset.test.ts; cases 10/10
+tests,src/lib/reports/__tests__/report-range-preset.test.ts,done,apps/web/src/lib/reports/report-range-preset.test.ts; cases 10/10
+stubs,api.reports.tax_adjustments.detected_tax_adjustment_accounts,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.resolve_form_for_adjustments,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.load_tax_adjustment_trial_balance,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.load_persisted_tax_adjustments,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.build_tax_adjustment_items,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.summarize_tax_adjustments,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.tax_adjustments.MEMBERSHIP_FEE_ACCOUNT,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
+stubs,api.reports.service.load_booked_tax_adjustments,done,"ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py, re-exported from the service"
+stubs,api.reports.missing_underlag_errands.MissingUnderlagErrands,done,ported by reports.api.14: services/api/src/api/reports/missing_underlag_errands.py
+stubs,api.reports.reconciliation_signoffs.ReconciliationSignoffs,done,ported by reports.api.14: services/api/src/api/reports/reconciliation_signoffs.py
+stubs,web:apps/web/src/lib/reports/report-range-preset.ts,done,ported by reports.api.14: the web copy is the pinned file
+stubs,web:apps/web/src/lib/reports/report-data.ts,done,ported by reports.api.14: the web copy is the pinned file but for the API origin and bearer token
+files,src/lib/reports/vat-close-check.ts,done,"services/api/src/api/reports/vat_close_check.py (verdict, blockers, close check), vat_report.py (the VAT report) and vat_close_hints.py (the hints); parity tests/parity/reports/test_parity_vat_close_check.py (vat_close_check)"
+files,src/lib/reports/vat-period-comparison.ts,done,ported early by reports.api.14: services/api/src/api/reports/vat_period_comparison.py; its test file is reports.api.15
+files,src/lib/reports/vat-settlement-account-drift.ts,done,ported early by reports.api.14: services/api/src/api/reports/vat_settlement_account_drift.py; its test file is reports.api.15; same-day labels ordered by api.parties.collation.sv_numeric_key
+files,src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+tests,src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+files,src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+tests,src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+files,src/lib/reports/__tests__/vat-close-check-sanity.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 2/2
+tests,src/lib/reports/__tests__/vat-close-check-sanity.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 2/2
+files,src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 3/3
+tests,src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 3/3
+files,src/lib/reports/__tests__/vat-filing-verdict.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 7/7
+tests,src/lib/reports/__tests__/vat-filing-verdict.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 7/7
+stubs,api.reports.vat_close_check.to_completeness_findings,done,"ported by reports.api.14: services/api/src/api/reports/vat_close_check.py, with the review inputs"
+stubs,api.reports.vat_close_check.vat_filing_verdict,done,ported by reports.api.14: services/api/src/api/reports/vat_close_check.py
+chunks,reports.api.14,done,"all 21 file rows closed; vat-period-comparison.ts, vat-settlement-account-drift.ts (reports.api.15) and vat-period-args.ts (mcp.api.05) ported early"
+files,src/lib/reports/__tests__/vat-period-comparison.test.ts,done,services/api/src/api/tests/reports/test_vat_period_comparison.py; cases 19/19
+tests,src/lib/reports/__tests__/vat-period-comparison.test.ts,done,services/api/src/api/tests/reports/test_vat_period_comparison.py; cases 19/19
+files,src/lib/reports/__tests__/vat-settlement-account-drift.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_account_drift.py; cases 26/26
+tests,src/lib/reports/__tests__/vat-settlement-account-drift.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_account_drift.py; cases 26/26
+files,src/lib/reports/__tests__/vat-settlement-match.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_match.py; cases 75/75; partlySettledRestBooksAlone on fixed lines also web: apps/web/src/lib/vat/partly-settled-rest.test.ts
+tests,src/lib/reports/__tests__/vat-settlement-match.test.ts,done,services/api/src/api/tests/reports/test_vat_settlement_match.py; cases 75/75; partlySettledRestBooksAlone on fixed lines also web: apps/web/src/lib/vat/partly-settled-rest.test.ts
+chunks,reports.api.15,done,"all 8 file rows closed; zip-writer (reports.api.05), vat-settlement-match.ts (reports.api.09), vat-period-comparison.ts and vat-settlement-account-drift.ts (reports.api.14) ported early"
+files,scripts/reconcile-reports.ts,done,"services/api/src/api/cli/reports/ (`python -m api.cli reports reconcile --out <dir>`, same flags and output files); no tests upstream; parity and command tests api/tests/reports/test_reconcile_script.py"
+chunks,reports.script.01,done,
+files,src/app/(dashboard)/budget/loading.tsx,done,apps/web/src/components/budget/BudgetLoading.tsx (the pendingComponent of routes/_app/budget.tsx)
+files,src/app/(dashboard)/budget/page.tsx,done,apps/web/src/routes/_app/budget.tsx
+pages,src/app/(dashboard)/budget/page.tsx,done,apps/web/src/routes/_app/budget.tsx
+files,src/app/(dashboard)/reports/likviditetsprognos/page.tsx,done,apps/web/src/routes/_app/reports/likviditetsprognos.tsx
+pages,src/app/(dashboard)/reports/likviditetsprognos/page.tsx,done,apps/web/src/routes/_app/reports/likviditetsprognos.tsx
+files,src/components/budget/BudgetDialogs.tsx,done,apps/web/src/components/budget/BudgetDialogs.tsx; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx
+files,src/components/budget/BudgetGrid.tsx,done,apps/web/src/components/budget/BudgetGrid.tsx; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx
+files,src/components/budget/BudgetImportDialog.tsx,done,apps/web/src/components/budget/BudgetImportDialog.tsx; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx; the import answers from the stub api.sie.budget_import until import_export.api.19 (its result type: apps/web/src/lib/import/budget/import-budget.ts)
+files,src/components/budget/BudgetPage.tsx,done,apps/web/src/components/budget/BudgetPage.tsx; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx
+files,src/components/budget/budget-api.ts,done,apps/web/src/components/budget/budget-api.ts; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx
+files,src/components/reports/ForecastRowDialog.tsx,done,ported early by reports.web.06: apps/web/src/components/reports/ForecastRowDialog.tsx; Fortknox tests: apps/web/src/components/reports/likviditetsprognos.test.tsx
+files,src/components/reports/LikviditetsprognosView.tsx,done,ported early by reports.web.06: apps/web/src/components/reports/LikviditetsprognosView.tsx; Fortknox tests: apps/web/src/components/reports/likviditetsprognos.test.tsx
+files,src/components/dashboard/HemDone.tsx,done,apps/web/src/components/dashboard/HemDone.tsx; Fortknox tests: apps/web/src/components/dashboard/hem-panes.test.tsx
+files,src/components/dashboard/HemFirstThing.tsx,done,apps/web/src/components/dashboard/HemFirstThing.tsx; Fortknox tests: apps/web/src/components/dashboard/hem-panes.test.tsx
+files,src/components/dashboard/HemQuestionFirst.tsx,done,apps/web/src/components/dashboard/HemQuestionFirst.tsx; Fortknox tests: apps/web/src/components/dashboard/hem-panes.test.tsx
+files,src/components/dashboard/StepItems.tsx,done,apps/web/src/components/dashboard/StepItems.tsx; its supabase-js table reads: services/api/src/api/reports/step_items.py behind the Fortknox-only GET /dashboard/step-items (step_items_endpoints.py); Fortknox tests: apps/web/src/components/dashboard/hem-panes.test.tsx and services/api/src/api/tests/reports/test_step_items.py
+files,src/components/dashboard/__tests__/step-items.test.ts,done,ported early by reports.web.06: apps/web/src/components/dashboard/step-items.test.ts; cases 8/8
+tests,src/components/dashboard/__tests__/step-items.test.ts,done,ported early by reports.web.06: apps/web/src/components/dashboard/step-items.test.ts; cases 8/8
+stubs,web:apps/web/src/components/dashboard/StepItems.tsx,done,ported whole by reports.web.06
+stubs,web:apps/web/src/components/dashboard/StepItems.tsx StepItems,done,ported whole by reports.web.06
+chunks,reports.web.06,done,
+files,src/components/reports/INK3UnderlagView.tsx,done,apps/web/src/components/reports/INK3UnderlagView.tsx; Fortknox tests: apps/web/src/components/reports/INK3UnderlagView.test.tsx (no Accounted test renders it)
+stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.07,done,FocusedReport opens the ported view; the stub is deleted
+chunks,reports.web.07,done,
+files,src/components/reports/OssAccountsSection.tsx,done,apps/web/src/components/reports/OssAccountsSection.tsx; Fortknox tests: apps/web/src/components/reports/oss-underlag.test.tsx (no Accounted test renders it)
+files,src/components/reports/OssUnderlagView.tsx,done,apps/web/src/components/reports/OssUnderlagView.tsx (FocusedReport opens it); its routes are webshops.api.06; Fortknox tests: apps/web/src/components/reports/oss-underlag.test.tsx (no Accounted test renders it)
+files,src/components/reports/lazy-views/DimensionCrossView.tsx,done,apps/web/src/components/reports/lazy-views/DimensionCrossView.tsx (FocusedReport opens it); Fortknox tests: apps/web/src/components/reports/dimension-cross.test.tsx (no Accounted test renders it)
+stubs,web:apps/web/src/components/reports/report-view-stubs.tsx reports.web.08,done,FocusedReport opens both ported views; the stub file is deleted
+chunks,reports.web.08,done,
+files,tests/pg/ledger-account-days.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_ledger_account_days.py; cases 14/14, on the ports of the RPCs; not ported: the refused INSERT and EXECUTE of the authenticated role inside the access case (no database roles, PLAN 4.1 step 4)"
+tests,tests/pg/ledger-account-days.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_ledger_account_days.py; cases 14/14, on the ports of the RPCs; not ported: the refused INSERT and EXECUTE of the authenticated role inside the access case (no database roles, PLAN 4.1 step 4)"
+db_objects,policy:ledger_account_days.view own-company ledger_account_days,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic: LedgerAccountDay is CompanyScoped); real rows and the raw-SQL readers' member guard: services/api/src/api/tests/reports/test_pg_ledger_account_days.py test_lets_a_member_read_the_own_company_and_no_other
+db_objects,policy:ledger_account_days_companies.view own-company ledger_account_days_companies,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic: LedgerAccountDaysCompany is CompanyScoped); real rows and the raw-SQL readers' member guard: services/api/src/api/tests/reports/test_pg_ledger_account_days.py test_lets_a_member_read_the_own_company_and_no_other
+db_objects,policy:ledger_account_entries.view own-company ledger_account_entries,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic: LedgerAccountEntry is CompanyScoped); real rows and the raw-SQL readers' member guard: services/api/src/api/tests/reports/test_pg_ledger_account_days.py test_lets_a_member_read_the_own_company_and_no_other
+files,tests/pg/posting-parity-ledger.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_posting_parity_ledger.py; cases 6/6 (19 of 20 flows run against the fixture; the 20th, the sandbox seed, and its half of 4 cases are 4 tests that wait on needs_stub route:POST /api/sandbox/seed, onboarding.api.01); amounts through trim_scale; the v1 routes (public_api.api.05, .06) and agent's commitPendingOperation stood in by the posting calls they make; dropped: the PostgREST shim grammar check"
+tests,tests/pg/posting-parity-ledger.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_posting_parity_ledger.py; cases 6/6 (19 of 20 flows run against the fixture; the 20th, the sandbox seed, and its half of 4 cases are 4 tests that wait on needs_stub route:POST /api/sandbox/seed, onboarding.api.01); amounts through trim_scale; the v1 routes (public_api.api.05, .06) and agent's commitPendingOperation stood in by the posting calls they make; dropped: the PostgREST shim grammar check"
+files,tests/pg/vat-declaration-ledger-days.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_vat_declaration_ledger_days.py; cases 6/6, against the bodies of migration 20261021000500 as pg_temp functions (tests/vat/accounted_vat_totals_before_days.sql, extract_vat_totals_sql.py); the stranger case is not compared with the old body, whose empty answer was RLS (PLAN 4.1 step 4)"
+tests,tests/pg/vat-declaration-ledger-days.pg.test.ts,done,"services/api/src/api/tests/reports/test_pg_vat_declaration_ledger_days.py; cases 6/6, against the bodies of migration 20261021000500 as pg_temp functions (tests/vat/accounted_vat_totals_before_days.sql, extract_vat_totals_sql.py); the stranger case is not compared with the old body, whose empty answer was RLS (PLAN 4.1 step 4)"
+chunks,reports.tests.02,done,all 3 file rows closed; the sandbox seed half of posting-parity-ledger waits on onboarding.api.01 (needs_stub)
+mcp_tools,gnubok_get_ar_ledger,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reports tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over reports' ported services (RULINGS 14)"
+mcp_tools,gnubok_get_balance_sheet,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reports tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over reports' ported services (RULINGS 14)"
+mcp_tools,gnubok_get_general_ledger,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reports tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over reports' ported services (RULINGS 14)"
+mcp_tools,gnubok_get_income_statement,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reports tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over reports' ported services (RULINGS 14)"
+mcp_tools,gnubok_get_kpi_report,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reports tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over reports' ported services (RULINGS 14)"
+mcp_tools,gnubok_get_vat_report,todo,"blocked by open stub mcp:src/extensions/general/mcp-server/server.ts reports tools (mcp, wave 6, not on master): defined in server.ts (mcp.api.04) over reports' ported services (RULINGS 14)"
+mcp_tools,gnubok_change_bank_ledgers,todo,"blocked by open stub agent:src/lib/operations/cash-accounts.ts reports operations (agent, wave 6, not on master): defined in the operation registry (agent.api.07) (RULINGS 14)"
+mcp_tools,gnubok_get_fora_report,todo,"blocked by open stub agent:src/lib/operations/salary-fora-report.ts reports operations (agent, wave 6, not on master): defined in the operation registry (agent.api.22) (RULINGS 14)"
+mcp_tools,gnubok_get_tax_account_ledger_setting,todo,"blocked by open stub agent:src/lib/operations/skattekonto-account.ts reports operations (agent, wave 6, not on master): defined in the operation registry (agent.api.23) (RULINGS 14)"
+db_objects,function:get_ledger_key_evidence,done,"disposition=python_service; services/api/src/api/reports/ledger_key_evidence.py (keys with the Python ledger_key, as get_observed_parties does; no SQL function); services/api/src/api/tests/parties/test_party_rpcs_pg.py TestGetLedgerKeyEvidence"
+db_objects,function:report_historical_cash_twin_repairs,done,disposition=python_service; services/api/src/api/reports/cash_twin_recovery.py report_historical_cash_twin_repairs (read only; no SQL function); services/api/src/api/tests/integrity/test_pg_cash_twin_historical_recovery.py
+db_objects,policy:ledger_tagset_days.view own-company ledger_tagset_days,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic: LedgerTagsetDay is CompanyScoped); real rows: services/api/src/api/tests/reports/test_pg_ledger_account_days.py test_lets_a_member_read_the_own_company_and_no_other
+db_objects,policy:ledger_tagset_days_companies.view own-company ledger_tagset_days_companies,done,services/api/src/api/tests/tenancy/test_cross_tenant.py (generic: LedgerTagsetDaysCompany is CompanyScoped); real rows: services/api/src/api/tests/reports/test_pg_ledger_account_days.py test_lets_a_member_read_the_own_company_and_no_other
+stubs,web:apps/web/src/components/bookkeeping/year-end/EfDeclarationSection.tsx ne-bilaga,done,ported by reports.api.04: GET /reports/ne-bilaga?format=sru in services/api/src/api/reports/filing_endpoints.py
+stubs,api.worker.cron_placeholders.reports_ledger_account_days_build,done,ported by reports.api.10: services/api/src/api/reports/jobs.py; placeholder gone
+stubs,api.reports.vat_revenue_accounts.resolve_effective_vat_rate,done,ported: services/api/src/api/reports/vat_revenue_accounts.py
+stubs,api.reports.ledger_tagset_days.build_ledger_tagset_days,done,ported by reports.api.10: services/api/src/api/reports/ledger_tagset_days.py
+stubs,api.reports.ledger_tagset_days.compact_ledger_tagset_days,done,ported by reports.api.10: services/api/src/api/reports/ledger_tagset_days.py
+stubs,api.reports.ledger_tagset_days.ledger_tagset_days_ready,done,ported by reports.api.10: services/api/src/api/reports/ledger_tagset_days.py
+stubs,api.reports.ledger_tagset_days.ledger_tagset_days_pending,done,ported by reports.api.10: services/api/src/api/reports/ledger_tagset_days.py
+stubs,api.reports.ledger_tagset_days.ledger_tagset_days_unfolded,done,ported by reports.api.10: services/api/src/api/reports/ledger_tagset_days.py
+stubs,api.reports.budgets.upsert_budget_lines,done,ported: services/api/src/api/reports/budgets.py
+stubs,api.reports.budgets.upsert_budget_lines_preview,done,ported: services/api/src/api/reports/budgets.py
+stubs,api.reports.budgets.get_account_month_actuals,done,ported: services/api/src/api/reports/budgets.py
+stubs,api.reports.measures.explain.ties_out,done,ported: services/api/src/api/reports/measures/explain.py
+stubs,api.reports.measures.params.fiscal_period_containing,done,ported: services/api/src/api/reports/measures/params.py
+stubs,web:apps/web/src/lib/reports/data-status.ts,done,"the file's web half (types), compared with the pinned source at the module gate; the builder is services/api/src/api/reports/data_status.py"
+stubs,api.reports.service.get_ledger_key_evidence,done,ported at the module gate: services/api/src/api/reports/ledger_key_evidence.py
+stubs,api.reports.service.inspect_historical_cash_twin_repair,done,ported at the module gate: services/api/src/api/reports/cash_twin_recovery.py
+stubs,api.reports.service.report_historical_cash_twin_repairs,done,ported at the module gate: services/api/src/api/reports/cash_twin_recovery.py
+stubs,api.closing.k2_sections.K2_BR_LAYOUT,done,ported by closing in services/api/src/api/annual_report/ixbrl/k2_mapper.py; the copy api.closing.k2_sections is gone and balansrapport.py reads the mapper
+stubs,api.closing.k2_sections.k2_br_section_for_account,done,ported by closing in services/api/src/api/annual_report/ixbrl/k2_mapper.py; the copy api.closing.k2_sections is gone and balansrapport.py reads the mapper
+stubs,api.closing.k2_sections.k2_legal_form_for,done,ported by closing in services/api/src/api/annual_report/ixbrl/k2_mapper.py; the copy api.closing.k2_sections is gone and balansrapport.py reads the mapper
+stubs,api.tax.service.ink2_zip_filename,done,ported by tax: api.tax.ink2.sru_generator.get_zip_filename (the service stub is gone)
+stubs,api.tax.service.ne_zip_filename,done,ported by tax: api.tax.ne_bilaga.sru_generator.get_zip_filename (the service stub is gone)
+stubs,api.tax.service.generate_ne_declaration,done,ported by tax: api.tax.ne_bilaga.engine.generate_ne_declaration (the service stub is gone)
+stubs,web:apps/web/src/components/reminders/reminder-batch-client.ts,done,the real file since invoicing.web.11; the Att göra row opens the dialog in place
+stubs,web:apps/web/src/components/collections/HandoverBatchDialog.tsx,done,the real file since invoicing.web.08
+stubs,web:apps/web/src/components/reminders/ReminderBatchDialog.tsx,done,the real file since invoicing.web.11
+stubs,web:apps/web/src/lib/collections/batch-dialog.ts,done,the real file since invoicing.api.16
+stubs,web:apps/web/src/lib/reminders/batch-dialog.ts,done,the real file since invoicing.api.27

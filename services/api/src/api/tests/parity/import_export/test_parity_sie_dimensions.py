@@ -3,7 +3,7 @@ Accounted's parser read the files, so what it read is in the fixture."""
 
 from typing import Any
 
-from api.reports.service import SIE_RESERVED_DIMENSIONS
+from api.reports.sie_export import SIE_RESERVED_DIMENSIONS
 from api.sie.dimensions import collect_sie_dimension_usage
 
 
@@ -23,6 +23,6 @@ def test_collect_sie_dimension_usage(parity_fixture: Any) -> None:
 
 def test_sie_reserved_dimensions(parity_fixture: Any, assert_parity: Any) -> None:
   assert_parity(
-    lambda: [[number, dim.name, dim.parent] for number, dim in SIE_RESERVED_DIMENSIONS.items()],
+    lambda: [[number, name, parent] for number, (name, parent) in SIE_RESERVED_DIMENSIONS.items()],
     parity_fixture("import_export/sie_reserved_dimensions.expected.json.gz"),
   )

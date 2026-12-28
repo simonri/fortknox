@@ -61,7 +61,7 @@ path,schedule,module,source,status,notes
 /api/collections/sync/cron,*/10 * * * *,invoicing,vercel,replaced,"actor invoices.collections_sync, CronTrigger */10 * * * * UTC (services/api/src/api/invoices/jobs.py)"
 /api/collections/ladder/cron,15 6 * * *,invoicing,vercel,replaced,"actor invoices.collections_ladder, CronTrigger 15 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
 /api/reminders/batch/cron,45 6 * * *,invoicing,vercel,replaced,"actor invoices.reminders_batch, CronTrigger 45 6 * * * UTC (services/api/src/api/invoices/jobs.py)"
-/api/reports/ledger-account-days/build/cron,*/10 * * * *,reports,vercel,todo,"placeholder actor reports.ledger_account_days_build, */10 * * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.reports_ledger_account_days_build); the reports owner replaces it; added by events.delta.03 at f55bc8614"
+/api/reports/ledger-account-days/build/cron,*/10 * * * *,reports,vercel,replaced,"actor reports.ledger_account_days_build, */10 * * * * UTC (services/api/src/api/reports/jobs.py)"
 /api/supplier-invoices/attest-mail/cron,*/5 * * * *,purchasing,vercel,replaced,"actor supplier_invoices.attest_mail, */5 * * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
 /api/supplier-invoices/attest-mail/follow-up/cron,15 6 * * *,purchasing,vercel,replaced,"actor supplier_invoices.attest_mail_follow_up, 15 6 * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
 /api/health/cron-runs/cron,7-59/10 * * * *,platform,vercel,replaced,"actor common.cron_runs_watch, 7-59/10 * * * * UTC (services/api/src/api/common/jobs.py, platform.api.09; the placeholder row is gone)"

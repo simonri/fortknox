@@ -238,7 +238,3 @@ def agi_period_conflict_details(*, period_year: int, period_month: int, runs: An
 
 async def open_payments_door(ctx: Any) -> dict[str, Any]:
   return {"ok": True, "provider": "enable_banking"}
-
-
-async def generate_booked_vacation_spec(session: AsyncSession, company_id: Any, as_of: str) -> dict[str, Any]:
-  return {"rows": []}

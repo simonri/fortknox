@@ -17,7 +17,7 @@ from api.tests.invoicing.pdf_doc import squeeze_ws
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.reports.service.generate_trial_balance")]
+pytestmark = [pytest.mark.asyncio]
 
 
 async def _build(session: AsyncSession, tkr: bool | None) -> Any:

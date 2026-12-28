@@ -4,8 +4,7 @@
 The sum the grid's summed view and the reports' Budget columns read instead of the lines: per account and month, over
 a window, filtered by containment or by the exact tag, per code of one dimension, and never across companies.
 
-The function is python_service; its port is api.reports.budget_sums.get_budget_line_sums, a stub until reports.api.10
-ports src/lib/budgets, so every case is needs_stub. The service-role call is the user-less server path; RLS on
+The function is python_service; its port is api.reports.budget_sums.get_budget_line_sums. The service-role call is the user-less server path; RLS on
 budget_lines for a session (withUserContext) is the CompanyScoped hook, `company_scope` (PLAN 4.2). Dropped under
 PLAN 4.1 step 4: 'is not callable by anon' (an EXECUTE grant; no SQL function or roles in Fortknox).
 """
@@ -22,7 +21,7 @@ from api.tests.fixtures.pg import Seeded, seed_company, set_active_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.reports.budget_sums.get_budget_line_sums")]
+pytestmark = pytest.mark.asyncio
 
 LINES: list[tuple[str, str, dict[str, str], int]] = [
   ("3010", "2026-01-01", {"6": "H1"}, -1000),

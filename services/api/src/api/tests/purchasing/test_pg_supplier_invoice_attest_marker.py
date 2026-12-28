@@ -240,7 +240,6 @@ class TestPolicyChangesAreDatedInAuditLogAndBehandlingshistorik:
     )
     assert [tuple(row.values()) for row in logged] == [("INSERT", w.owner, None, "any"), ("UPDATE", str(admin), "any", "all")]
 
-  @pytest.mark.needs_stub("api.reports.behandlingshistorik.behandlingshistorik_sources")
   async def test_behandlingshistorik_reads_them(self, session: AsyncSession) -> None:
     w, _admin = await self._save_and_change(session)
     period_id = await scalar(session, "SELECT id FROM fiscal_periods WHERE company_id = :c", c=w.company_id)

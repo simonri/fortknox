@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from api.common.js_json import js_key_order, js_to_number
-from api.reports.service import SIE_RESERVED_DIMENSIONS
+from api.reports.sie_export import SIE_RESERVED_DIMENSIONS
 from api.sie.object_balances import is_valid_registry_code
 
 
@@ -46,8 +46,8 @@ class SieDimensionUsage:
       return
     reserved = SIE_RESERVED_DIMENSIONS.get(dim_no)
     self.dims[dim_no] = UsedDimension(
-      name=name or (reserved.name if reserved else f"Dimension {dim_no}"),
-      parent=reserved.parent if parent is None and reserved else parent,
+      name=name or (reserved[0] if reserved else f"Dimension {dim_no}"),
+      parent=reserved[1] if parent is None and reserved else parent,
     )
 
   def _ensure_value(self, dim_no: int, code: str, name: str | None = None) -> None:

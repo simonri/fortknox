@@ -1,0 +1,46 @@
+{#- The momsdeklaration (port of src/lib/reports/vat-declaration-pdf-template.tsx). -#}
+{% extends "pdf/base.html" %}
+{% set page_margin = "130pt 40pt 90pt 40pt" %}
+{% block style %}
+html { color: #1a1a1a; }
+@page { @top-left { content: element(header); width: 100%; vertical-align: top; padding-top: 40pt; } @bottom-left { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 24pt; } }
+.footer { position: running(footer); display: flex; justify-content: space-between; padding-top: 6pt; border-top: 0.5pt solid #d4d4d4; font-size: 8pt; color: #888; }
+.pages::after { content: counter(page) " av " counter(pages); }
+.header { position: running(header); display: flex; justify-content: space-between; padding-bottom: 14pt; border-bottom: 1pt solid #d4d4d4; }
+.title { font-size: 20pt; font-weight: 700; margin-bottom: 4pt; }
+.subtitle { font-size: 11pt; color: #333; margin-bottom: 2pt; }
+.period { color: #666; }
+.company { text-align: right; }
+.company-name { font-size: 11pt; font-weight: 700; margin-bottom: 2pt; }
+.company-meta { font-size: 9pt; color: #666; }
+.note { margin-bottom: 18pt; padding: 6pt 10pt; border: 0.8pt solid #b45309; background: #fef3c7; border-radius: 3pt; font-size: 8pt; color: #78350f; line-height: 1.3; }
+th { font-size: 8pt; font-weight: 700; color: #444; padding-bottom: 4pt; border-bottom: 1pt solid #1a1a1a; }
+td { padding: 3pt 0; }
+tr { page-break-inside: avoid; }
+.ruta { width: 44pt; color: #666; }
+.num { width: 110pt; }
+tr.net td { font-weight: 700; font-size: 11pt; padding: 6pt 0; border-top: 1pt solid #1a1a1a; }
+{% endblock %}
+{% block body %}
+<div class="header">
+  <div>
+    <div class="title">{{ title }}</div>
+    {% if period_label %}<div class="subtitle">{{ period_label }}</div>{% endif %}
+    {% if period %}<div class="period">Period: {{ period }}</div>{% endif %}
+  </div>
+  <div class="company">
+    {% if company.name %}<div class="company-name">{{ company.name }}</div>{% endif %}
+    {% if company.org_number %}<div class="company-meta">Org.nr: {{ company.org_number }}</div>{% endif %}
+    {% if company.vat_number %}<div class="company-meta">Moms-nr: {{ company.vat_number }}</div>{% endif %}
+  </div>
+</div>
+<div class="footer"><span>{{ company.name }}{% if company.org_number %} · {{ company.org_number }}{% endif %}</span><span class="pages">Genererad {{ generated }} · Sida </span></div>
+<div class="note">Underlag för manuell inlämning. Detta är inte en inlämnad deklaration. Logga in på skatteverket.se med BankID, öppna Moms- och arbetsgivardeklarationer och skriv in beloppen nedan. Belopp i hela kronor.</div>
+<table>
+  <thead><tr><th>Ruta</th><th>Beskrivning</th><th class="num">Belopp (kr)</th></tr></thead>
+  {% for row in rows %}
+  {% if row.isNet is defined %}<tr class="net"><td></td><td>{{ row.ruta }} {{ row.label }}</td><td class="num">{{ row.amount }}</td></tr>
+  {% else %}<tr><td class="ruta">{{ row.ruta }}</td><td>{{ row.label }}</td><td class="num">{{ row.amount }}</td></tr>{% endif %}
+  {% endfor %}
+</table>
+{% endblock %}

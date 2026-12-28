@@ -196,7 +196,6 @@ class TestTheEuTradePass:
       return {"rutor": answer}
 
     monkeypatch.setattr(reports, "load_vat_declaration_ledger", load)
-    monkeypatch.setattr(reports, "has_eu_trade", lambda rutor: bool(rutor.get("ruta21")))
     return state
 
   async def test_moves_the_helarsmoms_to_the_earlier_date_once_the_books_show_eu_trade(

@@ -29400,6 +29400,2356 @@
           }
         ]
       }
+    },
+    "/reports/ar-ledger": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kundreskontra with aging, and its reconciliation with 1510",
+        "operationId": "ar_ledger",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ar-ledger/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kundreskontra as PDF",
+        "operationId": "ar_ledger_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ar-ledger/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kundreskontra as xlsx",
+        "operationId": "ar_ledger_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ar-ledger/customer/{customer_id}/invoices": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The invoices behind a customer's outstanding balance",
+        "description": "The live kundreskontra population of the customer as ReportSourceLines. `journal_entry_id` is the registration\nverifikat (the invoice engine's own entry, else the one the invoice is linked to, crm#1094), empty without one. Every open\ninvoice is listed, so `next_cursor` is always null.",
+        "operationId": "ar_ledger_customer_invoices",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/behandlingshistorik": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The behandlingshistorik of a fiscal period, or of a range inside it",
+        "operationId": "get_behandlingshistorik",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/bokslutsbilagor": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The bokslutsbilagor of a r\u00e4kenskaps\u00e5r",
+        "operationId": "get_bokslutsbilagor",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/full-archive": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The complete archive of a period or of the company as a zip, or its size",
+        "operationId": "get_full_archive",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balance-sheet": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansr\u00e4kning, with how far its figures can be trusted",
+        "operationId": "get_balance_sheet",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balance-sheet/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansr\u00e4kning as a draft PDF",
+        "operationId": "get_balance_sheet_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balance-sheet/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansr\u00e4kning as xlsx",
+        "operationId": "get_balance_sheet_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balansrapport": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansrapport: every balance account from IB to UB",
+        "operationId": "get_balansrapport",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balansrapport/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansrapport as PDF",
+        "operationId": "get_balansrapport_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/balansrapport/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The balansrapport as xlsx",
+        "operationId": "get_balansrapport_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/budgets": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The budgets of the company, or of one fiscal year",
+        "operationId": "list_budgets",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Create a named budget",
+        "operationId": "create_budget",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/budgets/{id}": {
+      "patch": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Rename, make default, archive or restore a budget",
+        "operationId": "update_budget",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Delete a budget and its amounts",
+        "operationId": "delete_budget",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/budgets/{id}/grid": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "A budget as an account by month grid",
+        "operationId": "get_budget_grid",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/budgets/{id}/lines": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Save the grid's changed cells, all or none",
+        "operationId": "save_budget_lines",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/budgets/{id}/spread": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Spread an account's yearly amount over the months",
+        "operationId": "spread_budget",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/budgets/{id}/copy-actuals": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Copy a year's booked result into the budget",
+        "operationId": "copy_actuals",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/budgets/{id}/import/preview": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Preview a budget file import",
+        "operationId": "preview_budget_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/budgets/{id}/import": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Import a budget file",
+        "operationId": "import_budget",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/cash-forecast": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The liquidity forecast",
+        "operationId": "get_cash_forecast",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/cash-forecast/rows": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Add expected money to the liquidity forecast",
+        "operationId": "add_cash_forecast_row",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/cash-forecast/rows/{id}/cancel": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Cancel a row of the liquidity forecast",
+        "operationId": "cancel_cash_forecast_row",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/dimension-cross": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The result across two dimensions",
+        "operationId": "get_dimension_cross",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/dimension-cross/lines": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The lines behind one cell, a page at a time",
+        "operationId": "get_dimension_cross_lines",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/dimension-cross/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The result across two dimensions as xlsx",
+        "operationId": "get_dimension_cross_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/dimension-cross/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The result across two dimensions as a PDF",
+        "operationId": "get_dimension_cross_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/dimension-pnl": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The result per project or cost centre, its values as columns",
+        "operationId": "get_dimension_pnl",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/dimension-pnl/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The result per project or cost centre as xlsx",
+        "operationId": "get_dimension_pnl_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/general-ledger/accounts": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The huvudbok's accounts, with every line when the ledger is small",
+        "operationId": "get_general_ledger_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ink2": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The INK2 of a fiscal period, or its SRU files",
+        "operationId": "get_ink2",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ne-bilaga": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The NE-bilaga of a fiscal period, or its SRU files",
+        "operationId": "get_ne_bilaga",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/kassaflodesanalys": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kassafl\u00f6desanalys beside last year's",
+        "operationId": "get_kassaflodesanalys",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/kassaflodesanalys/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The kassafl\u00f6desanalys as PDF",
+        "operationId": "get_kassaflodesanalys_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/periodisk-sammanstallning": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The periodisk sammanst\u00e4llning, reconciled with the momsdeklaration",
+        "operationId": "get_periodisk_sammanstallning",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/periodisk-sammanstallning/csv": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The SKV574008 file for Skatteverket",
+        "description": "Refused while the report has a blocking warning.",
+        "operationId": "get_periodisk_sammanstallning_csv",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/sie-export": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "A fiscal period as a SIE 4 file",
+        "operationId": "get_sie_export",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ink3": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The INK3 underlag of an ideell f\u00f6rening",
+        "operationId": "get_ink3",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/ink3/inputs": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "What the company has entered for the INK3 underlag",
+        "operationId": "get_ink3_inputs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Replace what the company has entered for the INK3 underlag",
+        "operationId": "put_ink3_inputs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/general-ledger/lines": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "One account's huvudbok lines, a page at a time",
+        "operationId": "get_general_ledger_lines",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/journal-register/page": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The grundbok, a page at a time",
+        "operationId": "get_journal_register_page",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/rc-basis-gaps/fix": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Add the missing reverse-charge basis of a verifikat",
+        "operationId": "fix_rc_basis_gap",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/general-ledger/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The huvudbok as xlsx",
+        "operationId": "get_general_ledger_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/journal-register/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The grundbok as xlsx",
+        "description": "One row per line, the verifikat's own columns repeated so the file can be filtered in Excel.",
+        "operationId": "get_journal_register_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/salary-journal": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The l\u00f6nejournal: every employee of the booked runs, per month",
+        "operationId": "get_salary_journal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/salary-journal/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The l\u00f6nejournal as xlsx, with totals per category",
+        "operationId": "get_salary_journal_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/monthly-breakdown": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Income and expenses per month of a fiscal period",
+        "operationId": "get_monthly_breakdown",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/kpi": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The nyckeltal of a fiscal period, with how current they are",
+        "operationId": "get_kpi",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/statement-reconciliation": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "\u00c5rets resultat from every surface, with any disagreement named",
+        "operationId": "get_statement_reconciliation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/income-statement": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatr\u00e4kning, with how far its figures can be trusted",
+        "operationId": "get_income_statement",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/income-statement/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatr\u00e4kning as a draft PDF",
+        "operationId": "get_income_statement_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/income-statement/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatr\u00e4kning as xlsx",
+        "operationId": "get_income_statement_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/resultatrapport": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatrapport: every result account beside last year or a budget",
+        "operationId": "get_resultatrapport",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/resultatrapport/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatrapport as PDF",
+        "operationId": "get_resultatrapport_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/resultatrapport/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The resultatrapport as xlsx",
+        "operationId": "get_resultatrapport_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/dashboard/step-items": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The first items behind a count row of Att g\u00f6ra",
+        "operationId": "get_step_items",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/supplier-ledger": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The leverant\u00f6rsreskontra with aging, and its reconciliation with 2440",
+        "operationId": "supplier_ledger",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/supplier-ledger/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The leverant\u00f6rsreskontra as PDF",
+        "operationId": "supplier_ledger_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/supplier-ledger/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The leverant\u00f6rsreskontra as xlsx",
+        "operationId": "supplier_ledger_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/supplier-ledger/supplier/{supplier_id}/invoices": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The invoices behind a supplier's outstanding balance",
+        "description": "The live leverant\u00f6rsreskontra population of the supplier as ReportSourceLines, `journal_entry_id` being the registration\nverifikat. `credit` is the open balance on 2440, always SEK: an invoice in a foreign currency without its rate has\n`remaining_sek` null and `credit` 0, and is counted in unconverted_fx_count. Every open invoice is listed, so `next_cursor` is\nalways null.",
+        "operationId": "supplier_ledger_supplier_invoices",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/systemdokumentation": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The systemdokumentation of a r\u00e4kenskaps\u00e5r (BFNAR 2013:2 kap. 9)",
+        "description": "Generated from the company's configuration as it is now.",
+        "operationId": "get_systemdokumentation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/trial-balance": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The saldobalans, with how far its figures can be trusted",
+        "operationId": "get_trial_balance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/trial-balance/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The saldobalans as xlsx",
+        "operationId": "get_trial_balance_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/trial-balance/account/{account_number}/sources": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The verifikat behind an account's row",
+        "description": "The account's lines in the huvudbok's order, under the filter and the range of the report whose row was opened. `next_cursor`\nis \"<entry date>|<voucher number>|<line id>\" of the last line when more follow.",
+        "operationId": "get_trial_balance_account_sources",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Account Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/vacation-liability": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Semesterl\u00f6neskuld per employee (2920 and 2940) as of a date",
+        "description": "As of `as_of`, else the end of the r\u00e4kenskaps\u00e5r `period_id` (today while it runs), else December 31 of `year` (default the\ncurrent one). `check` is the booked 2920/2940 against the specification and the computed liability, null when no r\u00e4kenskaps\u00e5r\ncovers the date.",
+        "operationId": "get_vacation_liability",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The momsdeklaration of a period",
+        "operationId": "get_vat_declaration",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/eskd": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The eSKDUpload file for skatteverket.se",
+        "operationId": "get_vat_declaration_eskd",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/pdf": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The momsdeklaration as a PDF for filing by hand",
+        "operationId": "get_vat_declaration_pdf",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The momsdeklaration's rutor as xlsx",
+        "operationId": "get_vat_declaration_xlsx",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/settlement-proposal": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The momsredovisning that settles a VAT period",
+        "description": "The editable lines that clear the period's 26xx accounts to 2650/1650. Booking is POST /bookkeeping/journal-entries with\nsource_type 'vat_settlement', once the user has reviewed them.",
+        "operationId": "get_vat_settlement_proposal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/ruta/{ruta}/sources": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The verifikat behind a ruta",
+        "description": "The lines the figure sums, in ledger order: the same accounts, the same period and the same entries left out. `next_cursor` is\n\"<entry date>|<voucher number>|<entry id>|<line id>\" of the last line when more follow.",
+        "operationId": "get_vat_ruta_sources",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ruta",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ruta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/vat-declaration/filings": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Which VAT periods are filed, and what changed in them since",
+        "operationId": "list_vat_filings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Record a VAT period as filed by hand",
+        "operationId": "mark_vat_filing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Undo a filing recorded by hand",
+        "operationId": "unmark_vat_filing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/rc-basis-gaps": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The verifikat whose reverse-charge basis is missing",
+        "operationId": "get_rc_basis_gaps",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/check-reviews": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The reviewed warnings of a VAT period",
+        "operationId": "list_check_reviews",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Mark a VAT period's warning reviewed",
+        "operationId": "mark_check_reviewed",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Take back a VAT warning's review",
+        "operationId": "withdraw_check_review",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/vat-declaration/not-momsredovisning": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "The period's verifikat marked as no momsredovisning",
+        "operationId": "list_not_momsredovisning",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Mark a verifikat as no momsredovisning",
+        "operationId": "mark_not_momsredovisning",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Take back the mark on a verifikat",
+        "operationId": "withdraw_not_momsredovisning",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/kpi/preferences": {
+      "get": {
+        "tags": [
+          "kpi"
+        ],
+        "summary": "The company's KPI layout",
+        "operationId": "get_kpi_preferences",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "kpi"
+        ],
+        "summary": "Save the settings sent, over the stored KPI layout",
+        "operationId": "update_kpi_preferences",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {

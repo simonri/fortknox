@@ -16,11 +16,9 @@ pages the lines behind one cell.
      JavaScript trims them and NULL the untagged row or column
   5. another company's member reads nothing
 
-The two drift cases and the refusal run. The cases that build a company need_stub: build_ledger_tagset_days and its
-cron helpers are reports' (api.reports.ledger_tagset_days). The three report RPCs (api.dimensions.cross_report) are
-ported, over closing's
-year_end_chain_entry_ids. Until the build lands, TestTheLinePathsBeforeTheBuild runs cases 3-5 on the two paths a company takes
-before its build (the ledger_dimension_entries locator and the lines). The owner reads run as the member under
+The builds and the cron's helpers are api.reports.ledger_tagset_days, the three report RPCs api.dimensions.cross_report.
+TestTheLinePathsBeforeTheBuild runs cases 3-5 on the two paths a company takes before its build (the
+ledger_dimension_entries locator and the lines). The owner reads run as the member under
 `as_user` with the TS's companies-table switch in a savepoint
 that is rolled back (Fortknox has no database roles, PLAN 4.1 step 4). Case 5's reads run inside tenancy's
 company_scope; its "no API role writes the rows or builds them" asserts (42501 on role grants) have no counterpart
@@ -55,8 +53,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 D = Decimal
-
-NEEDS_BUILD = pytest.mark.needs_stub("api.reports.ledger_tagset_days.build_ledger_tagset_days")
 
 ACCOUNTS = ["1229", "1510", "1930", "2081", "2099", "2611", "3001", "3041", "5010", "5420", "7832"]
 
@@ -397,7 +393,6 @@ class TestLedgerTagsetDaysKeptEqualToTheJournal:
       assert result["deleted"] is True
     assert await drift(session, w.company_id) == []
 
-  @NEEDS_BUILD
   async def test_reads_a_company_from_its_rows_only_after_the_build_build_rebuild_and_compaction_change_no_sum(self, session: AsyncSession) -> None:
     w = await world(session)
     # Not listed until built, and the cron finds it.
@@ -430,7 +425,6 @@ class TestLedgerTagsetDaysKeptEqualToTheJournal:
 
 
 class TestGetDimensionCrossBuckets:
-  @NEEDS_BUILD
   async def test_answers_the_same_on_the_rows_the_locator_and_the_lines(self, session: AsyncSession) -> None:
     w = await world(session)
     await build_ledger_tagset_days(session, w.company_id)
@@ -444,7 +438,6 @@ class TestGetDimensionCrossBuckets:
     assert rows == located
     assert rows == lines
 
-  @NEEDS_BUILD
   async def test_is_the_tagged_result_lines_of_the_period_the_ib_entry_the_year_end_chain_and_balance_lines_left_out(self, session: AsyncSession) -> None:
     w = await world(session)
     await build_ledger_tagset_days(session, w.company_id)
@@ -471,7 +464,6 @@ class TestGetDimensionCrossBuckets:
       prior = await buckets(session, w, "1", "6", None, None, w.prior_period_id)
     assert sorted_buckets(prior) == sorted_buckets([{"account_number": "3001", "code_a": "KS01", "code_b": "P1", "debit": "0", "credit": "100"}])
 
-  @NEEDS_BUILD
   async def test_summed_over_the_other_axis_is_get_dimension_pnl_buckets_for_every_result_account(self, session: AsyncSession) -> None:
     w = await world(session)
     await build_ledger_tagset_days(session, w.company_id)
@@ -499,7 +491,6 @@ class TestGetDimensionCrossBuckets:
 
 
 class TestGetDimensionCrossLines:
-  @NEEDS_BUILD
   async def test_pages_each_cell_to_its_end_and_the_lines_sum_to_its_bucket_on_every_path(self, session: AsyncSession) -> None:
     w = await world(session)
     # A busy cell, so paging has something to do: eight verifikat of KS03 x P3 on three days.
@@ -543,7 +534,6 @@ class TestGetDimensionCrossLines:
         assert len(busy) == 8
         assert busy_pages == 3
 
-  @NEEDS_BUILD
   async def test_reads_the_untagged_cell_as_the_result_lines_with_neither_tag_blank_codes_included(self, session: AsyncSession) -> None:
     w = await world(session)
     await build_ledger_tagset_days(session, w.company_id)
@@ -568,7 +558,6 @@ class TestGetDimensionCrossLines:
 
 
 class TestDimensionCrossApiRoles:
-  @NEEDS_BUILD
   async def test_another_companys_member_reads_nothing(self, session: AsyncSession) -> None:
     w = await world(session)
     await build_ledger_tagset_days(session, w.company_id)
@@ -578,9 +567,9 @@ class TestDimensionCrossApiRoles:
       page = await get_dimension_cross_lines(session, w.company_id, w.period_id, "1", "KS01", "6", "P1", None, None, None, None, None, None, None, 50)
       assert page["lines"] == []
     async with company_scope(session, stranger.user_id, stranger.company_id):
-      assert (await session.execute(select(LedgerTagsetDay.id).where(LedgerTagsetDay.company_id == w.company_id))).all() == []
+      assert (await session.execute(select(LedgerTagsetDay.company_id).where(LedgerTagsetDay.company_id == w.company_id))).all() == []
     async with company_scope(session, w.user_id, w.company_id):
-      assert len((await session.execute(select(LedgerTagsetDay.id).where(LedgerTagsetDay.company_id == w.company_id))).all()) > 0
+      assert len((await session.execute(select(LedgerTagsetDay.company_id).where(LedgerTagsetDay.company_id == w.company_id))).all()) > 0
 
 
 EXPECTED_1X6 = [

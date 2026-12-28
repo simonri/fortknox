@@ -6,7 +6,7 @@ from uuid import UUID
 
 import pytest
 from api.dimensions.resolver import normalize_line_dimensions
-from api.reports.service import generate_sie_export
+from api.reports.sie_export import generate_sie_export
 from api.sie import service
 from api.sie.dimensions import collect_sie_dimension_usage
 from api.tests.fixtures.pg import Line, insert_posted_journal_entry, seed_company
@@ -109,7 +109,7 @@ async def _import_dimensions(session: AsyncSession, company_id: UUID, parsed: An
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.reports.service.generate_sie_export")
+@pytest.mark.needs_stub("api.migration_providers.service.compute_prior_opening_balances")
 async def test_round_trip_keeps_the_dimensions(session: AsyncSession) -> None:
   source = service.parse_sie_file(SOURCE_SIE)
   assert not [issue for issue in source["issues"] if issue["severity"] == "error"]

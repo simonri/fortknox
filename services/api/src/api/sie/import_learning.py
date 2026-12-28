@@ -14,7 +14,7 @@ from api.accounts.ops import db_message
 from api.bookkeeping.counterparty_templates import populate_templates_from_sie_vouchers
 from api.common.format import format_currency
 from api.parties.suggest import suggest_parties_for_company
-from api.reports import service as reports
+from api.reports import imbalance_diagnosis
 from api.sie.job_contract import now_ms
 from api.sie.notices import ImportNotice, make_notice
 
@@ -37,7 +37,7 @@ async def diagnose_untransferred_results(session: AsyncSession, company_id: UUID
   balance (#2462). Read from the ledger, not the file, so a gap left by separate per-year imports counts too."""
   try:
     async with session.begin_nested():
-      results = await reports.find_untransferred_results(session, company_id, before_period_start=before_period_start)
+      results = await imbalance_diagnosis.find_untransferred_results(session, company_id, before_period_start=before_period_start)
   except Exception as error:
     log.warning("untransferred-results check failed; the import is unaffected", companyId=str(company_id), message=db_message(error))
     return UntransferredDiagnosis()

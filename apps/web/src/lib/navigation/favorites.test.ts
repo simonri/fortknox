@@ -1,6 +1,4 @@
-// Fortknox: Accounted's src/lib/navigation/__tests__/favorites.test.ts. The real menu is reports' nav-v3 (reports.web.07), an
-// empty stub until reports lands: the three cases that read it are it.fails (needs_stub) and must pass, with the mark
-// removed, once the tree is ported.
+// Fortknox: Accounted's src/lib/navigation/__tests__/favorites.test.ts.
 /**
  * Favoriter: which stored hrefs the sidebar draws, and what a press on a
  * row's star stores. The stored list is the person's; the menu the active
@@ -129,7 +127,7 @@ describe("resolveFavorites", () => {
     expect(resolveFavorites([], MENU)).toEqual([]);
   });
 
-  it.fails("follows the gates of the real menu: a favourite hides with its row and returns with it (needs_stub reports.web.07)", () => {
+  it("follows the gates of the real menu: a favourite hides with its row and returns with it", () => {
     const stored = ["/dimensions", "/accounts"];
     const hrefs = (gate: NavGateContext) =>
       resolveFavorites(stored, menuRows(gate)).map((item) => item.href);
@@ -138,7 +136,7 @@ describe("resolveFavorites", () => {
     expect(hrefs(ctx())).toEqual(["/dimensions", "/accounts"]);
   });
 
-  it.fails("takes icon and label from the menu definition (needs_stub reports.web.07)", () => {
+  it("takes icon and label from the menu definition", () => {
     const accounts = NAV_V3_AREAS.flatMap(areaItems).find(
       (item) => item.href === "/accounts",
     );
@@ -169,7 +167,7 @@ describe("toggleFavorite", () => {
     expect(toggleFavorite(on ?? [], "/accounts")).toEqual([]);
   });
 
-  it.fails("keeps a favourite the open company does not show when another row is added or removed (needs_stub reports.web.07)", () => {
+  it("keeps a favourite the open company does not show when another row is added or removed", () => {
     const stored = ["/dimensions", "/accounts"];
     const menu = menuRows(ctx({ dimensionsEnabled: false }));
     expect(resolveFavorites(stored, menu).map((item) => item.href)).toEqual([

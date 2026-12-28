@@ -154,7 +154,7 @@ async def make_report_company(
   company = ReportCompany(session, user_id, company_id, periods)
   names = {str(period_id): name for name, period_id in periods.items()}
 
-  async def generate_trial_balance(_session: Any, _company_id: Any, fiscal_period_id: str, *, closing_entry: str) -> Row:
+  async def generate_trial_balance(_session: Any, _company_id: Any, fiscal_period_id: str, *, closing_entry: str, chart: Any) -> Row:
     company.trial_balance_calls.append((names[fiscal_period_id], closing_entry))
     return {"rows": list(company.trial_balance(names[fiscal_period_id], closing_entry)), "totalDebit": 0, "totalCredit": 0, "isBalanced": True}
 

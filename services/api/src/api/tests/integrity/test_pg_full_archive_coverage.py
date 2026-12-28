@@ -7,10 +7,8 @@ column they do not have). Every public base table with a company_id column must 
 ELSEWHERE in the archive, or EXCLUDED with a reason, so a migration adding a company-scoped table fails here until its
 author decides its place in the backup.
 
-The contract lives in lib/reports/full-archive-export.ts. Platform stubs its three lists as typed values in
-api.reports.full_archive_export (RULINGS 2026-11-15 #1, pinned to the TS by
-tests/parity/platform/test_parity_full_archive.py), so these guards run against the Fortknox schema now; reports
-ports the archive builder around them.
+The contract lives in lib/reports/full-archive-export.ts; its three lists are api.reports.archive_tables', which the archive
+builder reads (pinned to the TS by tests/parity/platform/test_parity_full_archive.py).
 """
 
 import pytest
@@ -25,7 +23,7 @@ pytestmark = [pytest.mark.asyncio]
 
 
 def pending_schema_tables() -> set[str]:
-  """Tables a platform.schema chunk still has to create, change or drop (manifest/delta.csv). The stub follows the TS
+  """Tables a platform.schema chunk still has to create, change or drop (manifest/delta.csv). The lists follow the TS
   at the Accounted pin, so until then the checks against the schema leave them out."""
   return {k.removeprefix("table:") for k in pending_repin("db_objects") if k.startswith("table:")}
 

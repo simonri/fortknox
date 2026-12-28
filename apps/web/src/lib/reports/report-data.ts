@@ -1,8 +1,6 @@
-// Web copy of Accounted's src/lib/reports/report-data.ts (reports.api.14): the report data hooks
-// (lib/hooks/use-report-data.ts, use-report-pages.ts, web_shell.web.07) read it before reports lands. One change:
-// `url` is the API URL (apiUrl) and fetchReportData sends the signed-in user's bearer token (withApiAuth), as
-// Fortknox's API is a separate origin where Accounted rode the session cookie on a same-origin /api path. Reports
-// replaces this file with its port, keeping that change, and closes the row in stubs/web_shell.csv.
+// Port of Accounted's src/lib/reports/report-data.ts. One change: `url` is the API URL (apiUrl) and fetchReportData sends the
+// signed-in user's bearer token (withApiAuth), as Fortknox's API is a separate origin where Accounted rode the session cookie
+// on a same-origin /api path.
 /**
  * Client-side load of one report payload, and the rule that keeps a report
  * view on the request its current parameters asked for.

@@ -26,7 +26,6 @@ def test_are_what_the_register_page_shows_in_swedish_and_the_english_page_names_
   assert shown("en") == ("Percentage of completion", "Completed contract")
 
 
-@pytest.mark.needs_stub("api.reports.behandlingshistorik.audit_row_to_event")
 @pytest.mark.parametrize("method", CONTRACT_REVENUE_METHOD_NAMES)
 def test_are_what_the_behandlingshistorik_states_for_a_chosen_method(method: str) -> None:
   """The report keeps its own copy of the names."""

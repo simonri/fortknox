@@ -11,8 +11,6 @@ so the cases keep every expectation stated as a value and drop the comparisons w
 - dropped: 'builds the same ledger live and as of every date that moves a row' (it only compared the two
   implementations' reports; FOLLOWUPS asks reports for a recorded fixture of those ledgers), the port halves of the
   drill-down, supplier-ledger, coverage, paid-days and KPI cases.
-- needs_stub: the cases that also run the report ports (reports.api.02, .06, .07). The invoice reads themselves are also
-  compared with Accounted's own SQL in tests/invoicing/test_db_parity_reskontra_reads.py.
 - 'answers nothing for another company under RLS' asks the read as a signed-in non-member (as_user), the guard the
   Python port keeps in place of RLS.
 
@@ -38,10 +36,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-AR_READS = pytest.mark.needs_stub("api.reports.ledgers.generate_ar_ledger")
-PAID_DAYS = pytest.mark.needs_stub("api.reports.kpi.fetch_payment_days_in_range")
-KPI_SUPPLIERS = pytest.mark.needs_stub("api.reports.kpi.fetch_top_supplier_invoices,api.reports.kpi.aggregate_top_suppliers")
 
 # src/lib/reports/ar-ledger.ts AR_LEDGER_STATUSES: OWED_INVOICE_STATUSES and 'credited'.
 AR_LEDGER_STATUSES = ("sent", "overdue", "partially_paid", "credited")
@@ -303,7 +297,6 @@ async def seed_receivables(session: AsyncSession) -> Receivables:
 
 
 class TestArLedgerInvoices:
-  @AR_READS
   async def test_leaves_out_what_the_walk_would_drop_and_keeps_the_first_seen_customer_order(self, session: AsyncSession) -> None:
     r = await seed_receivables(session)
     s = r.books.s
@@ -480,7 +473,6 @@ class TestInvoiceRegisterCoverage:
 
 
 class TestPaidInvoiceDaysAndKpiSupplierInvoices:
-  @PAID_DAYS
   async def test_counts_payment_days_as_a_javascript_date_reads_paid_at_in_the_range_only(self, session: AsyncSession) -> None:
     b = Books(await seed_company(session))
     customer = await insert_customer(session, b, "Kund AB")
@@ -501,7 +493,6 @@ class TestPaidInvoiceDaysAndKpiSupplierInvoices:
       days = await fetch_payment_days_in_range(session, b.s.company_id, "2026-01-01", "2026-12-31")
     assert days == {"invoiceCount": 4, "totalDays": 30 + 1 + 0 + 31}
 
-  @KPI_SUPPLIERS
   async def test_returns_the_periods_supplier_invoices_in_id_order_credited_ones_left_out(self, session: AsyncSession) -> None:
     b = Books(await seed_company(session))
     id_ = id_factory()

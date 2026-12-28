@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from api.money import round_ore_double
 from api.reports import service as reports
+from api.reports import vacation_liability
 from api.salary.semesterberedning import preview_vacation_year_close
 from api.salary.vacation_liability_valuation import VacationLiabilityEmployeeValue, VacationLiabilityValuation, compute_vacation_liability
 from api.tests.ledger.conftest import insert_period
@@ -242,7 +243,6 @@ async def test_the_close_values_what_a_remeasurement_booked_on_the_year_end_so_i
   assert close["rows"][0]["avgifter_rate"] == remeasured["rows"][0]["avgifter_rate"] == 0.1021
 
 
-@pytest.mark.needs_stub("api.reports.service.generate_booked_vacation_spec")
 class TestTheRemeasurementsStartingPoint:
   """generateBookedVacationSpec, over the stored remeasurements and accruals. `remeasured_at` is the TS's remeasuredAt."""
 
@@ -267,7 +267,7 @@ class TestTheRemeasurementsStartingPoint:
           "report": json.dumps({"rows": [row]}),
         },
       )
-    return await reports.generate_booked_vacation_spec(db.session, db.company_id, "2026-06-30")
+    return await vacation_liability.generate_booked_vacation_spec(db.session, db.company_id, "2026-06-30")
 
   async def test_starts_from_the_latest_standing_remeasurement_and_adds_only_later_accruals(self, payroll_db: PayrollDb) -> None:
     spec = await self._spec(payroll_db, {"2026-04": 900, "2026-05": 900, "2026-06": 1100}, {"2026-05": 15000})

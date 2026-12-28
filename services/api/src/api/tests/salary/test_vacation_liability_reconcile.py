@@ -11,7 +11,7 @@ import structlog
 from api.bookkeeping import posting_port
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.public_v1 import service as public_v1
-from api.reports import service as reports
+from api.reports import vacation_liability
 from api.salary import vacation_liability_reconcile, vacation_liability_remeasure
 from api.salary.semesterberedning import booked_vacation_balances
 from api.salary.vacation_liability_reconcile import reconcile_vacation_liability, set_vacation_liability_method
@@ -70,7 +70,7 @@ def on(books: Books, monkeypatch: pytest.MonkeyPatch) -> Reconciling:
     return {"rows": [{"employee_id": str(books.employee), "employee_name": "Anna Andersson", **share}]}
 
   monkeypatch.setattr(posting_port, "post_journal_entry", spy)
-  monkeypatch.setattr(reports, "generate_booked_vacation_spec", booked_spec)
+  monkeypatch.setattr(vacation_liability, "generate_booked_vacation_spec", booked_spec)
   monkeypatch.setattr(vacation_liability_reconcile, "today_iso_stockholm", lambda: TODAY)
   return on
 

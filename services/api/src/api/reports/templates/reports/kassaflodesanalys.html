@@ -1,0 +1,40 @@
+{#- The kassaflödesanalys (port of src/lib/reports/kassaflodesanalys-pdf-template.tsx). -#}
+{% extends "reports/statement_base.html" %}
+{% set page_margin = "145pt 40pt 70pt 40pt" %}
+{% set amount_width = "100pt" %}
+{% block report_style %}
+.years td { font-size: 9pt; color: #666; }
+.section { margin-bottom: 18pt; }
+.heading { font-size: 12pt; margin-bottom: 8pt; padding-bottom: 4pt; border-bottom: 1pt solid #1a1a1a; page-break-after: avoid; }
+.section td { padding: 3pt 0; }
+.section .subtotal td, .section .total td { font-size: 11pt; font-weight: 700; padding: 5pt 0; border-top: 1pt solid #1a1a1a; }
+.year-total { margin-top: 20pt; padding-top: 12pt; border-top: 2pt solid #1a1a1a; }
+.note { font-size: 9pt; color: #444; margin-top: 4pt; }
+.reconciliation { margin-top: 24pt; padding: 12pt; border: 1pt solid #16a34a; border-radius: 4pt; background: #f0fdf4; page-break-inside: avoid; }
+.reconciliation.bad { border-color: #b91c1c; background: #fef2f2; }
+.reconciliation-title { font-size: 11pt; font-weight: 700; margin-bottom: 6pt; }
+.mismatch td { color: #b91c1c; font-weight: 700; }
+{% endblock %}
+{% block header_notes %}<div class="period">Indirekt metod enligt K3 kapitel 7 (BFNAR 2012:1)</div>{% endblock %}
+{% macro row(label, amounts, kind="line") %}<tr class="{{ kind }}"><td>{{ label }}</td>{% for amount in amounts %}<td class="num">{{ amount }}</td>{% endfor %}</tr>{% endmacro %}
+{% block report %}
+<table>{{ row("", years, "years") }}</table>
+{% for section in sections %}
+<div class="section{% if not section.heading %} year-total{% endif %}">
+  {% if section.heading %}<div class="heading">{{ section.heading }}</div>{% endif %}
+  <table>{% for line in section.rows %}{{ row(line.label, line.amounts, line.kind) }}{% endfor %}</table>
+</div>
+{% endfor %}
+<div class="section">
+  <div class="heading">Likvida medel</div>
+  <table>{% for part in composition %}{{ row(part.label, part.amounts) }}{% endfor %}{{ row("Likvida medel vid årets slut", liquid_total, "subtotal") }}</table>
+  {% if koncernkonto_note %}<div class="note">Företagets andel av medel på koncernkonto har behandlats som likvida medel.</div>{% endif %}
+</div>
+<div class="reconciliation{% if not is_reconciled %} bad{% endif %}">
+  <div class="reconciliation-title">Avstämning mot likvida medel</div>
+  <table>
+    {% for label, amount in reconciliation %}{{ row(label, [amount]) }}{% endfor %}
+    {% if not is_reconciled %}{{ row("Avvikelse: kontrollera bokföringen", [mismatch], "mismatch") }}{% endif %}
+  </table>
+</div>
+{% endblock %}

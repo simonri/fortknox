@@ -178,7 +178,6 @@ async def _open_supplier_invoice(session: AsyncSession) -> Any:
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.reports.ledgers.generate_ar_ledger")
 class TestTheLiveReskontraAgesFromTheSwedishDay:
   async def test_kundreskontra_the_day_after_the_due_date_is_day_one(self, session: AsyncSession, clock: Clock) -> None:
     from api.reports.ledgers import generate_ar_ledger
@@ -197,7 +196,6 @@ class TestTheLiveReskontraAgesFromTheSwedishDay:
     report = await generate_ar_ledger(session, s.company_id)
     assert report["entries"][0]["current"] == 1000
 
-  @pytest.mark.needs_stub("api.reports.ledgers.generate_supplier_ledger")
   async def test_leverantorsreskontra_the_day_after_the_due_date_is_day_one(self, session: AsyncSession, clock: Clock) -> None:
     from api.reports.ledgers import generate_supplier_ledger
 

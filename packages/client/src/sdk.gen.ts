@@ -45,6 +45,8 @@ import type {
   ActOnSieImportResponses,
   AddAutogiroMandateData,
   AddAutogiroMandateResponses,
+  AddCashForecastRowData,
+  AddCashForecastRowResponses,
   AddComponentData,
   AddComponentErrors,
   AddComponentResponses,
@@ -78,6 +80,15 @@ import type {
   ArchiveCashAccountData,
   ArchiveCashAccountErrors,
   ArchiveCashAccountResponses,
+  ArLedgerCustomerInvoicesData,
+  ArLedgerCustomerInvoicesErrors,
+  ArLedgerCustomerInvoicesResponses,
+  ArLedgerData,
+  ArLedgerPdfData,
+  ArLedgerPdfResponses,
+  ArLedgerResponses,
+  ArLedgerXlsxData,
+  ArLedgerXlsxResponses,
   ArsredovisningComplianceGetData,
   ArsredovisningComplianceGetErrors,
   ArsredovisningComplianceGetResponses,
@@ -233,6 +244,9 @@ import type {
   CancelAutogiroMandateData,
   CancelAutogiroMandateErrors,
   CancelAutogiroMandateResponses,
+  CancelCashForecastRowData,
+  CancelCashForecastRowErrors,
+  CancelCashForecastRowResponses,
   CancelData,
   CancelErrors,
   CancelInvoiceData,
@@ -307,6 +321,9 @@ import type {
   ConvertInvoiceToOrderData,
   ConvertInvoiceToOrderErrors,
   ConvertInvoiceToOrderResponses,
+  CopyActualsData,
+  CopyActualsErrors,
+  CopyActualsResponses,
   CorrectJournalEntryData,
   CorrectJournalEntryErrors,
   CorrectJournalEntryResponses,
@@ -342,6 +359,8 @@ import type {
   CreateBlockResponses,
   CreateBookingTemplateData,
   CreateBookingTemplateResponses,
+  CreateBudgetData,
+  CreateBudgetResponses,
   CreateByraTaskRulesData,
   CreateByraTaskRulesResponses,
   CreateCashAccountData,
@@ -471,6 +490,9 @@ import type {
   DeleteBenefitResponses,
   DeleteBookingTemplateData,
   DeleteBookingTemplateResponses,
+  DeleteBudgetData,
+  DeleteBudgetErrors,
+  DeleteBudgetResponses,
   DeleteByraLogoData,
   DeleteByraLogoResponses,
   DeleteChartAccountData,
@@ -702,6 +724,8 @@ import type {
   FinalizeInvoiceData,
   FinalizeInvoiceErrors,
   FinalizeInvoiceResponses,
+  FixRcBasisGapData,
+  FixRcBasisGapResponses,
   FollowCompanionData,
   FollowCompanionErrors,
   FollowCompanionResponses,
@@ -748,6 +772,18 @@ import type {
   GetAutomaticRemindersResponses,
   GetAvailabilityData,
   GetAvailabilityResponses,
+  GetBalanceSheetData,
+  GetBalanceSheetPdfData,
+  GetBalanceSheetPdfResponses,
+  GetBalanceSheetResponses,
+  GetBalanceSheetXlsxData,
+  GetBalanceSheetXlsxResponses,
+  GetBalansrapportData,
+  GetBalansrapportPdfData,
+  GetBalansrapportPdfResponses,
+  GetBalansrapportResponses,
+  GetBalansrapportXlsxData,
+  GetBalansrapportXlsxResponses,
   GetBankData,
   GetBankErrors,
   GetBankHeldPaymentsData,
@@ -756,10 +792,19 @@ import type {
   GetBasketData,
   GetBasketErrors,
   GetBasketResponses,
+  GetBehandlingshistorikData,
+  GetBehandlingshistorikResponses,
+  GetBokslutsbilagorData,
+  GetBokslutsbilagorResponses,
   GetBookingScreenData,
   GetBookingScreenResponses,
+  GetBudgetGridData,
+  GetBudgetGridErrors,
+  GetBudgetGridResponses,
   GetByraBrandData,
   GetByraBrandResponses,
+  GetCashForecastData,
+  GetCashForecastResponses,
   GetCollectionsAvailabilityData,
   GetCollectionsAvailabilityResponses,
   GetCollectionsSettingsData,
@@ -799,6 +844,18 @@ import type {
   GetDeferredTaxData,
   GetDeferredTaxErrors,
   GetDeferredTaxResponses,
+  GetDimensionCrossData,
+  GetDimensionCrossLinesData,
+  GetDimensionCrossLinesResponses,
+  GetDimensionCrossPdfData,
+  GetDimensionCrossPdfResponses,
+  GetDimensionCrossResponses,
+  GetDimensionCrossXlsxData,
+  GetDimensionCrossXlsxResponses,
+  GetDimensionPnlData,
+  GetDimensionPnlResponses,
+  GetDimensionPnlXlsxData,
+  GetDimensionPnlXlsxResponses,
   GetDocumentData,
   GetDocumentErrors,
   GetDocumentResponses,
@@ -826,8 +883,28 @@ import type {
   GetForenklatArsbokslutData,
   GetForenklatArsbokslutErrors,
   GetForenklatArsbokslutResponses,
+  GetFullArchiveData,
+  GetFullArchiveResponses,
+  GetGeneralLedgerAccountsData,
+  GetGeneralLedgerAccountsResponses,
+  GetGeneralLedgerLinesData,
+  GetGeneralLedgerLinesResponses,
+  GetGeneralLedgerXlsxData,
+  GetGeneralLedgerXlsxResponses,
   GetHeartbeatData,
   GetHeartbeatResponses,
+  GetIncomeStatementData,
+  GetIncomeStatementPdfData,
+  GetIncomeStatementPdfResponses,
+  GetIncomeStatementResponses,
+  GetIncomeStatementXlsxData,
+  GetIncomeStatementXlsxResponses,
+  GetInk2Data,
+  GetInk2Responses,
+  GetInk3Data,
+  GetInk3InputsData,
+  GetInk3InputsResponses,
+  GetInk3Responses,
   GetInkorgPageData,
   GetInkorgPageResponses,
   GetInviteInfoData,
@@ -867,8 +944,20 @@ import type {
   GetJournalEntryData,
   GetJournalEntryErrors,
   GetJournalEntryResponses,
+  GetJournalRegisterPageData,
+  GetJournalRegisterPageResponses,
+  GetJournalRegisterXlsxData,
+  GetJournalRegisterXlsxResponses,
   GetK3TransitionData,
   GetK3TransitionResponses,
+  GetKassaflodesanalysData,
+  GetKassaflodesanalysPdfData,
+  GetKassaflodesanalysPdfResponses,
+  GetKassaflodesanalysResponses,
+  GetKpiData,
+  GetKpiPreferencesData,
+  GetKpiPreferencesResponses,
+  GetKpiResponses,
   GetLatePaymentInterestData,
   GetLatePaymentInterestResponses,
   GetLinkBankData,
@@ -886,6 +975,10 @@ import type {
   GetMeResponses,
   GetMfaStatusData,
   GetMfaStatusResponses,
+  GetMonthlyBreakdownData,
+  GetMonthlyBreakdownResponses,
+  GetNeBilagaData,
+  GetNeBilagaResponses,
   GetOpeningBalancesData,
   GetOpeningBalancesErrors,
   GetOpeningBalancesResponses,
@@ -910,6 +1003,10 @@ import type {
   GetPendingReminderBatchResponses,
   GetPeppolData,
   GetPeppolResponses,
+  GetPeriodiskSammanstallningCsvData,
+  GetPeriodiskSammanstallningCsvResponses,
+  GetPeriodiskSammanstallningData,
+  GetPeriodiskSammanstallningResponses,
   GetPreferencesData,
   GetPreferencesResponses,
   GetPublicFeedData,
@@ -921,6 +1018,8 @@ import type {
   GetPublicPayslipPdfErrors,
   GetPublicPayslipPdfResponses,
   GetPublicPayslipResponses,
+  GetRcBasisGapsData,
+  GetRcBasisGapsResponses,
   GetRecurringScheduleData,
   GetRecurringScheduleErrors,
   GetRecurringScheduleResponses,
@@ -938,6 +1037,12 @@ import type {
   GetReminderOverviewResponses,
   GetReminderPreviewData,
   GetReminderPreviewResponses,
+  GetResultatrapportData,
+  GetResultatrapportPdfData,
+  GetResultatrapportPdfResponses,
+  GetResultatrapportResponses,
+  GetResultatrapportXlsxData,
+  GetResultatrapportXlsxResponses,
   GetRuleData,
   GetRuleErrors,
   GetRuleResponses,
@@ -962,6 +1067,10 @@ import type {
   GetSalaryBgLbData,
   GetSalaryBgLbErrors,
   GetSalaryBgLbResponses,
+  GetSalaryJournalData,
+  GetSalaryJournalResponses,
+  GetSalaryJournalXlsxData,
+  GetSalaryJournalXlsxResponses,
   GetSalaryPain001Data,
   GetSalaryPain001Errors,
   GetSalaryPain001Responses,
@@ -975,6 +1084,8 @@ import type {
   GetSettlementData,
   GetSettlementErrors,
   GetSettlementResponses,
+  GetSieExportData,
+  GetSieExportResponses,
   GetSieImportData,
   GetSieImportErrors,
   GetSieImportRecoveryData,
@@ -988,6 +1099,10 @@ import type {
   GetSignupAccessResponses,
   GetSkattekontoAccountData,
   GetSkattekontoAccountResponses,
+  GetStatementReconciliationData,
+  GetStatementReconciliationResponses,
+  GetStepItemsData,
+  GetStepItemsResponses,
   GetStockCountData,
   GetStockCountErrors,
   GetStockCountResponses,
@@ -1000,6 +1115,8 @@ import type {
   GetSupplierInvoiceErrors,
   GetSupplierInvoiceResponses,
   GetSupplierResponses,
+  GetSystemdokumentationData,
+  GetSystemdokumentationResponses,
   GetTaxLossCarryforwardData,
   GetTaxLossCarryforwardErrors,
   GetTaxLossCarryforwardResponses,
@@ -1009,10 +1126,32 @@ import type {
   GetTaxPaymentStatusData,
   GetTaxPaymentStatusErrors,
   GetTaxPaymentStatusResponses,
+  GetTrialBalanceAccountSourcesData,
+  GetTrialBalanceAccountSourcesErrors,
+  GetTrialBalanceAccountSourcesResponses,
+  GetTrialBalanceData,
+  GetTrialBalanceResponses,
+  GetTrialBalanceXlsxData,
+  GetTrialBalanceXlsxResponses,
   GetUsageData,
   GetUsageResponses,
+  GetVacationLiabilityData,
   GetVacationLiabilityMethodData,
   GetVacationLiabilityMethodResponses,
+  GetVacationLiabilityResponses,
+  GetVatDeclarationData,
+  GetVatDeclarationEskdData,
+  GetVatDeclarationEskdResponses,
+  GetVatDeclarationPdfData,
+  GetVatDeclarationPdfResponses,
+  GetVatDeclarationResponses,
+  GetVatDeclarationXlsxData,
+  GetVatDeclarationXlsxResponses,
+  GetVatRutaSourcesData,
+  GetVatRutaSourcesErrors,
+  GetVatRutaSourcesResponses,
+  GetVatSettlementProposalData,
+  GetVatSettlementProposalResponses,
   GetVerificationData,
   GetVerificationResponses,
   HealthData,
@@ -1037,6 +1176,9 @@ import type {
   ImportBeslutResponses,
   ImportBookingTemplatesData,
   ImportBookingTemplatesResponses,
+  ImportBudgetData,
+  ImportBudgetErrors,
+  ImportBudgetResponses,
   ImportExistingData,
   ImportExistingResponses,
   InboxAvailableData,
@@ -1122,6 +1264,8 @@ import type {
   ListBlocksResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
+  ListBudgetsData,
+  ListBudgetsResponses,
   ListCandidatesData,
   ListCandidatesResponses,
   ListCarBenefitsData,
@@ -1130,6 +1274,8 @@ import type {
   ListCashAccountsResponses,
   ListChartAccountsData,
   ListChartAccountsResponses,
+  ListCheckReviewsData,
+  ListCheckReviewsResponses,
   ListCompaniesData,
   ListCompaniesResponses,
   ListConnectionsData,
@@ -1206,6 +1352,8 @@ import type {
   ListMembersResponses,
   ListNoticesData,
   ListNoticesResponses,
+  ListNotMomsredovisningData,
+  ListNotMomsredovisningResponses,
   ListOrdersData,
   ListOrdersResponses,
   ListPayeeAlertsData,
@@ -1270,6 +1418,8 @@ import type {
   ListUnderlagResponses,
   ListUserCompanyBankConnectionsData,
   ListUserCompanyBankConnectionsResponses,
+  ListVatFilingsData,
+  ListVatFilingsResponses,
   ListVersionsData,
   ListVersionsErrors,
   ListVersionsResponses,
@@ -1292,12 +1442,16 @@ import type {
   MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
+  MarkCheckReviewedData,
+  MarkCheckReviewedResponses,
   MarkInvoicePaidData,
   MarkInvoicePaidErrors,
   MarkInvoicePaidResponses,
   MarkInvoiceSentData,
   MarkInvoiceSentErrors,
   MarkInvoiceSentResponses,
+  MarkNotMomsredovisningData,
+  MarkNotMomsredovisningResponses,
   MarkOpeningBalanceData,
   MarkOpeningBalanceResponses,
   MarkPreviousSystemData,
@@ -1311,6 +1465,8 @@ import type {
   MarkTaxPaymentPaidData,
   MarkTaxPaymentPaidErrors,
   MarkTaxPaymentPaidResponses,
+  MarkVatFilingData,
+  MarkVatFilingResponses,
   MatchBatchRouteData,
   MatchBatchRouteErrors,
   MatchBatchRouteResponses,
@@ -1453,6 +1609,9 @@ import type {
   PrepareOrdersResponses,
   PrepareSkattekontoData,
   PrepareSkattekontoResponses,
+  PreviewBudgetImportData,
+  PreviewBudgetImportErrors,
+  PreviewBudgetImportResponses,
   PreviewContractRevenueYearData,
   PreviewContractRevenueYearResponses,
   PreviewCreditNoteVoucherData,
@@ -1519,6 +1678,8 @@ import type {
   PutEfDeclarationInputsData,
   PutEfDeclarationInputsErrors,
   PutEfDeclarationInputsResponses,
+  PutInk3InputsData,
+  PutInk3InputsResponses,
   QvaliaWebhookData,
   QvaliaWebhookResponses,
   RattelseFlagsData,
@@ -1710,6 +1871,9 @@ import type {
   RunRecurringScheduleNowResponses,
   SalaryPushData,
   SalaryPushResponses,
+  SaveBudgetLinesData,
+  SaveBudgetLinesErrors,
+  SaveBudgetLinesResponses,
   SaveDeferredTaxData,
   SaveDeferredTaxErrors,
   SaveDeferredTaxResponses,
@@ -1804,6 +1968,9 @@ import type {
   SplitAtTransitionResponses,
   SplitOpeningBalancePerProjectData,
   SplitOpeningBalancePerProjectResponses,
+  SpreadBudgetData,
+  SpreadBudgetErrors,
+  SpreadBudgetResponses,
   StagePeppolDocumentData,
   StagePeppolDocumentErrors,
   StagePeppolDocumentResponses,
@@ -1848,6 +2015,15 @@ import type {
   SupplierInvoiceExistsResponses,
   SupplierInvoiceLifecycleData,
   SupplierInvoiceLifecycleResponses,
+  SupplierLedgerData,
+  SupplierLedgerPdfData,
+  SupplierLedgerPdfResponses,
+  SupplierLedgerResponses,
+  SupplierLedgerSupplierInvoicesData,
+  SupplierLedgerSupplierInvoicesErrors,
+  SupplierLedgerSupplierInvoicesResponses,
+  SupplierLedgerXlsxData,
+  SupplierLedgerXlsxResponses,
   SwitchActiveCompanyData,
   SwitchActiveCompanyResponses,
   SwitchPackageData,
@@ -1941,6 +2117,8 @@ import type {
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodErrors,
   UnlockFiscalPeriodResponses,
+  UnmarkVatFilingData,
+  UnmarkVatFilingResponses,
   UnmatchedEntriesData,
   UnmatchedEntriesResponses,
   UnmatchedOutgoingData,
@@ -1962,6 +2140,9 @@ import type {
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
+  UpdateBudgetData,
+  UpdateBudgetErrors,
+  UpdateBudgetResponses,
   UpdateByraTaskRuleData,
   UpdateByraTaskRuleErrors,
   UpdateByraTaskRuleResponses,
@@ -2024,6 +2205,8 @@ import type {
   UpdateJournalEntryResponses,
   UpdateK3TransitionData,
   UpdateK3TransitionResponses,
+  UpdateKpiPreferencesData,
+  UpdateKpiPreferencesResponses,
   UpdateLineData,
   UpdateLineErrors,
   UpdateLineResponses,
@@ -2103,6 +2286,10 @@ import type {
   WithdrawAutogiroDebitFileData,
   WithdrawAutogiroDebitFileErrors,
   WithdrawAutogiroDebitFileResponses,
+  WithdrawCheckReviewData,
+  WithdrawCheckReviewResponses,
+  WithdrawNotMomsredovisningData,
+  WithdrawNotMomsredovisningResponses,
   YearEndExecuteData,
   YearEndExecuteErrors,
   YearEndExecuteResponses,
@@ -17988,5 +18175,1435 @@ export const executeSupplierImportRoute = <
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/import/suppliers/execute",
+    ...options,
+  });
+
+/**
+ * The kundreskontra with aging, and its reconciliation with 1510
+ */
+export const arLedger = <ThrowOnError extends boolean = false>(
+  options?: Options<ArLedgerData, ThrowOnError>,
+): RequestResult<ArLedgerResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ArLedgerResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ar-ledger",
+    ...options,
+  });
+
+/**
+ * The kundreskontra as PDF
+ */
+export const arLedgerPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<ArLedgerPdfData, ThrowOnError>,
+): RequestResult<ArLedgerPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ArLedgerPdfResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ar-ledger/pdf",
+    ...options,
+  });
+
+/**
+ * The kundreskontra as xlsx
+ */
+export const arLedgerXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<ArLedgerXlsxData, ThrowOnError>,
+): RequestResult<ArLedgerXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ArLedgerXlsxResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/reports/ar-ledger/xlsx",
+      ...options,
+    },
+  );
+
+/**
+ * The invoices behind a customer's outstanding balance
+ *
+ * The live kundreskontra population of the customer as ReportSourceLines. `journal_entry_id` is the registration
+ * verifikat (the invoice engine's own entry, else the one the invoice is linked to, crm#1094), empty without one. Every open
+ * invoice is listed, so `next_cursor` is always null.
+ */
+export const arLedgerCustomerInvoices = <ThrowOnError extends boolean = false>(
+  options: Options<ArLedgerCustomerInvoicesData, ThrowOnError>,
+): RequestResult<
+  ArLedgerCustomerInvoicesResponses,
+  ArLedgerCustomerInvoicesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ArLedgerCustomerInvoicesResponses,
+    ArLedgerCustomerInvoicesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ar-ledger/customer/{customer_id}/invoices",
+    ...options,
+  });
+
+/**
+ * The behandlingshistorik of a fiscal period, or of a range inside it
+ */
+export const getBehandlingshistorik = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBehandlingshistorikData, ThrowOnError>,
+): RequestResult<GetBehandlingshistorikResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBehandlingshistorikResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/behandlingshistorik",
+    ...options,
+  });
+
+/**
+ * The bokslutsbilagor of a räkenskapsår
+ */
+export const getBokslutsbilagor = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBokslutsbilagorData, ThrowOnError>,
+): RequestResult<GetBokslutsbilagorResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBokslutsbilagorResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/bokslutsbilagor",
+    ...options,
+  });
+
+/**
+ * The complete archive of a period or of the company as a zip, or its size
+ */
+export const getFullArchive = <ThrowOnError extends boolean = false>(
+  options?: Options<GetFullArchiveData, ThrowOnError>,
+): RequestResult<GetFullArchiveResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetFullArchiveResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/full-archive",
+    ...options,
+  });
+
+/**
+ * The balansräkning, with how far its figures can be trusted
+ */
+export const getBalanceSheet = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalanceSheetData, ThrowOnError>,
+): RequestResult<GetBalanceSheetResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalanceSheetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balance-sheet",
+    ...options,
+  });
+
+/**
+ * The balansräkning as a draft PDF
+ */
+export const getBalanceSheetPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalanceSheetPdfData, ThrowOnError>,
+): RequestResult<GetBalanceSheetPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalanceSheetPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balance-sheet/pdf",
+    ...options,
+  });
+
+/**
+ * The balansräkning as xlsx
+ */
+export const getBalanceSheetXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalanceSheetXlsxData, ThrowOnError>,
+): RequestResult<GetBalanceSheetXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalanceSheetXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balance-sheet/xlsx",
+    ...options,
+  });
+
+/**
+ * The balansrapport: every balance account from IB to UB
+ */
+export const getBalansrapport = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalansrapportData, ThrowOnError>,
+): RequestResult<GetBalansrapportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalansrapportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balansrapport",
+    ...options,
+  });
+
+/**
+ * The balansrapport as PDF
+ */
+export const getBalansrapportPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalansrapportPdfData, ThrowOnError>,
+): RequestResult<GetBalansrapportPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalansrapportPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balansrapport/pdf",
+    ...options,
+  });
+
+/**
+ * The balansrapport as xlsx
+ */
+export const getBalansrapportXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBalansrapportXlsxData, ThrowOnError>,
+): RequestResult<GetBalansrapportXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetBalansrapportXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/balansrapport/xlsx",
+    ...options,
+  });
+
+/**
+ * The budgets of the company, or of one fiscal year
+ */
+export const listBudgets = <ThrowOnError extends boolean = false>(
+  options?: Options<ListBudgetsData, ThrowOnError>,
+): RequestResult<ListBudgetsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListBudgetsResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets",
+    ...options,
+  });
+
+/**
+ * Create a named budget
+ */
+export const createBudget = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateBudgetData, ThrowOnError>,
+): RequestResult<CreateBudgetResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateBudgetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets",
+    ...options,
+  });
+
+/**
+ * Delete a budget and its amounts
+ */
+export const deleteBudget = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteBudgetData, ThrowOnError>,
+): RequestResult<DeleteBudgetResponses, DeleteBudgetErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteBudgetResponses,
+    DeleteBudgetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}",
+    ...options,
+  });
+
+/**
+ * Rename, make default, archive or restore a budget
+ */
+export const updateBudget = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateBudgetData, ThrowOnError>,
+): RequestResult<UpdateBudgetResponses, UpdateBudgetErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateBudgetResponses,
+    UpdateBudgetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}",
+    ...options,
+  });
+
+/**
+ * A budget as an account by month grid
+ */
+export const getBudgetGrid = <ThrowOnError extends boolean = false>(
+  options: Options<GetBudgetGridData, ThrowOnError>,
+): RequestResult<GetBudgetGridResponses, GetBudgetGridErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetBudgetGridResponses,
+    GetBudgetGridErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/grid",
+    ...options,
+  });
+
+/**
+ * Save the grid's changed cells, all or none
+ */
+export const saveBudgetLines = <ThrowOnError extends boolean = false>(
+  options: Options<SaveBudgetLinesData, ThrowOnError>,
+): RequestResult<
+  SaveBudgetLinesResponses,
+  SaveBudgetLinesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SaveBudgetLinesResponses,
+    SaveBudgetLinesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/lines",
+    ...options,
+  });
+
+/**
+ * Spread an account's yearly amount over the months
+ */
+export const spreadBudget = <ThrowOnError extends boolean = false>(
+  options: Options<SpreadBudgetData, ThrowOnError>,
+): RequestResult<SpreadBudgetResponses, SpreadBudgetErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SpreadBudgetResponses,
+    SpreadBudgetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/spread",
+    ...options,
+  });
+
+/**
+ * Copy a year's booked result into the budget
+ */
+export const copyActuals = <ThrowOnError extends boolean = false>(
+  options: Options<CopyActualsData, ThrowOnError>,
+): RequestResult<CopyActualsResponses, CopyActualsErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CopyActualsResponses,
+    CopyActualsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/copy-actuals",
+    ...options,
+  });
+
+/**
+ * Preview a budget file import
+ */
+export const previewBudgetImport = <ThrowOnError extends boolean = false>(
+  options: Options<PreviewBudgetImportData, ThrowOnError>,
+): RequestResult<
+  PreviewBudgetImportResponses,
+  PreviewBudgetImportErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    PreviewBudgetImportResponses,
+    PreviewBudgetImportErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/import/preview",
+    ...options,
+  });
+
+/**
+ * Import a budget file
+ */
+export const importBudget = <ThrowOnError extends boolean = false>(
+  options: Options<ImportBudgetData, ThrowOnError>,
+): RequestResult<ImportBudgetResponses, ImportBudgetErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ImportBudgetResponses,
+    ImportBudgetErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/budgets/{id}/import",
+    ...options,
+  });
+
+/**
+ * The liquidity forecast
+ */
+export const getCashForecast = <ThrowOnError extends boolean = false>(
+  options?: Options<GetCashForecastData, ThrowOnError>,
+): RequestResult<GetCashForecastResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetCashForecastResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/cash-forecast",
+    ...options,
+  });
+
+/**
+ * Add expected money to the liquidity forecast
+ */
+export const addCashForecastRow = <ThrowOnError extends boolean = false>(
+  options?: Options<AddCashForecastRowData, ThrowOnError>,
+): RequestResult<AddCashForecastRowResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AddCashForecastRowResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/cash-forecast/rows",
+    ...options,
+  });
+
+/**
+ * Cancel a row of the liquidity forecast
+ */
+export const cancelCashForecastRow = <ThrowOnError extends boolean = false>(
+  options: Options<CancelCashForecastRowData, ThrowOnError>,
+): RequestResult<
+  CancelCashForecastRowResponses,
+  CancelCashForecastRowErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CancelCashForecastRowResponses,
+    CancelCashForecastRowErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/cash-forecast/rows/{id}/cancel",
+    ...options,
+  });
+
+/**
+ * The result across two dimensions
+ */
+export const getDimensionCross = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionCrossData, ThrowOnError>,
+): RequestResult<GetDimensionCrossResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionCrossResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-cross",
+    ...options,
+  });
+
+/**
+ * The lines behind one cell, a page at a time
+ */
+export const getDimensionCrossLines = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionCrossLinesData, ThrowOnError>,
+): RequestResult<GetDimensionCrossLinesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionCrossLinesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-cross/lines",
+    ...options,
+  });
+
+/**
+ * The result across two dimensions as xlsx
+ */
+export const getDimensionCrossXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionCrossXlsxData, ThrowOnError>,
+): RequestResult<GetDimensionCrossXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionCrossXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-cross/xlsx",
+    ...options,
+  });
+
+/**
+ * The result across two dimensions as a PDF
+ */
+export const getDimensionCrossPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionCrossPdfData, ThrowOnError>,
+): RequestResult<GetDimensionCrossPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionCrossPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-cross/pdf",
+    ...options,
+  });
+
+/**
+ * The result per project or cost centre, its values as columns
+ */
+export const getDimensionPnl = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionPnlData, ThrowOnError>,
+): RequestResult<GetDimensionPnlResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionPnlResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-pnl",
+    ...options,
+  });
+
+/**
+ * The result per project or cost centre as xlsx
+ */
+export const getDimensionPnlXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetDimensionPnlXlsxData, ThrowOnError>,
+): RequestResult<GetDimensionPnlXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetDimensionPnlXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/dimension-pnl/xlsx",
+    ...options,
+  });
+
+/**
+ * The huvudbok's accounts, with every line when the ledger is small
+ */
+export const getGeneralLedgerAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<GetGeneralLedgerAccountsData, ThrowOnError>,
+): RequestResult<GetGeneralLedgerAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetGeneralLedgerAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/general-ledger/accounts",
+    ...options,
+  });
+
+/**
+ * The INK2 of a fiscal period, or its SRU files
+ */
+export const getInk2 = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInk2Data, ThrowOnError>,
+): RequestResult<GetInk2Responses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetInk2Responses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ink2",
+    ...options,
+  });
+
+/**
+ * The NE-bilaga of a fiscal period, or its SRU files
+ */
+export const getNeBilaga = <ThrowOnError extends boolean = false>(
+  options?: Options<GetNeBilagaData, ThrowOnError>,
+): RequestResult<GetNeBilagaResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetNeBilagaResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ne-bilaga",
+    ...options,
+  });
+
+/**
+ * The kassaflödesanalys beside last year's
+ */
+export const getKassaflodesanalys = <ThrowOnError extends boolean = false>(
+  options?: Options<GetKassaflodesanalysData, ThrowOnError>,
+): RequestResult<GetKassaflodesanalysResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetKassaflodesanalysResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/kassaflodesanalys",
+    ...options,
+  });
+
+/**
+ * The kassaflödesanalys as PDF
+ */
+export const getKassaflodesanalysPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetKassaflodesanalysPdfData, ThrowOnError>,
+): RequestResult<GetKassaflodesanalysPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetKassaflodesanalysPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/kassaflodesanalys/pdf",
+    ...options,
+  });
+
+/**
+ * The periodisk sammanställning, reconciled with the momsdeklaration
+ */
+export const getPeriodiskSammanstallning = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetPeriodiskSammanstallningData, ThrowOnError>,
+): RequestResult<GetPeriodiskSammanstallningResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPeriodiskSammanstallningResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/periodisk-sammanstallning",
+    ...options,
+  });
+
+/**
+ * The SKV574008 file for Skatteverket
+ *
+ * Refused while the report has a blocking warning.
+ */
+export const getPeriodiskSammanstallningCsv = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetPeriodiskSammanstallningCsvData, ThrowOnError>,
+): RequestResult<
+  GetPeriodiskSammanstallningCsvResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetPeriodiskSammanstallningCsvResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/periodisk-sammanstallning/csv",
+    ...options,
+  });
+
+/**
+ * A fiscal period as a SIE 4 file
+ */
+export const getSieExport = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSieExportData, ThrowOnError>,
+): RequestResult<GetSieExportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetSieExportResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/reports/sie-export",
+      ...options,
+    },
+  );
+
+/**
+ * The INK3 underlag of an ideell förening
+ */
+export const getInk3 = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInk3Data, ThrowOnError>,
+): RequestResult<GetInk3Responses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetInk3Responses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ink3",
+    ...options,
+  });
+
+/**
+ * What the company has entered for the INK3 underlag
+ */
+export const getInk3Inputs = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInk3InputsData, ThrowOnError>,
+): RequestResult<GetInk3InputsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetInk3InputsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ink3/inputs",
+    ...options,
+  });
+
+/**
+ * Replace what the company has entered for the INK3 underlag
+ */
+export const putInk3Inputs = <ThrowOnError extends boolean = false>(
+  options?: Options<PutInk3InputsData, ThrowOnError>,
+): RequestResult<PutInk3InputsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    PutInk3InputsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/ink3/inputs",
+    ...options,
+  });
+
+/**
+ * One account's huvudbok lines, a page at a time
+ */
+export const getGeneralLedgerLines = <ThrowOnError extends boolean = false>(
+  options?: Options<GetGeneralLedgerLinesData, ThrowOnError>,
+): RequestResult<GetGeneralLedgerLinesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetGeneralLedgerLinesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/general-ledger/lines",
+    ...options,
+  });
+
+/**
+ * The grundbok, a page at a time
+ */
+export const getJournalRegisterPage = <ThrowOnError extends boolean = false>(
+  options?: Options<GetJournalRegisterPageData, ThrowOnError>,
+): RequestResult<GetJournalRegisterPageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetJournalRegisterPageResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/journal-register/page",
+    ...options,
+  });
+
+/**
+ * Add the missing reverse-charge basis of a verifikat
+ */
+export const fixRcBasisGap = <ThrowOnError extends boolean = false>(
+  options?: Options<FixRcBasisGapData, ThrowOnError>,
+): RequestResult<FixRcBasisGapResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    FixRcBasisGapResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/rc-basis-gaps/fix",
+    ...options,
+  });
+
+/**
+ * The huvudbok as xlsx
+ */
+export const getGeneralLedgerXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetGeneralLedgerXlsxData, ThrowOnError>,
+): RequestResult<GetGeneralLedgerXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetGeneralLedgerXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/general-ledger/xlsx",
+    ...options,
+  });
+
+/**
+ * The grundbok as xlsx
+ *
+ * One row per line, the verifikat's own columns repeated so the file can be filtered in Excel.
+ */
+export const getJournalRegisterXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetJournalRegisterXlsxData, ThrowOnError>,
+): RequestResult<GetJournalRegisterXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetJournalRegisterXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/journal-register/xlsx",
+    ...options,
+  });
+
+/**
+ * The lönejournal: every employee of the booked runs, per month
+ */
+export const getSalaryJournal = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSalaryJournalData, ThrowOnError>,
+): RequestResult<GetSalaryJournalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetSalaryJournalResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/salary-journal",
+    ...options,
+  });
+
+/**
+ * The lönejournal as xlsx, with totals per category
+ */
+export const getSalaryJournalXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSalaryJournalXlsxData, ThrowOnError>,
+): RequestResult<GetSalaryJournalXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetSalaryJournalXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/salary-journal/xlsx",
+    ...options,
+  });
+
+/**
+ * Income and expenses per month of a fiscal period
+ */
+export const getMonthlyBreakdown = <ThrowOnError extends boolean = false>(
+  options?: Options<GetMonthlyBreakdownData, ThrowOnError>,
+): RequestResult<GetMonthlyBreakdownResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetMonthlyBreakdownResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/monthly-breakdown",
+    ...options,
+  });
+
+/**
+ * The nyckeltal of a fiscal period, with how current they are
+ */
+export const getKpi = <ThrowOnError extends boolean = false>(
+  options?: Options<GetKpiData, ThrowOnError>,
+): RequestResult<GetKpiResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetKpiResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/kpi",
+    ...options,
+  });
+
+/**
+ * Årets resultat from every surface, with any disagreement named
+ */
+export const getStatementReconciliation = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetStatementReconciliationData, ThrowOnError>,
+): RequestResult<GetStatementReconciliationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetStatementReconciliationResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/statement-reconciliation",
+    ...options,
+  });
+
+/**
+ * The resultaträkning, with how far its figures can be trusted
+ */
+export const getIncomeStatement = <ThrowOnError extends boolean = false>(
+  options?: Options<GetIncomeStatementData, ThrowOnError>,
+): RequestResult<GetIncomeStatementResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetIncomeStatementResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/income-statement",
+    ...options,
+  });
+
+/**
+ * The resultaträkning as a draft PDF
+ */
+export const getIncomeStatementPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetIncomeStatementPdfData, ThrowOnError>,
+): RequestResult<GetIncomeStatementPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetIncomeStatementPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/income-statement/pdf",
+    ...options,
+  });
+
+/**
+ * The resultaträkning as xlsx
+ */
+export const getIncomeStatementXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetIncomeStatementXlsxData, ThrowOnError>,
+): RequestResult<GetIncomeStatementXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetIncomeStatementXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/income-statement/xlsx",
+    ...options,
+  });
+
+/**
+ * The resultatrapport: every result account beside last year or a budget
+ */
+export const getResultatrapport = <ThrowOnError extends boolean = false>(
+  options?: Options<GetResultatrapportData, ThrowOnError>,
+): RequestResult<GetResultatrapportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetResultatrapportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/resultatrapport",
+    ...options,
+  });
+
+/**
+ * The resultatrapport as PDF
+ */
+export const getResultatrapportPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetResultatrapportPdfData, ThrowOnError>,
+): RequestResult<GetResultatrapportPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetResultatrapportPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/resultatrapport/pdf",
+    ...options,
+  });
+
+/**
+ * The resultatrapport as xlsx
+ */
+export const getResultatrapportXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetResultatrapportXlsxData, ThrowOnError>,
+): RequestResult<GetResultatrapportXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetResultatrapportXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/resultatrapport/xlsx",
+    ...options,
+  });
+
+/**
+ * The first items behind a count row of Att göra
+ */
+export const getStepItems = <ThrowOnError extends boolean = false>(
+  options?: Options<GetStepItemsData, ThrowOnError>,
+): RequestResult<GetStepItemsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetStepItemsResponses, unknown, ThrowOnError>(
+    {
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/dashboard/step-items",
+      ...options,
+    },
+  );
+
+/**
+ * The leverantörsreskontra with aging, and its reconciliation with 2440
+ */
+export const supplierLedger = <ThrowOnError extends boolean = false>(
+  options?: Options<SupplierLedgerData, ThrowOnError>,
+): RequestResult<SupplierLedgerResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    SupplierLedgerResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/supplier-ledger",
+    ...options,
+  });
+
+/**
+ * The leverantörsreskontra as PDF
+ */
+export const supplierLedgerPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<SupplierLedgerPdfData, ThrowOnError>,
+): RequestResult<SupplierLedgerPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    SupplierLedgerPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/supplier-ledger/pdf",
+    ...options,
+  });
+
+/**
+ * The leverantörsreskontra as xlsx
+ */
+export const supplierLedgerXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<SupplierLedgerXlsxData, ThrowOnError>,
+): RequestResult<SupplierLedgerXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    SupplierLedgerXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/supplier-ledger/xlsx",
+    ...options,
+  });
+
+/**
+ * The invoices behind a supplier's outstanding balance
+ *
+ * The live leverantörsreskontra population of the supplier as ReportSourceLines, `journal_entry_id` being the registration
+ * verifikat. `credit` is the open balance on 2440, always SEK: an invoice in a foreign currency without its rate has
+ * `remaining_sek` null and `credit` 0, and is counted in unconverted_fx_count. Every open invoice is listed, so `next_cursor` is
+ * always null.
+ */
+export const supplierLedgerSupplierInvoices = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<SupplierLedgerSupplierInvoicesData, ThrowOnError>,
+): RequestResult<
+  SupplierLedgerSupplierInvoicesResponses,
+  SupplierLedgerSupplierInvoicesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    SupplierLedgerSupplierInvoicesResponses,
+    SupplierLedgerSupplierInvoicesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/supplier-ledger/supplier/{supplier_id}/invoices",
+    ...options,
+  });
+
+/**
+ * The systemdokumentation of a räkenskapsår (BFNAR 2013:2 kap. 9)
+ *
+ * Generated from the company's configuration as it is now.
+ */
+export const getSystemdokumentation = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSystemdokumentationData, ThrowOnError>,
+): RequestResult<GetSystemdokumentationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetSystemdokumentationResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/systemdokumentation",
+    ...options,
+  });
+
+/**
+ * The saldobalans, with how far its figures can be trusted
+ */
+export const getTrialBalance = <ThrowOnError extends boolean = false>(
+  options?: Options<GetTrialBalanceData, ThrowOnError>,
+): RequestResult<GetTrialBalanceResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetTrialBalanceResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/trial-balance",
+    ...options,
+  });
+
+/**
+ * The saldobalans as xlsx
+ */
+export const getTrialBalanceXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetTrialBalanceXlsxData, ThrowOnError>,
+): RequestResult<GetTrialBalanceXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetTrialBalanceXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/trial-balance/xlsx",
+    ...options,
+  });
+
+/**
+ * The verifikat behind an account's row
+ *
+ * The account's lines in the huvudbok's order, under the filter and the range of the report whose row was opened. `next_cursor`
+ * is "<entry date>|<voucher number>|<line id>" of the last line when more follow.
+ */
+export const getTrialBalanceAccountSources = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<GetTrialBalanceAccountSourcesData, ThrowOnError>,
+): RequestResult<
+  GetTrialBalanceAccountSourcesResponses,
+  GetTrialBalanceAccountSourcesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetTrialBalanceAccountSourcesResponses,
+    GetTrialBalanceAccountSourcesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/trial-balance/account/{account_number}/sources",
+    ...options,
+  });
+
+/**
+ * Semesterlöneskuld per employee (2920 and 2940) as of a date
+ *
+ * As of `as_of`, else the end of the räkenskapsår `period_id` (today while it runs), else December 31 of `year` (default the
+ * current one). `check` is the booked 2920/2940 against the specification and the computed liability, null when no räkenskapsår
+ * covers the date.
+ */
+export const getVacationLiability = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVacationLiabilityData, ThrowOnError>,
+): RequestResult<GetVacationLiabilityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVacationLiabilityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vacation-liability",
+    ...options,
+  });
+
+/**
+ * The momsdeklaration of a period
+ */
+export const getVatDeclaration = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatDeclarationData, ThrowOnError>,
+): RequestResult<GetVatDeclarationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatDeclarationResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration",
+    ...options,
+  });
+
+/**
+ * The eSKDUpload file for skatteverket.se
+ */
+export const getVatDeclarationEskd = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatDeclarationEskdData, ThrowOnError>,
+): RequestResult<GetVatDeclarationEskdResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatDeclarationEskdResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/eskd",
+    ...options,
+  });
+
+/**
+ * The momsdeklaration as a PDF for filing by hand
+ */
+export const getVatDeclarationPdf = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatDeclarationPdfData, ThrowOnError>,
+): RequestResult<GetVatDeclarationPdfResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatDeclarationPdfResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/pdf",
+    ...options,
+  });
+
+/**
+ * The momsdeklaration's rutor as xlsx
+ */
+export const getVatDeclarationXlsx = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatDeclarationXlsxData, ThrowOnError>,
+): RequestResult<GetVatDeclarationXlsxResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatDeclarationXlsxResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/xlsx",
+    ...options,
+  });
+
+/**
+ * The momsredovisning that settles a VAT period
+ *
+ * The editable lines that clear the period's 26xx accounts to 2650/1650. Booking is POST /bookkeeping/journal-entries with
+ * source_type 'vat_settlement', once the user has reviewed them.
+ */
+export const getVatSettlementProposal = <ThrowOnError extends boolean = false>(
+  options?: Options<GetVatSettlementProposalData, ThrowOnError>,
+): RequestResult<GetVatSettlementProposalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetVatSettlementProposalResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/settlement-proposal",
+    ...options,
+  });
+
+/**
+ * The verifikat behind a ruta
+ *
+ * The lines the figure sums, in ledger order: the same accounts, the same period and the same entries left out. `next_cursor` is
+ * "<entry date>|<voucher number>|<entry id>|<line id>" of the last line when more follow.
+ */
+export const getVatRutaSources = <ThrowOnError extends boolean = false>(
+  options: Options<GetVatRutaSourcesData, ThrowOnError>,
+): RequestResult<
+  GetVatRutaSourcesResponses,
+  GetVatRutaSourcesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetVatRutaSourcesResponses,
+    GetVatRutaSourcesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/ruta/{ruta}/sources",
+    ...options,
+  });
+
+/**
+ * Undo a filing recorded by hand
+ */
+export const unmarkVatFiling = <ThrowOnError extends boolean = false>(
+  options?: Options<UnmarkVatFilingData, ThrowOnError>,
+): RequestResult<UnmarkVatFilingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    UnmarkVatFilingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/filings",
+    ...options,
+  });
+
+/**
+ * Which VAT periods are filed, and what changed in them since
+ */
+export const listVatFilings = <ThrowOnError extends boolean = false>(
+  options?: Options<ListVatFilingsData, ThrowOnError>,
+): RequestResult<ListVatFilingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListVatFilingsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/filings",
+    ...options,
+  });
+
+/**
+ * Record a VAT period as filed by hand
+ */
+export const markVatFiling = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkVatFilingData, ThrowOnError>,
+): RequestResult<MarkVatFilingResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkVatFilingResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/filings",
+    ...options,
+  });
+
+/**
+ * The verifikat whose reverse-charge basis is missing
+ */
+export const getRcBasisGaps = <ThrowOnError extends boolean = false>(
+  options?: Options<GetRcBasisGapsData, ThrowOnError>,
+): RequestResult<GetRcBasisGapsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetRcBasisGapsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/rc-basis-gaps",
+    ...options,
+  });
+
+/**
+ * Take back a VAT warning's review
+ */
+export const withdrawCheckReview = <ThrowOnError extends boolean = false>(
+  options?: Options<WithdrawCheckReviewData, ThrowOnError>,
+): RequestResult<WithdrawCheckReviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    WithdrawCheckReviewResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/check-reviews",
+    ...options,
+  });
+
+/**
+ * The reviewed warnings of a VAT period
+ */
+export const listCheckReviews = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCheckReviewsData, ThrowOnError>,
+): RequestResult<ListCheckReviewsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCheckReviewsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/check-reviews",
+    ...options,
+  });
+
+/**
+ * Mark a VAT period's warning reviewed
+ */
+export const markCheckReviewed = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkCheckReviewedData, ThrowOnError>,
+): RequestResult<MarkCheckReviewedResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkCheckReviewedResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/check-reviews",
+    ...options,
+  });
+
+/**
+ * Take back the mark on a verifikat
+ */
+export const withdrawNotMomsredovisning = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<WithdrawNotMomsredovisningData, ThrowOnError>,
+): RequestResult<WithdrawNotMomsredovisningResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    WithdrawNotMomsredovisningResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/not-momsredovisning",
+    ...options,
+  });
+
+/**
+ * The period's verifikat marked as no momsredovisning
+ */
+export const listNotMomsredovisning = <ThrowOnError extends boolean = false>(
+  options?: Options<ListNotMomsredovisningData, ThrowOnError>,
+): RequestResult<ListNotMomsredovisningResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListNotMomsredovisningResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/not-momsredovisning",
+    ...options,
+  });
+
+/**
+ * Mark a verifikat as no momsredovisning
+ */
+export const markNotMomsredovisning = <ThrowOnError extends boolean = false>(
+  options?: Options<MarkNotMomsredovisningData, ThrowOnError>,
+): RequestResult<MarkNotMomsredovisningResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MarkNotMomsredovisningResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reports/vat-declaration/not-momsredovisning",
+    ...options,
+  });
+
+/**
+ * The company's KPI layout
+ */
+export const getKpiPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<GetKpiPreferencesData, ThrowOnError>,
+): RequestResult<GetKpiPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetKpiPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/kpi/preferences",
+    ...options,
+  });
+
+/**
+ * Save the settings sent, over the stored KPI layout
+ */
+export const updateKpiPreferences = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateKpiPreferencesData, ThrowOnError>,
+): RequestResult<UpdateKpiPreferencesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    UpdateKpiPreferencesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/kpi/preferences",
     ...options,
   });

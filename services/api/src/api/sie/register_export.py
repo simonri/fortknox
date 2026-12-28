@@ -4,7 +4,7 @@ api.common.dates.today_iso_stockholm."""
 
 from typing import Any, Final, Literal
 
-from api.reports import service as reports
+from api.reports import xlsx_export
 
 type RegisterExportFormat = Literal["xlsx", "csv"]
 
@@ -19,10 +19,10 @@ def parse_export_format(raw: str | None) -> RegisterExportFormat:
 async def build_register_export(spec: list[dict[str, Any]], *, export_format: RegisterExportFormat, slug: str, company_name: str, date: str) -> dict[str, Any]:
   """buildRegisterExport: `{buffer, content_type, filename}`. `spec` is report_to_workbook's sheets. The csv starts with a
   BOM, without which Excel misreads å, ä and ö."""
-  content = await reports.report_to_workbook(spec, book_type=export_format)
+  content = await xlsx_export.report_to_workbook(spec, book_type=export_format)
   is_csv = export_format == "csv"
   return {
-    "buffer": reports.UTF8_BOM.encode() + content if is_csv else content,
+    "buffer": xlsx_export.UTF8_BOM.encode() + content if is_csv else content,
     "content_type": "text/csv; charset=utf-8" if is_csv else _XLSX_MIME,
-    "filename": reports.export_filename(slug, company_name, date, export_format),
+    "filename": xlsx_export.export_filename(slug, company_name, date, export_format),
   }

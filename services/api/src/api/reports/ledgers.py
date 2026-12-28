@@ -1,24 +1,7 @@
-"""The live reskontra reports (ports of src/lib/reports/ar-ledger.ts, reports.api.02, and supplier-ledger.ts,
-reports.api.07).
+"""The live reskontra reports, the one name their callers read them through: kundreskontra (ar_ledger) and
+leverantörsreskontra (supplier_ledger)."""
 
-Stubs (PLAN 4.10): reports owns the ports; the past-due doors test (platform.delta.03) needs them.
-"""
+from api.reports.ar_ledger import generate_ar_ledger
+from api.reports.supplier_ledger import generate_supplier_ledger
 
-from typing import Any
-from uuid import UUID
-
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from api.common.port_stub import PortStub
-
-
-async def generate_ar_ledger(session: AsyncSession, company_id: UUID | str, as_of_date: str | None = None, *, strict: bool = False) -> Any:
-  """Kundreskontra: each customer's open invoices aged from the Swedish day."""
-  raise PortStub("src/lib/reports/ar-ledger.ts:generateARLedger")
-
-
-async def generate_supplier_ledger(
-  session: AsyncSession, company_id: UUID | str, as_of_date: str | None = None, *, strict: bool = False, include_invoices: bool = False
-) -> Any:
-  """Leverantörsreskontra: each supplier's open invoices aged from the Swedish day."""
-  raise PortStub("src/lib/reports/supplier-ledger.ts:generateSupplierLedger")
+__all__ = ["generate_ar_ledger", "generate_supplier_ledger"]

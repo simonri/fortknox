@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 from api.reports.full_archive_export import ARCHIVE_OVERHEAD_BYTES
-from api.reports.service import UTF8_BOM
+from api.reports.xlsx_export import UTF8_BOM
 from api.sie.account_mapper import suggest_mappings
 from api.sie.account_sync import build_sie_account_rows
 
@@ -24,6 +24,6 @@ def test_suggest_mappings(parity_fixture: Any, assert_parity: Any) -> None:
 
 
 def test_report_values(parity_fixture: Any) -> None:
-  """reports' own, spelled out in its package until it lands (RULINGS 1)."""
+  """reports' own, read by the cloud backup and the register exports."""
   [case] = parity_fixture("import_export/report_values.expected.json.gz").cases
   assert case.result == {"ARCHIVE_OVERHEAD_BYTES": ARCHIVE_OVERHEAD_BYTES, "UTF8_BOM": UTF8_BOM}

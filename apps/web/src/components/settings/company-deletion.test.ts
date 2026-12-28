@@ -14,10 +14,9 @@ import type { EnrichmentCompanyRole } from "@/lib/company-lookup/engagements";
  *
  * The ADD_COMPANY_HREF cases read the sources the way Accounted's did, at their Fortknox paths. The company switcher,
  * the user menu, the command palette's add-company entry and the dashboard layout that computes addCompanyHref are
- * web_shell's (CompanySwitcher and UserMenu have no web port yet): their assertions run once
- * components/dashboard/CompanySwitcher.tsx lands, and CompanySettingsContent's always. The layout check is weaker than
- * Accounted's (three CompanyProviders each given addCompanyHref: companyAddHref): Fortknox's _app layout has no such
- * providers yet, so it asserts only that the layout supplies addCompanyHref. Accounted's middleware check
+ * web_shell's: their assertions run once components/dashboard/CompanySwitcher.tsx lands (UserMenu's with its own
+ * file, reports.web.02), and CompanySettingsContent's always. The layout check
+ * reads the shell's providers and the API's context (GET /dashboard/context), which computes addCompanyHref. Accounted's middleware check
  * becomes the route tree's: /select-company is a top-level route outside the company-gated _app layout.
  */
 
@@ -76,7 +75,7 @@ describe("ADD_COMPANY_HREF", () => {
         ? [
             "components/dashboard/CompanySwitcher.tsx",
             "components/dashboard/UserMenu.tsx",
-          ]
+          ].filter((file) => fs.existsSync(path.join(SRC, file)))
         : []),
       "components/settings/sections/CompanySettingsContent.tsx",
     ];
@@ -95,10 +94,18 @@ describe("ADD_COMPANY_HREF", () => {
     // ⌘K hands the context's href to actionEntries, which falls back to the constant.
     const palette = read("components/common/CommandPalette.tsx");
     expect(palette).toMatch(/href: addCompany\.href \?\? ADD_COMPANY_HREF/);
-    expect(palette).toMatch(/href: addCompanyHref \}/);
-    // The layout sets the context value on every provider it renders.
-    const layout = read("routes/_app.tsx");
-    expect(layout).toMatch(/addCompanyHref/);
+    expect(palette).toMatch(/href: addCompanyHref,?\s*\}/);
+    // The shell hands every provider it renders the context the API answers (addCompanyHref with it).
+    const shell = read("components/shell/DashboardShell.tsx");
+    const providers = shell.match(/<CompanyProvider\b[^>]*>/g) ?? [];
+    expect(providers.length).toBeGreaterThan(0);
+    for (const provider of providers)
+      expect(provider).toMatch(/value=\{(context\.)?companyContext\}/);
+    const context = fs.readFileSync(
+      path.join(SRC, "../../../services/api/src/api/web_shell/dashboard.py"),
+      "utf8",
+    );
+    expect(context).toMatch(/"addCompanyHref": add_company_href/);
   });
 
   it("is a page open to a user with no company", () => {

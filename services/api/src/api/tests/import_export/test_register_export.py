@@ -1,9 +1,9 @@
-"""src/lib/export/register-export.ts has no suite of its own; its routes' (tests/parties) wait for reports' workbook."""
+"""src/lib/export/register-export.ts has no suite of its own; its routes have theirs in tests/parties."""
 
 from typing import Any, Literal
 
 import pytest
-from api.reports import service as reports
+from api.reports import xlsx_export
 from api.sie.register_export import build_register_export, parse_export_format
 
 
@@ -34,6 +34,6 @@ async def test_only_the_csv_starts_with_a_bom(monkeypatch: pytest.MonkeyPatch, e
     assert sheets is spec
     return book_type.encode()
 
-  monkeypatch.setattr(reports, "report_to_workbook", workbook)
-  monkeypatch.setattr(reports, "export_filename", lambda *parts: "|".join(parts))
+  monkeypatch.setattr(xlsx_export, "report_to_workbook", workbook)
+  monkeypatch.setattr(xlsx_export, "export_filename", lambda *parts: "|".join(parts))
   assert await build_register_export(spec, export_format=export_format, slug="kunder", company_name="Bolaget AB", date="2026-03-01") == expected

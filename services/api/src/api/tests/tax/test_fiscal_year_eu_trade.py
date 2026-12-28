@@ -39,7 +39,6 @@ def ledger(monkeypatch: pytest.MonkeyPatch) -> dict[tuple[str, str], Any]:
     return {"rutor": found}
 
   monkeypatch.setattr(reports, "load_vat_declaration_ledger", load)
-  monkeypatch.setattr(reports, "has_eu_trade", lambda r: any(r.get(key) for key in ("ruta20", "ruta21", "ruta35", "ruta37", "ruta38", "ruta39")))
   return rutor
 
 

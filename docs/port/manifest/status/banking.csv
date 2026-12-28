@@ -1517,7 +1517,7 @@ stubs,web:apps/web/src/lib/payments/creditor-name-match.ts,done,ported: apps/web
 files,src/lib/payments/orders/availability.ts,done,services/api/src/api/transactions/payments/order_availability.py
 files,src/lib/payments/orders/bank-held-codes.ts,done,services/api/src/api/transactions/payments/order_bank_held_codes.py
 files,src/lib/payments/orders/connection-row.ts,done,"apps/web/src/lib/payments/orders/connection-row.ts, no Python port: only the Kopplingar section of the web reads it"
-files,src/lib/payments/orders/failed-payment-reason.ts,done,services/api/src/api/transactions/payments/order_failed_payment_reason.py
+files,src/lib/payments/orders/failed-payment-reason.ts,done,services/api/src/api/transactions/payments/order_failed_payment_reason.py; also web: apps/web/src/lib/payments/orders/failed-payment-reason.ts (with its test)
 files,src/lib/payments/orders/failed-payments.ts,done,services/api/src/api/transactions/payments/order_failed_payments.py
 files,src/lib/payments/orders/payment-accounts.ts,done,ported early by banking.api.14: services/api/src/api/transactions/payments/order_payment_accounts.py
 files,src/lib/payments/orders/readiness.ts,done,ported early by banking.api.14: services/api/src/api/transactions/payments/order_readiness.py

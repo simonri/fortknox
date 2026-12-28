@@ -8,10 +8,10 @@
    revokes the rule and gets the postings it let through; behandlingshistorik dates the rule and its revocation."
 
 Every staging goes through the MCP tool gnubok_categorize_transaction and the dispatcher's grant door, every approval
-through commitPendingOperation, the detector is the bus subscription, switched on with GRANT_SUGGESTIONS. None of that
-is ported yet: the tool registry and the grant door are mcp's (mcp.api.04/07), commit, the suggestions and the grant
-review and revocation agent's (agent.api.12/17/27), create_company_grant tenancy's and the behandlingshistorik
-reports' (reports.api.03). The walk is written against their stubs and waits for them (needs_stub). The PostgREST shim
+through commitPendingOperation, the detector is the bus subscription, switched on with GRANT_SUGGESTIONS. Of that only
+the behandlingshistorik is ported yet: the tool registry and the grant door are mcp's (mcp.api.04/07), commit, the suggestions and the grant
+review and revocation agent's (agent.api.12/17/27), create_company_grant tenancy's. The walk
+is written against their stubs and waits for them (needs_stub). The PostgREST shim
 the TS ran through has no counterpart: the services take the session. GRANT_SUGGESTIONS is read as the setting of the
 same name (env row GRANT_SUGGESTIONS, platform, not yet added).
 """
