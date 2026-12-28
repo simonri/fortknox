@@ -39,12 +39,16 @@ a 500-item page of a large register took longer than the client's 15 s per reque
 a row on 3 of 65 slices of one company's runs, 2026-11-03)."""
 
 
+type AccountingMethod = Literal["ACCRUAL", "CASH"]
+_ACCOUNTING_METHODS: dict[str, AccountingMethod] = {"ACCRUAL": "ACCRUAL", "CASH": "CASH"}
+
+
 @dataclass(frozen=True, slots=True)
 class FortnoxFinancialYear:
   id: int
   from_date: str
   to_date: str
-  accounting_method: Literal["ACCRUAL", "CASH"] | None = None
+  accounting_method: AccountingMethod | None = None
   """The year's bookkeeping method, when Fortnox states it: CASH is kontantmetoden."""
 
 
@@ -119,8 +123,7 @@ async def fetch_fortnox_financial_years(client: FortnoxClient, access_token: str
     year_id, from_date, to_date = _positive_integer(raw.get("Id")), _text(raw.get("FromDate")), _text(raw.get("ToDate"))
     if year_id is None or not from_date or not to_date:
       continue
-    method = _text(raw.get("AccountingMethod")).upper()
-    years.append(FortnoxFinancialYear(year_id, from_date, to_date, method if method == "ACCRUAL" or method == "CASH" else None))
+    years.append(FortnoxFinancialYear(year_id, from_date, to_date, _ACCOUNTING_METHODS.get(_text(raw.get("AccountingMethod")).upper())))
   return years
 
 

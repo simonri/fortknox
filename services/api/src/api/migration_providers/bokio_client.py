@@ -122,7 +122,7 @@ class BokioClient:
       value = response.get(key)
       return default if value is None else value
 
-    items = next((response[key] for key in ("items", "data") if isinstance(response.get(key), list)), [])
+    items: list[dict[str, Any]] = next((response[key] for key in ("items", "data") if isinstance(response.get(key), list)), [])
     result = BokioPage(items=items, page=count("currentPage", page), total_pages=count("totalPages", 1), total_count=count("totalItems", 0))
     emptied = not items and result.total_count > 0
     log.info(
