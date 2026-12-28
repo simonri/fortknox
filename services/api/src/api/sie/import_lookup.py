@@ -1,16 +1,22 @@
 """What the company already has for an SIE file: earlier imports and remembered account mappings (checkDuplicateImport,
-findOverlappingPeriodImports, checkDuplicatePeriodImport and loadMappings of src/lib/import/sie-import.ts, and
-calculateFileHash of sie-parser.ts; the rest of those files is import_export.api.10's and .11's)."""
+findOverlappingPeriodImports, checkDuplicatePeriodImport, loadMappings and saveMappings of src/lib/import/sie-import.ts, and
+calculateFileHash of sie-parser.ts, the rest of which is import_export.api.11's)."""
 
 import hashlib
-from typing import Any
+from collections.abc import Mapping, Sequence
+from typing import Any, Final
 from uuid import UUID
 
+from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.accounts.ops import attempt
+from api.accounts.ops import attempt, db_message, sqlstate
 from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
-from api.parties.rows import json_rows
+from api.models.import_export import SieAccountMapping
+from api.parties.rows import bind, json_rows
+
+_SAVE_BATCH: Final = 100
 
 
 def calculate_file_hash(content: str) -> str:
@@ -55,3 +61,39 @@ async def load_mappings(session: AsyncSession, company_id: UUID | str) -> list[d
   if found.error is not None:
     raise found.error
   return json_rows(found)
+
+
+async def save_mappings(session: AsyncSession, company_id: UUID, mappings: Sequence[Mapping[str, Any]], user_id: UUID | None = None) -> None:
+  """saveMappings: remember the reviewed mappings, `user_id` as who approved them. An SIE file carries no mapping, so they are
+  the user's manual work: a failure raises, and a caller that has already booked the import warns rather than unwind it.
+  Without `user_id` it is the signed-in user; the API key and MCP paths have none and must pass it."""
+  mapped = [mapping for mapping in mappings if mapping["targetAccount"]]
+  if not mapped:
+    return
+  approver = user_id or (await session.execute(text("SELECT app.current_user_id()"))).scalar_one()
+  if approver is None:
+    raise RuntimeError(
+      "Kunde inte spara kontomappningar: user_id saknas. sie_account_mappings.user_id är NOT NULL utan default, och anropet "
+      + "kördes utan session. Skicka user_id till save_mappings()."
+    )
+  rows = [
+    {
+      "user_id": approver,
+      "company_id": company_id,
+      "source_account": mapping["sourceAccount"],
+      "source_name": mapping["sourceName"],
+      "target_account": mapping["targetAccount"],
+      "confidence": bind(mapping["confidence"]),
+      "match_type": mapping["matchType"],
+    }
+    for mapping in mapped
+  ]
+  for start in range(0, len(rows), _SAVE_BATCH):
+    statement = insert(SieAccountMapping).values(rows[start : start + _SAVE_BATCH])
+    replaced = {column: statement.excluded[column] for column in ("user_id", "source_name", "target_account", "confidence", "match_type")}
+    saved = await attempt(session, statement.on_conflict_do_update(index_elements=["company_id", "source_account"], set_=replaced))
+    if saved.error is not None:
+      raise RuntimeError(
+        f"Kunde inte spara kontomappningar: {start} av {len(rows)} sparades innan felet "
+        + f"({sqlstate(saved.error) or 'okänd kod'}: {db_message(saved.error)})."
+      ) from saved.error

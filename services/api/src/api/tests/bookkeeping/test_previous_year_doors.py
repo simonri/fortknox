@@ -97,10 +97,9 @@ class TestSieOpeningBalanceReview:
     assert await sie.previous_year_has_bookkeeping(session, s.company_id, "2024-01-01") is True
 
 
-@pytest.mark.needs_stub("api.sie.service.ensure_sie_fiscal_period")
 class TestSieImportChainLink:
   async def inserted_link(self, session: AsyncSession, s: Seeded) -> UUID | None:
-    created = await sie.ensure_sie_fiscal_period(session, s.company_id, s.user_id, "2025-01-01", "2025-12-31")
+    created = await sie.ensure_sie_fiscal_period(session, s.company_id, "2025-01-01", "2025-12-31")
     return (await session.execute(text("SELECT previous_period_id FROM fiscal_periods WHERE id = CAST(:p AS uuid)"), {"p": created})).scalar_one()
 
   async def test_links_a_new_year_to_the_one_ending_the_day_before(self, session: AsyncSession) -> None:

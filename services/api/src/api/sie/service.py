@@ -12,9 +12,16 @@ from api.sie import sie_encoding
 from api.sie.account_sync import build_sie_account_rows as build_sie_account_rows
 from api.sie.account_sync import sync_mapped_accounts as sync_mapped_accounts
 from api.sie.account_vat_treatment import apply_source_vat_codes as apply_source_vat_codes
+from api.sie.effective_balances import get_effective_opening_balances as get_effective_opening_balances
+from api.sie.import_entries import build_sie_opening_balance_entry as build_sie_opening_balance_entry
+from api.sie.import_fiscal_year import ensure_sie_fiscal_period as ensure_sie_fiscal_period
+from api.sie.import_fiscal_year import precheck_fiscal_period as precheck_fiscal_period
+from api.sie.import_lookup import load_mappings as load_mappings
+from api.sie.import_preview import generate_import_preview as generate_import_preview
 from api.sie.object_balances import is_valid_registry_code as is_valid_registry_code
 from api.sie.register_export import build_register_export as build_register_export
 from api.sie.register_export import parse_export_format as parse_export_format
+from api.sie.voucher_preparation import prepare_sie_vouchers as prepare_sie_vouchers
 
 
 async def with_sie_period_read[T](
@@ -123,6 +130,21 @@ async def import_sie_chunk(
   execution lease and return the completion receipt (SIEChunkResult). Only api.bookkeeping.engine.commit_sie_import_chunk
   calls it (PLAN 4.3). A refusal raises api.bookkeeping.journal_rpc.RpcError with the SQL's message and SQLSTATE."""
   raise PortStub("function:import_sie_chunk")
+
+
+async def write_sie_job_entries(
+  session: AsyncSession, company_id: UUID | str, user_id: UUID | str, period_id: UUID | str, entries: list[dict[str, Any]]
+) -> Any:
+  """The `write_sie_job_entries(p_company_id, p_user_id, p_fiscal_period_id, p_entries)` RPC (db_objects: import_export,
+  python_service), import_sie_chunk's writer: post the prepared entries, numbered per series in payload order, with their
+  gaps and correction history, or nothing; `{inserted_entries: [{id, sourceId, series, voucherNumber, sourceType}]}`."""
+  raise PortStub("function:write_sie_job_entries")
+
+
+async def prepare_sie_job(session: AsyncSession, job: dict[str, Any], deadline: float) -> bool:
+  """src/lib/import/sie-job-preparation.ts prepareSIEJob: prepare the claimed job's next chunks until `deadline`, sealing the
+  preparation when the last is saved; whether it is sealed. Stub (PLAN 4.10), needed by import_export.api.10's tests."""
+  raise PortStub("src/lib/import/sie-job-preparation.ts:prepareSIEJob")
 
 
 async def claim_sie_import_job(session: AsyncSession, worker_id: UUID | str, import_id: UUID | str | None = None) -> dict[str, Any] | None:
@@ -340,12 +362,6 @@ async def apply_invoice_reminder_provider_status(
   raise PortStub("function:apply_invoice_reminder_provider_status")
 
 
-def build_sie_opening_balance_entry(
-  fiscal_period_id: str, parsed: Any, mapped_accounts: Any, year_index: int, voucher_series: str, balancing_account: str
-) -> dict[str, Any] | None:
-  raise PortStub("src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry")
-
-
 def validate_sie_file(parsed: Any) -> dict[str, Any]:
   raise PortStub("src/lib/import/sie-parser.ts:validateSIEFile")
 
@@ -393,12 +409,6 @@ async def acknowledge_opening_balance_review(ctx: Any, input_: dict[str, Any], *
   raise PortStub("src/lib/import/opening-balance/review.ts:acknowledgeOpeningBalanceReview")
 
 
-async def precheck_fiscal_period(session: AsyncSession, company_id: UUID, start_date: str, end_date: str) -> dict[str, Any]:
-  """Whether a SIE file's räkenskapsår can be imported, before anything is written: {verdict: 'match', periodId},
-  {verdict: 'create', replacesEmptyPeriodId?} or {verdict: 'invalid', message} (the fiscal-year law doors)."""
-  raise PortStub("src/lib/import/sie-import.ts:precheckFiscalPeriod")
-
-
 async def sign_sie_files_url(storage_path: str, expires_in_seconds: int) -> tuple[str | None, str | None]:
   """`storage.from('sie-files').createSignedUrl(path, ttl)`: (signed URL, None) or (None, the storage error). The SIE
   import's own archive, where an SIE arrival's original stays. Stub (PLAN 4.10), needed by documents.api.07
@@ -410,12 +420,6 @@ async def previous_year_has_bookkeeping(session: AsyncSession, company_id: UUID 
   """src/lib/import/opening-balance/sie-file.ts previousYearHasBookkeeping: whether the year ending the day before
   `period_start` holds a posted verifikat that is not a storno. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
   raise PortStub("src/lib/import/opening-balance/sie-file.ts:previousYearHasBookkeeping")
-
-
-async def ensure_sie_fiscal_period(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, start_date: str, end_date: str) -> str:
-  """src/lib/import/sie-import.ts ensureFiscalPeriod: the id of the räkenskapsår an SIE file's dates name, created and
-  linked to the year ending the day before when none exists. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
-  raise PortStub("src/lib/import/sie-import.ts:ensureFiscalPeriod")
 
 
 async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any] | None:
@@ -451,38 +455,10 @@ def validate_sie_job_input(content: str, parsed: Any, mappings: list[dict[str, A
   raise PortStub("src/lib/import/sie-jobs.ts:validateSIEJobInput")
 
 
-def prepare_sie_vouchers(
-  parsed: Any,
-  account_map: dict[str, str],
-  default_series: str,
-  sie_import_id: str,
-  *,
-  start_ordinal: int,
-  account_ids: dict[str, str],
-  has_current_year_ib: bool = False,
-) -> dict[str, Any]:
-  """src/lib/import/sie-import.ts prepareSIEVouchers: {preparedEntries, skippedDetails, ...}, an entry as {sourceId, lines:
-  [{account_number, debit_amount, credit_amount}], ...}. Stub (PLAN 4.10), needed by import_export.api.06's tests."""
-  raise PortStub("src/lib/import/sie-import.ts:prepareSIEVouchers")
-
-
-async def load_mappings(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
-  """loadMappings (api.sie.import_lookup): the company's stored sie_account_mappings, by source account."""
-  from api.sie.import_lookup import load_mappings as port
-
-  return await port(session, company_id)
-
-
 def detect_sie_encoding(data: bytes) -> str:
   """src/lib/import/sie-parser.ts detectEncoding: the encoding decode_sie_file reads the file in, as the preview names it
   ('cp437', 'utf8' or 'windows1252')."""
   return sie_encoding.detect_sie_encoding(data)
-
-
-def generate_import_preview(parsed: Any, mappings: list[dict[str, Any]]) -> dict[str, Any]:
-  """src/lib/import/sie-import.ts generateImportPreview: the ImportPreview dict, under its TS keys. Stub (PLAN 4.10),
-  needed by import_export.api.01."""
-  raise PortStub("src/lib/import/sie-import.ts:generateImportPreview")
 
 
 async def diagnose_opening_balance_continuity(
@@ -566,12 +542,6 @@ async def read_sie_job_source(session: AsyncSession, job: Any) -> str:
   """src/lib/import/sie-jobs.ts readSIEJobSource: the text of the job's archived file (company_id, file_storage_path,
   file_hash), checked against its hash. Stub (PLAN 4.10), needed by closing.api.02 (balance-file-year)."""
   raise PortStub("src/lib/import/sie-jobs.ts:readSIEJobSource")
-
-
-def get_effective_opening_balances(parsed: Any) -> dict[str, Any]:
-  """src/lib/import/sie-parser.ts getEffectiveOpeningBalances: {balances, derivedFromPriorYearUB}. Stub (PLAN 4.10),
-  needed by closing.api.02."""
-  raise PortStub("src/lib/import/sie-parser.ts:getEffectiveOpeningBalances")
 
 
 def apply_sie_fiscal_year(parsed: Any, period: Any) -> None:

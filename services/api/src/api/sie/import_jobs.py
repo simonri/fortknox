@@ -1,6 +1,7 @@
 """The SIE import job's refusals and its resume and undo requests (part of src/lib/import/sie-jobs.ts; submission and its
 validation are import_export.api.11's, stubbed in api.sie.service)."""
 
+from collections.abc import Iterable
 from typing import Any, Final, Literal
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from api.bookkeeping.actor_context import CommitActor, get_actor
 from api.bookkeeping.journal_rpc import RpcError
 from api.common.user_facing import user_facing
 from api.sie import service
+from api.sie.account_mapper import is_valid_bas_range
 from api.sie.legacy_recovery import SIELegacyReviewRequiredError
 from api.sie.live_corrections import find_live_corrections, live_correction_sentence
 
@@ -49,6 +51,18 @@ class SIEJobDatabaseError(Exception):
 
 class SIEImportNotFoundError(Exception):
   code = "NOT_FOUND"
+
+
+def assert_sie_reporting_accounts(accounts: Iterable[str]) -> None:
+  """assertSIEReportingAccounts: the financial reports classify by BAS classes 1-8, so no amount may land outside them."""
+  unsupported = [account for account in dict.fromkeys(accounts) if not is_valid_bas_range(account)]
+  if unsupported:
+    raise SIEJobValidationError(
+      f"Målkonton {', '.join(unsupported[:5])} stöds inte i balans- och resultatrapporterna. "
+      + "Mappa konton med belopp till konton 1000-8999 innan importen startas. Oanvända kontodefinitioner kan behållas.",
+      "SIE_IMPORT_UNSUPPORTED_ACCOUNT_CLASS",
+      {"account_numbers": unsupported},
+    )
 
 
 # 55000 alone does not say which guard refused; a sentence with its own registry entry keeps that meaning.
@@ -110,6 +124,20 @@ async def name_live_corrections(
   if not corrections:
     return error
   return user_facing(SIEJobDatabaseError(live_correction_sentence(corrections, action), error.code, error.pg_code), error.code)
+
+
+type SIEImportSource = Literal["sie_file", "provider_migration"]
+
+_SOURCE_LABELS: Final[dict[SIEImportSource, str]] = {"sie_file": "SIE import", "provider_migration": "Provider migration (SIE import)"}
+
+
+def sie_import_commit_actor(actor: CommitActor | None, source: SIEImportSource = "sie_file") -> dict[str, str] | None:
+  """sieImportCommitActor: the `{type, label}` an import's verifikat record as their committer: who submitted the job, which
+  the worker that writes them later is not. Sealed into the job manifest as commit_actor; None outside an actor scope."""
+  if actor is None:
+    return None
+  base = _SOURCE_LABELS[source]
+  return {"type": actor.type, "label": f"{base}: {actor.label}" if actor.label else base}
 
 
 def sie_undo_commit_actor(actor: CommitActor | None) -> tuple[str | None, str | None]:

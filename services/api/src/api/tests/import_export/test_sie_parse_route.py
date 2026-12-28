@@ -298,7 +298,6 @@ class TestFiscalYear:
   async def test_reports_create_when_no_year_overlaps(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await _preview(client))["fiscalYear"] == {"verdict": "create", "replacesEmptyPeriodId": None}
 
-  @pytest.mark.needs_stub("api.sie.service.precheck_fiscal_period")
   async def test_reports_the_conflict_the_import_would_refuse(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     period = await insert_fiscal_period(session, user.id, company, period_start=date(2023, 7, 1), period_end=date(2024, 6, 30), name="Räkenskapsår 2024")
     await _draft(session, company, user, period, date(2024, 1, 15))

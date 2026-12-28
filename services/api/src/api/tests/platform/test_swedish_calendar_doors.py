@@ -263,7 +263,6 @@ class TestToday:
     assert exchange_rate_date() == "2027-01-01"
     assert exchange_rate_date(datetime(2026, 3, 1, tzinfo=UTC)) == "2026-03-01"
 
-  @pytest.mark.needs_stub("api.sie.service.build_sie_opening_balance_entry")
   def test_a_sie_opening_balance_with_no_fiscal_year_in_the_file_is_dated_today(self) -> None:
     from api.sie.service import build_sie_opening_balance_entry
 
