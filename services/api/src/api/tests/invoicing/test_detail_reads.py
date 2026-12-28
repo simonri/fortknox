@@ -12,7 +12,7 @@ from api.invoices import detail_reads
 from api.models.user import User
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.fixtures.pg import Line, Seeded, insert_fiscal_period, insert_posted_journal_entry
-from api.tests.invoicing.conftest import insert_customer, insert_draft_entry, insert_invoice
+from api.tests.invoicing.conftest import insert_customer, insert_draft_entry, insert_invoice, set_role
 from api.tests.ledger.conftest import anonymous
 from api.tests.tenancy.conftest import make_company
 from fastapi import FastAPI
@@ -387,3 +387,42 @@ class TestRelated:
     other = await make_company(session, user, name="Other AB", active=False)
     invoice = await insert_invoice(session, other, user.id, status="sent", invoice_number="F1")
     assert (await client.get(f"/invoices/{invoice}/related")).status_code == 404
+
+
+class TestAsTheInvoicer:
+  async def test_opens_the_invoice_and_its_credit_note_but_no_payment_reminder_or_verifikat(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    invoice = await insert_invoice(session, company, user.id, status="paid", invoice_number="F1")
+    entry = await insert_draft_entry(session, company, user.id, source_id=invoice)
+    await session.execute(text("UPDATE invoices SET journal_entry_id = :e WHERE id = :id"), {"e": entry, "id": invoice})
+    note = await insert_invoice(session, company, user.id, status="sent", invoice_number="K1", credited_invoice_id=invoice)
+    row = {"invoice_id": invoice, "user_id": user.id, "company_id": company}
+    await _insert(session, "invoice_payments", **row, payment_date=date(2026, 6, 20), amount=Decimal(500), journal_entry_id=entry)
+    await _insert(session, "invoice_reminders", **row, reminder_level=1, email_to="kund@example.se", sent_at=date(2026, 6, 1))
+    request = await _insert(
+      session, "rot_rut_payout_requests", company_id=company, user_id=user.id, deduction_type="rot", name="R", requested_total=Decimal(1), file_name="r.xml"
+    )
+    await _insert(session, "rot_rut_payout_request_items", request_id=request, invoice_id=invoice, requested_amount=Decimal(1))
+
+    async def vouchers(*_a: Any, **_k: Any) -> list[dict[str, Any]]:
+      return [{"id": str(entry)}]
+
+    monkeypatch.setattr(detail_reads, "fetch_invoice_payment_vouchers", vouchers)
+    closed = ("reminders", "payments", "rot-rut-payout-items", "payment-vouchers")
+    for path in closed:
+      assert len((await client.get(f"/invoices/{invoice}/{path}")).json()["data"]) == 1
+    owner = (await client.get(f"/invoices/{invoice}/related")).json()["data"]
+    assert owner["registration_voucher"] is not None
+
+    await set_role(session, company, user.id, "invoicer")
+
+    data = (await client.get(f"/invoices/{invoice}")).json()["data"]
+    assert (data["id"], data["customer"]["name"]) == (str(invoice), "Test AB")
+    for path in closed:
+      response = await client.get(f"/invoices/{invoice}/{path}")
+      assert (response.status_code, response.json()) == (200, {"data": []})
+    related = (await client.get(f"/invoices/{invoice}/related")).json()["data"]
+    assert related == {**owner, "registration_voucher": None}
+    assert related["credit_note"]["id"] == str(note)
+    assert (await client.get(f"/invoices/{note}/booked-ore")).status_code == 403

@@ -87,6 +87,13 @@ class TestTheInvoicerAllowlist:
       "GET /api/invoices/register-facts": "session",
       "GET /api/invoices/collection-cases": "session",
       "GET /api/invoices/register-coverage": "session",
+      # Fortknox-only: what the invoice page read through supabase-js (api.invoices.detail_reads).
+      "GET /api/invoices/[id]": "session",
+      "GET /api/invoices/[id]/related": "session",
+      "GET /api/invoices/[id]/reminders": "session",
+      "GET /api/invoices/[id]/payments": "session",
+      "GET /api/invoices/[id]/payment-vouchers": "session",
+      "GET /api/invoices/[id]/rot-rut-payout-items": "session",
       "GET /api/invoices/count": "session",
       "GET /api/invoices/deduction-history": "session",
       "POST /api/invoices/editor/voucher-preview": "session",

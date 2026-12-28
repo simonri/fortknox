@@ -11,6 +11,10 @@ PostgREST query handed back, scoped to the active company as the RLS policies sc
   GET  /invoices/{id}/related                  the deferred related-document reads, each null (or empty) on its own failure
 
 A failed read answers 500 with the error; the page treats it as it treated `error`.
+
+The invoicer role reads what its *_select_invoicer policies gave it (20261027130000_invoicer_company_role): the invoice,
+its lines and customer, the related invoices and orders. Reminders, payments, ROT/RUT requests and verifikat had no such
+policy, so those reads are empty for it. Its page never opens the refund dialog, so booked-ore stays closed.
 """
 
 from typing import Any
@@ -23,6 +27,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
+from api.auth.invoicer_role import is_invoicer_role
 from api.bookkeeping.registered_from_books import is_registered_from_books
 from api.bookkeeping.rows import pg_row
 from api.common.error_messages import get_error_message
@@ -112,7 +117,7 @@ async def get_invoice(ctx: RouteContext, invoice_id: UUID) -> Response:
 async def list_invoice_reminder_history(ctx: RouteContext, invoice_id: str) -> Response:
   """`{data: [{id, reminder_level, sent_at, email_to, response_type, response_note}]}`, newest first. Empty for an id that is not a
   uuid or an invoice outside the company."""
-  if not is_uuid(invoice_id):
+  if is_invoicer_role(ctx.role) or not is_uuid(invoice_id):
     return _json({"data": []})
   try:
     rows = await _rows(ctx.session, _REMINDER_HISTORY_SQL, {"i": invoice_id, "c": str(ctx.company_id)})
@@ -129,7 +134,7 @@ async def list_invoice_reminder_history(ctx: RouteContext, invoice_id: str) -> R
 async def list_invoice_payment_rows(ctx: RouteContext, invoice_id: str) -> Response:
   """`{data: [{id, payment_date, amount, currency, journal_entry_id, source, journal_entries: {voucher_series,
   voucher_number} | null}]}`, oldest first."""
-  if not is_uuid(invoice_id):
+  if is_invoicer_role(ctx.role) or not is_uuid(invoice_id):
     return _json({"data": []})
   try:
     rows = await _rows(ctx.session, _PAYMENTS_SQL, {"i": invoice_id, "c": str(ctx.company_id)})
@@ -146,7 +151,7 @@ async def list_invoice_payment_rows(ctx: RouteContext, invoice_id: str) -> Respo
 async def list_invoice_payout_items(ctx: RouteContext, invoice_id: str) -> Response:
   """`{data: [{id, requested_amount, decided_amount, request: {status, name, created_at, submitted_at,
   decided_at}}]}` (usually 0 or 1 rows)."""
-  if not is_uuid(invoice_id):
+  if is_invoicer_role(ctx.role) or not is_uuid(invoice_id):
     return _json({"data": []})
   try:
     rows = await _rows(ctx.session, _PAYOUT_ITEMS_SQL, {"i": invoice_id, "c": str(ctx.company_id)})
@@ -163,7 +168,7 @@ async def list_invoice_payout_items(ctx: RouteContext, invoice_id: str) -> Respo
 async def list_invoice_payment_vouchers(ctx: RouteContext, invoice_id: str) -> Response:
   """`{data: [{id, entry_date, voucher_series, voucher_number}]}`, oldest first; 500 when the lookup failed (the
   page's null: unknown must never read as "no voucher")."""
-  if not is_uuid(invoice_id):
+  if is_invoicer_role(ctx.role) or not is_uuid(invoice_id):
     return _json({"data": []})
   vouchers = await fetch_invoice_payment_vouchers(ctx.session, invoice_id, company_id=ctx.company_id)
   if vouchers is None:
@@ -284,7 +289,7 @@ async def get_invoice_related_documents(ctx: RouteContext, invoice_id: str) -> R
   quote_order = await _single(ctx.session, _QUOTE_ORDER_SQL, {"c": c, "i": invoice_id}) if is_quote else None
   registration_voucher = (
     await _single(ctx.session, _REGISTRATION_VOUCHER_SQL, {"c": c, "i": invoice["journal_entry_id"]})
-    if is_registered_from_books(invoice, invoice["item_ids"])
+    if not is_invoicer_role(ctx.role) and is_registered_from_books(invoice, invoice["item_ids"])
     else None
   )
   return _json(
