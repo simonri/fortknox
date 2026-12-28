@@ -85,9 +85,9 @@ async def dividends(session: AsyncSession, company_id: UUID) -> list[dict[str, A
   return [_row(row) for row in (await session.execute(statement)).mappings()]
 
 
-async def dividend(session: AsyncSession, company_id: UUID, dividend_id: str) -> dict[str, Any] | None:
+async def dividend(session: AsyncSession, company_id: UUID, dividend_id: str, *, lock: bool = False) -> dict[str, Any] | None:
   statement = select(*_DIVIDEND).where(Dividend.company_id == company_id, Dividend.id == UUID(dividend_id))
-  row = (await session.execute(statement)).mappings().one_or_none()
+  row = (await session.execute(statement.with_for_update() if lock else statement)).mappings().one_or_none()
   return _row(row) if row is not None else None
 
 

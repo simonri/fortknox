@@ -50,8 +50,9 @@ async def load_dividends(session: AsyncSession, company_id: UUID) -> list[dict[s
   return await repository.dividends(session, company_id)
 
 
-async def load_dividend(session: AsyncSession, company_id: UUID, dividend_id: str) -> dict[str, Any] | None:
-  return await repository.dividend(session, company_id, dividend_id)
+async def load_dividend(session: AsyncSession, company_id: UUID, dividend_id: str, *, lock: bool = False) -> dict[str, Any] | None:
+  """`lock`: for a step about to be written, so that a second approval waits here and then reads the status the first one left."""
+  return await repository.dividend(session, company_id, dividend_id, lock=lock)
 
 
 async def load_distributions(session: AsyncSession, company_id: UUID, dividend_ids: Sequence[str]) -> dict[str, list[dict[str, Any]]]:
@@ -405,7 +406,7 @@ async def choose_source_account(session: AsyncSession, company_id: UUID, decided
 async def book_dividend(ctx: OperationContext, input_: Mapping[str, Any], *, dry_run: bool) -> OperationOutcome:
   """`input_`: {dividend_id, source_account, prudence_confirmed (confirms the prudence assessment, ABL 17:3 second paragraph, at
   booking)}."""
-  dividend = await load_dividend(ctx.session, ctx.company_id, input_["dividend_id"])
+  dividend = await load_dividend(ctx.session, ctx.company_id, input_["dividend_id"], lock=not dry_run)
   if dividend is None:
     return refused("DIVIDEND_NOT_FOUND")
   if dividend["status"] != "decided":
@@ -554,7 +555,7 @@ async def pay_dividend(ctx: OperationContext, input_: Mapping[str, Any], *, dry_
   """`input_`: {dividend_id, paid_on (the day the money left; the betalningsdag when absent), bank_account (19xx, the account the
   payout is booked from), journal_entry_id (a payout verifikat already booked, D 2898 / K bank: linked, nothing new is
   booked)}."""
-  dividend = await load_dividend(ctx.session, ctx.company_id, input_["dividend_id"])
+  dividend = await load_dividend(ctx.session, ctx.company_id, input_["dividend_id"], lock=not dry_run)
   if dividend is None:
     return refused("DIVIDEND_NOT_FOUND")
   if dividend["status"] != "booked":
@@ -603,7 +604,7 @@ async def pay_dividend(ctx: OperationContext, input_: Mapping[str, Any], *, dry_
 
 
 async def cancel_dividend(ctx: OperationContext, dividend_id: str) -> OperationOutcome:
-  dividend = await load_dividend(ctx.session, ctx.company_id, dividend_id)
+  dividend = await load_dividend(ctx.session, ctx.company_id, dividend_id, lock=True)
   if dividend is None:
     return refused("DIVIDEND_NOT_FOUND")
   if dividend["status"] != "decided":
