@@ -4257,17 +4257,17 @@ src/lib/reports/__tests__/trial-balance-reuse.test.ts,test,reports,1,58,done,ser
 src/lib/reports/__tests__/trial-balance-rpc.test.ts,test,reports,18,563,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 18/18, on real verifikat; the read count and arguments of the RPC as the one call of get_trial_balance_aggregates"
 src/lib/reports/__tests__/vacation-liability-opening.test.ts,test,reports,7,285,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 7/7
 src/lib/reports/__tests__/vacation-liability-window.test.ts,test,reports,10,249,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
-src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,test,reports,5,171,todo,
-src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,test,reports,5,163,todo,
-src/lib/reports/__tests__/vat-close-check-sanity.test.ts,test,reports,2,130,todo,
-src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,test,reports,3,163,todo,
+src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,test,reports,5,171,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,test,reports,5,163,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+src/lib/reports/__tests__/vat-close-check-sanity.test.ts,test,reports,2,130,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 2/2
+src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,test,reports,3,163,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 3/3
 src/lib/reports/__tests__/vat-declaration-checks.test.ts,test,reports,76,1059,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,test,reports,12,242,done,services/api/src/api/tests/reports/test_vat_declaration.py and test_vat_declaration_accounts.py; cases 11/12; a database without invoice_write_offs has no counterpart: Fortknox migrates before it serves
 src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,test,reports,1,40,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
 src/lib/reports/__tests__/vat-declaration.test.ts,test,reports,112,2087,done,"services/api/src/api/tests/reports/test_vat_declaration.py on stored verifikat, test_vat_declaration_accounts.py for the pure cases; cases 112/112"
 src/lib/reports/__tests__/vat-eskd-file.test.ts,test,reports,13,133,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 13/13
 src/lib/reports/__tests__/vat-filing-gate.test.ts,test,reports,32,412,done,services/api/src/api/tests/reports/test_vat_filing_gate.py; cases 32/32; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
-src/lib/reports/__tests__/vat-filing-verdict.test.ts,test,reports,7,126,todo,
+src/lib/reports/__tests__/vat-filing-verdict.test.ts,test,reports,7,126,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 7/7
 src/lib/reports/__tests__/vat-invoice-deferral.test.ts,test,reports,15,181,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
 src/lib/reports/__tests__/vat-manual-filing.test.ts,test,reports,8,82,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
 src/lib/reports/__tests__/vat-period-comparison.test.ts,test,reports,19,217,todo,

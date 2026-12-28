@@ -1008,3 +1008,19 @@ stubs,api.reports.missing_underlag_errands.MissingUnderlagErrands,done,ported by
 stubs,api.reports.reconciliation_signoffs.ReconciliationSignoffs,done,ported by reports.api.14: services/api/src/api/reports/reconciliation_signoffs.py
 stubs,web:apps/web/src/lib/reports/report-range-preset.ts,done,ported by reports.api.14: the web copy is the pinned file
 stubs,web:apps/web/src/lib/reports/report-data.ts,done,ported by reports.api.14: the web copy is the pinned file but for the API origin and bearer token
+files,src/lib/reports/vat-close-check.ts,done,"services/api/src/api/reports/vat_close_check.py (verdict, blockers, close check), vat_report.py (the VAT report) and vat_close_hints.py (the hints); parity tests/parity/reports/test_parity_vat_close_check.py (vat_close_check)"
+files,src/lib/reports/vat-period-comparison.ts,done,ported early by reports.api.14: services/api/src/api/reports/vat_period_comparison.py; its test file is reports.api.15
+files,src/lib/reports/vat-settlement-account-drift.ts,done,ported early by reports.api.14: services/api/src/api/reports/vat_settlement_account_drift.py; its test file is reports.api.15
+files,src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+tests,src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+files,src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+tests,src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+files,src/lib/reports/__tests__/vat-close-check-sanity.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 2/2
+tests,src/lib/reports/__tests__/vat-close-check-sanity.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 2/2
+files,src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 3/3
+tests,src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 3/3
+files,src/lib/reports/__tests__/vat-filing-verdict.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 7/7
+tests,src/lib/reports/__tests__/vat-filing-verdict.test.ts,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 7/7
+stubs,api.reports.vat_close_check.to_completeness_findings,done,"ported by reports.api.14: services/api/src/api/reports/vat_close_check.py, with the review inputs"
+stubs,api.reports.vat_close_check.vat_filing_verdict,done,ported by reports.api.14: services/api/src/api/reports/vat_close_check.py
+chunks,reports.api.14,done,"all 21 file rows closed; vat-period-comparison.ts, vat-settlement-account-drift.ts (reports.api.15) and vat-period-args.ts (mcp.api.05) ported early"

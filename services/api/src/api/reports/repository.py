@@ -172,3 +172,55 @@ class VatSettlementRepository:
       source_id=source_id,
     )
     return rows[0] if rows else None
+
+
+class VatCloseCheckRepository:
+  """The rows the VAT report and the close check read beside the declaration."""
+
+  def __init__(self, session: AsyncSession, company_id: UUID | str) -> None:
+    self.session = session
+    self.company_id = str(company_id)
+
+  async def _rows(self, sql: str, **params: Any) -> list[dict[str, Any]]:
+    async with self.session.begin_nested():
+      rows = (await self.session.execute(text(sql), {"c": self.company_id, **params})).mappings().all()
+    return [pg_row(row) for row in rows]
+
+  async def settings(self) -> dict[str, Any] | None:
+    rows = await self._rows("""
+      SELECT moms_period, vat_taxable_base_over_40m, entity_type, fiscal_year_start_month, vat_has_eu_trade, vat_filing_method, accounting_method
+      FROM company_settings WHERE company_id = CAST(:c AS uuid)
+    """)
+    return rows[0] if rows else None
+
+  async def tagged_settlements(self, start: str, end: str) -> list[dict[str, Any]]:
+    """The booked vat_settlement verifikat dated in the range, stornerade ones included."""
+    return await self._rows(
+      """
+        SELECT id, entry_date, source_type, voucher_series, voucher_number FROM journal_entries
+        WHERE company_id = CAST(:c AS uuid) AND source_type = 'vat_settlement' AND status IN ('posted', 'reversed')
+          AND entry_date BETWEEN :start AND :end
+        ORDER BY id
+      """,
+      start=date.fromisoformat(start),
+      end=date.fromisoformat(end),
+    )
+
+  async def count_unattested_supplier_invoices(self, start: str, end: str) -> int:
+    rows = await self._rows(
+      """
+        SELECT count(*) AS n FROM supplier_invoices
+        WHERE company_id = CAST(:c AS uuid) AND status = 'registered' AND invoice_date BETWEEN :start AND :end
+      """,
+      start=date.fromisoformat(start),
+      end=date.fromisoformat(end),
+    )
+    return int(rows[0]["n"])
+
+  async def last_import_date(self) -> str | None:
+    """The day of the last imported verifikat."""
+    rows = await self._rows("""
+      SELECT max(entry_date) AS last FROM journal_entries
+      WHERE company_id = CAST(:c AS uuid) AND source_type = 'import' AND status IN ('posted', 'reversed')
+    """)
+    return rows[0]["last"]

@@ -9803,17 +9803,17 @@ src/lib/reports/__tests__/trial-balance-reuse.test.ts,test,api,58,reports,report
 src/lib/reports/__tests__/trial-balance-rpc.test.ts,test,api,563,reports,reports.api.08,done,"services/api/src/api/tests/reports/test_trial_balance.py; cases 18/18, on real verifikat; the read count and arguments of the RPC as the one call of get_trial_balance_aggregates"
 src/lib/reports/__tests__/vacation-liability-opening.test.ts,test,api,285,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 7/7
 src/lib/reports/__tests__/vacation-liability-window.test.ts,test,api,249,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vacation_liability.py; cases 10/10
-src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,test,api,171,reports,reports.api.14,todo,
-src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,test,api,163,reports,reports.api.14,todo,
-src/lib/reports/__tests__/vat-close-check-sanity.test.ts,test,api,130,reports,reports.api.14,todo,
-src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,test,api,163,reports,reports.api.14,todo,
+src/lib/reports/__tests__/vat-close-check-cash-method.test.ts,test,api,171,reports,reports.api.14,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+src/lib/reports/__tests__/vat-close-check-periodisk-sammanstallning.test.ts,test,api,163,reports,reports.api.14,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 5/5
+src/lib/reports/__tests__/vat-close-check-sanity.test.ts,test,api,130,reports,reports.api.14,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 2/2
+src/lib/reports/__tests__/vat-close-check-settlement-drift.test.ts,test,api,163,reports,reports.api.14,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 3/3
 src/lib/reports/__tests__/vat-declaration-checks.test.ts,test,api,1059,reports,reports.api.08,done,services/api/src/api/tests/reports/test_vat_declaration_checks.py; cases 76/76; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
 src/lib/reports/__tests__/vat-declaration-customer-loss.test.ts,test,api,242,reports,reports.api.08,done,services/api/src/api/tests/reports/test_vat_declaration.py and test_vat_declaration_accounts.py; cases 11/12; a database without invoice_write_offs has no counterpart: Fortknox migrates before it serves
 src/lib/reports/__tests__/vat-declaration-pdf-template.test.ts,test,api,40,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 1/1
 src/lib/reports/__tests__/vat-declaration.test.ts,test,api,2087,reports,reports.api.08,done,"services/api/src/api/tests/reports/test_vat_declaration.py on stored verifikat, test_vat_declaration_accounts.py for the pure cases; cases 112/112"
 src/lib/reports/__tests__/vat-eskd-file.test.ts,test,api,133,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 13/13
 src/lib/reports/__tests__/vat-filing-gate.test.ts,test,api,412,reports,reports.api.08,done,services/api/src/api/tests/reports/test_vat_filing_gate.py; cases 32/32; every text also against Node in tests/parity/reports/test_parity_vat_checks.py
-src/lib/reports/__tests__/vat-filing-verdict.test.ts,test,api,126,reports,reports.api.14,todo,
+src/lib/reports/__tests__/vat-filing-verdict.test.ts,test,api,126,reports,reports.api.14,done,services/api/src/api/tests/reports/test_vat_close_check.py; cases 7/7
 src/lib/reports/__tests__/vat-invoice-deferral.test.ts,test,api,181,reports,reports.api.08,done,services/api/src/api/tests/reports/test_vat_declaration_accounts.py; cases 12/15; PostgREST paging and the two databases without the function or its accrued_share have no counterpart
 src/lib/reports/__tests__/vat-manual-filing.test.ts,test,api,82,reports,reports.api.09,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_vat_filing_files.py; cases 8/8
 src/lib/reports/__tests__/vat-period-comparison.test.ts,test,api,217,reports,reports.api.15,todo,
@@ -9965,17 +9965,17 @@ src/lib/reports/systemdokumentation.ts,lib,api,661,reports,reports.api.08,done,p
 src/lib/reports/tax-adjustments.ts,lib,api,440,reports,reports.api.14,done,"services/api/src/api/reports/tax_adjustments.py; parity tests/parity/reports/test_parity_tax_adjustments.py (tax_adjustment_accounts, tax_adjustments)"
 src/lib/reports/trial-balance.ts,lib,api,450,reports,reports.api.08,done,ported early by reports.api.01: services/api/src/api/reports/trial_balance.py
 src/lib/reports/vacation-liability.ts,lib,api,568,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vacation_liability.py
-src/lib/reports/vat-close-check.ts,lib,api,1703,reports,reports.api.14,todo,
+src/lib/reports/vat-close-check.ts,lib,api,1703,reports,reports.api.14,done,"services/api/src/api/reports/vat_close_check.py (verdict, blockers, close check), vat_report.py (the VAT report) and vat_close_hints.py (the hints); parity tests/parity/reports/test_parity_vat_close_check.py (vat_close_check)"
 src/lib/reports/vat-declaration-checks.ts,lib,api,962,reports,reports.api.08,done,"services/api/src/api/reports/vat_declaration_checks.py; also web: apps/web/src/lib/reports/vat-declaration-checks.ts (whole, held to the same Node recording: vat-filing-gate.test.ts; reports.web.04)"
 src/lib/reports/vat-declaration-pdf-template.tsx,lib,api,206,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vat_declaration_pdf.py
 src/lib/reports/vat-declaration.ts,lib,api,1187,reports,reports.api.08,done,services/api/src/api/reports/vat_declaration.py and vat_accounts.py (the ledger part ported early by reports.api.01); the web reads its account lists from apps/web/src/lib/reports/vat-declaration.ts
 src/lib/reports/vat-eskd-file.ts,lib,api,143,reports,reports.api.08,done,ported early by reports.api.02: services/api/src/api/reports/vat_eskd_file.py
 src/lib/reports/vat-filing-gate.ts,lib,api,391,reports,reports.api.08,done,"services/api/src/api/reports/vat_filing_gate.py; also web: apps/web/src/lib/reports/vat-filing-gate.ts (whole, held to the same Node recording: vat-filing-gate.test.ts; reports.web.04)"
 src/lib/reports/vat-manual-filing.ts,lib,api,111,reports,reports.api.09,done,"ported early by reports.api.02: services/api/src/api/reports/vat_manual_filing.py; also web: apps/web/src/lib/reports/vat-manual-filing.ts, in part (buildFiledAmounts; reports.web.04)"
-src/lib/reports/vat-period-args.ts,lib,api,62,mcp,mcp.api.05,todo,"renamed upstream from src/extensions/general/mcp-server/vat-period-args.ts (b0b481b9d..f55bc8614, similarity 94%)"
-src/lib/reports/vat-period-comparison.ts,lib,api,204,reports,reports.api.15,todo,
+src/lib/reports/vat-period-args.ts,lib,api,62,mcp,mcp.api.05,done,"ported early by reports.api.14: services/api/src/api/reports/vat_period_args.py; parity tests/parity/reports/test_parity_vat_close_check.py (vat_period_args); renamed upstream from src/extensions/general/mcp-server/vat-period-args.ts (b0b481b9d..f55bc8614, similarity 94%)"
+src/lib/reports/vat-period-comparison.ts,lib,api,204,reports,reports.api.15,done,ported early by reports.api.14: services/api/src/api/reports/vat_period_comparison.py; its test file is reports.api.15
 src/lib/reports/vat-revenue-accounts.ts,lib,api,249,reports,reports.api.09,done,ported early by reports.api.01: services/api/src/api/reports/vat_revenue_accounts.py
-src/lib/reports/vat-settlement-account-drift.ts,lib,api,312,reports,reports.api.15,todo,
+src/lib/reports/vat-settlement-account-drift.ts,lib,api,312,reports,reports.api.15,done,ported early by reports.api.14: services/api/src/api/reports/vat_settlement_account_drift.py; its test file is reports.api.15
 src/lib/reports/vat-settlement-booking.ts,lib,api,399,reports,reports.api.09,done,services/api/src/api/reports/vat_settlement_booking.py; its reads in reports/repository.py; fingerprint and source_id in the same parity
 src/lib/reports/vat-settlement-match.ts,lib,api,320,reports,reports.api.15,done,ported early by reports.api.09: services/api/src/api/reports/vat_settlement_match.py; its own test is reports.api.15
 src/lib/reports/vat-settlement.ts,lib,api,985,reports,reports.api.09,done,"services/api/src/api/reports/vat_settlement.py; parity: reports/test_db_parity_vat_settlement.py (446 proposals of 160 generated ledgers); also web: apps/web/src/lib/reports/vat-settlement.ts, in part (the proposal shapes and what its existing entries say; reports.web.04)"
