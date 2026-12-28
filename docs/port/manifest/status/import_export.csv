@@ -134,7 +134,7 @@ routes,src/app/api/import/articles/parse/route.ts,done,services/api/src/api/sie/
 files,src/app/api/import/articles/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_article_import_parse.py
 tests,src/app/api/import/articles/__tests__/parse.test.ts,done,services/api/src/api/tests/import_export/test_article_import_parse.py; cases 7/7
 files,src/lib/import/bank-file/account-identity.ts,done,"services/api/src/api/sie/bank_file/account_identity.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/bank-file/currency-summary.ts,done,"services/api/src/api/sie/bank_file/currency_summary.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/bank-file/currency-summary.ts,done,"services/api/src/api/sie/bank_file/currency_summary.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/bank-file/currency-summary.ts (summarizeByCurrency, import_export.web.02)"
 files,src/lib/import/bank-file/columns.ts,done,"services/api/src/api/sie/bank_file/columns.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/bank-file/types.ts,done,"services/api/src/api/sie/bank_file/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/bank-file/types.ts (import_export.api.06)"
 files,src/lib/import/bank-file/parser.ts,done,"services/api/src/api/sie/bank_file/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -724,7 +724,7 @@ tests,src/lib/import/__tests__/account-mapper.test.ts,done,"services/api/src/api
 files,src/lib/import/__tests__/account-sync.test.ts,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
 tests,src/lib/import/__tests__/account-sync.test.ts,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
 files,src/lib/import/account-vat-treatment.ts,done,"services/api/src/api/sie/account_vat_treatment.py (applySourceVatCodes on a provider's chart); also web: apps/web/src/lib/import/account-vat-treatment.ts (whole file, what the mapping step runs); parity import_export/source_vat_codes"
-files,src/lib/import/bank-file/formats.ts,done,services/api/src/api/sie/bank_file/formats/__init__.py; the formats not yet ported are stubs in its registry
+files,src/lib/import/bank-file/formats.ts,done,"services/api/src/api/sie/bank_file/formats/__init__.py; the formats not yet ported are stubs in its registry; also web: apps/web/src/lib/import/bank-file/formats.ts (the format names, import_export.web.02)"
 files,src/lib/import/bank-file/formats/camt053.ts,done,services/api/src/api/sie/bank_file/formats/camt053.py; parity import_export/parse_camt053 and detect_camt053
 files,src/lib/import/rc-basis-pairs.ts,done,services/api/src/api/sie/rc_basis_pairs.py; also web: apps/web/src/lib/import/rc-basis-pairs.ts (rcBasisPairFinding); ported early by import_export.api.06; parity import_export/source_vat_codes
 files,src/lib/import/shared/iso20022-xml.ts,done,services/api/src/api/sie/shared/iso20022_xml.py; ported early by import_export.api.06
@@ -1234,3 +1234,20 @@ files,src/components/import/__tests__/account-mapping-step.test.ts,done,apps/web
 tests,src/components/import/__tests__/account-mapping-step.test.ts,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
 stubs,web:apps/web/src/components/import/AccountMappingStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/AccountMappingStep.tsx
 stubs,web:apps/web/src/components/import/BankFileColumnMappingStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/BankFileColumnMappingStep.tsx
+files,src/components/import/BankFileConfirmStep.tsx,done,apps/web/src/components/import/BankFileConfirmStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+files,src/components/import/BankFileImportHistory.tsx,done,apps/web/src/components/import/BankFileImportHistory.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+files,src/components/import/BankFilePreviewStep.tsx,done,apps/web/src/components/import/BankFilePreviewStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+files,src/components/import/BankFileResultStep.tsx,done,apps/web/src/components/import/BankFileResultStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+files,src/components/import/BankFileUploadStep.tsx,done,apps/web/src/components/import/BankFileUploadStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+files,src/components/import/CloseImportedYearsOffer.tsx,done,apps/web/src/components/import/CloseImportedYearsOffer.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+files,src/components/import/FiscalYearGapNotice.tsx,done,apps/web/src/components/import/FiscalYearGapNotice.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+files,src/components/import/ImportStatRow.tsx,done,ported early by import_export.web.02: apps/web/src/components/import/ImportStatRow.tsx
+files,src/components/import/import-history-parts.tsx,done,ported early by import_export.web.02: apps/web/src/components/import/import-history-parts.tsx
+files,src/components/import/__tests__/archive-dialog-reset-path.test.ts,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
+tests,src/components/import/__tests__/archive-dialog-reset-path.test.ts,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
+stubs,web:apps/web/src/components/import/BankFileConfirmStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/BankFileConfirmStep.tsx
+stubs,web:apps/web/src/components/import/BankFileImportHistory.tsx,done,ported by import_export.web.02: apps/web/src/components/import/BankFileImportHistory.tsx
+stubs,web:apps/web/src/components/import/BankFilePreviewStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/BankFilePreviewStep.tsx
+stubs,web:apps/web/src/components/import/BankFileResultStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/BankFileResultStep.tsx
+stubs,web:apps/web/src/components/import/BankFileUploadStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/BankFileUploadStep.tsx
+chunks,import_export.web.02,done,

@@ -1,13 +1,23 @@
 "use client";
 
-import { PortStub } from "@/lib/port-stub";
+import { Button } from "@fortknox/ui/components/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@fortknox/ui/components/card";
+import { useTranslations } from "use-intl";
+import { Link } from "@/components/auth/HrefLink";
+import {
+  ArrowRightIcon,
+  ArrowUturnLeftIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+} from "@/components/icons";
 import type { IngestResult } from "@/types";
 
-/**
- * Stub of Accounted's src/components/import/BankFileResultStep.tsx (import_export.web.02)
- * for the import page (import_export.web.01), with its props. Rendering it throws until its chunk ports it.
- * Row: docs/port/manifest/stubs/import_export.csv.
- */
 interface BankFileResultStepProps {
   result: IngestResult;
   onNewImport: () => void;
@@ -17,8 +27,127 @@ interface BankFileResultStepProps {
   card?: { name: string } | null;
 }
 
-export default function BankFileResultStep(
-  _props: BankFileResultStepProps,
-): never {
-  throw new PortStub("src/components/import/BankFileResultStep.tsx:default");
+export default function BankFileResultStep({
+  result,
+  onNewImport,
+  transactionsHref = "/transactions",
+  card,
+}: BankFileResultStepProps) {
+  const t = useTranslations("transactions");
+  const isSuccess = result.imported > 0 || result.duplicates > 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Status header */}
+      <Card className={isSuccess ? "border-border" : "border-destructive/50"}>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            {isSuccess ? (
+              <>
+                <CheckCircleIcon className="h-6 w-6 text-success" />
+                Import genomförd
+              </>
+            ) : (
+              <>
+                <XCircleIcon className="h-6 w-6 text-destructive" />
+                Import misslyckades
+              </>
+            )}
+          </CardTitle>
+          <CardDescription>
+            {isSuccess
+              ? `${result.imported} transaktioner importerades framgångsrikt.`
+              : `${result.errors} fel uppstod under importen.`}
+          </CardDescription>
+          {/* Close the silent-dedup loop: without this line, skipped rows just
+              look like they vanished (fewer imported than parsed, no
+              explanation). */}
+          {result.duplicates > 0 && (
+            <CardDescription>
+              {t("import_duplicate_result", { count: result.duplicates })}
+            </CardDescription>
+          )}
+        </CardHeader>
+        {!isSuccess && result.first_error && (
+          <CardContent>
+            <div className="bg-destructive/8 rounded-lg p-3 text-sm">
+              <p className="font-medium text-destructive">Databasfel</p>
+              <p className="mt-1 font-mono text-xs text-muted-foreground break-all">
+                {result.first_error.message}
+                {result.first_error.details
+                  ? `: ${result.first_error.details}`
+                  : ""}
+                {result.first_error.code ? ` (${result.first_error.code})` : ""}
+              </p>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
+      {/* Next steps */}
+      {isSuccess && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Nästa steg</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium flex-shrink-0">
+                1
+              </div>
+              <div>
+                <p className="font-medium">Granska obokförda transaktioner</p>
+                <p className="text-sm text-muted-foreground">
+                  {result.imported - result.auto_categorized > 0
+                    ? `${result.imported - result.auto_categorized} transaktioner behöver bokföras manuellt.`
+                    : "Alla transaktioner bokfördes automatiskt."}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium flex-shrink-0">
+                2
+              </div>
+              <div>
+                <p className="font-medium">Bekräfta fakturamatchningar</p>
+                <p className="text-sm text-muted-foreground">
+                  {result.auto_matched_invoices > 0
+                    ? `${result.auto_matched_invoices} transaktioner matchades mot fakturor. Bekräfta dessa på transaktionssidan.`
+                    : "Inga automatiska fakturamatchningar hittades."}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium flex-shrink-0">
+                3
+              </div>
+              <div>
+                <p className="font-medium">Importera fler kontoutdrag</p>
+                <p className="text-sm text-muted-foreground">
+                  Importera löpande kontoutdrag för att hålla bokföringen
+                  uppdaterad.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Actions */}
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+        <Button variant="outline" onClick={onNewImport}>
+          <ArrowUturnLeftIcon className="h-4 w-4" />
+          Ny import
+        </Button>
+        {isSuccess && (
+          <Button asChild>
+            <Link href={transactionsHref}>
+              {card ? t("import_card_book_purchases") : "Visa transaktioner"}
+              <ArrowRightIcon className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 }

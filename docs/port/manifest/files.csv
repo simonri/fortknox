@@ -3132,18 +3132,18 @@ src/components/icons/index.tsx,component,web,371,web_shell,web_shell.web.06,done
 src/components/import/AccountMappingStep.tsx,component,web,1044,import_export,import_export.web.02,done,apps/web/src/components/import/AccountMappingStep.tsx
 src/components/import/BankDepositSpecStep.tsx,component,web,160,import_export,import_export.web.06,todo,
 src/components/import/BankFileColumnMappingStep.tsx,component,web,468,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileColumnMappingStep.tsx (own test BankFileColumnMappingStep.test.tsx; Accounted has none)
-src/components/import/BankFileConfirmStep.tsx,component,web,295,import_export,import_export.web.02,todo,
-src/components/import/BankFileImportHistory.tsx,component,web,225,import_export,import_export.web.02,todo,
-src/components/import/BankFilePreviewStep.tsx,component,web,263,import_export,import_export.web.02,todo,
-src/components/import/BankFileResultStep.tsx,component,web,144,import_export,import_export.web.02,todo,
-src/components/import/BankFileUploadStep.tsx,component,web,233,import_export,import_export.web.02,todo,
-src/components/import/CloseImportedYearsOffer.tsx,component,web,102,import_export,import_export.web.02,todo,
-src/components/import/FiscalYearGapNotice.tsx,component,web,41,import_export,import_export.web.02,todo,
+src/components/import/BankFileConfirmStep.tsx,component,web,295,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileConfirmStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+src/components/import/BankFileImportHistory.tsx,component,web,225,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileImportHistory.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+src/components/import/BankFilePreviewStep.tsx,component,web,263,import_export,import_export.web.02,done,apps/web/src/components/import/BankFilePreviewStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+src/components/import/BankFileResultStep.tsx,component,web,144,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileResultStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+src/components/import/BankFileUploadStep.tsx,component,web,233,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileUploadStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+src/components/import/CloseImportedYearsOffer.tsx,component,web,102,import_export,import_export.web.02,done,apps/web/src/components/import/CloseImportedYearsOffer.tsx (own test bank-file-steps.test.tsx; Accounted has none)
+src/components/import/FiscalYearGapNotice.tsx,component,web,41,import_export,import_export.web.02,done,apps/web/src/components/import/FiscalYearGapNotice.tsx (own test bank-file-steps.test.tsx; Accounted has none)
 src/components/import/FullArchiveDialog.tsx,component,web,266,import_export,import_export.web.03,todo,
 src/components/import/ImportNotices.tsx,component,web,96,import_export,import_export.web.03,done,ported early by import_export.web.02: apps/web/src/components/import/ImportNotices.tsx (own test ImportNotices.test.tsx; Accounted has none)
 src/components/import/ImportResultStep.tsx,component,web,505,import_export,import_export.web.03,todo,
 src/components/import/ImportReviewStep.tsx,component,web,639,import_export,import_export.web.03,todo,
-src/components/import/ImportStatRow.tsx,component,web,40,import_export,import_export.web.03,todo,
+src/components/import/ImportStatRow.tsx,component,web,40,import_export,import_export.web.03,done,ported early by import_export.web.02: apps/web/src/components/import/ImportStatRow.tsx
 src/components/import/ImportTheater.tsx,component,web,158,import_export,import_export.web.03,todo,
 src/components/import/ImportWizardRail.tsx,component,web,60,import_export,import_export.web.06,done,apps/web/src/components/import/ImportWizardRail.tsx; ported early by import_export.web.01
 src/components/import/KustomSettlementImport.tsx,component,web,239,import_export,import_export.web.06,todo,
@@ -3176,13 +3176,13 @@ src/components/import/SkattekontoFileUploadStep.tsx,component,web,104,import_exp
 src/components/import/TheaterCanvas.tsx,component,web,387,import_export,import_export.web.04,todo,
 src/components/import/UnderlagImportWizard.tsx,component,web,786,import_export,import_export.web.05,todo,
 src/components/import/__tests__/account-mapping-step.test.ts,test,web,425,import_export,import_export.web.02,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
-src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,web,30,import_export,import_export.web.02,todo,
+src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,web,30,import_export,import_export.web.02,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
 src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,web,44,import_export,import_export.web.03,todo,
 src/components/import/__tests__/sie-import-english.test.ts,test,web,332,import_export,import_export.web.04,todo,
 src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,web,62,import_export,import_export.web.04,todo,
 src/components/import/__tests__/sie-preview-step.test.ts,test,web,82,import_export,import_export.web.04,todo,
 src/components/import/__tests__/underlag-include-all.test.ts,test,web,57,import_export,import_export.web.05,todo,
-src/components/import/import-history-parts.tsx,component,web,64,import_export,import_export.web.06,todo,
+src/components/import/import-history-parts.tsx,component,web,64,import_export,import_export.web.06,done,ported early by import_export.web.02: apps/web/src/components/import/import-history-parts.tsx
 src/components/import/register-import-config.tsx,component,web,380,import_export,import_export.web.06,todo,
 src/components/import/register-review-fields.ts,component,web,116,import_export,import_export.web.05,todo,
 src/components/inbox/PurchaseCategoryChip.tsx,component,web,259,purchasing,purchasing.web.05,done,apps/web/src/components/inbox/PurchaseCategoryChip.tsx (+ purchase-category-chip.test.tsx)
@@ -7849,7 +7849,7 @@ src/lib/import/bank-file/account-identity.ts,lib,api,85,import_export,import_exp
 src/lib/import/bank-file/arrival.ts,lib,api,144,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/arrival.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/card-statement.ts,lib,api,104,import_export,import_export.api.18,done,apps/web/src/lib/import/bank-file/card-statement.ts; ported early by import_export.web.01 (only the import page and BankFilePreviewStep read it: no API copy)
 src/lib/import/bank-file/columns.ts,lib,api,144,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/columns.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/bank-file/currency-summary.ts,lib,api,59,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/currency_summary.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+src/lib/import/bank-file/currency-summary.ts,lib,api,59,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/currency_summary.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/bank-file/currency-summary.ts (summarizeByCurrency, import_export.web.02)"
 src/lib/import/bank-file/date-utils.ts,lib,api,79,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/date_utils.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/bank-file/date-utils.ts (import_export.api.06)"
 src/lib/import/bank-file/formats/camt053.ts,lib,api,253,import_export,import_export.api.06,done,services/api/src/api/sie/bank_file/formats/camt053.py; parity import_export/parse_camt053 and detect_camt053
 src/lib/import/bank-file/formats/generic-csv.ts,lib,api,484,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/formats/generic_csv.py (parseGenericCSV, genericCSVFormat); web: apps/web/src/lib/import/bank-file/formats/generic-csv.ts (all but genericCSVFormat, what the mapping step runs); parity import_export/read_bank_csv"
@@ -7866,7 +7866,7 @@ src/lib/import/bank-file/formats/skandia.ts,lib,api,151,import_export,import_exp
 src/lib/import/bank-file/formats/swedbank.ts,lib,api,223,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/swedbank.py; parity import_export/read_swedish_bank_csv
 src/lib/import/bank-file/formats/wise-statement.ts,lib,api,281,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/wise_statement.py; parity import_export/read_wise_csv
 src/lib/import/bank-file/formats/wise.ts,lib,api,256,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/wise.py; parity import_export/read_wise_csv
-src/lib/import/bank-file/formats.ts,lib,api,80,import_export,import_export.api.06,done,services/api/src/api/sie/bank_file/formats/__init__.py; the formats not yet ported are stubs in its registry
+src/lib/import/bank-file/formats.ts,lib,api,80,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/formats/__init__.py; the formats not yet ported are stubs in its registry; also web: apps/web/src/lib/import/bank-file/formats.ts (the format names, import_export.web.02)"
 src/lib/import/bank-file/import-file.ts,lib,api,374,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/import_file.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/parser.ts,lib,api,193,import_export,import_export.api.07,done,"services/api/src/api/sie/bank_file/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/types.ts,lib,api,131,import_export,import_export.api.07,done,"services/api/src/api/sie/bank_file/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/bank-file/types.ts (import_export.api.06)"
@@ -8758,7 +8758,7 @@ src/lib/onboarding/__tests__/ai-status-poll.test.ts,test,api,166,onboarding,onbo
 src/lib/onboarding/__tests__/books-gate.test.ts,test,api,63,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/__tests__/books-years.test.ts,test,api,35,onboarding,onboarding.api.03,todo,
 src/lib/onboarding/__tests__/checklist.test.ts,test,api,262,onboarding,onboarding.api.02,todo,
-src/lib/onboarding/__tests__/closable-imported-years.test.ts,test,api,65,onboarding,onboarding.api.02,todo,
+src/lib/onboarding/__tests__/closable-imported-years.test.ts,test,api,65,onboarding,onboarding.api.02,todo,also web: apps/web/src/lib/onboarding/closable-imported-years.test.ts; cases 6/6 (import_export.web.02)
 src/lib/onboarding/__tests__/findings-loader.test.ts,test,api,130,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/__tests__/first-thing-rollout.test.ts,test,api,64,onboarding,onboarding.api.03,todo,
 src/lib/onboarding/__tests__/first-thing.test.ts,test,api,228,onboarding,onboarding.api.03,todo,
@@ -8774,7 +8774,7 @@ src/lib/onboarding/ai-status-poll.ts,lib,api,94,onboarding,onboarding.api.02,tod
 src/lib/onboarding/books-gate.ts,lib,api,107,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/books-years.ts,lib,api,14,onboarding,onboarding.api.03,todo,
 src/lib/onboarding/checklist.ts,lib,api,207,onboarding,onboarding.api.02,todo,
-src/lib/onboarding/closable-imported-years.ts,lib,api,64,onboarding,onboarding.api.02,todo,
+src/lib/onboarding/closable-imported-years.ts,lib,api,64,onboarding,onboarding.api.02,todo,also web: apps/web/src/lib/onboarding/closable-imported-years.ts (import_export.web.02)
 src/lib/onboarding/findings.ts,lib,api,270,onboarding,onboarding.api.02,todo,
 src/lib/onboarding/first-thing-rollout.ts,lib,api,31,onboarding,onboarding.api.03,todo,
 src/lib/onboarding/first-thing.ts,lib,api,129,onboarding,onboarding.api.03,todo,
