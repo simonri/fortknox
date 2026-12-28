@@ -1,12 +1,22 @@
 "use client";
 
-import { PortStub } from "@/lib/port-stub";
+import { Button } from "@fortknox/ui/components/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@fortknox/ui/components/card";
+import { useCallback } from "react";
+import {
+  ArrowUpTrayIcon,
+  ExclamationCircleIcon,
+  SpinnerIcon,
+  TableCellsIcon,
+} from "@/components/icons";
+import { FileDropzone } from "@/components/ui/file-dropzone";
 
-/**
- * Stub of Accounted's src/components/import/OpeningBalanceUploadStep.tsx (import_export.web.03)
- * for the import page (import_export.web.01), with its props. Rendering it throws until its chunk ports it.
- * Row: docs/port/manifest/stubs/import_export.csv.
- */
 interface OpeningBalanceUploadStepProps {
   onFileSelect: (file: File) => void;
   isLoading: boolean;
@@ -15,10 +25,95 @@ interface OpeningBalanceUploadStepProps {
   errorAction?: { label: string; onClick: () => void };
 }
 
-export default function OpeningBalanceUploadStep(
-  _props: OpeningBalanceUploadStepProps,
-): never {
-  throw new PortStub(
-    "src/components/import/OpeningBalanceUploadStep.tsx:default",
+export default function OpeningBalanceUploadStep({
+  onFileSelect,
+  isLoading,
+  error,
+  errorAction,
+}: OpeningBalanceUploadStepProps) {
+  const ACCEPTED_TYPES = ".xlsx,.xls,.csv,.ods";
+
+  const handleFile = useCallback(
+    (file: File) => {
+      const ext = file.name.split(".").pop()?.toLowerCase();
+      if (!ext || !["xlsx", "xls", "csv", "ods"].includes(ext)) {
+        return;
+      }
+      onFileSelect(file);
+    },
+    [onFileSelect],
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Ladda upp fil med ingående balanser</CardTitle>
+        <CardDescription>
+          Ladda upp en Excel- eller CSV-fil med ditt företags ingående balanser.
+          Filen bör innehålla kontonummer och belopp (debet/kredit eller saldo).
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Drop zone */}
+        <FileDropzone
+          onFile={handleFile}
+          accept={ACCEPTED_TYPES}
+          disabled={isLoading}
+          label="Välj fil med ingående balanser"
+          className="flex flex-col items-center justify-center p-10"
+        >
+          {isLoading ? (
+            <div className="flex flex-col items-center gap-3">
+              <SpinnerIcon className="h-8 w-8 animate-spin text-primary" />
+              <p className="text-sm text-muted-foreground">
+                Läser fil och identifierar kolumner...
+              </p>
+            </div>
+          ) : (
+            <>
+              <ArrowUpTrayIcon className="h-8 w-8 text-muted-foreground mb-3" />
+              <p className="text-sm font-medium">Dra och släpp din fil här</p>
+              <p className="text-sm text-muted-foreground mt-1">eller</p>
+              {/* The zone is the button: this only looks like one. */}
+              <Button variant="outline" className="mt-2" asChild>
+                <span>Välj fil</span>
+              </Button>
+              <p className="text-xs text-muted-foreground mt-3">
+                XLSX, XLS, CSV, ODS: max 10 MB
+              </p>
+            </>
+          )}
+        </FileDropzone>
+
+        {/* Error */}
+        {error && (
+          <div className="bg-destructive/8 flex items-start gap-3 rounded-lg px-4 py-3">
+            <ExclamationCircleIcon className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
+            <div className="space-y-2">
+              <p className="text-sm text-destructive">{error}</p>
+              {errorAction && (
+                <Button variant="outline" onClick={errorAction.onClick}>
+                  {errorAction.label}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Info */}
+        <div className="flex items-start gap-3 rounded-lg px-4 py-3 bg-control shadow-raised">
+          <TableCellsIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+          <div className="text-sm text-muted-foreground space-y-1">
+            <p className="font-medium text-foreground">Filformat</p>
+            <p>
+              Filen bör ha en rubrikrad med kolumner för kontonummer och belopp.
+              Vanliga format stöds automatiskt: t.ex. kolumner som heter
+              &quot;Konto&quot;, &quot;Debet&quot;, &quot;Kredit&quot; eller
+              &quot;Saldo&quot;.
+            </p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

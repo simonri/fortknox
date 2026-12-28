@@ -189,7 +189,7 @@ files,src/lib/import/shared/register-match.ts,done,"services/api/src/api/sie/sha
 files,src/lib/import/shared/stated-fields.ts,done,"services/api/src/api/sie/shared/stated_fields.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/shared/classify.ts,done,"services/api/src/api/sie/shared/classify.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 files,src/lib/import/shared/column-checks.ts,done,"services/api/src/api/sie/shared/column_checks.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-files,src/lib/import/register-runs.ts,done,"services/api/src/api/sie/register_runs.py and register_undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
+files,src/lib/import/register-runs.ts,done,"services/api/src/api/sie/register_runs.py and register_undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/register-runs.ts (the wire types, import_export.web.03)"
 files,tests/pg/register-import-undo.pg.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py
 tests,tests/pg/register-import-undo.pg.test.ts,done,services/api/src/api/tests/import_export/test_register_import_history.py; cases 13/17 (3 RLS cases and the anon grant case have no counterpart: no Postgres roles in Fortknox)
 db_objects,function:undo_register_import,done,services/api/src/api/sie/register_undo.py undo_register_import_rows
@@ -1261,3 +1261,28 @@ stubs,web:apps/web/src/components/import/FullArchiveDialog.tsx,done,ported by im
 stubs,web:apps/web/src/components/import/ImportResultStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/ImportResultStep.tsx
 stubs,web:apps/web/src/components/import/ImportReviewStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/ImportReviewStep.tsx
 stubs,web:apps/web/src/components/import/TheaterCanvas.tsx,done,ported by import_export.web.03: apps/web/src/components/import/TheaterCanvas.tsx
+files,src/components/import/OpeningBalanceColumnMappingStep.tsx,done,apps/web/src/components/import/OpeningBalanceColumnMappingStep.tsx; own test opening-balance-steps.test.tsx
+files,src/components/import/OpeningBalanceEditStep.tsx,done,apps/web/src/components/import/OpeningBalanceEditStep.tsx; own test opening-balance-steps.test.tsx
+files,src/components/import/OpeningBalancePeriodStep.tsx,done,apps/web/src/components/import/OpeningBalancePeriodStep.tsx; own test opening-balance-steps.test.tsx
+files,src/components/import/OpeningBalanceResultStep.tsx,done,apps/web/src/components/import/OpeningBalanceResultStep.tsx; own test opening-balance-steps.test.tsx
+files,src/components/import/OpeningBalanceRowEditor.tsx,done,apps/web/src/components/import/OpeningBalanceRowEditor.tsx; own test opening-balance-steps.test.tsx; fuse.js 7.4.2 added to apps/web (PLAN 3.3)
+files,src/components/import/OpeningBalanceUploadStep.tsx,done,apps/web/src/components/import/OpeningBalanceUploadStep.tsx; own test opening-balance-steps.test.tsx
+files,src/components/import/PossibleDuplicateChoice.tsx,done,apps/web/src/components/import/PossibleDuplicateChoice.tsx; own test opening-balance-steps.test.tsx
+files,src/components/import/RegisterColumnMappingStep.tsx,done,apps/web/src/components/import/RegisterColumnMappingStep.tsx; own test opening-balance-steps.test.tsx
+files,src/components/import/RegisterImportHistory.tsx,done,apps/web/src/components/import/RegisterImportHistory.tsx; own test RegisterImportHistory.test.tsx; its wire types are in apps/web/src/lib/import/register-runs.ts
+files,src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,done,apps/web/src/components/import/opening-balance-result-resume-sie.test.ts; cases 2/2
+tests,src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,done,apps/web/src/components/import/opening-balance-result-resume-sie.test.ts; cases 2/2
+files,src/lib/import/opening-balance/amount-draft.ts,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/amount-draft.ts (web only)
+files,src/lib/import/opening-balance/__tests__/amount-draft.test.ts,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/amount-draft.test.ts; cases 10/10
+tests,src/lib/import/opening-balance/__tests__/amount-draft.test.ts,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/amount-draft.test.ts; cases 10/10
+files,src/lib/import/opening-balance/period-selection.ts,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/period-selection.ts (web only)
+files,src/lib/import/opening-balance/__tests__/period-selection.test.ts,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/period-selection.test.ts; cases 6/6
+tests,src/lib/import/opening-balance/__tests__/period-selection.test.ts,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/period-selection.test.ts; cases 6/6
+stubs,web:apps/web/src/components/import/OpeningBalanceColumnMappingStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/OpeningBalanceColumnMappingStep.tsx
+stubs,web:apps/web/src/components/import/OpeningBalanceEditStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/OpeningBalanceEditStep.tsx
+stubs,web:apps/web/src/components/import/OpeningBalancePeriodStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/OpeningBalancePeriodStep.tsx
+stubs,web:apps/web/src/components/import/OpeningBalanceResultStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/OpeningBalanceResultStep.tsx
+stubs,web:apps/web/src/components/import/OpeningBalanceRowEditor.tsx,done,ported by import_export.web.03: apps/web/src/components/import/OpeningBalanceRowEditor.tsx
+stubs,web:apps/web/src/components/import/OpeningBalanceUploadStep.tsx,done,ported by import_export.web.03: apps/web/src/components/import/OpeningBalanceUploadStep.tsx
+stubs,web:apps/web/src/components/import/RegisterImportHistory.tsx,done,ported by import_export.web.03: apps/web/src/components/import/RegisterImportHistory.tsx
+chunks,import_export.web.03,done,all rows closed (parts 1-2)

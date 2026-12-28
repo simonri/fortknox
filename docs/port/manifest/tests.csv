@@ -1093,7 +1093,7 @@ src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,integr
 src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,done,apps/web/src/components/icons/icon-class.test.ts; cases 5/5
 src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,import_export,1,30,done,"apps/web/src/components/import/archive-dialog-reset-path.test.ts; cases 1/1, skipped until agent.api.16 ports ui-map's menuTrail and its fixture (what needs only the catalogs runs now)"
-src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,import_export,2,44,todo,
+src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,import_export,2,44,done,apps/web/src/components/import/opening-balance-result-resume-sie.test.ts; cases 2/2
 src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,332,todo,
 src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,import_export,2,62,todo,
 src/components/import/__tests__/sie-preview-step.test.ts,test,import_export,4,82,todo,
@@ -3269,12 +3269,12 @@ src/lib/import/camt054/__tests__/parser.test.ts,test,import_export,22,335,todo,
 src/lib/import/customers/__tests__/column-detector.test.ts,test,import_export,16,178,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 16/16
 src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,import_export,9,225,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 9/9
 src/lib/import/customers/__tests__/parser.test.ts,test,import_export,19,303,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 19/19
-src/lib/import/opening-balance/__tests__/amount-draft.test.ts,test,import_export,10,70,todo,
+src/lib/import/opening-balance/__tests__/amount-draft.test.ts,test,import_export,10,70,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/amount-draft.test.ts; cases 10/10
 src/lib/import/opening-balance/__tests__/cascade.test.ts,test,import_export,14,457,done,services/api/src/api/tests/import_export/test_opening_balance_cascade.py; cases 14/14
 src/lib/import/opening-balance/__tests__/column-detector.test.ts,test,import_export,7,99,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 7/7
 src/lib/import/opening-balance/__tests__/existing.test.ts,test,import_export,6,87,todo,
 src/lib/import/opening-balance/__tests__/parser.test.ts,test,import_export,20,346,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 20/20
-src/lib/import/opening-balance/__tests__/period-selection.test.ts,test,import_export,6,60,todo,
+src/lib/import/opening-balance/__tests__/period-selection.test.ts,test,import_export,6,60,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/period-selection.test.ts; cases 6/6
 src/lib/import/opening-balance/__tests__/review.test.ts,test,import_export,11,198,todo,
 src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,import_export,5,269,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
 src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,import_export,12,149,todo,

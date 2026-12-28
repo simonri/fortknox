@@ -1,12 +1,32 @@
 "use client";
 
-import { PortStub } from "@/lib/port-stub";
+import { Button } from "@fortknox/ui/components/button";
+import { Input } from "@fortknox/ui/components/input";
+import {
+  POPOVER_ENTER_CLASS,
+  POPOVER_SURFACE_CLASS,
+} from "@fortknox/ui/lib/popover-surface";
+import Fuse, { type IFuseOptions } from "fuse.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
+import {
+  ExclamationTriangleIcon,
+  PlusIcon,
+  ScaleIcon,
+  TrashIcon,
+} from "@/components/icons";
+import { ImportNotices } from "@/components/import/ImportNotices";
+import { getBasLoaded } from "@/lib/bookkeeping/bas-lazy";
+import type { BASReferenceAccount } from "@/lib/bookkeeping/bas-reference";
+import { lineBalance } from "@/lib/bookkeeping/line-balance";
+import { useBasReference } from "@/lib/bookkeeping/use-bas-reference";
+import { makeNotice } from "@/lib/import/notices";
+import {
+  openingBalanceAmountText,
+  openingBalanceDraftAmount,
+} from "@/lib/import/opening-balance/amount-draft";
+import { cn, formatAmount } from "@/lib/utils";
 
-/**
- * Stub of Accounted's src/components/import/OpeningBalanceRowEditor.tsx (import_export.web.03), with its exported
- * types and props, for CorrectOpeningBalanceDialog (bookkeeping, ported early by bookkeeping.web.01). Rendering it
- * throws until import_export ports it. Row: docs/port/manifest/stubs/bookkeeping.csv.
- */
 export interface EditableRow {
   id: string;
   account_number: string;
@@ -34,10 +54,446 @@ interface OpeningBalanceRowEditorProps {
   onChange: (state: OpeningBalanceEditorState) => void;
 }
 
-export default function OpeningBalanceRowEditor(
-  _props: OpeningBalanceRowEditorProps,
-): never {
-  throw new PortStub(
-    "src/components/import/OpeningBalanceRowEditor.tsx:default",
+// Balance-sheet accounts (class 1-2) drive the primary suggestions; numeric
+// queries fall back to the full chart. The chart is a lazily loaded chunk
+// (lib/bookkeeping/bas-lazy.ts): the indexes are built on first use after
+// it has arrived, and the suggestion list is empty until then.
+const FUSE_OPTIONS: IFuseOptions<BASReferenceAccount> = {
+  keys: ["account_number", "account_name"],
+  threshold: 0.3,
+  includeScore: true,
+};
+
+let fuseInstance: Fuse<BASReferenceAccount> | null = null;
+function getFuse(): Fuse<BASReferenceAccount> | null {
+  const chart = getBasLoaded();
+  if (!chart) return null;
+  if (!fuseInstance) fuseInstance = new Fuse(chart, FUSE_OPTIONS);
+  return fuseInstance;
+}
+
+let balanceFuseInstance: Fuse<BASReferenceAccount> | null = null;
+function getBalanceFuse(): Fuse<BASReferenceAccount> | null {
+  const chart = getBasLoaded();
+  if (!chart) return null;
+  if (!balanceFuseInstance) {
+    balanceFuseInstance = new Fuse(
+      chart.filter((a) => a.account_class === 1 || a.account_class === 2),
+      FUSE_OPTIONS,
+    );
+  }
+  return balanceFuseInstance;
+}
+
+type AmountField = "debit_amount" | "credit_amount";
+
+let idCounter = 0;
+function generateId() {
+  return `row_${++idCounter}_${Date.now()}`;
+}
+
+// Defense-in-depth dedup: if a seed source ever leaks duplicate accounts,
+// collapse them before the user sees them. Union validation_errors so a
+// warning surfaced only on the later row isn't silently dropped on merge.
+function dedupeRows(initialRows: EditableRow[]): EditableRow[] {
+  const byAccount = new Map<string, EditableRow>();
+  for (const r of initialRows) {
+    const key = r.account_number.replace(/\D/g, "");
+    const existing = byAccount.get(key);
+    if (existing) {
+      existing.debit_amount =
+        Math.round((existing.debit_amount + r.debit_amount) * 100) / 100;
+      existing.credit_amount =
+        Math.round((existing.credit_amount + r.credit_amount) * 100) / 100;
+      if (!existing.account_name && r.account_name)
+        existing.account_name = r.account_name;
+      if (r.validation_errors?.length) {
+        const seen = new Set(existing.validation_errors);
+        for (const err of r.validation_errors) {
+          if (!seen.has(err)) existing.validation_errors.push(err);
+        }
+      }
+      continue;
+    }
+    byAccount.set(key, {
+      id: r.id || generateId(),
+      account_number: r.account_number,
+      account_name: r.account_name,
+      debit_amount: r.debit_amount,
+      credit_amount: r.credit_amount,
+      validation_errors: [...r.validation_errors],
+      bas_match: r.bas_match,
+    });
+  }
+  return Array.from(byAccount.values());
+}
+
+/**
+ * The opening-balance line grid: editable account / debet / kredit rows with
+ * BAS autocomplete, a live debit-credit balance check, blocking of resultat-
+ * konton (class 3-8), and a "round to 2099" auto-balance for sub-1-SEK drift.
+ *
+ * Stateless about WHY it's editing: the wizard seeds it from a parsed file,
+ * the verifikat correction dialog seeds it from the booked IB's lines. Both
+ * read the current rows + validity through `onChange`.
+ */
+export default function OpeningBalanceRowEditor({
+  initialRows,
+  onChange,
+}: OpeningBalanceRowEditorProps) {
+  const [rows, setRows] = useState<EditableRow[]>(() =>
+    dedupeRows(initialRows),
+  );
+  const [activeAutocomplete, setActiveAutocomplete] = useState<string | null>(
+    null,
+  );
+  const [autocompleteQuery, setAutocompleteQuery] = useState("");
+  const autocompleteRef = useRef<HTMLDivElement>(null);
+  const [amountDraft, setAmountDraft] = useState<{
+    rowId: string;
+    field: AmountField;
+    text: string;
+  } | null>(null);
+  const t = useTranslations("import");
+  const tCommon = useTranslations("common");
+
+  // Hold onChange in a ref so an unstable (inline) callback identity can't
+  // retrigger the notifying effect below. Synced after each commit rather than
+  // during render (react-hooks/refs: refs must not be written while rendering).
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
+  const totals = useMemo(() => {
+    const {
+      totalDebit: debit,
+      totalCredit: credit,
+      difference: diff,
+    } = lineBalance(rows);
+    return { debit, credit, diff, isBalanced: diff === 0 };
+  }, [rows]);
+
+  const hasErrors = useMemo(() => {
+    return rows.some((r) => {
+      if (!/^\d{4}$/.test(r.account_number)) return true;
+      if (r.debit_amount === 0 && r.credit_amount === 0) return true;
+      if (r.validation_errors.length > 0) return true;
+      return false;
+    });
+  }, [rows]);
+
+  const canSubmit = totals.isBalanced && !hasErrors && rows.length >= 2;
+
+  // Push state up via the ref so an unstable `onChange` identity can't retrigger
+  // this effect. Memoised `totals` means it only fires when the user actually
+  // edits a row, never in a loop.
+  useEffect(() => {
+    onChangeRef.current({ rows, totals, canSubmit });
+  }, [rows, totals, canSubmit]);
+
+  const basReady = useBasReference();
+  const autocompleteResults = useMemo(() => {
+    if (!autocompleteQuery || autocompleteQuery.length < 1) return [];
+    const isNumeric = /^\d+$/.test(autocompleteQuery);
+    const fuse = isNumeric ? getFuse() : getBalanceFuse();
+    if (!fuse) return [];
+    return fuse.search(autocompleteQuery, { limit: 8 }).map((r) => r.item);
+    // basReady re-runs the search once the chart chunk has arrived.
+  }, [autocompleteQuery, basReady]);
+
+  const updateRow = useCallback((id: string, updates: Partial<EditableRow>) => {
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.id !== id) return r;
+        const updated = { ...r, ...updates };
+
+        // Re-validate
+        const errors: string[] = [];
+        if (!/^\d{4}$/.test(updated.account_number)) {
+          errors.push("Ogiltigt kontonummer");
+        }
+        const cls = Number.parseInt(updated.account_number.charAt(0), 10);
+        if (cls >= 3 && cls <= 8) {
+          errors.push(`Resultatkonto (klass ${cls})`);
+        }
+        updated.validation_errors = errors;
+
+        return updated;
+      }),
+    );
+  }, []);
+
+  const deleteRow = useCallback((id: string) => {
+    setRows((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
+  const addRow = useCallback(() => {
+    setRows((prev) => [
+      ...prev,
+      {
+        id: generateId(),
+        account_number: "",
+        account_name: "",
+        debit_amount: 0,
+        credit_amount: 0,
+        validation_errors: ["Ogiltigt kontonummer"],
+        bas_match: null,
+      },
+    ]);
+  }, []);
+
+  const selectAutocompleteItem = useCallback(
+    (rowId: string, account: BASReferenceAccount) => {
+      updateRow(rowId, {
+        account_number: account.account_number,
+        account_name: account.account_name,
+        bas_match: account.account_name,
+      });
+      setActiveAutocomplete(null);
+      setAutocompleteQuery("");
+    },
+    [updateRow],
+  );
+
+  const handleAutoBalance = useCallback(() => {
+    if (Math.abs(totals.diff) > 1) return; // Only auto-balance ≤ 1 SEK
+    if (totals.isBalanced) return;
+
+    const adjustmentRow: EditableRow = {
+      id: generateId(),
+      account_number: "2099",
+      account_name: "Årets resultat",
+      debit_amount: totals.diff > 0 ? 0 : Math.abs(totals.diff),
+      credit_amount: totals.diff > 0 ? totals.diff : 0,
+      validation_errors: [],
+      bas_match: "Årets resultat",
+    };
+    setRows((prev) => [...prev, adjustmentRow]);
+  }, [totals]);
+
+  // Double-click a debit or credit field to fill the amount that makes the
+  // difference zero, as the verifikat form does (handleFillBalance): the
+  // difference of every other row, when it is short on this side. Nothing
+  // happens when it is short on the other side or there is none. A figure on
+  // one side clears the other.
+  const fillDifference = (row: EditableRow, field: AmountField) => {
+    const { difference } = lineBalance(rows.filter((r) => r.id !== row.id));
+    const fill = field === "debit_amount" ? -difference : difference;
+    if (fill <= 0) return;
+    setAmountDraft(null);
+    updateRow(
+      row.id,
+      field === "debit_amount"
+        ? { debit_amount: fill, credit_amount: 0 }
+        : { credit_amount: fill, debit_amount: 0 },
+    );
+  };
+
+  // The field being typed in shows the typed text untouched; the row carries
+  // the amount parsed from it. Writing the parsed number back as the text ate
+  // a trailing decimal mark and a leading zero on every keystroke (crm#1836).
+  const amountInput = (row: EditableRow, field: AmountField, label: string) => {
+    const typing = amountDraft?.rowId === row.id && amountDraft.field === field;
+    return (
+      <Input
+        inputMode="decimal"
+        aria-label={label}
+        title={t("ob_fill_difference_tooltip")}
+        value={typing ? amountDraft.text : openingBalanceAmountText(row[field])}
+        onChange={(e) => {
+          const text = e.target.value;
+          setAmountDraft({ rowId: row.id, field, text });
+          updateRow(row.id, { [field]: openingBalanceDraftAmount(text) });
+        }}
+        onDoubleClick={() => fillDifference(row, field)}
+        onBlur={() => setAmountDraft(null)}
+        placeholder="0,00"
+        className="h-8 text-right tabular-nums w-28"
+      />
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="[&_th]:font-medium [&_th]:text-xs [&_th]:tracking-wider [&_th]:text-muted-foreground">
+            <tr className="border-b">
+              <th className="px-3 py-2 text-left w-28">Konto</th>
+              <th className="px-3 py-2 text-left">Kontonamn</th>
+              <th className="px-3 py-2 text-right w-32">Debet</th>
+              <th className="px-3 py-2 text-right w-32">Kredit</th>
+              <th className="px-3 py-2 w-10" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr
+                key={row.id}
+                className={cn(
+                  "border-b last:border-0",
+                  row.validation_errors.length > 0 && "bg-destructive/5",
+                )}
+              >
+                <td className="px-3 py-1.5 relative">
+                  <Input
+                    value={row.account_number}
+                    onChange={(e) => {
+                      const val = e.target.value
+                        .replace(/[^0-9]/g, "")
+                        .slice(0, 4);
+                      updateRow(row.id, { account_number: val });
+                      setActiveAutocomplete(row.id);
+                      setAutocompleteQuery(val);
+                    }}
+                    onFocus={() => {
+                      setActiveAutocomplete(row.id);
+                      setAutocompleteQuery(row.account_number);
+                    }}
+                    onBlur={() => {
+                      // Delay to allow click on autocomplete items
+                      setTimeout(() => setActiveAutocomplete(null), 200);
+                    }}
+                    placeholder="1930"
+                    className="h-8 font-mono tabular-nums w-20"
+                    maxLength={4}
+                  />
+                  {/* Autocomplete dropdown */}
+                  {activeAutocomplete === row.id &&
+                    autocompleteResults.length > 0 && (
+                      <div
+                        ref={autocompleteRef}
+                        className={cn(
+                          "absolute z-50 top-full left-3 mt-1 w-72 max-h-48 overflow-y-auto",
+                          POPOVER_SURFACE_CLASS,
+                          POPOVER_ENTER_CLASS,
+                        )}
+                      >
+                        {autocompleteResults.map((item) => (
+                          <button
+                            type="button"
+                            key={item.account_number}
+                            className="flex items-center gap-2 w-full px-3 py-1.5 text-left text-sm hover:bg-secondary/60 transition-colors"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              selectAutocompleteItem(row.id, item);
+                            }}
+                          >
+                            <span className="font-mono text-muted-foreground tabular-nums">
+                              {item.account_number}
+                            </span>
+                            <span className="truncate">
+                              {item.account_name}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                </td>
+                <td className="px-3 py-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm truncate max-w-xs">
+                      {row.account_name}
+                    </span>
+                    {row.validation_errors.length > 0 && (
+                      <span
+                        className="text-destructive shrink-0"
+                        title={row.validation_errors.join(", ")}
+                      >
+                        <ExclamationTriangleIcon className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className="px-3 py-1.5">
+                  {amountInput(row, "debit_amount", "Debet")}
+                </td>
+                <td className="px-3 py-1.5">
+                  {amountInput(row, "credit_amount", "Kredit")}
+                </td>
+                <td className="px-3 py-1.5">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => deleteRow(row.id)}
+                    aria-label={tCommon("delete")}
+                  >
+                    <TrashIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t-2 font-medium">
+              <td className="px-3 py-2" colSpan={2}>
+                Summa
+              </td>
+              <td className="px-3 py-2 text-right tabular-nums">
+                {totals.debit.toLocaleString("sv-SE", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </td>
+              <td className="px-3 py-2 text-right tabular-nums">
+                {totals.credit.toLocaleString("sv-SE", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </td>
+              <td />
+            </tr>
+            {!totals.isBalanced && (
+              <tr className="text-destructive">
+                <td className="px-3 py-1 text-sm" colSpan={2}>
+                  Differens
+                </td>
+                <td
+                  className="px-3 py-1 text-right tabular-nums text-sm"
+                  colSpan={2}
+                >
+                  {totals.diff.toLocaleString("sv-SE", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  SEK
+                </td>
+                <td />
+              </tr>
+            )}
+          </tfoot>
+        </table>
+      </div>
+
+      {/* Actions row */}
+      <div className="flex items-center gap-2">
+        <Button variant="outline" onClick={addRow}>
+          <PlusIcon className="h-3.5 w-3.5" />
+          Lägg till rad
+        </Button>
+        {!totals.isBalanced &&
+          Math.abs(totals.diff) <= 1 &&
+          Math.abs(totals.diff) >= 0.01 && (
+            <Button variant="outline" onClick={handleAutoBalance}>
+              <ScaleIcon className="h-3.5 w-3.5" />
+              Avrunda ({totals.diff > 0 ? "+" : ""}
+              {formatAmount(totals.diff)} till 2099)
+            </Button>
+          )}
+      </div>
+
+      {/* Warnings */}
+      {!totals.isBalanced && Math.abs(totals.diff) > 1 && (
+        <ImportNotices
+          notices={[
+            makeNotice("ob_editor_unbalanced", "action", {
+              diff: `${totals.diff.toLocaleString("sv-SE", { minimumFractionDigits: 2 })} SEK`,
+            }),
+          ]}
+        />
+      )}
+    </div>
   );
 }
