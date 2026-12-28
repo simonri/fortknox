@@ -871,8 +871,8 @@ files,src/app/api/reports/vat-declaration/check-reviews/route.ts,done,services/a
 routes,src/app/api/reports/vat-declaration/check-reviews/route.ts,done,DELETE GET POST /reports/vat-declaration/check-reviews: services/api/src/api/reports/vat_review_endpoints.py
 files,src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,done,services/api/src/api/reports/vat_review_endpoints.py
 routes,src/app/api/reports/vat-declaration/not-momsredovisning/route.ts,done,DELETE GET POST /reports/vat-declaration/not-momsredovisning: services/api/src/api/reports/vat_review_endpoints.py
-files,src/app/api/reports/cash-forecast/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py; the projection is the stub api.reports.forecast_build.build_cash_forecast (reports.api.11)
-routes,src/app/api/reports/cash-forecast/route.ts,done,GET /reports/cash-forecast: services/api/src/api/reports/cash_forecast_endpoints.py; the projection is the stub api.reports.forecast_build.build_cash_forecast (reports.api.11)
+files,src/app/api/reports/cash-forecast/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py
+routes,src/app/api/reports/cash-forecast/route.ts,done,GET /reports/cash-forecast: services/api/src/api/reports/cash_forecast_endpoints.py
 files,src/app/api/reports/cash-forecast/rows/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py
 routes,src/app/api/reports/cash-forecast/rows/route.ts,done,POST /reports/cash-forecast/rows: services/api/src/api/reports/cash_forecast_endpoints.py
 files,src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,done,services/api/src/api/reports/cash_forecast_endpoints.py
@@ -884,7 +884,7 @@ files,src/lib/budgets/session.ts,done,"services/api/src/api/reports/budget_endpo
 files,src/lib/budgets/grid.ts,done,web: apps/web/src/lib/budgets/grid.ts (browser code: only the /budget page reads it)
 files,src/lib/budgets/service.ts,done,"services/api/src/api/reports/budget_service.py; tests: services/api/src/api/tests/reports/test_budget_routes.py and test_budget_operations.py (getBudget and budgetVsActual, which only the v1 and MCP doors reach)"
 files,src/lib/reports/dimension-cross-request.ts,done,"ported early by reports.api.10: services/api/src/api/reports/dimension_cross_endpoints.py (_read_request, _failure)"
-files,src/lib/forecast/rows.ts,todo,"listing, a person's row and cancelling ported early by reports.api.10: services/api/src/api/reports/forecast_rows.py; upsertForecastRows and its RPC stub are reports.api.11's"
+files,src/lib/forecast/rows.ts,done,"services/api/src/api/reports/forecast_rows.py; upsertForecastRows tested by services/api/src/api/tests/reports/test_forecast_rows_upsert.py, its RPC by tests/integrity/test_pg_cash_forecast_rows.py"
 files,src/app/api/budgets/__tests__/budgets.test.ts,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
 tests,src/app/api/budgets/__tests__/budgets.test.ts,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
 files,src/app/api/reports/cash-forecast/__tests__/routes.test.ts,done,services/api/src/api/tests/reports/test_cash_forecast_routes.py; cases 12/12
@@ -933,8 +933,25 @@ files,src/lib/forecast/adapters/payment-orders.ts,done,services/api/src/api/repo
 files,src/lib/forecast/adapters/recurring.ts,done,services/api/src/api/reports/forecast_adapters/recurring.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
 files,src/lib/forecast/__tests__/adapters.test.ts,done,"services/api/src/api/tests/reports/test_forecast_adapters.py and test_forecast_adapter_reads.py (the loader case, over real rows); cases 23/23"
 tests,src/lib/forecast/__tests__/adapters.test.ts,done,"services/api/src/api/tests/reports/test_forecast_adapters.py and test_forecast_adapter_reads.py (the loader case, over real rows); cases 23/23"
-files,src/lib/forecast/types.ts,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py
-files,src/lib/forecast/adapters/salary.ts,todo,salaryFlows ported early by reports.api.10: services/api/src/api/reports/forecast_adapters/salary.py; loadSalaryInputs is reports.api.11's
-files,src/lib/forecast/adapters/tax.ts,todo,"taxOutflows, taxCharges and fSkattDueDates ported early by reports.api.10: services/api/src/api/reports/forecast_adapters/tax.py; loadTaxInputs is reports.api.11's"
-files,src/lib/forecast/calendar.ts,todo,every function ported early by tenancy.api.05 and reports.api.10: services/api/src/api/reports/forecast_calendar.py; reports.api.11 closes it with its two stub rows
+files,src/lib/forecast/types.ts,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py; also web: apps/web/src/lib/forecast/types.ts
+files,src/lib/forecast/adapters/salary.ts,done,services/api/src/api/reports/forecast_adapters/salary.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+files,src/lib/forecast/adapters/tax.ts,done,services/api/src/api/reports/forecast_adapters/tax.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+files,src/lib/forecast/calendar.ts,done,services/api/src/api/reports/forecast_calendar.py; also web: apps/web/src/lib/forecast/calendar.ts
 chunks,reports.api.10,done,"all 37 file rows closed, over two parts"
+files,src/lib/forecast/build.ts,done,services/api/src/api/reports/forecast_build.py; parity tests/parity/reports/cash_forecast.expected.json.gz
+files,src/lib/forecast/project.ts,done,services/api/src/api/reports/forecast_project.py; parity tests/parity/reports/cash_forecast.expected.json.gz
+files,src/lib/forecast/realise.ts,done,"services/api/src/api/reports/forecast_realise.py, re-exported from api.reports.service; the match rule is arkiv's, ported ahead at api.arkiv.agreements.observe (stubs/reports.csv)"
+files,src/lib/forecast/report-view.ts,done,"web: apps/web/src/lib/forecast/report-view.ts (only LikviditetsprognosView reads it, reports.web.08), with its types.ts"
+stubs,api.reports.service.realise_forecast_rows,done,"ported by reports.api.11: services/api/src/api/reports/forecast_realise.py, re-exported from the service"
+stubs,api.reports.forecast_rows.upsert_cash_forecast_rows,done,ported by reports.api.11: services/api/src/api/reports/forecast_rows.py
+stubs,api.reports.forecast_build.build_cash_forecast,done,ported by reports.api.11: services/api/src/api/reports/forecast_build.py
+stubs,api.reports.forecast_calendar,done,kept by reports.api.11 as the port: services/api/src/api/reports/forecast_calendar.py
+stubs,web:apps/web/src/lib/forecast/calendar.ts,done,kept by reports.api.11 as the web copy
+files,src/lib/forecast/__tests__/build.test.ts,done,services/api/src/api/tests/reports/test_forecast_build.py (and the route over the real tables); cases 4/4; parity tests/parity/reports/cash_forecast.expected.json.gz
+tests,src/lib/forecast/__tests__/build.test.ts,done,services/api/src/api/tests/reports/test_forecast_build.py (and the route over the real tables); cases 4/4; parity tests/parity/reports/cash_forecast.expected.json.gz
+files,src/lib/forecast/__tests__/project.test.ts,done,services/api/src/api/tests/reports/test_forecast_project.py; cases 7/7
+tests,src/lib/forecast/__tests__/project.test.ts,done,services/api/src/api/tests/reports/test_forecast_project.py; cases 7/7
+files,src/lib/forecast/__tests__/realise.test.ts,done,services/api/src/api/tests/reports/test_forecast_realise.py; cases 14/14 (the 5 loader cases over real rows); parity tests/parity/reports/forecast_realisations.expected.json.gz
+tests,src/lib/forecast/__tests__/realise.test.ts,done,services/api/src/api/tests/reports/test_forecast_realise.py; cases 14/14 (the 5 loader cases over real rows); parity tests/parity/reports/forecast_realisations.expected.json.gz
+files,src/lib/forecast/__tests__/report-view.test.ts,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12
+tests,src/lib/forecast/__tests__/report-view.test.ts,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12

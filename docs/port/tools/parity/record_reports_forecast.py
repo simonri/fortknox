@@ -1,7 +1,8 @@
-"""Records what each register projects into the liquidity forecast (reports.api.10) against Node (reports_forecast_oracle.ts):
+"""Records what each register projects into the liquidity forecast (reports.api.10), the whole forecast and what arriving bank rows
+realise of it (reports.api.11), against Node (reports_forecast_oracle.ts):
 
   docs/port/tools/parity/setup.sh                              # once: the Accounted copy and its node_modules
-  python3 -I docs/port/tools/parity/record_reports_forecast.py # writes forecast_adapters.expected.json.gz
+  python3 -I docs/port/tools/parity/record_reports_forecast.py # writes the three fixtures
 
 Every case comes from a seeded generator, so a re-record against the same Accounted commit reproduces the file.
 """
@@ -168,12 +169,50 @@ def world() -> dict[str, Any]:
   }
 
 
-def main() -> None:
+SOURCES = ["payment_orders", "receivables", "payables", "salary", "tax", "recurring_invoices", "forecast_rows"]
+
+
+def forecast() -> dict[str, Any]:
+  """A company's whole forecast, some of its sources out of reach."""
+  return {**world(), "unread": [source for source in SOURCES if rng.random() < 0.05], "weeks": rng.choice([None, 0, 1, 8, 13, 26, 40])}
+
+
+def arrival() -> list[Any]:
+  """Open forecast rows, the bank rows that arrived, and which of those realised a row before."""
+  amounts = [rng.randint(1, 5_000_000) / 100 for _ in range(3)]
+  names = ["Kvarnen", "Fastighets AB Kvarnen", "Boom", "Städbolaget AB", "AB", ""]
+  texts = ["KVARNEN FASTIGHETS AB", "BOOM PAYOUT 4471", "Faktura Städbolaget", "SWISH OKÄND", "INSÄTTNING", None]
+
+  def day() -> str:
+    return (date(2026, 11, 15) + timedelta(days=rng.randint(-14, 14))).isoformat()
+
+  def size() -> float:
+    return round(rng.choice(amounts) + rng.choice([0, 0, 0, 0, 0.01]), 2)
+
+  def bank_row(n: int) -> dict[str, Any]:
+    said = {"description": rng.choice(texts), "original_description": rng.choice(texts), "merchant_name": rng.choice([None, None, *texts])}
+    money = {"amount": size() * rng.choice([1, -1]), "currency": rng.choice(["SEK", "SEK", "SEK", None, "EUR"])}
+    return {"id": f"tx-{n}", "date": day(), **money, **said, "is_ignored": rng.random() < 0.1}
+
+  def row(n: int) -> dict[str, Any]:
+    said = {"note": rng.choice([None, *names]), "external_source": rng.choice([None, None, "boom"])}
+    return {"id": f"row-{n}", "expected_date": day(), "amount": size(), "direction": rng.choice(["in", "out"]), "currency": "SEK", **said}
+
+  return [[row(n) for n in some(5)], [bank_row(n) for n in some(7)], rng.choice([[], [], ["tx-0"]])]
+
+
+def record(export: str, cases: list[list[Any]], name: str) -> None:
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / "cases.json"
-    inputs.write_text(json.dumps({"cases": [{"args": [world()]} for _ in range(400)]}))
-    oracle = ["parity:reports_forecast_oracle.ts", "forecastAdapters", str(inputs)]
-    subprocess.run(["node", str(HERE / "run.mjs"), *oracle, "--out", str(OUT / "forecast_adapters.expected.json.gz")], check=True)
+    inputs.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
+    oracle = ["parity:reports_forecast_oracle.ts", export, str(inputs)]
+    subprocess.run(["node", str(HERE / "run.mjs"), *oracle, "--out", str(OUT / f"{name}.expected.json.gz")], check=True)
+
+
+def main() -> None:
+  record("forecastAdapters", [[world()] for _ in range(400)], "forecast_adapters")
+  record("cashForecast", [[forecast()] for _ in range(200)], "cash_forecast")
+  record("realisations", [arrival() for _ in range(600)], "forecast_realisations")
 
 
 if __name__ == "__main__":

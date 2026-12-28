@@ -1,8 +1,5 @@
-"""The ISO-week and month helpers of src/lib/forecast/calendar.ts (reports.api.11), copied verbatim ahead of reports by
-tenancy.api.05 for the byrå tasks (api.teams.tasks): pure functions, so a raising stub would break every week view.
-A stub row of reports (stubs/tenancy.csv), pinned by tests/tenancy/test_byra_task_schedule.py; reports replaces it
-with its port of the file.
-"""
+"""ISO 8601 weeks and months on `YYYY-MM-DD` strings (port of src/lib/forecast/calendar.ts): accounting dates have no wall-clock part,
+so no DST edge can move a day."""
 
 import calendar
 from datetime import date

@@ -1,4 +1,8 @@
-/** Oracle for what each register projects into the liquidity forecast (reports.api.10, record_reports_forecast.py). */
+/** Oracle for what each register projects into the liquidity forecast (reports.api.10) and the whole forecast (reports.api.11);
+ * record_reports_forecast.py. */
+import { registerHooks } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   type ForecastRowForProjection,
   forecastRowFlows,
@@ -34,6 +38,11 @@ import {
   type VatPeriodDue,
 } from "@/lib/forecast/adapters/tax";
 import { forecastEnd } from "@/lib/forecast/calendar";
+import {
+  type ArrivedBankRow,
+  pickRealisations,
+  type RealisableForecastRow,
+} from "@/lib/forecast/realise";
 
 interface World {
   today: string;
@@ -122,3 +131,85 @@ export function forecastAdapters(world: World) {
     taxes: taxOutflows(charges, world.saldo + inFlight, window),
   };
 }
+
+// ── the whole forecast (reports.api.11) ──────────────────────────────────────
+
+const STAND_INS = pathToFileURL(
+  resolve(__dirname, "reports_forecast_stand_ins.ts"),
+).href;
+
+type Loaded = Record<string, () => unknown>;
+
+/** What each loader answers for the case. A source in `unread` fails. */
+function loadersOf(world: World & { unread: string[] }): Loaded {
+  // The longest horizon: taxCharges keeps the due dates inside the case's own.
+  const window = { today: world.today, end: forecastEnd(world.today, 26) };
+  const read = (source: string, answer: unknown) => () => {
+    if (world.unread.includes(source)) throw new Error(`${source} down`);
+    return answer;
+  };
+  const bank = openingFromBankBalances(world.accounts, world.today);
+  const unknown = {
+    amount: 0,
+    source: "unknown",
+    as_of: null,
+    age_days: null,
+    accounts: [],
+  };
+  return {
+    loadOpening: () => ({ ...bank, opening: bank.opening ?? unknown }),
+    loadPaymentOrders: read("payment_orders", world.orders),
+    loadReceivablesReport: read("receivables", world.receivables),
+    loadPayablesReport: read("payables", world.payables),
+    loadSalaryInputs: read("salary", { ...world, caveats: [] }),
+    loadTaxInputs: read("tax", {
+      ...world,
+      saldo: world.synced ? world.saldo : 0,
+      snapshotFetchedAtMs: world.synced ? Date.parse(world.now) : null,
+      fSkattDueDates: fSkattDueDates(window, {
+        vat_registered: world.vatRegistered,
+        vat_taxable_base_over_40m: world.over40m,
+        preliminary_tax_first_due_date: world.firstDue,
+      }),
+      caveats: [],
+    }),
+    loadRecurringSchedules: read("recurring_invoices", {
+      schedules: world.schedules,
+      vatRegistered: world.vatRegistered,
+    }),
+    loadOpenForecastRows: read("forecast_rows", {
+      rows: world.rows,
+      pastOpenRows: world.pastOpenRows,
+    }),
+  };
+}
+
+// build.ts gets reports_forecast_stand_ins.ts for its adapters: their real rules, with the loaders answering from the case.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    return specifier.startsWith("./adapters/") &&
+      context.parentURL?.includes("/lib/forecast/build")
+      ? { url: STAND_INS, shortCircuit: true }
+      : nextResolve(specifier, context);
+  },
+});
+
+/** buildCashForecast itself over what the loaders answer, at the case's own clock. */
+export async function cashForecast(world: World & { unread: string[] }) {
+  (globalThis as any).__forecastLoaders = loadersOf(world);
+  const clock = Date.now;
+  Date.now = () => Date.parse(world.now);
+  try {
+    const { buildCashForecast } = await import("@/lib/forecast/build");
+    return await buildCashForecast({} as never, "company-1", world);
+  } finally {
+    Date.now = clock;
+  }
+}
+
+/** Which of the arrived bank rows realises which forecast row. */
+export const realisations = (
+  rows: RealisableForecastRow[],
+  bankRows: ArrivedBankRow[],
+  used: string[],
+) => pickRealisations(rows, bankRows, new Set(used));

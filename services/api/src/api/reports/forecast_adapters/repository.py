@@ -12,9 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
 from api.models.banking import CashAccount
+from api.models.integrations_core import ExtensionData
 from api.models.invoicing import RecurringInvoiceSchedule, RecurringInvoiceScheduleItem, RecurringInvoiceScheduleStatus
 from api.models.parties import Customer
 from api.models.platform import CashForecastRow, CashForecastRowStatus, PaymentOrder, PaymentOrderBatch, PaymentOrderStatus
+from api.models.salary import Employee, SalaryRun, SalaryRunStatus
+from api.models.tax import SkattekontoTransaction, SkattekontoTransactionStatus
 from api.models.tenancy import CompanySettings
 from api.reports.forecast_types import ForecastWindow
 
@@ -32,6 +35,27 @@ _ORDER_COLUMNS = (
   PaymentOrder.reference,
 )
 _ORDER_LIMIT = 1000
+
+_RUN_COLUMNS = (
+  SalaryRun.id,
+  SalaryRun.period_year,
+  SalaryRun.period_month,
+  SalaryRun.payment_date,
+  SalaryRun.status,
+  SalaryRun.total_net,
+  SalaryRun.total_tax,
+  SalaryRun.total_avgifter,
+  SalaryRun.is_correction,
+)
+_COMPLETED_RUNS = (SalaryRunStatus.APPROVED, SalaryRunStatus.PAID, SalaryRunStatus.BOOKED)
+
+_TAX_SETTINGS = (
+  CompanySettings.vat_registered,
+  CompanySettings.moms_period,
+  CompanySettings.vat_taxable_base_over_40m,
+  CompanySettings.preliminary_tax_monthly,
+  CompanySettings.preliminary_tax_first_due_date,
+)
 
 
 def _day(iso: str) -> Any:
@@ -155,6 +179,52 @@ class ForecastRepository:
 
   async def vat_registered(self) -> bool | None:
     return await self.session.scalar(select(CompanySettings.vat_registered).where(CompanySettings.company_id == self.company_id))
+
+  async def salary_runs_paid_from(self, since: str) -> list[dict[str, Any]]:
+    query = select(*_RUN_COLUMNS).where(SalaryRun.company_id == self.company_id, SalaryRun.payment_date >= _day(since))
+    return await self._rows(query.order_by(SalaryRun.payment_date, SalaryRun.id))
+
+  async def latest_paying_salary_run(self) -> dict[str, Any] | None:
+    """The latest approved, paid or booked run that paid anything, corrections aside."""
+    query = select(*_RUN_COLUMNS).where(
+      SalaryRun.company_id == self.company_id, SalaryRun.status.in_(_COMPLETED_RUNS), SalaryRun.is_correction.is_(False), SalaryRun.total_net > 0
+    )
+    rows = await self._rows(query.order_by(SalaryRun.payment_date.desc(), SalaryRun.id).limit(1))
+    return rows[0] if rows else None
+
+  async def active_employees(self) -> list[dict[str, Any]]:
+    pay = (Employee.salary_type, Employee.monthly_salary, Employee.employment_degree)
+    query = select(Employee.id, *pay, Employee.employment_start, Employee.employment_end)
+    return await self._rows(query.where(Employee.company_id == self.company_id, Employee.is_active.is_(True)))
+
+  async def salary_pay_day(self) -> int | None:
+    return await self.session.scalar(select(CompanySettings.salary_pay_day).where(CompanySettings.company_id == self.company_id))
+
+  async def tax_settings(self) -> dict[str, Any]:
+    rows = await self._rows(select(*_TAX_SETTINGS).where(CompanySettings.company_id == self.company_id))
+    return rows[0] if rows else {column.key: None for column in _TAX_SETTINGS}
+
+  async def skattekonto_snapshot(self) -> Any:
+    """What the last sync of the skattekonto stored: {saldo, fetchedAt}, or None for a company that does not sync it."""
+    return await self.session.scalar(
+      select(ExtensionData.value).where(
+        ExtensionData.company_id == self.company_id, ExtensionData.extension_id == "skatteverket", ExtensionData.key == "skattekonto_balance_snapshot"
+      )
+    )
+
+  async def upcoming_skattekonto_rows(self) -> list[Any]:
+    """Skatteverket's own debits and credits to come: {due_date, amount, text}."""
+    row = SkattekontoTransaction
+    query = (
+      select(
+        func.coalesce(row.forfallodatum, row.transaktionsdatum).label("due_date"),
+        row.belopp_skatteverket.label("amount"),
+        row.transaktionstext.label("text"),
+      )
+      .where(row.company_id == self.company_id, row.status == SkattekontoTransactionStatus.UPCOMING)
+      .order_by(row.transaktionsdatum, row.id)
+    )
+    return await self._rows(query)
 
 
 def _order(columns: Sequence[Any], executed_at: datetime | None, matched_at: datetime | None, signing: dict[str, Any] | None) -> dict[str, Any]:

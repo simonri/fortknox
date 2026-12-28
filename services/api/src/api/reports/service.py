@@ -13,6 +13,7 @@ from api.reports.ar_reconciliation import generate_ar_reconciliation
 from api.reports.balance_sheet import generate_balance_sheet
 from api.reports.behandlingshistorik import generate_behandlingshistorik, resolve_user_labels_from_profiles
 from api.reports.continuity_check import validate_balance_continuity
+from api.reports.forecast_realise import realise_forecast_rows
 from api.reports.income_statement import generate_income_statement
 from api.reports.kassaflodesanalys import generate_kassaflodesanalys, generate_kassaflodesanalys_with_statement
 from api.reports.kpi import calculate_cash_position, calculate_vat_liability
@@ -73,6 +74,7 @@ __all__ = [
   "load_vat_declaration_ledger",
   "outstanding_as_of",
   "parse_ledger_as_of_date",
+  "realise_forecast_rows",
   "record_app_release",
   "report_to_workbook",
   "resolve_outstanding_as_of",
@@ -145,10 +147,3 @@ def helarsmoms_has_eu_trade(setting: bool | None, books_show_eu_trade: bool) -> 
   has the earlier EU-trade due date: the company says it trades with other EU countries (vat_has_eu_trade), or the
   räkenskapsår's own rutor show it. For tax.api.01 (the deadline schedule)."""
   return setting is True or books_show_eu_trade
-
-
-async def realise_forecast_rows(session: Any, company_id: str, arrived: list[dict[str, Any]]) -> dict[str, int]:
-  """src/lib/forecast/realise.ts realiseForecastRows: mark the open liquidity forecast rows the arrived bank rows pay
-  realised; answers `{checked, realised}`. Never books. Stub (PLAN 4.10), needed by events.api.03 (the forecast-realise
-  consumer of transaction.synced)."""
-  raise PortStub("src/lib/forecast/realise.ts:realiseForecastRows")

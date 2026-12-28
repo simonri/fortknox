@@ -1,7 +1,6 @@
 """Salaries: a run counts once, as its net pay on its payment date; the tax withheld and the arbetsgivaravgifter leave through the
 skattekonto on the AGI's due date (tax.py reads them from here). What a salary payment order already pays of a run counts at the
-order's date instead (payment_orders.py). Port of src/lib/forecast/adapters/salary.ts; its loader, loadSalaryInputs, is
-reports.api.11's.
+order's date instead (payment_orders.py). Port of src/lib/forecast/adapters/salary.ts.
 
 A month inside the horizon without a run is estimated, and says so: the last approved run repeated, or, for a company that has never
 run payroll here, the monthly salaries of the employees with arbetsgivaravgifter at the year's statutory rate and the tax withheld
@@ -10,11 +9,16 @@ taken as 30 % of gross. Pension premiums and Fora are not estimated: they arrive
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any, NamedTuple, TypedDict
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.money import Number, from_double, round_ore, round_ore_double, to_double
-from api.reports.forecast_calendar import day_in_month, month_of, months_between
+from api.reports.forecast_adapters.repository import ForecastRepository
+from api.reports.forecast_calendar import add_months, day_in_month, month_of, months_between
 from api.reports.forecast_types import CashFlow, ForecastCaveat, ForecastWindow
 from api.salary.next_run_period import DEFAULT_SALARY_PAY_DAY
+from api.salary.payroll_config import load_payroll_config
 from api.salary.work_schedule import degree_adjusted_monthly_salary
 
 ESTIMATED_TAX_SHARE = 0.3
@@ -38,6 +42,15 @@ class SalaryResult(NamedTuple):
   flows: list[CashFlow]
   tax_basis: dict[str, SalaryTaxBasis]
   """Keyed by the month the pay goes out (the AGI's redovisningsperiod), YYYY-MM."""
+  caveats: list[ForecastCaveat]
+
+
+class LoadedSalaryInputs(NamedTuple):
+  runs: list[dict[str, Any]]
+  basis_run: dict[str, Any] | None
+  employees: list[dict[str, Any]]
+  pay_day: int | None
+  avgifter_rate: Number | None
   caveats: list[ForecastCaveat]
 
 
@@ -183,3 +196,29 @@ def _estimate_month(
     return _MonthEstimate(_ZERO, _ZERO, _ZERO, hourly)
   tax = round_ore_double(gross * ESTIMATED_TAX_SHARE)
   return _MonthEstimate(round_ore(gross - tax), from_double(tax), round_ore(gross * to_double(avgifter_rate)), hourly)
+
+
+async def load_salary_inputs(session: AsyncSession, company_id: UUID | str, window: ForecastWindow) -> LoadedSalaryInputs:
+  repository = ForecastRepository(session, company_id)
+  # Two months back: a run paid then still has its AGI due inside the horizon.
+  runs = await repository.salary_runs_paid_from(f"{add_months(month_of(window['today']), -2)}-01")
+  basis_run = await repository.latest_paying_salary_run()
+  employees = await repository.active_employees()
+  avgifter_rate: Number | None = None
+  caveats: list[ForecastCaveat] = []
+  # The rate only matters for an estimate from the employee register.
+  if basis_run is None and employees:
+    year = int(window["today"][:4])
+    try:
+      async with session.begin_nested():
+        # A fraction (0.3142), as the calculation engine multiplies it.
+        avgifter_rate = (await load_payroll_config(session, year))["avgifterTotal"]
+    except Exception:
+      caveats.append(
+        {
+          "code": "SALARY_RATES_MISSING",
+          "message_sv": f"Arbetsgivaravgifterna för {year} saknas, så lön för månader utan lönekörning kunde inte uppskattas.",
+          "message_en": f"The employer contribution rates for {year} are missing, so salary for months without a salary run could not be estimated.",
+        }
+      )
+  return LoadedSalaryInputs(runs, basis_run, employees, await repository.salary_pay_day(), avgifter_rate, caveats)

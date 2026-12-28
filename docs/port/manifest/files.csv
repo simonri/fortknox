@@ -1443,7 +1443,7 @@ src/app/api/reports/behandlingshistorik/route.ts,route,api,128,reports,reports.a
 src/app/api/reports/bokslutsbilagor/__tests__/route.test.ts,test,api,104,reports,reports.api.01,done,services/api/src/api/tests/reports/test_archive_routes.py; cases 5/5
 src/app/api/reports/bokslutsbilagor/route.ts,route,api,62,reports,reports.api.01,done,services/api/src/api/reports/archive_endpoints.py; answers 500 until api.closing.service.build_bokslut_checklist is ported (closing.api.04)
 src/app/api/reports/cash-forecast/__tests__/routes.test.ts,test,api,233,reports,reports.api.10,done,services/api/src/api/tests/reports/test_cash_forecast_routes.py; cases 12/12
-src/app/api/reports/cash-forecast/route.ts,route,api,44,reports,reports.api.10,done,services/api/src/api/reports/cash_forecast_endpoints.py; the projection is the stub api.reports.forecast_build.build_cash_forecast (reports.api.11)
+src/app/api/reports/cash-forecast/route.ts,route,api,44,reports,reports.api.10,done,services/api/src/api/reports/cash_forecast_endpoints.py
 src/app/api/reports/cash-forecast/rows/[id]/cancel/route.ts,route,api,25,reports,reports.api.10,done,services/api/src/api/reports/cash_forecast_endpoints.py
 src/app/api/reports/cash-forecast/rows/route.ts,route,api,24,reports,reports.api.10,done,services/api/src/api/reports/cash_forecast_endpoints.py
 src/app/api/reports/dimension-cross/__tests__/route.test.ts,test,api,243,reports,reports.api.10,done,services/api/src/api/tests/reports/test_dimension_cross_routes.py; cases 15/15
@@ -7571,7 +7571,7 @@ src/lib/events/handlers/agent-feedback-relay-handler.ts,lib,api,114,events,event
 src/lib/events/handlers/company-deleted-bank-feed-handler.ts,lib,api,81,events,events.api.03,done,services/api/src/api/events/handlers/company_deleted_bank_feed.py (consumer deleted-company-bank-feeds; disconnect_bank_feed_connection is a banking stub)
 src/lib/events/handlers/document-read-handler.ts,lib,api,31,events,events.api.01,done,"services/api/src/api/events/handlers/document_read.py (enqueue_document_read raises to the bus, consumer document-read); closed by events.delta.01 at f55bc8614"
 src/lib/events/handlers/event-log-handler.ts,lib,api,284,events,events.api.01,done,services/api/src/api/events/handlers/event_log.py (PERSISTED_EVENT_TYPES = the public catalogue + INTERNAL_PERSISTED_EVENT_TYPES; write_event_log; journal_entry.committed insert-or-ignore on dedupe_key; every persisted type subscribed); closed by events.delta.01 at f55bc8614
-src/lib/events/handlers/forecast-realise-handler.ts,lib,api,15,events,events.api.03,done,services/api/src/api/events/handlers/arrival.py (consumer forecast-realise; realise_forecast_rows is a reports stub)
+src/lib/events/handlers/forecast-realise-handler.ts,lib,api,15,events,events.api.03,done,services/api/src/api/events/handlers/arrival.py (consumer forecast-realise)
 src/lib/events/handlers/inbox-bank-match-handler.ts,lib,api,23,events,events.api.03,done,services/api/src/api/events/handlers/arrival.py (consumer inbox-bank-match; propose_bank_matches_for_arrived_rows is an agent stub)
 src/lib/events/handlers/inbox-companion-handler.ts,lib,api,34,events,events.api.03,done,services/api/src/api/events/handlers/arrival.py (consumer inbox-receipt-follow; follow_receipts_of_supplier_invoice is an agent stub)
 src/lib/events/index.ts,lib,api,1,events,events.api.01,done,services/api/src/api/events/bus.py (event_bus)
@@ -7626,24 +7626,24 @@ src/lib/feed-sync/connector-routes.ts,lib,api,601,banking,banking.api.13,done,ba
 src/lib/feed-sync/cursor-window.ts,lib,api,119,banking,banking.api.06,done,services/api/src/api/transactions/feed_sync.py
 src/lib/feed-sync/sync-outcome.ts,lib,api,87,banking,banking.api.13,done,banking.api.13: apps/web/src/lib/feed-sync/sync-outcome.ts (browser-only)
 src/lib/forecast/__tests__/adapters.test.ts,test,api,507,reports,reports.api.10,done,"services/api/src/api/tests/reports/test_forecast_adapters.py and test_forecast_adapter_reads.py (the loader case, over real rows); cases 23/23"
-src/lib/forecast/__tests__/build.test.ts,test,api,145,reports,reports.api.11,todo,
-src/lib/forecast/__tests__/project.test.ts,test,api,106,reports,reports.api.11,todo,
-src/lib/forecast/__tests__/realise.test.ts,test,api,162,reports,reports.api.11,todo,
-src/lib/forecast/__tests__/report-view.test.ts,test,api,159,reports,reports.api.11,todo,
+src/lib/forecast/__tests__/build.test.ts,test,api,145,reports,reports.api.11,done,services/api/src/api/tests/reports/test_forecast_build.py (and the route over the real tables); cases 4/4; parity tests/parity/reports/cash_forecast.expected.json.gz
+src/lib/forecast/__tests__/project.test.ts,test,api,106,reports,reports.api.11,done,services/api/src/api/tests/reports/test_forecast_project.py; cases 7/7
+src/lib/forecast/__tests__/realise.test.ts,test,api,162,reports,reports.api.11,done,services/api/src/api/tests/reports/test_forecast_realise.py; cases 14/14 (the 5 loader cases over real rows); parity tests/parity/reports/forecast_realisations.expected.json.gz
+src/lib/forecast/__tests__/report-view.test.ts,test,api,159,reports,reports.api.11,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12
 src/lib/forecast/adapters/forecast-rows.ts,lib,api,99,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/forecast_rows.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
 src/lib/forecast/adapters/invoices.ts,lib,api,139,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/invoices.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
 src/lib/forecast/adapters/opening.ts,lib,api,126,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/opening.py; reads: repository.py; the booked balance is the stub api.reports.measures.registry.get_measure (reports.api.11); parity tests/parity/reports/forecast_adapters.expected.json.gz
 src/lib/forecast/adapters/payment-orders.ts,lib,api,187,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/payment_orders.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
 src/lib/forecast/adapters/recurring.ts,lib,api,121,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/recurring.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
-src/lib/forecast/adapters/salary.ts,lib,api,256,reports,reports.api.11,todo,salaryFlows ported early by reports.api.10: services/api/src/api/reports/forecast_adapters/salary.py; loadSalaryInputs is reports.api.11's
-src/lib/forecast/adapters/tax.ts,lib,api,399,reports,reports.api.11,todo,"taxOutflows, taxCharges and fSkattDueDates ported early by reports.api.10: services/api/src/api/reports/forecast_adapters/tax.py; loadTaxInputs is reports.api.11's"
-src/lib/forecast/build.ts,lib,api,198,reports,reports.api.11,todo,
-src/lib/forecast/calendar.ts,lib,api,58,reports,reports.api.11,todo,every function ported early by tenancy.api.05 and reports.api.10: services/api/src/api/reports/forecast_calendar.py; reports.api.11 closes it with its two stub rows
-src/lib/forecast/project.ts,lib,api,89,reports,reports.api.11,todo,
-src/lib/forecast/realise.ts,lib,api,163,reports,reports.api.11,todo,
-src/lib/forecast/report-view.ts,lib,api,141,reports,reports.api.11,todo,
-src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,todo,"listing, a person's row and cancelling ported early by reports.api.10: services/api/src/api/reports/forecast_rows.py; upsertForecastRows and its RPC stub are reports.api.11's"
-src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py
+src/lib/forecast/adapters/salary.ts,lib,api,256,reports,reports.api.11,done,services/api/src/api/reports/forecast_adapters/salary.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+src/lib/forecast/adapters/tax.ts,lib,api,399,reports,reports.api.11,done,services/api/src/api/reports/forecast_adapters/tax.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
+src/lib/forecast/build.ts,lib,api,198,reports,reports.api.11,done,services/api/src/api/reports/forecast_build.py; parity tests/parity/reports/cash_forecast.expected.json.gz
+src/lib/forecast/calendar.ts,lib,api,58,reports,reports.api.11,done,services/api/src/api/reports/forecast_calendar.py; also web: apps/web/src/lib/forecast/calendar.ts
+src/lib/forecast/project.ts,lib,api,89,reports,reports.api.11,done,services/api/src/api/reports/forecast_project.py; parity tests/parity/reports/cash_forecast.expected.json.gz
+src/lib/forecast/realise.ts,lib,api,163,reports,reports.api.11,done,"services/api/src/api/reports/forecast_realise.py, re-exported from api.reports.service; the match rule is arkiv's, ported ahead at api.arkiv.agreements.observe (stubs/reports.csv)"
+src/lib/forecast/report-view.ts,lib,api,141,reports,reports.api.11,done,"web: apps/web/src/lib/forecast/report-view.ts (only LikviditetsprognosView reads it, reports.web.08), with its types.ts"
+src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,done,"services/api/src/api/reports/forecast_rows.py; upsertForecastRows tested by services/api/src/api/tests/reports/test_forecast_rows_upsert.py, its RPC by tests/integrity/test_pg_cash_forecast_rows.py"
+src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py; also web: apps/web/src/lib/forecast/types.ts
 src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,todo,
 src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,todo,
 src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,todo,
@@ -11702,7 +11702,7 @@ tests/pg/cash-account-twin-heal.pg.test.ts,pg_test,api,439,banking,banking.tests
 tests/pg/cash-accounts-invoice-payee.pg.test.ts,pg_test,api,298,banking,banking.tests.02,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/tests/banking/test_pg_cash_accounts_invoice_payee.py
 tests/pg/cash-accounts-payee-iban-follows-identity.pg.test.ts,pg_test,api,266,banking,banking.tests.05,done,services/api/src/api/tests/banking/test_pg_cash_accounts_payee_iban_follows_identity.py
 tests/pg/cash-accounts-routing-audit.pg.test.ts,pg_test,api,338,banking,banking.tests.02,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: services/api/src/api/tests/banking/test_pg_cash_accounts_routing_audit.py
-tests/pg/cash-forecast-rows.pg.test.ts,pg_test,api,253,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_cash_forecast_rows.py; cases 10/10: 7 run against the kept CHECKs, uniques, cash_forecast_rows_same_company and audit trigger (reads under company_scope); 3 needs_stub on upsert_cash_forecast_rows (api.reports.forecast_rows, reports.api.11), the write that carries the RLS INSERT/UPDATE policies (viewer / non-active company refused, batch upsert, session writer), each checked to reach the PortStub and to refuse by something else than the stub; dropped half under PLAN 4.1 step 4: 'never deletes a row' (no DELETE grant)"
+tests/pg/cash-forecast-rows.pg.test.ts,pg_test,api,253,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_cash_forecast_rows.py; cases 10/10, the batch upsert's three since reports.api.11; dropped half under PLAN 4.1 step 4: 'never deletes a row' (no DELETE grant)"
 tests/pg/cash-history-observers.pg.test.ts,pg_test,api,151,platform,platform.tests.01,done,"services/api/src/api/tests/integrity/test_pg_cash_history_observers.py; cases 9/9 (manifest counts 7: its counter misses it.each<Writer>(...)); 17 runnable instances, the coordination cases on two raw connections to a module-scoped scratch database copied from the template; the anon EXECUTE half of the nonexistent-company case dropped under PLAN 4.1 step 4"
 tests/pg/cash-partial-installments.pg.test.ts,pg_test,api,166,platform,platform.tests.05,done,"services/api/src/api/tests/integrity/test_pg_cash_partial_installments.py; cases 1/1 needs_stub: buildInvoiceCashPartialLines (api.bookkeeping.invoice_cash_partial_lines, bookkeeping.delta.21, a module of its own so it does not collide with the delta's invoice_lines.py) and the existing get_vat_declaration_totals stub (api.vat.service); the invoice seed checked to reach the builder's PortStub"
 tests/pg/cash-transaction-anchors.pg.test.ts,pg_test,api,260,banking,banking.tests.02,done,services/api/src/api/tests/banking/test_pg_cash_transaction_anchors.py

@@ -1,5 +1,4 @@
-"""Taxes: what has to be paid in to the skattekonto, and when (port of src/lib/forecast/adapters/tax.ts; its loader, loadTaxInputs, is
-reports.api.11's).
+"""Taxes: what has to be paid in to the skattekonto, and when (port of src/lib/forecast/adapters/tax.ts).
 
 The money leaves the bank when the company pays in, not when Skatteverket draws, so every charge is met first by what is on the
 skattekonto (the synced saldo) and by the bank payments to it already under way, in the order the charges fall due; only the rest is a
@@ -18,18 +17,26 @@ Where each charge comes from, so that each krona counts once:
 
 A refund (negative ruta 49) and Skatteverket's credits are not projected: they land on the skattekonto, not in the bank."""
 
+import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, NamedTuple, TypedDict, cast
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.money import Number, round_ore
+from api.reports.behandlingshistorik_values import to_number
+from api.reports.forecast_adapters.repository import ForecastRepository
 from api.reports.forecast_adapters.salary import SalaryTaxBasis
-from api.reports.forecast_calendar import month_of
-from api.reports.forecast_types import CashFlow, CashFlowKind, CashFlowRef, ForecastWindow
-from api.tax.deadline_config import TAX_DEADLINE_CONFIGS, CompanySettingsForDeadlines
+from api.reports.forecast_calendar import add_months, month_of, months_between
+from api.reports.forecast_types import CashFlow, CashFlowKind, CashFlowRef, ForecastCaveat, ForecastWindow
+from api.tax.deadline_config import TAX_DEADLINE_CONFIGS, CompanySettingsForDeadlines, get_agi_payment_due_date
 from api.tax.swedish_holidays import get_next_banking_day
+from api.transactions.payments.order_skattekonto_sources import resolve_skattekonto_source
+from api.vat.filing_record_store import vat_period_deadline
 
 _PRELIMINARY_TAX = re.compile("preliminärskatt", re.IGNORECASE)
 
@@ -71,6 +78,19 @@ class AgiMonthDue(TypedDict):
   """The declaration's tax plus avgifter, or None when there is no declaration on record."""
   filed: bool
   paid: bool
+
+
+class LoadedTaxInputs(NamedTuple):
+  synced: bool
+  """The company syncs its skattekonto, so its saldo and Skatteverket's upcoming debits are known."""
+  saldo: Decimal
+  snapshot_fetched_at: datetime | None
+  upcoming: list[UpcomingSkattekontoRow]
+  f_skatt_monthly: Number | None
+  f_skatt_dates: list[str]
+  vat: list[VatPeriodDue]
+  agi: list[AgiMonthDue]
+  caveats: list[ForecastCaveat]
 
 
 def tax_outflows(charges: Iterable[TaxCharge], available: Number, window: ForecastWindow) -> list[CashFlow]:
@@ -193,3 +213,117 @@ def f_skatt_due_dates(window: ForecastWindow, settings: Mapping[str, Any]) -> li
   instances = [instance for year in years for instance in config.generate_dates(year, generator_settings)]
   days = [get_next_banking_day(date(i.year, i.month + 1, i.day)).isoformat() for i in instances]
   return [day for day in days if window["today"] <= day <= window["end"]]
+
+
+def _vat_candidates(moms_period: str | None, window: ForecastWindow) -> list[dict[str, Any]]:
+  """The moms periods whose payment could fall inside the window."""
+  months = [(int(m[:4]), int(m[5:7])) for m in months_between(add_months(month_of(window["today"]), -3), month_of(window["end"]))]
+  if moms_period == "monthly":
+    periods = months
+  elif moms_period == "quarterly":
+    periods = list(dict.fromkeys((year, (month + 2) // 3) for year, month in months))
+  elif moms_period == "yearly":
+    this_year = int(window["today"][:4])
+    periods = [(this_year + offset, 1) for offset in (-1, 0, 1)]
+  else:
+    return []
+  return [{"kind": "vat_declaration", "periodType": moms_period, "year": year, "period": period} for year, period in periods]
+
+
+async def _load_vat(session: AsyncSession, company_id: UUID | str, settings: Mapping[str, Any], window: ForecastWindow) -> list[VatPeriodDue]:
+  if settings["vat_registered"] is not True:
+    return []
+  dues: list[VatPeriodDue] = []
+  for source in _vat_candidates(settings["moms_period"], window):
+    # A cheap look at the deadline first; only a period due inside the window is computed from the books.
+    placed = await vat_period_deadline(session, company_id, source)
+    if not placed["due_date"] or not window["today"] <= placed["due_date"] <= window["end"]:
+      continue
+    resolved = await resolve_skattekonto_source(session, company_id, source, window["today"])
+    if not resolved["ok"]:
+      raise RuntimeError(f"VAT declaration {placed['tax_period']} could not be computed")
+    due = resolved["due"]
+    dues.append(
+      {
+        "period": due["tax_period"],
+        "due_date": due["due_date"] or placed["due_date"],
+        "declared": due["declared"],
+        "filed": due["filed"],
+        "open": due["nothing_due"] == "period_not_ended",
+      }
+    )
+  return dues
+
+
+async def _load_agi(session: AsyncSession, company_id: UUID | str, settings: Mapping[str, Any], window: ForecastWindow) -> list[AgiMonthDue]:
+  dues: list[AgiMonthDue] = []
+  size = {key: settings[key] is True for key in ("vat_registered", "vat_taxable_base_over_40m")}
+  for month in months_between(add_months(month_of(window["today"]), -2), month_of(window["end"])):
+    year, m = int(month[:4]), int(month[5:7])
+    day = get_agi_payment_due_date(year, m, size)
+    if not day or not window["today"] <= day <= window["end"]:
+      continue
+    resolved = await resolve_skattekonto_source(session, company_id, {"kind": "agi", "year": year, "month": m}, window["today"])
+    if not resolved["ok"]:
+      # No declaration on record: the salary runs or the estimate (salary.py) carry the month.
+      dues.append({"month": month, "due_date": day, "declared": None, "filed": False, "paid": False})
+      continue
+    due = resolved["due"]
+    dues.append(
+      {
+        "month": month,
+        "due_date": due["due_date"] or day,
+        "declared": due["declared"],
+        "filed": due["filed"],
+        "paid": due["nothing_due"] == "already_paid",
+      }
+    )
+  return dues
+
+
+def _reported_saldo(snapshot: Any) -> Decimal | None:
+  """The saldo of the last skattekonto sync, or None when there is none to read."""
+  saldo = snapshot.get("saldo") if isinstance(snapshot, dict) else None
+  if not isinstance(saldo, dict) or "saldoSkatteverket" not in saldo:
+    return None
+  amount = to_number(saldo["saldoSkatteverket"])
+  return round_ore(amount) if math.isfinite(amount) else None
+
+
+async def load_tax_inputs(session: AsyncSession, company_id: UUID | str, window: ForecastWindow) -> LoadedTaxInputs:
+  repository = ForecastRepository(session, company_id)
+  settings = await repository.tax_settings()
+  snapshot = await repository.skattekonto_snapshot()
+  saldo = _reported_saldo(snapshot)
+  fetched_at = snapshot.get("fetchedAt") if isinstance(snapshot, dict) else None
+  vat = await _load_vat(session, company_id, settings, window)
+  agi = await _load_agi(session, company_id, settings, window)
+
+  caveats: list[ForecastCaveat] = []
+  if saldo is None:
+    caveats.append(
+      {
+        "code": "SKATTEKONTO_NOT_SYNCED",
+        "message_sv": ("Skattekontot är inte kopplat till Skatteverket, så saldot där är okänt: prognosen räknar med att varje skatt betalas in från banken."),
+        "message_en": ("The skattekonto is not connected to Skatteverket, so its saldo is unknown: the forecast assumes every tax is paid in from the bank."),
+      }
+    )
+  if any(not v["filed"] and v["declared"] > 0 for v in vat):
+    caveats.append(
+      {
+        "code": "VAT_ESTIMATED",
+        "message_sv": "Momsen för perioder som inte är deklarerade är uppskattad från bokföringen hittills.",
+        "message_en": "VAT for periods not yet declared is estimated from the books so far.",
+      }
+    )
+  return LoadedTaxInputs(
+    synced=saldo is not None,
+    saldo=saldo or Decimal(0),
+    snapshot_fetched_at=datetime.fromtimestamp(fetched_at / 1000, UTC) if type(fetched_at) in (int, float) else None,
+    upcoming=await repository.upcoming_skattekonto_rows(),
+    f_skatt_monthly=settings["preliminary_tax_monthly"],
+    f_skatt_dates=f_skatt_due_dates(window, settings),
+    vat=vat,
+    agi=agi,
+    caveats=caveats,
+  )

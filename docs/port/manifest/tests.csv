@@ -3136,10 +3136,10 @@ src/lib/extensions/__tests__/type-decoupling.test.ts,test,integrations_core,1,16
 src/lib/feed-sync/__tests__/connector-routes.test.ts,test,banking,22,361,done,banking.api.13: services/api/src/api/tests/banking/test_feed_connector_routes.py; cases 22/22
 src/lib/feed-sync/__tests__/cursor-window.test.ts,test,banking,13,121,done,"cases 13/13 (test_feed_sync_cursor_window.py, plus a non-TS 29 February floor case; parity: resolve_window_start_ms, parse_backfill_from)"
 src/lib/forecast/__tests__/adapters.test.ts,test,reports,23,507,done,"services/api/src/api/tests/reports/test_forecast_adapters.py and test_forecast_adapter_reads.py (the loader case, over real rows); cases 23/23"
-src/lib/forecast/__tests__/build.test.ts,test,reports,4,145,todo,
-src/lib/forecast/__tests__/project.test.ts,test,reports,7,106,todo,
-src/lib/forecast/__tests__/realise.test.ts,test,reports,14,162,todo,
-src/lib/forecast/__tests__/report-view.test.ts,test,reports,12,159,todo,
+src/lib/forecast/__tests__/build.test.ts,test,reports,4,145,done,services/api/src/api/tests/reports/test_forecast_build.py (and the route over the real tables); cases 4/4; parity tests/parity/reports/cash_forecast.expected.json.gz
+src/lib/forecast/__tests__/project.test.ts,test,reports,7,106,done,services/api/src/api/tests/reports/test_forecast_project.py; cases 7/7
+src/lib/forecast/__tests__/realise.test.ts,test,reports,14,162,done,services/api/src/api/tests/reports/test_forecast_realise.py; cases 14/14 (the 5 loader cases over real rows); parity tests/parity/reports/forecast_realisations.expected.json.gz
+src/lib/forecast/__tests__/report-view.test.ts,test,reports,12,159,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12
 src/lib/formation/__tests__/documents.test.ts,test,corporate,31,429,todo,
 src/lib/formation/__tests__/docx.test.ts,test,corporate,3,59,todo,
 src/lib/formation/__tests__/rules.test.ts,test,corporate,16,119,todo,
@@ -5108,7 +5108,7 @@ tests/pg/cash-account-twin-heal.pg.test.ts,pg_test,banking,28,439,done,delta b0b
 tests/pg/cash-accounts-invoice-payee.pg.test.ts,pg_test,banking,9,298,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 9/9 (test_pg_cash_accounts_invoice_payee.py; upstream only moved setActiveCompany into fixtures: no change)
 tests/pg/cash-accounts-payee-iban-follows-identity.pg.test.ts,pg_test,banking,8,266,done,services/api/src/api/tests/banking/test_pg_cash_accounts_payee_iban_follows_identity.py; cases 7/8: the repair of stale copies replays the migration's one-time cleanup; Fortknox starts fresh
 tests/pg/cash-accounts-routing-audit.pg.test.ts,pg_test,banking,13,338,done,delta b0b481b9d..f55bc8614 ported by banking.delta.19: cases 13/13 (test_pg_cash_accounts_routing_audit.py; upstream only moved setActiveCompany into fixtures: no change)
-tests/pg/cash-forecast-rows.pg.test.ts,pg_test,platform,10,253,done,"services/api/src/api/tests/integrity/test_pg_cash_forecast_rows.py; cases 10/10, 3 needs_stub (reports.api.11)"
+tests/pg/cash-forecast-rows.pg.test.ts,pg_test,platform,10,253,done,services/api/src/api/tests/integrity/test_pg_cash_forecast_rows.py; cases 10/10
 tests/pg/cash-history-observers.pg.test.ts,pg_test,platform,7,151,done,"services/api/src/api/tests/integrity/test_pg_cash_history_observers.py; cases 9/9 (manifest counts 7: its counter misses it.each<Writer>(...)); 17 runnable instances, the coordination cases on two raw connections to a module-scoped scratch database copied from the template; the anon EXECUTE half of the nonexistent-company case dropped under PLAN 4.1 step 4"
 tests/pg/cash-partial-installments.pg.test.ts,pg_test,platform,1,166,done,"services/api/src/api/tests/integrity/test_pg_cash_partial_installments.py; cases 1/1 needs_stub (bookkeeping.delta.21, vat)"
 tests/pg/cash-transaction-anchors.pg.test.ts,pg_test,banking,19,260,done,"cases 19/19 (services/api/src/api/tests/banking/test_pg_cash_transaction_anchors.py, 58 rows; 22 it blocks, the counter skipped the three it.each<Kind> forms, all ported; races on a scratch database)"

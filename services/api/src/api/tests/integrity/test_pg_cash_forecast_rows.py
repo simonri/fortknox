@@ -8,8 +8,7 @@ bank row or dimension value (the kept cash_forecast_rows_same_company trigger).
 Accounted's RLS, in Fortknox (PLAN 4.1 step 4, 4.2):
 - the SELECT policy is the CompanyScoped hook (api.companies.scoping.company_scope);
 - the INSERT/UPDATE policies (the active company, a writing member): no trigger carries them on this table, so the
-  write that does carries them, the upsert_cash_forecast_rows port (api.reports.forecast_rows, a stub until
-  reports.api.11). The viewer / other-company case and the two batch upsert cases are needs_stub.
+  write that does carries them, the upsert_cash_forecast_rows port (api.reports.forecast_rows).
 Dropped under PLAN 4.1 step 4: the 'never deletes a row' half of the delete case (no DELETE grant for authenticated
 or service_role; no roles or grants in Fortknox, and no delete path for the table exists). Its 'hidden from other
 companies' half runs.
@@ -25,7 +24,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-from api.common.port_stub import PortStub
+from api.bookkeeping.journal_rpc import RpcError
 from api.companies.scoping import company_scope
 from api.models.platform import CashForecastRow
 from api.reports.forecast_rows import upsert_cash_forecast_rows
@@ -46,8 +45,6 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-UPSERT = pytest.mark.needs_stub("api.reports.forecast_rows.upsert_cash_forecast_rows")
 
 INSERT = """INSERT INTO cash_forecast_rows
   (company_id, expected_date, amount, direction, category, source, external_source, external_id)
@@ -85,11 +82,10 @@ async def insert_invoice(session: AsyncSession, company_id: UUID, user_id: UUID)
 
 @asynccontextmanager
 async def write_refused(session: AsyncSession) -> AsyncIterator[None]:
-  """The write is refused by the port, not by its stub."""
-  with pytest.raises(Exception) as raised:
+  with pytest.raises(RpcError, match="row-level security") as raised:
     async with session.begin_nested():
       yield
-  assert not isinstance(raised.value, PortStub)
+  assert raised.value.code == "42501"
 
 
 def batch(amount: int) -> list[dict[str, Any]]:
@@ -126,7 +122,6 @@ class TestCashForecastRows:
       ).one()
     assert (read.amount, str(read.status), read.currency, str(read.confidence)) == (Decimal("26000.00"), "cancelled", "SEK", "likely")
 
-  @UPSERT
   async def test_refuses_a_viewer_and_a_company_that_is_not_the_active_one(self, session: AsyncSession) -> None:
     s = await seed(session)
     viewer = await insert_user(session)
@@ -254,7 +249,6 @@ class TestCashForecastRows:
     assert [r.action for r in audit] == ["INSERT", "UPDATE"]
     assert audit[0].company_id == s.company_id
 
-  @UPSERT
   async def test_upserts_a_batch_by_the_outside_key_in_one_statement_and_leaves_a_row_that_is_no_longer_open_alone(self, session: AsyncSession) -> None:
     s = await seed(session)
     first = await upsert_cash_forecast_rows(session, s.company_id, "pms", s.user_id, batch(100))
@@ -273,7 +267,6 @@ class TestCashForecastRows:
     ).one()
     assert (cancelled.amount, cancelled.status) == (Decimal("100.00"), "cancelled")
 
-  @UPSERT
   async def test_runs_the_batch_upsert_for_a_browser_session_the_writer_is_the_session_a_viewer_is_refused(self, session: AsyncSession) -> None:
     s = await seed(session)
     other = await insert_user(session)
