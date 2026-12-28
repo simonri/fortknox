@@ -2,16 +2,22 @@
 its undo requested by the rows start_sie_import_job and request_sie_import_undo write, so the worker's half is tested on
 its own (their guards are those functions' suites)."""
 
+import hashlib
 import json
+import re
 from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
 
+import pytest
 from api.bookkeeping import engine
 from api.bookkeeping.journal_rpc import commit_journal_entry
+from api.common.file_storage import file_storage
 from api.sie import job_rpc as rpc
+from api.sie import job_worker, service
 from api.tests.bookkeeping.sie_jobs import SieJob, job_manifest, seed_sie_job
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, insert_fiscal_period, insert_lines, scalar
+from api.tests.import_export.sie_files import parsed_file, voucher
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -154,3 +160,88 @@ async def next_opening(job: SieJob, year: int = 2027) -> tuple[UUID, UUID]:
     text("UPDATE fiscal_periods SET opening_balance_entry_id = :e, opening_balances_set = true WHERE id = :p"), {"e": entry_id, "p": period_id}
   )
   return period_id, entry_id
+
+
+# ── A whole run ──────────────────────────────────────────────────────
+
+
+def _objects(raw: str) -> dict[str, str]:
+  return dict(re.findall(r'(\d+) "([^"]*)"', raw))
+
+
+def parse_small_sie(content: str) -> dict[str, Any]:
+  """The records these suites' files use, as parse_sie_file gives them, until its port lands (import_export.api.11)."""
+  file = parsed_file(accounts=[], openingBalances=[], vouchers=[])
+  file |= {"objectOpeningBalances": [], "objectClosingBalances": []}
+  file["header"] |= {"program": "Synthetic", "programVersion": "1", "companyName": "Synthetic AB", "generatedDate": None, "fiscalYears": []}
+  years: list[dict[str, Any]] = file["header"]["fiscalYears"]
+  for line in content.split("\n"):
+    tag, _, rest = line.partition(" ")
+    if tag == "#RAR":
+      index, start, end = rest.split()
+      days = [date.fromisoformat(day).isoformat() for day in (start, end)]
+      years.append({"yearIndex": int(index), "start": days[0], "end": days[1]})
+    elif tag == "#KONTO":
+      number, name = rest.split(" ", 1)
+      file["accounts"].append({"number": number, "name": name.strip('"')})
+    elif tag == "#DIM":
+      number, name = rest.split(" ", 1)
+      file["dimensions"].append({"sieDimNo": int(number), "name": name.strip('"')})
+    elif tag == "#IB":
+      index, account, amount = rest.split()
+      file["openingBalances"].append({"yearIndex": int(index), "account": account, "amount": float(amount)})
+    elif tag == "#OIB":
+      head, objects, amount = re.split(r"\s*[{}]\s*", rest)
+      index, account = head.split()
+      [(dim_no, code)] = _objects(objects).items()
+      file["objectOpeningBalances"].append({"yearIndex": int(index), "account": account, "dimNo": dim_no, "code": code, "amount": float(amount)})
+    elif tag == "#VER":
+      series, number, day, description = rest.split(" ", 3)
+      file["vouchers"].append(voucher(series, int(number), day=date.fromisoformat(day), description=description.strip('"'), lines=[]))
+    elif tag == "#TRANS":
+      account, objects, amount = re.split(r"\s*[{}]\s*", rest)
+      tagged = _objects(objects)
+      file["vouchers"][-1]["lines"].append({"account": account, "amount": float(amount), **({"dimensions": tagged} if tagged else {})})
+  file["stats"] = {
+    "totalAccounts": len(file["accounts"]),
+    "totalVouchers": len(file["vouchers"]),
+    "totalTransactionLines": sum(len(entry["lines"]) for entry in file["vouchers"]),
+    "fiscalYearStart": years[0]["start"],
+    "fiscalYearEnd": years[0]["end"],
+  }
+  return file
+
+
+async def submitted_job(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, content: str, mappings: list[dict[str, Any]], **options: Any) -> SieJob:
+  """A queued job for the archived file `content`, as submitSIEJob leaves it."""
+  monkeypatch.setattr(service, "parse_sie_file", parse_small_sie)
+  monkeypatch.setattr(service, "validate_sie_job_input", lambda *_: None)
+  digest = hashlib.sha256(content.encode()).hexdigest()
+  job = await seed_sie_job(session)
+  path = f"{job.s.company_id}/sie-jobs/{digest}.se"
+  await file_storage().put(f"sie-files/{path}", content.encode(), "text/plain")
+  given = {"filename": "synthetic.se", "createFiscalPeriod": True, "importOpeningBalances": True, "importTransactions": True, **options}
+  manifest = {"input": {"version": 1, "sourceHash": digest, "mappings": mappings, "options": given}, "file_storage_path": path}
+  await admit(job, manifest, digest)
+  await session.commit()
+  return job
+
+
+async def prepared_job(job: SieJob) -> dict[str, Any]:
+  """The job prepared by one worker, which then yields it; its manifest."""
+  claimed = await job.claim()
+  assert claimed is not None
+  assert await service.prepare_sie_job(job.session, claimed, float("inf")) is True
+  await rpc.yield_sie_import_job(job.session, job.s.company_id, job.id, job.worker, claimed["job_attempt"])
+  return await manifest_of(job)
+
+
+async def run(job: SieJob, budget_ms: float = 60_000) -> dict[str, Any]:
+  """runSIEWorker for this job; the job after it."""
+  await job_worker.run_sie_worker(job.session, import_id=str(job.id), budget_ms=budget_ms)
+  return await job_row(job)
+
+
+async def store_checkpoint(job: SieJob, number: int, value: Any) -> None:
+  """One prepare step's receipt, as the preparation stores it."""
+  await rpc.save_sie_import_chunk(*lease(job), "prepare", number, [value])

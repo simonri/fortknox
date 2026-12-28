@@ -7,6 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.db import DBContext, db_context
 from api.common.port_stub import PortStub
 from api.sie import sie_encoding
 from api.sie.account_sync import build_sie_account_rows as build_sie_account_rows
@@ -146,9 +147,10 @@ async def write_sie_job_entries(
 
 
 async def prepare_sie_job(session: AsyncSession, job: dict[str, Any], deadline: float) -> bool:
-  """src/lib/import/sie-job-preparation.ts prepareSIEJob: prepare the claimed job's next chunks until `deadline`, sealing the
-  preparation when the last is saved; whether it is sealed. Stub (PLAN 4.10), needed by import_export.api.10's tests."""
-  raise PortStub("src/lib/import/sie-job-preparation.ts:prepareSIEJob")
+  """prepareSIEJob: the claimed job's preparation until it is sealed; False when `deadline` (epoch ms) came first."""
+  from api.sie import job_preparation
+
+  return await job_preparation.prepare_sie_job(session, job, deadline)
 
 
 async def claim_sie_import_job(session: AsyncSession, worker_id: UUID | str, import_id: UUID | str | None = None) -> dict[str, Any] | None:
@@ -524,9 +526,27 @@ async def submit_sie_job(
 
 
 async def run_sie_worker(import_id: str | None = None) -> dict[str, Any]:
-  """src/lib/import/sie-job-worker.ts runSIEWorker, in sessions of its own: work the named import, or whichever is due.
-  Stub (PLAN 4.10), needed by import_export.api.01."""
-  raise PortStub("src/lib/import/sie-job-worker.ts:runSIEWorker")
+  """runSIEWorker: run due import jobs, or `import_id` alone, `{jobs, chunks}`, in a session of its own on which every step
+  commits."""
+  from api.sie import job_worker
+  from api.worker import AsyncSessionMaker
+
+  with db_context(DBContext(actor_type="cron", actor_label="sie-import-worker")):
+    async with AsyncSessionMaker() as session:
+      return await job_worker.run_sie_worker(session, import_id=import_id)
+
+
+async def sweep_bank_rows_after_sie_import(session: AsyncSession, job: dict[str, Any]) -> dict[str, Any] | None:
+  """src/lib/import/sie-post-import-sweep.ts sweepBankRowsAfterSIEImport: match the company's bank rows with a completed
+  import's verifikat, once per import; the receipt, or None. Stub (PLAN 4.10), needed by import_export.api.11."""
+  raise PortStub("src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport")
+
+
+async def read_sie_undo_lock_refusal(session: AsyncSession, company_id: UUID | str, import_id: UUID | str) -> str | None:
+  """src/lib/import/sie-period-read.ts readSIEUndoLockRefusal (sie_undo_lock_refusal): the refusal the undo of an import
+  would get for a closed or locked year or a lock date, None when nothing is locked. Stub (PLAN 4.10), needed by
+  import_export.api.11's dry runs."""
+  raise PortStub("src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal")
 
 
 async def run_pending_sie_bank_sweeps() -> dict[str, int]:
@@ -556,12 +576,15 @@ async def attach_bg_max_deposits(session: AsyncSession, *, company_id: UUID, use
 
 
 async def read_sie_job_source(session: AsyncSession, job: Any) -> str:
-  """src/lib/import/sie-jobs.ts readSIEJobSource: the text of the job's archived file (company_id, file_storage_path,
-  file_hash), checked against its hash. Stub (PLAN 4.10), needed by closing.api.02 (balance-file-year)."""
-  raise PortStub("src/lib/import/sie-jobs.ts:readSIEJobSource")
+  """readSIEJobSource: the text of the job's archived file (company_id, file_storage_path, file_hash)."""
+  from api.sie import intake
+
+  return await intake.read_sie_job_source(job)
 
 
 def apply_sie_fiscal_year(parsed: Any, period: Any) -> None:
-  """src/lib/import/sie-jobs.ts applySIEFiscalYear: give a file without #RAR the year the import gave it. Stub (PLAN
-  4.10), needed by closing.api.02."""
-  raise PortStub("src/lib/import/sie-jobs.ts:applySIEFiscalYear")
+  """applySIEFiscalYear: a file without #RAR takes the year its job was admitted to (`{start, end}`)."""
+  if period and not (parsed["stats"].get("fiscalYearStart") and parsed["stats"].get("fiscalYearEnd")):
+    from api.sie import fiscal_year
+
+    fiscal_year.apply_sie_fiscal_year(parsed, period["start"], period["end"])

@@ -3,6 +3,7 @@ src/lib/import/sie-job-contract.ts). A job, its manifest and its entries are dic
 database functions read out of the stored JSON."""
 
 import hashlib
+import time
 import unicodedata
 from collections.abc import Iterable, Iterator, Mapping
 from typing import Any, Final, Literal, TypedDict
@@ -127,3 +128,8 @@ def resumed_sie_state(phase: SIEJobPhase, done: int, total: int) -> SIEJobState:
 
 def sie_retry_delay_seconds(failures: int) -> int:
   return min(15 * 2 ** min(max(failures - 1, 0), 8), 3600)
+
+
+def now_ms() -> float:
+  """Date.now(): the clock the job's deadlines are read against."""
+  return time.time() * 1000

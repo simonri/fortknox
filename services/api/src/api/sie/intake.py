@@ -8,9 +8,9 @@ bucket."""
 import asyncio
 import hashlib
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final
+from typing import Any, Final
 from uuid import UUID
 
 from starlette.datastructures import FormData, UploadFile
@@ -117,3 +117,22 @@ async def _holds(key: str, digest: str) -> bool:
   if hashlib.sha256(stored).hexdigest() != digest:
     raise RuntimeError("SIE-filen kunde inte arkiveras.")
   return True
+
+
+async def read_sie_job_source(job: Mapping[str, Any]) -> str:
+  """readSIEJobSource: the text of the job's archived file (company_id, file_storage_path, file_hash), refused when it is not
+  the file the job was submitted with."""
+  digest = job["file_hash"]
+  expected = f"{job['company_id']}/sie-jobs/{digest}.se"
+  if job["file_storage_path"] != expected or not re.fullmatch(r"[a-f0-9]{64}", digest):
+    raise SIEJobValidationError("Importens arkivlänk är ogiltig.")
+  try:
+    data = await file_storage().get(f"{SIE_FILES_BUCKET}/{expected}")
+  except Exception:
+    data = None
+  if data is None or len(data) > FILE_BYTES:
+    raise RuntimeError("Importens arkivfil kunde inte läsas.")
+  content = data.decode("utf-8-sig", errors="replace")
+  if hashlib.sha256(content.encode()).hexdigest() != digest:
+    raise SIEJobValidationError("Importens arkivfil har ändrats.")
+  return content

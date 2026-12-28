@@ -487,3 +487,9 @@ async def generate_kassaflodesanalys(session: AsyncSession, company_id: UUID | s
   årsredovisning reads; raises CashFlowTaxAllocationError when income tax cannot be told from other taxes. Stub (PLAN
   4.10), needed by closing.api.02."""
   raise PortStub("src/lib/reports/kassaflodesanalys.ts:generateKassaflodesanalys")
+
+
+async def find_untransferred_results(session: AsyncSession, company_id: UUID | str, *, before_period_start: str | None = None) -> list[dict[str, Any]]:
+  """src/lib/reports/imbalance-diagnosis.ts findUntransferredResults: the periods (starting before `before_period_start`)
+  whose result was never moved to equity, `{period_name, pl_net, ...}` each. Stub, needed by import_export.api.11."""
+  raise PortStub("src/lib/reports/imbalance-diagnosis.ts:findUntransferredResults")

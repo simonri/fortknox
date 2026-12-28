@@ -46,6 +46,10 @@ class Settings(BaseSettings):
   # "true" relays an agent's gnubok_feedback report to SUPPORT_RECIPIENT_EMAIL as a support ticket
   # (api.events.handlers.agent_feedback_relay; Accounted's AGENT_FEEDBACK_RELAY). Off unless both are set.
   AGENT_FEEDBACK_RELAY: str = ""
+  # "true" stops the SIE import worker (api.sie.job_worker): admitted jobs wait where they are.
+  SIE_IMPORT_WORKER_PAUSED: str = ""
+  # "true" has an SIE import's verifikat logged per chunk in audit_log instead of per row.
+  SIE_IMPORT_CHUNK_AUDIT: str = ""
   # Who gets the cron watch digest (api.events.cron.watch, Accounted's OPS_ALERT_RECIPIENTS), comma separated; empty
   # falls back to PEPPOL_ALERT_RECIPIENTS, then SUPPORT_RECIPIENT_EMAIL.
   OPS_ALERT_RECIPIENTS: str = ""

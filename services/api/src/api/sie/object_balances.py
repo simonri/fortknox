@@ -1,5 +1,5 @@
 """An SIE file's balances per object, #OIB and #OUB (issue #3313; port of src/lib/import/sie-object-balances.ts, whose
-preview and warning texts land with import_export.api.11).
+preview text lands with the rest of import_export.api.11).
 
 A balance sheet account's opening balance is split into one tagged line per object of an accumulating dimension and an
 untagged remainder, so the account's total never changes."""
@@ -13,6 +13,7 @@ from api.common.js_json import js_to_number
 from api.dimensions.carry import ObjectBalanceSplit, carries_object_balances
 from api.money import from_double, round_ore_double, to_double
 from api.sie.effective_balances import is_balance_sheet_account
+from api.sie.notices import ImportNotice, make_notice
 
 _REFUSED = re.compile(r'["{}]')
 
@@ -89,3 +90,20 @@ def plan_object_balances(rows: Sequence[Mapping[str, Any]], accumulating: Collec
     if parts:
       plan.by_account[account] = parts
   return plan
+
+
+def opening_balance_split_refused_notice(refusal: Mapping[str, Any]) -> tuple[str, ImportNotice]:
+  """openingBalanceSplitRefusedNotice: why the IB was booked per account and not per project, as the import result's warning
+  and its notice. `refusal` is `{reason: 'registry', detail}` (the dimension registry refused an object) or `{reason:
+  'line_limit', lines}` (the split is larger than one verifikat of a job may be)."""
+  if refusal["reason"] == "registry":
+    return (
+      "Ingående balans bokfördes utan fördelning per projekt: dimensionsregistret godtog inte alla objekt i filens objektbalanser "
+      + f"({refusal['detail']}). Kontonas saldon är oförändrade.",
+      make_notice("sie_ib_project_split_refused", "notice", {"detail": refusal["detail"]}),
+    )
+  return (
+    f"Ingående balans bokfördes utan fördelning per projekt: uppdelningen gav {refusal['lines']} rader och överskrider gränsen för en verifikation "
+    + "(2 000 rader eller 1 MB). Kontonas saldon är oförändrade.",
+    make_notice("sie_ib_project_split_too_large", "notice", {"lines": refusal["lines"]}),
+  )

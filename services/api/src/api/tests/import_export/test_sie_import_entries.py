@@ -284,7 +284,7 @@ def test_a_verifikat_that_is_the_opening_balance_leaves_nothing_to_derive() -> N
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.sie.service.prepare_sie_job")
+@pytest.mark.needs_stub("api.sie.service: start_sie_import_job, parse_sie_file, validate_sie_job_input")
 async def test_the_job_seals_the_forenings_account_and_books_the_difference_on_it(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
   from api.tests.bookkeeping.sie_jobs import job_manifest, seed_sie_job
 
