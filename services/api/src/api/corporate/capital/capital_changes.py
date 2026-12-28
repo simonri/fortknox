@@ -29,7 +29,7 @@ from api.common.zod import js_trim
 from api.corporate import people, share_register
 from api.corporate.capital import deadlines, postings, repository
 from api.corporate.capital.types import CAPITAL_CHANGE_LABELS_SV, CapitalChangeKind, minskning_target_account
-from api.corporate.capital.values import date_or_none, uuid_or_none, warning
+from api.corporate.capital.values import date_or_none, refused, uuid_or_none, warning
 from api.corporate.system_deadlines import SystemDeadlineDraft
 from api.money import round_ore, to_double
 
@@ -44,10 +44,6 @@ async def _quota_value(ctx: OperationContext) -> float | None:
   """Kvotvärde from the company settings (aktiekapital / antal aktier), or None when either is missing."""
   capital, shares = await repository.share_capital_settings(ctx.session, ctx.company_id)
   return to_double(capital) / shares if capital and shares and capital > 0 and shares > 0 else None
-
-
-def _refused(code: str, message_sv: str | None = None, details: Any = None) -> OperationOutcome:
-  return OperationOutcome(ok=False, code=code, message_sv=message_sv, details=details)
 
 
 def _deadline_drafts(change_id: str, kind: CapitalChangeKind, decided_on: str) -> list[SystemDeadlineDraft]:
@@ -98,16 +94,16 @@ def _check_nyemission(
   """The överkurs of the issue, or why it cannot be recorded."""
   share_count, price = input_["share_count"], input_.get("price_per_share")
   if share_count < 1:
-    return _refused("VALIDATION_ERROR", "En nyemission ger ut minst en aktie.")
+    return refused("VALIDATION_ERROR", "En nyemission ger ut minst en aktie.")
   if not (price and price > 0):
-    return _refused("VALIDATION_ERROR", "Ange teckningskursen per aktie.")
+    return refused("VALIDATION_ERROR", "Ange teckningskursen per aktie.")
   paid = round_ore(to_double(price) * share_count)
   if paid < capital:
-    return _refused("VALIDATION_ERROR", "Teckningskursen kan inte vara lägre än kvotvärdet.")
+    return refused("VALIDATION_ERROR", "Teckningskursen kan inte vara lägre än kvotvärdet.")
   if allotments:
     allotted = sum(a["share_count"] for a in allotments)
     if allotted != share_count:
-      return _refused("VALIDATION_ERROR", f"Tilldelningen ({allotted} aktier) stämmer inte med emissionen ({share_count} aktier).")
+      return refused("VALIDATION_ERROR", f"Tilldelningen ({allotted} aktier) stämmer inte med emissionen ({share_count} aktier).")
     for a in allotments:
       people.check_party_ref({"party_id": a.get("party_id"), "name": a.get("name"), "org_number": a.get("org_number")}, "tecknaren")
   else:
@@ -139,9 +135,9 @@ async def create_capital_change(ctx: OperationContext, input_: Mapping[str, Any]
   decided_on: str = input_["decided_on"]
   share_count = input_["share_count"]
   if decided_on > today_iso_stockholm():
-    return _refused("BOLAGET_DATES_INVALID", "Beslutsdagen kan inte ligga i framtiden.")
+    return refused("BOLAGET_DATES_INVALID", "Beslutsdagen kan inte ligga i framtiden.")
   if not isinstance(share_count, int) or share_count < 0:
-    return _refused("VALIDATION_ERROR", "Ange antalet aktier.")
+    return refused("VALIDATION_ERROR", "Ange antalet aktier.")
   warnings: list[dict[str, str]] = []
   quota = await _quota_value(ctx)
   capital: Decimal | None = None
@@ -150,7 +146,7 @@ async def create_capital_change(ctx: OperationContext, input_: Mapping[str, Any]
   elif quota is not None:
     capital = round_ore(quota * share_count)
   if not capital or capital <= 0:
-    return _refused("VALIDATION_ERROR", "Ange hur mycket aktiekapitalet ändras (kvotvärdet saknas i företagsinställningarna).")
+    return refused("VALIDATION_ERROR", "Ange hur mycket aktiekapitalet ändras (kvotvärdet saknas i företagsinställningarna).")
 
   premium = Decimal(0)
   purpose = input_.get("purpose")
@@ -170,7 +166,7 @@ async def create_capital_change(ctx: OperationContext, input_: Mapping[str, Any]
     )
   else:
     if not purpose:
-      return _refused("VALIDATION_ERROR", "Ange ändamålet med minskningen.")
+      return refused("VALIDATION_ERROR", "Ange ändamålet med minskningen.")
     warnings.append(
       warning(
         "CAPITAL_REGISTER_AFTER_REGISTRATION",
@@ -231,7 +227,7 @@ async def create_capital_change(ctx: OperationContext, input_: Mapping[str, Any]
     if not outcome.ok:
       return replace(outcome, details={**(outcome.details or {}), "entered": [c["share_register_event_id"] for c in created]})
     if outcome.dry_run:
-      return _refused("UNKNOWN_ERROR")
+      return refused("UNKNOWN_ERROR")
     created.append(
       {
         "party_id": outcome.data["to_party_id"],
@@ -281,32 +277,32 @@ async def book_capital_change(ctx: OperationContext, input_: Mapping[str, Any], 
   decision), date (the day the money came in, or the registration day), bank_account}."""
   change = await repository.capital_change(ctx.session, ctx.company_id, input_["capital_change_id"])
   if change is None:
-    return _refused("CAPITAL_CHANGE_NOT_FOUND")
+    return refused("CAPITAL_CHANGE_NOT_FOUND")
   if change["status"] != "decided":
-    return _refused("CAPITAL_CHANGE_STATUS_INVALID", details={"status": change["status"]})
+    return refused("CAPITAL_CHANGE_STATUS_INVALID", details={"status": change["status"]})
   step, on = input_["step"], input_["date"]
   if on > today_iso_stockholm():
-    return _refused("BOLAGET_DATES_INVALID", "Datumet kan inte ligga i framtiden.")
+    return refused("BOLAGET_DATES_INVALID", "Datumet kan inte ligga i framtiden.")
   if on < change["decided_on"]:
-    return _refused("BOLAGET_DATES_INVALID", "Datumet kan inte ligga före beslutet.")
+    return refused("BOLAGET_DATES_INVALID", "Datumet kan inte ligga före beslutet.")
   bank: str | None = input_.get("bank_account")
   if bank is None:
     bank = await settlement_account.resolve_primary_bank_account(ctx.session, ctx.company_id, ctx.log)
   if not _BANK_ACCOUNT.fullmatch(bank):
-    return _refused("VALIDATION_ERROR", "Ange ett bankkonto (19xx).")
+    return refused("VALIDATION_ERROR", "Ange ett bankkonto (19xx).")
 
   kind: CapitalChangeKind = change["kind"]
   capital: Decimal = change["share_capital_amount"]
   if step == "payment":
     if kind != "nyemission":
-      return _refused("CAPITAL_CHANGE_STATUS_INVALID", "Bara en nyemission betalas in.")
+      return refused("CAPITAL_CHANGE_STATUS_INVALID", "Bara en nyemission betalas in.")
     if change["payment_entry_id"]:
-      return _refused("CAPITAL_CHANGE_STATUS_INVALID", "Inbetalningen är redan bokförd.")
+      return refused("CAPITAL_CHANGE_STATUS_INVALID", "Inbetalningen är redan bokförd.")
     lines = postings.nyemission_payment_lines(bank, capital, change["premium_amount"])
   elif kind == "nyemission":
     # Full payment comes before registration (ABL 13:28).
     if not change["payment_entry_id"]:
-      return _refused("CAPITAL_CHANGE_NOT_PAID")
+      return refused("CAPITAL_CHANGE_NOT_PAID")
     lines = postings.nyemission_registration_lines(capital)
   elif kind == "fondemission":
     lines = postings.fondemission_lines(change["source_account"] or "2091", capital)

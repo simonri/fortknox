@@ -19,28 +19,19 @@ from api.bookkeeping import settlement_account
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.rows import pg_error_message
 from api.common.dates import today_iso_stockholm
-from api.common.js_json import js_number
 from api.common.zod import js_trim
 from api.corporate import people
 from api.corporate.capital import free_equity, postings, repository
 from api.corporate.capital.types import CONTRIBUTION_RECEIVABLE_ACCOUNT, ContributionKind
-from api.corporate.capital.values import date_or_none, uuid_or_none, warning
+from api.corporate.capital.values import date_or_none, kr, refused, uuid_or_none, warning
 from api.corporate.people import PartyRef
-from api.money import Number, round_ore, sum_ore, to_double
+from api.money import round_ore, sum_ore
 
 _COUNTER_ACCOUNT = re.compile(r"19[0-9][0-9]|1685")
 
 
 async def load_contributions(ctx: OperationContext) -> list[dict[str, Any]]:
   return await repository.contributions(ctx.session, ctx.company_id)
-
-
-def _refused(code: str, message_sv: str | None = None, details: Any = None) -> OperationOutcome:
-  return OperationOutcome(ok=False, code=code, message_sv=message_sv, details=details)
-
-
-def _kr(amount: Number | None) -> str:
-  return "null" if amount is None else js_number(to_double(amount))
 
 
 async def create_shareholder_contribution(ctx: OperationContext, input_: Mapping[str, Any], *, dry_run: bool) -> OperationOutcome:
@@ -50,15 +41,15 @@ async def create_shareholder_contribution(ctx: OperationContext, input_: Mapping
   kind: ContributionKind = input_.get("kind") or "contribution"
   promised_on: str = input_["promised_on"]
   if promised_on > today_iso_stockholm():
-    return _refused("BOLAGET_DATES_INVALID", "Datumet kan inte ligga i framtiden.")
+    return refused("BOLAGET_DATES_INVALID", "Datumet kan inte ligga i framtiden.")
   amount = round_ore(input_["amount"])
   if not amount > 0:
-    return _refused("VALIDATION_ERROR", "Ange ett belopp över noll.")
+    return refused("VALIDATION_ERROR", "Ange ett belopp över noll.")
   counter: str | None = input_.get("counter_account")
   if counter is None:
     counter = await settlement_account.resolve_primary_bank_account(ctx.session, ctx.company_id, ctx.log)
   if not _COUNTER_ACCOUNT.fullmatch(counter) or (kind == "repayment" and counter == CONTRIBUTION_RECEIVABLE_ACCOUNT):
-    return _refused("VALIDATION_ERROR", "Ange ett bankkonto (19xx), eller 1685 för ett tillskott som utlovats men inte betalats.")
+    return refused("VALIDATION_ERROR", "Ange ett bankkonto (19xx), eller 1685 för ett tillskott som utlovats men inte betalats.")
   warnings: list[dict[str, str]] = []
   party_ref: PartyRef = input_.get("holder") or {}
   conditional = input_.get("conditional") is True
@@ -67,17 +58,17 @@ async def create_shareholder_contribution(ctx: OperationContext, input_: Mapping
   if kind == "repayment":
     repays = input_.get("repays_contribution_id")
     if not repays:
-      return _refused("VALIDATION_ERROR", "Ange vilket villkorat tillskott som återbetalas.")
+      return refused("VALIDATION_ERROR", "Ange vilket villkorat tillskott som återbetalas.")
     every = await load_contributions(ctx)
     original = next((c for c in every if c["id"] == repays), None)
     if original is None or original["kind"] != "contribution" or original["status"] != "booked":
-      return _refused("CONTRIBUTION_NOT_FOUND")
+      return refused("CONTRIBUTION_NOT_FOUND")
     if not original["conditional"]:
-      return _refused("CONTRIBUTION_NOT_CONDITIONAL")
+      return refused("CONTRIBUTION_NOT_CONDITIONAL")
     repaid = sum_ore(c["amount"] for c in every if c["kind"] == "repayment" and c["repays_contribution_id"] == original["id"] and c["status"] == "booked")
     left = round_ore(original["amount"] - repaid)
     if amount > left:
-      return _refused("CONTRIBUTION_REPAYMENT_EXCEEDS", f"Det återstår {_kr(left)} kr av tillskottet att återbetala.", {"left": left})
+      return refused("CONTRIBUTION_REPAYMENT_EXCEEDS", f"Det återstår {kr(left)} kr av tillskottet att återbetala.", {"left": left})
     party_ref = {"party_id": original["party_id"]}
     conditional = True
     stamma = input_.get("decided_by") in ("arsstamma", "extra_stamma")
@@ -91,13 +82,13 @@ async def create_shareholder_contribution(ctx: OperationContext, input_: Mapping
       )
     check = await free_equity.check_free_equity(ctx.session, ctx.company_id, promised_on, amount)
     if check["exceeds"]:
-      available = _kr(check["available"])
+      available = kr(check["available"])
       warnings.append(
         warning(
           "CONTRIBUTION_REPAYMENT_EXCEEDS_FREE_EQUITY",
-          f"Återbetalningen ({_kr(amount)} kr) överstiger det fria egna kapitalet som finns kvar ({available} kr). "
+          f"Återbetalningen ({kr(amount)} kr) överstiger det fria egna kapitalet som finns kvar ({available} kr). "
           + "En återbetalning får bara ske ur fritt eget kapital.",
-          f"The repayment ({_kr(amount)} kr) exceeds the free equity left ({available} kr). It may only be made out of free equity.",
+          f"The repayment ({kr(amount)} kr) exceeds the free equity left ({available} kr). It may only be made out of free equity.",
         )
       )
   else:
