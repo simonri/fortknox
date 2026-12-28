@@ -1,7 +1,8 @@
 """Registers read straight from a provider's API, as DTOs under their TS keys (src/lib/providers/provider-data-fetcher.ts).
 
 Stubs (PLAN 4.10): import_export.api.15 ports the file. Needed by import_export.api.02
-(complete_bokio_supplier_invoices) and import_export.api.03 (invoice_completion_worker)."""
+(complete_bokio_supplier_invoices), import_export.api.03 (invoice_completion_worker) and import_export.api.04
+(migration_job_worker)."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field

@@ -424,7 +424,7 @@ files,src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.tes
 tests,src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,done,services/api/src/api/tests/import_export/test_customer_metadata.py; cases 20/20
 files,src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completion.test.ts,done,services/api/src/api/tests/import_export/test_plan_invoice_line_completion.py
 tests,src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completion.test.ts,done,services/api/src/api/tests/import_export/test_plan_invoice_line_completion.py; cases 10/10
-files,src/extensions/general/arcim-migration/lib/migration-job-worker.ts,todo,services/api/src/api/migration_providers/migration_job_worker.py: only withinMigrationDeadline ported by import_export.api.02
+files,src/extensions/general/arcim-migration/lib/migration-job-worker.ts,done,"services/api/src/api/migration_providers/migration_job_worker.py (its RPCs in migration_job_rpc.py, migrationRetrySeconds in migration_contract.py)"
 chunks,import_export.api.02,done,see the file rows
 files,src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,done,services/api/src/api/tests/import_export/test_entity_mapper_fx.py
 tests,src/extensions/general/arcim-migration/__tests__/entity-mapper-fx.test.ts,done,"services/api/src/api/tests/import_export/test_entity_mapper_fx.py; cases 11/11 (+1: a failed fetch, a zero rate and unreadable dates)"
@@ -570,3 +570,19 @@ stubs,api.migration_providers.service.commit_provider_migration_records,done,por
 stubs,api.migration_providers.service.advance_provider_migration_job,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py (stub removed)
 stubs,api.migration_providers.service.commit_provider_migration_followup,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py (stub removed)
 stubs,api.migration_providers.service.resolve_provider_migration_party,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_job_rpc.py (stub removed)
+files,src/extensions/general/arcim-migration/lib/migration-orchestrator.ts,done,services/api/src/api/migration_providers/migration_run.py execute_migration
+files,src/extensions/general/arcim-migration/lib/customer-match.ts,done,ported early by import_export.api.04: services/api/src/api/migration_providers/customer_match.py
+files,src/extensions/general/arcim-migration/lib/__tests__/customer-match.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_customer_match.py; cases 32/32
+tests,src/extensions/general/arcim-migration/lib/__tests__/customer-match.test.ts,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_customer_match.py; cases 32/32
+files,src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker.test.ts,done,services/api/src/api/tests/import_export/test_migration_job_worker.py; cases 90/91 (dropped: the PGRST202 fallback for a function not yet deployed)
+tests,src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker.test.ts,done,services/api/src/api/tests/import_export/test_migration_job_worker.py; cases 90/91 (dropped: the PGRST202 fallback for a function not yet deployed)
+files,src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-budget.test.ts,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestTheWorkerDeadlineReachesTheProviderRequest; cases 2/2 (the Visma client is replaced until import_export.api.15)
+tests,src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-budget.test.ts,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestTheWorkerDeadlineReachesTheProviderRequest; cases 2/2 (the Visma client is replaced until import_export.api.15)
+files,src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-parked.test.ts,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestAJobTheClaimParked; cases 2/2
+tests,src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-parked.test.ts,done,services/api/src/api/tests/import_export/test_migration_job_worker.py TestAJobTheClaimParked; cases 2/2
+files,src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-token-refresh.test.ts,done,services/api/src/api/tests/import_export/test_migration_job_worker_token_refresh.py; cases 7/7 (faked at resolve_consent and the fetcher until import_export.api.13 to api.15)
+tests,src/extensions/general/arcim-migration/lib/__tests__/migration-job-worker-token-refresh.test.ts,done,services/api/src/api/tests/import_export/test_migration_job_worker_token_refresh.py; cases 7/7 (faked at resolve_consent and the fetcher until import_export.api.13 to api.15)
+files,src/extensions/general/arcim-migration/__tests__/migration-step-errors.test.ts,done,services/api/src/api/tests/import_export/test_migration_orchestrator.py; cases 16/16
+tests,src/extensions/general/arcim-migration/__tests__/migration-step-errors.test.ts,done,services/api/src/api/tests/import_export/test_migration_orchestrator.py; cases 16/16
+stubs,api.migration_providers.service.run_provider_migration_worker,done,ported by import_export.api.04: services/api/src/api/migration_providers/service.py over migration_job_worker.py
+stubs,api.migration_providers.migration_run.execute_migration,done,ported by import_export.api.04: services/api/src/api/migration_providers/migration_run.py

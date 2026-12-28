@@ -5,9 +5,6 @@ import asyncio
 from collections.abc import AsyncIterator
 from typing import Any
 
-from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
@@ -21,7 +18,7 @@ from api.common.js_json import js_stringify, json_parse
 from api.integrations.types import ExtensionContext
 from api.invoices import bulk_reconcile_supplier_vouchers as bulk_reconcile
 from api.migration_providers import complete_bokio_supplier_invoices, migration_run, provider_client
-from api.migration_providers.migration_run import MigrationOptions
+from api.migration_providers.migration_run import MigrationOptions, keep_finished_writes
 from api.migration_providers.provider_catalog import MIGRATION_PROVIDERS
 from api.migration_providers.provider_client import ConsentNotFoundError
 from api.migration_providers.provider_errors import classify_provider_error
@@ -167,17 +164,6 @@ def _provider_error_code(error: Exception) -> str:
   return classify_provider_error(error) or "PROVIDER_MIGRATE_FAILED"
 
 
-async def _keep_finished_writes(session: AsyncSession) -> None:
-  """After a failed pass: what it wrote stays, as each of Accounted's own writes did, unless the database refused a
-  statement. Then its transaction is lost, and the session is made usable again."""
-  try:
-    # A lost transaction refuses this; its COMMIT would answer without an error and save nothing.
-    await session.execute(text("SELECT 1"))
-    await session.commit()
-  except SQLAlchemyError:
-    await session.rollback()
-
-
 async def reconcile(request: Request, ctx: ExtensionContext) -> Response:
   """POST /reconcile: link settled supplier invoices to the payment verifikat the SIE import brought in, again at any time.
   The migration does it as its last step, but the ledger may land after the registers. `{dryRun: true}` previews.
@@ -250,7 +236,7 @@ async def reconcile(request: Request, ctx: ExtensionContext) -> Response:
   except Exception as error:
     ctx.log.error("arcim supplier payment-state refresh failed", error)  # noqa: TRY400 (the TS log line)
     refresh_error = {"code": _provider_error_code(error)}
-    await _keep_finished_writes(ctx.session)
+    await keep_finished_writes(ctx.session)
 
   # A failed refresh defers the linking, or its rows could never be refreshed.
   registration_links, links_error = None, refresh_error
@@ -264,7 +250,7 @@ async def reconcile(request: Request, ctx: ExtensionContext) -> Response:
     except Exception as error:
       ctx.log.error("arcim registration relink failed", error)  # noqa: TRY400 (the TS log line)
       links_error = {"code": _provider_error_code(error)}
-      await _keep_finished_writes(ctx.session)
+      await keep_finished_writes(ctx.session)
 
   answer["registrationLinks"] = registration_links
   if links_error:
