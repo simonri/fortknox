@@ -800,7 +800,7 @@ api.corporate.service.load_register_note_texts,corporate,closing.api.02,src/lib/
 api.corporate.disposition_sentence,corporate,closing.api.02,src/lib/bolaget/meetings/disposition-sentence.ts (value stub),todo,
 api.sie.service.read_sie_job_source,import_export,closing.api.02,src/lib/import/sie-jobs.ts:readSIEJobSource,done,ported: services/api/src/api/sie/intake.py
 api.sie.service.apply_sie_fiscal_year,import_export,closing.api.02,src/lib/import/sie-jobs.ts:applySIEFiscalYear,done,ported: services/api/src/api/sie/fiscal_year.py
-api.sie.service.parse_sie_file,import_export,closing.api.02,src/lib/import/sie-parser.ts:parseSIEFile,todo,
+api.sie.service.parse_sie_file,import_export,closing.api.02,src/lib/import/sie-parser.ts:parseSIEFile,done,ported: services/api/src/api/sie/parser.py
 api.sie.service.get_effective_opening_balances,import_export,closing.api.02,src/lib/import/sie-parser.ts:getEffectiveOpeningBalances,done,ported: services/api/src/api/sie/effective_balances.py
 api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,corporate,closing.api.02,src/lib/bolaget/reconcile.ts:ShareCapitalReconciliation and ShareCapitalStatus (value stub; reconcileWithSettings is not ported),todo,
 api.closing.service.build_ixbrl_input,closing,closing.api.02,"src/lib/bokslut/ixbrl/build-input.ts:buildIxbrlInput (same module, closing.api.05)",done,ported by closing.api.05: delegates to services/api/src/api/annual_report/ixbrl/build_input.py
@@ -1115,7 +1115,7 @@ api.sie.skattekonto_file.parser.detect_skattekonto_file,import_export,import_exp
 api.backup.alert.send_backup_failure_alert,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/backup-alert.ts:sendBackupFailureAlert,done,ported by import_export.api.05: services/api/src/api/backup/alert.py
 api.backup.sync.perform_sync,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/sync.ts:performSync,done,ported by import_export.api.06: services/api/src/api/backup/sync.py
 api.sie.service.resume_sie_import_job,import_export,import_export.api.01,function:resume_sie_import_job,done,ported: services/api/src/api/sie/job_admission.py
-api.sie.service.parse_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:parseSIEFile,todo,
+api.sie.service.parse_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:parseSIEFile,done,ported: services/api/src/api/sie/parser.py
 api.sie.service.decode_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:decodeBuffer,done,ported by import_export.api.05: services/api/src/api/sie/sie_encoding.py
 api.sie.service.suggest_sie_mappings,import_export,import_export.api.01,src/lib/import/sie-preview-mappings.ts:suggestSIEMappings,todo,
 api.sie.service.load_mappings,import_export,import_export.api.01,src/lib/import/sie-import.ts:loadMappings,done,ported: services/api/src/api/sie/import_lookup.py load_mappings
@@ -1205,7 +1205,7 @@ api.sie.append.append_nothing_new_refusal,import_export,import_export.api.11,src
 api.sie.result_transfer.book_file_result_transfer,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:bookFileResultTransfer,todo,
 api.sie.result_transfer.result_transfer_notice,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:resultTransferNotice,todo,
 api.sie.service.sweep_bank_rows_after_sie_import,import_export,import_export.api.11,src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport,todo,
-api.sie.service.read_sie_undo_lock_refusal,import_export,import_export.api.11,src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal (function:sie_undo_lock_refusal),todo,
+api.sie.service.read_sie_undo_lock_refusal,import_export,import_export.api.11,src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal (function:sie_undo_lock_refusal),done,ported: services/api/src/api/sie/period_read.py
 api.reports.service.find_untransferred_results,reports,import_export.api.11,src/lib/reports/imbalance-diagnosis.ts:findUntransferredResults,todo,
 api.sie.append.plan_sie_append,import_export,import_export.api.11,src/lib/import/sie-append.ts:planSIEAppend,todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
@@ -1525,8 +1525,8 @@ api.reconciliation.service.match_batch_allocate,reconciliation,ledger.tests.01,"
 api.invoices.service.link_invoice_to_voucher,invoicing,ledger.tests.01,"function:link_invoice_to_voucher (RPC, db_objects python_service; tests/pg/settlement-dimensions)",done,ported: services/api/src/api/invoices/voucher_matching.py (service re-export); needs_stub markers removed in bookkeeping/ledger link tests
 api.supplier_invoices.service.link_supplier_invoice_to_voucher,purchasing,ledger.tests.01,"function:link_supplier_invoice_to_voucher (RPC, db_objects python_service; tests/pg/settlement-dimensions)",done,ported: services/api/src/api/supplier_invoices/voucher_settlement_rpc.py (delegated from supplier_invoices.service); bookkeeping's and ledger's needs_stub cases left for wave 7 to unskip (EXECUTOR: no edits to another module's files)
 api.sie.service.start_sie_import_job,import_export,ledger.tests.01,"function:start_sie_import_job (RPC, db_objects python_service; tests/pg/sie-observer-concurrency and sie-report-lease-concurrency)",done,ported: services/api/src/api/sie/job_admission.py
-api.sie.service.acquire_sie_period_read,import_export,ledger.tests.01,"function:acquire_sie_period_read (RPC, db_objects python_service; tests/pg/sie-report-lease-concurrency)",todo,
-api.sie.service.finish_sie_period_read,import_export,ledger.tests.01,"function:finish_sie_period_read (RPC, db_objects python_service; tests/pg/sie-report-lease-concurrency)",todo,
+api.sie.service.acquire_sie_period_read,import_export,ledger.tests.01,"function:acquire_sie_period_read (RPC, db_objects python_service; tests/pg/sie-report-lease-concurrency)",done,ported: services/api/src/api/sie/period_read.py
+api.sie.service.finish_sie_period_read,import_export,ledger.tests.01,"function:finish_sie_period_read (RPC, db_objects python_service; tests/pg/sie-report-lease-concurrency)",done,ported: services/api/src/api/sie/period_read.py
 mcp:src/extensions/general/mcp-server/server.ts ledger tools,mcp,ledger (mcp_tools rows),"the gnubok_* tool definitions in server.ts (mcp.api.04) over ledger's services: gnubok_list_dimensions, gnubok_list_dimension_values, gnubok_create_dimension_value, gnubok_get_dimension_pnl (api.dimensions), gnubok_run_currency_revaluation (api.currency revaluation)",todo,
 agent:src/lib/operations/dimensions.ts operations,agent,ledger (mcp_tools rows),"the operation registry entries (agent.api.07/.09) gnubok_create_dimension, gnubok_update_dimension, gnubok_delete_dimension over api.dimensions",todo,
 agent:src/lib/operations/dimension-rules.ts operations,agent,ledger (mcp_tools rows),"the operation registry entries (agent.api.07/.09) gnubok_list_dimension_rules, gnubok_create_dimension_rule, gnubok_update_dimension_rule, gnubok_delete_dimension_rule over api.dimensions rules",todo,
@@ -1655,7 +1655,7 @@ api.reports.service.record_app_release,reports,platform.api.01,src/lib/reports/a
 api.auth.service.require_write_permission,auth,platform.api.01,src/lib/auth/require-write.ts:requireWritePermission,done,implemented by auth.api.01
 api.auth.service.is_company_admin,auth,platform.api.01,src/lib/auth/require-write.ts:isCompanyAdmin,done,implemented by auth.api.01
 api.auth.service.company_admin_required_response,auth,platform.api.01,src/lib/auth/require-write.ts:companyAdminRequiredResponse,done,implemented by auth.api.01
-api.sie.service.with_sie_period_read,import_export,platform.api.01,src/lib/import/sie-period-read.ts:withSIEPeriodRead,todo,
+api.sie.service.with_sie_period_read,import_export,platform.api.01,src/lib/import/sie-period-read.ts:withSIEPeriodRead,done,ported: services/api/src/api/sie/period_read.py
 api.vat.service.normalize_vat_number,vat,platform.api.02,src/lib/vat/vat-number.ts:normalizeVatNumber,done,ported: services/api/src/api/vat/vat_number.py (re-exported by api.vat.service)
 api.vat.service.default_vat_rate_for_treatment,vat,platform.api.02,src/lib/vat/supplier-invoice-line-checks.ts:defaultVatRateForTreatment,done,ported: services/api/src/api/vat/supplier_invoice_line_checks.py (re-exported by api.vat.service)
 api.vat.service.treatment_deducts_input_vat,vat,platform.api.02,src/lib/vat/supplier-invoice-line-checks.ts:treatmentDeductsInputVat,done,ported: services/api/src/api/vat/supplier_invoice_line_checks.py (re-exported by api.vat.service)
@@ -1873,7 +1873,7 @@ api.deadlines.service.generate_tax_deadlines_for_user,tax,platform.delta.04,src/
 api.vat.service.current_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:currentVatPeriod (swedish-calendar-doors.test.ts; needs_stub),done,ported: services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service)
 api.vat.service.most_recent_ended_vat_period,vat,platform.delta.04,src/lib/vat/period-defaults.ts:mostRecentEndedVatPeriod (swedish-calendar-doors.test.ts; needs_stub),done,ported: services/api/src/api/vat/period_defaults.py (re-exported by api.vat.service)
 api.sie.service.build_sie_opening_balance_entry,import_export,platform.delta.04,src/lib/import/sie-import.ts:buildSIEOpeningBalanceEntry (swedish-calendar-doors.test.ts; needs_stub),done,ported: services/api/src/api/sie/import_entries.py
-api.sie.service.validate_sie_file,import_export,platform.delta.04,src/lib/import/sie-parser.ts:validateSIEFile (swedish-calendar-doors.test.ts; needs_stub),todo,
+api.sie.service.validate_sie_file,import_export,platform.delta.04,src/lib/import/sie-parser.ts:validateSIEFile (swedish-calendar-doors.test.ts; needs_stub),done,ported: services/api/src/api/sie/file_validation.py
 api.tax.service.build_info_sru,tax,platform.delta.04,src/lib/reports/sru/envelope.ts:buildInfoSru (swedish-calendar-doors.test.ts; needs_stub),done,ported by tax.api.01: api.tax.sru.envelope.build_info_sru
 api.transactions.sync_hold_message.sync_hold_message,banking,platform.delta.05,"src/lib/bank-sync/sync-hold-message.ts:syncHoldMessage (non-throwing: answers None, get_error_message asks it about every structured error)",done,ported: banking.api.13
 api.transactions.bank_feed_failure_text.bank_refusal_message,banking,platform.delta.05,src/lib/bank-feed/failure-text.ts:bankRefusalMessage (non-throwing: answers None; OPEN_BANKING_FAILURE_TEXTS with it),done,ported: services/api/src/api/transactions/bank_feed_failure_text.py

@@ -315,7 +315,7 @@ tests,src/lib/import/__tests__/sie-artifact-scan.test.ts,done,services/api/src/a
 files,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py
 tests,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
 files,src/lib/import/sie-import.ts,done,"services/api/src/api/sie/: import_preview.py, import_lookup.py, import_fiscal_year.py, import_entries.py, voucher_preparation.py; parity import_export/sie_entries"
-files,src/lib/import/sie-parser.ts,todo,"services/api/src/api/sie/import_lookup.py holds calculateFileHash (import_export.api.01); services/api/src/api/sie/sie_encoding.py holds detectEncoding and decodeBuffer (import_export.api.05, with their test cases in test_sie_encoding.py); services/api/src/api/sie/file_currency.py holds sieCurrencyRefusal (import_export.api.11)"
+files,src/lib/import/sie-parser.ts,done,"services/api/src/api/sie/parser.py and file_validation.py; services/api/src/api/sie/import_lookup.py holds calculateFileHash, sie_encoding.py detectEncoding and decodeBuffer, file_currency.py sieCurrencyRefusal, effective_balances.py getEffectiveOpeningBalances"
 files,src/lib/import/skattekonto-file/import-file.ts,todo,services/api/src/api/sie/skattekonto_file/import_file.py holds recordSkattekontoFileImport (import_export.api.01); importSkattekontoFile is import_export.api.12's
 chunks,import_export.api.01,done,
 files,src/app/api/import/skattekonto-file/parse/route.ts,done,services/api/src/api/sie/skattekonto_file/endpoints.py parse_skattekonto_file_upload
@@ -396,9 +396,9 @@ tests,src/extensions/general/arcim-migration/__tests__/provider-sie-server-side.
 files,src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,done,services/api/src/api/tests/import_export/test_arcim_sie.py
 tests,src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3
 files,src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,done,services/api/src/api/tests/import_export/test_arcim_sie.py
-tests,src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,done,"services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3 (needs_stub api.sie.service.parse_sie_file: the real parser, mapper and job validator)"
+tests,src/extensions/general/arcim-migration/__tests__/sie-data-class9.test.ts,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3 (needs_stub api.sie.service.suggest_sie_mappings: the real mapper)
 files,src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,done,services/api/src/api/tests/import_export/test_arcim_sie.py
-tests,src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,done,"services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3 (needs_stub api.sie.service.parse_sie_file: the real parser, mapper and job validator)"
+tests,src/extensions/general/arcim-migration/__tests__/sie-data-source-system-accounts.test.ts,done,services/api/src/api/tests/import_export/test_arcim_sie.py; cases 3/3 (needs_stub api.sie.service.suggest_sie_mappings: the real mapper)
 files,src/extensions/general/arcim-migration/__tests__/intake-storage.ts,done,replaced by the suite temporary file storage (api/tests/conftest.py)
 tests,src/extensions/general/arcim-migration/__tests__/intake-storage.ts,done,"helper, no cases"
 env,FORTNOX_REDIRECT_URI,done,"FORTKNOX_FORTNOX_REDIRECT_URI (api.settings, read by api/migration_providers/connect_routes.py; unset means the web callback page)"
@@ -645,8 +645,8 @@ tests,src/extensions/general/arcim-migration/lib/__tests__/relink-registration-v
 files,src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,done,"services/api/src/api/tests/import_export/test_sie_fetcher.py; cases 22/22, plus the empty export, the older WINT selection and the hole in WINT's years"
 tests,src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,done,"services/api/src/api/tests/import_export/test_sie_fetcher.py; cases 22/22, plus the empty export, the older WINT selection and the hole in WINT's years"
 files,src/lib/providers/wint/sie-builder.ts,done,ported early by import_export.api.05: services/api/src/api/migration_providers/wint_sie_builder.py; parity import_export/render_wint_sie
-files,src/lib/providers/wint/__tests__/sie-builder.test.ts,done,ported early by import_export.api.05: services/api/src/api/tests/import_export/test_wint_sie_builder.py; cases 14/14 (what the 4 cases read through our own parser is one needs_stub test on api.sie.service.parse_sie_file; the text itself is asserted whole)
-tests,src/lib/providers/wint/__tests__/sie-builder.test.ts,done,ported early by import_export.api.05: services/api/src/api/tests/import_export/test_wint_sie_builder.py; cases 14/14 (what the 4 cases read through our own parser is one needs_stub test on api.sie.service.parse_sie_file; the text itself is asserted whole)
+files,src/lib/providers/wint/__tests__/sie-builder.test.ts,done,ported early by import_export.api.05: services/api/src/api/tests/import_export/test_wint_sie_builder.py; cases 14/14 (what the 4 cases read through our own parser is one test; the text itself is asserted whole)
+tests,src/lib/providers/wint/__tests__/sie-builder.test.ts,done,ported early by import_export.api.05: services/api/src/api/tests/import_export/test_wint_sie_builder.py; cases 14/14 (what the 4 cases read through our own parser is one test; the text itself is asserted whole)
 stubs,api.sie.service.decode_sie_file,done,ported by import_export.api.05: services/api/src/api/sie/sie_encoding.py
 stubs,api.sie.service.detect_sie_encoding,done,ported by import_export.api.05: services/api/src/api/sie/sie_encoding.py
 stubs,api.migration_providers.sie_fetcher.fetch_provider_sie_files,done,ported by import_export.api.05: services/api/src/api/migration_providers/sie_fetcher.py
@@ -769,8 +769,8 @@ files,src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,done,service
 tests,src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
 files,src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
 tests,src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
-files,src/lib/import/__tests__/sie-class9-every-entry.test.ts,done,"services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4, needs_stub on the parser, the merge, the mapping decision, the job's validator and the voucher preparation (import_export.api.10 to api.12)"
-tests,src/lib/import/__tests__/sie-class9-every-entry.test.ts,done,"services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4, needs_stub on the parser, the merge, the mapping decision, the job's validator and the voucher preparation (import_export.api.10 to api.12)"
+files,src/lib/import/__tests__/sie-class9-every-entry.test.ts,done,"services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4, needs_stub api.sie.service.suggest_sie_mappings"
+tests,src/lib/import/__tests__/sie-class9-every-entry.test.ts,done,"services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4, needs_stub api.sie.service.suggest_sie_mappings"
 files,src/lib/import/__tests__/sie-import.replace.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestRetiredRpcs; cases 2/2
 tests,src/lib/import/__tests__/sie-import.replace.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestRetiredRpcs; cases 2/2
 files,src/lib/import/__tests__/sie-import.undone-slot.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_sie_import_slots.py TestFileSlot; cases 3/3
@@ -959,14 +959,14 @@ files,src/lib/import/__tests__/sie-job-actions.test.ts,done,"services/api/src/ap
 tests,src/lib/import/__tests__/sie-job-actions.test.ts,done,"services/api/src/api/tests/import_export/test_sie_job_actions.py; cases 16/17 (dropped: the retry without the actor on PGRST202, there is no PostgREST)"
 files,src/lib/import/__tests__/sie-job-admission.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_admission.py; cases 3/3
 tests,src/lib/import/__tests__/sie-job-admission.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_admission.py; cases 3/3
-files,src/lib/import/__tests__/sie-job-input.test.ts,done,"services/api/src/api/tests/import_export/test_sie_job_input.py; cases 31/31, on the parser output recorded from Accounted until parse_sie_file is ported"
-tests,src/lib/import/__tests__/sie-job-input.test.ts,done,"services/api/src/api/tests/import_export/test_sie_job_input.py; cases 31/31, on the parser output recorded from Accounted until parse_sie_file is ported"
+files,src/lib/import/__tests__/sie-job-input.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_input.py; cases 31/31
+tests,src/lib/import/__tests__/sie-job-input.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_input.py; cases 31/31
 files,src/lib/import/__tests__/sie-legacy-recovery.test.ts,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
 tests,src/lib/import/__tests__/sie-legacy-recovery.test.ts,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
-files,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6, the theater half needs_stub api.sie.service.build_theater_model; parser output recorded from Accounted"
-tests,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6, the theater half needs_stub api.sie.service.build_theater_model; parser output recorded from Accounted"
-files,src/lib/import/__tests__/sie-object-balances.test.ts,done,"services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30, on the parser output recorded from Accounted until parse_sie_file is ported"
-tests,src/lib/import/__tests__/sie-object-balances.test.ts,done,"services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30, on the parser output recorded from Accounted until parse_sie_file is ported"
+files,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6, the theater half needs_stub api.sie.service.build_theater_model"
+tests,src/lib/import/__tests__/sie-merge.test.ts,done,"services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6, the theater half needs_stub api.sie.service.build_theater_model"
+files,src/lib/import/__tests__/sie-object-balances.test.ts,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
+tests,src/lib/import/__tests__/sie-object-balances.test.ts,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
 files,src/lib/import/__tests__/sie-org-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_org_number.py; cases 11/11
 tests,src/lib/import/__tests__/sie-org-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_org_number.py; cases 11/11
 db_objects,function:start_sie_append_job,done,services/api/src/api/sie/job_admission.py
@@ -981,3 +981,31 @@ stubs,api.sie.service.submit_sie_job,done,ported: services/api/src/api/sie/job_s
 stubs,api.sie.service.validate_sie_job_input,done,ported: services/api/src/api/sie/job_validation.py
 stubs,api.sie.service.merge_parsed_sie_files,done,ported: services/api/src/api/sie/merge.py
 stubs,api.sie.service.sie_accounts_offered_for_mapping,done,ported: services/api/src/api/sie/amounts_without_target.py
+files,src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_class9_provider_year.py; cases 1/1: the job on real Postgres; that the fetch decides on its mappings is needs_stub api.sie.service.suggest_sie_mappings
+tests,src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_class9_provider_year.py; cases 1/1: the job on real Postgres; that the fetch decides on its mappings is needs_stub api.sie.service.suggest_sie_mappings
+files,src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,done,"services/api/src/api/tests/import_export/test_sie_eg_vat_mapping.py; cases 5/5, the review gate in apps/web/src/lib/import/account-vat-treatment.test.ts"
+tests,src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,done,"services/api/src/api/tests/import_export/test_sie_eg_vat_mapping.py; cases 5/5, the review gate in apps/web/src/lib/import/account-vat-treatment.test.ts"
+files,src/lib/import/__tests__/sie-numbering-texts.test.ts,done,"services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4, the append's own half needs_stub api.sie.append.select_sie_append_entries"
+tests,src/lib/import/__tests__/sie-numbering-texts.test.ts,done,"services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4, the append's own half needs_stub api.sie.append.select_sie_append_entries"
+files,src/lib/import/__tests__/sie-parser-pbudget.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_budgets.py; cases 5/5
+tests,src/lib/import/__tests__/sie-parser-pbudget.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_budgets.py; cases 5/5
+files,src/lib/import/__tests__/sie-parser.test.ts,done,"services/api/src/api/tests/import_export/test_sie_parser.py, test_sie_file_validation.py and test_sie_encoding.py; cases 114/114, and 700 damaged files in tests/parity/import_export/test_parity_sie_parser.py"
+tests,src/lib/import/__tests__/sie-parser.test.ts,done,"services/api/src/api/tests/import_export/test_sie_parser.py, test_sie_file_validation.py and test_sie_encoding.py; cases 114/114, and 700 damaged files in tests/parity/import_export/test_parity_sie_parser.py"
+files,src/lib/import/__tests__/sie-period-read.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_read.py; cases 8/8 on real Postgres
+tests,src/lib/import/__tests__/sie-period-read.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_read.py; cases 8/8 on real Postgres
+files,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub api.reports.service.generate_sie_export"
+tests,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub api.reports.service.generate_sie_export"
+files,src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
+tests,src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
+files,src/lib/import/__tests__/sie-valuta.test.ts,done,services/api/src/api/tests/import_export/test_sie_valuta.py; cases 7/7
+tests,src/lib/import/__tests__/sie-valuta.test.ts,done,services/api/src/api/tests/import_export/test_sie_valuta.py; cases 7/7
+files,src/lib/import/sie-period-read.ts,done,services/api/src/api/sie/period_read.py; withSIEExternalReport's callers are public_api's and the MCP server's
+db_objects,function:acquire_sie_period_read,done,services/api/src/api/sie/period_read.py
+stubs,api.sie.service.acquire_sie_period_read,done,ported: services/api/src/api/sie/period_read.py
+db_objects,function:finish_sie_period_read,done,services/api/src/api/sie/period_read.py
+stubs,api.sie.service.finish_sie_period_read,done,ported: services/api/src/api/sie/period_read.py
+stubs,api.sie.service.with_sie_period_read,done,ported: services/api/src/api/sie/period_read.py
+stubs,api.sie.service.read_sie_undo_lock_refusal,done,ported: services/api/src/api/sie/period_read.py
+stubs,api.sie.service.parse_sie_file,done,ported: services/api/src/api/sie/parser.py
+stubs,api.sie.service.validate_sie_file,done,ported: services/api/src/api/sie/file_validation.py
+chunks,import_export.api.11,done,

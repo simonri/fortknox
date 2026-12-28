@@ -24,7 +24,7 @@ from api.annual_report.balance_file_year import (
 from api.annual_report.ixbrl.k2_mapper import map_trial_balances_to_k2
 from api.annual_report.trial_balance import TrialBalancePair, net
 from api.models.import_export import SieImport
-from api.tests.annual_report import sie_files
+from api.sie.parser import parse_sie_file
 from api.tests.annual_report.trial_balance_years import CURRENT
 from api.tests.fixtures.pg import Seeded, insert_fiscal_period, seed_company
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,14 +61,8 @@ UNBALANCED = file(IB[:2], [UB[0], UB[1], UB[3]], RES)
 UNBALANCED_BOOKS = [*BOOKS[:2], ib_row("2099", "Årets resultat", 0, 60_000)]
 
 
-@pytest.fixture(autouse=True)
-def parser(monkeypatch: pytest.MonkeyPatch) -> None:
-  for name in ("parse_sie_file", "get_effective_opening_balances", "apply_sie_fiscal_year"):
-    monkeypatch.setattr(f"api.sie.service.{name}", getattr(sie_files, name))
-
-
 def read(content: str, books: list[dict[str, Any]] = BOOKS, difference_account: str | None = None) -> TrialBalancePair:
-  return balance_file_year_trial_balance(sie_files.parse_sie_file(content), ACCOUNT_MAP, BooksYear("fp0", START, END, books), difference_account)
+  return balance_file_year_trial_balance(parse_sie_file(content), ACCOUNT_MAP, BooksYear("fp0", START, END, books), difference_account)
 
 
 def refusal(content: str, books: list[dict[str, Any]] = BOOKS) -> str:
