@@ -1,11 +1,13 @@
 """The meeting services' failures (port of src/lib/bolaget/meetings/errors.ts): a typed error the services raise for what they refuse
 themselves, and one translation of those and of the database's refusals to an operation failure."""
 
-from typing import Any, Final, Literal
+from collections.abc import Awaitable, Callable
+from functools import wraps
+from typing import Any, Concatenate, Final, Literal
 
 from sqlalchemy.exc import DBAPIError
 
-from api.bookkeeping.fiscal_year_service import OperationOutcome
+from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.rows import pg_error_message
 from api.corporate.capital.values import refused
 from api.corporate.errors import bolaget_failure
@@ -47,3 +49,19 @@ def meeting_failure(error: Exception) -> OperationOutcome:
   message = pg_error_message(error) if isinstance(error, DBAPIError) else str(error)
   code = next((c for c in _DB_CODES if c in message), None)
   return refused(code) if code else bolaget_failure(error)
+
+
+def meeting_operation[**P](
+  operation: Callable[Concatenate[OperationContext, P], Awaitable[OperationOutcome]],
+) -> Callable[Concatenate[OperationContext, P], Awaitable[OperationOutcome]]:
+  """A service whose writes stand or fall together: it runs in one savepoint, and what it raises is answered as its failure."""
+
+  @wraps(operation)
+  async def answered(ctx: OperationContext, *args: P.args, **kwargs: P.kwargs) -> OperationOutcome:
+    try:
+      async with ctx.session.begin_nested():
+        return await operation(ctx, *args, **kwargs)
+    except Exception as error:
+      return meeting_failure(error)
+
+  return answered

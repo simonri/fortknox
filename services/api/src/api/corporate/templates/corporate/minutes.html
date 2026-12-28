@@ -1,7 +1,7 @@
 {#- The minutes of a meeting (port of src/lib/bolaget/meetings/minutes-pdf.tsx). -#}
 {% extends "pdf/base.html" %}
 {% import "corporate/running.html" as shared %}
-{% set title = data.title ~ " " ~ data.company.name %}
+{% set title = document_title or data.title ~ " " ~ data.company.name %}
 {% block head %}<meta name="author" content="{{ data.company.name }}">{% endblock %}
 {% block style %}
 {{ shared.running_style(48, 56, 64) }}

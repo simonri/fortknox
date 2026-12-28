@@ -1,16 +1,17 @@
 """Corporate (Bolaget) queries."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import exists, insert, select, update
+from sqlalchemy import delete, exists, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row
 from api.models.bookkeeping import FiscalPeriod
 from api.models.corporate import BeneficialOwnerAssessment, ShareRegisterEvent
+from api.models.parties import Party
 from api.models.tax import Deadline
 from api.models.tenancy import Company, CompanyRole, CompanyRoleRole, CompanySettings
 
@@ -23,6 +24,14 @@ async def company_name(session: AsyncSession, company_id: UUID) -> str | None:
   return await session.scalar(select(Company.name).where(Company.id == company_id))
 
 
+async def parties_in_company(session: AsyncSession, company_id: UUID, party_ids: Collection[str]) -> set[str]:
+  """The party ids that belong to the company, of those given."""
+  if not party_ids:
+    return set()
+  statement = select(Party.id).where(Party.company_id == company_id, Party.id.in_([UUID(id_) for id_ in party_ids]))
+  return {str(party_id) for party_id in await session.scalars(statement)}
+
+
 async def period_end_in_year(session: AsyncSession, company_id: UUID, year: int) -> date | None:
   """The last day of the räkenskapsår that ends in the year (the latest, of two)."""
   return await session.scalar(
@@ -33,12 +42,22 @@ async def period_end_in_year(session: AsyncSession, company_id: UUID, year: int)
   )
 
 
+_DEADLINE = (Deadline.id, Deadline.source_key, Deadline.due_date, Deadline.title, Deadline.is_completed, Deadline.dismissed_at, Deadline.status)
+
+
 async def deadline_by_source_key(session: AsyncSession, company_id: UUID, source_key: str) -> dict[str, Any] | None:
-  statement = select(Deadline.id, Deadline.due_date, Deadline.title, Deadline.is_completed, Deadline.dismissed_at, Deadline.status).where(
-    Deadline.company_id == company_id, Deadline.source_key == source_key
-  )
+  statement = select(*_DEADLINE).where(Deadline.company_id == company_id, Deadline.source_key == source_key)
   row = (await session.execute(statement)).mappings().one_or_none()
   return pg_row(row) if row is not None else None
+
+
+async def deadlines_with_prefix(session: AsyncSession, company_id: UUID, source_key_prefix: str) -> list[dict[str, Any]]:
+  statement = select(*_DEADLINE).where(Deadline.company_id == company_id, Deadline.source_key.like(f"{source_key_prefix}%"))
+  return [pg_row(row) for row in (await session.execute(statement)).mappings()]
+
+
+async def delete_deadlines(session: AsyncSession, company_id: UUID, deadline_ids: Collection[str]) -> None:
+  await session.execute(delete(Deadline).where(Deadline.company_id == company_id, Deadline.id.in_([UUID(id_) for id_ in deadline_ids])))
 
 
 async def insert_deadline(session: AsyncSession, company_id: UUID, **values: Any) -> None:

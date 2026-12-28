@@ -288,3 +288,5 @@ stubs,web:apps/web/src/lib/bolaget/meetings/disposition-sentence.ts,done,ported 
 files,src/lib/bolaget/meetings/payloads.ts,done,services/api/src/api/corporate/meetings/payloads.py; parity tests/parity/corporate/test_parity_corporate_api02_payloads.py
 stubs,api.corporate.meetings.payloads.parse_decision_payload,done,ported by corporate.api.02: services/api/src/api/corporate/meetings/payloads.py
 chunks,corporate.api.02,done,
+files,src/lib/bolaget/meetings/rules.ts,done,services/api/src/api/corporate/meetings/rules.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
+files,src/lib/bolaget/meetings/template.ts,done,ported early by corporate.api.03 part 1 (the store reads all of it): services/api/src/api/corporate/meetings/template.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py

@@ -1,6 +1,6 @@
 """The people of the registers and their private particulars (src/lib/bolaget/people.ts, corporate.api.04).
 
-check_party_ref is ported; the rest is stubs for corporate.api.01, which lands before the library."""
+check_party_ref and assert_parties_in_company are ported; the rest is stubs for corporate.api.01, which lands before the library."""
 
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal, TypedDict
@@ -12,6 +12,7 @@ from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutco
 from api.common.invariants.org_number import is_valid_org_number
 from api.common.port_stub import PortStub
 from api.common.zod import js_trim
+from api.corporate import repository
 from api.corporate.types import PartyKind, RegisterParty
 from api.customers.personal_number_shape import looks_like_swedish_personal_number
 
@@ -43,6 +44,13 @@ def check_party_ref(ref: PartyRef, label: str) -> None:
     raise PartyRefError("BOLAGET_PERSONNUMMER_IN_APP_ONLY", "Ett personnummer registreras bara i Fortknox, under Aktiebok, aldrig i ett anrop.")
   if org and not is_valid_org_number(org):
     raise PartyRefError("BOLAGET_PARTY_INVALID", f"Organisationsnumret för {name} är inte giltigt.")
+
+
+async def assert_parties_in_company(session: AsyncSession, company_id: UUID, party_ids: Sequence[str | None]) -> None:
+  """Fails when a referenced party id is not this company's."""
+  wanted = {party_id for party_id in party_ids if party_id}
+  if wanted - await repository.parties_in_company(session, company_id, wanted):
+    raise PartyRefError("BOLAGET_PARTY_NOT_FOUND", "Personen eller företaget finns inte i bolagets register.")
 
 
 async def ensure_register_party(ctx: OperationContext, ref: PartyRef) -> str:
