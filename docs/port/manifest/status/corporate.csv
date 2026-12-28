@@ -245,3 +245,17 @@ stubs,api.corporate.capital.capital_changes.create_capital_change,done,ported by
 stubs,api.corporate.capital.capital_changes.book_capital_change,done,ported by corporate.api.01: services/api/src/api/corporate/capital/capital_changes.py
 chunks,corporate.api.01,done,part 1 and part 2; fix round: signer-door database errors and the blank person email
 stubs,api.corporate.share_capital_reconciliation.ShareCapitalReconciliation,done,ported early by corporate.api.01 with reconcile_with_settings: services/api/src/api/corporate/share_capital_reconciliation.py
+files,src/lib/bolaget/capital/dividends.ts,done,services/api/src/api/corporate/capital/dividends.py
+files,src/lib/bolaget/capital/free-equity.ts,done,services/api/src/api/corporate/capital/free_equity.py; tests in services/api/src/api/tests/corporate/test_dividends.py
+files,src/lib/bolaget/capital/ku31-xml.ts,done,services/api/src/api/corporate/capital/ku31_xml.py; parity tests/parity/corporate/ku31_file (byte for byte)
+files,src/lib/bolaget/capital/__tests__/dividends.test.ts,done,cases 20/20: services/api/src/api/tests/corporate/test_dividends.py
+tests,src/lib/bolaget/capital/__tests__/dividends.test.ts,done,cases 20/20: services/api/src/api/tests/corporate/test_dividends.py
+files,src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,done,cases 10/10: services/api/src/api/tests/corporate/test_ku31_xml.py
+tests,src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,done,cases 10/10: services/api/src/api/tests/corporate/test_ku31_xml.py
+stubs,api.corporate.capital.dividends.create_dividend,done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+stubs,api.corporate.capital.dividends.book_dividend,done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+stubs,api.corporate.capital.dividends.pay_dividend,done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+stubs,api.corporate.capital.dividends.cancel_dividend,done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+stubs,api.corporate.capital.dividends.list_ledger_dividend_payouts,done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+stubs,api.corporate.capital.dividends.record_ledger_dividend,done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+stubs,api.corporate.capital.free_equity.check_free_equity,done,ported by corporate.api.02: services/api/src/api/corporate/capital/free_equity.py

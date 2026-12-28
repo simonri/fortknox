@@ -860,12 +860,12 @@ api.corporate.pdf.render_aktiebrev_pdf,corporate,corporate.api.01,"src/lib/bolag
 api.corporate.beneficial_owners.load_beneficial_owner_view,corporate,corporate.api.01,"src/lib/bolaget/beneficial-owners.ts:loadBeneficialOwnerView (same module, corporate.api.01 (part 2))",done,ported by corporate.api.01: services/api/src/api/corporate/beneficial_owners.py
 api.corporate.beneficial_owners.confirm_beneficial_owners,corporate,corporate.api.01,"src/lib/bolaget/beneficial-owners.ts:confirmBeneficialOwners (same module, corporate.api.01 (part 2))",done,ported by corporate.api.01: services/api/src/api/corporate/beneficial_owners.py
 api.corporate.capital.view.load_capital_view,corporate,corporate.api.01,"src/lib/bolaget/capital/view.ts:loadCapitalView (same module, corporate.api.02)",todo,
-api.corporate.capital.dividends.create_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:createDividend (same module, corporate.api.02)",todo,
-api.corporate.capital.dividends.book_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:bookDividend (same module, corporate.api.02)",todo,
-api.corporate.capital.dividends.pay_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:payDividend (same module, corporate.api.02)",todo,
-api.corporate.capital.dividends.cancel_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:cancelDividend (same module, corporate.api.02)",todo,
-api.corporate.capital.dividends.list_ledger_dividend_payouts,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:listLedgerDividendPayouts (same module, corporate.api.02)",todo,
-api.corporate.capital.dividends.record_ledger_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:recordLedgerDividend (same module, corporate.api.02)",todo,
+api.corporate.capital.dividends.create_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:createDividend (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+api.corporate.capital.dividends.book_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:bookDividend (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+api.corporate.capital.dividends.pay_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:payDividend (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+api.corporate.capital.dividends.cancel_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:cancelDividend (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+api.corporate.capital.dividends.list_ledger_dividend_payouts,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:listLedgerDividendPayouts (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
+api.corporate.capital.dividends.record_ledger_dividend,corporate,corporate.api.01,"src/lib/bolaget/capital/dividends.ts:recordLedgerDividend (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
 api.corporate.capital.ku31.load_ku31_status,corporate,corporate.api.01,"src/lib/bolaget/capital/ku31.ts:loadKu31Status (same module, corporate.api.02)",todo,
 api.corporate.capital.ku31.save_ku31_settings,corporate,corporate.api.01,"src/lib/bolaget/capital/ku31.ts:saveKu31Settings (same module, corporate.api.02)",todo,
 api.corporate.capital.ku31.generate_ku31_file,corporate,corporate.api.01,"src/lib/bolaget/capital/ku31.ts:generateKu31File (same module, corporate.api.02)",todo,
@@ -945,7 +945,7 @@ api.corporate.people.ensure_register_party,corporate,corporate.api.01,"src/lib/b
 api.corporate.register_state.summarize_holdings,corporate,corporate.api.01,"src/lib/bolaget/register-state.ts:summarizeHoldings (same module, corporate.api.04)",todo,
 api.corporate.pdf_data.describe_event,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:describeEvent (same module, corporate.api.04)",todo,
 api.corporate.pdf_data.company_category,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:companyCategory (same module, corporate.api.04)",todo,
-api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"src/lib/bolaget/capital/free-equity.ts:checkFreeEquity (same module, corporate.api.02)",todo,
+api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"src/lib/bolaget/capital/free-equity.ts:checkFreeEquity (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/capital/free_equity.py
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,

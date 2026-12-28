@@ -2383,9 +2383,9 @@ src/lib/bolaget/__tests__/register-state.test.ts,test,corporate,22,276,todo,
 src/lib/bolaget/__tests__/services.test.ts,test,corporate,41,636,todo,
 src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,corporate,15,159,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
 src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,corporate,14,234,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
-src/lib/bolaget/capital/__tests__/dividends.test.ts,test,corporate,20,357,todo,
+src/lib/bolaget/capital/__tests__/dividends.test.ts,test,corporate,20,357,done,cases 20/20: services/api/src/api/tests/corporate/test_dividends.py
 src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,corporate,6,50,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
-src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,corporate,10,261,todo,
+src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,corporate,10,261,done,cases 10/10: services/api/src/api/tests/corporate/test_ku31_xml.py
 src/lib/bolaget/capital/__tests__/ku31.test.ts,test,corporate,11,242,todo,
 src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,corporate,3,39,todo,
 src/lib/bolaget/meetings/__tests__/rules.test.ts,test,corporate,25,413,todo,

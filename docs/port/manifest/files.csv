@@ -6013,19 +6013,19 @@ src/lib/bolaget/beneficial-owners.ts,lib,api,352,corporate,corporate.api.01,done
 src/lib/bolaget/briefing.ts,lib,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/briefing.py
 src/lib/bolaget/capital/__tests__/capital-math.test.ts,test,api,159,corporate,corporate.api.01,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
 src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,test,api,234,corporate,corporate.api.01,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
-src/lib/bolaget/capital/__tests__/dividends.test.ts,test,api,357,corporate,corporate.api.02,todo,
+src/lib/bolaget/capital/__tests__/dividends.test.ts,test,api,357,corporate,corporate.api.02,done,cases 20/20: services/api/src/api/tests/corporate/test_dividends.py
 src/lib/bolaget/capital/__tests__/filing-year.test.ts,test,api,50,corporate,corporate.api.02,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
-src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,api,261,corporate,corporate.api.02,todo,
+src/lib/bolaget/capital/__tests__/ku31-xml.test.ts,test,api,261,corporate,corporate.api.02,done,cases 10/10: services/api/src/api/tests/corporate/test_ku31_xml.py
 src/lib/bolaget/capital/__tests__/ku31.test.ts,test,api,242,corporate,corporate.api.02,todo,
 src/lib/bolaget/capital/capital-changes.ts,lib,api,424,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/capital_changes.py
 src/lib/bolaget/capital/contributions.ts,lib,api,204,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/contributions.py
 src/lib/bolaget/capital/deadlines.ts,lib,api,96,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/deadlines.py
 src/lib/bolaget/capital/dividend-math.ts,lib,api,110,corporate,corporate.api.01,done,services/api/src/api/corporate/capital/dividend_math.py; parity tests/parity/corporate/capital_split
-src/lib/bolaget/capital/dividends.ts,lib,api,872,corporate,corporate.api.02,todo,
+src/lib/bolaget/capital/dividends.ts,lib,api,872,corporate,corporate.api.02,done,services/api/src/api/corporate/capital/dividends.py
 src/lib/bolaget/capital/famans.ts,lib,api,31,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/famans.py; parity tests/parity/corporate/capital_famans
 src/lib/bolaget/capital/filing-year.ts,lib,api,26,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/filing_year.py
-src/lib/bolaget/capital/free-equity.ts,lib,api,143,corporate,corporate.api.02,todo,
-src/lib/bolaget/capital/ku31-xml.ts,lib,api,306,corporate,corporate.api.02,todo,
+src/lib/bolaget/capital/free-equity.ts,lib,api,143,corporate,corporate.api.02,done,services/api/src/api/corporate/capital/free_equity.py; tests in services/api/src/api/tests/corporate/test_dividends.py
+src/lib/bolaget/capital/ku31-xml.ts,lib,api,306,corporate,corporate.api.02,done,services/api/src/api/corporate/capital/ku31_xml.py; parity tests/parity/corporate/ku31_file (byte for byte)
 src/lib/bolaget/capital/ku31.ts,lib,api,426,corporate,corporate.api.02,todo,
 src/lib/bolaget/capital/postings.ts,lib,api,156,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/postings.py; parity tests/parity/corporate/capital_lines
 src/lib/bolaget/capital/schemas.ts,lib,api,77,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/schemas.py; parity tests/parity/corporate/schemas
