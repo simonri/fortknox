@@ -18,6 +18,7 @@ from api.cli.reports.reconcile_output import csv_cell, summarize
 from api.cli.reports.reconcile_vat import vat_periods
 from api.settings import settings
 from api.tests.fixtures.accounted_opening_sql import _create as create_opening_sql
+from api.tests.fixtures.database import get_database_url
 from api.tests.parity.conftest import ParityCase, load_parity
 from api.tests.reports.conftest import Books
 from api.tests.reports.ledger_rows import store_ledger
@@ -172,6 +173,11 @@ class TestReportsThatDisagree:
 
 
 class TestTheRun:
+  @pytest.fixture
+  def own_connections(self, worker_id: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The command opens its own connections from the settings, which name the dev database (CI's is empty)."""
+    monkeypatch.setattr(settings, "POSTGRES_DB", get_database_url(worker_id).rsplit("/", 1)[1])
+
   @pytest.mark.asyncio
   async def test_resumes_past_companies_with_a_result(self, books: Books, database: ReadOnlyDatabase, tmp_path: Path) -> None:
     earlier = await _run(books, database, tmp_path)
@@ -228,6 +234,7 @@ class TestTheRun:
     assert sorted(path.stem for path in (tmp_path / "companies").iterdir()) == [str(other) for other in others]
 
   @pytest.mark.asyncio
+  @pytest.mark.usefixtures("own_connections")
   async def test_the_database_refuses_every_write(self) -> None:
     async with read_only_database(settings, 1) as database:
       for _ in range(2):
@@ -247,11 +254,12 @@ class TestTheRun:
     assert result.exit_code == 1
     assert message in result.output
 
+  @pytest.mark.usefixtures("own_connections")
   def test_runs_as_a_command(self, tmp_path: Path) -> None:
     """Against the test database as it stands, over a company it does not hold."""
     result = CliRunner().invoke(cli.app, ["reconcile", "--out", str(tmp_path), "--company", str(uuid4())])
     assert result.exit_code == 0, result.output
-    assert "(read-only)" in result.output
+    assert f"/{settings.POSTGRES_DB} (read-only)" in result.output
     assert "0 companies, 0 to run, concurrency 3" in result.output
     assert "Companies checked: 0. Fiscal years checked: 0. Findings: 0." in result.output
 
