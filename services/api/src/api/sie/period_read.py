@@ -103,14 +103,15 @@ async def with_sie_period_read[T](session: AsyncSession, company_id: Id, purpose
     async with _beside(session) as own:
       token = await acquire_sie_period_read(own, company_id, purpose)
   except RpcError as refused:
-    raise error_with(refused.message, code="CONFLICT" if refused.code == STALE else refused.code) from refused
+    # Without a cause: the error mappers would answer the cause's SQLSTATE for the CONFLICT.
+    raise error_with(refused.message, code="CONFLICT" if refused.code == STALE else refused.code) from None
   try:
     result = await read()
     try:
       async with _beside(session) as own:
         await finish_sie_period_read(own, company_id, token)
     except RpcError as expired:
-      raise Exception(expired.message) from expired
+      raise Exception(expired.message) from None
     return result
   except Exception:
     await _release(session, company_id, token)

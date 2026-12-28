@@ -16,7 +16,9 @@ function plain(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(plain);
   if (value && typeof value === "object") {
     return Object.fromEntries(
-      Object.entries(value).flatMap(([key, item]) => (item === undefined ? [] : [[key, plain(item)]])),
+      Object.entries(value).flatMap(([key, item]) =>
+        item === undefined ? [] : [[key, plain(item)]],
+      ),
     );
   }
   return typeof value === "number" && Number.isNaN(value) ? null : value;
@@ -24,5 +26,8 @@ function plain(value: unknown): unknown {
 
 export function read(content: string, importOpeningBalances: boolean): unknown {
   const parsed = parseSIEFile(content);
-  return plain({ parsed, validation: validateSIEFile(parsed, { importOpeningBalances }) });
+  return plain({
+    parsed,
+    validation: validateSIEFile(parsed, { importOpeningBalances }),
+  });
 }

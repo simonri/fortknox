@@ -853,7 +853,8 @@ class TestExportReadHolds:
   ) -> None:
     held = {"u": reported.seeded.user_id, "c": reported.seeded.company_id, "p": reported.seeded.fiscal_period_id}
     await session.execute(
-      text("""WITH held AS (INSERT INTO sie_imports (user_id, company_id, filename, file_hash, sie_type, status) VALUES (:u, :c, 'held.se', 'held', 4, 'completed') RETURNING id)
+      text("""WITH held AS (INSERT INTO sie_imports (user_id, company_id, filename, file_hash, sie_type, status)
+                            VALUES (:u, :c, 'held.se', 'held', 4, 'completed') RETURNING id)
               UPDATE fiscal_periods SET import_hold = held.id FROM held WHERE fiscal_periods.id = :p"""),
       held,
     )
