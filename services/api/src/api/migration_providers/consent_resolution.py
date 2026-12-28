@@ -154,9 +154,11 @@ async def _refreshed(session: AsyncSession, consent: dict[str, Any], tokens: Con
 
   patch: ConsentTokenPatch = {
     "access_token": refreshed["access_token"],
-    "refresh_token": refreshed["refresh_token"],
     "token_expires_at": _expires_at(refreshed),
   }
+  # OAuth lets a server leave the refresh token out of its answer: the stored one then stays in use.
+  if "refresh_token" in refreshed:
+    patch["refresh_token"] = refreshed["refresh_token"]
   guard: dict[str, str | None] = (
     {"credential_revision": tokens["credential_revision"], "token_expires_at": None}
     if fortnox

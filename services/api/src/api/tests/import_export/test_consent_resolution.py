@@ -182,6 +182,15 @@ class TestATokenTheProviderRefused:
 
 
 class TestTheRotatedPair:
+  @pytest.mark.parametrize("provider", ["visma", "fortnox"])
+  async def test_keeps_the_stored_refresh_token_when_the_answer_has_none(self, connections: Connections, provider: str) -> None:
+    consent = await connections.connect(provider)
+    connections.refreshes[provider].answer = {"access_token": "new-access", "token_type": "Bearer", "expires_in": 3600}
+    assert (await connections.resolve(consent))["accessToken"] == "new-access"
+    row = await connections.stored(consent)
+    assert (open_consent_token(row["access_token"]), open_consent_token(row["refresh_token"])) == ("new-access", "old-refresh")
+    assert row["token_expires_at"] > datetime.now(UTC)
+
   async def test_is_stored_and_committed_when_the_guarded_update_wins(self, connections: Connections, monkeypatch: pytest.MonkeyPatch) -> None:
     """The provider has retired the old pair: a failure of the caller must not roll the new one back."""
     consent = await connections.connect("briox")
