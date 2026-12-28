@@ -1,14 +1,16 @@
 """What every provider mapper builds its DTOs with (src/lib/providers/dto.ts and types.ts).
 
 A DTO is a dict under its TS keys. A field the payload does not carry is left out, where the TS held undefined; a null is
-kept."""
+kept. Amounts keep the sign the provider states them with; the importer resolves the convention once. Every sales and
+supplier mapper sets `invoiceTypeCode` for a credit note through document_state: it is the one signal the importer reads
+(tests/import_export/test_credit_note_contract.py)."""
 
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Final, Literal
 
 from api.common.js_error import js_str, js_trim
 from api.common.js_json import js_to_number
@@ -17,6 +19,10 @@ from api.money import Number, from_double, to_double
 
 type Raw = Mapping[str, Any]
 type Dto = dict[str, Any]
+type InvoiceStatusCode = Literal["draft", "sent", "booked", "paid", "overdue", "cancelled", "credited"]
+
+CREDIT_NOTE_TYPE_CODE: Final = "381"
+"""UNCL1001 document type of a kreditfaktura: the value `invoiceTypeCode` is read for."""
 
 
 class ResourceType(StrEnum):
@@ -31,6 +37,12 @@ class ResourceType(StrEnum):
   """Kreditfakturor the provider keeps on a resource of their own (Bokio's /credit-notes); their mapper still yields a
   SalesInvoiceDto with invoiceTypeCode 381."""
   ACCOUNTING_PERIODS = "accountingperiods"
+  FINANCIAL_DIMENSIONS = "financialdimensions"
+  BALANCE_SHEET = "balancesheet"
+  INCOME_STATEMENT = "incomestatement"
+  TRIAL_BALANCES = "trialbalances"
+  PAYMENTS = "payments"
+  ATTACHMENTS = "attachments"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -100,7 +112,7 @@ def stated_document_number(value: Any) -> str:
   return "" if value is None else js_trim(js_str(value))
 
 
-def sales_document_number(number: Any, record_id: Any, status: str) -> str:
+def sales_document_number(number: Any, record_id: Any, status: InvoiceStatusCode) -> str:
   """salesDocumentNumber: a provider numbers a document when it is issued, and its record id is not an invoice number, so
   a draft or cancelled document without one gets "" (NULL at the insert). An issued document needs a number to be
   stored at all, so it keeps the record id."""

@@ -29,15 +29,13 @@ from api.currency import riksbanken
 from api.customers.personal_number_shape import looks_like_swedish_personal_number
 from api.customers.protect_personal_number import encrypt_customer_personal_number
 from api.migration_providers.amounts import line_vat_from_percent, sum_line_vat
+from api.migration_providers.provider_dto import CREDIT_NOTE_TYPE_CODE
 from api.migration_providers.settlement import NOTHING_SETTLED, resolve_invoice_settlement
 from api.money import Number, from_double, round_ore, sum_ore, to_double
 from api.transactions.payments.payment_details import clean_supplier_payment_details
 from api.transactions.payments.supplier_payee import FREE_TEXT_BANK_ACCOUNT
 from api.vat.country_codes import normalize_country_code
 from api.vat.vat_rate_unit import normalize_vat_rate_to_fraction
-
-CREDIT_NOTE_TYPE_CODE: Final = "381"
-"""UNCL1001 document type of a kreditfaktura: the value `invoiceTypeCode` is read for."""
 
 _ZERO: Final = Decimal(0)
 

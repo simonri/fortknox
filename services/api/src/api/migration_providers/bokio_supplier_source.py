@@ -4,7 +4,7 @@ src/extensions/general/arcim-migration/lib/bokio-supplier-source.ts)."""
 from collections.abc import Mapping
 from typing import Any
 
-from api.migration_providers.entity_mapper import CREDIT_NOTE_TYPE_CODE
+from api.migration_providers.provider_dto import CREDIT_NOTE_TYPE_CODE
 from api.money import from_double, to_double
 
 

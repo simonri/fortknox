@@ -9404,8 +9404,8 @@ src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,api,228,import_expor
 src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,test,api,133,import_export,import_export.api.15,todo,
 src/lib/providers/__tests__/catalog-token-credentials.test.ts,test,api,34,import_export,import_export.api.20,todo,
 src/lib/providers/__tests__/consent-tokens.test.ts,test,api,238,import_export,import_export.api.20,todo,
-src/lib/providers/__tests__/credit-note-contract.test.ts,test,api,479,import_export,import_export.api.14,todo,
-src/lib/providers/__tests__/document-number.test.ts,test,api,39,import_export,import_export.api.14,todo,
+src/lib/providers/__tests__/credit-note-contract.test.ts,test,api,479,import_export,import_export.api.14,todo,"services/api/src/api/tests/import_export/test_credit_note_contract.py holds all 16 cases; Bokio, Briox and Bjorn Lunden run. Open: import_export.api.14 part 2 takes fortnox out of _UNPORTED (and the two Fortnox classes' markers) and closes this row; import_export.api.15 does the same for visma and wint"
+src/lib/providers/__tests__/document-number.test.ts,test,api,39,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_provider_dto.py; cases 5/5
 src/lib/providers/__tests__/document-state-doors.test.ts,test,api,144,import_export,import_export.api.20,todo,
 src/lib/providers/__tests__/document-state.test.ts,test,api,52,import_export,import_export.api.20,done,services/api/src/api/tests/import_export/test_document_state.py; cases 8/8; ported early by import_export.api.13
 src/lib/providers/__tests__/fixtures/party-schemas.json,test,api,616,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/provider_party_schemas.json (read by import_export.api.14's provider-party-schemas suite)
@@ -9427,7 +9427,7 @@ src/lib/providers/__tests__/rate-limiter-budget.test.ts,test,api,56,import_expor
 src/lib/providers/__tests__/rate-limiter-credentials.test.ts,test,api,109,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
 src/lib/providers/__tests__/rate-limiter.test.ts,test,api,67,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
 src/lib/providers/__tests__/read-refusal.test.ts,test,api,46,import_export,import_export.api.20,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 4/4; ported early by import_export.api.03
-src/lib/providers/__tests__/register-page-timeout.test.ts,test,api,85,import_export,import_export.api.14,todo,
+src/lib/providers/__tests__/register-page-timeout.test.ts,test,api,85,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 for each of the 5 clients
 src/lib/providers/__tests__/resolve-consent.pg.test.ts,pg_test,api,63,platform,import_export.api.15,done,services/api/src/api/tests/integrity/test_pg_resolve_consent.py; cases 2/2
 src/lib/providers/__tests__/resolve-consent.test.ts,test,api,440,import_export,import_export.api.15,todo,
 src/lib/providers/__tests__/settlement.test.ts,test,api,115,import_export,import_export.api.20,todo,
@@ -9463,7 +9463,7 @@ src/lib/providers/briox/oauth.ts,lib,api,84,import_export,import_export.api.14,d
 src/lib/providers/catalog.ts,lib,api,73,import_export,import_export.api.20,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/catalog.ts (integrations_core.delta.02)
 src/lib/providers/consent-tokens.ts,lib,api,201,import_export,import_export.api.20,done,services/api/src/api/migration_providers/consent_tokens.py; ported early by import_export.api.01 (its test row stays with import_export.api.20)
 src/lib/providers/document-state.ts,lib,api,90,import_export,import_export.api.20,done,services/api/src/api/migration_providers/document_state.py; ported early by import_export.api.13
-src/lib/providers/dto.ts,lib,api,538,import_export,import_export.api.14,todo,
+src/lib/providers/dto.ts,lib,api,538,import_export,import_export.api.14,done,services/api/src/api/migration_providers/provider_dto.py; the DTO interfaces are dicts under their TS keys (DECISIONS 2026-12-28)
 src/lib/providers/fortnox/__tests__/attachments.test.ts,test,api,383,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
 src/lib/providers/fortnox/__tests__/client.test.ts,test,api,54,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_provider_transport.py; ported early by import_export.api.03
 src/lib/providers/fortnox/__tests__/completion-failure.test.ts,test,api,24,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 2/2; ported early by import_export.api.03
@@ -9477,7 +9477,7 @@ src/lib/providers/fortnox/__tests__/mapper-supplier-number.test.ts,test,api,55,i
 src/lib/providers/fortnox/__tests__/mapper-terms-of-payment.test.ts,test,api,22,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/mapper-vat.test.ts,test,api,284,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/oauth.test.ts,test,api,108,import_export,import_export.api.14,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 7/7
-src/lib/providers/fortnox/__tests__/permission-error.test.ts,test,api,109,import_export,import_export.api.14,todo,
+src/lib/providers/fortnox/__tests__/permission-error.test.ts,test,api,109,import_export,import_export.api.14,done,services/api/src/api/tests/import_export/test_fortnox_refusal.py; cases 10/10 (isFortnoxPermissionError is fortnox_refusal(error) is not None at its callers)
 src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,test,api,40,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,test,api,41,import_export,import_export.api.14,todo,
 src/lib/providers/fortnox/__tests__/vat-codes.test.ts,test,api,102,import_export,import_export.api.14,todo,

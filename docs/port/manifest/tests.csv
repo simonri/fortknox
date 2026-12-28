@@ -4010,8 +4010,8 @@ src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,import_export,8,228,
 src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,test,import_export,9,133,todo,
 src/lib/providers/__tests__/catalog-token-credentials.test.ts,test,import_export,4,34,todo,
 src/lib/providers/__tests__/consent-tokens.test.ts,test,import_export,21,238,todo,
-src/lib/providers/__tests__/credit-note-contract.test.ts,test,import_export,16,479,todo,
-src/lib/providers/__tests__/document-number.test.ts,test,import_export,5,39,todo,
+src/lib/providers/__tests__/credit-note-contract.test.ts,test,import_export,16,479,todo,"services/api/src/api/tests/import_export/test_credit_note_contract.py holds all 16 cases; Bokio, Briox and Bjorn Lunden run. Open: import_export.api.14 part 2 takes fortnox out of _UNPORTED (and the two Fortnox classes' markers) and closes this row; import_export.api.15 does the same for visma and wint"
+src/lib/providers/__tests__/document-number.test.ts,test,import_export,5,39,done,services/api/src/api/tests/import_export/test_provider_dto.py; cases 5/5
 src/lib/providers/__tests__/document-state-doors.test.ts,test,import_export,10,144,todo,
 src/lib/providers/__tests__/document-state.test.ts,test,import_export,8,52,done,services/api/src/api/tests/import_export/test_document_state.py; cases 8/8; ported early by import_export.api.13
 src/lib/providers/__tests__/hydrate-customers.test.ts,test,import_export,6,147,todo,
@@ -4032,7 +4032,7 @@ src/lib/providers/__tests__/rate-limiter-budget.test.ts,test,import_export,3,56,
 src/lib/providers/__tests__/rate-limiter-credentials.test.ts,test,import_export,6,109,done,"services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/6 (the 3 cases that choose between Upstash's REST credential pairs have no counterpart: one Redis setting, as in test_rate_limit_http.py); ported early by import_export.api.03"
 src/lib/providers/__tests__/rate-limiter.test.ts,test,import_export,4,67,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 4/4; ported early by import_export.api.03
 src/lib/providers/__tests__/read-refusal.test.ts,test,import_export,4,46,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 4/4; ported early by import_export.api.03
-src/lib/providers/__tests__/register-page-timeout.test.ts,test,import_export,3,85,todo,
+src/lib/providers/__tests__/register-page-timeout.test.ts,test,import_export,3,85,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 for each of the 5 clients
 src/lib/providers/__tests__/resolve-consent.pg.test.ts,pg_test,platform,2,63,done,services/api/src/api/tests/integrity/test_pg_resolve_consent.py; cases 2/2
 src/lib/providers/__tests__/resolve-consent.test.ts,test,import_export,27,440,todo,
 src/lib/providers/__tests__/settlement.test.ts,test,import_export,15,115,todo,
@@ -4063,7 +4063,7 @@ src/lib/providers/fortnox/__tests__/mapper-supplier-number.test.ts,test,import_e
 src/lib/providers/fortnox/__tests__/mapper-terms-of-payment.test.ts,test,import_export,2,22,todo,
 src/lib/providers/fortnox/__tests__/mapper-vat.test.ts,test,import_export,15,284,todo,
 src/lib/providers/fortnox/__tests__/oauth.test.ts,test,import_export,7,108,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 7/7
-src/lib/providers/fortnox/__tests__/permission-error.test.ts,test,import_export,10,109,todo,
+src/lib/providers/fortnox/__tests__/permission-error.test.ts,test,import_export,10,109,done,services/api/src/api/tests/import_export/test_fortnox_refusal.py; cases 10/10 (isFortnoxPermissionError is fortnox_refusal(error) is not None at its callers)
 src/lib/providers/fortnox/__tests__/refresh-errors.test.ts,test,import_export,3,40,todo,
 src/lib/providers/fortnox/__tests__/supplier-invoice-open.test.ts,test,import_export,6,41,todo,
 src/lib/providers/fortnox/__tests__/vat-codes.test.ts,test,import_export,5,102,todo,

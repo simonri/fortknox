@@ -1,4 +1,5 @@
-"""Ports of src/lib/providers/__tests__/{provider-text,rate-limiter,rate-limiter-budget,rate-limiter-credentials}.test.ts and
+"""Ports of src/lib/providers/__tests__/{provider-text,rate-limiter,rate-limiter-budget,rate-limiter-credentials,
+register-page-timeout}.test.ts and
 fortnox/__tests__/client.test.ts, with the retry policy that has no TS suite of its own.
 
 The TS chose between Upstash's three REST credential pairs; Fortknox has one Redis setting, so those cases collapse into
@@ -7,7 +8,7 @@ The TS chose between Upstash's three REST credential pairs; Fortknox has one Red
 import asyncio
 import copy
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from typing import Any
 from uuid import uuid4
 
@@ -16,13 +17,18 @@ import pytest
 from api.auth import rate_limit_http
 from api.auth.rate_limit_http import LimitOutcome, SlidingWindowLimiter
 from api.common import fetch as fetch_module
+from api.common.abort import AbortSignal
 from api.common.execution_budget import ExecutionBudgetExceeded, with_execution_deadline
-from api.migration_providers import provider_retry, rate_limiter
+from api.migration_providers import provider_http, provider_retry, rate_limiter
+from api.migration_providers.bjornlunden_client import BjornLundenClient
+from api.migration_providers.bokio_client import BokioClient
+from api.migration_providers.briox_client import BrioxClient
 from api.migration_providers.fortnox_client import FortnoxClient
 from api.migration_providers.provider_errors import FortnoxApiError
 from api.migration_providers.provider_retry import RetryOptions, with_retry
 from api.migration_providers.provider_text import clean_provider_payload, clean_provider_text
 from api.migration_providers.rate_limiter import RateLimitConfig, TokenBucketRateLimiter, connection_rate_key
+from api.migration_providers.wint_client import WintClient
 
 
 def now_ms() -> float:
@@ -257,3 +263,84 @@ class TestFortnoxClient:
     self.answers = [httpx.Response(429, headers={"Retry-After": "7"}), httpx.Response(503), httpx.Response(200, json={"ok": True})]
     assert await self.client.get("access-token", "/invoices") == {"ok": True}
     assert delays == [7000, 4000]
+
+
+type Read = Callable[[], Awaitable[Any]]
+type ReadPage = Callable[[float | None], Awaitable[Any]]
+
+
+@pytest.mark.parametrize(
+  ("page", "get", "body"),
+  [
+    pytest.param(
+      lambda ms: FortnoxClient().get_page("token", "/customers", "Customers", page=1, timeout_ms=ms),
+      lambda: FortnoxClient().get("token", "/customers/1"),
+      {"Customers": [], "MetaInformation": {"@TotalPages": 1, "@CurrentPage": 1, "@TotalResources": 0}},
+      id="fortnox",
+    ),
+    pytest.param(
+      lambda ms: BrioxClient().get_page("token", "/customer", "customers", page=1, timeout_ms=ms),
+      lambda: BrioxClient().get("token", "/customer/1"),
+      {"data": {"customers": []}},
+      id="briox",
+    ),
+    pytest.param(
+      lambda ms: BokioClient().get_page("token", "company", "/customers", page=1, timeout_ms=ms),
+      lambda: BokioClient().get("token", "/companies/company/customers/1"),
+      {"items": [], "totalItems": 0, "totalPages": 1, "currentPage": 1},
+      id="bokio",
+    ),
+    pytest.param(
+      lambda ms: BjornLundenClient().get_page("token", "user-key", "/customer", page=1, timeout_ms=ms),
+      lambda: BjornLundenClient().get("token", "user-key", "/details"),
+      [],
+      id="bjornlunden",
+    ),
+    pytest.param(
+      lambda ms: WintClient().get_page("token", "/api/Customer", page=1, timeout_ms=ms),
+      lambda: WintClient().get("token", "/api/Auth"),
+      {"Items": [], "Page": 1, "NumPerPage": 200, "TotalItems": 0},
+      id="wint",
+    ),
+  ],
+)
+@pytest.mark.asyncio
+class TestRegisterPageTimeout:
+  """A register page is not a single-record read: get_page passes its caller's timeout to the request, and everything
+  else keeps the 15 s default."""
+
+  @pytest.fixture(autouse=True)
+  def _wire(self, monkeypatch: pytest.MonkeyPatch, body: Any) -> None:
+    monkeypatch.setattr(rate_limit_http, "get_redis", lambda: None)
+    self.timeouts: list[tuple[float, AbortSignal]] = []
+    self.signals: list[AbortSignal] = []
+    make = AbortSignal.timeout
+
+    def timeout(ms: float) -> AbortSignal:
+      signal = make(ms)
+      self.timeouts.append((ms, signal))
+      return signal
+
+    async def answer(_url: str, init: dict[str, Any]) -> httpx.Response:
+      self.signals.append(init["signal"])
+      return httpx.Response(200, json=body)
+
+    monkeypatch.setattr(AbortSignal, "timeout", staticmethod(timeout))
+    monkeypatch.setattr(provider_http, "fetch_in_execution_budget", answer)
+
+  def expect_timeout(self, ms: float) -> None:
+    [(asked, signal)] = self.timeouts
+    assert asked == ms
+    assert self.signals == [signal], "the request must carry the signal the timeout made"
+
+  async def test_get_page_passes_the_callers_timeout_to_the_request(self, page: ReadPage, get: Read) -> None:
+    await page(60_000)
+    self.expect_timeout(60_000)
+
+  async def test_get_page_without_a_timeout_keeps_the_default(self, page: ReadPage, get: Read) -> None:
+    await page(None)
+    self.expect_timeout(15_000)
+
+  async def test_get_keeps_the_default(self, page: ReadPage, get: Read) -> None:
+    await get()
+    self.expect_timeout(15_000)

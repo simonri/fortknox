@@ -32,8 +32,9 @@ from api.documents import voucher_ref_resolver
 from api.invoices.link_migrated_registration_vouchers import link_migrated_registration_vouchers
 from api.migration_providers import provider_client, provider_data_fetcher, refresh_migrated_payment_state
 from api.migration_providers.bokio_supplier_source import bokio_supplier_source
-from api.migration_providers.entity_mapper import CREDIT_NOTE_TYPE_CODE, map_supplier_invoice
+from api.migration_providers.entity_mapper import map_supplier_invoice
 from api.migration_providers.migration_job_worker import MigrationDeadlineError, within_migration_deadline
+from api.migration_providers.provider_dto import CREDIT_NOTE_TYPE_CODE
 from api.money import js_math_round, to_double
 from api.parties.bokio_completion import BokioCompletionError, claim_bokio_supplier_completion
 from api.supplier_invoices.service import complete_bokio_supplier_invoice

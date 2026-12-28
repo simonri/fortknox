@@ -1095,3 +1095,12 @@ tests,src/lib/providers/bokio/__tests__/supplier-evidence.test.ts,done,services/
 files,src/lib/providers/briox/__tests__/mapper.test.ts,done,services/api/src/api/tests/import_export/test_briox_mapper.py; cases 27/27; ported early by import_export.api.13
 tests,src/lib/providers/briox/__tests__/mapper.test.ts,done,services/api/src/api/tests/import_export/test_briox_mapper.py; cases 27/27; ported early by import_export.api.13
 chunks,import_export.api.13,done,all rows closed (parts 1-2)
+files,src/lib/providers/dto.ts,done,services/api/src/api/migration_providers/provider_dto.py; the DTO interfaces are dicts under their TS keys (DECISIONS 2026-12-28)
+files,src/lib/providers/__tests__/document-number.test.ts,done,services/api/src/api/tests/import_export/test_provider_dto.py; cases 5/5
+tests,src/lib/providers/__tests__/document-number.test.ts,done,services/api/src/api/tests/import_export/test_provider_dto.py; cases 5/5
+files,src/lib/providers/__tests__/register-page-timeout.test.ts,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 for each of the 5 clients
+tests,src/lib/providers/__tests__/register-page-timeout.test.ts,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 for each of the 5 clients
+files,src/lib/providers/fortnox/__tests__/permission-error.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_refusal.py; cases 10/10 (isFortnoxPermissionError is fortnox_refusal(error) is not None at its callers)
+tests,src/lib/providers/fortnox/__tests__/permission-error.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_refusal.py; cases 10/10 (isFortnoxPermissionError is fortnox_refusal(error) is not None at its callers)
+files,src/lib/providers/__tests__/credit-note-contract.test.ts,todo,"services/api/src/api/tests/import_export/test_credit_note_contract.py holds all 16 cases; Bokio, Briox and Bjorn Lunden run. Open: import_export.api.14 part 2 takes fortnox out of _UNPORTED (and the two Fortnox classes' markers) and closes this row; import_export.api.15 does the same for visma and wint"
+tests,src/lib/providers/__tests__/credit-note-contract.test.ts,todo,"services/api/src/api/tests/import_export/test_credit_note_contract.py holds all 16 cases; Bokio, Briox and Bjorn Lunden run. Open: import_export.api.14 part 2 takes fortnox out of _UNPORTED (and the two Fortnox classes' markers) and closes this row; import_export.api.15 does the same for visma and wint"

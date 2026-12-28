@@ -7,8 +7,7 @@ from typing import Any, Final, Literal
 from api.bookkeeping.gross_split import net_vat
 from api.common.invariants import is_account_number
 from api.migration_providers.bokio_attachments import BokioVoucherEvidence
-from api.migration_providers.entity_mapper import CREDIT_NOTE_TYPE_CODE
-from api.migration_providers.provider_dto import Dto, amount
+from api.migration_providers.provider_dto import CREDIT_NOTE_TYPE_CODE, Dto, amount
 from api.money import from_double, js_math_round, round_ore_double, to_double
 
 _VAT_RATES: Final = (0.0, 6.0, 12.0, 25.0)

@@ -11,7 +11,7 @@ The mappers read the facts off their own wire format; the rule that decides what
 from decimal import Decimal
 from typing import Literal, NamedTuple
 
-from api.migration_providers.entity_mapper import CREDIT_NOTE_TYPE_CODE
+from api.migration_providers.provider_dto import CREDIT_NOTE_TYPE_CODE
 
 
 class DocumentState(NamedTuple):

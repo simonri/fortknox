@@ -1,0 +1,565 @@
+{
+  "sales": [
+    {
+      "provider": "fortnox",
+      "mapper": "map_fortnox_to_sales_invoice",
+      "flaggedCredit": {
+        "DocumentNumber": "1043",
+        "CustomerNumber": "12",
+        "CustomerName": "Kund AB",
+        "InvoiceDate": "2026-03-10",
+        "DueDate": "2026-04-09",
+        "Currency": "SEK",
+        "Credit": "true",
+        "CreditInvoiceReference": "1038",
+        "Booked": true,
+        "Sent": true,
+        "Cancelled": false,
+        "VATIncluded": false,
+        "Net": -1000,
+        "TotalVAT": -250,
+        "Total": -1250,
+        "Balance": 0,
+        "InvoiceRows": [
+          {
+            "RowId": 1,
+            "Description": "Konsulttimmar",
+            "DeliveredQuantity": "-2.00",
+            "Price": 500,
+            "Total": -1000,
+            "VAT": 25,
+            "Unit": "tim"
+          }
+        ]
+      },
+      "negativeTotal": {
+        "DocumentNumber": "1043",
+        "CustomerNumber": "12",
+        "CustomerName": "Kund AB",
+        "InvoiceDate": "2026-03-10",
+        "DueDate": "2026-04-09",
+        "Currency": "SEK",
+        "Booked": true,
+        "Sent": true,
+        "Cancelled": false,
+        "Total": -1250,
+        "Balance": 0
+      },
+      "ordinary": {
+        "DocumentNumber": "1038",
+        "CustomerNumber": "12",
+        "CustomerName": "Kund AB",
+        "InvoiceDate": "2026-03-01",
+        "DueDate": "2026-03-31",
+        "Currency": "SEK",
+        "Credit": "false",
+        "CreditInvoiceReference": "0",
+        "Booked": true,
+        "Sent": true,
+        "Cancelled": false,
+        "Net": 1000,
+        "TotalVAT": 250,
+        "Total": 1250,
+        "Balance": 1250
+      },
+      "creditedOriginal": {
+        "DocumentNumber": "1038",
+        "CustomerNumber": "12",
+        "CustomerName": "Kund AB",
+        "InvoiceDate": "2026-03-01",
+        "DueDate": "2026-03-31",
+        "Currency": "SEK",
+        "Credit": "false",
+        "CreditInvoiceReference": "1043",
+        "Booked": true,
+        "Sent": true,
+        "Cancelled": false,
+        "Net": 1000,
+        "TotalVAT": 250,
+        "Total": 1250,
+        "Balance": 0
+      },
+      "statedSign": "negative",
+      "expectedRef": { "id": "1038", "invoiceNumber": "1038" }
+    },
+    {
+      "provider": "visma",
+      "mapper": "map_visma_to_sales_invoice",
+      "flaggedCredit": {
+        "Id": "v-cn",
+        "InvoiceNumber": "57",
+        "InvoiceDate": "2026-03-10",
+        "DueDate": "2026-04-09",
+        "CurrencyCode": "SEK",
+        "IsCreditInvoice": true,
+        "TotalAmount": -1250,
+        "TotalVatAmount": -250,
+        "RemainingAmount": 0,
+        "InvoiceCustomerName": "Kund AB",
+        "Rows": []
+      },
+      "ordinary": {
+        "Id": "v-inv",
+        "InvoiceNumber": "56",
+        "InvoiceDate": "2026-03-01",
+        "DueDate": "2026-03-31",
+        "CurrencyCode": "SEK",
+        "IsCreditInvoice": false,
+        "TotalAmount": 1250,
+        "RemainingAmount": 1250,
+        "InvoiceCustomerName": "Kund AB",
+        "Rows": []
+      },
+      "statedSign": "negative"
+    },
+    {
+      "provider": "bokio",
+      "mapper": "map_bokio_to_sales_invoice",
+      "flaggedCredit": {
+        "id": "b-cn",
+        "invoiceNumber": "KR-7",
+        "status": "credit",
+        "invoiceDate": "2026-03-10",
+        "dueDate": "2026-04-09",
+        "currency": "SEK",
+        "totalAmount": 1250,
+        "totalTax": 250,
+        "paidAmount": 0,
+        "customerRef": { "id": "c1", "name": "Kund AB" },
+        "lineItems": []
+      },
+      "ordinary": {
+        "id": "b-inv",
+        "invoiceNumber": "6",
+        "status": "published",
+        "invoiceDate": "2026-03-01",
+        "dueDate": "2026-03-31",
+        "currency": "SEK",
+        "totalAmount": 1250,
+        "totalTax": 250,
+        "paidAmount": 0,
+        "customerRef": { "id": "c1", "name": "Kund AB" },
+        "lineItems": []
+      },
+      "creditedOriginal": {
+        "id": "b-inv",
+        "invoiceNumber": "6",
+        "status": "credited",
+        "invoiceDate": "2026-03-01",
+        "dueDate": "2026-03-31",
+        "currency": "SEK",
+        "totalAmount": 1250,
+        "totalTax": 250,
+        "paidAmount": 0,
+        "customerRef": { "id": "c1", "name": "Kund AB" },
+        "creditNoteRefs": [{ "id": "b-cn" }],
+        "lineItems": []
+      },
+      "statedSign": "magnitude"
+    },
+    {
+      "provider": "bokio",
+      "mapper": "map_bokio_to_credit_note",
+      "flaggedCredit": {
+        "id": "b-cn",
+        "invoiceNumber": "KR-7",
+        "status": "published",
+        "creditDate": "2026-03-10",
+        "dueDate": "2026-04-09",
+        "currency": "SEK",
+        "totalAmount": 1250,
+        "totalTax": 250,
+        "paidAmount": 0,
+        "customerRef": { "id": "c1", "name": "Kund AB" },
+        "invoiceRef": { "id": "b-inv", "invoiceNumber": "6" },
+        "lineItems": []
+      },
+      "ordinary": {},
+      "statedSign": "magnitude",
+      "expectedRef": { "id": "b-inv", "invoiceNumber": "6" }
+    },
+    {
+      "provider": "briox",
+      "mapper": "map_briox_to_sales_invoice",
+      "negativeTotal": {
+        "id": 71,
+        "invoice_number": "2044",
+        "invoice_date": "2026-03-10",
+        "due_date": "2026-04-09",
+        "total_amount": "-1250.00",
+        "net_amount": "-1000.00",
+        "vat_amount": "-250.00",
+        "balance": "0.00",
+        "customer_name": "Kund AB",
+        "booked": true,
+        "rows": [
+          {
+            "id": 1,
+            "description": "Konsulttimmar",
+            "quantity": "-2",
+            "price": "500.00",
+            "total": "-1000.00",
+            "vat_rate": "25"
+          }
+        ]
+      },
+      "ordinary": {
+        "id": 70,
+        "invoice_number": "2043",
+        "invoice_date": "2026-03-01",
+        "due_date": "2026-03-31",
+        "total_amount": "1250.00",
+        "net_amount": "1000.00",
+        "vat_amount": "250.00",
+        "balance": "1250.00",
+        "customer_name": "Kund AB",
+        "booked": true
+      },
+      "creditedOriginal": {
+        "id": 70,
+        "invoice_number": "2043",
+        "invoice_date": "2026-03-01",
+        "due_date": "2026-03-31",
+        "status": "credited",
+        "total_amount": "1250.00",
+        "net_amount": "1000.00",
+        "vat_amount": "250.00",
+        "balance": "0.00",
+        "customer_name": "Kund AB",
+        "booked": true
+      },
+      "statedSign": "negative"
+    },
+    {
+      "provider": "bjornlunden",
+      "mapper": "map_bl_to_sales_invoice",
+      "negativeTotal": {
+        "entityId": 902,
+        "invoiceNumber": "3051",
+        "invoiceDate": "2026-03-10",
+        "dueDate": "2026-04-09",
+        "currency": "SEK",
+        "customerId": "K12",
+        "customerName": "Kund AB",
+        "amountInLocalCurrency": -1250,
+        "amountPaidInLocalCurrency": -1250,
+        "paid": true,
+        "status": [2]
+      },
+      "ordinary": {
+        "entityId": 901,
+        "invoiceNumber": "3050",
+        "invoiceDate": "2026-03-01",
+        "dueDate": "2026-03-31",
+        "currency": "SEK",
+        "customerId": "K12",
+        "customerName": "Kund AB",
+        "amountInLocalCurrency": 1250,
+        "amountPaidInLocalCurrency": 0,
+        "paid": false,
+        "status": [0]
+      },
+      "statedSign": "negative"
+    },
+    {
+      "provider": "wint",
+      "mapper": "map_wint_to_sales_invoice",
+      "negativeTotal": {
+        "Id": 5002,
+        "SerialNumber": 1008,
+        "PostingDate": "2026-03-10T00:00:00",
+        "DueDate": "2026-04-09T00:00:00",
+        "Currency": "SEK",
+        "CustomerName": "Kund AB",
+        "TotalAmount": -1250,
+        "TotalTax": -250,
+        "LeftToPay": 0,
+        "Status": "Paid",
+        "PaymentState": "Paid",
+        "Rows": []
+      },
+      "ordinary": {
+        "Id": 5001,
+        "SerialNumber": 1007,
+        "PostingDate": "2026-03-01T00:00:00",
+        "DueDate": "2026-03-31T00:00:00",
+        "Currency": "SEK",
+        "CustomerName": "Kund AB",
+        "TotalAmount": 1250,
+        "TotalTax": 250,
+        "LeftToPay": 1250,
+        "Status": "Unpaid",
+        "PaymentState": "Unpaid",
+        "Rows": []
+      },
+      "creditedOriginal": {
+        "Id": 5001,
+        "SerialNumber": 1007,
+        "PostingDate": "2026-03-01T00:00:00",
+        "DueDate": "2026-03-31T00:00:00",
+        "Currency": "SEK",
+        "CustomerName": "Kund AB",
+        "TotalAmount": 1250,
+        "TotalTax": 250,
+        "LeftToPay": 0,
+        "Status": "Unpaid",
+        "CreditStatus": "Credited",
+        "Rows": []
+      },
+      "statedSign": "negative"
+    }
+  ],
+  "supplier": [
+    {
+      "provider": "fortnox",
+      "mapper": "map_fortnox_to_supplier_invoice",
+      "flaggedCredit": {
+        "GivenNumber": "312",
+        "SupplierNumber": "7",
+        "SupplierName": "Leverantör AB",
+        "InvoiceNumber": "K-5531",
+        "InvoiceDate": "2026-03-10",
+        "DueDate": "2026-04-09",
+        "Currency": "SEK",
+        "Credit": true,
+        "CreditReference": 311,
+        "Booked": true,
+        "Cancelled": false,
+        "Total": -1250,
+        "VAT": -250,
+        "Balance": 0,
+        "SupplierInvoiceRows": [
+          { "Account": 2440, "Debit": 1250, "Credit": 0, "Total": 1250 },
+          { "Account": 4010, "Debit": 0, "Credit": 1000, "Total": -1000 },
+          { "Account": 2641, "Debit": 0, "Credit": 250, "Total": -250 }
+        ]
+      },
+      "negativeTotal": {
+        "GivenNumber": "312",
+        "SupplierNumber": "7",
+        "SupplierName": "Leverantör AB",
+        "InvoiceNumber": "K-5531",
+        "InvoiceDate": "2026-03-10",
+        "DueDate": "2026-04-09",
+        "Currency": "SEK",
+        "Booked": true,
+        "Cancelled": false,
+        "Total": -1250,
+        "Balance": 0
+      },
+      "ordinary": {
+        "GivenNumber": "311",
+        "SupplierNumber": "7",
+        "SupplierName": "Leverantör AB",
+        "InvoiceNumber": "5530",
+        "InvoiceDate": "2026-03-01",
+        "DueDate": "2026-03-31",
+        "Currency": "SEK",
+        "Credit": false,
+        "CreditReference": 0,
+        "Booked": true,
+        "Cancelled": false,
+        "Total": 5000,
+        "VAT": 1000,
+        "Balance": 5000
+      },
+      "creditedOriginal": {
+        "GivenNumber": "311",
+        "SupplierNumber": "7",
+        "SupplierName": "Leverantör AB",
+        "InvoiceNumber": "5530",
+        "InvoiceDate": "2026-03-01",
+        "DueDate": "2026-03-31",
+        "Currency": "SEK",
+        "Credit": false,
+        "CreditReference": 312,
+        "Booked": true,
+        "Cancelled": false,
+        "Total": 5000,
+        "VAT": 1000,
+        "Balance": 3750
+      },
+      "statedSign": "negative",
+      "expectedRef": { "id": "311", "invoiceNumber": "311" }
+    },
+    {
+      "provider": "visma",
+      "mapper": "map_visma_to_supplier_invoice",
+      "flaggedCredit": {
+        "Id": "v-scn",
+        "InvoiceNumber": "K-5531",
+        "InvoiceDate": "2026-03-10",
+        "DueDate": "2026-04-09",
+        "CurrencyCode": "SEK",
+        "IsCreditInvoice": true,
+        "TotalAmount": -1250,
+        "VatAmount": -250,
+        "PaymentStatus": 6,
+        "Status": 1,
+        "SupplierName": "Leverantör AB",
+        "Rows": [
+          {
+            "LineNumber": 1,
+            "AccountNumber": 2440,
+            "DebetAmount": 1250,
+            "CreditAmount": 0
+          },
+          {
+            "LineNumber": 2,
+            "AccountNumber": 4010,
+            "DebetAmount": 0,
+            "CreditAmount": 1000
+          }
+        ]
+      },
+      "negativeTotal": {
+        "Id": "v-scn",
+        "InvoiceNumber": "K-5531",
+        "InvoiceDate": "2026-03-10",
+        "DueDate": "2026-04-09",
+        "CurrencyCode": "SEK",
+        "TotalAmount": -1250,
+        "PaymentStatus": 6,
+        "Status": 1,
+        "SupplierName": "Leverantör AB",
+        "Rows": []
+      },
+      "ordinary": {
+        "Id": "v-si",
+        "InvoiceNumber": "5530",
+        "InvoiceDate": "2026-03-01",
+        "DueDate": "2026-03-31",
+        "CurrencyCode": "SEK",
+        "IsCreditInvoice": false,
+        "TotalAmount": 5000,
+        "PaymentStatus": 3,
+        "Status": 1,
+        "SupplierName": "Leverantör AB",
+        "Rows": []
+      },
+      "statedSign": "negative"
+    },
+    {
+      "provider": "bokio",
+      "mapper": "map_bokio_to_supplier_invoice",
+      "negativeTotal": {
+        "id": "b-scn",
+        "invoiceNumber": "K-5531",
+        "invoiceDate": "2026-03-10",
+        "dueDate": "2026-04-09",
+        "currency": "SEK",
+        "totalAmount": -1250,
+        "remainingAmount": 0,
+        "supplierRef": { "id": "s1", "name": "Leverantör AB" },
+        "journalEntryRef": { "id": "je-1" },
+        "lineItems": [
+          {
+            "id": 1,
+            "description": "Retur",
+            "quantity": 1,
+            "unitPrice": -1000,
+            "taxRate": 25
+          }
+        ]
+      },
+      "ordinary": {
+        "id": "b-si",
+        "invoiceNumber": "5530",
+        "invoiceDate": "2026-03-01",
+        "dueDate": "2026-03-31",
+        "currency": "SEK",
+        "totalAmount": 5000,
+        "remainingAmount": 5000,
+        "supplierRef": { "id": "s1", "name": "Leverantör AB" },
+        "journalEntryRef": { "id": "je-0" },
+        "lineItems": []
+      },
+      "statedSign": "negative"
+    },
+    {
+      "provider": "briox",
+      "mapper": "map_briox_to_supplier_invoice",
+      "negativeTotal": {
+        "id": 81,
+        "invoice_number": "K-5531",
+        "invoice_date": "2026-03-10",
+        "due_date": "2026-04-09",
+        "total_amount": "-1250.00",
+        "net_amount": "-1000.00",
+        "vat_amount": "-250.00",
+        "balance": "0.00",
+        "supplier_name": "Leverantör AB",
+        "booked": true,
+        "rows": [
+          {
+            "id": 1,
+            "description": "Retur",
+            "quantity": "-1",
+            "price": "1000.00",
+            "total": "-1000.00",
+            "account_number": 4010
+          }
+        ]
+      },
+      "ordinary": {
+        "id": 80,
+        "invoice_number": "5530",
+        "invoice_date": "2026-03-01",
+        "due_date": "2026-03-31",
+        "total_amount": "5000.00",
+        "net_amount": "4000.00",
+        "vat_amount": "1000.00",
+        "balance": "5000.00",
+        "supplier_name": "Leverantör AB",
+        "booked": true
+      },
+      "creditedOriginal": {
+        "id": 80,
+        "invoice_number": "5530",
+        "invoice_date": "2026-03-01",
+        "due_date": "2026-03-31",
+        "status": "credited",
+        "total_amount": "5000.00",
+        "net_amount": "4000.00",
+        "vat_amount": "1000.00",
+        "balance": "0.00",
+        "supplier_name": "Leverantör AB",
+        "booked": true
+      },
+      "statedSign": "negative"
+    },
+    {
+      "provider": "bjornlunden",
+      "mapper": "map_bl_to_supplier_invoice",
+      "negativeTotal": {
+        "entityId": 912,
+        "invoiceNumber": "K-5531",
+        "invoiceDate": "2026-03-10",
+        "dueDate": "2026-04-09",
+        "currency": "SEK",
+        "supplierId": "L7",
+        "supplierName": "Leverantör AB",
+        "amountInLocalCurrency": -1250,
+        "amountPaidInLocalCurrency": -1250,
+        "amountRemainingInLocalCurrency": 0,
+        "paid": true,
+        "status": [2]
+      },
+      "ordinary": {
+        "entityId": 911,
+        "invoiceNumber": "5530",
+        "invoiceDate": "2026-03-01",
+        "dueDate": "2026-03-31",
+        "currency": "SEK",
+        "supplierId": "L7",
+        "supplierName": "Leverantör AB",
+        "amountInLocalCurrency": 5000,
+        "amountPaidInLocalCurrency": 0,
+        "amountRemainingInLocalCurrency": 5000,
+        "paid": false,
+        "status": [0]
+      },
+      "statedSign": "negative"
+    }
+  ]
+}
