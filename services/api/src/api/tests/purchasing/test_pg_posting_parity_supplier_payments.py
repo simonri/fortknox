@@ -15,7 +15,7 @@ producers went through the port. A flow's setup is not part of its dump. With PO
 and every verifikat a door wrote has exactly one event. A failed event or link write still posts under shadow; under
 strict each door stops before a voucher number is drawn, and no gap is left.
 
-Doors another module has not ported yet (`Flow.needs`: invoicing's settle-supplier-payment, agent's inbox-book-direct) are
+Doors another module has not ported yet (`Flow.needs`: agent's inbox-book-direct) are
 left out while they are stubs: the flow's setup runs, the voucher numbers its door drew in the fixture are skipped, and the
 fixture's rows for its records are not compared. Each comes in by itself once its owner lands.
 
@@ -74,10 +74,6 @@ USER = CommitActor(type="user")
 LIVE = ("draft", "posted", "reversed")
 MARK_PAID = (settle_supplier_payment.plan_supplier_settlement, settle_supplier_payment.book_supplier_settlement)
 BOOK_DIRECT = (agent.book_inbox_item_directly,)
-# api.invoices.book_supplier_bank_match hands create_supplier_bank_match_entry no `posting`, so the event of a bank match
-# names neither the debt settled nor the door's link basis. invoicing.api.22 passes it (FOLLOWUPS): turn this off then, and
-# the flows' events below hold as Accounted recorded them.
-BANK_MATCH_HANDS_NO_POSTING = True
 log = structlog.get_logger()
 
 type EventTable = Literal["business_events", "business_event_entries"]
@@ -723,13 +719,6 @@ def compared(recorded: dict[str, Any]) -> dict[str, Any]:
   }
 
 
-def recorded_event(expected: ExpectedEvent) -> ExpectedEvent:
-  """The event as shadow mode records it today."""
-  if BANK_MATCH_HANDS_NO_POSTING and expected.kind == "purchase.paid" and expected.direction == "out":
-    return replace(expected, amount=None, link_basis=None, link_evidence=None)
-  return expected
-
-
 def fixture() -> dict[str, Any]:
   return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
@@ -957,7 +946,7 @@ class TestPostingParitySupplierPayments:
     for flow, posted, entries in shadow.posted:
       # Every verifikat the door wrote belongs to one of its events.
       assert sorted(source for _, source in entries) == sorted(expected.entry for expected in flow.events), flow.name
-      for expected in map(recorded_event, flow.events):
+      for expected in flow.events:
         label = f"{flow.name}: {expected.kind}"
         [wanted] = [entry_id for entry_id, source in entries if source == expected.entry]
         [owner] = {link["id"] for link in links if link["journal_entry_id"] == wanted}

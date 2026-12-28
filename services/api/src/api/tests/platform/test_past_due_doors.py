@@ -106,12 +106,7 @@ async def _customer_storno(session: AsyncSession, clock: Clock) -> bool:
 # says past due the night after: only the due-date cases wait for those subjects.
 DOORS: list[tuple[str, Door, list[pytest.MarkDecorator], list[pytest.MarkDecorator]]] = [
   ("isPastDue", _is_past_due, [], []),
-  (
-    "isInvoiceOverdue",
-    _is_invoice_overdue,
-    [pytest.mark.needs_stub("api.invoices.overdue.is_invoice_overdue")],
-    [pytest.mark.needs_stub("api.invoices.overdue.is_invoice_overdue")],
-  ),
+  ("isInvoiceOverdue", _is_invoice_overdue, [], []),
   ("isOverduePayable", _is_overdue_payable, [], []),
   ("the uncredit of a supplier invoice", _uncredit, [], []),
   ("a supplier payment storno", _supplier_storno, [], []),
@@ -154,7 +149,6 @@ class TestADeadlineFollowsTheSameTest:
     assert is_deadline_overdue(deadline) is True
 
 
-@pytest.mark.needs_stub("api.invoices.customer_loss.customer_loss_menu_visible")
 class TestTheKundforlustMenuReadsTheDateNotAStoredLabel:
   INVOICE = {"status": "overdue", "currency": "SEK", "remaining_amount": 100, "document_type": "invoice", "credited_invoice_id": None}
 

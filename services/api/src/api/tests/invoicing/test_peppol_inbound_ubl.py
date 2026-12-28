@@ -219,6 +219,8 @@ class TestUblHelpers:
     assert swedish_org_number_from("556016-0680") == "5560160680"
     assert swedish_org_number_from("165560160680") == "5560160680"
     assert swedish_org_number_from("12", None) is None
+    assert swedish_org_number_from("198003740118") == "8003740118"
+    assert swedish_org_number_from("BE5560160680", "5560160680") == "5560160680"
 
 
 def _with_party(container: str, endpoint: str, scheme: str) -> Any:

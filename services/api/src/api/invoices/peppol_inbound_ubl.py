@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Literal
 
+from api.common.invariants.org_number import org_number_key
 from api.common.js_json import js_number
 from api.common.js_regex import js_re
 from api.common.zod import js_trim
@@ -250,12 +251,9 @@ def _digits_only(value: str | None) -> str:
 def swedish_org_number_from(*candidates: str | None) -> str | None:
   """Ten-digit Swedish organisation number from an endpoint or legal id, else None."""
   for candidate in candidates:
-    digits = _digits_only(candidate)
-    if len(digits) == 10:
-      return digits
-    # Twelve-digit form (16 + orgnr) used by some senders.
-    if len(digits) == 12 and digits.startswith("16"):
-      return digits[2:]
+    key = org_number_key(candidate)
+    if key:
+      return key
   return None
 
 

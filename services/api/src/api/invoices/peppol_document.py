@@ -5,6 +5,7 @@ A refusal comes back as a ready-built response plus its registry code (and, for 
 so a caller can log it without reading the body.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import UUID
@@ -17,6 +18,7 @@ from api.common.errors import error_response_from_code
 from api.common.http import private_no_store
 from api.invoices.peppol_bis_billing import generate_peppol_bis_billing_invoice
 from api.invoices.rows import select_invoice_with_customer_and_items, select_one
+from api.mailer.service import EmailAttachment
 
 PEPPOL_CUSTOMER_MISSING_MESSAGE_SV = "Fakturan saknar en kund som kan användas för Peppol-export."
 PEPPOL_CUSTOMER_MISSING_MESSAGE_EN = "The invoice has no customer available for Peppol export."
@@ -58,12 +60,15 @@ async def fetch_peppol_record_rows(session: AsyncSession, company_id: UUID | str
   return {"ok": True, "invoice": invoice, "company": company}
 
 
-def generate_peppol_document(invoice: dict[str, Any], company: dict[str, Any]) -> dict[str, Any]:
+def generate_peppol_document(
+  invoice: dict[str, Any], company: dict[str, Any], attachments: Sequence[EmailAttachment] = (), *, preview: bool = False
+) -> dict[str, Any]:
   """The generator on loaded records: the generated document, {ok: False, reason: 'customer_missing'} or {ok: False,
-  reason: 'invalid', issues}."""
+  reason: 'invalid', issues}. `attachments` are the invoice's files (crm#1545), embedded in the message; `preview` renders
+  a draft with a placeholder number (accounted#44)."""
   if not invoice.get("customer"):
     return {"ok": False, "reason": "customer_missing"}
-  document = generate_peppol_bis_billing_invoice(invoice, invoice["customer"], invoice.get("items") or [], company)
+  document = generate_peppol_bis_billing_invoice(invoice, invoice["customer"], invoice.get("items") or [], company, attachments, preview=preview)
   if not document["ok"]:
     return {"ok": False, "reason": "invalid", "issues": document["issues"]}
   return document
@@ -74,9 +79,11 @@ def peppol_issue_details(issues: list[dict[str, str]]) -> list[dict[str, str]]:
   return [{"code": i["code"], "field": i["field"], "message_sv": i["messageSv"], "message_en": i["messageEn"]} for i in issues]
 
 
-def generate_peppol_document_or_response(invoice: dict[str, Any], company: dict[str, Any], log: Any, request_id: str) -> dict[str, Any] | PeppolRefusal:
+def generate_peppol_document_or_response(
+  invoice: dict[str, Any], company: dict[str, Any], log: Any, request_id: str, *, preview: bool = False
+) -> dict[str, Any] | PeppolRefusal:
   """The generated document, or a failed preflight as the structured, field-addressable VALIDATION_ERROR envelope."""
-  document = generate_peppol_document(invoice, company)
+  document = generate_peppol_document(invoice, company, preview=preview)
   if document["ok"]:
     return document
   if document["reason"] == "customer_missing":
@@ -119,12 +126,14 @@ async def load_peppol_records(session: AsyncSession, company_id: UUID | str, inv
 
 
 async def load_peppol_document(
-  session: AsyncSession, company_id: UUID | str, invoice_id: str, log: Any, request_id: str
+  session: AsyncSession, company_id: UUID | str, invoice_id: str, log: Any, request_id: str, *, preview: bool = False
 ) -> LoadedPeppolDocument | PeppolRefusal:
+  """Load and generate. `preview` is for the download only: it lets a draft without a number through as a marked preview
+  that staging refuses."""
   records = await load_peppol_records(session, company_id, invoice_id, log, request_id)
   if isinstance(records, PeppolRefusal):
     return records
-  generated = generate_peppol_document_or_response(records["invoice"], records["company"], log, request_id)
+  generated = generate_peppol_document_or_response(records["invoice"], records["company"], log, request_id, preview=preview)
   if isinstance(generated, PeppolRefusal):
     return generated
   return LoadedPeppolDocument(document=generated, invoice=records["invoice"], company=records["company"])

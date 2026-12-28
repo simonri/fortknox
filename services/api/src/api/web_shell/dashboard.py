@@ -42,7 +42,7 @@ from api.companies.branding_config import get_branding
 from api.companies.capabilities import get_company_entitlements
 from api.companies.entity_type import parse_entity_type
 from api.companies.home_domain import is_company_homed_on_host, partition_companies_by_home_domain, resolve_cockpit_href
-from api.companies.permissions import user_company_ids
+from api.companies.permissions import invoicer_company_ids, user_company_ids
 from api.integrations import catalog as integrations_catalog
 from api.integrations import service as integrations_service
 from api.integrations.registry import extension_registry
@@ -152,8 +152,9 @@ async def _team_memberships(session: AsyncSession, user_id: UUID) -> list[dict[s
 async def _company_memberships(session: AsyncSession, user_id: UUID, visible: list[UUID]) -> list[dict[str, Any]]:
   """company_members with the companies embed (company_id, role, companies:{...}), as the layout selected them.
 
-  The layout read under RLS: company_members_select and companies_select both scope to user_company_ids(), so a
-  membership of an archived company never came back. `visible` is that set."""
+  The layout read under RLS: company_members and companies are scoped to user_company_ids(), and by their
+  *_select_invoicer policies to invoicer_company_ids(), so a membership of an archived company never came back.
+  `visible` is the two together."""
   columns = ", ".join(f"c.{c} AS c_{c}" for c in COMPANY_COLUMNS)
   rows = (
     await session.execute(
@@ -378,8 +379,9 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   )
   # Installation-level too: is the built-in chat switched on (ASSISTANT_CHAT_ENABLED, on unless switched off)?
   assistant_chat_on = await _until_ported(True, env_switches.assistant_chat_enabled, "assistantChatEnabled")
-  # The companies RLS let the layout's reads see (user_company_ids()): an archived company drops out.
-  visible_company_ids = await user_company_ids(session, user.id)
+  # The companies RLS let the layout's reads see (user_company_ids(), and invoicer_company_ids() where the caller only
+  # invoices): an archived company drops out.
+  visible_company_ids = [*await user_company_ids(session, user.id), *await invoicer_company_ids(session, user.id)]
   all_memberships = await _company_memberships(session, user.id, visible_company_ids)
   # "Lägg till företag" (user menu, switcher, Företag settings, ⌘K): straight into the journey when the BankID picker
   # would be empty, instead of via /select-company's redirect.
@@ -448,7 +450,7 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   settings = _row(settings_row) if settings_row is not None else None
   names = await _optional_all(
     session,
-    # RLS scoped the layout's bare company_settings select to user_company_ids().
+    # fetchCompanySettingsNames over the memberships read above.
     "SELECT company_id, company_name FROM company_settings WHERE company_id = ANY(:visible)",
     {"visible": visible_company_ids},
   )
@@ -493,17 +495,22 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
     }
 
   is_sandbox = (settings or {}).get("is_sandbox") is True
-  agent_profile = await _agent_profile(session, company_id, is_sandbox=is_sandbox)
+  role = active["role"]
+  # The invoicing-only role (lib/auth/invoicer-role.ts). Its own session read no agent profile, webshop, mileage or
+  # cash account row (RLS, 20261027130000), so those reads are empty for it; its plan it does get.
+  is_invoicer = is_invoicer_role(role)
+  agent_profile = None if is_invoicer else await _agent_profile(session, company_id, is_sandbox=is_sandbox)
   entitlements = (await get_company_entitlements(session, company_id)).to_wire()
-  nav_flags = await _until_ported(
-    {"hasWebshop": False, "hasMileageTrips": False, "hasExpenseClaims": False, "hasPosSales": False},
-    lambda: reports_service.get_dashboard_nav_flags(session, company_id),
-    "getDashboardNavFlags",
+  no_nav_flags = {"hasWebshop": False, "hasMileageTrips": False, "hasExpenseClaims": False, "hasPosSales": False}
+  nav_flags = (
+    no_nav_flags
+    if is_invoicer
+    else await _until_ported(no_nav_flags, lambda: reports_service.get_dashboard_nav_flags(session, company_id), "getDashboardNavFlags")
   )
   seed_fiscal_periods = await _optional_select(
     session, select(FiscalPeriod.__table__).where(FiscalPeriod.__table__.c.company_id == company_id).order_by(FiscalPeriod.__table__.c.period_start.desc())
   )
-  seed_cash_accounts = await _seed_cash_accounts(session, company_id)
+  seed_cash_accounts = [] if is_invoicer else await _seed_cash_accounts(session, company_id)
 
   display_name = (settings or {}).get("company_name") or company_row["name"]
   settings_entity_type = (settings or {}).get("entity_type")
@@ -542,9 +549,6 @@ async def build_dashboard_context(session: AsyncSession, user: User, request: Da
   )
   foreign_companies = [{"id": f.item["company"]["id"], "name": f.item["company"]["name"], "domain": f.domain} for f in partition.foreign]
   ui_state = base["uiState"] if isinstance(base["uiState"], dict) else {}
-  role = active["role"]
-  # The invoicing-only role (lib/auth/invoicer-role.ts): the assistant reads the whole company, so never offered to it.
-  is_invoicer = await _until_ported(False, lambda: is_invoicer_role(role), "isInvoicerRole")
   # The built-in chat for this company: on unless switched off, and then only for the companies that keep it
   # (ASSISTANT_CHAT_COMPANY_IDS).
   company_chat_on = await _until_ported(True, lambda: env_switches.assistant_chat_enabled_for(cid, today_iso_stockholm()), "assistantChatEnabledFor")

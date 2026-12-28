@@ -1,7 +1,12 @@
-"""Payment terms of a customer invoice: invoice_terms_for of src/lib/invoices/due-date.ts, invoicing's (invoicing.api.23),
-copied by parties.delta.03 for resolve_default_payment_terms (stubs/parties.csv). load_invoice_terms is still to port."""
+"""Payment terms of a customer invoice: src/lib/invoices/due-date.ts (invoice_terms_for ported early by
+parties.delta.03, load_invoice_terms by invoicing.delta.03)."""
 
 from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.invoices.rows import select_one
 
 
 def _is_whole_days(value: Any) -> bool:
@@ -15,3 +20,13 @@ def invoice_terms_for(customer_terms: Any, company_default: Any) -> int:
   if _is_whole_days(customer_terms):
     return int(customer_terms)
   return int(company_default) if _is_whole_days(company_default) and company_default > 0 else 30
+
+
+async def load_invoice_terms(session: AsyncSession, company_id: UUID | str, customer_terms: Any) -> int:
+  """invoice_terms_for at a door that has no settings row at hand: the company default is read only when the card has no
+  terms. A failed read raises: a silent 30 would date the receivable wrong. A missing row is an answer."""
+  if _is_whole_days(customer_terms):
+    return int(customer_terms)
+  async with session.begin_nested():
+    settings = await select_one(session, "SELECT invoice_default_days FROM company_settings WHERE company_id = CAST(:c AS uuid)", {"c": str(company_id)})
+  return invoice_terms_for(customer_terms, (settings or {}).get("invoice_default_days"))

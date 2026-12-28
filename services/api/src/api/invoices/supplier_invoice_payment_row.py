@@ -1,5 +1,5 @@
-"""src/lib/invoices/supplier-invoice-payment-row.ts (recordSupplierInvoicePaymentRow, ported early by banking.delta.03):
-the single writer of supplier_invoice_payments rows, the AP sub-ledger, the twin of record_invoice_payment_row.
+"""src/lib/invoices/supplier-invoice-payment-row.ts: the single writer of supplier_invoice_payments rows, the AP
+sub-ledger, the twin of record_invoice_payment_row.
 
 `amount` is the debt this payment settled (new paid_amount minus the prior one), in INVOICE currency, never the cash that
 left the bank: payment-sync reverses paid_amount by it, and an öre residual on 3740 is part of the debt while a bank fee on
@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.link_stamp import link_basis_columns_for
 from api.bookkeeping.rows import pg_error_code, pg_error_message
+from api.invoices.invoice_payment_row import remove_invoice_payment_row
 from api.money import from_double, round_ore, to_double
 
 
@@ -68,3 +69,8 @@ async def record_supplier_invoice_payment_row(session: AsyncSession, params: Map
   if row_id is None:
     return {"ok": False, "error": "no_row_returned"}
   return {"ok": True, "id": str(row_id)}
+
+
+async def remove_supplier_invoice_payment_row(session: AsyncSession, company_id: Any, payment_row_id: str | None) -> bool:
+  """Undo the row on a failed settlement: see remove_invoice_payment_row. Never raises."""
+  return await remove_invoice_payment_row(session, company_id, payment_row_id, "supplier_invoice_payments")

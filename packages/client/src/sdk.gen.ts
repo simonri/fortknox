@@ -34,6 +34,14 @@ import type {
   AccrualsPreviewResponses,
   ActivateAccountsData,
   ActivateAccountsResponses,
+  ActOnCollectionForwardData,
+  ActOnCollectionForwardErrors,
+  ActOnCollectionForwardResponses,
+  ActOnInvoiceCollectionData,
+  ActOnInvoiceCollectionErrors,
+  ActOnInvoiceCollectionResponses,
+  AddAutogiroMandateData,
+  AddAutogiroMandateResponses,
   AddComponentData,
   AddComponentErrors,
   AddComponentResponses,
@@ -115,6 +123,9 @@ import type {
   AttachmentFileData,
   AttachmentFileErrors,
   AttachmentFileResponses,
+  AttachUnderlagData,
+  AttachUnderlagErrors,
+  AttachUnderlagResponses,
   AuthCallbackData,
   AuthCallbackResponses,
   AvailableData,
@@ -172,6 +183,9 @@ import type {
   BookItemResponses,
   BookMileageData,
   BookMileageResponses,
+  BookPaymentData,
+  BookPaymentErrors,
+  BookPaymentResponses,
   BookResidualData,
   BookResidualErrors,
   BookResidualResponses,
@@ -181,6 +195,9 @@ import type {
   BookSetoffData,
   BookSetoffErrors,
   BookSetoffResponses,
+  BookSettlementData,
+  BookSettlementErrors,
+  BookSettlementResponses,
   BookSieFileOpeningBalanceData,
   BookSieFileOpeningBalanceErrors,
   BookSieFileOpeningBalanceResponses,
@@ -208,6 +225,9 @@ import type {
   CalculateRunData,
   CalculateRunErrors,
   CalculateRunResponses,
+  CancelAutogiroMandateData,
+  CancelAutogiroMandateErrors,
+  CancelAutogiroMandateResponses,
   CancelData,
   CancelErrors,
   CancelInvoiceData,
@@ -302,6 +322,8 @@ import type {
   CreateAttachmentData,
   CreateAttachmentErrors,
   CreateAttachmentResponses,
+  CreateAutogiroDebitFileData,
+  CreateAutogiroDebitFileResponses,
   CreateBenefitData,
   CreateBenefitErrors,
   CreateBenefitResponses,
@@ -347,6 +369,8 @@ import type {
   CreateInvoiceResponses,
   CreateJournalEntryData,
   CreateJournalEntryResponses,
+  CreateLateInterestInvoiceDraftsData,
+  CreateLateInterestInvoiceDraftsResponses,
   CreateLineData,
   CreateLineErrors,
   CreateLineResponses,
@@ -559,9 +583,15 @@ import type {
   DetachDocumentResponses,
   DetachErrors,
   DetachResponses,
+  DetachUnderlagData,
+  DetachUnderlagErrors,
+  DetachUnderlagResponses,
   DisconnectConnectionData,
   DisconnectConnectionErrors,
   DisconnectConnectionResponses,
+  DismissCollectionPossiblePaymentData,
+  DismissCollectionPossiblePaymentErrors,
+  DismissCollectionPossiblePaymentResponses,
   DisposeAssetData,
   DisposeAssetErrors,
   DisposeAssetResponses,
@@ -585,6 +615,9 @@ import type {
   DocumentTextData,
   DocumentTextErrors,
   DocumentTextResponses,
+  DownloadAutogiroFileData,
+  DownloadAutogiroFileErrors,
+  DownloadAutogiroFileResponses,
   DownloadPaymentBatchFileData,
   DownloadPaymentBatchFileErrors,
   DownloadPaymentBatchFileResponses,
@@ -656,6 +689,9 @@ import type {
   GetAnalyticsConsentResponses,
   GetAnpassaData,
   GetAnpassaResponses,
+  GetArchivedInvoicePdfData,
+  GetArchivedInvoicePdfErrors,
+  GetArchivedInvoicePdfResponses,
   GetArticleData,
   GetArticleErrors,
   GetArticleResponses,
@@ -676,6 +712,10 @@ import type {
   GetAttestLinkResponses,
   GetAttestPolicyData,
   GetAttestPolicyResponses,
+  GetAutogiroOverviewData,
+  GetAutogiroOverviewResponses,
+  GetAutomaticRemindersData,
+  GetAutomaticRemindersResponses,
   GetAvailabilityData,
   GetAvailabilityResponses,
   GetBankData,
@@ -690,6 +730,8 @@ import type {
   GetBookingScreenResponses,
   GetByraBrandData,
   GetByraBrandResponses,
+  GetCollectionsAvailabilityData,
+  GetCollectionsAvailabilityResponses,
   GetCollectionsSettingsData,
   GetCollectionsSettingsResponses,
   GetConnectInvitePageData,
@@ -702,10 +744,16 @@ import type {
   GetContractRevenueResponses,
   GetCounterpartsData,
   GetCounterpartsResponses,
+  GetCreditNoteBookedOreData,
+  GetCreditNoteBookedOreErrors,
+  GetCreditNoteBookedOreResponses,
   GetCurrentCompanyData,
   GetCurrentCompanyResponses,
   GetCustomerData,
   GetCustomerErrors,
+  GetCustomerLossData,
+  GetCustomerLossErrors,
+  GetCustomerLossResponses,
   GetCustomerResponses,
   GetDataSharingData,
   GetDataSharingResponses,
@@ -715,6 +763,9 @@ import type {
   GetDecisionReceiptsData,
   GetDecisionReceiptsErrors,
   GetDecisionReceiptsResponses,
+  GetDeductionShareBookedData,
+  GetDeductionShareBookedErrors,
+  GetDeductionShareBookedResponses,
   GetDeferredTaxData,
   GetDeferredTaxErrors,
   GetDeferredTaxResponses,
@@ -751,8 +802,21 @@ import type {
   GetInkorgPageResponses,
   GetInviteInfoData,
   GetInviteInfoResponses,
+  GetInvoiceCollectionCasesData,
+  GetInvoiceCollectionCasesResponses,
+  GetInvoiceCollectionData,
+  GetInvoiceCollectionErrors,
+  GetInvoiceCollectionResponses,
   GetInvoiceData,
+  GetInvoiceDeductionFactsData,
+  GetInvoiceDeductionFactsResponses,
+  GetInvoiceDigitalMailboxData,
+  GetInvoiceDigitalMailboxErrors,
+  GetInvoiceDigitalMailboxResponses,
   GetInvoiceErrors,
+  GetInvoiceMarkPaidCarriedData,
+  GetInvoiceMarkPaidCarriedErrors,
+  GetInvoiceMarkPaidCarriedResponses,
   GetInvoicePayeeData,
   GetInvoicePayeeErrors,
   GetInvoicePayeeResponses,
@@ -761,6 +825,8 @@ import type {
   GetInvoicePdfResponses,
   GetInvoiceRegisterCoverageData,
   GetInvoiceRegisterCoverageResponses,
+  GetInvoiceRegisterFactsData,
+  GetInvoiceRegisterFactsResponses,
   GetInvoiceRelatedDocumentsData,
   GetInvoiceRelatedDocumentsErrors,
   GetInvoiceRelatedDocumentsResponses,
@@ -773,6 +839,8 @@ import type {
   GetJournalEntryResponses,
   GetK3TransitionData,
   GetK3TransitionResponses,
+  GetLatePaymentInterestData,
+  GetLatePaymentInterestResponses,
   GetLinkBankData,
   GetLinkBankErrors,
   GetLinkBankResponses,
@@ -799,11 +867,17 @@ import type {
   GetOrderResponses,
   GetOwnBankidIdentityData,
   GetOwnBankidIdentityResponses,
+  GetPaidAtIssueAccountsData,
+  GetPaidAtIssueAccountsResponses,
   GetPaymentAccountData,
   GetPaymentAccountResponses,
   GetPaymentBatchData,
   GetPaymentBatchErrors,
   GetPaymentBatchResponses,
+  GetPendingCollectionsRunData,
+  GetPendingCollectionsRunResponses,
+  GetPendingReminderBatchData,
+  GetPendingReminderBatchResponses,
   GetPeppolData,
   GetPeppolResponses,
   GetPreferencesData,
@@ -824,6 +898,16 @@ import type {
   GetRegisterResponses,
   GetReminderActionData,
   GetReminderActionResponses,
+  GetReminderInvoiceImportedData,
+  GetReminderInvoiceImportedResponses,
+  GetReminderLadderData,
+  GetReminderLadderResponses,
+  GetReminderOfferDismissalData,
+  GetReminderOfferDismissalResponses,
+  GetReminderOverviewData,
+  GetReminderOverviewResponses,
+  GetReminderPreviewData,
+  GetReminderPreviewResponses,
   GetRuleData,
   GetRuleErrors,
   GetRuleResponses,
@@ -858,6 +942,9 @@ import type {
   GetSessionUserResponses,
   GetSettingsData,
   GetSettingsResponses,
+  GetSettlementData,
+  GetSettlementErrors,
+  GetSettlementResponses,
   GetSigningLinkPageData,
   GetSigningLinkPageErrors,
   GetSigningLinkPageResponses,
@@ -908,6 +995,8 @@ import type {
   IgnoreTransactionData,
   IgnoreTransactionErrors,
   IgnoreTransactionResponses,
+  ImportAutogiroReportData,
+  ImportAutogiroReportResponses,
   ImportBeslutData,
   ImportBeslutResponses,
   ImportBookingTemplatesData,
@@ -943,6 +1032,12 @@ import type {
   KommunerResponses,
   KuSignalData,
   KuSignalResponses,
+  LinkAttachmentsData,
+  LinkAttachmentsErrors,
+  LinkAttachmentsResponses,
+  LinkAutogiroMandateData,
+  LinkAutogiroMandateErrors,
+  LinkAutogiroMandateResponses,
   LinkData,
   LinkErrors,
   LinkInvoiceToVoucherData,
@@ -976,6 +1071,8 @@ import type {
   ListAttachmentsData,
   ListAttachmentsErrors,
   ListAttachmentsResponses,
+  ListAutogiroMandatesData,
+  ListAutogiroMandatesResponses,
   ListBankConnectionsData,
   ListBankConnectionsResponses,
   ListBanksData,
@@ -987,6 +1084,8 @@ import type {
   ListBlocksResponses,
   ListBookingTemplatesData,
   ListBookingTemplatesResponses,
+  ListCandidatesData,
+  ListCandidatesResponses,
   ListCarBenefitsData,
   ListCarBenefitsResponses,
   ListCashAccountsData,
@@ -1030,6 +1129,9 @@ import type {
   ListFiscalPeriodsResponses,
   ListGiroNumbersData,
   ListGiroNumbersResponses,
+  ListInvoiceAttachmentsData,
+  ListInvoiceAttachmentsErrors,
+  ListInvoiceAttachmentsResponses,
   ListInvoiceDeliveriesData,
   ListInvoiceDeliveriesErrors,
   ListInvoiceDeliveriesResponses,
@@ -1098,6 +1200,8 @@ import type {
   ListRunsResponses,
   ListSalesOrdersData,
   ListSalesOrdersResponses,
+  ListSettlementsData,
+  ListSettlementsResponses,
   ListSigningLinksData,
   ListSigningLinksResponses,
   ListSignoffsData,
@@ -1117,6 +1221,9 @@ import type {
   ListTransactionsResponses,
   ListTripsData,
   ListTripsResponses,
+  ListUnderlagData,
+  ListUnderlagErrors,
+  ListUnderlagResponses,
   ListUserCompanyBankConnectionsData,
   ListUserCompanyBankConnectionsResponses,
   ListVersionsData,
@@ -1215,6 +1322,9 @@ import type {
   OpeningBalanceReviewData,
   OpeningBalanceReviewErrors,
   OpeningBalanceReviewResponses,
+  OpenInvoiceCollectionData,
+  OpenInvoiceCollectionErrors,
+  OpenInvoiceCollectionResponses,
   OpenInvoicesData,
   OpenInvoicesResponses,
   OpenRotRutPayoutRequestsData,
@@ -1244,6 +1354,9 @@ import type {
   PayoutOreRoundingData,
   PayoutOreRoundingErrors,
   PayoutOreRoundingResponses,
+  PayoutRecognitionData,
+  PayoutRecognitionErrors,
+  PayoutRecognitionResponses,
   PaySalaryViaBankData,
   PaySalaryViaBankErrors,
   PaySalaryViaBankResponses,
@@ -1286,6 +1399,8 @@ import type {
   PreviewContractRevenueYearResponses,
   PreviewCreditNoteVoucherData,
   PreviewCreditNoteVoucherResponses,
+  PreviewEditorCashVoucherData,
+  PreviewEditorCashVoucherResponses,
   PreviewEditorVoucherData,
   PreviewEditorVoucherResponses,
   PreviewEfDeclarationData,
@@ -1332,6 +1447,8 @@ import type {
   PutAttestMailPreferenceResponses,
   PutAttestPolicyData,
   PutAttestPolicyResponses,
+  PutAutogiroSettingsData,
+  PutAutogiroSettingsResponses,
   PutClientNumberData,
   PutClientNumberErrors,
   PutClientNumberResponses,
@@ -1351,6 +1468,9 @@ import type {
   ReadPageResponses,
   ReadSkattekontoPaymentOrdersData,
   ReadSkattekontoPaymentOrdersResponses,
+  RebookPaymentData,
+  RebookPaymentErrors,
+  RebookPaymentResponses,
   ReceiptHuntAgentHandoffData,
   ReceiptHuntAgentHandoffResponses,
   ReceiptHuntRunData,
@@ -1363,6 +1483,9 @@ import type {
   RecordateData,
   RecordateErrors,
   RecordateResponses,
+  RecordCustomerLossData,
+  RecordCustomerLossErrors,
+  RecordCustomerLossResponses,
   ReferencesData,
   ReferencesErrors,
   ReferencesResponses,
@@ -1435,9 +1558,12 @@ import type {
   RequestStockCountBankidData,
   RequestStockCountBankidErrors,
   RequestStockCountBankidResponses,
+  ResendData,
+  ResendErrors,
   ResendInviteData,
   ResendInviteErrors,
   ResendInviteResponses,
+  ResendResponses,
   ResendTeamInviteData,
   ResendTeamInviteErrors,
   ResendTeamInviteResponses,
@@ -1449,6 +1575,9 @@ import type {
   ResetPreviewData,
   ResetPreviewErrors,
   ResetPreviewResponses,
+  ResolveDuplicateData,
+  ResolveDuplicateErrors,
+  ResolveDuplicateResponses,
   ResolveOrderData,
   ResolveOrderErrors,
   ResolveOrderResponses,
@@ -1530,6 +1659,9 @@ import type {
   SelectLinkAccountsErrors,
   SelectLinkAccountsResponses,
   SendInvoiceData,
+  SendInvoiceDigitalMailboxData,
+  SendInvoiceDigitalMailboxErrors,
+  SendInvoiceDigitalMailboxResponses,
   SendInvoiceErrors,
   SendInvoiceResponses,
   SendPaymentConfirmationData,
@@ -1538,9 +1670,13 @@ import type {
   SendPeppolData,
   SendPeppolErrors,
   SendPeppolResponses,
+  SendRemindersData,
+  SendRemindersResponses,
   SendRunPayslipsData,
   SendRunPayslipsErrors,
   SendRunPayslipsResponses,
+  SetAutomaticRemindersData,
+  SetAutomaticRemindersResponses,
   SetByraTaskDoneData,
   SetByraTaskDoneErrors,
   SetByraTaskDoneResponses,
@@ -1577,6 +1713,8 @@ import type {
   SetTaxPlanData,
   SetTaxPlanErrors,
   SetTaxPlanResponses,
+  SettleAutogiroDebitsData,
+  SettleAutogiroDebitsResponses,
   SettlePayoutRequestData,
   SettlePayoutRequestErrors,
   SettlePayoutRequestResponses,
@@ -1698,6 +1836,9 @@ import type {
   UncategorizeTransactionData,
   UncategorizeTransactionErrors,
   UncategorizeTransactionResponses,
+  UncreditCustomerInvoiceData,
+  UncreditCustomerInvoiceErrors,
+  UncreditCustomerInvoiceResponses,
   UncreditSupplierInvoiceData,
   UncreditSupplierInvoiceErrors,
   UncreditSupplierInvoiceResponses,
@@ -1713,6 +1854,9 @@ import type {
   UnignoreTransactionData,
   UnignoreTransactionErrors,
   UnignoreTransactionResponses,
+  UnlinkAttachmentData,
+  UnlinkAttachmentErrors,
+  UnlinkAttachmentResponses,
   UnlinkVoucherData,
   UnlinkVoucherErrors,
   UnlinkVoucherResponses,
@@ -1878,6 +2022,9 @@ import type {
   VoucherCandidatesData,
   VoucherCandidatesErrors,
   VoucherCandidatesResponses,
+  WithdrawAutogiroDebitFileData,
+  WithdrawAutogiroDebitFileErrors,
+  WithdrawAutogiroDebitFileResponses,
   YearEndExecuteData,
   YearEndExecuteErrors,
   YearEndExecuteResponses,
@@ -12414,7 +12561,8 @@ export const refreshInvoiceExchangeRate = <
  * Convert a proforma or an accepted quote to an invoice
  *
  * Copies the data, generates an F-series number LAST, marks a proforma cancelled and a quote accepted; the new
- * invoice links back through converted_from_id.
+ * invoice links back through converted_from_id. Optional body (quotes only, crm#1196): {percent} or {amount} invoices
+ * that part of the quote's net; without a body the invoice bills everything not yet invoiced.
  */
 export const convertInvoice = <ThrowOnError extends boolean = false>(
   options: Options<ConvertInvoiceData, ThrowOnError>,
@@ -12434,6 +12582,11 @@ export const convertInvoice = <ThrowOnError extends boolean = false>(
  *
  * Posted verifikat candidates that could be linked as payment for this invoice ("Befintlig verifikation" in
  * PaymentBookingDialog). Only the fields the matcher reads are projected, so the customer row does not leak.
+ *
+ * A person picks here, so a verifikat that settles several invoices is offered too, with what it has left after the
+ * invoices already linked to it (crm#1434): such a candidate carries `link_amount`, the share the dialog proposes, and
+ * `already_linked` when other invoices use part of it. `?voucher=A17` returns only the verifikat named by that number, at
+ * any date: a konstaterad kundförlust or a late payment can be booked long after the window the suggestions search.
  */
 export const listInvoiceVoucherCandidates = <
   ThrowOnError extends boolean = false,
@@ -12459,7 +12612,11 @@ export const listInvoiceVoucherCandidates = <
  *
  * Marks an invoice as paid by linking an existing posted verifikat whose lines already credit AR (1510). Creates no
  * new journal entry: only an invoice_payments row + invoice status advance. Vouchers that book income directly
- * (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first.
+ * (1930 -> 3001) are refused with LINK_VOUCHER_NO_AR_CREDIT: those need gnubok_correct_entry first. A deferring
+ * company's unbooked invoice (defer_invoice_booking) gets its sale booked first by the Bokför step.
+ *
+ * `amount` states the share of the voucher that is this invoice's when the voucher settles several invoices; the rest of
+ * it stays available (`voucher_remaining`). Without it a voucher that has more left than the invoice needs is refused.
  */
 export const linkInvoiceToVoucher = <ThrowOnError extends boolean = false>(
   options: Options<LinkInvoiceToVoucherData, ThrowOnError>,
@@ -12561,6 +12718,245 @@ export const updateInvoice = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Makulera a quote or a proforma invoice
+ *
+ * Makulerar a quote or a proforma invoice. A sales invoice is refused: a draft is deleted (DELETE /invoices/{id}) and
+ * an issued one credited. Cancelling an already cancelled document answers with it unchanged.
+ */
+export const cancelInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<CancelInvoiceData, ThrowOnError>,
+): RequestResult<CancelInvoiceResponses, CancelInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CancelInvoiceResponses,
+    CancelInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/cancel",
+    ...options,
+  });
+
+/**
+ * Get the Autogiro overview
+ */
+export const getAutogiroOverview = <ThrowOnError extends boolean = false>(
+  options?: Options<GetAutogiroOverviewData, ThrowOnError>,
+): RequestResult<GetAutogiroOverviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetAutogiroOverviewResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro",
+    ...options,
+  });
+
+/**
+ * Save the Autogiro agreement
+ */
+export const putAutogiroSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<PutAutogiroSettingsData, ThrowOnError>,
+): RequestResult<PutAutogiroSettingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).put<
+    PutAutogiroSettingsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/settings",
+    ...options,
+  });
+
+/**
+ * List a customer's Autogiro mandates
+ *
+ * One customer's mandates, newest first, and whether the company can add one (`enabled`, `settings_ready`).
+ */
+export const listAutogiroMandates = <ThrowOnError extends boolean = false>(
+  options?: Options<ListAutogiroMandatesData, ThrowOnError>,
+): RequestResult<ListAutogiroMandatesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListAutogiroMandatesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/mandates",
+    ...options,
+  });
+
+/**
+ * Register an existing Autogiro mandate
+ */
+export const addAutogiroMandate = <ThrowOnError extends boolean = false>(
+  options?: Options<AddAutogiroMandateData, ThrowOnError>,
+): RequestResult<AddAutogiroMandateResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AddAutogiroMandateResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/mandates",
+    ...options,
+  });
+
+/**
+ * Link an Autogiro mandate to a customer
+ *
+ * The customer's drafts follow (the mandate trigger).
+ */
+export const linkAutogiroMandate = <ThrowOnError extends boolean = false>(
+  options: Options<LinkAutogiroMandateData, ThrowOnError>,
+): RequestResult<
+  LinkAutogiroMandateResponses,
+  LinkAutogiroMandateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    LinkAutogiroMandateResponses,
+    LinkAutogiroMandateErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/mandates/{mandate_id}",
+    ...options,
+  });
+
+/**
+ * Cancel an Autogiro mandate
+ */
+export const cancelAutogiroMandate = <ThrowOnError extends boolean = false>(
+  options: Options<CancelAutogiroMandateData, ThrowOnError>,
+): RequestResult<
+  CancelAutogiroMandateResponses,
+  CancelAutogiroMandateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CancelAutogiroMandateResponses,
+    CancelAutogiroMandateErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/mandates/{mandate_id}/cancel",
+    ...options,
+  });
+
+/**
+ * Write an Autogiro debit file
+ *
+ * One debit per invoice on its payment day (the due date, at least 8 banking days after the invoice went out), stored for
+ * download. An invoice that cannot go in is returned in `skipped` with its reason.
+ */
+export const createAutogiroDebitFile = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateAutogiroDebitFileData, ThrowOnError>,
+): RequestResult<CreateAutogiroDebitFileResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    CreateAutogiroDebitFileResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/debit-files",
+    ...options,
+  });
+
+/**
+ * Withdraw an Autogiro debit file
+ *
+ * The file's debits become cancelled so the invoices can go into a new file, refused once Bankgirot has reported on any of
+ * them. It does not stop a file already uploaded in the bank (Autogiro Online does).
+ */
+export const withdrawAutogiroDebitFile = <ThrowOnError extends boolean = false>(
+  options: Options<WithdrawAutogiroDebitFileData, ThrowOnError>,
+): RequestResult<
+  WithdrawAutogiroDebitFileResponses,
+  WithdrawAutogiroDebitFileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    WithdrawAutogiroDebitFileResponses,
+    WithdrawAutogiroDebitFileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/debit-files/{file_id}/withdraw",
+    ...options,
+  });
+
+/**
+ * Download a stored Autogiro file
+ *
+ * A debit or cancellation file for the bank, or a report read, as the ISO 8859-1 text Bankgirot reads. Mandate reports and
+ * answers carry personal data and are never stored.
+ */
+export const downloadAutogiroFile = <ThrowOnError extends boolean = false>(
+  options: Options<DownloadAutogiroFileData, ThrowOnError>,
+): RequestResult<
+  DownloadAutogiroFileResponses,
+  DownloadAutogiroFileErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    DownloadAutogiroFileResponses,
+    DownloadAutogiroFileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/files/{file_id}",
+    ...options,
+  });
+
+/**
+ * Read an Autogiro report from Bankgirot
+ *
+ * FormData: `file`, `apply` ("true" writes; anything else previews), and for the internet-bank mandates report `decisions`
+ * (JSON: payer number to "approve" | "reject").
+ *
+ * A payment specification's debited deposits are then attached to the bank rows that are those deposits, exactly as a BG Max
+ * deposit specification is: each invoice gets its payment suggested by its OCR and the person confirms the batch allocation.
+ * A deposit whose bank row has not synced yet attaches when the same file is uploaded again: the report is read once, its
+ * deposits as often as it takes.
+ *
+ * The answer to internet-bank mandates carries the payers' accounts and personnummer: it is returned here, base64 of the
+ * ISO 8859-1 bytes, and never stored.
+ */
+export const importAutogiroReport = <ThrowOnError extends boolean = false>(
+  options?: Options<ImportAutogiroReportData, ThrowOnError>,
+): RequestResult<ImportAutogiroReportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ImportAutogiroReportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/reports",
+    ...options,
+  });
+
+/**
+ * Settle Autogiro debits without a report
+ *
+ * For a company that reads its reports in Autogiro Online. Each day's debits are offered to the bank rows as one deposit; a
+ * row with exactly that amount takes them, each invoice gets its payment suggested by OCR, and those debits become debited. A
+ * day where one debit failed has another sum and waits for the report.
+ */
+export const settleAutogiroDebits = <ThrowOnError extends boolean = false>(
+  options?: Options<SettleAutogiroDebitsData, ThrowOnError>,
+): RequestResult<SettleAutogiroDebitsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SettleAutogiroDebitsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/autogiro/settle",
+    ...options,
+  });
+
+/**
  * Book a sent invoice's revenue verifikat
  *
  * {data: <the booked invoice row>, journal_entry_id, warnings?} (warnings: [{code, message}] in Swedish).
@@ -12601,6 +12997,125 @@ export const bulkBookInvoicesRoute = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Get an invoice's collection case
+ *
+ * The invoice's case (open, or the latest closed or refused one) with its trail, refreshed from the provider at most once a
+ * minute, plus where the start entry points stand. With ?readiness=1 (a dialog is open) also, for a handover, the checklist, the
+ * claim and the bank check, and, for an escalation of an open case, the escalation check. Reading a case serves open work: it
+ * renders whatever the start gates say.
+ */
+export const getInvoiceCollection = <ThrowOnError extends boolean = false>(
+  options: Options<GetInvoiceCollectionData, ThrowOnError>,
+): RequestResult<
+  GetInvoiceCollectionResponses,
+  GetInvoiceCollectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetInvoiceCollectionResponses,
+    GetInvoiceCollectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/collection",
+    ...options,
+  });
+
+/**
+ * Send an invoice to collection
+ *
+ * Skicka till inkasso. Runs every check again at commit (eligibility, the bank check, the amount the person saw), takes the
+ * attestations only from this browser session, reserves the case and hands the invoice over. An invoice the provider only
+ * delivered gets its reminders started on the same claim instead.
+ */
+export const openInvoiceCollection = <ThrowOnError extends boolean = false>(
+  options: Options<OpenInvoiceCollectionData, ThrowOnError>,
+): RequestResult<
+  OpenInvoiceCollectionResponses,
+  OpenInvoiceCollectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    OpenInvoiceCollectionResponses,
+    OpenInvoiceCollectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/collection",
+    ...options,
+  });
+
+/**
+ * Act on an invoice's collection case
+ *
+ * Pause (optionally until a date), resume, withdraw, dispute, contest, or a decision the provider waits for. Only the actions
+ * the provider's last snapshot offers are accepted. "The customer has paid" is answered by booking the payment, never sent as an
+ * action, and starting reminders on a delivered invoice is a handover (POST .../collection): `start` is refused here.
+ */
+export const actOnInvoiceCollection = <ThrowOnError extends boolean = false>(
+  options: Options<ActOnInvoiceCollectionData, ThrowOnError>,
+): RequestResult<
+  ActOnInvoiceCollectionResponses,
+  ActOnInvoiceCollectionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ActOnInvoiceCollectionResponses,
+    ActOnInvoiceCollectionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/collection/actions",
+    ...options,
+  });
+
+/**
+ * Retry or resolve a collection payment report
+ *
+ * A person's answer to a payment or credit note the provider was not told about, or took in only in part.
+ */
+export const actOnCollectionForward = <ThrowOnError extends boolean = false>(
+  options: Options<ActOnCollectionForwardData, ThrowOnError>,
+): RequestResult<
+  ActOnCollectionForwardResponses,
+  ActOnCollectionForwardErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ActOnCollectionForwardResponses,
+    ActOnCollectionForwardErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/collection/forwards",
+    ...options,
+  });
+
+/**
+ * Dismiss a possible payment of an invoice
+ *
+ * The bank row pays something else. The case stays paused until the person resumes it.
+ */
+export const dismissCollectionPossiblePayment = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<DismissCollectionPossiblePaymentData, ThrowOnError>,
+): RequestResult<
+  DismissCollectionPossiblePaymentResponses,
+  DismissCollectionPossiblePaymentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DismissCollectionPossiblePaymentResponses,
+    DismissCollectionPossiblePaymentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/collection/possible-payments",
+    ...options,
+  });
+
+/**
  * List invoices
  */
 export const listInvoices = <ThrowOnError extends boolean = false>(
@@ -12631,9 +13146,223 @@ export const createInvoice = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Where the collections entry points stand
+ *
+ * Hidden, upgrade, activate or ready, with the provider's name and the open work that keeps a connection in view.
+ */
+export const getCollectionsAvailability = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetCollectionsAvailabilityData, ThrowOnError>,
+): RequestResult<GetCollectionsAvailabilityResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetCollectionsAvailabilityResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/availability",
+    ...options,
+  });
+
+/**
+ * List the invoices that can go to collection
+ *
+ * The overdue invoices that pass the handover checks. Listing them begins new work, so the start gates apply.
+ */
+export const listCandidates = <ThrowOnError extends boolean = false>(
+  options?: Options<ListCandidatesData, ThrowOnError>,
+): RequestResult<ListCandidatesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListCandidatesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/candidates",
+    ...options,
+  });
+
+/**
+ * Get the pending daily collections run
+ *
+ * The run waiting for approval with the invoices taken out of it, or null.
+ */
+export const getPendingCollectionsRun = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPendingCollectionsRunData, ThrowOnError>,
+): RequestResult<GetPendingCollectionsRunResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPendingCollectionsRunResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/pending-run",
+    ...options,
+  });
+
+/**
+ * List the collection payouts
+ *
+ * The payouts and the payments behind them. Reading them serves open work: no start gate.
+ */
+export const listSettlements = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSettlementsData, ThrowOnError>,
+): RequestResult<ListSettlementsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSettlementsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/settlements",
+    ...options,
+  });
+
+/**
+ * Get a collection payout
+ *
+ * One payout with its lines and what the ledger could not place.
+ */
+export const getSettlement = <ThrowOnError extends boolean = false>(
+  options: Options<GetSettlementData, ThrowOnError>,
+): RequestResult<GetSettlementResponses, GetSettlementErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetSettlementResponses,
+    GetSettlementErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/settlements/{settlement_id}",
+    ...options,
+  });
+
+/**
+ * Book a collection payout
+ *
+ * Book the payout's voucher, first saving the accounts a person chose for the lines the ledger could not place. A payout
+ * that still has such lines answers needs_mapping with what is missing.
+ */
+export const bookSettlement = <ThrowOnError extends boolean = false>(
+  options: Options<BookSettlementData, ThrowOnError>,
+): RequestResult<BookSettlementResponses, BookSettlementErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookSettlementResponses,
+    BookSettlementErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/settlements/{settlement_id}/book",
+    ...options,
+  });
+
+/**
+ * Answer a possible duplicate payout
+ *
+ * not_duplicate books the payout; handled_elsewhere, with a reason, takes it off the list.
+ */
+export const resolveDuplicate = <ThrowOnError extends boolean = false>(
+  options: Options<ResolveDuplicateData, ThrowOnError>,
+): RequestResult<
+  ResolveDuplicateResponses,
+  ResolveDuplicateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ResolveDuplicateResponses,
+    ResolveDuplicateErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/settlements/{settlement_id}/duplicate",
+    ...options,
+  });
+
+/**
+ * Book a collected payment
+ *
+ * Book a payment the provider collected on its invoice. One a person must look at answers needs_review with the reason.
+ */
+export const bookPayment = <ThrowOnError extends boolean = false>(
+  options: Options<BookPaymentData, ThrowOnError>,
+): RequestResult<BookPaymentResponses, BookPaymentErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookPaymentResponses,
+    BookPaymentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/payments/{payment_id}/book",
+    ...options,
+  });
+
+/**
+ * Rebook a collected payment
+ *
+ * Reverse the payment's voucher with a storno and book the payment again as the provider now reports it.
+ */
+export const rebookPayment = <ThrowOnError extends boolean = false>(
+  options: Options<RebookPaymentData, ThrowOnError>,
+): RequestResult<RebookPaymentResponses, RebookPaymentErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    RebookPaymentResponses,
+    RebookPaymentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/collections/payments/{payment_id}/rebook",
+    ...options,
+  });
+
+/**
+ * Get an invoice's customer loss decisions
+ *
+ * What has been decided about the claim, and which decisions the invoice takes now.
+ */
+export const getCustomerLoss = <ThrowOnError extends boolean = false>(
+  options: Options<GetCustomerLossData, ThrowOnError>,
+): RequestResult<
+  GetCustomerLossResponses,
+  GetCustomerLossErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetCustomerLossResponses,
+    GetCustomerLossErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/customer-loss",
+    ...options,
+  });
+
+/**
+ * Record a customer loss decision
+ *
+ * doubtful sets the claim aside, confirmed writes it off with its output VAT, recovered books money that came in on a
+ * written-off claim.
+ */
+export const recordCustomerLoss = <ThrowOnError extends boolean = false>(
+  options: Options<RecordCustomerLossData, ThrowOnError>,
+): RequestResult<
+  RecordCustomerLossResponses,
+  RecordCustomerLossErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RecordCustomerLossResponses,
+    RecordCustomerLossErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/customer-loss",
+    ...options,
+  });
+
+/**
  * The reminder history of an invoice
  *
- * `{data: [{id, reminder_level, sent_at, email_to, response_type}]}`, newest first. Empty for an id that is not a
+ * `{data: [{id, reminder_level, sent_at, email_to, response_type, response_note}]}`, newest first. Empty for an id that is not a
  * uuid or an invoice outside the company.
  */
 export const listInvoiceReminderHistory = <
@@ -12658,7 +13387,7 @@ export const listInvoiceReminderHistory = <
 /**
  * The payment rows of an invoice
  *
- * `{data: [{id, payment_date, amount, currency, journal_entry_id, journal_entries: {voucher_series,
+ * `{data: [{id, payment_date, amount, currency, journal_entry_id, source, journal_entries: {voucher_series,
  * voucher_number} | null}]}`, oldest first.
  */
 export const listInvoicePaymentRows = <ThrowOnError extends boolean = false>(
@@ -12727,15 +13456,42 @@ export const listInvoicePaymentVouchers = <
   });
 
 /**
+ * The öresavrundning a credit note's verifikat booked
+ *
+ * `{data: {booked_ore}}` in kronor, 0 when the verifikat booked none; 404 for an invoice outside the company; 500 when
+ * the read failed (the dialog then books nothing: guessing 0 would quote the wrong figure).
+ */
+export const getCreditNoteBookedOre = <ThrowOnError extends boolean = false>(
+  options: Options<GetCreditNoteBookedOreData, ThrowOnError>,
+): RequestResult<
+  GetCreditNoteBookedOreResponses,
+  GetCreditNoteBookedOreErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetCreditNoteBookedOreResponses,
+    GetCreditNoteBookedOreErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/booked-ore",
+    ...options,
+  });
+
+/**
  * The documents an invoice is related to
  *
- * `{data: {credit_note, original_invoice, converted_from, quote_invoice, quote_order}}`, each read only under the
- * page's condition on the invoice row and null when it does not apply, found nothing or failed:
+ * `{data: {credit_note, undone_credit_note, original_invoice, converted_from, quote_invoices, quote_order,
+ * registration_voucher}}`, each read only under the page's condition on the invoice row and null (quote_invoices empty)
+ * when it does not apply, found nothing or failed:
  *
- * - credit_note: the live credit note of a sent/paid/overdue/credited invoice that is not itself a credit note.
+ * - credit_note: the live credit note of an issued invoice that is not itself a credit note.
+ * - undone_credit_note: its credit note whose credit was undone (Ångra kreditering), kept with its number.
  * - original_invoice: the invoice a credit note credits.
  * - converted_from: the proforma or quote this invoice was converted from.
- * - quote_invoice / quote_order: the newest live invoice / sales order created from a quote.
+ * - quote_invoices: every live invoice created from a quote (it can be invoiced in parts), newest first.
+ * - quote_order: the newest live sales order created from a quote.
+ * - registration_voucher: the verifikat behind an invoice registered from the books (crm#1131).
  */
 export const getInvoiceRelatedDocuments = <
   ThrowOnError extends boolean = false,
@@ -12757,23 +13513,46 @@ export const getInvoiceRelatedDocuments = <
   });
 
 /**
- * Set a draft, proforma or quote to cancelled
+ * Get an invoice's digital mailbox options
  *
- * The detail page's `invoices.update({ status: 'cancelled' }).eq('id', id)` under the invoices update policy (the
- * company's row, a writing role). The page refuses a posted faktura before it calls; the database triggers refuse
- * what they refuse, and their message comes back as `{error}` (400) as PostgREST's error.message did. 404 when no row
- * of the company matched.
+ * Whether the invoice can go to Kivra or Billo, why not, and the sends it already has.
  */
-export const cancelInvoice = <ThrowOnError extends boolean = false>(
-  options: Options<CancelInvoiceData, ThrowOnError>,
-): RequestResult<CancelInvoiceResponses, CancelInvoiceErrors, ThrowOnError> =>
-  (options.client ?? client).post<
-    CancelInvoiceResponses,
-    CancelInvoiceErrors,
+export const getInvoiceDigitalMailbox = <ThrowOnError extends boolean = false>(
+  options: Options<GetInvoiceDigitalMailboxData, ThrowOnError>,
+): RequestResult<
+  GetInvoiceDigitalMailboxResponses,
+  GetInvoiceDigitalMailboxErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetInvoiceDigitalMailboxResponses,
+    GetInvoiceDigitalMailboxErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
-    url: "/invoices/{invoice_id}/cancel",
+    url: "/invoices/{invoice_id}/digital-mailbox",
+    ...options,
+  });
+
+/**
+ * Send an invoice to a digital mailbox
+ *
+ * Send the invoice through the chosen provider. A draft is numbered, issued and booked on the way.
+ */
+export const sendInvoiceDigitalMailbox = <ThrowOnError extends boolean = false>(
+  options: Options<SendInvoiceDigitalMailboxData, ThrowOnError>,
+): RequestResult<
+  SendInvoiceDigitalMailboxResponses,
+  SendInvoiceDigitalMailboxErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SendInvoiceDigitalMailboxResponses,
+    SendInvoiceDigitalMailboxErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/digital-mailbox/send",
     ...options,
   });
 
@@ -12819,11 +13598,33 @@ export const listDeductionHistory = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The accounts a kontantfaktura may be paid to, and its default
+ *
+ * What the kontantfaktura confirm offers (crm#2323, crm#2324): provider_accounts, the accounts the company's webshop
+ * stores book a payment method to, which a kontantfaktura may be paid to besides 19xx and 1686; and order_account, for
+ * an invoice made from a paid webshop order, the account that order's store books its payment method to (the confirm's
+ * default), else null.
+ */
+export const getPaidAtIssueAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPaidAtIssueAccountsData, ThrowOnError>,
+): RequestResult<GetPaidAtIssueAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPaidAtIssueAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/paid-at-issue-accounts",
+    ...options,
+  });
+
+/**
  * The verifikation the invoice editor's send confirm proposes for the form's rows
  *
- * `{data: FormLine[]}` (proposeDraftSendLines): [] for a foreign currency or no priced rows. The body is the
- * DraftVoucherInput the editor built: {invoiceNumber, currency, vatTreatment, vatRegistered, defaultVatRate, items,
- * defaultDimensions?, entityType}; a body without those fields answers 400.
+ * `{data: FormLine[], accrual_dates: string[]}` (proposeDraftSendLines and draftAccrualEntryDates): both [] for a
+ * foreign currency or no priced rows. The body is the DraftVoucherInput the editor built: {invoiceNumber, invoiceDate,
+ * currency, vatTreatment, vatRegistered, defaultVatRate, items, defaultDimensions?, entityType}; a body without those
+ * fields answers 400.
  */
 export const previewEditorVoucher = <ThrowOnError extends boolean = false>(
   options?: Options<PreviewEditorVoucherData, ThrowOnError>,
@@ -12839,10 +13640,30 @@ export const previewEditorVoucher = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * The one verifikation a kontantfaktura books, for the form's rows
+ *
+ * `{data: [{account_number, debit_amount, credit_amount}]}` (proposeDraftCashLines): [] for a foreign currency or no
+ * priced rows. The body is the DraftVoucherInput plus {settlementAccountNumber, deferDeductionShare}; a body without
+ * those fields answers 400.
+ */
+export const previewEditorCashVoucher = <ThrowOnError extends boolean = false>(
+  options?: Options<PreviewEditorCashVoucherData, ThrowOnError>,
+): RequestResult<PreviewEditorCashVoucherResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PreviewEditorCashVoucherResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/editor/cash-voucher-preview",
+    ...options,
+  });
+
+/**
  * The verifikation rows the mark-paid dialog proposes for an invoice's payment
  *
  * `{data: FormLine[]}` (proposePaymentLines). The body is the ProposePaymentLinesInput the dialog built: {invoice,
- * accountingMethod: 'accrual'|'cash', entityType, paymentAccount?, companyOreRounding?}; a body without those fields
+ * accountingMethod: 'accrual'|'cash', entityType, paymentAccount, companyOreRounding?}; a body without those fields
  * answers 400. A foreign-currency invoice with no rate answers the INVOICE_FX_RATE_MISSING envelope: the dialog's init
  * caught that throw and toasted its sentence.
  */
@@ -12864,7 +13685,7 @@ export const proposeInvoicePayment = <ThrowOnError extends boolean = false>(
  *
  * `{data: FormLine[]}` (proposeSendLines): the registration rows of an invoice, or for a credit note
  * (credited_invoice_id set) the reversal. The body is the TS's ProposeSendLinesInput: {invoice (the row with its
- * items), entityType}; a body without those fields answers 400. A foreign invoice with no SEK source proposes [] (the
+ * items), entityType, deductionBookedSek?}; a body without the first two answers 400. A foreign invoice with no SEK source proposes [] (the
  * dialog hides the preview, the send is refused), as the TS caught InvoiceFxRateMissingError.
  */
 export const proposeInvoiceSend = <ThrowOnError extends boolean = false>(
@@ -12877,6 +13698,30 @@ export const proposeInvoiceSend = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/send-proposal",
+    ...options,
+  });
+
+/**
+ * What the ledger holds of Skatteverket's share when a kontantmetod ROT/RUT invoice is credited
+ *
+ * `{data: {booked_sek}}` for a credit note dated `credit_date`: 0 before any payout, the kronor its payout booked
+ * after one, null when the credit reverses the whole share or the split cannot be told (issueCreditNote then refuses).
+ * The caller knows the company is on kontantmetoden. 404 for an invoice the company does not have.
+ */
+export const getDeductionShareBooked = <ThrowOnError extends boolean = false>(
+  options: Options<GetDeductionShareBookedData, ThrowOnError>,
+): RequestResult<
+  GetDeductionShareBookedResponses,
+  GetDeductionShareBookedErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetDeductionShareBookedResponses,
+    GetDeductionShareBookedErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/deduction-share-booked",
     ...options,
   });
 
@@ -12901,10 +13746,233 @@ export const previewCreditNoteVoucher = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Every invoice of the company for the invoice and quote lists
+ * Read the invoice PDF as it was sent
  *
- * `{data: [invoice + {customer: {name} | null, rot_rut_items: [{request: {id, status, created_at}}],
- * deduction_lines: [{deduction_type}]}]}`, newest first (invoice_date, then id, descending).
+ * The archived file of one delivery of this invoice, byte for byte; without `?delivery`, the latest completed email
+ * delivery. The path the invoicing-only role reads a sent invoice through: the role never reaches /documents, which opens
+ * any document of the company, and this route opens nothing but a file a delivery of the named invoice points at.
+ */
+export const getArchivedInvoicePdf = <ThrowOnError extends boolean = false>(
+  options: Options<GetArchivedInvoicePdfData, ThrowOnError>,
+): RequestResult<
+  GetArchivedInvoicePdfResponses,
+  GetArchivedInvoicePdfErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetArchivedInvoicePdfResponses,
+    GetArchivedInvoicePdfErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/archived-pdf",
+    ...options,
+  });
+
+/**
+ * List the files emailed with the invoice
+ */
+export const listInvoiceAttachments = <ThrowOnError extends boolean = false>(
+  options: Options<ListInvoiceAttachmentsData, ThrowOnError>,
+): RequestResult<
+  ListInvoiceAttachmentsResponses,
+  ListInvoiceAttachmentsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListInvoiceAttachmentsResponses,
+    ListInvoiceAttachmentsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/attachments",
+    ...options,
+  });
+
+/**
+ * Attach archived documents to a draft invoice
+ *
+ * Attachments change only on a draft that has never been emailed: afterwards they are part of what the customer
+ * received.
+ */
+export const linkAttachments = <ThrowOnError extends boolean = false>(
+  options: Options<LinkAttachmentsData, ThrowOnError>,
+): RequestResult<
+  LinkAttachmentsResponses,
+  LinkAttachmentsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    LinkAttachmentsResponses,
+    LinkAttachmentsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/attachments",
+    ...options,
+  });
+
+/**
+ * Take a file off a draft invoice
+ *
+ * Only the link goes; the document stays in the archive. Once the invoice is sent its attachments are fixed.
+ */
+export const unlinkAttachment = <ThrowOnError extends boolean = false>(
+  options: Options<UnlinkAttachmentData, ThrowOnError>,
+): RequestResult<
+  UnlinkAttachmentResponses,
+  UnlinkAttachmentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    UnlinkAttachmentResponses,
+    UnlinkAttachmentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/attachments/{document_id}",
+    ...options,
+  });
+
+/**
+ * List the documents the invoice rests on
+ */
+export const listUnderlag = <ThrowOnError extends boolean = false>(
+  options: Options<ListUnderlagData, ThrowOnError>,
+): RequestResult<ListUnderlagResponses, ListUnderlagErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListUnderlagResponses,
+    ListUnderlagErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/underlag",
+    ...options,
+  });
+
+/**
+ * Link archived documents as the invoice's underlag
+ *
+ * A link is a reference: the document keeps its own verifikat, and nothing is sent.
+ */
+export const attachUnderlag = <ThrowOnError extends boolean = false>(
+  options: Options<AttachUnderlagData, ThrowOnError>,
+): RequestResult<AttachUnderlagResponses, AttachUnderlagErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    AttachUnderlagResponses,
+    AttachUnderlagErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/underlag",
+    ...options,
+  });
+
+/**
+ * Take a document off the invoice's underlag
+ *
+ * In any state of the invoice. Only the link goes; the document stays in the archive with its own verifikat.
+ */
+export const detachUnderlag = <ThrowOnError extends boolean = false>(
+  options: Options<DetachUnderlagData, ThrowOnError>,
+): RequestResult<DetachUnderlagResponses, DetachUnderlagErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DetachUnderlagResponses,
+    DetachUnderlagErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/underlag/{document_id}",
+    ...options,
+  });
+
+/**
+ * Email the invoice to the customer again
+ *
+ * Emails an issued, unpaid invoice again with the exact PDF first sent, marked as a copy. Not a reminder and not a new
+ * issue: the invoice, its verifikat and its status are untouched, and the send is recorded in the delivery history.
+ */
+export const resend = <ThrowOnError extends boolean = false>(
+  options: Options<ResendData, ThrowOnError>,
+): RequestResult<ResendResponses, ResendErrors, ThrowOnError> =>
+  (options.client ?? client).post<ResendResponses, ResendErrors, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/resend",
+    ...options,
+  });
+
+/**
+ * Undo the crediting of an invoice
+ *
+ * Body { dry_run?, attest_not_delivered? }. The dry run answers what the undo would do (the delivery it found, whether
+ * the person must attest, the storno) and writes nothing.
+ */
+export const uncreditCustomerInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<UncreditCustomerInvoiceData, ThrowOnError>,
+): RequestResult<
+  UncreditCustomerInvoiceResponses,
+  UncreditCustomerInvoiceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    UncreditCustomerInvoiceResponses,
+    UncreditCustomerInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/uncredit",
+    ...options,
+  });
+
+/**
+ * Read the late payment interest report
+ *
+ * The interest each customer invoice paid late has earned, and what each overdue unpaid invoice has accrued.
+ */
+export const getLatePaymentInterest = <ThrowOnError extends boolean = false>(
+  options?: Options<GetLatePaymentInterestData, ThrowOnError>,
+): RequestResult<GetLatePaymentInterestResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetLatePaymentInterestResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/late-payment-interest",
+    ...options,
+  });
+
+/**
+ * Create late payment interest invoice drafts
+ *
+ * One unnumbered draft per customer and currency, charging the dröjsmålsränta of the named invoices. Nothing is sent or
+ * booked: the drafts are reviewed and sent like any invoice. 409 when a named invoice may no longer be charged (charged since,
+ * or not paid in full).
+ */
+export const createLateInterestInvoiceDrafts = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<CreateLateInterestInvoiceDraftsData, ThrowOnError>,
+): RequestResult<
+  CreateLateInterestInvoiceDraftsResponses,
+  unknown,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    CreateLateInterestInvoiceDraftsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/late-payment-interest/invoices",
+    ...options,
+  });
+
+/**
+ * The company's invoices for the invoice and quote lists
+ *
+ * `{data: [InvoiceListRow without its deduction facts]}`, newest first (invoice_date, then id, descending). Query:
+ * `kind=quote`, `from` and `to` (YYYY-MM-DD, inclusive), `limit` and `offset`.
  */
 export const listInvoiceListRows = <ThrowOnError extends boolean = false>(
   options?: Options<ListInvoiceListRowsData, ThrowOnError>,
@@ -12916,6 +13984,63 @@ export const listInvoiceListRows = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/list-rows",
+    ...options,
+  });
+
+/**
+ * The company's ROT/RUT requests and deduction lines, by invoice
+ *
+ * `{data: {requests: [{id, status, created_at, items: [{invoice_id}]}], invoices: [{id, deduction_lines:
+ * [{deduction_type}]}]}}`: what the list's skattereduktion column reads beyond the row.
+ */
+export const getInvoiceDeductionFacts = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInvoiceDeductionFactsData, ThrowOnError>,
+): RequestResult<GetInvoiceDeductionFactsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetInvoiceDeductionFactsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/deduction-facts",
+    ...options,
+  });
+
+/**
+ * Whether the company has any invoice, and any past due
+ *
+ * `{data: {any_row, any_past_due}}`, each a boolean or null when its read failed. With `kind=quote`, any_row asks for
+ * quotes only.
+ */
+export const getInvoiceRegisterFacts = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInvoiceRegisterFactsData, ThrowOnError>,
+): RequestResult<GetInvoiceRegisterFactsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetInvoiceRegisterFactsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/register-facts",
+    ...options,
+  });
+
+/**
+ * The company's open collection cases and those needing a person
+ *
+ * `{data: {open: [{invoice_id, case_id, stage, decision_kind, in_collection, display_name}], attention: [{case_id,
+ * invoice_id, reason}]}}`, each null when its read failed.
+ */
+export const getInvoiceCollectionCases = <ThrowOnError extends boolean = false>(
+  options?: Options<GetInvoiceCollectionCasesData, ThrowOnError>,
+): RequestResult<GetInvoiceCollectionCasesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetInvoiceCollectionCasesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/collection-cases",
     ...options,
   });
 
@@ -12942,7 +14067,7 @@ export const getInvoiceRegisterCoverage = <
 /**
  * Mark an invoice as sent without emailing it
  *
- * {success, status: 'sent', journal_entry_id, partial?, partial_failures?}.
+ * {success, status: 'sent' | 'paid', journal_entry_id, original_journal_entry_id?, partial?, partial_failures?}.
  */
 export const markInvoiceSent = <ThrowOnError extends boolean = false>(
   options: Options<MarkInvoiceSentData, ThrowOnError>,
@@ -12958,6 +14083,32 @@ export const markInvoiceSent = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/invoices/{invoice_id}/mark-sent",
+    ...options,
+  });
+
+/**
+ * What a payment of the invoice clears on 1510
+ *
+ * `carried_sek`, or null when the remaining is what a payment clears. An invoice the payment books the sale of first
+ * (defer_invoice_booking) clears what that sale leaves on 1510, which the ledger does not carry yet: a sale that books the
+ * öresavrundning leaves the rounded "Att betala", and rows at the reskontra's öre total are refused. That figure for a
+ * kronor invoice, as settle_invoice_payment plans the rows; carried_sek_of for every other invoice. Reads only. A sale the
+ * Bokför step would refuse answers carried_sek_of: the payment itself is refused with the Bokför code.
+ */
+export const getInvoiceMarkPaidCarried = <ThrowOnError extends boolean = false>(
+  options: Options<GetInvoiceMarkPaidCarriedData, ThrowOnError>,
+): RequestResult<
+  GetInvoiceMarkPaidCarriedResponses,
+  GetInvoiceMarkPaidCarriedErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetInvoiceMarkPaidCarriedResponses,
+    GetInvoiceMarkPaidCarriedErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/invoices/{invoice_id}/mark-paid",
     ...options,
   });
 
@@ -13048,7 +14199,9 @@ export const sendPaymentConfirmation = <ThrowOnError extends boolean = false>(
  * Download an invoice as Peppol BIS Billing 3 XML
  *
  * The invoice's UBL 2.1 document, after the EN 16931 + Peppol + Sweden CIUS preflight; a failed preflight answers
- * VALIDATION_ERROR with every issue and no partial XML.
+ * VALIDATION_ERROR with every issue and no partial XML. preview=1 downloads a draft that has no invoice number yet
+ * (accounted#44): placeholder number and OCR, a marked preview file that staging refuses. An invoice that has its number
+ * gets its real document either way.
  */
 export const downloadPeppolXml = <ThrowOnError extends boolean = false>(
   options: Options<DownloadPeppolXmlData, ThrowOnError>,
@@ -13250,8 +14403,15 @@ export const updateRecurringSchedule = <ThrowOnError extends boolean = false>(
 /**
  * Generate an invoice from a recurring schedule now
  *
- * Generate (and with auto_send, email) an invoice from the schedule right now, active or paused. The user is
- * clicking the button themselves; next_run_date is left alone so the cadence runs independently.
+ * Generate (and with auto_send, email) an invoice from the schedule right now, active or paused: the user is clicking
+ * the button themselves. It makes the run the hourly job makes (run_recurring_schedule): the same claim, so a second click
+ * from another tab, or the job reaching the schedule meanwhile, gets 409 RECURRING_RUN_IN_PROGRESS instead of a second
+ * invoice (accounted#58); the same record on the schedule before the send, and the same hold for a run that did not finish
+ * (accounted#213).
+ *
+ * next_run_date moves only when this run is the one that was due: on or after the schedule's run date. It moves one
+ * interval past the date this run replaces, the job's own rule, and no further: a later date that has passed too is the
+ * stale roll's to report. A click ahead of the date is out of band and leaves the cadence alone.
  */
 export const runRecurringScheduleNow = <ThrowOnError extends boolean = false>(
   options: Options<RunRecurringScheduleNowData, ThrowOnError>,
@@ -13272,6 +14432,8 @@ export const runRecurringScheduleNow = <ThrowOnError extends boolean = false>(
 
 /**
  * The reminder behind a public action link
+ *
+ * {view, brand}: ReminderAnswerView and the invoice company's white-label brand (null without one).
  */
 export const getReminderAction = <ThrowOnError extends boolean = false>(
   options?: Options<GetReminderActionData, ThrowOnError>,
@@ -13295,12 +14457,186 @@ export const respondToReminder = <ThrowOnError extends boolean = false>(
   >({ url: "/invoices/reminders/action", ...options });
 
 /**
+ * Read whether reminders send themselves
+ *
+ * Whether the active company's reminders send themselves, and whether it may be offered (three clean batches in a row).
+ */
+export const getAutomaticReminders = <ThrowOnError extends boolean = false>(
+  options?: Options<GetAutomaticRemindersData, ThrowOnError>,
+): RequestResult<GetAutomaticRemindersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetAutomaticRemindersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/automatic",
+    ...options,
+  });
+
+/**
+ * Turn automatic reminders on or off
+ *
+ * Let each day's reminders go out without approval when their bank check passed, or go back to approving every batch.
+ * Turning it on needs reminders on and the last three batches approved without changes; turning it off always works. Owner or
+ * administrator only, like approving a batch.
+ */
+export const setAutomaticReminders = <ThrowOnError extends boolean = false>(
+  options?: Options<SetAutomaticRemindersData, ThrowOnError>,
+): RequestResult<SetAutomaticRemindersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SetAutomaticRemindersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/automatic",
+    ...options,
+  });
+
+/**
+ * Read whether an invoice was imported
+ *
+ * Whether the invoice came from another system, by the same rows the reminder's own facts read: the send dialog warns that such
+ * an invoice may be long paid. An invoice of another company reads as not imported.
+ */
+export const getReminderInvoiceImported = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<GetReminderInvoiceImportedData, ThrowOnError>,
+): RequestResult<GetReminderInvoiceImportedResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderInvoiceImportedResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/invoice-imported",
+    ...options,
+  });
+
+/**
+ * Read an invoice's place on the reminder ladder
+ *
+ * Whether the daily ladder reminds the invoice by itself, and after which days, so the invoice page promises the schedule
+ * only where it holds.
+ */
+export const getReminderLadder = <ThrowOnError extends boolean = false>(
+  options?: Options<GetReminderLadderData, ThrowOnError>,
+): RequestResult<GetReminderLadderResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderLadderResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/ladder",
+    ...options,
+  });
+
+/**
+ * Read whether the caller dismissed the reminders offer
+ *
+ * Whether the caller put the invoice list's offer to turn reminders on away for the active company (POST /notices/dismiss).
+ */
+export const getReminderOfferDismissal = <ThrowOnError extends boolean = false>(
+  options?: Options<GetReminderOfferDismissalData, ThrowOnError>,
+): RequestResult<GetReminderOfferDismissalResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderOfferDismissalResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/offer-dismissal",
+    ...options,
+  });
+
+/**
+ * Read the reminders overview
+ *
+ * Whether reminders can be turned on and are, the ladder's days, how many invoices are overdue, and the ones issued before
+ * reminders were on that a person may remind once, now. With view=summary only the switches and the count, so a visit to the
+ * invoice list costs a handful of queries.
+ */
+export const getReminderOverview = <ThrowOnError extends boolean = false>(
+  options?: Options<GetReminderOverviewData, ThrowOnError>,
+): RequestResult<GetReminderOverviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderOverviewResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/overview",
+    ...options,
+  });
+
+/**
+ * Read the pending daily reminder batch
+ *
+ * The batch waiting for approval with the items still in it, or null when there is none or it could not be read.
+ */
+export const getPendingReminderBatch = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPendingReminderBatchData, ThrowOnError>,
+): RequestResult<GetPendingReminderBatchResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPendingReminderBatchResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/pending-batch",
+    ...options,
+  });
+
+/**
+ * Preview a reminder mail
+ *
+ * The reminder mail rendered with the send's own template. Without an invoice it shows the company's most recent overdue
+ * (else issued) invoice.
+ */
+export const getReminderPreview = <ThrowOnError extends boolean = false>(
+  options?: Options<GetReminderPreviewData, ThrowOnError>,
+): RequestResult<GetReminderPreviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetReminderPreviewResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/preview",
+    ...options,
+  });
+
+/**
+ * Remind the picked invoices now
+ *
+ * Remind the picked invoices, each at the level the policy decides. Every send decides the invoice again from fresh facts
+ * and checks the bank: a possible payment stops it, and a bank not synced in 24 hours stops it unless the person attested.
+ * Answers each invoice's outcome; nothing is sent twice for one level. Needs only the product switch, not the company's
+ * reminders toggle: a pick is a person's own decision.
+ */
+export const sendReminders = <ThrowOnError extends boolean = false>(
+  options?: Options<SendRemindersData, ThrowOnError>,
+): RequestResult<SendRemindersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    SendRemindersResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/reminders/send",
+    ...options,
+  });
+
+/**
  * Invoices for a ROT/RUT payout request
  *
  * `?type=rot|rut|gron_teknik` (a missing or unknown type reads as rot). Every deduction-carrying invoice is in
  * `eligible` (with the amounts the request will use) or `blocked` (with the exact blocker, the same evaluation as the
- * file generator), or counted in `other_type_counts` when it belongs to another e-tjänst. Grön teknik lists invoices
- * for the request made in Skatteverkets e-tjänst Grön teknik (no file is generated for them yet).
+ * file generator), or counted in `other_type_counts` when its deduction goes in another kind of file and e-tjänst.
+ * Grön teknik lists invoices for the grön teknik Begaran file, uploaded in Skatteverkets e-tjänst Grön teknik: företag.
  */
 export const listEligibleInvoices = <ThrowOnError extends boolean = false>(
   options?: Options<ListEligibleInvoicesData, ThrowOnError>,
@@ -13318,11 +14654,11 @@ export const listEligibleInvoices = <ThrowOnError extends boolean = false>(
 /**
  * Generate a ROT/RUT payout request file
  *
- * The begäran-om-utbetalning XML (Skatteverket husavdrag, schema V6) for the selected invoices, ROT or RUT only (a
- * gron_teknik type is a 400). All-or-nothing: any ineligible invoice rejects the request with per-invoice blockers.
- * The begäran is recorded (one active begäran per invoice, DB-enforced) and the file archived as
- * räkenskapsinformation, best-effort. The XML is returned inline (it embeds the buyers' personnummer, as the schema
- * requires): it only exists to be uploaded by hand on skatteverket.se.
+ * The begäran-om-utbetalning XML for the selected invoices: the HUS file (schema V6) for rot and rut, the grön teknik
+ * Begaran file for gron_teknik. An invoice of another kind than the file's is blocked, never moved. All-or-nothing: any
+ * ineligible invoice rejects the request with per-invoice blockers. The begäran is recorded (one active begäran per
+ * invoice, DB-enforced) and the file archived as räkenskapsinformation, best-effort. The XML is returned inline (it embeds
+ * the buyers' personnummer, as the schema requires): it only exists to be uploaded by hand on skatteverket.se.
  */
 export const createPayoutFile = <ThrowOnError extends boolean = false>(
   options?: Options<CreatePayoutFileData, ThrowOnError>,
@@ -13379,7 +14715,7 @@ export const patchPayoutRequest = <ThrowOnError extends boolean = false>(
 /**
  * Book Skatteverket's ROT/RUT payout
  *
- * Books Skatteverkets utbetalning for a begäran: Debit 19xx (default 1930) / Credit 1513. The amount defaults to
+ * Books Skatteverkets utbetalning for a begäran: Debit 19xx / Credit 1513. The amount defaults to
  * decided_total, falling back to requested_total; the requested total completes the begäran as paid, less records
  * partially_paid. Headless: no bank transaction is linked (the transactions inbox settles WITH the bank row). The
  * journal entry is the accounting record, so an engine failure blocks the operation.
@@ -13405,7 +14741,8 @@ export const settlePayoutRequest = <ThrowOnError extends boolean = false>(
  * Verifikat a ROT/RUT payout request could be linked to
  *
  * Posted, unreversed verifikat crediting 1513, dated on or after the begäran was created, not already settling
- * another begäran.
+ * another begäran. Under kontantmetoden also a payout booked by hand the two-step way (revenue and moms instead of 1513)
+ * whose money in is exactly the begäran's expected payout.
  */
 export const listLinkVoucherCandidates = <ThrowOnError extends boolean = false>(
   options: Options<ListLinkVoucherCandidatesData, ThrowOnError>,
@@ -13464,6 +14801,30 @@ export const payoutOreRounding = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/rot-rut/payout-requests/{request_id}/ore-rounding",
+    ...options,
+  });
+
+/**
+ * The sale and VAT a ROT/RUT payout would book
+ *
+ * Fortknox-only read (invoicing.api.26): getPayoutRecognition, which RotRutPayoutMatchDialog ran over supabase-js to
+ * preview the försäljning and moms a kontantmetoden payout books instead of 1513 ({recognition: {amount, lines, invoices} |
+ * null}). A split per invoice that is unknown answers the settle's own ROT_RUT_SETTLE_DEDUCTION_SPLIT_UNKNOWN.
+ */
+export const payoutRecognition = <ThrowOnError extends boolean = false>(
+  options: Options<PayoutRecognitionData, ThrowOnError>,
+): RequestResult<
+  PayoutRecognitionResponses,
+  PayoutRecognitionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    PayoutRecognitionResponses,
+    PayoutRecognitionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/rot-rut/payout-requests/{request_id}/recognition",
     ...options,
   });
 
@@ -13597,6 +14958,8 @@ export const deleteOrder = <ThrowOnError extends boolean = false>(
 
 /**
  * Get a sales order
+ *
+ * One order with lines and derived quantities, and the proforma or offert it was created from (source_document).
  */
 export const getOrder = <ThrowOnError extends boolean = false>(
   options: Options<GetOrderData, ThrowOnError>,

@@ -3,7 +3,16 @@
 
 from api.invoices.pdf_parts import unit_label
 from api.invoices.peppol_bis_billing import UNIT_CODES
-from api.invoices.units import UNIT_MAX_LENGTH, UNIT_NAMES, UNIT_SUGGESTIONS, is_unit_suggestion, normalize_custom_unit, unit_name, unit_picker_options
+from api.invoices.units import (
+  UNIT_MAX_LENGTH,
+  UNIT_NAMES,
+  UNIT_SUGGESTIONS,
+  custom_unit_outcome,
+  is_unit_suggestion,
+  normalize_custom_unit,
+  unit_name,
+  unit_picker_options,
+)
 
 # Units whose code is the same word in English, so unit_label passes them through on an English invoice.
 INTERNATIONAL_UNITS = {"km", "kg", "m", "l", "m3"}
@@ -121,13 +130,87 @@ class TestNormalizeCustomUnit:
     assert normalize_custom_unit("") == ""
     assert normalize_custom_unit("   ") == ""
 
-  def test_caps_astral_characters_by_utf16_code_units_as_slice_did(self) -> None:
-    # Port-only (invoicing gate): .slice(0, 32) counts UTF-16 units, so 20 emoji (40 units) keep 16.
-    assert normalize_custom_unit("📦" * 20) == "📦" * 16
-
-  def test_caps_the_length_the_api_accepts(self) -> None:
+  def test_never_shortens_a_long_unit_into_a_different_word(self) -> None:
     long = "x" * (UNIT_MAX_LENGTH + 10)
-    assert len(normalize_custom_unit(long)) == UNIT_MAX_LENGTH
+    assert normalize_custom_unit(long) == long
+
+
+class TestCustomUnitOutcome:
+  def test_commits_the_typed_unit_when_the_list_closes_without_enter(self) -> None:
+    # PH 180: typing "EUR" and clicking outside used to drop it without a word.
+    assert custom_unit_outcome("EUR", "close") == {"action": "commit", "unit": "EUR"}
+
+  def test_commits_on_enter_as_before(self) -> None:
+    assert custom_unit_outcome("EUR", "enter") == {"action": "commit", "unit": "EUR"}
+
+  def test_discards_the_typed_unit_on_escape(self) -> None:
+    assert custom_unit_outcome("EUR", "escape") == {"action": "close"}
+    assert custom_unit_outcome("x" * (UNIT_MAX_LENGTH + 1), "escape") == {"action": "close"}
+
+  def test_commits_the_normalized_text(self) -> None:
+    assert custom_unit_outcome("  per   person ", "close") == {"action": "commit", "unit": "per person"}
+
+  def test_never_commits_blank_text_so_closing_keeps_the_unit_the_field_had(self) -> None:
+    for blank in ("", "   ", " \t "):
+      assert custom_unit_outcome(blank, "close") == {"action": "close"}
+
+  def test_does_nothing_on_enter_in_an_empty_field(self) -> None:
+    for blank in ("", "   "):
+      assert custom_unit_outcome(blank, "enter") == {"action": "keep_open", "invalid": False}
+
+  def test_accepts_exactly_the_length_the_api_takes(self) -> None:
+    longest = "x" * UNIT_MAX_LENGTH
+    assert custom_unit_outcome(longest, "close") == {"action": "commit", "unit": longest}
+    # Surrounding whitespace does not count against the limit.
+    assert custom_unit_outcome(f"  {longest}  ", "enter") == {"action": "commit", "unit": longest}
+
+  def test_keeps_the_list_open_on_text_over_the_limit_instead_of_truncating_it(self) -> None:
+    long = "x" * (UNIT_MAX_LENGTH + 1)
+    assert custom_unit_outcome(long, "close") == {"action": "keep_open", "invalid": True}
+    assert custom_unit_outcome(long, "enter") == {"action": "keep_open", "invalid": True}
+
+  def test_counts_the_limit_in_utf16_code_units_as_length_did(self) -> None:
+    # Port-only: 16 emoji are 32 units, 17 are 34.
+    assert custom_unit_outcome("📦" * 16, "close") == {"action": "commit", "unit": "📦" * 16}
+    assert custom_unit_outcome("📦" * 17, "close") == {"action": "keep_open", "invalid": True}
+
+
+class TestUnitLabelWithAQuantity:
+  """crm#1480: the PDF printed "2 dag" and "2 day": the unit never saw the quantity."""
+
+  def test_puts_a_written_out_swedish_unit_in_the_plural_unless_the_quantity_is_one(self) -> None:
+    assert unit_label("dag", "sv", 2) == "dagar"
+    assert unit_label("dag", "sv", 1) == "dag"
+    assert unit_label("månad", "sv", 3) == "månader"
+    assert unit_label("vecka", "sv", 0.5) == "veckor"
+    assert unit_label("dag", "sv", 0) == "dagar"
+    # A credit note row takes back one day.
+    assert unit_label("dag", "sv", -1) == "dag"
+    assert unit_label("dag", "sv", -2) == "dagar"
+
+  def test_does_the_same_in_english(self) -> None:
+    assert unit_label("dag", "en", 2) == "days"
+    assert unit_label("dag", "en", 1) == "day"
+    assert unit_label("månad", "en", 12) == "months"
+    assert unit_label("mån", "en", 2) == "months"
+    assert unit_label("vecka", "en", 1.5) == "weeks"
+    assert unit_label("år", "en", 2) == "years"
+
+  def test_inflects_a_stored_word_in_its_own_language_either_way_round(self) -> None:
+    assert unit_label("hour", "sv", 8) == "hours"
+    assert unit_label("piece", "en", 3) == "pieces"
+    assert unit_label("timmar", "sv", 1) == "timme"
+    assert unit_label("days", "en", 1) == "day"
+
+  def test_keeps_abbreviations_and_words_without_a_plural_form_unchanged(self) -> None:
+    for unit in ("tim", "km", "st", "mån", "kg", "kvm", "år", "meter", "paket"):
+      assert unit_label(unit, "sv", 2) == unit
+    assert unit_label("st", "en", 2) == "pcs"
+    assert unit_label("tim", "en", 2) == "h"
+
+  def test_keeps_a_leading_capital(self) -> None:
+    assert unit_label("Dag", "sv", 2) == "Dagar"
+    assert unit_label(" Dag ", "sv", 1) == "Dag"
 
 
 class TestUnitLabel:
@@ -161,3 +244,4 @@ class TestUnitLabel:
   def test_tolerates_a_missing_unit(self) -> None:
     assert unit_label(None, "en") == ""
     assert unit_label(None, "sv") == ""
+    assert unit_label(None, "sv", 2) == ""

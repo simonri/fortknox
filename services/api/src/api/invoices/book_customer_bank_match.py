@@ -30,9 +30,10 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts import account_validation
-from api.bookkeeping import engine, invoice_entries
+from api.bookkeeping import engine, invoice_entries, posting_port
 from api.bookkeeping.booking_mode import cash_partial_block_reason
 from api.bookkeeping.cancel_orphaned_entry import cancel_orphaned_payment_entry
+from api.bookkeeping.invoice_business_events import InvoicePaymentLineFacts, InvoicePaymentPostingContext, invoice_payment_business_event
 from api.bookkeeping.invoice_entries import bank_booking_context
 from api.bookkeeping.invoice_lines import build_invoice_cash_lines, invoice_cash_bank_sek
 from api.bookkeeping.invoice_payment_lines import build_invoice_match_clearing_lines, invoice_match_clearing_invoice_of, invoice_match_payment_description
@@ -54,7 +55,7 @@ from api.events.types import InvoiceMatchConfirmed, event
 from api.invoices import sale_first
 from api.invoices import service as invoices
 from api.invoices.already_explained_guard import guard_duplicate_payment_voucher, record_duplicate_candidate_override
-from api.invoices.apply_invoice_payment import paid_lines_ore_left
+from api.invoices.apply_invoice_payment import db_number, paid_lines_ore_left
 from api.invoices.customer_loss_doubtful import release_doubtful_reserve_after_change
 from api.invoices.match_payment_plan import plan_transaction_invoice_match
 from api.invoices.matchable_statuses import MATCHABLE_INVOICE_STATUSES
@@ -320,9 +321,10 @@ async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[st
   # Faktureringsmetoden with defer_invoice_booking: an invoice sent without its verifikat gets its sale booked first, and the
   # payment then clears the 1510 it debits. The plan is that step's dry run and the payment date's lock, so a refusal comes
   # before anything is written. Edited rows that book the revenue themselves carry the sale already.
+  sale_ctx = sale_first.SaleFirstContext(session, company_id, user_id, log)
   sale_plan: sale_first.SaleFirstPlan | sale_first.SaleFirstRefusal = sale_first.SALE_FIRST_NOT_REQUIRED
   if not custom_lines or sale_first.clears_receivable(custom_lines):
-    sale_plan = await sale_first.plan_sale_before_settlement(session, company_id, user_id, log, invoice, transaction["date"])
+    sale_plan = await sale_first.plan_sale_before_settlement(sale_ctx, invoice, settlement_date=transaction["date"])
   if isinstance(sale_plan, sale_first.SaleFirstRefusal):
     return _refusal(sale_plan.code, sale_plan.details, sale_plan.error)
 
@@ -394,7 +396,7 @@ async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[st
         return _refusal("MATCH_INVOICE_UNATTENDED_FILED_VAT_PERIOD", {"entry_date": posting["entry_date"], **filed["details"]})
 
   # From here on the match writes. The sale first: a correct booking of the sent invoice whatever happens to the match.
-  sale = await sale_first.book_sale_before_settlement(session, company_id, user_id, log, sale_plan)
+  sale = await sale_first.book_sale_before_settlement(sale_ctx, sale_plan)
   if isinstance(sale, sale_first.SaleFirstRefusal):
     return _refusal(sale.code, sale.details, sale.error)
   if sale.booked_here and sale.journal_entry_id:
@@ -403,6 +405,13 @@ async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[st
   # Why the bank line, the verifikat and the payment row are linked: the caller named this bank line for this invoice, or
   # the rule that matched it unattended.
   link_basis = unattended["linkBasis"] if unattended else {"basis": "user_confirmed"}
+
+  def posting() -> InvoicePaymentPostingContext:
+    """The posting port: what the door saw, read only while POSTING_EVENTS is on."""
+    return {
+      "link_basis": link_basis_columns_for(link_basis),
+      "settled_amount": round_ore(to_double(new_paid_amount) - _num(invoice["paid_amount"])),
+    }
 
   try:
     if use_cash_entry and not custom_lines:
@@ -417,25 +426,28 @@ async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[st
         payment_account,
         transaction,
         overpayment_account,
-        options=cash_options,
+        posting,
+        cash_options,
       )
     else:
       # Edited rows keep their routing's source_type so the payment sync (which keys off invoice_paid /
-      # invoice_cash_payment) keeps working. The posting port hands the engine its input unchanged while POSTING_EVENTS is
-      # off, the only mode until bookkeeping.api.18.
-      journal_entry = await engine.create_journal_entry(
+      # invoice_cash_payment) keeps working.
+      entry_input = {
+        "fiscal_period_id": fiscal_period_id,
+        "entry_date": transaction["date"],
+        "description": invoice_match_payment_description(invoice),
+        "source_type": "invoice_cash_payment" if custom_lines and use_cash_entry else "invoice_paid",
+        "source_id": invoice["id"],
+        "bank_booking_context": [bank_booking_context(transaction, payment_account)],
+        "lines": payment_lines,
+      }
+      facts = InvoicePaymentLineFacts(payment_account=None if custom_lines else payment_account, generated=not custom_lines, bank_line=True)
+      journal_entry = await posting_port.post_journal_entry(
         session,
         company_id,
         user_id,
-        {
-          "fiscal_period_id": fiscal_period_id,
-          "entry_date": transaction["date"],
-          "description": invoice_match_payment_description(invoice),
-          "source_type": "invoice_cash_payment" if custom_lines and use_cash_entry else "invoice_paid",
-          "source_id": invoice["id"],
-          "bank_booking_context": [bank_booking_context(transaction, payment_account)],
-          "lines": payment_lines,
-        },
+        event=lambda: invoice_payment_business_event(invoice, entry_input, facts, posting()),
+        input_=entry_input,
       )
   except PortStub:
     raise
@@ -490,8 +502,8 @@ async def book_customer_bank_match(ctx: Any, args: Mapping[str, Any]) -> dict[st
         {
           "status": invoice["status"],
           "paid_at": invoice.get("paid_at"),
-          "paid": invoice["paid_amount"],
-          "remaining": invoice["remaining_amount"],
+          "paid": db_number(invoice["paid_amount"]),
+          "remaining": db_number(invoice["remaining_amount"]),
           "id": invoice_id,
           "c": company_id,
           "new_status": new_status,

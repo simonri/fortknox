@@ -1,7 +1,7 @@
 "use client";
 
-// Port of Accounted's src/components/invoices/RotRutLinkVoucherDialog.tsx (invoicing.web.05), ported at the pin
-// b0b481b9d. Fortknox: fetch('/api/...') goes through apiFetch; next-intl is use-intl.
+// Port of Accounted's src/components/invoices/RotRutLinkVoucherDialog.tsx (invoicing.web.05), at the pin f55bc8614.
+// Fortknox: fetch('/api/...') goes through apiFetch; next-intl is use-intl.
 
 import { Button } from "@fortknox/ui/components/button";
 import {
@@ -12,10 +12,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@fortknox/ui/components/dialog";
-import { Skeleton } from "@fortknox/ui/components/skeleton";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { LoadError } from "@/components/ui/empty-state";
+import { formatVoucher } from "@/lib/bookkeeping/voucher-series-resolver";
 import {
   type ErrorLocale,
   getErrorMessage,
@@ -23,6 +25,7 @@ import {
 } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 import type { RotRutPayoutVoucherCandidate } from "@/lib/invoices/rot-rut-link-voucher";
+import { roundOre } from "@/lib/money";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
 interface RotRutLinkVoucherDialogProps {
@@ -49,6 +52,10 @@ export default function RotRutLinkVoucherDialog({
   >(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [linking, setLinking] = useState(false);
+  // Why the candidates could not be read: said in place of the list, with
+  // "Försök igen" (bumps reloadKey).
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,37 +71,37 @@ export default function RotRutLinkVoucherDialog({
             locale,
           );
           if (cancelled) return;
-          toast({
-            title: t("link_voucher_load_failed"),
-            description,
-            variant: "destructive",
-          });
+          setLoadError(description);
           setCandidates([]);
           return;
         }
         const body = (await response.json()) as {
           data: RotRutPayoutVoucherCandidate[];
         };
-        if (!cancelled) setCandidates(body.data);
+        if (cancelled) return;
+        setCandidates(body.data);
+        setLoadError(null);
       } catch (error) {
         if (cancelled) return;
-        toast({
-          title: t("link_voucher_load_failed"),
-          description: getErrorMessage(error, { context: "invoice", locale }),
-          variant: "destructive",
-        });
+        setLoadError(getErrorMessage(error, { context: "invoice", locale }));
         setCandidates([]);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [locale, request.id, t, toast]);
+  }, [locale, request.id, reloadKey]);
 
   const selected =
     candidates?.find((c) => c.journal_entry_id === selectedId) ?? null;
+  // What the voucher books as Skatteverket's share: 1513, and under
+  // kontantmetodens two steps the share's revenue and moms (share_credit).
+  const covered = (candidate: RotRutPayoutVoucherCandidate) =>
+    roundOre(
+      (candidate.receivable_credit ?? 0) + (candidate.share_credit ?? 0),
+    );
   const rounding = selected
-    ? Math.round((selected.receivable_credit - request.expected) * 100) / 100
+    ? roundOre(covered(selected) - request.expected)
     : 0;
 
   async function link() {
@@ -136,7 +143,7 @@ export default function RotRutLinkVoucherDialog({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="form">
         <DialogHeader>
           <DialogTitle>{t("link_voucher_title")}</DialogTitle>
           <DialogDescription>
@@ -148,10 +155,23 @@ export default function RotRutLinkVoucherDialog({
         </DialogHeader>
 
         {candidates === null ? (
-          <div className="space-y-2" role="status" aria-label={t("loading")}>
+          <LateReveal
+            className="space-y-2"
+            role="status"
+            aria-label={t("loading")}
+          >
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
-          </div>
+          </LateReveal>
+        ) : loadError !== null ? (
+          <LoadError
+            title={t("link_voucher_load_failed")}
+            description={loadError}
+            onRetry={() => {
+              setCandidates(null);
+              setReloadKey((key) => key + 1);
+            }}
+          />
         ) : candidates.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {t("link_voucher_empty")}
@@ -173,8 +193,8 @@ export default function RotRutLinkVoucherDialog({
                   aria-checked={isSelected}
                   onClick={() => setSelectedId(candidate.journal_entry_id)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-150 hover:bg-secondary/60",
-                    isSelected && "border-foreground",
+                    "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 hover:bg-secondary/60 bg-control shadow-raised",
+                    isSelected && "ring-[1.5px] ring-strong",
                   )}
                 >
                   <span className="min-w-0">
@@ -188,7 +208,7 @@ export default function RotRutLinkVoucherDialog({
                     </span>
                   </span>
                   <span className="shrink-0 tabular-nums">
-                    {formatCurrency(candidate.receivable_credit)}
+                    {formatCurrency(covered(candidate))}
                   </span>
                 </button>
               );
@@ -197,7 +217,7 @@ export default function RotRutLinkVoucherDialog({
         )}
 
         {selected && (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg border p-3 text-sm">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg p-3 text-sm bg-control shadow-raised">
             <dt className="text-muted-foreground">{t("link_voucher_bank")}</dt>
             <dd className="text-right tabular-nums">
               {formatCurrency(selected.bank_amount)}
@@ -208,6 +228,16 @@ export default function RotRutLinkVoucherDialog({
             <dd className="text-right tabular-nums">
               {formatCurrency(selected.receivable_credit)}
             </dd>
+            {selected.share_credit > 0 && (
+              <>
+                <dt className="text-muted-foreground">
+                  {t("link_voucher_share")}
+                </dt>
+                <dd className="text-right tabular-nums">
+                  {formatCurrency(selected.share_credit)}
+                </dd>
+              </>
+            )}
             <dt className="text-muted-foreground">
               {t("link_voucher_rounding")}
             </dt>
@@ -216,7 +246,7 @@ export default function RotRutLinkVoucherDialog({
             </dd>
             <dd className="col-span-2 mt-2 text-xs text-muted-foreground">
               {t("link_voucher_no_new_entry", {
-                voucher: `${selected.voucher_series}${selected.voucher_number}`,
+                voucher: formatVoucher(selected),
               })}
             </dd>
           </dl>

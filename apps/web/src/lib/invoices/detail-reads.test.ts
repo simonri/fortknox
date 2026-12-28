@@ -4,7 +4,6 @@ const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/extensions/api-fetch", () => ({ apiFetch }));
 
 const {
-  cancelInvoice,
   fetchInvoicePaymentVouchers,
   fetchInvoiceReminderHistory,
   fetchInvoiceWithRelations,
@@ -40,7 +39,7 @@ describe("detail reads resolve supabase-js's { data, error } pair", () => {
     );
     expect(await fetchInvoiceWithRelations("a")).toEqual({
       data: null,
-      error: { message: "Fakturan hittades inte" },
+      error: { message: "Fakturan hittades inte", status: 404 },
     });
   });
 
@@ -67,24 +66,5 @@ describe("fetchInvoicePaymentVouchers", () => {
       json({ error: "payment voucher lookup failed" }, 500),
     );
     expect(await fetchInvoicePaymentVouchers("a")).toBeNull();
-  });
-});
-
-describe("cancelInvoice", () => {
-  it("posts to the cancel route and reports the database's refusal", async () => {
-    apiFetch.mockResolvedValue(json({ error: "row is locked" }, 400));
-    expect(await cancelInvoice("a")).toEqual({
-      error: { message: "row is locked" },
-    });
-    expect(apiFetch).toHaveBeenCalledWith("/invoices/a/cancel", {
-      method: "POST",
-    });
-  });
-
-  it("reports no error once the row is cancelled", async () => {
-    apiFetch.mockResolvedValue(
-      json({ data: { id: "a", status: "cancelled" } }),
-    );
-    expect(await cancelInvoice("a")).toEqual({ error: null });
   });
 });

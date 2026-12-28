@@ -127,13 +127,10 @@ async def request_peppol_access(request: Request, ctx: RouteContext) -> Response
     body = await validate_body(request, invoices.peppol_access_request_schema())
   except ValidationFailed as failed:
     return failed.response
-  # The door passes no requester address any more: the plan rule answers at once instead of an operator mail
-  # (invoicing.delta.16 brings the service to the pin).
-  outcome = await invoices.request_peppol_access_for_company(_ctx(ctx), body, requester_email=None)
+  outcome = await invoices.request_peppol_access_for_company(_ctx(ctx), body)
   if not outcome.ok:
     return private_no_store(operations.session_failure_response(outcome, ctx.log, ctx.request_id))
   if outcome.dry_run:
     return private_no_store(_json({"data": outcome.preview}))
-  # `plan_required` as the service answers it (undefined, so left out, until the service names it).
-  data = {"access": outcome.data["access"], **({"plan_required": outcome.data["plan_required"]} if "plan_required" in outcome.data else {})}
+  data = {"access": outcome.data["access"], "plan_required": outcome.data["plan_required"]}
   return private_no_store(_json({"data": data}, status_code=201 if outcome.data.get("created") else 200))

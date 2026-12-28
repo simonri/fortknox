@@ -1,18 +1,25 @@
-"""Which of a supplier invoice's payments the detail page offers "Koppla bort" on: port of unlinkablePaymentIds of
-src/lib/invoices/supplier-voucher-unlink.ts (ported early by purchasing.delta.03 for GET /supplier-invoices/{id};
-unlink_supplier_invoice_from_voucher and its RPC are invoicing.api.27's, a stub here)."""
+"""src/lib/invoices/supplier-voucher-unlink.ts: undo a link between a supplier invoice and an existing verifikat.
+
+link_supplier_invoice_to_voucher marks an invoice paid by pointing a supplier_invoice_payments row at a verifikat that is
+already in the books. This takes exactly that row back: the row is deleted and the invoice gets its amount back. The
+verifikat is right and is never touched, so a storno is the wrong tool for a wrong link.
+
+Every rule lives in the ported RPC (api.supplier_invoices.service.unlink_supplier_invoice_from_voucher): which rows are a
+plain link, what is refused and what follows the row. Nothing here decides."""
 
 from collections.abc import Mapping, Sequence
 from typing import Any
 from uuid import UUID
 
 import structlog
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.accounts.ops import attempt, db_message
 from api.bookkeeping.payment_sync import is_payment_source_type
-from api.common.port_stub import PortStub
+from api.bookkeeping.rows import pg_error_message
 from api.currency.currency_utils import is_ledger_currency
+from api.supplier_invoices import service as supplier_invoices
 
 log = structlog.get_logger("supplier-voucher-unlink")
 
@@ -53,9 +60,42 @@ async def unlinkable_payment_ids(session: AsyncSession, company_id: UUID | str, 
 
 
 async def unlink_supplier_invoice_from_voucher(session: AsyncSession, user_id: Any, company_id: UUID | str, params: Mapping[str, Any]) -> dict[str, Any]:
-  """unlinkSupplierInvoiceFromVoucher over the RPC unlink_supplier_invoice_from_voucher, `params` {supplierInvoiceId,
-  paymentId}: `{ok: True, result}` with result {paymentId, journalEntryId, unlinkedAmount, invoiceStatus, paidAmount,
-  remainingAmount, documentOnVoucher}, or `{ok: False, code, details?}` with an UNLINK_SI_VOUCHER_* code (an id Postgres
-  cannot read included: UNLINK_SI_VOUCHER_DB_ERROR). Removes the payment row a link to an existing verifikat wrote and
-  gives the invoice its amount back; the verifikat is never touched."""
-  raise PortStub("src/lib/invoices/supplier-voucher-unlink.ts:unlinkSupplierInvoiceFromVoucher")
+  """unlinkSupplierInvoiceFromVoucher over the RPC, `params` {supplierInvoiceId, paymentId}: `{ok: True, result}` with
+  result {paymentId, journalEntryId, unlinkedAmount, invoiceStatus, paidAmount, remainingAmount, documentOnVoucher}, or
+  `{ok: False, code, details?}` with an UNLINK_SI_VOUCHER_* code (an id Postgres cannot read included:
+  UNLINK_SI_VOUCHER_DB_ERROR). `documentOnVoucher`: the invoice's own document sits on the verifikat and stays there, a
+  document on a posted verifikat is never moved (BFL 5 kap 6 §)."""
+  context = {
+    "companyId": str(company_id),
+    "userId": str(user_id),
+    "supplierInvoiceId": params["supplierInvoiceId"],
+    "paymentId": params["paymentId"],
+  }
+  try:
+    async with session.begin_nested():
+      result = await supplier_invoices.unlink_supplier_invoice_from_voucher(session, company_id, user_id, params["supplierInvoiceId"], params["paymentId"])
+  except DBAPIError as e:
+    message = pg_error_message(e)
+    log.error("unlink_supplier_invoice_from_voucher RPC error", message=message, **context)  # noqa: TRY400 -- the TS logged the message
+    return {"ok": False, "code": "UNLINK_SI_VOUCHER_DB_ERROR", "details": {"reason": message}}
+  if not result:
+    return {"ok": False, "code": "UNLINK_SI_VOUCHER_DB_ERROR", "details": {"reason": "empty RPC response"}}
+  if not result["ok"]:
+    return {"ok": False, "code": result["code"], "details": result.get("details")}
+
+  log.info(
+    "supplier invoice unlinked from verifikat",
+    **{**context, "paymentId": result["payment_id"], "journalEntryId": result["journal_entry_id"], "invoiceStatus": result["invoice_status"]},
+  )
+  return {
+    "ok": True,
+    "result": {
+      "paymentId": result["payment_id"],
+      "journalEntryId": result["journal_entry_id"],
+      "unlinkedAmount": result["unlinked_amount"],
+      "invoiceStatus": result["invoice_status"],
+      "paidAmount": result["paid_amount"],
+      "remainingAmount": result["remaining_amount"],
+      "documentOnVoucher": result.get("document_on_voucher") is True,
+    },
+  }

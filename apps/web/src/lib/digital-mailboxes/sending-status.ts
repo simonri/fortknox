@@ -1,13 +1,27 @@
-// Web stub (PLAN 4.10, RULINGS 1) of Accounted's src/lib/digital-mailboxes/sending-status.ts (channels,
-// channels.api.06): DigitalMailboxSendingState and sendingStateOf, verbatim, for the Inkorg's mailbox row
-// (documents.api.06), pinned by sending-status.test.ts, and the active senders for the salary run page
-// (salary.delta.01; the read goes through apiFetch). The owner's port replaces it.
+// Web copy of Accounted's src/lib/digital-mailboxes/sending-status.ts, for the invoice editor (invoicing.delta.05) and
+// the salary run page (salary.delta.01); the read goes through apiFetch.
 
 import {
   DIGITAL_MAILBOX_PROVIDERS,
   type DigitalMailboxProviderId,
 } from "@/lib/digital-mailboxes/types";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+
+/**
+ * The company's digital mailbox sending as the browser reads it from
+ * GET /api/digital-mailboxes. Client-safe: no provider code, no keys; the
+ * invoice editor and the salary run page decide from it which mailbox
+ * channels to offer. The server checks again on every send.
+ */
+
+/** The providers' own names: brand names, the same in every locale. */
+export const DIGITAL_MAILBOX_PROVIDER_NAMES: Record<
+  DigitalMailboxProviderId,
+  string
+> = {
+  kivra: "Kivra",
+  billo: "Billo",
+};
 
 /**
  * Where the company's sending through a provider stands: active; pending,
@@ -33,13 +47,6 @@ export function sendingStateOf(
   if (connection?.send_state === "active") return "active";
   return connection?.send_request ?? "off";
 }
-
-/** The providers' own names: brand names, the same in every locale. Copied early by parties.delta.01. */
-export const DIGITAL_MAILBOX_PROVIDER_NAMES: Record<"kivra" | "billo", string> =
-  {
-    kivra: "Kivra",
-    billo: "Billo",
-  };
 
 interface ProviderStatusEntry {
   available?: { send?: unknown } | null;

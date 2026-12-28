@@ -1,30 +1,43 @@
 "use client";
 
-// Port of Accounted's src/app/(dashboard)/sales-orders/page.tsx (invoicing.web.03); its sibling loading.tsx is the
-// pendingComponent (ListPageSkeleton) of the list, /sales-orders/new and /sales-orders/$id. Fortknox:
-// fetch('/api/sales-orders') goes through apiFetch (the API path minus /api), next/navigation is
-// lib/navigation (useAppRouter, useSearchParams, usePathname), next/link is the router's Link and next-intl is
-// use-intl.
+// Port of Accounted's src/app/(dashboard)/sales-orders/page.tsx (invoicing.web.03; at the f55bc8614 pin by
+// invoicing.delta.02); its sibling loading.tsx is the pendingComponent (ListPageSkeleton) of the list,
+// /sales-orders/new and /sales-orders/$id. Fortknox: fetch('/api/sales-orders') goes through apiFetch (the API path
+// minus /api), next/navigation is lib/navigation (useAppRouter, useSearchParams, usePathname), next/link is the
+// router's Link and next-intl is use-intl.
 
 import { Badge } from "@fortknox/ui/components/badge";
 import { Button } from "@fortknox/ui/components/button";
-import { TD_CLASS, TH_CLASS } from "@fortknox/ui/components/dry-table";
+import {
+  SHOW_MORE_STEP,
+  ShowMoreFooter,
+  TD_CLASS,
+  TH_CLASS,
+} from "@fortknox/ui/components/dry-table";
 import { Skeleton } from "@fortknox/ui/components/skeleton";
-import { ToolbarSearch } from "@fortknox/ui/components/toolbar-search";
-import { useToast } from "@fortknox/ui/hooks/use-toast";
+import {
+  TOOLBAR_SEARCH_END_CLASS,
+  ToolbarSearch,
+} from "@fortknox/ui/components/toolbar-search";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ClipboardList, Lock, Plus } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { ContextPicker } from "@/components/common/ContextPicker";
 import { ListPageSkeleton } from "@/components/common/ListPageSkeleton";
+import {
+  ClipboardDocumentListIcon,
+  LockClosedIcon,
+  PlusIcon,
+} from "@/components/icons";
 import {
   DELIVERY_LABEL_KEY,
   INVOICING_LABEL_KEY,
   STATUS_BADGE_VARIANT,
   STATUS_LABEL_KEY,
 } from "@/components/sales-orders/labels";
-import { EmptyState } from "@/components/ui/empty-state";
+import { AttnLine } from "@/components/ui/attn-line";
+import { EmptyState, LoadError } from "@/components/ui/empty-state";
+import { LateReveal } from "@/components/ui/late-reveal";
 import {
   type ErrorLocale,
   getErrorMessage,
@@ -36,7 +49,7 @@ import {
   usePathname,
   useSearchParams,
 } from "@/lib/navigation/use-search-params";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatDate, formatRowAmount } from "@/lib/utils";
 import type { SalesOrder, SalesOrderStatus } from "@/types";
 
 export const Route = createFileRoute("/_app/sales-orders/")({
@@ -51,7 +64,6 @@ const STATUSES: SalesOrderStatus[] = [
   "completed",
   "cancelled",
 ];
-const INITIAL_VISIBLE_ROWS = 100;
 
 function isStatus(value: string | null): value is SalesOrderStatus {
   return !!value && (STATUSES as string[]).includes(value);
@@ -62,7 +74,6 @@ function SalesOrdersPageInner() {
   const tCommon = useTranslations("common");
   const errorLocale = useLocale() as ErrorLocale;
   const { canWrite } = useCanWrite();
-  const { toast } = useToast();
   const router = useAppRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -74,12 +85,18 @@ function SalesOrdersPageInner() {
 
   const [orders, setOrders] = useState<SalesOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // The last read failed (the description says why). With no rows on screen
+  // the list says so in place of them; rows already on screen stay, with one
+  // line above them. "Försök igen" bumps reloadKey.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => setReloadKey((key) => key + 1), []);
   const [searchTerm, setSearchTerm] = useState("");
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ROWS);
+  const [visibleCount, setVisibleCount] = useState(SHOW_MORE_STEP);
 
   const updateStatus = useCallback(
     (next: string) => {
-      setVisibleCount(INITIAL_VISIBLE_ROWS);
+      setVisibleCount(SHOW_MORE_STEP);
       const params = new URLSearchParams(searchParams.toString());
       if (next === ALL) params.delete("status");
       else params.set("status", next);
@@ -91,7 +108,6 @@ function SalesOrdersPageInner() {
     [searchParams, router, pathname],
   );
 
-  // toast/t are stable enough; the fetch keys on the status filter only.
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
@@ -107,18 +123,18 @@ function SalesOrdersPageInner() {
         return (json?.data ?? []) as SalesOrder[];
       })
       .then((data) => {
-        if (!cancelled) setOrders(data);
+        if (cancelled) return;
+        setOrders(data);
+        setLoadError(null);
       })
       .catch((err) => {
         if (cancelled) return;
-        toast({
-          title: t("load_failed_title"),
-          description: getErrorMessage(err.body ?? err, {
+        setLoadError(
+          getErrorMessage(err.body ?? err, {
             locale: errorLocale,
             statusCode: err.status,
           }),
-          variant: "destructive",
-        });
+        );
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -126,7 +142,8 @@ function SalesOrdersPageInner() {
     return () => {
       cancelled = true;
     };
-  }, [statusFilter]);
+    // errorLocale is stable enough; the fetch keys on the status filter (and a retry) only.
+  }, [statusFilter, reloadKey]);
 
   const filtered = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -147,23 +164,21 @@ function SalesOrdersPageInner() {
   return (
     <div className="space-y-8">
       <div className="page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="page-header-title font-display text-2xl leading-8 tracking-tight">
-          {t("title")}
-        </h1>
+        <h1 className="page-header-title">{t("title")}</h1>
         <Button
-          size="sm"
+          size="toolbar"
           asChild={canWrite}
           disabled={!canWrite}
           title={!canWrite ? t("viewer_disabled_tooltip") : undefined}
         >
           {canWrite ? (
             <Link to="/sales-orders/new">
-              <Plus className="mr-2 h-4 w-4" />
+              <PlusIcon className="h-4 w-4" />
               {t("new_order")}
             </Link>
           ) : (
             <span>
-              <Lock className="mr-2 h-4 w-4" />
+              <LockClosedIcon className="h-4 w-4" />
               {t("new_order")}
             </span>
           )}
@@ -183,42 +198,60 @@ function SalesOrdersPageInner() {
           items={statusItems}
         />
         <ToolbarSearch
-          containerClassName="min-w-[190px]"
+          containerClassName={TOOLBAR_SEARCH_END_CLASS}
           placeholder={t("search_placeholder")}
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
-            setVisibleCount(INITIAL_VISIBLE_ROWS);
+            setVisibleCount(SHOW_MORE_STEP);
           }}
         />
       </div>
 
+      {loadError && orders.length > 0 && !isLoading && (
+        <AttnLine action={{ label: tCommon("retry"), onClick: reload }}>
+          {tCommon("refresh_failed")}
+        </AttnLine>
+      )}
+
       {isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
+        <LateReveal>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="flex h-11 items-center gap-8 border-b-hairline"
+            >
+              <Skeleton className="h-3.5 w-12" />
+              <Skeleton className="h-3.5 w-48" />
+              <Skeleton className="hidden h-3.5 w-20 md:block" />
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="ml-auto h-3.5 w-20" />
+            </div>
           ))}
-        </div>
+        </LateReveal>
+      ) : loadError && orders.length === 0 ? (
+        <LoadError
+          title={t("load_failed_title")}
+          description={loadError}
+          onRetry={reload}
+        />
       ) : filtered.length === 0 ? (
         searchTerm ? (
-          <EmptyState
-            icon={ClipboardList}
-            title={t("no_search_results_title")}
-            description={
-              <span data-ph-mask="">
-                {t("no_search_results_description", { term: searchTerm })}
-              </span>
-            }
-          />
+          <div className="flex flex-wrap items-center gap-x-3 py-3 text-[13px] text-muted-foreground">
+            <span data-ph-mask="">
+              {t("no_search_results_description", { term: searchTerm })}
+            </span>
+            <Button variant="link" onClick={() => setSearchTerm("")}>
+              {tCommon("clear_search")}
+            </Button>
+          </div>
         ) : statusFilter !== ALL ? (
-          <EmptyState
-            icon={ClipboardList}
-            title={t("no_search_results_title")}
-            description={t("no_status_results_description")}
-          />
+          <p className="py-3 text-[13px] text-muted-foreground">
+            {t("no_status_results_description")}
+          </p>
         ) : (
           <EmptyState
-            icon={ClipboardList}
+            icon={ClipboardDocumentListIcon}
             title={t("empty_title")}
             description={t("empty_description")}
             actionLabel={canWrite ? t("empty_action") : undefined}
@@ -227,7 +260,7 @@ function SalesOrdersPageInner() {
         )
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="-mx-2 overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
@@ -279,7 +312,7 @@ function SalesOrdersPageInner() {
                       <td
                         className={cn(
                           TD_CLASS,
-                          "hidden whitespace-nowrap tabular-nums text-muted-foreground md:table-cell",
+                          "hidden whitespace-nowrap date-figures text-muted-foreground md:table-cell",
                         )}
                       >
                         {formatDate(order.order_date)}
@@ -323,7 +356,7 @@ function SalesOrdersPageInner() {
                           "whitespace-nowrap text-right tabular-nums",
                         )}
                       >
-                        {formatCurrency(order.total, order.currency)}
+                        {formatRowAmount(order.total, order.currency)}
                       </td>
                     </tr>
                   );
@@ -336,19 +369,11 @@ function SalesOrdersPageInner() {
             {t("count_footer", { count: filtered.length })}
           </p>
 
-          {visibleCount < filtered.length && (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  setVisibleCount((count) => count + INITIAL_VISIBLE_ROWS)
-                }
-              >
-                {tCommon("load_more")}
-              </Button>
-            </div>
-          )}
+          <ShowMoreFooter
+            shown={visibleCount}
+            total={filtered.length}
+            onMore={() => setVisibleCount((count) => count + SHOW_MORE_STEP)}
+          />
         </>
       )}
     </div>
@@ -357,21 +382,7 @@ function SalesOrdersPageInner() {
 
 function SalesOrdersPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <Skeleton className="h-9 w-40" />
-            <Skeleton className="h-10 w-32" />
-          </div>
-          <div className="space-y-3">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<ListPageSkeleton />}>
       <SalesOrdersPageInner />
     </Suspense>
   );

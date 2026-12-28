@@ -105,6 +105,28 @@ INVOICER_ROUTES: dict[str, InvoicerRouteAccess] = {
   "GET /api/settings": "session",
   "POST /api/vat/validate": "session",
   "GET /api/currency/rate": "session",
+  # Fortknox-only: the invoice and quote list pages' reads, which ran on the role's own session through supabase-js
+  # (api.invoices.list_reads answers only what its *_select_invoicer policies returned).
+  "GET /api/invoices/list-rows": "session",
+  "GET /api/invoices/deduction-facts": "session",
+  "GET /api/invoices/register-facts": "session",
+  "GET /api/invoices/collection-cases": "session",
+  "GET /api/invoices/register-coverage": "session",
+  # Fortknox-only: the invoice page's reads, likewise (api.invoices.detail_reads; the edit page reads the first).
+  "GET /api/invoices/[id]": "session",
+  "GET /api/invoices/[id]/related": "session",
+  "GET /api/invoices/[id]/reminders": "session",
+  "GET /api/invoices/[id]/payments": "session",
+  "GET /api/invoices/[id]/payment-vouchers": "session",
+  "GET /api/invoices/[id]/rot-rut-payout-items": "session",
+  # Fortknox-only: the invoice editor's reads and its confirm's voucher, computed in the browser in Accounted
+  # (api.invoices.editor_reads).
+  "GET /api/invoices/count": "session",
+  "GET /api/invoices/deduction-history": "session",
+  "POST /api/invoices/editor/voucher-preview": "session",
+  # Fortknox-only: the send dialog's verifikat, computed in the browser in Accounted. It reads nothing: the rows are the
+  # invoice the caller sends.
+  "POST /api/invoices/send-proposal": "session",
 }
 
 # Where an invoicer lands, and where a page outside INVOICER_PAGES sends them.

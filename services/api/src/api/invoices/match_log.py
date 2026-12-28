@@ -4,9 +4,15 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+import structlog
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.bookkeeping.rows import pg_error_code, pg_error_message
+
+log = structlog.get_logger("invoices/match-log")
 
 
 def _jsonb(value: Any) -> str | None:
@@ -14,8 +20,12 @@ def _jsonb(value: Any) -> str | None:
 
 
 async def log_match_event(session: AsyncSession, user_id: Any, transaction_id: Any, action: str, opts: Mapping[str, Any] | None = None) -> None:
-  """Append a payment_match_log row. Fire-and-forget: never raises, never blocks the caller (its own savepoint).
+  """Append a payment_match_log row, in its own savepoint. Never raises: the audit row must never break the match it
+  records, but a lost row is a gap in the trail, so it is logged. Always await it.
 
+  `action` must also be in the payment_match_log.action CHECK ('matched', 'unmatched', 'auto_suggested',
+  'suggestion_cleared', 'storno_conflict_resolved', 'linked_to_existing_voucher', and 'auto_matched' for a match booked
+  without a person: the debit of a bank payment order settled its invoice); a value the CHECK lacks is only logged.
   `opts` keeps the TS names: invoiceId, supplierInvoiceId, matchConfidence, matchMethod, previousState, newState."""
   opts = opts or {}
   try:
@@ -40,5 +50,9 @@ async def log_match_event(session: AsyncSession, user_id: Any, transaction_id: A
           "new": _jsonb(opts.get("newState")),
         },
       )
+  except DBAPIError as error:
+    log.error(  # noqa: TRY400 (the TS logged a refused insert without a stack)
+      "payment match audit row not written", transactionId=str(transaction_id), action=action, code=pg_error_code(error), message=pg_error_message(error)
+    )
   except Exception:
-    pass
+    log.exception("payment match audit row not written", transactionId=str(transaction_id), action=action)

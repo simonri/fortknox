@@ -4,9 +4,6 @@ A full kreditfaktura is the original turned around (accounted#58): the credit no
 (build_credit_note_fields + build_credit_note_item) books, through build_credit_note_lines, each of the original's
 registration lines on the other side. The original and its credit then net to zero on every account and dimension
 cell, a row that reduces the sale (a rabatt, an öresavrundning downwards) included.
-
-A case that needs the turned-around credit note waits for build-credit-note(-item).ts at f55bc8614
-(invoicing.delta.13): strict xfail until it closes.
 """
 
 from decimal import Decimal
@@ -17,10 +14,6 @@ from api.bookkeeping.invoice_lines import build_credit_note_lines, build_invoice
 from api.dimensions.resolver import dimensions_bag_key
 from api.invoices.build_credit_note import build_credit_note_fields, build_credit_note_item
 from api.money import round_ore
-from api.tests.port_manifest import behind_pin
-
-CREDIT_NOTE_ITEM_HEAD = behind_pin("files", "src/lib/invoices/build-credit-note-item.ts", "a credit note row is the original row negated")
-CREDIT_NOTE_HEAD = behind_pin("files", "src/lib/invoices/build-credit-note.ts", "the credit note header is the original's negated")
 
 
 def _d(value: Any) -> Decimal:
@@ -151,18 +144,9 @@ SCENARIOS: list[tuple[str, dict[str, Any]]] = [
   ("no rows: the header fallback", original([], subtotal=900, vat_amount=225, total=1125)),
 ]
 
-# Every scenario with a negative row books it twice before the fix; the header fallback alone already nets out.
-_MIRRORED = {"no rows: the header fallback"}
-
-
-def _scenario(name: str, source: dict[str, Any]) -> Any:
-  if name in _MIRRORED:
-    return pytest.param(name, source, id=name)
-  return pytest.param(name, source, id=name, marks=[CREDIT_NOTE_ITEM_HEAD, CREDIT_NOTE_HEAD])
-
 
 class TestBuildCreditNoteLinesTurnsTheOriginalAround:
-  @pytest.mark.parametrize(("name", "source"), [_scenario(name, source) for name, source in SCENARIOS])
+  @pytest.mark.parametrize(("name", "source"), [pytest.param(name, source, id=name) for name, source in SCENARIOS])
   def test_the_original_and_its_credit_note_net_to_zero_on_every_cell(self, name: str, source: dict[str, Any]) -> None:
     registration = build_invoice_registration_lines(source, "aktiebolag")
     credit = build_credit_note_lines(credit_note_of(source), "aktiebolag", "A-1")
@@ -172,7 +156,7 @@ class TestBuildCreditNoteLinesTurnsTheOriginalAround:
       assert _d(line["debit_amount"]) >= 0
       assert _d(line["credit_amount"]) >= 0
 
-  @pytest.mark.parametrize(("name", "source"), [_scenario(name, source) for name, source in SCENARIOS if source["currency"] == "SEK"])
+  @pytest.mark.parametrize(("name", "source"), [pytest.param(name, source, id=name) for name, source in SCENARIOS if source["currency"] == "SEK"])
   def test_1510_takes_off_what_the_credit_note_says_it_credits(self, name: str, source: dict[str, Any]) -> None:
     credit_note = credit_note_of(source)
     credit = build_credit_note_lines(credit_note, "aktiebolag")
@@ -186,14 +170,10 @@ class TestBuildCreditNoteLinesTurnsTheOriginalAround:
     )
     assert round_ore(receivable) == -_d(credit_note["total"])
 
-  @CREDIT_NOTE_ITEM_HEAD
-  @CREDIT_NOTE_HEAD
   def test_the_reported_case_credits_900_revenue_225_moms_and_1125_on_1510(self) -> None:
     credit = build_credit_note_lines(credit_note_of(SCENARIOS[0][1]), "aktiebolag")
     assert sides(credit) == [("3001", 900, 0), ("2611", 225, 0), ("1510", 0, 1125)]
 
-  @CREDIT_NOTE_ITEM_HEAD
-  @CREDIT_NOTE_HEAD
   def test_a_rabatt_on_its_own_account_is_credited_back_there_not_debited_a_second_time(self) -> None:
     credit = build_credit_note_lines(credit_note_of(SCENARIOS[1][1]), "aktiebolag")
     assert sides(credit) == [("3041", 1000, 0), ("3730", 0, 200), ("2611", 200, 0), ("1510", 0, 1000)]

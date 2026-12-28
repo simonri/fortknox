@@ -9,8 +9,6 @@ import {
   CUSTOM_INVOICE_FONT_FAMILY,
   INVOICE_FONT_FAMILIES,
   INVOICE_FONT_UPLOAD_MAX_BYTES,
-  INVOICE_LOGO_MAX_HEIGHT_PT,
-  INVOICE_LOGO_MAX_WIDTH_PT,
   LOGO_UPLOAD_MAX_BYTES,
   STANDARD_PDF_FONT_FAMILIES,
 } from "@/lib/invoices/branding-constants";
@@ -32,8 +30,6 @@ import {
 describe("owner-value stubs", () => {
   it("branding-constants: logo and font limits and lists", () => {
     expect(LOGO_UPLOAD_MAX_BYTES).toBe(10 * 1024 * 1024);
-    expect(INVOICE_LOGO_MAX_WIDTH_PT).toBe(240);
-    expect(INVOICE_LOGO_MAX_HEIGHT_PT).toBe(80);
     expect(INVOICE_FONT_FAMILIES).toEqual([
       "Helvetica",
       "Times-Roman",

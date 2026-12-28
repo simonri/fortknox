@@ -20,7 +20,7 @@ from api.common import env_switches
 from api.common.dates import today_iso_stockholm
 from api.common.port_stub import PortStub
 from api.documents import inkorg_flag
-from api.invoices import rollouts as invoice_rollouts
+from api.invoices import autogiro_flag
 from api.signing import switched_on as signing
 
 
@@ -61,7 +61,7 @@ def nav_rollouts(company_id: str | None, *, bolaget_registers: bool = False) -> 
     "inkorgV2Enabled": _flag(lambda: inkorg_flag.is_inkorg_v2_enabled(company_id), False),
     # Att bokföra and the booking screen (BOOKING_SCREEN_COMPANY_IDS).
     "bookingScreenEnabled": _flag(lambda: env_switches.is_booking_screen_enabled(company_id), False),
-    "autogiroEnabled": _flag(lambda: invoice_rollouts.is_autogiro_enabled(company_id), False),
+    "autogiroEnabled": _flag(lambda: autogiro_flag.is_autogiro_enabled(company_id), False),
     # Synchronous (the rollout and the BankID flag); the provider and the plan are resolved per request by GET
     # /api/signing/availability, which the page's actions follow.
     "signingEnabled": _flag(lambda: signing.signing_switched_on(company_id), False),

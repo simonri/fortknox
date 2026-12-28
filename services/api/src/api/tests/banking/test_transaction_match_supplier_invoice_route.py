@@ -35,7 +35,7 @@ from api.models.user import User
 from api.reports import service as reports_service
 from api.tests.banking.categorize_fakes import posted_entry, set_settings
 from api.tests.banking.conftest import fetch_row, insert_cash_account, insert_document, insert_transaction, refuse, replica
-from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, recorder
+from api.tests.banking.match_fakes import Recorder, insert_supplier_invoice, payment_day_rate, recorder
 from api.tests.ledger import owner_fakes
 from api.tests.ledger.conftest import anonymous
 from api.tests.ledger.owner_fakes import fake_if_stubbed
@@ -46,7 +46,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-__all__ = ["recorder"]
+__all__ = ["payment_day_rate", "recorder"]
 
 DAY = date(2026, 5, 12)
 BAG = {"6": "P1", "1": "KS1"}
@@ -382,6 +382,8 @@ class TestFxResidual:
     si.rate = {"currency": "USD", "rate": 9.56, "date": "2026-05-12"}
     t = await tx(si.session, si.company, si.user, -239)
     inv = await invoice(si.session, si.company, si.user, currency="USD", remaining=25)
+    # The payment day's rate says 239 kr is the 25 USD.
+    payment_day_rate.value = Decimal("9.56")
     await post(client, t, inv)
     args = si.payment_entries[0]
     assert args[4] == 239
@@ -1085,7 +1087,7 @@ class TestAVerifikatAlreadyBooksThePayment:
 
 
 class TestAMatchThatStopsAfterThePaymentVerifikatPosted:
-  """Fortknox's own (book-supplier-bank-match.booked-row.test.ts comes with invoicing.api.22): nothing the match wrote may
+  """Fortknox's own (book-supplier-bank-match.booked-row.test.ts is tests/invoicing/test_book_supplier_bank_match_booked_row.py): nothing the match wrote may
   stay, and its verifikat is cancelled."""
 
   @pytest.fixture

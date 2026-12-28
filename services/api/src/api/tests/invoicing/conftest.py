@@ -19,12 +19,14 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from api.agent import service as agent_service
+from api.billing import service as billing_service
 from api.common.api_schemas import invoices as invoice_schemas
 from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.payment_files import service as payment_files_service
 from api.peppol import service as peppol_service
 from api.public_v1 import service as public_v1_service
+from api.reports import vat_revenue_accounts
 from api.salary import service as salary_service
 from api.supplier_invoices import service as supplier_invoices_service
 from api.tests.fixtures.pg import insert_fiscal_period
@@ -47,12 +49,19 @@ def mask_personnummer(personnummer: str) -> str:
   return f"{digits[:8]}-XXXX"
 
 
+# src/lib/usage/gate.ts usageGateRefusal while USAGE_BILLING_KINDS bills nothing, its default
+async def usage_gate_refusal(*_args: Any, **_kwargs: Any) -> None:
+  return None
+
+
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
   for name, fake in vat_fakes.FAKES.items():
     fake_if_stubbed(monkeypatch, vat_service, name, fake)
   # The invoice schemas import the country helpers by name (the delivery_country transform).
   for name in ("normalize_country_code", "is_assigned_country_code"):
     fake_if_stubbed(monkeypatch, invoice_schemas, name, vat_fakes.FAKES[name])
+  for name, fake in vat_fakes.REPORTS_FAKES.items():
+    fake_if_stubbed(monkeypatch, vat_revenue_accounts, name, fake)
   for name, fake in vat_fakes.SALARY_FAKES.items():
     fake_if_stubbed(monkeypatch, salary_service, name, fake)
   for name, fake in vat_fakes.LUHN_FAKES.items():
@@ -69,6 +78,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
   fake_if_stubbed(monkeypatch, salary_service, "encrypt_personnummer", encrypt_personnummer)
   fake_if_stubbed(monkeypatch, salary_service, "mask_personnummer", mask_personnummer)
   fake_if_stubbed(monkeypatch, agent_service, "session_failure_response", session_failure_response)
+  fake_if_stubbed(monkeypatch, billing_service, "usage_gate_refusal", usage_gate_refusal)
 
 
 @pytest.fixture(autouse=True)
@@ -174,6 +184,12 @@ async def insert_draft_entry(
     {"id": entry_id, "u": user_id, "c": company_id, "p": period_id, "d": entry_date, "s": source_id},
   )
   return entry_id
+
+
+async def insert_items(session: AsyncSession, invoice_id: UUID, items: list[dict[str, Any]]) -> None:
+  for index, item in enumerate(items):
+    values = {"invoice_id": invoice_id, "sort_order": index, **item}
+    await session.execute(text(f"INSERT INTO invoice_items ({', '.join(values)}) VALUES ({', '.join(f':{k}' for k in values)})"), values)
 
 
 @asynccontextmanager

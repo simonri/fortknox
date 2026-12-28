@@ -1,7 +1,6 @@
 /**
  * Port of Accounted's src/lib/bookkeeping/__tests__/kontering-editor-doors.test.ts. Fortknox: the components live
- * under apps/web/src/components, biome writes double quotes, so the amountInput pins are double-quoted. The two
- * invoice dialogs are still at the previous pin (invoicing.delta.06), so their cases are it.fails until it lands.
+ * under apps/web/src/components, biome writes double quotes, so the amountInput pins are double-quoted.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -26,12 +25,9 @@ describe("editors on the shared kontering editor", () => {
     "components/bookkeeping/CorrectionEntryDialog.tsx",
     "components/bookkeeping/StrikeLinesDialog.tsx",
     "components/bookkeeping/JournalEntryForm.tsx",
-  ])("%s", onTheEditor);
-
-  it.fails.each([
     "components/invoices/SendInvoiceDialog.tsx",
     "components/invoices/PaymentBookingDialog.tsx",
-  ])("%s (behind_pin invoicing.delta.06)", onTheEditor);
+  ])("%s", onTheEditor);
 });
 
 describe("KonteringLinesEditor", () => {

@@ -363,9 +363,8 @@ export type InvoiceStatus =
   | "partially_paid"
   | "overdue"
   | "cancelled"
-  // Fortknox web copy: held at b0b481b9d until invoicing.delta.15 (invoice-list-sort.ts) and invoicing.delta.02
-  // (sales-orders/[id]/page.tsx) bring their Record<InvoiceStatus> maps to the pin: 'written_off' is left out.
-  | "credited";
+  | "credited"
+  | "written_off";
 
 // Invoice document type
 export type InvoiceDocumentType =
@@ -413,10 +412,10 @@ export type VatTreatment =
   | "reduced_12" // 12% reduced rate
   | "reduced_6" // 6% reduced rate
   | "reverse_charge" // EU reverse charge (0%)
+  | "reverse_charge_domestic" // Domestic reverse charge, construction services (0%, ruta 41)
   | "export" // Non-EU export (0%)
-  // Fortknox web copy: held at b0b481b9d until invoicing.delta.18 (vat-rules.ts) brings its
-  // Record<VatTreatment> labels to the pin: 'reverse_charge_domestic' and 'outside_scope' are left out.
-  | "exempt"; // VAT exempt
+  | "exempt" // VAT exempt
+  | "outside_scope"; // No Swedish VAT: not a supply made in Sweden (dröjsmålsränta on a räntefaktura, no ruta)
 
 /**
  * The moms a learned counterparty template stores: a treatment, or 'unknown'
@@ -5514,8 +5513,23 @@ export interface WebshopOrder {
    * null for a local pickup or when the store withholds addresses.
    */
   customer_country: string | null;
-  // Fortknox web copy: held at b0b481b9d until webshops' booking-lines.ts row brings the web copy's tests to the pin:
-  // customer_address_line1/2, customer_postal_code, customer_city and ships_nothing are left out.
+  /**
+   * The billing address the store sent with the order, on WooCommerce order
+   * rows (null on the other platforms' rows and on refund rows). A customer
+   * that the create-invoice route creates from the order gets it.
+   */
+  customer_address_line1: string | null;
+  customer_address_line2: string | null;
+  customer_postal_code: string | null;
+  customer_city: string | null;
+  /**
+   * Shopify: true when the store reported that no line of the order needs
+   * shipping (digital products, services), on the order row and its refund
+   * rows. The country rules then book a sale abroad as services
+   * (country-routing.ts). False when a line ships, when that is not known,
+   * and for every other platform.
+   */
+  ships_nothing: boolean;
   payment_method: string | null;
   payment_method_title: string | null;
   gateway_reference: string | null;
@@ -5532,8 +5546,11 @@ export interface WebshopOrder {
   manually_booked_by: string | null;
   /** Optional informational reference to the existing verifikat. */
   manually_booked_journal_entry_id: string | null;
-  // Fortknox web copy: held at b0b481b9d until webshops' booking-lines.ts row brings the web copy's tests to the pin:
-  // manually_voided is left out.
+  /**
+   * The manual mark voids the row (makulerad): the store cancelled the order
+   * and nothing is booked. False when the mark says it was booked outside.
+   */
+  manually_voided: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -5578,8 +5595,7 @@ export interface WebshopStoreSettings {
   platform: WebshopPlatform;
   store_scope: string;
   payment_method_account_map: Record<string, WebshopPaymentMethodPolicy>;
-  // Fortknox web copy: held at b0b481b9d until webshops' booking-lines.ts row brings the web copy's tests
-  // (booking-lines.test.ts, orders-web07.render.test.tsx) to the pin: country_account_rules is left out.
+  country_account_rules: WebshopCountryAccountRule[];
   created_at: string;
   updated_at: string;
 }

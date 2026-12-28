@@ -144,6 +144,8 @@ async def convert_to_sales_order(session: AsyncSession, *, company_id: Any, user
       "currency": source.get("currency"),
       "your_reference": source.get("your_reference"),
       "our_reference": source.get("our_reference"),
+      # The buyer's Märkning travels with the agreement, onto the invoices the order produces.
+      "invoice_marking": source.get("invoice_marking"),
       "notes": source.get("notes"),
       "default_dimensions": source.get("default_dimensions") or {},
       "items": items,

@@ -121,6 +121,44 @@ async def test_still_rejects_a_rate_that_is_not_a_swedish_vat_rate_at_all(client
   assert res.json()["type"] == "validation_error"
 
 
+async def test_returns_400_vat_breakdown_mismatch_with_the_rate_in_percent_when_the_stated_vat_does_not_fit(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  await seed(session, company, user)
+  entries = spy_entries(monkeypatch)
+  res = await client.post(URL, json={**VALID_BODY, "vat_breakdown": [{"vat_rate": 25, "vat_amount": 2600}]})
+  assert res.status_code == 400
+  error = res.json()["error"]
+  assert error["code"] == "VAT_BREAKDOWN_MISMATCH"
+  assert {k: error["details"][k] for k in ("rate", "stated", "computed", "reason")} == {
+    "rate": 25,
+    "stated": 2600,
+    "computed": 2500,
+    "reason": "outside_tolerance",
+  }
+  assert entries == []
+  assert await invoices_of(session, company) == []
+
+
+async def test_returns_400_for_a_vat_breakdown_in_fractions(client: httpx.AsyncClient, company: UUID) -> None:
+  res = await client.post(URL, json={**VALID_BODY, "vat_breakdown": [{"vat_rate": 0.25, "vat_amount": 2500}]})
+  assert res.status_code == 400
+  assert res.json()["type"] == "validation_error"
+
+
+async def test_books_the_vat_the_document_states_within_the_tolerance(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  await seed(session, company, user)
+  res = await client.post(URL, json={**VALID_BODY, "vat_breakdown": [{"vat_rate": 25, "vat_amount": 2500.01}]})
+  assert res.status_code == 200
+  data = res.json()["data"]
+  assert (float(data["vat_amount"]), float(data["total"])) == (2500.01, 12500.01)
+  lines = await session.execute(
+    text("SELECT account_number, debit_amount - credit_amount FROM journal_entry_lines WHERE journal_entry_id = CAST(:je AS uuid) ORDER BY 1"),
+    {"je": data["journal_entry_id"]},
+  )
+  assert [(account, float(net)) for account, net in lines] == [("1510", 12500.01), ("2611", -2500.01), ("3001", -10000)]
+
+
 async def test_creates_a_self_billed_sale_books_it_skips_own_numbering_and_emits_invoice_created(
   client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -140,7 +178,9 @@ async def test_creates_a_self_billed_sale_books_it_skips_own_numbering_and_emits
   data = res.json()["data"]
   # Booked as a sale with the self-billing label and the counterparty's number.
   assert len(entries) == 1
-  assert entries[0][6] == {"descriptionPrefix": "Självfaktura", "numberOverride": "KUND-55012"}
+  options = dict(entries[0][6])
+  assert callable(options.pop("posting"))
+  assert options == {"descriptionPrefix": "Självfaktura", "numberOverride": "KUND-55012"}
   assert data["journal_entry_id"]
   assert (data["invoice_number"], data["external_invoice_number"], data["is_self_billed"], data["status"]) == (None, "KUND-55012", True, "sent")
   # Never consumes our own invoice-number series.

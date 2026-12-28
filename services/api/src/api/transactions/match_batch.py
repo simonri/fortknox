@@ -66,7 +66,7 @@ from api.currency.currency_utils import is_kronor_currency
 from api.invoices import batch_cash_single_supplier, sale_first
 from api.invoices import service as invoices
 from api.invoices.already_explained_guard import describe_explaining_set
-from api.invoices.collection_forwarding import schedule_collection_forward_drain
+from api.invoices.collection_forward_hook import schedule_collection_forward_drain
 from api.invoices.service import OperationOutcome
 from api.money import from_double, round_ore_double, to_double
 from api.supplier_invoices import registration_first
@@ -284,7 +284,8 @@ async def match_transaction_batch(
   registrations = await registration_first.plan_registrations_before_batch_settlement(ctx, supplier_invoice_ids, settlement_date=settlement_date)
   if not registrations["ok"]:
     return _first_refusal(registrations)
-  sales = await sale_first.plan_sales_before_batch_settlement(session, company_id, user_id, log, customer_invoice_ids, settlement_date)
+  sale_ctx = sale_first.SaleFirstContext(session, company_id, user_id, log)
+  sales = await sale_first.plan_sales_before_batch_settlement(sale_ctx, customer_invoice_ids, settlement_date)
   if not sales.ok:
     return OperationOutcome(ok=False, code=sales.code, details=sales.details, error=sales.error)
 
@@ -314,7 +315,7 @@ async def match_transaction_batch(
 
   if not booked["ok"]:
     return with_posted(_first_refusal(booked))
-  booked_sales = await sale_first.book_sales_before_batch_settlement(session, company_id, user_id, log, sales.plans)
+  booked_sales = await sale_first.book_sales_before_batch_settlement(sale_ctx, sales.plans)
   posted_first |= {f"sale:{invoice_id}": entry_id for invoice_id, entry_id in booked_sales.posted_journal_entry_ids.items()}
   if booked_sales.refusal is not None:
     refused = booked_sales.refusal
@@ -354,7 +355,7 @@ async def match_transaction_batch(
 
   # Payment rows the RPC wrote on an invoice under collection wait in the forwarding outbox (a database trigger); report
   # them once this request answers.
-  schedule_collection_forward_drain(session, company_id)
+  schedule_collection_forward_drain(company_id)
 
   # One set of events per allocation, shared with the MCP executor so the doors cannot drift. Best-effort.
   await emit_batch_allocation_events(
@@ -586,7 +587,7 @@ async def _preview_match_batch(
     return _failed(err)
   expected = invoices.build_batch_allocation_preview(
     {
-      "transaction": {"amount": transaction["amount"], "currency": currency, "date": transaction["date"]},
+      "transaction": {"amount": transaction["amount"], "date": transaction["date"]},
       "bankAccount": bank_account,
       "allocations": allocations,
       "invoices": invoices_by_id,

@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
+from api.currency.currency_utils import sek_of_foreign
 from api.money import round_ore, to_double
 
 
@@ -112,5 +113,5 @@ def invoice_amount_sek(amount: Any, currency: str, total: Any = None, total_sek:
 
   rate = _number(exchange_rate)
   if rate is not None and math.isfinite(rate) and rate > 0:
-    return round_ore(abs(a) * rate)
+    return round_ore(sek_of_foreign(abs(a), rate))
   return None

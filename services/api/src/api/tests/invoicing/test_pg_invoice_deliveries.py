@@ -339,6 +339,61 @@ class TestImmutableDeliveryEvidence:
     row = (await session.execute(text("SELECT status, bcc_addresses, body_text FROM invoice_deliveries WHERE id = :id"), {"id": delivery_id})).one()
     assert (row.status, row.bcc_addresses, row.body_text) == ("sent", ["archive@example.com"], "Exact plain text")
 
+  async def test_records_a_resend_as_another_delivery_of_the_same_archived_pdf(self, session: AsyncSession) -> None:
+    # crm#1339: "Skicka igen" emails the archived PDF again and records the send as a new delivery pointing at the same
+    # document, through the same functions as the first send.
+    user_id, company_id, invoice_id, document_id = await seed_delivery_parts(session)
+    original, _ = await insert_sent_email_delivery(session, user_id, company_id, invoice_id, document_id)
+
+    async def attempt(status: str) -> str:
+      delivery_id = await invoice_deliveries.reserve_invoice_delivery(session, company_id=company_id, user_id=user_id, invoice_id=invoice_id)
+      await invoice_deliveries._capture_rpc(
+        session,
+        {
+          "delivery_id": delivery_id,
+          "company_id": str(company_id),
+          "invoice_id": str(invoice_id),
+          "actor_user_id": user_id,
+          "to": ["customer@example.com"],
+          "cc": [],
+          "bcc": [],
+          "reply_to": "sender@example.com",
+          "from_name": "Example AB",
+          "subject": "Kopia: Faktura F-1001",
+          "body_text": "Exact plain text",
+          "body_html": "<p>Exact HTML</p>",
+          "document_id": str(document_id),
+          "filename": "invoice.pdf",
+          "content_type": "application/pdf",
+          "sha256": SHA,
+        },
+      )
+      await invoice_deliveries._finalize_rpc(
+        session,
+        delivery_id=delivery_id,
+        company_id=company_id,
+        actor_user_id=user_id,
+        status=status,
+        provider="resend",
+        message_id=f"provider-{uuid4()}" if status == "sent" else None,
+        error_code="provider_failed" if status == "failed" else None,
+      )
+      return delivery_id
+
+    failed = await attempt("failed")
+    resend = await attempt("sent")
+
+    rows = (
+      await session.execute(text("SELECT id::text AS id, status, document_attachment_id FROM invoice_deliveries WHERE invoice_id = :i"), {"i": invoice_id})
+    ).all()
+    assert {r.id: (r.status, r.document_attachment_id) for r in rows} == {
+      str(original): ("sent", document_id),
+      failed: ("failed", None),
+      resend: ("sent", document_id),
+    }
+    # The failed attempt released its reference only; the archived file the first delivery points at is still there.
+    assert (await session.execute(text("SELECT count(*) FROM document_attachments WHERE id = :d"), {"d": document_id})).scalar_one() == 1
+
   async def test_rejects_server_delivery_writes_for_a_non_member_or_mismatched_tenant(self, session: AsyncSession) -> None:
     first = await seed_company(session)
     second = await seed_company(session)

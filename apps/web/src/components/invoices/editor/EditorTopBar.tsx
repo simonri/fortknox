@@ -12,10 +12,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@fortknox/ui/components/dropdown-menu";
-import { Link } from "@tanstack/react-router";
-import { Check, ChevronDown, ChevronRight, Lock } from "lucide-react";
+import { PageHeaderParent } from "@fortknox/ui/components/page-header";
+import { PageHeaderActions } from "@fortknox/ui/components/page-header-actions";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { useTranslations } from "use-intl";
+import { CheckIcon, ChevronDownIcon, LockClosedIcon } from "@/components/icons";
 import { HelpPopover } from "@/components/ui/help-popover";
 import type { InvoiceDocumentType } from "@/types";
 
@@ -92,16 +93,8 @@ export function EditorTopBar({
         aria-label={t("breadcrumb_aria")}
         className="flex min-w-0 items-center gap-1 text-[13px]"
       >
-        <Link
-          to={breadcrumb.href}
-          className="whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:text-foreground"
-        >
-          {breadcrumb.label}
-        </Link>
-        <ChevronRight
-          className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-          aria-hidden="true"
-        />
+        {/* A chevron back on a phone, the list's name from md up. */}
+        <PageHeaderParent label={breadcrumb.label} href={breadcrumb.href} />
         <h1 className="page-header-title min-w-0">
           {documentTypes ? (
             <DropdownMenu>
@@ -109,10 +102,10 @@ export function EditorTopBar({
                 <button
                   type="button"
                   aria-label={t("document_type_aria", { title })}
-                  className="inline-flex h-8 items-center gap-1 rounded-full px-2 transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex h-8 items-center gap-1 rounded-md px-2 transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {title}
-                  <ChevronDown
+                  <ChevronDownIcon
                     className="h-3.5 w-3.5 text-muted-foreground"
                     aria-hidden="true"
                   />
@@ -154,11 +147,13 @@ export function EditorTopBar({
           {meta}
         </p>
       )}
-      <div className="ml-auto flex items-center gap-2">
+      {/* On a phone the pane switch folds into "more" beside a long primary
+          ("Markera som skickad och bokför"), so the bar stays one row. */}
+      <PageHeaderActions className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {paneSwitch}
         <div className="inline-flex items-stretch">
           <Button
-            size="sm"
+            size="toolbar"
             className={menu ? "rounded-r-none" : undefined}
             onClick={primary.onClick}
             onKeyDown={handlePrimaryKeyDown}
@@ -168,7 +163,7 @@ export function EditorTopBar({
             aria-keyshortcuts="Meta+Enter Control+Enter"
           >
             {primary.locked && (
-              <Lock className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+              <LockClosedIcon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             {primary.label}
           </Button>
@@ -176,12 +171,12 @@ export function EditorTopBar({
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
                 <Button
-                  size="sm"
+                  size="toolbar"
                   className="rounded-l-none border-l border-primary-foreground/20 px-2"
                   aria-label={t("more_actions_aria")}
                   disabled={primary.disabled}
                 >
-                  <ChevronDown className="h-4 w-4" />
+                  <ChevronDownIcon className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-[260px]">
@@ -198,7 +193,7 @@ export function EditorTopBar({
             </DropdownMenu>
           )}
         </div>
-      </div>
+      </PageHeaderActions>
     </header>
   );
 }
@@ -211,12 +206,14 @@ function MenuEntry({ entry }: { entry: TopBarMenuEntry }) {
       className="items-start py-2"
     >
       <span className="flex h-5 w-4 shrink-0 items-center" aria-hidden="true">
-        {entry.selected && <Check className="h-3.5 w-3.5" strokeWidth={2.5} />}
+        {entry.selected && (
+          <CheckIcon className="h-3.5 w-3.5" strokeWidth={2} />
+        )}
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-[13px] leading-5">{entry.label}</span>
         {entry.reason && (
-          <span className="text-[11px] leading-4 text-muted-foreground">
+          <span className="text-xs leading-4 text-muted-foreground">
             {entry.reason}
           </span>
         )}

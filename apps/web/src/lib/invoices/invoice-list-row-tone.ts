@@ -1,13 +1,16 @@
 /**
  * Copy of Accounted's src/lib/invoices/invoice-list-row-tone.ts (invoicing.api.06): only dashboard pages and components import it.
  */
+import { isCreditNoteDocument } from "@/lib/bookkeeping/credit-note-state";
+import { isOwedInvoiceStatus } from "@/lib/bookkeeping/matchable-statuses";
 import type { Invoice } from "@/types";
+import { isInvoiceOverdue } from "./overdue";
 
 /**
  * Row tone for the customer invoice list (#2215): the list must read without
  * the status column. Four tones, three of which the eye separates at a glance:
  *
- * - settled: the row is done (paid, cancelled, credited) and recedes
+ * - settled: the row is done (paid, cancelled, credited, written off) and recedes
  * - open: a customer invoice waiting for money (sent, partially paid)
  * - overdue: an open customer invoice past its due date
  * - none: everything else (drafts, quotes, proformas, delivery notes, unpaid
@@ -25,22 +28,29 @@ export type InvoiceRowToneInput = Pick<
 > & {
   /** Older list rows can lack the column; the list treats a missing value as 'invoice'. */
   document_type?: Invoice["document_type"] | null;
+  due_date?: string | null;
+  remaining_amount?: number | null;
+  total?: number | null;
 };
 
 const SETTLED_STATUSES: ReadonlySet<Invoice["status"]> = new Set([
   "paid",
   "cancelled",
   "credited",
+  "written_off",
 ]);
 
-export function invoiceRowTone(invoice: InvoiceRowToneInput): InvoiceRowTone {
+export function invoiceRowTone(
+  invoice: InvoiceRowToneInput,
+  today?: string,
+): InvoiceRowTone {
   if (SETTLED_STATUSES.has(invoice.status)) return "settled";
   const isCustomerInvoice =
     (invoice.document_type || "invoice") === "invoice" &&
-    !invoice.credited_invoice_id;
+    !isCreditNoteDocument(invoice);
   if (!isCustomerInvoice) return "none";
-  if (invoice.status === "overdue") return "overdue";
-  if (invoice.status === "sent" || invoice.status === "partially_paid")
-    return "open";
+  // Past due with an open remainder, whatever the stored status (lib/invoices/overdue.ts).
+  if (isInvoiceOverdue(invoice, today)) return "overdue";
+  if (isOwedInvoiceStatus(invoice.status)) return "open";
   return "none";
 }

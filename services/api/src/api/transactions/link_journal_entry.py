@@ -42,7 +42,7 @@ from api.invoices.apply_invoice_payment import ROT_RUT_RECEIVABLE_ACCOUNT
 from api.invoices.customer_loss_doubtful import release_doubtful_reserve_after_change
 from api.invoices.invoice_settlement_side import resolve_invoice_settlement_side
 from api.invoices.matchable_statuses import MATCHABLE_INVOICE_STATUSES
-from api.invoices.voucher_matching import stored_remaining, voucher_capacity
+from api.invoices.voucher_matching_shared import SettlementVoucher, VoucherPaymentUse, stored_remaining, voucher_capacity
 from api.money import equal_ore, round_ore, sum_ore, to_double
 from api.reconciliation import db
 from api.transactions import link_learning
@@ -212,8 +212,9 @@ async def _clears_booked_ore(
     return False
   # 1513 is Skatteverket's ROT/RUT share, never what 1510 carries, so it is not counted.
   credited = sum_ore(line["credit_amount"] or 0 for line in side_lines if line["account_number"] != ROT_RUT_RECEIVABLE_ACCOUNT)
-  left = voucher_capacity(credited, rows or [], invoice["id"], "SEK")
-  return left is not None and equal_ore(left, carried)
+  uses: list[VoucherPaymentUse] = [{"invoice_id": str(row["invoice_id"]), "amount": row["amount"], "currency": row["currency"]} for row in rows or []]
+  capacity = voucher_capacity(SettlementVoucher(entry={}, amount=to_double(credited), line_currency="SEK"), uses, str(invoice["id"]), "SEK")
+  return capacity is not None and equal_ore(capacity[0], carried)
 
 
 async def link_transaction_to_journal_entry(
@@ -319,8 +320,9 @@ async def link_transaction_to_journal_entry(
   sale_plan = sale_first.SALE_FIRST_NOT_REQUIRED
   # sale_first and the Bokför step behind it log through structlog, not api.common.logger.
   sale_log = structlog.get_logger("transactions/link-journal-entry").bind(transactionId=transaction_id, journalEntryId=journal_entry_id)
+  sale_ctx = sale_first.SaleFirstContext(session, company_id, user_id, sale_log)
   if invoice and invoice_id:
-    planned = await sale_first.plan_sale_before_settlement_by_id(session, company_id, user_id, sale_log, invoice_id)
+    planned = await sale_first.plan_sale_before_settlement_by_id(sale_ctx, str(invoice_id))
     if isinstance(planned, sale_first.SaleFirstRefusal):
       return _refused(sale_first.sale_first_refusal_code(planned), planned.details)
     if planned.required:
@@ -378,7 +380,7 @@ async def link_transaction_to_journal_entry(
     prior_tx_state["cash_account_id"] = transaction["cash_account_id"]
 
   # The sale first: a correct booking of the sent invoice whatever happens to the link after it.
-  sale = await sale_first.book_sale_before_settlement(session, company_id, user_id, sale_log, sale_plan)
+  sale = await sale_first.book_sale_before_settlement(sale_ctx, sale_plan)
   if isinstance(sale, sale_first.SaleFirstRefusal):
     return _refused(sale_first.sale_first_refusal_code(sale), sale.details)
   sale_journal_entry_id = sale.journal_entry_id if sale.booked_here else None

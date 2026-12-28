@@ -1,19 +1,22 @@
-"""Port of src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts (19, the it.each counted once): POST
+"""Port of src/app/api/invoices/[id]/mark-sent/__tests__/route.test.ts (29, each it.each counted once): POST
 /invoices/{id}/mark-sent.
 
 The TS mocked the number allocation, react-pdf, the journal generator, the accrual schedules, issueCreditNote,
 uploadDocument and the manual delivery. Here they run for real against the database (the F-number, the verifikat
 through the engine, the archived document, the delivery row) with the template as `render_spy`; a case that needs a
-failure injects it at the seam the TS's mock stood for (the generator, the upload, a concurrent status flip).
+failure injects it at the seam the TS's mock stood for (the generator, the upload, a concurrent status flip). The
+kontantfaktura is settled by the real settle_invoice_payment.
 """
 
+import json
 from datetime import date
 from typing import Any
 from uuid import UUID
 
 import httpx
 import pytest
-from api.invoices import issue_and_book
+from api.bookkeeping.service import AccountsNotInChartError
+from api.invoices import issue_and_book, settle_invoice_payment
 from api.models.user import User
 from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.invoicing.conftest import RenderSpy, insert_customer, insert_draft_entry, insert_invoice, upsert_settings
@@ -373,3 +376,182 @@ async def test_renders_the_archived_pdf_as_if_already_sent(
   assert len(render_spy.calls) == 1
   assert render_spy.last.invoice["status"] == "sent"
   assert render_spy.last.invoice["invoice_number"] == "F-2026010"
+
+
+async def lines_of(session: AsyncSession, entry_id: Any) -> list[tuple[str, float, float]]:
+  rows = await session.execute(
+    text("SELECT account_number, debit_amount, credit_amount FROM journal_entry_lines WHERE journal_entry_id = CAST(:j AS uuid) ORDER BY account_number"),
+    {"j": str(entry_id)},
+  )
+  return [(account, float(debit), float(credit)) for account, debit, credit in rows]
+
+
+class TestDeferredOriginalNeverBooked:
+  """accounted#45: under deferred booking an unbooked original is booked first by the shared issue step; the dashboard
+  door answers with both verifikat, or the refusal that names the fix."""
+
+  async def test_books_the_original_first_and_answers_with_its_new_verifikat(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+  ) -> None:
+    await seed_credit(session, company, user)
+    await session.execute(text("UPDATE invoices SET journal_entry_id = NULL WHERE id = :i"), {"i": INVOICE_ID})
+    await upsert_settings(session, company, user.id, defer_invoice_booking=True)
+    before = await entries(session, company)
+    res = await client.post(url(CREDIT_ID))
+    body = res.json()
+    assert res.status_code == 200, body
+    original = await row(session)
+    credit = await row(session, CREDIT_ID)
+    assert body["journal_entry_id"] == str(credit["journal_entry_id"])
+    assert body["original_journal_entry_id"] == str(original["journal_entry_id"])
+    assert await entries(session, company) == before + 2
+    assert await lines_of(session, original["journal_entry_id"]) == [("1510", 12500.0, 0.0), ("2611", 0.0, 2500.0), ("3001", 0.0, 10000.0)]
+    assert await lines_of(session, credit["journal_entry_id"]) == [("1510", 0.0, 12500.0), ("2611", 2500.0, 0.0), ("3001", 10000.0, 0.0)]
+    assert (original["status"], float(original["remaining_amount"])) == ("credited", 0.0)
+
+  async def test_refuses_with_the_code_that_names_the_fix_when_the_originals_period_is_locked(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+  ) -> None:
+    await seed_credit(session, company, user, period=False)
+    await insert_fiscal_period(session, user.id, company, period_start=date(2024, 1, 1), period_end=date(2024, 12, 31), name="2024", is_closed=True)
+    await insert_fiscal_period(session, user.id, company, period_start=date(2025, 1, 1), period_end=date(2025, 12, 31), name="2025")
+    await session.execute(text("UPDATE invoices SET invoice_date = '2025-02-01' WHERE id = :i"), {"i": CREDIT_ID})
+    await upsert_settings(session, company, user.id, defer_invoice_booking=True)
+    res = await client.post(url(CREDIT_ID))
+    assert res.status_code == 400
+    error = res.json()["error"]
+    assert error["code"] == "INVOICE_CREDIT_ORIGINAL_PERIOD_LOCKED"
+    assert error["details"]["original_invoice_id"] == str(INVOICE_ID)
+    assert error["details"]["failure_steps"] == ["original_booking"]
+    assert (await row(session, CREDIT_ID))["status"] == "draft"
+    assert (await row(session))["journal_entry_id"] is None
+    assert await documents(session, company) == []
+
+
+async def test_refuses_a_credit_note_imported_without_a_link(client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+  """It has no original to reference (ML 17 kap 22 §)."""
+  await seed(session, company, user, total=-500)
+  res = await client.post(url(INVOICE_ID))
+  assert res.status_code == 400
+  assert res.json()["error"]["code"] == "INVOICE_CREDIT_NOTE_NOT_ISSUABLE"
+  assert await entries(session, company) == 0
+
+
+async def test_marks_a_delivery_note_sent_without_a_verifikat(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+) -> None:
+  """Its only way out of draft."""
+  await seed(session, company, user, document_type="delivery_note", total=0, moms_ruta=None, vat_treatment="exempt")
+  res = await client.post(url(INVOICE_ID))
+  assert res.status_code == 200
+  assert (await row(session))["status"] == "sent"
+  assert await entries(session, company) == 0
+
+
+class TestKontantfakturaPaidAtIssue:
+  """crm#1281: a kontantfaktura is issued paid, with one cash verifikat."""
+
+  PAID = {"paid_at_issue": {"account_number": "1930"}}
+
+  async def seed(self, session: AsyncSession, company: UUID, user: User, **invoice: Any) -> None:
+    await seed(session, company, user, **invoice)
+
+  async def assert_untouched(self, session: AsyncSession, company: UUID) -> None:
+    invoice = await row(session)
+    assert (invoice["status"], invoice["invoice_number"]) == ("draft", None)
+    assert await entries(session, company) == 0
+
+  async def test_issues_the_invoice_paid_with_one_cash_verifikat_on_the_chosen_account(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy
+  ) -> None:
+    await self.seed(session, company, user, remaining_amount=12500)
+    res = await client.post(url(INVOICE_ID), json=self.PAID)
+    body = res.json()
+    assert res.status_code == 200, body
+    invoice = await row(session)
+    assert (body["success"], body["status"]) == (True, "paid")
+    assert (invoice["status"], float(invoice["paid_amount"]), float(invoice["remaining_amount"])) == ("paid", 12500.0, 0.0)
+    # One verifikat: the payment, booking the sale and never a 1510 registration, dated the fakturadatum.
+    assert await entries(session, company) == 1
+    assert await lines_of(session, body["journal_entry_id"]) == [("1930", 12500.0, 0.0), ("2611", 0.0, 2500.0), ("3001", 0.0, 10000.0)]
+    booked = (await session.execute(text("SELECT entry_date FROM journal_entries WHERE id = CAST(:j AS uuid)"), {"j": body["journal_entry_id"]})).scalar_one()
+    assert booked == date(2024, 6, 15)
+    # The archived underlag is the paid receipt, on the cash verifikat.
+    assert render_spy.last.invoice["status"] == "paid"
+    assert [str(d["journal_entry_id"]) for d in await documents(session, company)] == [body["journal_entry_id"]]
+
+  async def test_returns_400_for_a_payment_account_outside_19xx_1686_and_the_store_accounts(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await self.seed(session, company, user, invoice_number=None)
+    await insert_store(session, company, user, {"klarna": {"mode": "book", "account": "1517"}, "faktura": {"mode": "skip"}})
+    res = await client.post(url(INVOICE_ID), json={"paid_at_issue": {"account_number": "1510"}})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "INVOICE_PAID_AT_ISSUE_ACCOUNT_NOT_ALLOWED"
+    assert res.json()["error"]["details"] == {"account_number": "1510", "provider_accounts": ["1517"]}
+    await self.assert_untouched(session, company)
+
+  async def test_returns_400_for_an_account_that_is_no_account_number(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    await self.seed(session, company, user, invoice_number=None)
+    res = await client.post(url(INVOICE_ID), json={"paid_at_issue": {"account_number": "19"}})
+    assert res.status_code == 400
+    await self.assert_untouched(session, company)
+
+  @pytest.mark.parametrize("reason", ["not_invoice", "periodisering", "custom_lines"])
+  async def test_refuses_a_kontantfaktura(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, reason: str) -> None:
+    await self.seed(session, company, user, invoice_number=None, **({"document_type": "proforma"} if reason == "not_invoice" else {}))
+    body: dict[str, Any] = dict(self.PAID)
+    if reason == "periodisering":
+      await session.execute(
+        text("UPDATE invoice_items SET accrual_period_start = '2024-07-01', accrual_period_end = '2025-06-30' WHERE invoice_id = :i"), {"i": INVOICE_ID}
+      )
+    if reason == "custom_lines":
+      body["lines"] = [
+        {"account_number": "1510", "debit_amount": 12500, "credit_amount": 0},
+        {"account_number": "3001", "debit_amount": 0, "credit_amount": 10000},
+        {"account_number": "2611", "debit_amount": 0, "credit_amount": 2500},
+      ]
+    res = await client.post(url(INVOICE_ID), json=body)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "INVOICE_PAID_AT_ISSUE_NOT_ALLOWED"
+    assert res.json()["error"]["details"]["reason"] == reason
+    await self.assert_untouched(session, company)
+
+  async def test_refuses_a_kontantfaktura_for_a_credit_note(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
+    await seed_credit(session, company, user)
+    before = await entries(session, company)
+    res = await client.post(url(CREDIT_ID), json=self.PAID)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "INVOICE_PAID_AT_ISSUE_NOT_ALLOWED"
+    assert res.json()["error"]["details"]["reason"] == "credit_note"
+    assert (await row(session, CREDIT_ID))["status"] == "draft"
+    assert await entries(session, company) == before
+
+  async def test_answers_with_the_engines_own_refusal_and_leaves_the_draft_when_the_payment_cannot_be_booked(
+    self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, render_spy: RenderSpy, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await self.seed(session, company, user)
+    refusal = AccountsNotInChartError(["1930"])
+
+    async def refused(*args: Any, **kwargs: Any) -> dict[str, Any]:
+      return {"ok": False, "code": "BOOKKEEPING_ERROR", "error": refusal}
+
+    monkeypatch.setattr(settle_invoice_payment, "settle_invoice_payment", refused)
+    res = await client.post(url(INVOICE_ID), json=self.PAID)
+    assert res.status_code >= 400
+    assert res.json()["error"]["code"] == refusal.code
+    assert (await row(session))["status"] == "draft"
+    assert await documents(session, company) == []
+    assert (await session.execute(text("SELECT count(*) FROM invoice_deliveries WHERE invoice_id = :i"), {"i": INVOICE_ID})).scalar_one() == 0
+
+
+async def insert_store(session: AsyncSession, company: UUID, user: User, account_map: dict[str, Any]) -> None:
+  await session.execute(
+    text("""
+      INSERT INTO webshop_store_settings (company_id, user_id, platform, store_scope, payment_method_account_map)
+      VALUES (:c, :u, 'shopify', 'test', CAST(:m AS jsonb))
+    """),
+    {"c": company, "u": user.id, "m": json.dumps(account_map)},
+  )

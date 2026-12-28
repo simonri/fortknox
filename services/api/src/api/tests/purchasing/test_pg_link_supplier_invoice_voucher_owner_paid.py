@@ -9,20 +9,18 @@ purchase: an owner's deposit, a cleared skuld, an employee's utlägg (2820) and 
 supplier_invoice_settlement_line() and supplier_invoice_voucher_books_purchase() are no SQL functions here: the RPC's
 port carries them as a predicate over its lines and a query over the verifikat, so the parity cases drive those two. The
 other half of the parity, the matcher's settles_on_account and voucher_books_purchase, is invoicing's
-(invoicing.delta.17), and runs the same tables once it lands (needs_stub). A line without an account cannot be stored
+(api.invoices.supplier_settlement_side), and runs the same tables. A line without an account cannot be stored
 (NOT NULL), so that case is the matcher's alone. 'neither function is callable by anon' becomes "no SQL function of
 either name is left" (PLAN 4.1 step 4).
 """
 
-import importlib
-from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import pytest
-from api.invoices.supplier_settlement_side import AP_DEBIT_SIDE, SupplierSettlementSide
+from api.invoices.supplier_settlement_side import AP_DEBIT_SIDE, SupplierSettlementSide, settles_on_account, voucher_books_purchase
 from api.supplier_invoices.voucher_settlement_rpc import _settlement_line, _voucher_books_purchase
 from api.tests.fixtures.pg import Line, Seeded, insert_draft_journal_entry, scalar
 from api.tests.purchasing.settlement_seed import cash_payment_lines, payment_rows, seed_company_with_method, seed_supplier_invoice, seed_voucher
@@ -173,11 +171,6 @@ class TestAKontantmetodPurchaseTheOwnerPaidPrivately:
 # ── Parity: the RPC's rules and the matcher's twins, over the same tables ────────────────────────────────────────
 
 
-def matcher_twin(name: str) -> Callable[..., bool]:
-  """settles_on_account / voucher_books_purchase, by name: this branch has the module without them."""
-  return getattr(importlib.import_module("api.invoices.supplier_settlement_side"), name)
-
-
 SETTLEMENT_LINE_CASES = [
   ("bank_credit", "1930", False, True),
   ("bank_credit", "1910", True, True),
@@ -210,20 +203,18 @@ class TestSettlementLineParity:
   async def test_the_rpc_reads_the_line(self, session: AsyncSession, side: str, account: str, books_purchase: bool, expected: bool) -> None:
     assert await settles(session, side, account, books_purchase) is expected
 
-  @pytest.mark.needs_stub("api.invoices.supplier_settlement_side.settles_on_account")
   @pytest.mark.parametrize(("side", "account", "books_purchase", "expected"), SETTLEMENT_LINE_CASES)
   def test_the_matcher_agrees(self, side: str, account: str, books_purchase: bool, expected: bool) -> None:
     settlement_side = BANK_CREDIT_SIDE if side == "bank_credit" else AP_DEBIT_SIDE
-    assert matcher_twin("settles_on_account")(settlement_side, account, books_purchase) is expected
+    assert settles_on_account(settlement_side, account, books_purchase) is expected
 
   @pytest.mark.asyncio
   async def test_a_missing_account_never_settles(self, session: AsyncSession) -> None:
     for books_purchase in (True, False):
       assert await settles(session, "bank_credit", None, books_purchase) is False
 
-  @pytest.mark.needs_stub("api.invoices.supplier_settlement_side.settles_on_account")
   def test_a_missing_account_never_settles_for_the_matcher(self) -> None:
-    assert matcher_twin("settles_on_account")(BANK_CREDIT_SIDE, None, True) is False
+    assert settles_on_account(BANK_CREDIT_SIDE, None, True) is False
 
 
 type Row = tuple[str | None, int | str, int | str]
@@ -278,13 +269,12 @@ class TestBooksPurchaseParity:
 
     assert await _voucher_books_purchase(session, str(entry_id), str(invoice_id)) is expected
 
-  @pytest.mark.needs_stub("api.invoices.supplier_settlement_side.voucher_books_purchase")
   @pytest.mark.parametrize(
     ("rows", "line_accounts", "expected"), [pytest.param(rows, accounts, expected, id=label) for label, rows, accounts, expected in BOOKS_PURCHASE_CASES]
   )
   def test_the_matcher_agrees(self, rows: list[Row], line_accounts: list[str], expected: bool) -> None:
     lines = [{"account_number": account, "debit_amount": debit, "credit_amount": credit} for account, debit, credit in rows]
-    assert matcher_twin("voucher_books_purchase")(lines, line_accounts) is expected
+    assert voucher_books_purchase(lines, line_accounts) is expected
 
   @pytest.mark.asyncio
   async def test_reads_a_missing_verifikat_or_invoice_as_empty(self, session: AsyncSession) -> None:

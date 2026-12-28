@@ -1,4 +1,4 @@
-"""Port of src/lib/invoices/__tests__/amount-due.test.ts (12 cases): what an invoice still asks the customer to pay,
+"""Port of src/lib/invoices/__tests__/amount-due.test.ts (13 cases): what an invoice still asks the customer to pay,
 the one figure the PDF payment box and every payment QR (Swish, payment link, bank app) share."""
 
 from decimal import Decimal
@@ -66,3 +66,11 @@ class TestPartlyPaidRemainder:
     assert partly_paid_remainder({"paid_amount": 100, "remaining_amount": -5}, 1000) == 0
     assert partly_paid_remainder({"paid_amount": 1200, "remaining_amount": None}, 1000) == 0
     assert partly_paid_remainder({"paid_amount": None, "remaining_amount": None}, 1000) == 1000
+
+
+class TestACreditNoteImportedWithoutALink:
+  def test_asks_for_no_payment_a_draft_included(self) -> None:
+    for status in ("draft", "sent", "overdue"):
+      imported = make_invoice(status=status, total=-500, credited_invoice_id=None)
+      assert is_invoice_payable_status(imported) is False, status
+      assert invoice_amount_due(imported, COMPANY) == 0, status

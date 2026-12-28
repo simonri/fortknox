@@ -1,10 +1,9 @@
-"""src/lib/invoices/matchable-statuses.ts (invoicing.api.07): the invoice statuses a bank transaction can still be
-matched against.
+"""src/lib/bookkeeping/matchable-statuses.ts (invoicing.api.07): the statuses of an invoice the customer still owes, and
+the invoice statuses a bank transaction can still be matched against.
 
-They mirror the CAS guards the match routes enforce (POST /transactions/{id}/match-invoice and
-/match-supplier-invoice). Every surface that offers a match (suggestion lists, the match dialog, the batch-allocation
-picker) filters on the same lists; offering a target outside them produces a confirm button that can only fail with
-MATCH_INVOICE_ALREADY_PAID / MATCH_SI_ALREADY_PAID.
+The match routes' CAS guards (dashboard and v1 match-invoice and match-supplier-invoice), the link to an existing
+verifikat, the agent's match tools, the suggestion passes and the pickers all read these lists, so a surface cannot offer
+a target the confirm refuses with MATCH_INVOICE_ALREADY_PAID / MATCH_SI_ALREADY_PAID, nor hide one it takes.
 """
 
 from collections.abc import Mapping, Sequence
@@ -12,13 +11,28 @@ from typing import Any, Literal
 
 from api.money import to_double
 
-# The statuses in which the customer still owes on an invoice (OWED_INVOICE_STATUSES at f55bc8614, added by
-# bookkeeping.delta.27 for the kontantmetod cut-off).
 OWED_INVOICE_STATUSES: tuple[str, ...] = ("sent", "overdue", "partially_paid")
+"""Statuses of an invoice the customer still owes, the one list for every reader: reminders, collections, the reskontra,
+the year-end reads."""
 
 MATCHABLE_INVOICE_STATUSES = OWED_INVOICE_STATUSES
 
 MATCHABLE_SUPPLIER_INVOICE_STATUSES: tuple[str, ...] = ("registered", "approved", "overdue", "partially_paid")
+
+
+def is_owed_invoice_status(status: str | None) -> bool:
+  """Whether the customer still owes on an invoice in this status."""
+  return (status or "") in OWED_INVOICE_STATUSES
+
+
+is_matchable_invoice_status = is_owed_invoice_status
+"""Whether a customer invoice in this status can still take a matched payment."""
+
+
+def is_matchable_supplier_invoice_status(status: str | None) -> bool:
+  """Whether a supplier invoice in this status can still take a matched payment."""
+  return (status or "") in MATCHABLE_SUPPLIER_INVOICE_STATUSES
+
 
 type InvoiceMatchTargetState = Literal["matchable", "settled", "not_open"]
 
@@ -39,16 +53,6 @@ def get_invoice_match_target_state(candidate: Mapping[str, Any] | None) -> Invoi
 
 def get_supplier_invoice_match_target_state(candidate: Mapping[str, Any] | None) -> InvoiceMatchTargetState:
   return _match_target_state(candidate, MATCHABLE_SUPPLIER_INVOICE_STATUSES)
-
-
-def is_matchable_invoice(candidate: Mapping[str, Any] | None) -> bool:
-  """Matchable when the status is still open AND an outstanding balance remains. Both columns are NOT NULL in the
-  schema, so a missing value cannot silently hide a legitimate suggestion."""
-  return get_invoice_match_target_state(candidate) == "matchable"
-
-
-def is_matchable_supplier_invoice(candidate: Mapping[str, Any] | None) -> bool:
-  return get_supplier_invoice_match_target_state(candidate) == "matchable"
 
 
 NON_ISSUED_INVOICE_STATUSES: tuple[str, ...] = ("draft", "cancelled")

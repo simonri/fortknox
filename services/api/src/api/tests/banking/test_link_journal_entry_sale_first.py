@@ -99,11 +99,11 @@ async def sale(session: AsyncSession, company: UUID, user: User, recorder: Recor
   s = Sale(session, company, user, tx_id)
   write = link_journal_entry.write_bank_link
 
-  async def plan(_session: Any, company_id: Any, _user: Any, _log: Any, invoice_id: Any, settlement_date: Any = None) -> Any:
-    s.calls.append(("plan", (company_id, invoice_id)))
+  async def plan(ctx: sale_first.SaleFirstContext, invoice_id: Any, *, settlement_date: Any = None) -> Any:
+    s.calls.append(("plan", (ctx.company_id, invoice_id)))
     return s.plan
 
-  async def book(_session: Any, _company: Any, _user: Any, _log: Any, planned: Any) -> Any:
+  async def book(_ctx: Any, planned: Any) -> Any:
     if not planned.required:
       return SaleFirstBooking()
     s.calls.append(("book", planned))
@@ -221,7 +221,7 @@ class TestTheRealRule:
 
     monkeypatch.setattr(sale_first, "plan_sale_before_settlement_by_id", plan_sale_before_settlement_by_id)
     monkeypatch.setattr(sale_first, "book_sale_before_settlement", book_sale_before_settlement)
-    monkeypatch.setattr(book_service, "book_invoice", book_invoice)
+    monkeypatch.setattr(sale_first, "book_invoice", book_invoice)
     return dry_runs
 
   async def test_a_commit_the_bokfor_step_refuses_answers_its_code_and_writes_no_bank_link(self, sale: Sale, bokfor: list[bool]) -> None:

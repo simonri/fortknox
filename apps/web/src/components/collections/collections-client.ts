@@ -1,65 +1,35 @@
 "use client";
 
+// Port of Accounted's src/components/collections/collections-client.ts (invoicing.web.09, ported early by invoicing.web.08).
+
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import type { ActivationErrorKey } from "@/lib/collections/activation-form";
+import type {
+  CollectionsFeatures,
+  ProviderProfile,
+} from "@/lib/collections/connect-contract";
+import type {
+  ActivationContext,
+  CollectionConnectionView,
+  CollectionsAvailability,
+} from "@/lib/collections/connection-types";
 import { collectionsErrorMessage } from "@/lib/collections/errors";
+import { getErrorMessage } from "@/lib/errors/get-error-message";
 import { apiFetch } from "@/lib/extensions/api-fetch";
 
-/**
- * The browser readers of Accounted's src/components/collections/collections-client.ts (invoicing.web.09), copied
- * ahead with their TS bodies: useCollectionsAvailability and collectionsEntryShown by tenancy.delta.06 for
- * InvoicingSettingsContent's "Påminnelser och inkasso" row, and the settings page's read (useCollectionsSettings),
- * the provider's words (providerWords, capitalizeFirst, useCollectionsWords) and collectionsErrorMessageFor by
- * tenancy.web.09 for CollectionsSettingsContent (rows in docs/port/manifest/stubs/tenancy.csv). The reads are
- * GET /collections/availability and GET /settings/collections over apiFetch; until invoicing serves the collections
- * services, the availability answer is null (the entry stays hidden) and the settings read fails (the page's retry
- * state). collectionsAction comes with invoicing's port of the activation and connection panels.
- * invoicing.web.09 replaces this file with the whole module.
- */
+export type { CollectionConnectionView, CollectionsAvailability };
 
 /**
- * The fields of lib/collections/availability.ts CollectionsAvailability the settings read; the rest of the shape
- * (enabled, pilot, capability, ladderEnabled, deliveryEnabled, provider) comes with invoicing's port; markUrl and the connection view were added by tenancy.delta.06 for the Kopplingar row.
+ * Browser side of the collections settings: the data the page renders from,
+ * the provider's name in a sentence, and the calls to the routes.
  */
-export interface CollectionsAvailability {
-  obligations: boolean;
-  /** A sandbox company: the fake provider, a "test mode" banner, nothing reaches a customer. */
-  sandbox?: boolean;
-  /** Where the start entry points stand (flags.ts collectionsStartState). */
-  start: "hidden" | "upgrade" | "activate" | "ready";
-  connection: CollectionConnectionView | null;
-  /** The provider's name to show, or null (the UI then says "inkassobolaget"). */
-  displayName?: string | null;
-  /** The provider's square mark from Connect; null in a sandbox and without a connector. */
-  markUrl?: string | null;
-}
-
-/** lib/collections/connection.ts CollectionConnectionView: the fields the settings section reads. */
-export interface CollectionConnectionView {
-  id: string;
-  displayName: string;
-  state: string;
-  subStatus: string | null;
-  health: "ok" | "degraded" | "action_required" | null;
-  healthCause: string | null;
-  healthAction: "retry_later" | "contact_support" | null;
-  submittedAt: string | null;
-  /** Onboarding reached the provider: there is a handle to act on. */
-  onboarded: boolean;
-}
-
-/** @accounted/connect-contract ProviderProfile and CollectionsFeatures: the fields the settings section reads. */
-export interface CollectionsProviderEntry {
-  profile: { termsVersion: string | null; feeSummarySv?: string | null };
-  features: { stepApprovalAction: boolean };
-}
 
 export interface CollectionsSettingsData {
   availability: CollectionsAvailability;
   connection: CollectionConnectionView | null;
-  provider: CollectionsProviderEntry | null;
-  /** lib/collections/connection-service.ts ActivationContext, read by the activation stepper (invoicing). */
-  activation: object | null;
+  provider: { profile: ProviderProfile; features: CollectionsFeatures } | null;
+  activation: ActivationContext | null;
   canManage: boolean;
 }
 
@@ -105,6 +75,53 @@ export function useCollectionsWords(name: string | null | undefined) {
     [t, words],
   );
   return { t, tp, locale, words };
+}
+
+export type ActionResult<T = unknown> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      message: string;
+      fieldErrors: Record<string, ActivationErrorKey>;
+    };
+
+/** POST or PATCH a collections settings route; field errors come back as keys, anything else as one sentence. */
+export async function collectionsAction<T = unknown>(
+  path: string,
+  body: unknown,
+  locale: Locale,
+  method: "POST" | "PATCH" = "POST",
+): Promise<ActionResult<T>> {
+  try {
+    const res = await apiFetch(`/settings/collections${path}`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    });
+    const json = (await res.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+    if (res.ok) return { ok: true, data: (json?.data ?? null) as T };
+    const fieldErrors: Record<string, ActivationErrorKey> = {};
+    if (json?.type === "validation_error" && Array.isArray(json.errors)) {
+      for (const e of json.errors as { field?: string; message?: string }[]) {
+        if (e.field && e.message)
+          fieldErrors[e.field] = e.message as ActivationErrorKey;
+      }
+    }
+    return {
+      ok: false,
+      message: getErrorMessage(json, { statusCode: res.status, locale }),
+      fieldErrors,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: getErrorMessage(error, { locale }),
+      fieldErrors: {},
+    };
+  }
 }
 
 /** GET /api/settings/collections, with a reload. */

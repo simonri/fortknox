@@ -83,8 +83,8 @@ describe("messages/en.json", () => {
   });
 
   it("carries keys only the previous pin had while base-pin components read them", () => {
-    // invoice_review left the catalog at f55bc8614; InvoiceReviewContent (invoicing.web.05) still reads it until its
-    // delta chunk closes (DECISIONS web_shell.delta.04).
+    // invoice_review left the catalog at f55bc8614 and goes with --no-carry (DECISIONS web_shell.delta.04); its last
+    // reader, InvoiceReviewContent, went in invoicing.delta.05.
     const carried = Object.fromEntries(leaves);
     expect(carried["invoice_review.vat_at_rate"]).toBe("VAT {rate}%");
   });

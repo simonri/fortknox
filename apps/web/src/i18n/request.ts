@@ -19,13 +19,21 @@ const CATALOGS = import.meta.glob<{ default: AbstractIntlMessages }>(
   "../messages/*.json",
 );
 
+/** One language's catalog, for a page worded in a reader's language rather than the visitor's locale. */
+export async function loadMessages(
+  locale: string,
+): Promise<AbstractIntlMessages> {
+  const load = CATALOGS[`../messages/${locale}.json`];
+  return load ? (await load()).default : {};
+}
+
 export async function getRequestConfig(
   cookieHeader: string = typeof document !== "undefined" ? document.cookie : "",
 ): Promise<RequestConfig> {
   const locale = localeFromCookieHeader(cookieHeader);
-
-  const load = CATALOGS[`../messages/${locale}.json`];
-  const messages = load ? (await load()).default : {};
-
-  return { locale, messages, timeZone: APP_TIME_ZONE };
+  return {
+    locale,
+    messages: await loadMessages(locale),
+    timeZone: APP_TIME_ZONE,
+  };
 }

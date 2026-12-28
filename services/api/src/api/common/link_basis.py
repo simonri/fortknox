@@ -11,6 +11,9 @@ raises: a value outside the door vocabulary resolves to None.
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.bookkeeping.actor_context import get_actor
+from api.common.db.context import current_db_context
+
 DOOR_LINK_BASES = frozenset(
   {"user_confirmed", "user_created", "rule_ocr_reference", "rule_amount_date", "rule_counterparty", "import_carried_over", "system_derived"}
 )
@@ -39,3 +42,13 @@ async def resolve_link_basis(session: AsyncSession, door: str | None, actor_type
   if actor is None:
     actor = (await session.execute(text("SELECT NULLIF(pg_catalog.current_setting('app.actor_type', true), '')"))).scalar_one()
   return door_link_basis(door, actor)
+
+
+async def commit_actor_link_basis(session: AsyncSession, door: str) -> str | None:
+  """resolve_link_basis(door, p_actor_type) as a posting function's port calls it: the commit actor, else the session's
+  actor setting. A system session with no user only marks the service door, which carried no actor setting in Accounted."""
+  actor = get_actor()
+  ctx = current_db_context(session)
+  if actor is None and ctx is not None and ctx.user_id is None and ctx.actor_type == "system":
+    return door_link_basis(door, None)
+  return await resolve_link_basis(session, door, actor.type if actor is not None else None)

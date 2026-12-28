@@ -6,7 +6,7 @@ import math
 from decimal import Decimal
 
 import pytest
-from api.invoices.contrast_check import get_contrast_ratio, is_wcag_aa_compliant
+from api.invoices.contrast_check import get_contrast_ratio
 from api.invoices.customer_share import invoice_customer_outstanding, invoice_customer_share
 from api.invoices.seller_vat_number import get_credit_note_send_mode
 from api.money import from_double, round_ore_double
@@ -43,27 +43,32 @@ class TestGetContrastRatio:
         get_contrast_ratio(bad, "#ffffff")
 
 
-class TestIsWcagAACompliant:
+def passes_aa(fg: str, bg: str) -> bool:
+  """WCAG 2.2 AA for normal text, the threshold lib/branding/resolve.ts applies."""
+  return get_contrast_ratio(fg, bg) >= 4.5
+
+
+class TestWcagAAOnWhite:
   def test_passes_for_the_pdf_default_primary_color(self) -> None:
-    assert is_wcag_aa_compliant("#1a1a1a", "#ffffff") is True
+    assert passes_aa("#1a1a1a", "#ffffff") is True
 
   def test_passes_for_the_pdf_default_accent_color(self) -> None:
-    assert is_wcag_aa_compliant("#666666", "#ffffff") is True
+    assert passes_aa("#666666", "#ffffff") is True
 
   def test_fails_for_pure_yellow_on_white(self) -> None:
-    assert is_wcag_aa_compliant("#ffff00", "#ffffff") is False
+    assert passes_aa("#ffff00", "#ffffff") is False
 
   def test_terracotta_passes_aa_on_white(self) -> None:
-    assert is_wcag_aa_compliant("#c2410c", "#ffffff") is True
+    assert passes_aa("#c2410c", "#ffffff") is True
 
   def test_sage_fails_aa_on_white(self) -> None:
-    assert is_wcag_aa_compliant("#84a98c", "#ffffff") is False
+    assert passes_aa("#84a98c", "#ffffff") is False
 
   def test_ochre_fails_aa_on_white(self) -> None:
-    assert is_wcag_aa_compliant("#d4a373", "#ffffff") is False
+    assert passes_aa("#d4a373", "#ffffff") is False
 
   def test_a_very_dark_sage_passes_aa_on_white(self) -> None:
-    assert is_wcag_aa_compliant("#2d5a3e", "#ffffff") is True
+    assert passes_aa("#2d5a3e", "#ffffff") is True
 
 
 # ── customer-share.test.ts ──────────────────────────────────────────────────────────────────────────────────────────

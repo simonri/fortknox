@@ -2,13 +2,14 @@
 
 A self-hosted instance with a connector key and no Qvalia keys of its own reaches the access point through the
 Accounted Connect service (`/api/connect/peppol/*`). The service speaks the PeppolTransport operations, not Qvalia
-paths, so the instance never learns the partner or account numbers and the service can enforce ownership: a key can
+paths, so the instance never holds partner or account numbers and the service can enforce ownership: a key can
 only poll, fetch evidence for, or receive documents belonging to participants and submissions it registered itself.
 This port keeps only the wire contract: the operation table and its response schemas are mcp's
 (api.mcp.service.PEPPOL_OPERATIONS, safe_parse_peppol_operation_response, safe_parse_connector_error).
 
-Webhooks are not brokered: Qvalia posts to the hosted webhook, which only knows hosted deliveries. The instance learns
-outbound status by polling (`poll_delivery_status`, driven by the Peppol outbound status job).
+Webhooks are not brokered: Qvalia posts to the service's own webhook route, which keeps only failure reasons and attaches
+them to the polled status. The instance learns outbound status by polling (`poll_delivery_status`, driven by the Peppol
+outbound status job).
 """
 
 import asyncio
@@ -178,6 +179,8 @@ def _registration_json(registration: PeppolRecipientRegistrationInput) -> dict[s
 
 
 def _inbound_list_json(options: PeppolInboundListOptions) -> dict[str, Any]:
+  """The caller's time limit (timeout_ms) is not part of the hosted request: this listing is a cursor read that consumes
+  nothing, given up at the read limit."""
   return _without_none(
     {"documentType": options.document_type, "limit": options.limit, "includeRead": options.include_read, "receivedAfter": options.received_after}
   )
@@ -264,9 +267,8 @@ class ConnectorPeppolTransport:
   ) -> Any:
     controller = AbortController()
     cancel_timeout = _schedule_timeout(OPERATION_TIMEOUT_MS.get(operation, DEFAULT_TIMEOUT_MS), controller.abort)
-    headers = {"Authorization": f"Bearer {self._key}", "Content-Type": "application/json", "Accept": "application/json"}
-    if company_ref:
-      headers[connect.CONNECTOR_COMPANY_HEADER] = company_ref
+    # Bearer key, contract version and (when known) the company header.
+    headers = connect.connector_headers(key=self._key, company_id=company_ref, json=True)
     fetch_impl = self._deps.fetch or fetch_module.fetch
     # The body is read INSIDE the timeout window: a response whose headers arrive and whose body then stalls must not
     # hold the caller forever, and a body-read failure is a transport failure like any other.

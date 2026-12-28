@@ -6,11 +6,7 @@ Rows that clear what 1510 carries settle the invoice in full, whatever reached t
 carries the total are planned as before. The judge is the ledger itself: 1510 over the invoice's verifikat, summed from
 journal_entry_lines, against the kundreskontra.
 
-The door is api.invoices.settle_invoice_payment.settle_invoice_payment, ported at the previous pin: the ore-left plan
-arrives with invoicing.delta.17 (src/lib/invoices/settle-invoice-payment.ts), so the five cases that need it are
-behind_pin on that row until it closes; the two "as before" cases run. The TS door also passed paymentSource 'manual',
-which the previous pin's port does not take yet; it only sets invoice_payments.source and the link basis, which no case
-reads, so the calls leave it out.
+The door is api.invoices.settle_invoice_payment.settle_invoice_payment.
 """
 
 from collections.abc import Mapping
@@ -25,13 +21,10 @@ from api.bookkeeping.rows import pg_row
 from api.invoices.settle_invoice_payment import settle_invoice_payment
 from api.tests.fixtures.bank_row_shapes import Books, books
 from api.tests.fixtures.pg import Line, insert_posted_journal_entry
-from api.tests.port_manifest import behind_pin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
-
-ore_left = behind_pin("files", "src/lib/invoices/settle-invoice-payment.ts", "settleInvoicePayment's ore-left plan (INVOICE_PAID_ORE_LEFT)")
 
 type Row = tuple[str, Decimal | int, Decimal | int]
 
@@ -100,6 +93,7 @@ async def settle(session: AsyncSession, b: Books, row: Mapping[str, Any], lines:
       entity_type="aktiebolag",
       custom_lines=custom_lines,
       settlement_account_number="1930",
+      payment_source="manual",
     )
 
   return await run_with_actor(CommitActor("user"), run)
@@ -155,7 +149,6 @@ async def written(session: AsyncSession, b: Books, invoice_id: Any) -> dict[str,
 
 
 class TestMarkPaidWithOwnRowsTheInvoiceVerifikatHavingBookedTheOre:
-  @ore_left
   async def test_rounded_up_rows_at_the_reskontra_figure_are_refused_with_nothing_written(self, session: AsyncSession) -> None:
     b = await books(session)
     row, issue_id = await rounded_up(session, b)
@@ -167,7 +160,6 @@ class TestMarkPaidWithOwnRowsTheInvoiceVerifikatHavingBookedTheOre:
     assert await invoice_row(session, row["id"]) == {"status": "sent", "paid": 0, "remaining": D("999.75")}
     assert await ledger(session, row["id"], issue_id, "1510") == 1000
 
-  @ore_left
   async def test_rounded_up_rows_that_clear_the_1000_settle_in_full(self, session: AsyncSession) -> None:
     b = await books(session)
     row, issue_id = await rounded_up(session, b)
@@ -180,7 +172,6 @@ class TestMarkPaidWithOwnRowsTheInvoiceVerifikatHavingBookedTheOre:
     # The öresavrundning stays where the issue verifikat put it, once.
     assert await ledger(session, row["id"], issue_id, "3740") == D("-0.25")
 
-  @ore_left
   async def test_rounded_up_the_exact_total_paid_1510_gives_up_1000_and_3740_takes_the_ore_back(self, session: AsyncSession) -> None:
     b = await books(session)
     row, issue_id = await rounded_up(session, b)
@@ -193,7 +184,6 @@ class TestMarkPaidWithOwnRowsTheInvoiceVerifikatHavingBookedTheOre:
     assert await ledger(session, row["id"], issue_id, "3740") == 0
     assert await ledger(session, row["id"], issue_id, "1930") == D("999.75")
 
-  @ore_left
   async def test_rounded_up_paid_in_two_the_last_payment_closes_1510_the_reskontra_figure_is_refused(self, session: AsyncSession) -> None:
     b = await books(session)
     row, issue_id = await rounded_up(session, b)
@@ -211,7 +201,6 @@ class TestMarkPaidWithOwnRowsTheInvoiceVerifikatHavingBookedTheOre:
     assert await ledger(session, row["id"], issue_id, "1510") == 0
     assert await ledger(session, row["id"], issue_id, "3740") == 0
 
-  @ore_left
   async def test_rounded_down_rows_that_credit_1510_the_ore_total_are_refused_rows_that_clear_the_1000_settle_it(self, session: AsyncSession) -> None:
     b = await books(session)
     row, issue_id = await rounded_down(session, b)

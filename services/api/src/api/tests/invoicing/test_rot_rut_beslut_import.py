@@ -1,11 +1,11 @@
-"""Port of src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts (11): import_rot_rut_beslut_file over real
+"""Port of src/lib/invoices/__tests__/rot-rut-beslut-import.test.ts (18): import_rot_rut_beslut_file over real
 company settings, begäran, items and invoices, with apply_rot_rut_beslut run for real. Where the TS counted the
 mocked client's calls ("no writes"), the case reads the rows back unchanged."""
 
 import copy
 from datetime import UTC, datetime
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import pytest
 from api.invoices.rot_rut_beslut_import import import_rot_rut_beslut_file
@@ -20,6 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.asyncio
 
 PNR2 = "193204029064"
+OTHER_ID = UUID("33333333-3333-4333-8333-333333333333")
+# Two files made the same day without a name share the default name.
+SHARED_NAME = "ROT 2026-11-24"
 
 
 async def world(session: AsyncSession, company: UUID, user: User, *, items: bool = True, **request: Any) -> UUID | None:
@@ -30,6 +33,25 @@ async def world(session: AsyncSession, company: UUID, user: User, *, items: bool
   if not items:
     return None
   return await add_item(session, company, user, 3000, invoice_number="96458", deduction_personnummer_encrypted=encrypt_personnummer(PNR))
+
+
+async def second_request(session: AsyncSession, company: UUID, user: User, *, invoice_number: str, pnr: str = PNR, name: str = SHARED_NAME) -> UUID:
+  """Another active request of the same name, holding one invoice of its own."""
+  await insert_request(session, company, user, id=OTHER_ID, name=name, status="submitted")
+  return await add_item(
+    session, company, user, 3000, request_id=OTHER_ID, invoice_number=invoice_number, deduction_personnummer_encrypted=encrypt_personnummer(pnr)
+  )
+
+
+def shared_name_file() -> dict[str, Any]:
+  file = make_beslut_file()
+  file["beslut"][0]["namn"] = SHARED_NAME
+  return file
+
+
+async def other_row(session: AsyncSession) -> tuple[Any, ...]:
+  row = await session.execute(text("SELECT decided_total, decided_at, skv_referensnummer FROM rot_rut_payout_requests WHERE id = :id"), {"id": OTHER_ID})
+  return tuple(row.one())
 
 
 async def decided_amount(session: AsyncSession, item_id: UUID) -> Any:
@@ -61,6 +83,37 @@ class TestImportRotRutBeslutFile:
     assert item is not None
     assert float(await decided_amount(session, item)) == 2000
 
+  @pytest.mark.parametrize("invoice_number", ["96458", "PROJ-2026-SOLAR-000123"], ids=["one-invoice", "number-over-20-characters"])
+  async def test_adds_up_the_arenden_of_one_gron_teknik_invoice_on_its_one_item(
+    self, session: AsyncSession, company: UUID, user: User, invoice_number: str
+  ) -> None:
+    # One ärende per installation type; the file sent the first 20 characters of a longer invoice number as FakturaNr.
+    await world(session, company, user, items=False, name="GT 2026-11-23", requested_total=17500)
+    item = await add_item(session, company, user, 17500, invoice_number=invoice_number, deduction_personnummer_encrypted=encrypt_personnummer(PNR))
+    sent = invoice_number[:20]
+    beslut = {
+      "namn": "GT 2026-11-23",
+      "referensnummer": "20260000300-01",
+      "arenden": [{"personnummer": PNR, "fakturanummer": sent, "godkantBelopp": amount} for amount in (7500, 10000)],
+    }
+    result = await import_rot_rut_beslut_file(session, company, make_beslut_file(beslut=[beslut]))
+    first = result["results"][0]
+    assert (first["status"], first["decided_total"], first["items_updated"]) == ("imported", 17500, 1)
+    assert float(await decided_amount(session, item)) == 17500
+    assert float((await request_row(session))["decided_total"]) == 17500
+
+  async def test_never_lets_two_arenden_without_fakturanummer_take_the_same_item_by_personnummer(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    item = await world(session, company, user)
+    file = make_beslut_file()
+    file["beslut"][0]["arenden"] = [{"personnummer": PNR, "godkantBelopp": 1000}, {"personnummer": PNR, "godkantBelopp": 1000}]
+    result = await import_rot_rut_beslut_file(session, company, file)
+    assert result["results"][0]["status"] == "error"
+    assert item is not None
+    assert await decided_amount(session, item) is None
+    assert (await request_row(session))["decided_at"] is None
+
   async def test_matches_by_personnummer_when_fakturanummer_is_absent(self, session: AsyncSession, company: UUID, user: User) -> None:
     await world(session, company, user)
     file = make_beslut_file()
@@ -87,12 +140,75 @@ class TestImportRotRutBeslutFile:
     assert (result["results"][0]["status"], result["results"][0]["request_id"]) == ("already_imported", str(REQUEST_ID))
 
   async def test_errors_on_ambiguous_names_instead_of_guessing(self, session: AsyncSession, company: UUID, user: User) -> None:
-    await world(session, company, user, items=False)
-    await insert_request(session, company, user, id=uuid4(), name="ROT 2026-07-02", status="submitted")
-    result = await import_rot_rut_beslut_file(session, company, make_beslut_file())
+    # The same buyer in both requests, and an ärende without fakturanummer: the ärenden fit either request.
+    await world(session, company, user)
+    await second_request(session, company, user, invoice_number="777", name="ROT 2026-07-02")
+    file = make_beslut_file()
+    file["beslut"][0]["arenden"] = [{"personnummer": PNR, "godkantBelopp": 1500}]
+    result = await import_rot_rut_beslut_file(session, company, file)
     assert result["errors"] == 1
     assert result["results"][0]["status"] == "error"
     assert "entydigt" in result["results"][0]["error"]
+
+  async def test_tells_two_requests_with_the_same_name_apart_by_the_invoices_their_arenden_name(self, session: AsyncSession, company: UUID, user: User) -> None:
+    first_item = await world(session, company, user, name=SHARED_NAME)
+    second_item = await second_request(session, company, user, invoice_number="9265412", pnr=PNR2)
+    file = make_beslut_file(
+      beslut=[
+        {
+          "namn": SHARED_NAME,
+          "referensnummer": "20260000186-01",
+          "arenden": [{"personnummer": PNR2, "fakturanummer": "9265412", "godkantBelopp": 800}],
+        },
+        {"namn": SHARED_NAME, "referensnummer": "20260000185-01", "arenden": [{"personnummer": PNR, "fakturanummer": "96458", "godkantBelopp": 2000}]},
+      ]
+    )
+    result = await import_rot_rut_beslut_file(session, company, file)
+    assert result["imported"] == 2
+    assert [(r["status"], r["request_id"], r["decided_total"]) for r in result["results"]] == [
+      ("imported", str(OTHER_ID), 800),
+      ("imported", str(REQUEST_ID), 2000),
+    ]
+    assert first_item is not None
+    assert (float(await decided_amount(session, first_item)), float(await decided_amount(session, second_item))) == (2000, 800)
+
+  async def test_never_lets_the_same_buyer_in_another_request_of_the_name_take_the_beslut_by_personnummer(
+    self, session: AsyncSession, company: UUID, user: User
+  ) -> None:
+    # One buyer with an invoice in each request: by number only the first fits.
+    item = await world(session, company, user, name=SHARED_NAME)
+    other_item = await second_request(session, company, user, invoice_number="777")
+    result = await import_rot_rut_beslut_file(session, company, shared_name_file())
+    first = result["results"][0]
+    assert (first["status"], first["request_id"], first["decided_total"]) == ("imported", str(REQUEST_ID), 2000)
+    assert item is not None
+    assert float(await decided_amount(session, item)) == 2000
+    assert await decided_amount(session, other_item) is None
+    assert await other_row(session) == (None, None, None)
+
+  async def test_applies_nothing_when_no_request_of_the_name_holds_the_invoices_in_the_beslut(self, session: AsyncSession, company: UUID, user: User) -> None:
+    # Both hold the buyer, neither holds invoice 96458.
+    await world(session, company, user, items=False, name=SHARED_NAME)
+    await add_item(session, company, user, 3000, invoice_number="555", deduction_personnummer_encrypted=encrypt_personnummer(PNR))
+    await second_request(session, company, user, invoice_number="777")
+    result = await import_rot_rut_beslut_file(session, company, shared_name_file())
+    assert result["results"][0]["status"] == "error"
+    assert "ingen av dem har fakturorna" in result["results"][0]["error"]
+    assert (await request_row(session))["decided_at"] is None
+    assert await other_row(session) == (None, None, None)
+
+  async def test_records_nothing_for_a_beslut_without_arenden_and_imports_the_rest_of_the_file(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await world(session, company, user)
+    file = make_beslut_file()
+    # An empty beslut under the request's own name must not read as an avslag.
+    file["beslut"].insert(0, {"namn": "ROT 2026-07-02", "referensnummer": "20260000184", "arenden": []})
+    result = await import_rot_rut_beslut_file(session, company, file)
+    empty, second = result["results"]
+    assert empty["status"] == "error"
+    assert "inga ärenden" in empty["error"]
+    assert (second["status"], second["request_id"], second["decided_total"], second["rejected"]) == ("imported", str(REQUEST_ID), 2000, False)
+    row = await request_row(session)
+    assert (row["skv_referensnummer"], row["status"]) == ("20260000185-01", "submitted")
 
   async def test_errors_when_no_active_request_carries_the_name(self, session: AsyncSession, company: UUID, user: User) -> None:
     await world(session, company, user, items=False, name="Annat namn")

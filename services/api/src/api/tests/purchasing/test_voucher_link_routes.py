@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.invoices import service as invoices
+from api.invoices.voucher_label import VoucherNumber
 from api.models.user import User
 from api.tests.banking.match_fakes import insert_supplier_invoice
 from api.tests.ledger.conftest import anonymous
@@ -98,7 +99,7 @@ async def test_candidates_looks_up_a_verifikat_named_by_its_number(
   invoice_id = await insert_supplier_invoice(session, company, user.id, status="registered")
   res = await client.get(f"/supplier-invoices/{invoice_id}/voucher-candidates?voucher=B-12")
   assert res.status_code == 200
-  assert mocks.find_calls[0][2] == {"settlementSide": BANK_CREDIT, "includeShared": True, "voucher": {"series": "B", "number": 12}}
+  assert mocks.find_calls[0][2] == {"settlementSide": BANK_CREDIT, "includeShared": True, "voucher": VoucherNumber(series="B", number=12)}
 
 
 async def test_candidates_answers_a_search_text_that_names_no_voucher_number_without_searching(

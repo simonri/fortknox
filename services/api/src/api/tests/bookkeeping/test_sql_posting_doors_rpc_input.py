@@ -62,7 +62,6 @@ PRODUCERS = ", ".join(
   (
     "files:src/lib/transactions/bulk-book.ts",
     "files:src/lib/transactions/match-batch.ts",
-    "files:src/lib/invoices/voucher-matching.ts",
     "files:src/lib/invoices/supplier-voucher-matching.ts",
     "files:src/lib/expenses/expense-claims-service.ts",
     "api.sie.service.cascade_opening_balance_correction",
@@ -226,6 +225,7 @@ async def bulk_link(books: Books) -> Any:
 
 
 async def match_two(books: Books) -> Any:
+  await books.put("company_settings", accounting_method="accrual")
   await bank_rows(books, (TX_1, 1750, "Inbetalning"))
   await invoice(books, INVOICE_1, currency="SEK", remaining_amount=1250, total=1250)
   await invoice(books, INVOICE_2, currency="SEK", remaining_amount=500, total=500)
@@ -326,12 +326,8 @@ SCENARIOS: list[tuple[Producer, dict[str, Any]]] = [
 AHEAD: dict[str, tuple[set[str], set[str]]] = {
   "bulk_book_transactions": ({"p_commit_method"}, set()),
   "match_batch_allocate": ({"p_user_id"}, set()),
-  "link_invoice_to_voucher": (set(), {"saleJournalEntryId", "voucherRemaining"}),
-  "link_supplier_invoice_to_voucher": (set(), {"registrationJournalEntryId", "voucherRemaining"}),
 }
 DOORS = [pytest.param(i, id=producer.__name__) for i, (producer, _) in enumerate(SCENARIOS)]
-# supplier_share states an amount, which its producer (invoicing's supplier-voucher-matching.ts) takes with its delta.
-PORTED = [param for param in DOORS if param.id != "supplier_share"]
 
 
 def answer_of(outcome: Any) -> Any:
@@ -354,7 +350,7 @@ async def run(sql: Sql, books: Books, index: int) -> tuple[list[list[Any]], Any]
 
 
 class TestTheSqlPostingDoorsThroughThePort:
-  @pytest.mark.parametrize("index", PORTED)
+  @pytest.mark.parametrize("index", DOORS)
   async def test_a_ported_producer_sends_its_function_the_recorded_request_with_posting_events_off(
     self, sql: Sql, books: Books, monkeypatch: pytest.MonkeyPatch, index: int
   ) -> None:

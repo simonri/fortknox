@@ -41,6 +41,7 @@ from api.bookkeeping.link_stamp import link_basis_columns, link_basis_columns_fo
 from api.bookkeeping.rows import pg_error_message, pg_row
 from api.bookkeeping.service import AccountsNotInChartError, is_bookkeeping_error
 from api.bookkeeping.settlement_account import resolve_settlement_account
+from api.bookkeeping.supplier_invoice_business_events import SupplierPaymentPostingContext, supplier_invoice_payment_business_event
 from api.bookkeeping.supplier_invoice_description import build_supplier_description, supplier_invoice_reference
 from api.bookkeeping.supplier_invoice_underlag import anchor_supplier_invoice_document
 from api.bookkeeping.unattended_ceiling import actor_unattended_ceiling, debit_total, unattended_ceiling_refusal
@@ -52,20 +53,15 @@ from api.currency import riksbanken
 from api.events.bus import event_bus
 from api.events.types import SupplierInvoiceMatchConfirmed, event
 from api.invoices import service as invoices
+from api.invoices.apply_invoice_payment import db_number
 from api.invoices.matchable_statuses import MATCHABLE_SUPPLIER_INVOICE_STATUSES
 from api.invoices.supplier_invoice_payment_row import record_supplier_invoice_payment_row
-from api.money import from_double, to_double
+from api.money import to_double
 from api.supplier_invoices import registration_first
 from api.transactions import inbox_underlag
 from api.transactions.is_booked import bank_row_refusal_code, decide_bank_row_rebooking
 
 _RACED = "Automatiskt makulerad: dubblettbokning förhindrad av samtidighetsskydd"
-
-
-def _db_number(value: Any) -> Any:
-  """A plan amount as the numeric PostgREST wrote: a JS number's own digits (a double's shortest round-trip form), not
-  its binary expansion."""
-  return from_double(value) if isinstance(value, float) else value
 
 
 def _refusal(code: str, details: Mapping[str, Any] | None = None, error: Any = None) -> dict[str, Any]:
@@ -279,30 +275,41 @@ async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any
       {"supplierInvoiceId": supplier_invoice_id, "previousState": {"journal_entry_id": replaced}, "newState": {"journal_entry_id": None}},
     )
 
+  def posting() -> SupplierPaymentPostingContext:
+    """The door's side of the purchase.paid event, read only while the port is on."""
+    return {"link_basis": link_basis_columns_for(args["linkBasis"]), "settled_amount": plan["settledAmount"]}
+
   try:
     if custom_lines:
-      journal_entry = await engine.create_journal_entry(
+      entry_input = {
+        "fiscal_period_id": fiscal_period_id,
+        "entry_date": transaction["date"],
+        "description": build_supplier_description(
+          "Utbetalning leverantörsfaktura",
+          supplier_invoice_reference(invoice.get("supplier_invoice_number"), invoice.get("arrival_number")),
+          (invoice.get("supplier") or {}).get("name") or None,
+        ),
+        "source_type": "supplier_invoice_cash_payment" if plan["booking"]["kind"] == "cash" else "supplier_invoice_paid",
+        "source_id": invoice["id"],
+        "bank_booking_context": [bank_booking_context(transaction, payment_account)],
+        "lines": custom_lines,
+      }
+      journal_entry = await posting_port.post_journal_entry(
         session,
         company_id,
         user_id,
-        {
-          "fiscal_period_id": fiscal_period_id,
-          "entry_date": transaction["date"],
-          "description": build_supplier_description(
-            "Utbetalning leverantörsfaktura",
-            supplier_invoice_reference(invoice.get("supplier_invoice_number"), invoice.get("arrival_number")),
-            (invoice.get("supplier") or {}).get("name") or None,
-          ),
-          "source_type": "supplier_invoice_cash_payment" if plan["booking"]["kind"] == "cash" else "supplier_invoice_paid",
-          "source_id": invoice["id"],
-          "bank_booking_context": [bank_booking_context(transaction, payment_account)],
-          "lines": custom_lines,
-        },
+        event=lambda: supplier_invoice_payment_business_event(
+          invoice, entry_input, payment_account=payment_account, generated=False, bank_line=True, context=posting()
+        ),
+        input_=entry_input,
       )
     else:
       # The generator the plan names, with every input it carries: the lines the preview shows.
       journal_entry = await bank_match.create_supplier_bank_match_entry(
-        session, company_id, user_id, {"invoice": invoice, "booking": plan["booking"], "paymentAccount": payment_account, "transaction": transaction}
+        session,
+        company_id,
+        user_id,
+        {"invoice": invoice, "booking": plan["booking"], "paymentAccount": payment_account, "transaction": transaction, "posting": posting},
       )
   except PortStub:
     raise
@@ -371,8 +378,8 @@ async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any
         """,
         {
           "status": invoice["status"],
-          "remaining": _db_number(invoice["remaining_amount"]),
-          "paid": _db_number(invoice["paid_amount"]),
+          "remaining": db_number(invoice["remaining_amount"]),
+          "paid": db_number(invoice["paid_amount"]),
           "paid_at": invoice.get("paid_at"),
           "prior": invoice.get("payment_journal_entry_id"),
           "tx": invoice.get("transaction_id"),
@@ -416,8 +423,8 @@ async def book_supplier_bank_match(session: AsyncSession, args: Mapping[str, Any
     """,
     {
       "status": new_status,
-      "remaining": _db_number(new_remaining),
-      "paid": _db_number(new_paid_amount),
+      "remaining": db_number(new_remaining),
+      "paid": db_number(new_paid_amount),
       "paid_at": paid_at,
       "je": payment_entry_id,
       "tx": transaction_id,

@@ -1,6 +1,7 @@
-"""Ports of src/lib/invoices/__tests__/recurring-placeholders.test.ts (7 cases) and recurring-run-date.test.ts (11
+"""Ports of src/lib/invoices/__tests__/recurring-placeholders.test.ts (10 cases) and recurring-run-date.test.ts (19
 cases): the pure helpers behind the recurring schedules (api.invoices.recurring_placeholders, recurring_run_date)."""
 
+import pytest
 from api.invoices.recurring_placeholders import (
   RECURRING_PLACEHOLDER_KEYS,
   advance_period_start,
@@ -9,8 +10,9 @@ from api.invoices.recurring_placeholders import (
   mentions_period_placeholder,
   period_end_inclusive,
   period_placeholder_problem,
+  previous_period_start,
 )
-from api.invoices.recurring_run_date import align_run_date_to_day, project_run_dates, run_date_matches_day_of_month
+from api.invoices.recurring_run_date import align_run_date_to_day, first_run_date_on_or_after, project_run_dates, run_date_matches_day_of_month
 
 # ── recurring-placeholders.test.ts ───────────────────────────────────────────────────────────────────────────────
 
@@ -68,6 +70,27 @@ class TestRecurringPlaceholders:
       assert values.get(key) is not None
 
 
+class TestPreviousPeriodStart:
+  """crm#1285."""
+
+  def test_steps_one_interval_back_across_a_year_boundary_and_per_interval(self) -> None:
+    assert previous_period_start("2026-12-01", 1) == "2026-11-01"
+    assert previous_period_start("2026-01-01", 1) == "2025-12-01"
+    assert previous_period_start("2026-10-01", 3) == "2026-07-01"
+    assert previous_period_start("2027-03-17", 12) == "2026-03-17"
+
+  def test_is_the_exact_inverse_of_advance_period_start_for_days_1_to_28(self) -> None:
+    for interval in (1, 2, 3, 6, 12):
+      for month in range(1, 13):
+        for day in (1, 15, 28):
+          start = f"2026-{month:02d}-{day:02d}"
+          assert previous_period_start(advance_period_start(start, interval), interval) == start
+
+  def test_a_day_clamped_on_the_way_forward_stays_clamped_on_the_way_back(self) -> None:
+    # Jan 31 + 1 month = Feb 28; the 31 was already lost there.
+    assert previous_period_start("2026-02-28", 1) == "2026-01-28"
+
+
 # ── recurring-run-date.test.ts ───────────────────────────────────────────────────────────────────────────────────
 
 
@@ -91,6 +114,45 @@ class TestRunDateMatchesDayOfMonth:
     assert run_date_matches_day_of_month("2027-13-15", 15) is False
     assert run_date_matches_day_of_month("2027-02-31", 31) is False
     assert run_date_matches_day_of_month("", 15) is False
+
+
+class TestFirstRunDateOnOrAfter:
+  def test_picks_this_months_occurrence_when_the_day_has_not_passed(self) -> None:
+    assert first_run_date_on_or_after("2026-10-11", 15) == "2026-10-15"
+
+  def test_picks_today_when_the_day_is_today(self) -> None:
+    assert first_run_date_on_or_after("2026-10-11", 11) == "2026-10-11"
+
+  def test_moves_to_next_month_when_the_day_already_passed_this_month(self) -> None:
+    assert first_run_date_on_or_after("2026-10-11", 1) == "2026-11-01"
+    assert first_run_date_on_or_after("2026-10-11", 10) == "2026-11-10"
+
+  def test_rolls_over_the_year_boundary(self) -> None:
+    assert first_run_date_on_or_after("2026-12-20", 5) == "2027-01-05"
+
+  def test_clamps_day_29_to_31_in_shorter_months_this_month_and_next(self) -> None:
+    assert first_run_date_on_or_after("2027-02-10", 31) == "2027-02-28"
+    assert first_run_date_on_or_after("2028-02-10", 30) == "2028-02-29"
+    assert first_run_date_on_or_after("2026-04-30", 31) == "2026-04-30"
+    assert first_run_date_on_or_after("2027-01-31", 31) == "2027-01-31"
+    # Day 30 passed on Jan 31: February clamps to its last day.
+    assert first_run_date_on_or_after("2027-01-31", 30) == "2027-02-28"
+
+  def test_from_the_first_of_a_later_month_stays_in_that_month(self) -> None:
+    assert first_run_date_on_or_after("2027-02-01", 1) == "2027-02-01"
+    assert first_run_date_on_or_after("2027-02-01", 31) == "2027-02-28"
+
+  def test_always_lands_on_the_grid_and_never_before_the_start(self) -> None:
+    for start in ("2026-01-31", "2026-02-28", "2026-06-15", "2026-12-31", "2028-02-29"):
+      for day in range(1, 32):
+        got = first_run_date_on_or_after(start, day)
+        assert got >= start
+        assert run_date_matches_day_of_month(got, day) is True
+
+  def test_raises_on_an_invalid_date_or_day(self) -> None:
+    for start, day in (("", 15), ("2026-02-31", 15), ("2026-10-11", 0), ("2026-10-11", 32), ("2026-10-11", 15.5)):
+      with pytest.raises(ValueError):
+        first_run_date_on_or_after(start, day)  # type: ignore[arg-type]
 
 
 class TestAlignRunDateToDay:

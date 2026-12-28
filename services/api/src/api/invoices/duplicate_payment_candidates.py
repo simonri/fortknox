@@ -20,6 +20,7 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.invariants.reference_number import normalize_ocr_reference
 from api.invoices.duplicate_guard_currency import currency_sql, invoice_amount_sek, magnitudes_within_tolerance, normalize_currency_code, plan_amount_sweeps
 from api.invoices.duplicate_payment_guard import (
   COUNTERPARTY_NEEDLE_SHAPE,
@@ -27,9 +28,9 @@ from api.invoices.duplicate_payment_guard import (
   DUPLICATE_DATE_WINDOW_DAYS,
   counterparty_needle,
   counterparty_search_terms,
-  normalize_ocr_reference,
 )
 from api.invoices.ocr_keys import MIN_REFERENCE_KEY_DIGITS, distinctive_reference_keys
+from api.invoices.overdue import OWED_INVOICES_SQL
 from api.money import from_double, js_math_round, round_ore, to_double
 from api.reconciliation.covering_set import find_exact_covering_set
 from api.transactions.booking_duplicate import resolve_transaction_amount_sek
@@ -292,8 +293,8 @@ async def _find_aggregate_candidates(
     for r in (
       await session.execute(
         text("""
-          SELECT id::text AS id, date, amount, description, merchant_name, reference FROM transactions
-           WHERE company_id = CAST(:c AS uuid) AND is_business = true AND invoice_id IS NULL AND supplier_invoice_id IS NULL AND journal_entry_id IS NULL
+          SELECT id::text AS id, date, amount, description, merchant_name, reference FROM open_bank_rows
+           WHERE company_id = CAST(:c AS uuid) AND is_business = true AND invoice_id IS NULL AND supplier_invoice_id IS NULL
              AND (currency IS NULL OR currency = 'SEK') AND amount > :payment
              AND date >= CAST(CAST(:dlo AS text) AS date) AND date <= CAST(CAST(:dhi AS text) AS date)
            ORDER BY date DESC LIMIT :lim
@@ -307,10 +308,9 @@ async def _find_aggregate_candidates(
   if not rows:
     return []
 
-  others_sql = """
+  others_sql = f"""
     SELECT id::text AS id, invoice_number, remaining_amount, total, due_date FROM invoices
-     WHERE company_id = CAST(:c AS uuid) AND document_type = 'invoice' AND credited_invoice_id IS NULL
-       AND status IN ('sent', 'overdue', 'partially_paid') AND remaining_amount > 0 AND (currency IS NULL OR currency = 'SEK')
+     WHERE company_id = CAST(:c AS uuid) AND {OWED_INVOICES_SQL} AND (currency IS NULL OR currency = 'SEK')
   """
   params: dict[str, Any] = {"c": str(company_id), "lim": _AGGREGATE_MAX_OPEN_INVOICES}
   if invoice_number:

@@ -7,8 +7,7 @@ bookkeeping kept before, which a company that moved in with SIE files has only a
 settles the invoice issued here and books the rest as a credit on an active 151x account (debt_lines on a customer
 batch), no VAT, not a fee: the bank leg is the invoices less the fees plus the receivable rows.
 
-The first case's preview half runs on its own: invoicing's build_batch_allocation_preview reads customerReceivables only
-at the pin (behind_pin).
+The first case's preview half runs on its own.
 """
 
 from decimal import Decimal
@@ -20,7 +19,6 @@ import pytest_asyncio
 from api.bookkeeping.customer_receivable_lines import CUSTOMER_RECEIVABLE_DESCRIPTION_MAX
 from api.invoices.service import build_batch_allocation_preview
 from api.tests.fixtures.pg import scalar
-from api.tests.port_manifest import behind_pin
 from api.tests.reconciliation.bank_booking_fakes import bank_booking  # noqa: F401 - fixture
 from api.tests.reconciliation.match_batch_rows import SplitWorld, line_shapes, one, seed_tenant
 from sqlalchemy import text
@@ -85,7 +83,6 @@ class TestCustomerReceivableRows:
     row = await one(session, "SELECT journal_entry_id::text AS je, invoice_id FROM transactions WHERE id = :id", id=tx_id)
     assert row == {"je": entry_id, "invoice_id": None}
 
-  @behind_pin("files", "src/lib/invoices/batch-allocation-preview.ts", "the preview reads customerReceivables")
   async def test_one_invoice_here_and_one_from_before_the_staged_preview_names_what_is_posted(self, world: SplitWorld) -> None:
     allocation = await world.customer_invoice(3000)
     built = build_batch_allocation_preview(

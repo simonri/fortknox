@@ -25,3 +25,16 @@ export function creditNoteOriginalReference(
 export function creditNoteNumber(originalReference: string): string {
   return `KR-${originalReference}`;
 }
+
+/**
+ * A credit note's amount for one of the original's: the same amount with the
+ * opposite sign, so the kreditfaktura takes back exactly what the original
+ * charged, row by row. A row the original books as a reduction (a rabatt, an
+ * öresavrundning downwards) is added back, not taken off a second time
+ * (accounted#58). Zero and a missing amount give 0, never -0. Header and rows
+ * (buildCreditNoteItem) both go through it: one rule.
+ */
+export function creditedAmount(amount: number | null | undefined): number {
+  const value = Number(amount ?? 0);
+  return value === 0 ? 0 : -value;
+}

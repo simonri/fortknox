@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildEditorPreviewRequest,
+  previewRateKey,
+  previewRateKeyOfBody,
   readPdfPreviewMeta,
   withQuoteValidity,
 } from "@/lib/invoices/editor/preview-request";
@@ -136,6 +138,39 @@ describe("buildEditorPreviewRequest", () => {
     ).toEqual(bodies.half_filled);
   });
 
+  it("carries the invoice's own VAT statement so the preview prints its notice (crm#1007)", () => {
+    const request = buildEditorPreviewRequest(form(), {
+      ...options,
+      vatStatement: {
+        vat_treatment: "reverse_charge_domestic",
+        delivery_country: null,
+      },
+    });
+    expect(JSON.parse(JSON.stringify(request))).toEqual(
+      bodies.reverse_charge_domestic,
+    );
+    expect(bodies.reverse_charge_domestic.vat_treatment).toBe(
+      "reverse_charge_domestic",
+    );
+    expect(buildEditorPreviewRequest(form(), options)).not.toHaveProperty(
+      "vat_treatment",
+    );
+  });
+
+  it("previews a räntefaktura draft as it is sent: its treatment, and no late-payment terms", () => {
+    const request = buildEditorPreviewRequest(form(), {
+      ...options,
+      vatStatement: { vat_treatment: "outside_scope", delivery_country: null },
+      lateInterestInvoice: true,
+    });
+    expect(JSON.parse(JSON.stringify(request))).toEqual(bodies.late_interest);
+    expect(bodies.late_interest.vat_treatment).toBe("outside_scope");
+    expect(bodies.late_interest.is_late_interest_invoice).toBe(true);
+    expect(buildEditorPreviewRequest(form(), options)).not.toHaveProperty(
+      "is_late_interest_invoice",
+    );
+  });
+
   it("survives a cleared number field (NaN serializes as null)", () => {
     const typing = form();
     typing.items[0] = {
@@ -175,5 +210,49 @@ describe("readPdfPreviewMeta", () => {
       exchangeRate: null,
       exchangeRateDate: null,
     });
+  });
+});
+
+// The party check converts a foreign total at the preview's rate only while
+// that render was for the same currency and rate date.
+describe("previewRateKey", () => {
+  it("is the currency and the rate date: the delivery date, else the invoice date", () => {
+    expect(
+      previewRateKey({
+        currency: "EUR",
+        invoice_date: "2026-11-20",
+        delivery_date: null,
+      }),
+    ).toBe("EUR|2026-11-20");
+    expect(
+      previewRateKey({
+        currency: "EUR",
+        invoice_date: "2026-11-20",
+        delivery_date: "2026-11-18",
+      }),
+    ).toBe("EUR|2026-11-18");
+    expect(previewRateKey(null)).toBeNull();
+  });
+
+  it("reads the same key back from the body a render was made from", () => {
+    const request = { currency: "EUR", invoice_date: "2026-11-20", items: [] };
+    expect(previewRateKeyOfBody(JSON.stringify(request))).toBe(
+      previewRateKey(request),
+    );
+    expect(previewRateKeyOfBody(null)).toBeNull();
+    expect(previewRateKeyOfBody("{not json")).toBeNull();
+  });
+
+  it("tells a render for another currency or date from the current request", () => {
+    const rendered = JSON.stringify({
+      currency: "EUR",
+      invoice_date: "2026-11-20",
+    });
+    expect(previewRateKeyOfBody(rendered)).not.toBe(
+      previewRateKey({ currency: "USD", invoice_date: "2026-11-20" }),
+    );
+    expect(previewRateKeyOfBody(rendered)).not.toBe(
+      previewRateKey({ currency: "EUR", invoice_date: "2026-11-21" }),
+    );
   });
 });

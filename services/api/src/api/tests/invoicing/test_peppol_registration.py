@@ -1,4 +1,5 @@
-"""Port of src/lib/invoices/__tests__/peppol-registration.test.ts (29): Peppol receiving registration (invoicing.api.09).
+"""Port of src/lib/invoices/__tests__/peppol-registration.test.ts (46): Peppol receiving registration (invoicing.api.09,
+at head by invoicing.delta.10).
 
 The TS queued Supabase answers and read back the insert and update payloads. Here peppol_registrations rows are real:
 what the TS saw written is the row as stored. Where the TS answered a read with nothing while a write then collided
@@ -16,16 +17,24 @@ from api.invoices.peppol_bis_billing import PEPPOL_BIS_BILLING_INVOICE_DOCUMENT_
 from api.invoices.peppol_registration import (
   PEPPOL_BIS_BILLING_CREDIT_NOTE_DOCUMENT_TYPE_ID,
   PEPPOL_PENDING_STALE_MS,
+  PEPPOL_PUBLISHED_ELSEWHERE_MAX_ATTEMPTS,
+  PEPPOL_PUBLISHED_ELSEWHERE_RETRY_MS,
   PEPPOL_RECEIVING_DOCUMENT_TYPES,
   PeppolParticipantEligibility,
   PeppolParticipantPreparation,
   PeppolRegistrationResult,
+  RegisterGrantedPeppolSummary,
+  WithdrawRevokedPeppolSummary,
   can_retry_peppol_registration,
   deregister_company_from_peppol_receiving,
   describe_peppol_participant_eligibility,
+  is_published_elsewhere_retry_due,
   is_stale_peppol_pending,
+  is_withdrawn_before_access_returned,
   prepare_peppol_participant,
   register_company_for_peppol_receiving,
+  register_granted_peppol_receivers,
+  withdraw_revoked_peppol_registrations,
 )
 from api.invoices.peppol_transport import (
   PeppolBusinessCard,
@@ -57,6 +66,9 @@ class Transport:
   def __init__(self, *, register_error: Exception | None = None, unregister_error: Exception | None = None, receives: bool = True) -> None:
     self.register_error = register_error
     self.unregister_error = unregister_error
+    # Per participant identifier, for the passes that call the transport for several companies.
+    self.register_errors: dict[str, Exception] = {}
+    self.unregister_errors: dict[str, Exception] = {}
     self.registered: list[PeppolRecipientRegistrationInput] = []
     self.unregistered: list[PeppolParticipant] = []
     if not receives:
@@ -65,16 +77,21 @@ class Transport:
 
   async def register_recipient(self, input: PeppolRecipientRegistrationInput) -> PeppolRecipientRegistration:  # noqa: A002
     self.registered.append(input)
-    if self.register_error is not None:
-      raise self.register_error
+    error = self.register_errors.get(input.participant.identifier, self.register_error)
+    if error is not None:
+      raise error
     return PeppolRecipientRegistration(
       status="registered", participant=PeppolParticipant("0007", "5595386219"), provider_account_reference="SE5595386219", raw={}
     )
 
   async def unregister_recipient(self, participant: PeppolParticipant) -> None:
     self.unregistered.append(participant)
-    if self.unregister_error is not None:
-      raise self.unregister_error
+    error = self.unregister_errors.get(participant.identifier, self.unregister_error)
+    if error is not None:
+      raise error
+
+
+ELSEWHERE = "CONNECTOR_PEPPOL_PARTICIPANT_PUBLISHED_ELSEWHERE"
 
 
 def transport_failure(code: str | None, retryable: bool, detail: str | None = "hosted detail") -> PeppolTransportError:
@@ -166,6 +183,10 @@ class TestCanRetryPeppolRegistration:
     assert can_retry_peppol_registration(self.row("failed", "NOT_IN_REGISTRY"), self.NOW) is True
     assert can_retry_peppol_registration(self.row("pending", None, stale), self.NOW) is True
     assert can_retry_peppol_registration(self.row("registered", "CONNECTOR_UPSTREAM_ERROR"), self.NOW) is True
+
+  def test_offers_a_retry_when_the_id_was_published_at_another_access_point(self) -> None:
+    # It clears once that one withdraws it (crm#1556).
+    assert can_retry_peppol_registration(self.row("failed", ELSEWHERE), self.NOW) is True
 
   def test_never_offers_a_retry_next_to_a_permanent_verdict_or_on_a_healthy_row(self) -> None:
     assert can_retry_peppol_registration(self.row("failed", "PEPPOL_REGISTRATION_REJECTED"), self.NOW) is False
@@ -462,3 +483,282 @@ class TestDeregisterCompanyFromPeppolReceiving:
       ok=False, code="PEPPOL_REGISTRATION_REJECTED", detail="hosted detail", reason="CONNECTOR_PEPPOL_PARTICIPANT_NOT_ALLOWED"
     )
     assert (await only_row(session, company))["last_error_code"] == "CONNECTOR_PEPPOL_PARTICIPANT_NOT_ALLOWED"
+
+
+async def make_company(session: AsyncSession, user: User, org_number: str | None = None, *, settings: bool = True, **columns: Any) -> UUID:
+  """A company with the settings the passes read (none with `settings` False)."""
+  company_id = await insert_company(session, user.id, name=f"Peppol {org_number} AB")
+  await session.execute(text("DELETE FROM company_settings WHERE company_id = :c"), {"c": company_id})
+  if settings:
+    values = {"entity_type": "aktiebolag", "is_sandbox": False, "company_name": "Arcim Technology AB", "org_number": org_number, "country": "SE", **columns}
+    names = ", ".join(values)
+    params = ", ".join(f":{name}" for name in values)
+    await session.execute(
+      text(f"INSERT INTO company_settings (company_id, user_id, {names}) VALUES (:c, :u, {params})"), {"c": company_id, "u": user.id, **values}
+    )
+  return company_id
+
+
+async def grant(session: AsyncSession, company_id: UUID, order: int = 0, **columns: Any) -> None:
+  """A peppol_access row allowing receiving; `order` places its request in the queue."""
+  values = {
+    "status": "enabled",
+    "receive_enabled": True,
+    "requested_at": datetime(2026, 9, 1, tzinfo=UTC) + timedelta(hours=order),
+    "requested_by": None,
+    "enabled_at": datetime(2026, 9, 2, tzinfo=UTC),
+    **columns,
+  }
+  if values["status"] == "disabled":
+    values["disabled_at"] = datetime(2026, 9, 3, tzinfo=UTC)
+  names = ", ".join(values)
+  params = ", ".join(f":{name}" for name in values)
+  await session.execute(text(f"INSERT INTO peppol_access (company_id, {names}) VALUES (:c, {params})"), {"c": company_id, **values})
+
+
+async def refuse_reads(session: AsyncSession, table: str) -> None:
+  """The table's reads fail, as the TS's queued `{ error: { message: 'boom' } }`, until the test's rollback."""
+  await session.execute(text(f"ALTER TABLE {table} RENAME TO {table}_away"))
+
+
+@pytest.mark.asyncio
+class TestWithdrawRevokedPeppolRegistrations:
+  async def test_withdraws_companies_whose_access_is_disabled_or_has_receiving_off_and_nobody_else(self, session: AsyncSession, user: User) -> None:
+    companies: dict[str, UUID] = {}
+    for name, identifier in (("disabled", "5522334456"), ("receive-off", "5595386219"), ("receiving", "5533445564"), ("no-access", "5560160680")):
+      companies[name] = await make_company(session, user, identifier)
+      await insert_registration(session, companies[name], user.id, participant_identifier=identifier)
+    await grant(session, companies["disabled"], status="disabled")
+    await grant(session, companies["receive-off"], receive_enabled=False)
+    await grant(session, companies["receiving"])
+    transport = Transport()
+    checkpoints: list[int] = []
+
+    async def checkpoint() -> None:
+      checkpoints.append(len(transport.unregistered))
+
+    summary = await withdraw_revoked_peppol_registrations(session, transport, checkpoint=checkpoint)  # type: ignore[arg-type]
+
+    assert sorted(summary.withdrawn) == sorted([str(companies["disabled"]), str(companies["receive-off"])])
+    assert summary.failed == []
+    assert {p.identifier for p in transport.unregistered} == {"5522334456", "5595386219"}
+    assert {name: (await only_row(session, company_id))["status"] for name, company_id in companies.items()} == {
+      "disabled": "deregistered",
+      "receive-off": "deregistered",
+      "receiving": "registered",
+      "no-access": "registered",
+    }
+    # Fortknox's own: each company's outcome is committed before the next call to the access point.
+    assert checkpoints == [1, 2]
+
+  async def test_records_a_failed_withdrawal_and_goes_on_with_the_next_company(self, session: AsyncSession, user: User) -> None:
+    a, b = await make_company(session, user, "5560000001"), await make_company(session, user, "5560000002")
+    for company_id, identifier in ((a, "5560000001"), (b, "5560000002")):
+      await insert_registration(session, company_id, user.id, participant_identifier=identifier)
+      await grant(session, company_id, status="disabled", receive_enabled=False)
+    transport = Transport()
+    transport.unregister_errors["5560000001"] = transport_failure("CONNECTOR_UPSTREAM_ERROR", True, "smp down")
+    summary = await withdraw_revoked_peppol_registrations(session, transport)  # type: ignore[arg-type]
+    assert summary == WithdrawRevokedPeppolSummary(withdrawn=[str(b)], failed=[{"companyId": str(a), "reason": "CONNECTOR_UPSTREAM_ERROR"}])
+
+  async def test_does_nothing_without_live_registrations_or_on_a_send_only_transport(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await grant(session, company, status="disabled")
+    await insert_registration(session, company, user.id, status="deregistered")
+    transport = Transport()
+    assert await withdraw_revoked_peppol_registrations(session, transport) == WithdrawRevokedPeppolSummary()  # type: ignore[arg-type]
+    assert transport.unregistered == []
+    await insert_registration(session, company, user.id)
+    assert await withdraw_revoked_peppol_registrations(session, Transport(receives=False)) == WithdrawRevokedPeppolSummary()  # type: ignore[arg-type]
+
+  async def test_raises_when_the_access_rows_cannot_be_read(self, session: AsyncSession, company: UUID, user: User) -> None:
+    await insert_registration(session, company, user.id)
+    await refuse_reads(session, "peppol_access")
+    with pytest.raises(RuntimeError, match="Failed to read Peppol access: "):
+      await withdraw_revoked_peppol_registrations(session, Transport())  # type: ignore[arg-type]
+
+
+NOW = datetime(2026, 11, 3, 12, tzinfo=UTC)
+NOW_MS = NOW.timestamp() * 1000
+DAY_MS = PEPPOL_PUBLISHED_ELSEWHERE_RETRY_MS
+
+
+def ago(ms: float) -> datetime:
+  return NOW - timedelta(milliseconds=ms)
+
+
+def attempt(status: str, updated_at: datetime | str, last_error_code: str | None = None) -> dict[str, Any]:
+  return {"status": status, "updated_at": updated_at if isinstance(updated_at, str) else iso(updated_at.timestamp() * 1000), "last_error_code": last_error_code}
+
+
+class TestIsPublishedElsewhereRetryDue:
+  def test_is_due_a_day_after_the_latest_attempt_was_published_elsewhere_and_not_before(self) -> None:
+    assert is_published_elsewhere_retry_due([attempt("failed", ago(DAY_MS), ELSEWHERE)], NOW_MS) is True
+    assert is_published_elsewhere_retry_due([attempt("failed", ago(60 * 60 * 1000), ELSEWHERE)], NOW_MS) is False
+
+  def test_stops_after_the_capped_number_of_such_attempts(self) -> None:
+    at_cap = [attempt("failed", ago(DAY_MS), ELSEWHERE)] * PEPPOL_PUBLISHED_ELSEWHERE_MAX_ATTEMPTS
+    assert is_published_elsewhere_retry_due(at_cap[1:], NOW_MS) is True
+    assert is_published_elsewhere_retry_due(at_cap, NOW_MS) is False
+
+  def test_looks_at_the_latest_attempt_only_ignores_a_crashed_pending_row_and_never_retries_past_a_live_row(self) -> None:
+    elsewhere = attempt("failed", ago(DAY_MS), ELSEWHERE)
+    older = attempt("failed", ago(2 * DAY_MS), ELSEWHERE)
+    assert is_published_elsewhere_retry_due([older, attempt("failed", ago(DAY_MS), "CONNECTOR_PEPPOL_PARTICIPANT_TAKEN")], NOW_MS) is False
+    assert is_published_elsewhere_retry_due([elsewhere, attempt("pending", ago(PEPPOL_PENDING_STALE_MS + 60_000))], NOW_MS) is True
+    assert is_published_elsewhere_retry_due([elsewhere, attempt("pending", ago(1000))], NOW_MS) is False
+    assert is_published_elsewhere_retry_due([attempt("deregistered", ago(DAY_MS))], NOW_MS) is False
+    assert is_published_elsewhere_retry_due([], NOW_MS) is False
+
+
+class TestIsWithdrawnBeforeAccessReturned:
+  WITHDRAWN = attempt("deregistered", "2026-11-01T00:00:00.000Z")
+
+  def test_republishes_an_id_withdrawn_when_the_plan_ended_once_access_is_back(self) -> None:
+    assert is_withdrawn_before_access_returned([self.WITHDRAWN], "2026-11-20T00:00:00.000Z") is True
+
+  def test_never_undoes_a_withdrawal_made_while_access_was_on_or_with_no_access_time(self) -> None:
+    assert is_withdrawn_before_access_returned([self.WITHDRAWN], "2026-10-01T00:00:00.000Z") is False
+    assert is_withdrawn_before_access_returned([self.WITHDRAWN], None) is False
+
+  def test_leaves_a_live_or_failed_latest_attempt_to_the_other_rules(self) -> None:
+    live = attempt("registered", "2026-10-01T00:00:00.000Z")
+    failed = attempt("failed", "2026-11-02T00:00:00.000Z", "X")
+    assert is_withdrawn_before_access_returned([self.WITHDRAWN, live], "2026-11-20T00:00:00.000Z") is False
+    assert is_withdrawn_before_access_returned([self.WITHDRAWN, failed], "2026-11-20T00:00:00.000Z") is False
+
+
+@pytest.mark.asyncio
+class TestRegisterGrantedPeppolReceivers:
+  async def test_publishes_granted_companies_with_no_registration_history_retries_a_crashed_attempt_and_leaves_the_rest_alone(
+    self, session: AsyncSession, user: User
+  ) -> None:
+    names = ("new", "registered", "failed", "withdrawn", "crashed", "returned", "not-receiving", "not-enabled")
+    companies = {name: await make_company(session, user, f"556000010{i}") for i, name in enumerate(names)}
+    for i, name in enumerate(names):
+      await grant(
+        session,
+        companies[name],
+        i,
+        requested_by=user.id if name == "new" else None,
+        receive_enabled=name != "not-receiving",
+        status="disabled" if name == "not-enabled" else "enabled",
+        # Access that was switched on again after the withdrawal below.
+        enabled_at=datetime(2026, 10, 20, tzinfo=UTC) if name == "returned" else datetime(2026, 9, 2, tzinfo=UTC),
+      )
+    october = datetime(2026, 10, 1, tzinfo=UTC)
+    await insert_registration(session, companies["registered"], None, participant_identifier="5560000101", updated_at=october)
+    await insert_registration(session, companies["failed"], None, status="failed", updated_at=october)
+    await insert_registration(session, companies["withdrawn"], None, status="deregistered", updated_at=october)
+    await insert_registration(session, companies["returned"], None, status="deregistered", updated_at=october)
+    await insert_registration(session, companies["crashed"], None, status="pending", participant_identifier="5560000104", updated_at=stale_at())
+    transport = Transport()
+
+    summary = await register_granted_peppol_receivers(session, transport)  # type: ignore[arg-type]
+
+    assert summary == RegisterGrantedPeppolSummary(registered=[str(companies[name]) for name in ("new", "crashed", "returned")])
+    assert [(r.participant.identifier, r.tenant_reference) for r in transport.registered] == [
+      ("5560000100", str(companies["new"])),
+      ("5560000104", str(companies["crashed"])),
+      ("5560000105", str(companies["returned"])),
+    ]
+    new_row = await only_row(session, companies["new"])
+    assert (new_row["user_id"], new_row["status"]) == (user.id, "registered")
+    crashed = await registration_rows(session, companies["crashed"])
+    assert sorted((row["status"], row["user_id"]) for row in crashed) == [("failed", None), ("registered", None)]
+
+  async def test_stops_at_the_per_run_limit_oldest_request_first_and_does_not_count_skipped_companies_against_it(
+    self, session: AsyncSession, user: User
+  ) -> None:
+    sandbox = await make_company(session, user, "5560000001", is_sandbox=True)
+    personnummer = await make_company(session, user, "8001011234", entity_type="enskild_firma")
+    no_settings = await make_company(session, user, settings=False)
+    first = await make_company(session, user, "5560000002")
+    second = await make_company(session, user, "5560000003")
+    # A request without a time comes last, whichever row was written first.
+    await grant(session, second, requested_at=None)
+    for i, company_id in enumerate((sandbox, personnummer, no_settings, first)):
+      await grant(session, company_id, i)
+    transport = Transport()
+
+    summary = await register_granted_peppol_receivers(session, transport, limit=1)  # type: ignore[arg-type]
+
+    assert summary == RegisterGrantedPeppolSummary(
+      registered=[str(first)],
+      skipped=[
+        {"companyId": str(sandbox), "reason": "PEPPOL_SANDBOX_NOT_ALLOWED"},
+        {"companyId": str(personnummer), "reason": "PEPPOL_REGISTRATION_PERSONAL_NUMBER"},
+        {"companyId": str(no_settings), "reason": "INVOICE_SEND_COMPANY_SETTINGS_MISSING"},
+      ],
+    )
+    assert len(transport.registered) == 1
+
+  async def test_records_a_refusal_with_the_transport_code_and_goes_on(self, session: AsyncSession, user: User) -> None:
+    elsewhere, fine = await make_company(session, user, "5560000001"), await make_company(session, user, "5560000002")
+    await grant(session, elsewhere, 0)
+    await grant(session, fine, 1)
+    transport = Transport()
+    transport.register_errors["5560000001"] = transport_failure(ELSEWHERE, False)
+    summary = await register_granted_peppol_receivers(session, transport)  # type: ignore[arg-type]
+    assert summary == RegisterGrantedPeppolSummary(registered=[str(fine)], failed=[{"companyId": str(elsewhere), "reason": ELSEWHERE}])
+
+  async def test_stops_at_the_contracted_cap(self, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(app_settings, "PEPPOL_RECEIVING_MAX_REGISTRATIONS", "2")
+    for i in range(2):
+      await insert_registration(session, await make_company(session, user, f"555000000{i}"), None, participant_identifier=f"555000000{i}")
+    a, b = await make_company(session, user, "5560000001"), await make_company(session, user, "5560000002")
+    await grant(session, a, 0)
+    await grant(session, b, 1)
+    transport = Transport()
+    summary = await register_granted_peppol_receivers(session, transport)  # type: ignore[arg-type]
+    assert summary == RegisterGrantedPeppolSummary(failed=[{"companyId": str(a), "reason": "PEPPOL_REGISTRATION_CAP_REACHED"}])
+    assert transport.registered == []
+
+  async def test_retries_a_company_published_elsewhere_a_day_later_after_the_never_attempted_ones_and_does_not_page_when_it_is_still_there(
+    self, session: AsyncSession, user: User
+  ) -> None:
+    # crm#1556
+    names = ("waiting", "moved", "too-soon", "gave-up", "new")
+    companies = {name: await make_company(session, user, f"556000020{i}") for i, name in enumerate(names)}
+    for i, name in enumerate(names):
+      await grant(session, companies[name], i)
+    attempts = {"moved": [3 * DAY_MS], "waiting": [DAY_MS + 60_000], "too-soon": [DAY_MS - 60_000]}
+    attempts["gave-up"] = [2 * DAY_MS] * PEPPOL_PUBLISHED_ELSEWHERE_MAX_ATTEMPTS
+    for name, ages in attempts.items():
+      for age in ages:
+        await insert_registration(session, companies[name], None, status="failed", updated_at=ago(age), last_error_code=ELSEWHERE)
+    transport = Transport()
+    transport.register_errors["5560000200"] = transport_failure(ELSEWHERE, False)
+
+    summary = await register_granted_peppol_receivers(session, transport, now=NOW_MS)  # type: ignore[arg-type]
+
+    # The never-attempted company first, then the oldest attempt; the old operator still holds the last one.
+    assert [r.tenant_reference for r in transport.registered] == [str(companies[name]) for name in ("new", "moved", "waiting")]
+    assert summary == RegisterGrantedPeppolSummary(
+      registered=[str(companies["new"]), str(companies["moved"])], skipped=[{"companyId": str(companies["waiting"]), "reason": ELSEWHERE}]
+    )
+    waiting = await registration_rows(session, companies["waiting"])
+    assert [(row["status"], row["last_error_code"]) for row in waiting] == [("failed", ELSEWHERE)] * 2
+
+  async def test_counts_a_retry_against_the_per_run_limit(self, session: AsyncSession, user: User) -> None:
+    moved, new = await make_company(session, user, "5560000001"), await make_company(session, user, "5560000004")
+    await grant(session, moved, 0)
+    await grant(session, new, 1)
+    await insert_registration(session, moved, None, status="failed", updated_at=ago(2 * DAY_MS), last_error_code=ELSEWHERE)
+    transport = Transport()
+    summary = await register_granted_peppol_receivers(session, transport, now=NOW_MS, limit=1)  # type: ignore[arg-type]
+    assert summary == RegisterGrantedPeppolSummary(registered=[str(new)])
+    assert len(transport.registered) == 1
+
+  async def test_does_nothing_on_a_send_only_transport_or_without_grants_and_raises_when_the_history_cannot_be_read(
+    self, session: AsyncSession, user: User
+  ) -> None:
+    transport = Transport()
+    assert await register_granted_peppol_receivers(session, transport) == RegisterGrantedPeppolSummary()  # type: ignore[arg-type]
+    company_id = await make_company(session, user, "5560000001")
+    await grant(session, company_id)
+    assert await register_granted_peppol_receivers(session, Transport(receives=False)) == RegisterGrantedPeppolSummary()  # type: ignore[arg-type]
+    assert await registration_rows(session, company_id) == []
+    await refuse_reads(session, "peppol_registrations")
+    with pytest.raises(RuntimeError, match="Failed to read Peppol registrations: "):
+      await register_granted_peppol_receivers(session, transport)  # type: ignore[arg-type]
+    assert transport.registered == []

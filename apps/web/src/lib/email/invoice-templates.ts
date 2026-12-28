@@ -1,4 +1,5 @@
-// The two values of Accounted's src/lib/email/invoice-templates.ts (platform.api.03) the settings UI reads, copied for
+// The values of Accounted's src/lib/email/invoice-templates.ts (platform.api.03) the browser reads:
+// formatCurrencyForCustomer for the reminder answer page, and the two the settings UI reads, copied for
 // InvoiceEmailTextsSettings under EXECUTOR's web-copy rule (DECISIONS 2026-11-16 tenancy.web.03). The server side is
 // services/api/src/api/mailer/invoice_templates.py; the body and signoff are LABELS' bodyInvoice and sincerely,
 // spelled out because the templates stay on the server. services/api/src/api/tests/tenancy/
@@ -35,3 +36,20 @@ export const INVOICE_EMAIL_DEFAULT_TEXTS = {
     signoff: "Kind regards,",
   },
 } as const;
+
+/**
+ * formatCurrencyForCustomer: the ISO code instead of the Swedish "kr" symbol, so a non-Swedish recipient reads
+ * "1 234,56 SEK", with English digit grouping when the customer's language is English.
+ */
+export function formatCurrencyForCustomer(
+  amount: number,
+  currency: string,
+  lang: "sv" | "en",
+): string {
+  const formatted = new Intl.NumberFormat(lang === "en" ? "en-US" : "sv-SE", {
+    style: "decimal",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+  return `${formatted} ${currency}`;
+}

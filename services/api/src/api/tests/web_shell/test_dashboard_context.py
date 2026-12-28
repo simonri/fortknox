@@ -29,6 +29,7 @@ from api.integrations.registry import extension_registry
 from api.integrations.types import Extension
 from api.models.user import User
 from api.tests.fixtures.base import TEST_USER_INFO
+from api.tests.fixtures.pg import insert_cash_account, insert_company_member, set_active_company
 from api.tests.tenancy.conftest import make_company, new_team
 from api.web_shell import dashboard
 from api.web_shell import nav_rollouts as nav_rollouts_module
@@ -450,6 +451,39 @@ class TestDashboardContext:
     monkeypatch.setattr(dashboard, "is_invoicer_role", lambda role: role == "owner")
     ctx = (await client.get(URL)).json()["companyContext"]
     assert (ctx["assistantAvailable"], ctx["supportAssistant"]) == (False, False)
+
+  async def test_an_invoicer_gets_the_company_shell_without_what_the_role_may_not_read(
+    self, client: httpx.AsyncClient, session: AsyncSession, user: User, other_user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    company_id = await make_company(session, other_user, name="Acme AB", active=False)
+    await insert_company_member(session, company_id, user.id, "invoicer")
+    await set_active_company(session, user.id, company_id)
+    await set_settings(session, company_id, company_name="Acme Konsult AB")
+    await session.execute(
+      text("INSERT INTO fiscal_periods (company_id, user_id, name, period_start, period_end) VALUES (:c, :u, '2026', '2026-01-01', '2026-12-31')"),
+      {"c": company_id, "u": other_user.id},
+    )
+    await session.execute(
+      text("INSERT INTO agent_profiles (company_id, display_name, avatar_id, verified_at) VALUES (:c, 'Anna', 'notionists-3', now())"), {"c": company_id}
+    )
+    await insert_cash_account(session, company_id, "1930")
+
+    async def every_flag(_session: AsyncSession, _company_id: object) -> dict[str, bool]:
+      return {"hasWebshop": True, "hasMileageTrips": True, "hasExpenseClaims": True, "hasPosSales": True}
+
+    monkeypatch.setattr(dashboard.reports_service, "get_dashboard_nav_flags", every_flag)
+    body = (await client.get(URL)).json()
+
+    assert (body["shell"], body["companyId"]) == ("company", str(company_id))
+    ctx = body["companyContext"]
+    assert (ctx["role"], ctx["company"]["name"]) == ("invoicer", "Acme Konsult AB")
+    assert [(e["company"]["name"], e["role"]) for e in ctx["companies"]] == [("Acme Konsult AB", "invoicer")]
+    # The *_select_invoicer policies gave the role the fiscal years, never the bank or the agent profile.
+    assert [p["name"] for p in body["seed"]["fiscalPeriods"]] == ["2026"]
+    assert body["seed"]["cashAccounts"] == []
+    assert body["agentIdentity"] == {"displayName": None, "avatarId": None, "isVerified": False}
+    gate = body["navGate"]
+    assert not any(gate[flag] for flag in ("hasWebshop", "hasMileage", "hasExpenseClaims", "hasPosSales"))
 
   async def test_capability_surface_composition(self, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     await make_company(session, user)

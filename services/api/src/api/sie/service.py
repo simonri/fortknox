@@ -91,6 +91,23 @@ def is_valid_registry_code(code: str) -> bool:
   raise PortStub("src/lib/import/sie-object-balances.ts:isValidRegistryCode")
 
 
+async def replace_sie_import_job(
+  session: AsyncSession,
+  company_id: UUID | str,
+  actor: UUID | str,
+  period_id: UUID | str,
+  filename: str,
+  file_hash: str,
+  manifest: dict[str, Any],
+  supersedes_import_id: UUID | str,
+) -> dict[str, Any]:
+  """The `replace_sie_import_job(p_company_id, p_actor, p_period_id, p_filename, p_file_hash, p_manifest,
+  p_supersedes_import_id)` RPC (db_objects: import_export, python_service): Ersätt import, admitting a corrected file that
+  waits behind the undo of the import it supersedes; returns the new sie_imports row. Stub (PLAN 4.10), needed by
+  invoicing.tests.06."""
+  raise PortStub("function:replace_sie_import_job")
+
+
 async def import_sie_chunk(
   session: AsyncSession, company_id: UUID | str, import_id: str, worker_id: str, attempt: int, phase: Literal["vouchers", "finalize"], chunk_no: int
 ) -> dict[str, Any] | None:
@@ -404,6 +421,14 @@ async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID 
   stated and its continuation import did not book, `{import_id, filename, lines, total_debit, total_credit}`, or None.
   Stub (PLAN 4.10), needed by bookkeeping.api.13."""
   raise PortStub("src/lib/import/opening-balance/sie-file.ts:readSIEFileOpeningBalance")
+
+
+async def attach_bg_max_deposits(session: AsyncSession, *, company_id: UUID, user_id: UUID, deposits: list[dict[str, Any]], apply: bool) -> dict[str, Any]:
+  """src/lib/import/bgmax/attach.ts attachBgMaxDeposits: the bank rows that are these deposits take their payments as parts,
+  each invoice suggested by its OCR. The AttachSummary: {deposits, payments, matched_deposits, matched_payments,
+  suggested_payments, ready_rows, no_row, ambiguous, outcomes: [{status, date, amount, ...}] parallel to `deposits`}.
+  Stub (PLAN 4.10), needed by invoicing.api.15."""
+  raise PortStub("src/lib/import/bgmax/attach.ts:attachBgMaxDeposits")
 
 
 async def read_sie_job_source(session: AsyncSession, job: Any) -> str:

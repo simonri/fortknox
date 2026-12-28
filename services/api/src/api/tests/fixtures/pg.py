@@ -469,3 +469,15 @@ async def constraint_definition(session: AsyncSession, table: str, name: str) ->
     )
   ).one_or_none()
   return (row[0], row[1]) if row else ("", False)
+
+
+@asynccontextmanager
+async def swedish_today(session: AsyncSession, day: date) -> AsyncIterator[None]:
+  """Accounted's withSwedishToday: public.stockholm_today() answers `day` in the block."""
+  definition = await scalar(session, "SELECT pg_get_functiondef('public.stockholm_today()'::regprocedure)")
+  await session.execute(text(f"CREATE OR REPLACE FUNCTION public.stockholm_today() RETURNS date LANGUAGE sql STABLE AS $$ SELECT date '{day}' $$"))
+  try:
+    yield
+  finally:
+    # exec_driver_sql: the definition may hold a colon.
+    await (await session.connection()).exec_driver_sql(definition)

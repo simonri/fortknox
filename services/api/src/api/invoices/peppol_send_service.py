@@ -9,7 +9,8 @@ applies the same gates in the same order:
 
   1. an access point is configured (PEPPOL_TRANSPORT_PROVIDER + adapter);
   2. never the demo company (a transmission is billed per document);
-  3. the operators granted the company Peppol access and the sending cap is not used up (peppol_access);
+  3. the company has Peppol access and the sending cap is not used up (peppol_access), and past the month's included
+     e-invoices an admin has accepted the charge (the usage gate);
   4. the invoice is a plain invoice in draft, sent or overdue: no credit note, self-billed invoice, quote, proforma
      or delivery note;
   5. a draft can be issued afterwards: its chosen payee account is usable and a payment account for the currency
@@ -35,21 +36,30 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.billing import service as billing
+from api.bookkeeping.credit_note_state import is_credit_note_document
 from api.bookkeeping.service import is_bookkeeping_error
 from api.common.js_regex import js_re
 from api.common.port_stub import PortStub
 from api.common.structured_errors import get_error_entry
 from api.common.zod import js_trim
+from api.invoices.invoice_attachments import list_invoice_attachments, load_invoice_email_attachments
 from api.invoices.invoice_customer import invoice_lacks_customer
 from api.invoices.issue_and_book import IssueResult, finish_issued_invoice, mark_invoice_sent_and_book, restore_unbooked_draft
-from api.invoices.numbering import ensure_invoice_number
+from api.invoices.numbering import ensure_invoice_number, invoice_numbering_failure
 from api.invoices.payee import snapshot_invoice_payee
 from api.invoices.payment_accounts import has_required_invoice_payment_account
 from api.invoices.peppol_access import check_peppol_send_permission, get_peppol_access_summary
-from api.invoices.peppol_bis_billing import PEPPOL_BIS_BILLING_INVOICE_DOCUMENT_TYPE_ID, PEPPOL_BIS_BILLING_PROFILE_ID
+from api.invoices.peppol_bis_billing import (
+  PEPPOL_BIS_BILLING_INVOICE_DOCUMENT_TYPE_ID,
+  PEPPOL_BIS_BILLING_PROFILE_ID,
+  attachment_facts,
+  peppol_attachment_issues,
+)
 from api.invoices.peppol_delivery import (
   find_replaceable_submission,
   is_fiscal_period_missing_error,
@@ -223,9 +233,7 @@ def _is_real_invoice(invoice: dict[str, Any]) -> bool:
 
 
 def _is_sendable_invoice(invoice: dict[str, Any]) -> bool:
-  return (
-    _is_real_invoice(invoice) and not invoice.get("credited_invoice_id") and not invoice.get("is_self_billed") and invoice.get("status") in SENDABLE_STATUSES
-  )
+  return _is_real_invoice(invoice) and not is_credit_note_document(invoice) and not invoice.get("is_self_billed") and invoice.get("status") in SENDABLE_STATUSES
 
 
 def _participant(value: dict[str, Any]) -> PeppolParticipant:
@@ -237,6 +245,18 @@ def _failure(code: str, *, details: Any = None, message_sv: str | None = None, e
 
 
 # ── Send ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def _invoice_handed_to_peppol(session: AsyncSession, company_id: UUID | str, invoice_id: str) -> bool:
+  """Whether a delivery of the invoice already reached the access point."""
+  row = await session.execute(
+    text("""
+      SELECT 1 FROM peppol_deliveries
+       WHERE company_id = CAST(:c AS uuid) AND invoice_id = CAST(:i AS uuid) AND submitted_at IS NOT NULL LIMIT 1
+    """),
+    {"c": str(company_id), "i": str(invoice_id)},
+  )
+  return row.first() is not None
 
 
 async def send_invoice_via_peppol(ctx: PeppolOperationContext, invoice_id: str, *, dry_run: bool = False) -> OperationOutcome:
@@ -266,6 +286,12 @@ async def send_invoice_via_peppol(ctx: PeppolOperationContext, invoice_id: str, 
     summary = permission["summary"]
     return refuse(permission["code"], details={"access_status": summary["status"], "max_sends": summary["max_sends"], "sent_count": summary["sent_count"]})
 
+  # At the month's included e-invoices, a new send waits until an admin accepts the charge. Sending an invoice the network
+  # already has again is no new e-invoice.
+  usage_refusal = await billing.usage_gate_refusal(session, company_id, "peppol_send")
+  if usage_refusal is not None and not await _invoice_handed_to_peppol(session, company_id, invoice_id):
+    return refuse(usage_refusal["code"], details=usage_refusal.get("details"), message_sv=usage_refusal.get("messageSv"))
+
   records = await fetch_peppol_record_rows(session, company_id, invoice_id)
   if not records["ok"]:
     return refuse(records["code"])
@@ -289,6 +315,17 @@ async def send_invoice_via_peppol(ctx: PeppolOperationContext, invoice_id: str, 
     if not has_required_invoice_payment_account(company, invoice):
       return refuse("INVOICE_SEND_PAYMENT_ACCOUNT_MISSING", details={"currency": invoice.get("currency")})
 
+  # The invoice's files ride inside the e-faktura (crm#1545), read from the archive and checked (PDF only, the Peppol size
+  # ceiling) before a number is taken, so a file the message cannot carry stops the send while nothing irreversible has
+  # happened.
+  attachments = await load_invoice_email_attachments(session, company_id, invoice_id)
+  if isinstance(attachments, str):
+    return refuse(attachments)
+  attachment_issues = peppol_attachment_issues(attachment_facts(attachments))
+  if attachment_issues:
+    log_refusal("VALIDATION_ERROR", issues=[i["code"] for i in attachment_issues])
+    return _failure("VALIDATION_ERROR", message_sv=attachment_issues[0]["messageSv"], details={"issues": peppol_issue_details(attachment_issues)})
+
   number_pending = was_draft and not invoice.get("invoice_number")
   if number_pending and not dry_run:
     try:
@@ -297,9 +334,12 @@ async def send_invoice_via_peppol(ctx: PeppolOperationContext, invoice_id: str, 
       raise
     except Exception as err:
       log.error("failed to assign invoice number before Peppol send", error=repr(err))
-      return refuse("INVOICE_CREATE_NUMBER_ASSIGN_FAILED")
+      failure = invoice_numbering_failure(err, "INVOICE_CREATE_NUMBER_ASSIGN_FAILED")
+      return refuse(failure.code, details=failure.details, message_sv=failure.message_sv)
 
-  generated = generate_peppol_document({**invoice, "invoice_number": PLACEHOLDER_INVOICE_NUMBER} if number_pending and dry_run else invoice, company)
+  generated = generate_peppol_document(
+    {**invoice, "invoice_number": PLACEHOLDER_INVOICE_NUMBER} if number_pending and dry_run else invoice, company, attachments
+  )
   if not generated["ok"]:
     if generated["reason"] == "customer_missing":
       return refuse("VALIDATION_ERROR", message_sv=PEPPOL_CUSTOMER_MISSING_MESSAGE_SV, details={"field": "invoice.customer"})
@@ -330,6 +370,7 @@ async def send_invoice_via_peppol(ctx: PeppolOperationContext, invoice_id: str, 
         "transport_provider": transport.provider,
         "remaining_sends": permission["remaining"],
         "will_issue_invoice": was_draft,
+        "attachments": [{"file_name": file.filename, "file_size_bytes": len(file.content)} for file in attachments],
         "network_submitted": False,
         # The SMP lookup and the submission are network calls: commit only.
         "recipient_lookup": "on_commit",
@@ -607,6 +648,10 @@ def _blocker(code: str, *, field: str | None = None, message_sv: str | None = No
   }
 
 
+def _issue_blocker(issue: dict[str, Any]) -> dict[str, Any]:
+  return {"code": issue["code"], "field": issue["field"], "message_sv": issue["messageSv"], "message_en": issue["messageEn"]}
+
+
 async def get_invoice_peppol_readiness(ctx: PeppolOperationContext, invoice_id: str) -> OperationOutcome:
   """getInvoicePeppolReadiness: can this invoice go over Peppol, to which participant, and what is in the way. Every
   gate the send applies is evaluated and every failing one listed (the send stops at the first). Reads only; the
@@ -647,6 +692,12 @@ async def get_invoice_peppol_readiness(ctx: PeppolOperationContext, invoice_id: 
       if not has_required_invoice_payment_account(company, invoice):
         blockers.append(_blocker("INVOICE_SEND_PAYMENT_ACCOUNT_MISSING", field="company.payment_accounts"))
 
+  # The files the e-faktura would carry (crm#1545), checked on the stored metadata; the send checks the bytes it reads.
+  attachment_rows = await list_invoice_attachments(session, company_id, invoice_id)
+  blockers.extend(
+    _issue_blocker(issue) for issue in peppol_attachment_issues([(row["file_name"], row["mime_type"], row["file_size_bytes"] or 0) for row in attachment_rows])
+  )
+
   sender: dict[str, str] | None = None
   recipient: dict[str, str] | None = None
   generated = generate_peppol_document(
@@ -660,9 +711,7 @@ async def get_invoice_peppol_readiness(ctx: PeppolOperationContext, invoice_id: 
       _blocker("VALIDATION_ERROR", field="invoice.customer", message_sv=PEPPOL_CUSTOMER_MISSING_MESSAGE_SV, message_en=PEPPOL_CUSTOMER_MISSING_MESSAGE_EN)
     )
   else:
-    blockers.extend(
-      {"code": issue["code"], "field": issue["field"], "message_sv": issue["messageSv"], "message_en": issue["messageEn"]} for issue in generated["issues"]
-    )
+    blockers.extend(_issue_blocker(issue) for issue in generated["issues"])
 
   return OperationOutcome(
     ok=True,
