@@ -125,7 +125,7 @@ files,src/lib/reports/dimension-filter.ts,done,ported early by reports.api.01: s
 files,src/lib/reports/dimension-pnl.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py
 files,src/lib/reports/dimension-pnl-measure.ts,done,ported early by reports.api.01: services/api/src/api/reports/dimension_pnl.py; also web: apps/web/src/lib/reports/dimension-pnl-measure.ts
 files,src/lib/reports/imbalance-diagnosis.ts,done,ported early by reports.api.01: services/api/src/api/reports/imbalance_diagnosis.py
-files,src/lib/reports/result-class-labels.ts,done,ported early by reports.api.01: services/api/src/api/reports/result_rows.py
+files,src/lib/reports/result-class-labels.ts,done,ported early by reports.api.01: services/api/src/api/reports/result_rows.py; also web: apps/web/src/lib/reports/result-class-labels.ts
 files,src/lib/reports/bokslutsbilagor.ts,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
 files,src/lib/reports/bokslutsbilagor-types.ts,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py
 files,src/lib/reports/bokslutsbilagor-pdf-template.tsx,done,ported early by reports.api.01: services/api/src/api/reports/bokslutsbilagor.py + templates/reports/bokslutsbilagor.html (its own pdfText and document metadata: reports.api.03)
@@ -876,7 +876,7 @@ files,src/lib/budgets/session.ts,done,"services/api/src/api/reports/budget_endpo
 files,src/lib/budgets/grid.ts,done,web: apps/web/src/lib/budgets/grid.ts (browser code: only the /budget page reads it)
 files,src/lib/budgets/service.ts,done,"services/api/src/api/reports/budget_service.py; tests: services/api/src/api/tests/reports/test_budget_routes.py and test_budget_operations.py (getBudget and budgetVsActual, which only the v1 and MCP doors reach)"
 files,src/lib/reports/dimension-cross-request.ts,done,"ported early by reports.api.10: services/api/src/api/reports/dimension_cross_endpoints.py (_read_request, _failure)"
-files,src/lib/forecast/rows.ts,done,"services/api/src/api/reports/forecast_rows.py; upsertForecastRows tested by services/api/src/api/tests/reports/test_forecast_rows_upsert.py, its RPC by tests/integrity/test_pg_cash_forecast_rows.py"
+files,src/lib/forecast/rows.ts,done,"services/api/src/api/reports/forecast_rows.py; upsertForecastRows tested by services/api/src/api/tests/reports/test_forecast_rows_upsert.py, its RPC by tests/integrity/test_pg_cash_forecast_rows.py; also web: apps/web/src/lib/forecast/rows.ts (categories, confidences and the row type)"
 files,src/app/api/budgets/__tests__/budgets.test.ts,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
 tests,src/app/api/budgets/__tests__/budgets.test.ts,done,services/api/src/api/tests/reports/test_budget_routes.py; cases 13/13
 files,src/app/api/reports/cash-forecast/__tests__/routes.test.ts,done,services/api/src/api/tests/reports/test_cash_forecast_routes.py; cases 12/12
@@ -1033,3 +1033,15 @@ tests,src/lib/reports/__tests__/vat-settlement-match.test.ts,done,services/api/s
 chunks,reports.api.15,done,"all 8 file rows closed; zip-writer (reports.api.05), vat-settlement-match.ts (reports.api.09), vat-period-comparison.ts and vat-settlement-account-drift.ts (reports.api.14) ported early"
 files,scripts/reconcile-reports.ts,done,"services/api/src/api/cli/reports/ (`python -m api.cli reports reconcile --out <dir>`, same flags and output files); no tests upstream; parity and command tests api/tests/reports/test_reconcile_script.py"
 chunks,reports.script.01,done,
+files,src/app/(dashboard)/budget/loading.tsx,done,apps/web/src/components/budget/BudgetLoading.tsx (the pendingComponent of routes/_app/budget.tsx)
+files,src/app/(dashboard)/budget/page.tsx,done,apps/web/src/routes/_app/budget.tsx
+pages,src/app/(dashboard)/budget/page.tsx,done,apps/web/src/routes/_app/budget.tsx
+files,src/app/(dashboard)/reports/likviditetsprognos/page.tsx,done,apps/web/src/routes/_app/reports/likviditetsprognos.tsx
+pages,src/app/(dashboard)/reports/likviditetsprognos/page.tsx,done,apps/web/src/routes/_app/reports/likviditetsprognos.tsx
+files,src/components/budget/BudgetDialogs.tsx,done,apps/web/src/components/budget/BudgetDialogs.tsx; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx
+files,src/components/budget/BudgetGrid.tsx,done,apps/web/src/components/budget/BudgetGrid.tsx; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx
+files,src/components/budget/BudgetImportDialog.tsx,done,apps/web/src/components/budget/BudgetImportDialog.tsx; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx; the import answers from the stub api.sie.budget_import until import_export.api.19 (its result type: apps/web/src/lib/import/budget/import-budget.ts)
+files,src/components/budget/BudgetPage.tsx,done,apps/web/src/components/budget/BudgetPage.tsx; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx
+files,src/components/budget/budget-api.ts,done,apps/web/src/components/budget/budget-api.ts; Fortknox tests: apps/web/src/components/budget/budget-page.test.tsx
+files,src/components/reports/ForecastRowDialog.tsx,done,ported early by reports.web.06: apps/web/src/components/reports/ForecastRowDialog.tsx; Fortknox tests: apps/web/src/components/reports/likviditetsprognos.test.tsx
+files,src/components/reports/LikviditetsprognosView.tsx,done,ported early by reports.web.06: apps/web/src/components/reports/LikviditetsprognosView.tsx; Fortknox tests: apps/web/src/components/reports/likviditetsprognos.test.tsx
