@@ -322,6 +322,11 @@ describe("DashboardNav", () => {
       logout,
       "/login",
     );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: sv.nav.navigation_menu }),
+      ).toBeNull(),
+    );
   });
 
   it("signs a sandbox visitor out to the sandbox door, from the user menu", async () => {
