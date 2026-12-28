@@ -162,8 +162,8 @@ tests,src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts
 routes,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,replaced,"actor backup.auto_sync (PLAN 4.5: crons are actors, no HTTP route)"
 crons,/api/extensions/cloud-backup/auto-sync/cron,replaced,"actor backup.auto_sync, 0 * * * * UTC (services/api/src/api/backup/jobs.py)"
 stubs,api.worker.cron_placeholders.backup_auto_sync,done,ported: services/api/src/api/backup/jobs.py auto_sync (placeholder row removed)
-files,src/extensions/general/cloud-backup/types.ts,done,services/api/src/api/backup/types.py; ported early by import_export.api.01
-files,src/extensions/general/cloud-backup/lib/schedule.ts,done,services/api/src/api/backup/schedule.py; ported early by import_export.api.01 (its test row stays with import_export.api.05)
+files,src/extensions/general/cloud-backup/types.ts,done,"services/api/src/api/backup/types.py; ported early by import_export.api.01; also web: apps/web/src/extensions/general/cloud-backup/types.ts"
+files,src/extensions/general/cloud-backup/lib/schedule.ts,done,"services/api/src/api/backup/schedule.py; ported early by import_export.api.01 (its test row stays with import_export.api.05); also web: apps/web/src/extensions/general/cloud-backup/lib/schedule.ts (backupIsStale)"
 files,src/app/api/import/customers/parse/route.ts,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
 routes,src/app/api/import/customers/parse/route.ts,done,services/api/src/api/sie/customers/endpoints.py parse_customer_import
 files,src/app/api/import/customers/execute/route.ts,done,services/api/src/api/sie/customers/endpoints.py execute_customer_import_route
@@ -702,8 +702,8 @@ tests,src/extensions/general/cloud-backup/lib/__tests__/dropbox-provider.test.ts
 tests,src/extensions/general/cloud-backup/lib/__tests__/google-drive.test.ts,done,"services/api/src/api/tests/import_export/test_backup_google_drive.py; cases 26/26 through the real fetch, plus google-provider.ts (folder pair, in place or new)"
 tests,src/extensions/general/cloud-backup/lib/__tests__/google-oauth.test.ts,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py; cases 14/14
 tests,src/extensions/general/cloud-backup/lib/__tests__/google-revoke.test.ts,done,services/api/src/api/tests/import_export/test_backup_google_oauth.py TestRevoke; cases 2/2
-files,src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats"
-tests,src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats"
+files,src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats; also web: apps/web/src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts (backupIsStale 4/4)"
+tests,src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts,done,"services/api/src/api/tests/import_export/test_backup_schedule.py; cases 29/29, plus the hour a clock change skips or repeats; also web: apps/web/src/extensions/general/cloud-backup/lib/__tests__/schedule.test.ts (backupIsStale 4/4)"
 chunks,import_export.api.05,done,see the file rows
 files,src/extensions/general/cloud-backup/lib/sync.ts,done,services/api/src/api/backup/sync.py
 files,src/extensions/general/cloud-backup/manifest.json,done,the cloud-backup entry of services/api/src/api/integrations/catalog.py; the entry point is api.integrations.loader's; the env vars are settings.py's GOOGLE_CLIENT_* and DROPBOX_*
@@ -1335,3 +1335,6 @@ stubs,web:apps/web/src/components/import/UnderlagImportWizard.tsx,done,ported by
 stubs,web:apps/web/src/components/providers/PaletteProvider.tsx,done,ported by import_export.web.05
 stubs,web:apps/web/src/components/providers/PaletteProvider.tsx usePalette,done,ported by import_export.web.05
 stubs,web:apps/web/src/components/providers/ReferenceDataSeed.tsx,done,ported by import_export.web.05
+files,src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,done,apps/web/src/extensions/general/cloud-backup/components/CloudBackupCard.tsx; component test CloudBackupCard.test.tsx
+stubs,web:apps/web/src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,done,ported by import_export.web.05
+chunks,import_export.web.05,done,all rows closed (parts 1-2)

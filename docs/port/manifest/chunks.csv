@@ -236,7 +236,7 @@ import_export.web.01,import_export,web,5,1,2396,src/app/(dashboard)/import/page.
 import_export.web.02,import_export,web,5,11,3467,src/components/import/AccountMappingStep.tsx,src/components/import/FiscalYearGapNotice.tsx,done,
 import_export.web.03,import_export,web,5,16,3371,src/components/import/FullArchiveDialog.tsx,src/components/import/RegisterImportHistory.tsx,done,all rows closed (parts 1-2)
 import_export.web.04,import_export,web,5,14,2912,src/components/import/RegisterResultStep.tsx,src/components/import/TheaterCanvas.tsx,done,all rows closed (parts 1-2)
-import_export.web.05,import_export,web,5,7,1907,src/components/import/UnderlagImportWizard.tsx,src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,todo,
+import_export.web.05,import_export,web,5,7,1907,src/components/import/UnderlagImportWizard.tsx,src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,done,all rows closed (parts 1-2)
 onboarding.api.01,onboarding,api,5,18,3569,src/app/api/onboarding/ai-status/route.ts,src/lib/onboarding-journey/org-number-hint.ts,todo,
 onboarding.api.02,onboarding,api,5,13,2213,src/lib/onboarding-journey/reducer.ts,src/lib/sandbox/guard.ts,todo,
 onboarding.web.01,onboarding,web,5,17,3187,src/app/(dashboard)/onboarding/books/page.tsx,src/components/onboarding/agent/ReviewCard.tsx,todo,
