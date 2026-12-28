@@ -1227,3 +1227,10 @@ files,src/lib/import/bank-file/__tests__/card-statement.test.ts,done,apps/web/sr
 files,src/lib/import/sie-append.ts,todo,"also web: apps/web/src/lib/import/sie-append.ts (the append plan types, import_export.web.01)"
 chunks,import_export.web.01,done,
 tests,src/lib/import/bank-file/__tests__/card-statement.test.ts,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8
+files,src/components/import/AccountMappingStep.tsx,done,apps/web/src/components/import/AccountMappingStep.tsx
+files,src/components/import/BankFileColumnMappingStep.tsx,done,apps/web/src/components/import/BankFileColumnMappingStep.tsx (own test BankFileColumnMappingStep.test.tsx; Accounted has none)
+files,src/components/import/ImportNotices.tsx,done,ported early by import_export.web.02: apps/web/src/components/import/ImportNotices.tsx (own test ImportNotices.test.tsx; Accounted has none)
+files,src/components/import/__tests__/account-mapping-step.test.ts,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
+tests,src/components/import/__tests__/account-mapping-step.test.ts,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
+stubs,web:apps/web/src/components/import/AccountMappingStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/AccountMappingStep.tsx
+stubs,web:apps/web/src/components/import/BankFileColumnMappingStep.tsx,done,ported by import_export.web.02: apps/web/src/components/import/BankFileColumnMappingStep.tsx

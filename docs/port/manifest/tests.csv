@@ -1091,7 +1091,7 @@ src/components/extensions/general/__tests__/inbox-address-copy.test.ts,test,inte
 src/components/extensions/general/__tests__/mail-connections.test.ts,test,integrations_core,21,223,done,delta b0b481b9d..f55bc8614 ported early by integrations_core.delta.03: apps/web/src/components/extensions/general/mail-connections.test.ts; cases 21/21
 src/components/extensions/general/__tests__/receipt-hunt-run.test.ts,test,integrations_core,10,143,done,apps/web/src/components/extensions/general/receipt-hunt-run.test.ts; cases 10/10
 src/components/icons/__tests__/icon-class.test.ts,test,web_shell,5,35,done,apps/web/src/components/icons/icon-class.test.ts; cases 5/5
-src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,todo,
+src/components/import/__tests__/account-mapping-step.test.ts,test,import_export,20,425,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,import_export,1,30,todo,
 src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,import_export,2,44,todo,
 src/components/import/__tests__/sie-import-english.test.ts,test,import_export,7,332,todo,

@@ -3129,9 +3129,9 @@ src/components/icons/__tests__/icon-class.test.ts,test,web,35,web_shell,web_shel
 src/components/icons/animated-icon.tsx,component,web,92,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/animated-icon.tsx; moved to packages/ui/src/icons/animated-icon.tsx by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
 src/components/icons/icon-class.ts,component,web,52,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.ts; moved to packages/ui/src/icons/icon-class.ts by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
 src/components/icons/index.tsx,component,web,371,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/index.tsx (@heroicons-animated/react); moved to packages/ui/src/icons/index.tsx by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
-src/components/import/AccountMappingStep.tsx,component,web,1044,import_export,import_export.web.02,todo,
+src/components/import/AccountMappingStep.tsx,component,web,1044,import_export,import_export.web.02,done,apps/web/src/components/import/AccountMappingStep.tsx
 src/components/import/BankDepositSpecStep.tsx,component,web,160,import_export,import_export.web.06,todo,
-src/components/import/BankFileColumnMappingStep.tsx,component,web,468,import_export,import_export.web.02,todo,
+src/components/import/BankFileColumnMappingStep.tsx,component,web,468,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileColumnMappingStep.tsx (own test BankFileColumnMappingStep.test.tsx; Accounted has none)
 src/components/import/BankFileConfirmStep.tsx,component,web,295,import_export,import_export.web.02,todo,
 src/components/import/BankFileImportHistory.tsx,component,web,225,import_export,import_export.web.02,todo,
 src/components/import/BankFilePreviewStep.tsx,component,web,263,import_export,import_export.web.02,todo,
@@ -3140,7 +3140,7 @@ src/components/import/BankFileUploadStep.tsx,component,web,233,import_export,imp
 src/components/import/CloseImportedYearsOffer.tsx,component,web,102,import_export,import_export.web.02,todo,
 src/components/import/FiscalYearGapNotice.tsx,component,web,41,import_export,import_export.web.02,todo,
 src/components/import/FullArchiveDialog.tsx,component,web,266,import_export,import_export.web.03,todo,
-src/components/import/ImportNotices.tsx,component,web,96,import_export,import_export.web.03,todo,
+src/components/import/ImportNotices.tsx,component,web,96,import_export,import_export.web.03,done,ported early by import_export.web.02: apps/web/src/components/import/ImportNotices.tsx (own test ImportNotices.test.tsx; Accounted has none)
 src/components/import/ImportResultStep.tsx,component,web,505,import_export,import_export.web.03,todo,
 src/components/import/ImportReviewStep.tsx,component,web,639,import_export,import_export.web.03,todo,
 src/components/import/ImportStatRow.tsx,component,web,40,import_export,import_export.web.03,todo,
@@ -3175,7 +3175,7 @@ src/components/import/SkattekontoFileResultStep.tsx,component,web,66,import_expo
 src/components/import/SkattekontoFileUploadStep.tsx,component,web,104,import_export,import_export.web.04,todo,
 src/components/import/TheaterCanvas.tsx,component,web,387,import_export,import_export.web.04,todo,
 src/components/import/UnderlagImportWizard.tsx,component,web,786,import_export,import_export.web.05,todo,
-src/components/import/__tests__/account-mapping-step.test.ts,test,web,425,import_export,import_export.web.02,todo,
+src/components/import/__tests__/account-mapping-step.test.ts,test,web,425,import_export,import_export.web.02,done,apps/web/src/components/import/account-mapping-step.test.ts; cases 20/20
 src/components/import/__tests__/archive-dialog-reset-path.test.ts,test,web,30,import_export,import_export.web.02,todo,
 src/components/import/__tests__/opening-balance-result-resume-sie.test.ts,test,web,44,import_export,import_export.web.03,todo,
 src/components/import/__tests__/sie-import-english.test.ts,test,web,332,import_export,import_export.web.04,todo,
