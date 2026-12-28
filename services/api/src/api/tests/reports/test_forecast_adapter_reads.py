@@ -82,14 +82,13 @@ class TestOpening:
     assert (opening["amount"], opening["source"], opening["age_days"], caveats) == (Decimal("1000.25"), "bank", 2, [])
     assert [a["cash_account_id"] for a in opening["accounts"]] == [account] == list(times)
 
-  async def test_starts_from_the_booked_balance_when_no_bank_has_reported_one(self, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
+  async def test_starts_from_the_booked_balance_when_no_bank_has_reported_one(self, books: Books) -> None:
     await self.account(books)
-    measure = AsyncMock(return_value=OperationOutcome(ok=True, data={"value": 812.5, "as_of": TODAY}))
-    monkeypatch.setattr(measures, "get_measure", measure)
+    await books.verifikat(TODAY, ("1930", Decimal("812.50"), 0), ("3001", 0, Decimal("812.50")))
+    await books.verifikat("2026-12-01", ("1930", 100, 0), ("3001", 0, 100))
     opening, caveats, _ = await load_opening(books.session, books.company_id, TODAY)
     assert opening == {"amount": Decimal("812.5"), "source": "booked", "as_of": TODAY, "age_days": 0, "accounts": []}
     assert [c["code"] for c in caveats] == ["OPENING_BALANCE_BOOKED"]
-    measure.assert_awaited_once_with(books.session, books.company_id, "bank_balance", {"as_of_date": TODAY}, today=TODAY)
 
   async def test_starts_from_zero_and_says_so_when_neither_could_be_read(self, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(measures, "get_measure", AsyncMock(return_value=OperationOutcome(ok=False, code="MEASURE_NO_FISCAL_PERIOD")))

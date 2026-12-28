@@ -7632,7 +7632,7 @@ src/lib/forecast/__tests__/realise.test.ts,test,api,162,reports,reports.api.11,d
 src/lib/forecast/__tests__/report-view.test.ts,test,api,159,reports,reports.api.11,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12
 src/lib/forecast/adapters/forecast-rows.ts,lib,api,99,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/forecast_rows.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
 src/lib/forecast/adapters/invoices.ts,lib,api,139,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/invoices.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
-src/lib/forecast/adapters/opening.ts,lib,api,126,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/opening.py; reads: repository.py; the booked balance is the stub api.reports.measures.registry.get_measure (reports.api.11); parity tests/parity/reports/forecast_adapters.expected.json.gz
+src/lib/forecast/adapters/opening.ts,lib,api,126,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/opening.py; reads: repository.py; the booked balance is the measure bank_balance (api.reports.measures); parity tests/parity/reports/forecast_adapters.expected.json.gz
 src/lib/forecast/adapters/payment-orders.ts,lib,api,187,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/payment_orders.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
 src/lib/forecast/adapters/recurring.ts,lib,api,121,reports,reports.api.10,done,services/api/src/api/reports/forecast_adapters/recurring.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
 src/lib/forecast/adapters/salary.ts,lib,api,256,reports,reports.api.11,done,services/api/src/api/reports/forecast_adapters/salary.py; reads: repository.py; parity tests/parity/reports/forecast_adapters.expected.json.gz
@@ -8658,18 +8658,18 @@ src/lib/lists/collect-pages.ts,lib,api,61,web_shell,web_shell.api.02,done,apps/w
 src/lib/lists/group-rows.ts,lib,api,72,web_shell,web_shell.api.01,done,apps/web/src/lib/lists/group-rows.ts
 src/lib/logger.ts,lib,api,299,platform,platform.api.06,done,"services/api/src/api/common/logger.py create_logger/create_test_logger, written through structlog; observability_processor in api.logging gives direct structlog calls the same redaction and sink forwarding"
 src/lib/mail-search/service.ts,lib,api,183,channels,channels.api.04,todo,
-src/lib/measures/__tests__/explain-year-end.test.ts,test,api,59,reports,reports.api.11,todo,
-src/lib/measures/__tests__/explain.test.ts,test,api,143,reports,reports.api.11,todo,
-src/lib/measures/__tests__/fake-ledger.ts,test,api,508,reports,reports.api.11,todo,
-src/lib/measures/__tests__/fixtures.ts,test,api,183,reports,reports.api.11,todo,
-src/lib/measures/__tests__/parity.test.ts,test,api,207,reports,reports.api.11,todo,
-src/lib/measures/__tests__/refusals.test.ts,test,api,149,reports,reports.api.11,todo,
-src/lib/measures/definitions.ts,lib,api,983,reports,reports.api.11,todo,
-src/lib/measures/explain.ts,lib,api,117,reports,reports.api.11,todo,
-src/lib/measures/index.ts,lib,api,26,reports,reports.api.11,todo,
-src/lib/measures/params.ts,lib,api,192,reports,reports.api.11,todo,
-src/lib/measures/registry.ts,lib,api,246,reports,reports.api.11,todo,
-src/lib/measures/types.ts,lib,api,288,reports,reports.api.12,todo,
+src/lib/measures/__tests__/explain-year-end.test.ts,test,api,59,reports,reports.api.11,done,"services/api/src/api/tests/reports/test_measures.py TestLedgerForAccounts, over real rows; cases 2/2"
+src/lib/measures/__tests__/explain.test.ts,test,api,143,reports,reports.api.11,done,services/api/src/api/tests/reports/test_measures.py; cases 11/11; parity tests/parity/reports/measures.expected.json.gz
+src/lib/measures/__tests__/fake-ledger.ts,test,api,508,reports,reports.api.11,done,replaced by Postgres: services/api/src/api/tests/reports/measure_world.py; run by the oracle docs/port/tools/parity/reports_measures_oracle.ts
+src/lib/measures/__tests__/fixtures.ts,test,api,183,reports,reports.api.11,done,"services/api/src/api/tests/reports/measure_world.py inserts the same company, recorded in measures.expected.json.gz"
+src/lib/measures/__tests__/parity.test.ts,test,api,207,reports,reports.api.11,done,"services/api/src/api/tests/reports/test_measures_parity.py, both sides over real rows; cases 17/17; parity tests/parity/reports/measures.expected.json.gz"
+src/lib/measures/__tests__/refusals.test.ts,test,api,149,reports,reports.api.11,done,"services/api/src/api/tests/reports/test_measures.py; cases 18/18, the MEASURE_ID_LIST one needs_stub until agent.api.22; the foreign country's jurisdiction is patched in, the column being CHECK-pinned to SE"
+src/lib/measures/definitions.ts,lib,api,983,reports,reports.api.11,done,"services/api/src/api/reports/measures/definitions.py (the nine measures in balances.py, income.py, vat.py, registers.py); parity tests/parity/reports/measures.expected.json.gz and measure_list.expected.json.gz"
+src/lib/measures/explain.ts,lib,api,117,reports,reports.api.11,done,services/api/src/api/reports/measures/explain.py; parity tests/parity/reports/measures.expected.json.gz
+src/lib/measures/index.ts,lib,api,26,reports,reports.api.11,done,services/api/src/api/reports/measures/__init__.py re-exports nothing: callers import the registry; services/api/src/api/tests/reports/test_measures.py
+src/lib/measures/params.ts,lib,api,192,reports,reports.api.11,done,services/api/src/api/reports/measures/params.py; parity tests/parity/reports/measures.expected.json.gz
+src/lib/measures/registry.ts,lib,api,246,reports,reports.api.11,done,services/api/src/api/reports/measures/registry.py; parity tests/parity/reports/measures.expected.json.gz
+src/lib/measures/types.ts,lib,api,288,reports,reports.api.12,done,ported early by reports.api.11: services/api/src/api/reports/measures/types.py
 src/lib/mileage/__tests__/counter-accounts.test.ts,test,api,59,purchasing,purchasing.api.08,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_mileage_counter_accounts.py; cases 8/8
 src/lib/mileage/__tests__/csv-export.test.ts,test,api,82,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
 src/lib/mileage/__tests__/distance.test.ts,test,api,148,purchasing,purchasing.api.04,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9

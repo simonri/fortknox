@@ -3633,12 +3633,12 @@ src/lib/links/__tests__/record-links.test.ts,test,bookkeeping,13,253,done,"servi
 src/lib/links/__tests__/voucher-links.test.ts,test,bookkeeping,4,98,done,"services/api/src/api/tests/bookkeeping/test_voucher_links.py; cases 4/4 on real rows, plus the cap"
 src/lib/lists/__tests__/collect-pages.test.ts,test,web_shell,7,92,done,apps/web/src/lib/lists/collect-pages.test.ts; cases 7/7
 src/lib/lists/__tests__/group-rows.test.ts,test,web_shell,6,71,done,apps/web/src/lib/lists/group-rows.test.ts; cases 6/6
-src/lib/measures/__tests__/explain-year-end.test.ts,test,reports,2,59,todo,
-src/lib/measures/__tests__/explain.test.ts,test,reports,11,143,todo,
-src/lib/measures/__tests__/fake-ledger.ts,test,reports,0,508,todo,
-src/lib/measures/__tests__/fixtures.ts,test,reports,0,183,todo,
-src/lib/measures/__tests__/parity.test.ts,test,reports,17,207,todo,
-src/lib/measures/__tests__/refusals.test.ts,test,reports,18,149,todo,
+src/lib/measures/__tests__/explain-year-end.test.ts,test,reports,2,59,done,"services/api/src/api/tests/reports/test_measures.py TestLedgerForAccounts, over real rows; cases 2/2"
+src/lib/measures/__tests__/explain.test.ts,test,reports,11,143,done,services/api/src/api/tests/reports/test_measures.py; cases 11/11; parity tests/parity/reports/measures.expected.json.gz
+src/lib/measures/__tests__/fake-ledger.ts,test,reports,0,508,done,"a helper, no cases; see its files row"
+src/lib/measures/__tests__/fixtures.ts,test,reports,0,183,done,"a helper, no cases; see its files row"
+src/lib/measures/__tests__/parity.test.ts,test,reports,17,207,done,"services/api/src/api/tests/reports/test_measures_parity.py, both sides over real rows; cases 17/17; parity tests/parity/reports/measures.expected.json.gz"
+src/lib/measures/__tests__/refusals.test.ts,test,reports,18,149,done,"services/api/src/api/tests/reports/test_measures.py; cases 18/18, the MEASURE_ID_LIST one needs_stub until agent.api.22; the foreign country's jurisdiction is patched in, the column being CHECK-pinned to SE"
 src/lib/mileage/__tests__/counter-accounts.test.ts,test,purchasing,8,59,done,ported early by purchasing.delta.02: services/api/src/api/tests/purchasing/test_mileage_counter_accounts.py; cases 8/8
 src/lib/mileage/__tests__/csv-export.test.ts,test,purchasing,6,82,done,services/api/src/api/tests/purchasing/test_mileage_csv_export.py; cases 6/6
 src/lib/mileage/__tests__/distance.test.ts,test,purchasing,9,148,done,services/api/src/api/tests/purchasing/test_mileage_distance.py; cases 9/9

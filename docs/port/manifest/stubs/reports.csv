@@ -56,3 +56,4 @@ api.sie.budget_import.import_budget_file,import_export,reports.api.10,"src/lib/i
 api.reports.forecast_build.build_cash_forecast,reports,reports.api.10,"src/lib/forecast/build.ts:buildCashForecast (reports.api.11; the Likviditetsprognos route reads its `today`)"
 api.reports.measures.registry.get_measure,reports,reports.api.10,"src/lib/measures/registry.ts:getMeasure (reports.api.11; the forecast's booked opening balance, forecast_adapters/opening.py)"
 api.arkiv.agreements.observe,arkiv,reports.api.11,"src/lib/arkiv/agreements/observe.ts:findMatch,counterpartyKeys,DATE_TOLERANCE_DAYS (pure; ported ahead at the owner's target for realise_forecast_rows, pinned by tests/parity/reports/forecast_realisations.expected.json.gz; observeObligations and its reads are arkiv.api.01's)"
+api.operations.measures.MEASURE_ID_LIST,agent,reports.api.11,src/lib/operations/measures.ts:MEASURE_ID_LIST (agent.api.22; needs_stub case of test_measures.py)
