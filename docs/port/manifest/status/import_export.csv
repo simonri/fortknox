@@ -786,7 +786,7 @@ files,src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,done,apps/we
 tests,src/lib/import/source-chart/__tests__/parse-chart-csv.test.ts,done,apps/web/src/lib/import/source-chart/parse-chart-csv.test.ts; cases 18/18; ported early by import_export.api.06
 files,src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.test.ts; cases 17/17; ported early by import_export.api.06
 tests,src/lib/import/source-chart/__tests__/spiris-vat-codes.test.ts,done,apps/web/src/lib/import/source-chart/spiris-vat-codes.test.ts; cases 17/17; ported early by import_export.api.06
-tests,src/lib/import/__tests__/notices.test.ts,todo,apps/web/src/lib/import/notices.test.ts has all 85 lines for the web copy; the cases for api.sie.notices are import_export.api.07's
+tests,src/lib/import/__tests__/notices.test.ts,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
 chunks,import_export.api.06,done,
 files,src/lib/import/bank-file/formats/lansforsakringar.ts,done,services/api/src/api/sie/bank_file/formats/lansforsakringar.py; parity import_export/read_swedish_bank_csv
 stubs,api.sie.bank_file.formats.lansforsakringar,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/lansforsakringar.py
@@ -823,3 +823,9 @@ files,src/lib/import/customers/__tests__/parser.test.ts,done,services/api/src/ap
 tests,src/lib/import/customers/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 19/19
 stubs,api.sie.bank_file.formats.wise,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/wise.py
 stubs,api.sie.bank_file.formats.wise_statement,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/wise_statement.py
+files,src/lib/import/__tests__/notices.test.ts,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
+files,src/lib/import/import-failure.ts,done,"apps/web/src/lib/import/import-failure.ts (only the web app reads it: the wizards, the job card, sie-job-client)"
+files,src/lib/import/__tests__/import-failure.test.ts,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
+tests,src/lib/import/__tests__/import-failure.test.ts,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
+stubs,web:apps/web/src/lib/import/import-failure.ts,done,ported by import_export.api.07: the whole file
+chunks,import_export.api.07,done,

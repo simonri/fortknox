@@ -7746,8 +7746,8 @@ src/lib/import/__tests__/fixtures/eg-eu-bas97.se,test,api,0,import_export,import
 src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,api,39,import_export,import_export.api.06,done,services/api/src/api/tests/fixtures/fortnox_source_system_accounts.py
 src/lib/import/__tests__/fixtures/valuta-eur.se,test,api,0,import_export,import_export.api.06,done,services/api/src/api/tests/fixtures/sie/valuta-eur.se (byte for byte)
 src/lib/import/__tests__/import-business-events.test.ts,test,api,78,import_export,import_export.api.19,todo,
-src/lib/import/__tests__/import-failure.test.ts,test,api,164,import_export,import_export.api.07,todo,
-src/lib/import/__tests__/notices.test.ts,test,api,85,import_export,import_export.api.07,todo,
+src/lib/import/__tests__/import-failure.test.ts,test,api,164,import_export,import_export.api.07,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
+src/lib/import/__tests__/notices.test.ts,test,api,85,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,api,70,import_export,import_export.api.08,todo,
 src/lib/import/__tests__/rc-basis-pairs.test.ts,test,api,159,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
 src/lib/import/__tests__/register-import-flow.test.ts,test,api,361,import_export,import_export.api.19,todo,
@@ -7896,7 +7896,7 @@ src/lib/import/customers/parser.ts,lib,api,301,import_export,import_export.api.0
 src/lib/import/customers/types.ts,lib,api,106,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/deposit-specification.ts,lib,api,95,import_export,import_export.api.19,todo,
 src/lib/import/import-business-events.ts,lib,api,86,import_export,import_export.api.19,todo,services/api/src/api/sie/opening_balance/business_events.py holds the opening balance events (import_export.api.01); the SIE import job's own event is left
-src/lib/import/import-failure.ts,lib,api,179,import_export,import_export.api.07,todo,
+src/lib/import/import-failure.ts,lib,api,179,import_export,import_export.api.07,done,"apps/web/src/lib/import/import-failure.ts (only the web app reads it: the wizards, the job card, sie-job-client)"
 src/lib/import/notices.ts,lib,api,126,import_export,import_export.api.07,done,"services/api/src/api/sie/notices.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/notices.ts (whole, import_export.api.06)"
 src/lib/import/opening-balance/__tests__/amount-draft.test.ts,test,api,70,import_export,import_export.api.19,todo,
 src/lib/import/opening-balance/__tests__/cascade.test.ts,test,api,457,import_export,import_export.api.08,todo,
