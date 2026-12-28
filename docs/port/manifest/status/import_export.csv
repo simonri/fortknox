@@ -829,3 +829,15 @@ files,src/lib/import/__tests__/import-failure.test.ts,done,apps/web/src/lib/impo
 tests,src/lib/import/__tests__/import-failure.test.ts,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
 stubs,web:apps/web/src/lib/import/import-failure.ts,done,ported by import_export.api.07: the whole file
 chunks,import_export.api.07,done,
+files,src/lib/import/opening-balance-defaults.ts,done,"services/api/src/api/sie/opening_balance_defaults.py; its first Python caller is sie-job-preparation's port (import_export.api.11), and the import wizard and the onboarding's SieStep need a web copy (their web chunks)"
+files,src/lib/import/__tests__/opening-balance-defaults.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; cases 7/7
+tests,src/lib/import/__tests__/opening-balance-defaults.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; cases 7/7
+files,src/lib/import/opening-balance/__tests__/cascade.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_cascade.py; cases 14/14
+tests,src/lib/import/opening-balance/__tests__/cascade.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_cascade.py; cases 14/14
+files,src/lib/import/opening-balance/__tests__/column-detector.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 7/7
+tests,src/lib/import/opening-balance/__tests__/column-detector.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 7/7
+files,src/lib/import/opening-balance/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 20/20
+tests,src/lib/import/opening-balance/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 20/20
+files,src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
+tests,src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
+files,src/lib/import/opening-balance/__tests__/service.engine-input.json,done,"services/api/src/api/tests/import_export/fixtures/opening_balance_service.engine-input.json (verbatim), read by the engine-input test port"

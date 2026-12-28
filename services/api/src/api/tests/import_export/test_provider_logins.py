@@ -385,7 +385,7 @@ class TestBrioxTokens:
     wire.answer(briox_tokens(expire_timestamp=str(int(time.time()) + 1800)))
     assert 1700 < (await exchange_briox_code("1", "t"))["expires_in"] <= 1800
 
-  @pytest.mark.parametrize("stamp", [str(int(time.time()) - 60), "not-a-number"])
+  @pytest.mark.parametrize("stamp", ["1700000000", "not-a-number"])
   async def test_falls_back_to_an_hour(self, wire: Wire, stamp: str) -> None:
     wire.answer(briox_tokens(expire_timestamp=stamp))
     assert (await exchange_briox_code("1", "t"))["expires_in"] == 3600

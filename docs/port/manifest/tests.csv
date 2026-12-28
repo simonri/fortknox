@@ -3170,7 +3170,7 @@ src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_
 src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,todo,
 src/lib/import/__tests__/import-failure.test.ts,test,import_export,10,164,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
 src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
-src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,todo,
+src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; cases 7/7
 src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
 src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,todo,
 src/lib/import/__tests__/register-import-link.test.ts,test,import_export,4,32,todo,
@@ -3270,13 +3270,13 @@ src/lib/import/customers/__tests__/column-detector.test.ts,test,import_export,16
 src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,import_export,9,225,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 9/9
 src/lib/import/customers/__tests__/parser.test.ts,test,import_export,19,303,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 19/19
 src/lib/import/opening-balance/__tests__/amount-draft.test.ts,test,import_export,10,70,todo,
-src/lib/import/opening-balance/__tests__/cascade.test.ts,test,import_export,14,457,todo,
-src/lib/import/opening-balance/__tests__/column-detector.test.ts,test,import_export,7,99,todo,
+src/lib/import/opening-balance/__tests__/cascade.test.ts,test,import_export,14,457,done,services/api/src/api/tests/import_export/test_opening_balance_cascade.py; cases 14/14
+src/lib/import/opening-balance/__tests__/column-detector.test.ts,test,import_export,7,99,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 7/7
 src/lib/import/opening-balance/__tests__/existing.test.ts,test,import_export,6,87,todo,
-src/lib/import/opening-balance/__tests__/parser.test.ts,test,import_export,20,346,todo,
+src/lib/import/opening-balance/__tests__/parser.test.ts,test,import_export,20,346,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 20/20
 src/lib/import/opening-balance/__tests__/period-selection.test.ts,test,import_export,6,60,todo,
 src/lib/import/opening-balance/__tests__/review.test.ts,test,import_export,11,198,todo,
-src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,import_export,5,269,todo,
+src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,import_export,5,269,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
 src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,import_export,12,149,todo,
 src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,platform,3,458,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness, which Fortknox replaces; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py unchanged; cases 3/3, needs_stub api.sie.service.preview_opening_balance_split/split_opening_balances_per_project and api.bookkeeping.service.correct_entry_lines_inline"
 src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,import_export,34,824,todo,

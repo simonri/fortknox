@@ -9,7 +9,7 @@ from api.accounts.bas_reference import get_bas_reference
 from api.bookkeeping.line_balance import line_balance
 from api.common.format import format_currency
 from api.common.zod import js_trim
-from api.money import js_round2, parse_swedish_amount
+from api.money import Number, js_round2, parse_swedish_amount
 from api.sie.bank_file.formats import detect_file_format
 from api.sie.notices import ImportNotice, make_notice
 from api.sie.opening_balance.column_detector import detect_columns, no_columns
@@ -24,8 +24,8 @@ _TOO_FEW_ROWS = "Filen innehåller för få rader."
 _ZERO = Decimal(0)
 
 
-def _amount(cell: str) -> Decimal:
-  """An empty or unreadable cell is 0: a row without an amount is a zero row."""
+def parse_amount(cell: Number | None) -> Decimal:
+  """parseAmount: an empty or unreadable cell is 0, since a row without an amount is a zero row."""
   return parse_swedish_amount(cell) or _ZERO
 
 
@@ -103,9 +103,9 @@ def parse_opening_balance_file(data: bytes, filename: str, column_overrides: Any
       continue
 
     if columns.get("layout") == "debit_credit":
-      debit, credit = _amount(cell("debit_col")), _amount(cell("credit_col"))
+      debit, credit = parse_amount(cell("debit_col")), parse_amount(cell("credit_col"))
     else:
-      net = _amount(cell("balance_col"))
+      net = parse_amount(cell("balance_col"))
       debit, credit = max(net, _ZERO), max(-net, _ZERO)
     if debit == 0 and credit == 0:
       continue
