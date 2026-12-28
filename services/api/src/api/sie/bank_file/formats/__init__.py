@@ -14,6 +14,8 @@ from api.sie.bank_file.formats.northmill import NORTHMILL_FORMAT
 from api.sie.bank_file.formats.seb import SEB_FORMAT
 from api.sie.bank_file.formats.skandia import SKANDIA_FORMAT
 from api.sie.bank_file.formats.swedbank import SWEDBANK_FORMAT
+from api.sie.bank_file.formats.wise import WISE_FORMAT
+from api.sie.bank_file.formats.wise_statement import WISE_STATEMENT_FORMAT
 from api.sie.bank_file.types import BankFileFormat, BankFileFormatId, BankFileParseResult
 
 
@@ -44,8 +46,8 @@ FORMATS: tuple[BankFileFormat, ...] = (
   SKANDIA_FORMAT,
   LUNAR_FORMAT,
   NORTHMILL_FORMAT,
-  _stub("wise", "Wise", "Wise (TransferWise) transaction history CSV, multi-currency", (".csv",), "wise.ts:wiseFormat"),
-  _stub("wise_statement", "Wise balance statement", "Wise per-currency balance statement CSV", (".csv",), "wise-statement.ts:wiseStatementFormat"),
+  WISE_FORMAT,
+  WISE_STATEMENT_FORMAT,
   GENERIC_CSV_FORMAT,
 )
 

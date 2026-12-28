@@ -11,6 +11,7 @@
 | read_swedish_bank_csv          | lansforsakringar.ts, lunar.ts, nordea.ts,             | api.sie.bank_file.formats.{lansforsakringar,lunar,   |
 |                                | nordea-business.ts, northmill.ts, seb.ts, skandia.ts, | nordea,nordea_business,northmill,seb,skandia,        |
 |                                | swedbank.ts, through the same oracle                  | swedbank}                                            |
+| read_wise_csv                  | wise.ts, wise-statement.ts, through the same oracle   | api.sie.bank_file.formats.{wise,wise_statement}      |
 | detect_camt053                 | the same format's detect                              | the same                                             |
 | source_vat_codes               | rc-basis-pairs.ts and account-vat-treatment.ts,       | api.sie.rc_basis_pairs, api.sie.account_vat_treatment |
 |                                | through the oracle                                    |                                                      |
@@ -297,6 +298,77 @@ def _swedish_bank_csv(rng: random.Random, bank: str) -> str:
   return rng.choice(["", "", "", "\ufeff", "ï»¿", "sep=;\n"]) + rng.choice(["\n", "\r\n"]).join(lines)
 
 
+WISE_LABELS = {
+  "wise": [
+    *("ID", "Status", "Direction", "Created on", "Finished on", "Source fee amount", "Source fee currency", "Target fee amount", "Target fee currency"),
+    *("Source name", "Source amount (after fees)", "Source currency", "Target name", "Target amount (after fees)", "Target currency", "Exchange rate"),
+    *("Reference", "Batch", "Created by", "Category", "Note"),
+  ],
+  "wise_statement": [
+    *("TransferWise ID", "Date", "Amount", "Currency", "Description", "Payment Reference", "Running Balance", "Exchange From", "Exchange To"),
+    *("Exchange Rate", "Payer Name", "Payee Name", "Payee Account Number", "Merchant", "Note", "Total fees"),
+  ],
+}
+# The usual cells of a column, and the ones it seldom has.
+WISE_CELLS = {
+  "status": (["COMPLETED"], ["completed", " Completed", "CANCELLED", "pending", "REFUNDED", ""]),
+  "direction": (["IN", "OUT"], ["in", " out ", "NEUTRAL", "Neutral", ""]),
+  "date": (
+    ["2026-07-13 13:39:01", "2026-07-13", "14/07/2026", "15-07-2026", "2026-07-16T08:00:00"],
+    ["1-7-2026", "31-02-2026", "2026-02-30 10:00:00", "07-2026", "nyss", "", "16.07.2026 09:00"],
+  ),
+  "amount": (["100.0", "2500.0", "520.00", "0.35", "12.5"], ["", "0", "0.00", "-12.5", "12abc", "1,234.56", "1.005", "1 000,50", "0.004", "\u221299.90"]),
+  "fee": (["", "", "0.00", "2.20", "0.35"], ["0", "-1.00", "fee?", "1.005", "12", " 1.50 "]),
+  "currency": (["SEK"], ["USD", "eur", " SEK ", "", "KRONOR", "S3K"]),
+  "exchange": ([""], ["100 USD", " "]),
+  "text": (
+    ["", "Exempelbolaget AB", "Supplier AB", "Lunch"],
+    ['""Kvar"" AB', "Wise Charges for: TRANSFER-1", "Late FEE paid", "Coffee, två", " ", "wise avgift"],
+  ),
+}
+
+
+def _wise_cell(rng: random.Random, label: str) -> str:
+  lower = label.lower()
+  if lower in ("id", "transferwise id"):
+    return rng.choice([*(f"TRANSFER-{n}" for n in range(1, 7)), "PLAN_ORDER-9", ""])
+  kinds = {"created on": "date", "finished on": "date", "exchange from": "exchange", "exchange to": "exchange", "total fees": "fee"}
+  kind = "currency" if "currency" in lower else "fee" if "fee amount" in lower else "amount" if "amount" in lower else kinds.get(lower, lower)
+  usual, seldom = WISE_CELLS.get(kind, WISE_CELLS["text"])
+  return rng.choice(seldom if rng.random() < 0.08 else usual)
+
+
+def _wise_csv(rng: random.Random, bank: str) -> str:
+  labels = list(WISE_LABELS[bank])
+  if rng.random() < 0.15:
+    rng.shuffle(labels)
+  if rng.random() < 0.15:
+    labels.remove(rng.choice(labels))
+  if rng.random() < 0.05:
+    labels.append(rng.choice(labels))
+  header = ",".join(f'"{label}"' if " " in label else label for label in labels)
+  lines = [header.lower() if rng.random() < 0.1 else header]
+  balance, newest_first = 100000, rng.random() < 0.5
+  for _ in range(rng.randint(0, 8)):
+    cells = {label: _wise_cell(rng, label) for label in labels}
+    if bank == "wise_statement" and rng.random() < 0.9:
+      # In öre: the balance moves by the row's amount, but for a fee now and then.
+      moved = rng.choice([-1, 1]) * rng.randint(1, 500000)
+      after = balance + (-moved if newest_first else moved) - (35 if rng.random() < 0.1 else 0)
+      shown = balance if newest_first else after
+      cells |= {"Amount": f"{moved / 100:.2f}", "Running Balance": rng.choice(["", "saldo"]) if rng.random() < 0.06 else f"{shown / 100:.2f}"}
+      balance = after
+    row = [cells[label] for label in labels]
+    lines.append(
+      ",".join(
+        f'"{cell}"' if "," in cell or '"' in cell or rng.random() < 0.2 else cell for cell in (row if rng.random() < 0.96 else row[: rng.randint(0, len(row))])
+      )
+    )
+    if rng.random() < 0.04:
+      lines.append(rng.choice([" ", header]))
+  return rng.choice(["", "", "", "\ufeff", "sep=,\n"]) + rng.choice(["\n", "\r\n"]).join(lines)
+
+
 def main() -> None:
   rng = random.Random(20261228)
   documents = [_document(rng) for _ in range(1200)]
@@ -313,6 +385,8 @@ def main() -> None:
     run("parity:import_export_bank_csv_oracle.ts", "readBankCsv", csv, "read_bank_csv", tmp)
     swedish = [[bank, _swedish_bank_csv(rng, bank), None] for bank in SWEDISH_HEADERS for _ in range(600)]
     run("parity:import_export_bank_csv_oracle.ts", "readBankCsv", swedish, "read_swedish_bank_csv", tmp)
+    wise = [[bank, _wise_csv(rng, bank), None] for bank in WISE_LABELS for _ in range(900)]
+    run("parity:import_export_bank_csv_oracle.ts", "readBankCsv", wise, "read_wise_csv", tmp)
 
 
 if __name__ == "__main__":

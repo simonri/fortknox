@@ -7816,8 +7816,8 @@ src/lib/import/__tests__/sie-voucher-only.test.ts,test,api,62,import_export,impo
 src/lib/import/__tests__/source-vat-code-order.test.ts,test,api,74,import_export,import_export.api.06,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
 src/lib/import/__tests__/swedish-amount-parity.test.ts,test,api,120,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
 src/lib/import/__tests__/theater-model.test.ts,test,api,108,import_export,import_export.api.12,todo,
-src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,api,260,import_export,import_export.api.07,todo,
-src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,api,34,import_export,import_export.api.07,todo,
+src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,api,260,import_export,import_export.api.07,done,"services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 5/6 (EXECUTE grants to anon and PUBLIC have no counterpart: no Postgres roles in Fortknox; the spoofed actor is a member at the route, which passes only the signed-in user)"
+src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,api,34,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_pg_undo_sie_import_actor.py; cases 4/4 (needs_stub: api.sie.service.request_sie_import_undo)
 src/lib/import/__tests__/upload-step-dropzone.test.ts,test,api,42,import_export,import_export.api.06,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (each upload step is checked from the commit that ports it: import_export.web.02 to web.04)
 src/lib/import/account-mapper.ts,lib,api,349,import_export,import_export.api.06,done,services/api/src/api/sie/account_mapper.py; also web: apps/web/src/lib/import/account-mapper.ts (what the mapping step runs); parity import_export/suggest_mappings
 src/lib/import/account-sync.ts,lib,api,347,import_export,import_export.api.06,done,services/api/src/api/sie/account_sync.py; parity import_export/build_sie_account_rows
@@ -7841,9 +7841,9 @@ src/lib/import/bank-file/__tests__/date-utils.test.ts,test,api,92,import_export,
 src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,api,166,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
 src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,api,259,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_bank_file_lansforsakringar.py; cases 21/21
 src/lib/import/bank-file/__tests__/mynt.test.ts,test,api,245,import_export,import_export.api.18,todo,
-src/lib/import/bank-file/__tests__/parser.test.ts,test,api,3266,import_export,import_export.api.07,todo,
+src/lib/import/bank-file/__tests__/parser.test.ts,test,api,3266,import_export,import_export.api.07,done,"services/api/src/api/tests/import_export/test_bank_file_{camt053,csv,banks,lansforsakringar,wise}.py and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 278/278"
 src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,api,262,import_export,import_export.api.06,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
-src/lib/import/bank-file/__tests__/undo.test.ts,test,api,115,import_export,import_export.api.07,todo,
+src/lib/import/bank-file/__tests__/undo.test.ts,test,api,115,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 6/6
 src/lib/import/bank-file/__tests__/workbook.test.ts,test,api,140,import_export,import_export.api.18,todo,
 src/lib/import/bank-file/account-identity.ts,lib,api,85,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/account_identity.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/arrival.ts,lib,api,144,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/arrival.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -7864,8 +7864,8 @@ src/lib/import/bank-file/formats/northmill.ts,lib,api,163,import_export,import_e
 src/lib/import/bank-file/formats/seb.ts,lib,api,231,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/seb.py; parity import_export/read_swedish_bank_csv
 src/lib/import/bank-file/formats/skandia.ts,lib,api,151,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/skandia.py; parity import_export/read_swedish_bank_csv
 src/lib/import/bank-file/formats/swedbank.ts,lib,api,223,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/swedbank.py; parity import_export/read_swedish_bank_csv
-src/lib/import/bank-file/formats/wise-statement.ts,lib,api,281,import_export,import_export.api.07,todo,
-src/lib/import/bank-file/formats/wise.ts,lib,api,256,import_export,import_export.api.07,todo,
+src/lib/import/bank-file/formats/wise-statement.ts,lib,api,281,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/wise_statement.py; parity import_export/read_wise_csv
+src/lib/import/bank-file/formats/wise.ts,lib,api,256,import_export,import_export.api.07,done,services/api/src/api/sie/bank_file/formats/wise.py; parity import_export/read_wise_csv
 src/lib/import/bank-file/formats.ts,lib,api,80,import_export,import_export.api.06,done,services/api/src/api/sie/bank_file/formats/__init__.py; the formats not yet ported are stubs in its registry
 src/lib/import/bank-file/import-file.ts,lib,api,374,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/import_file.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/parser.ts,lib,api,193,import_export,import_export.api.07,done,"services/api/src/api/sie/bank_file/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -7888,9 +7888,9 @@ src/lib/import/camt054/__tests__/camt054-fixture.ts,test,api,187,import_export,i
 src/lib/import/camt054/__tests__/parser.test.ts,test,api,335,import_export,import_export.api.19,todo,
 src/lib/import/camt054/parser.ts,lib,api,398,import_export,import_export.api.19,todo,
 src/lib/import/chart-plan.ts,lib,api,67,import_export,import_export.api.07,done,services/api/src/api/sie/chart_plan.py; ported early by import_export.api.01
-src/lib/import/customers/__tests__/column-detector.test.ts,test,api,178,import_export,import_export.api.07,todo,
-src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,api,225,import_export,import_export.api.07,todo,
-src/lib/import/customers/__tests__/parser.test.ts,test,api,303,import_export,import_export.api.07,todo,
+src/lib/import/customers/__tests__/column-detector.test.ts,test,api,178,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 16/16
+src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,api,225,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 9/9
+src/lib/import/customers/__tests__/parser.test.ts,test,api,303,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 19/19
 src/lib/import/customers/column-detector.ts,lib,api,167,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/customers/parser.ts,lib,api,301,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/customers/types.ts,lib,api,106,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"

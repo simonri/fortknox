@@ -1187,8 +1187,8 @@ api.sie.bank_file.formats.ica_banken,import_export,import_export.api.06,src/lib/
 api.sie.bank_file.formats.skandia,import_export,import_export.api.06,src/lib/import/bank-file/formats/skandia.ts:skandiaFormat,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/skandia.py
 api.sie.bank_file.formats.lunar,import_export,import_export.api.06,src/lib/import/bank-file/formats/lunar.ts:lunarFormat,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/lunar.py
 api.sie.bank_file.formats.northmill,import_export,import_export.api.06,src/lib/import/bank-file/formats/northmill.ts:northmillFormat,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/northmill.py
-api.sie.bank_file.formats.wise,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise.ts:wiseFormat,todo,
-api.sie.bank_file.formats.wise_statement,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise-statement.ts:wiseStatementFormat,todo,
+api.sie.bank_file.formats.wise,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise.ts:wiseFormat,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/wise.py
+api.sie.bank_file.formats.wise_statement,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise-statement.ts:wiseStatementFormat,done,ported by import_export.api.07: services/api/src/api/sie/bank_file/formats/wise_statement.py
 api.sie.bank_file.formats.generic_csv,import_export,import_export.api.06,src/lib/import/bank-file/formats/generic-csv.ts:genericCSVFormat,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/generic_csv.py
 api.sie.service.validate_sie_job_input,import_export,import_export.api.06,src/lib/import/sie-jobs.ts:validateSIEJobInput (tests: sie-class9-every-entry),todo,
 api.sie.service.prepare_sie_vouchers,import_export,import_export.api.06,src/lib/import/sie-import.ts:prepareSIEVouchers (tests: sie-class9-every-entry),todo,

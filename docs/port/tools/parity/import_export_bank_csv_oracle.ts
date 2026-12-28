@@ -17,6 +17,8 @@ import { northmillFormat } from "@/lib/import/bank-file/formats/northmill";
 import { sebFormat } from "@/lib/import/bank-file/formats/seb";
 import { skandiaFormat } from "@/lib/import/bank-file/formats/skandia";
 import { swedbankFormat } from "@/lib/import/bank-file/formats/swedbank";
+import { wiseFormat } from "@/lib/import/bank-file/formats/wise";
+import { wiseStatementFormat } from "@/lib/import/bank-file/formats/wise-statement";
 import type { GenericCSVColumnMapping } from "@/lib/import/bank-file/types";
 
 const FORMATS = {
@@ -31,6 +33,8 @@ const FORMATS = {
   seb: sebFormat,
   skandia: skandiaFormat,
   swedbank: swedbankFormat,
+  wise: wiseFormat,
+  wise_statement: wiseStatementFormat,
 };
 
 export function readBankCsv(

@@ -3238,8 +3238,8 @@ src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,todo,s
 src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
 src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
 src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,todo,
-src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,import_export,6,260,todo,
-src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,import_export,4,34,todo,
+src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,import_export,6,260,done,"services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 5/6 (EXECUTE grants to anon and PUBLIC have no counterpart: no Postgres roles in Fortknox; the spoofed actor is a member at the route, which passes only the signed-in user)"
+src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,import_export,4,34,done,services/api/src/api/tests/import_export/test_pg_undo_sie_import_actor.py; cases 4/4 (needs_stub: api.sie.service.request_sie_import_undo)
 src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (each upload step is checked from the commit that ports it: import_export.web.02 to web.04)
 src/lib/import/articles/__tests__/browser-parse.test.ts,test,import_export,7,164,todo,
 src/lib/import/articles/__tests__/bulk-update.test.ts,test,import_export,5,84,todo,
@@ -3254,9 +3254,9 @@ src/lib/import/bank-file/__tests__/date-utils.test.ts,test,import_export,15,92,d
 src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
 src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,import_export,21,259,done,services/api/src/api/tests/import_export/test_bank_file_lansforsakringar.py; cases 21/21
 src/lib/import/bank-file/__tests__/mynt.test.ts,test,import_export,16,245,todo,
-src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,todo,"services/api/src/api/tests/import_export/test_bank_file_camt053.py, test_bank_file_csv.py (Handelsbanken, ICA Banken, the mapped CSV), test_bank_file_banks.py (the other banks and what holds for all), test_bank_file_lansforsakringar.py and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 257/278 (the 21 of the two Wise formats are import_export.api.07 part 2's)"
+src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,done,"services/api/src/api/tests/import_export/test_bank_file_{camt053,csv,banks,lansforsakringar,wise}.py and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 278/278"
 src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_export,16,262,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
-src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,todo,
+src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 6/6
 src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,todo,
 src/lib/import/bgmax/__tests__/attach.test.ts,test,import_export,17,375,todo,
 src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,import_export,0,133,todo,
@@ -3266,9 +3266,9 @@ src/lib/import/budget/__tests__/read-file.test.ts,test,import_export,12,165,todo
 src/lib/import/camt054/__tests__/attach.test.ts,test,import_export,17,294,todo,
 src/lib/import/camt054/__tests__/camt054-fixture.ts,test,import_export,0,187,todo,
 src/lib/import/camt054/__tests__/parser.test.ts,test,import_export,22,335,todo,
-src/lib/import/customers/__tests__/column-detector.test.ts,test,import_export,16,178,todo,
-src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,import_export,9,225,todo,
-src/lib/import/customers/__tests__/parser.test.ts,test,import_export,19,303,todo,
+src/lib/import/customers/__tests__/column-detector.test.ts,test,import_export,16,178,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 16/16
+src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,import_export,9,225,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 9/9
+src/lib/import/customers/__tests__/parser.test.ts,test,import_export,19,303,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 19/19
 src/lib/import/opening-balance/__tests__/amount-draft.test.ts,test,import_export,10,70,todo,
 src/lib/import/opening-balance/__tests__/cascade.test.ts,test,import_export,14,457,todo,
 src/lib/import/opening-balance/__tests__/column-detector.test.ts,test,import_export,7,99,todo,

@@ -2,6 +2,7 @@
 a row read by its columns, and the result with its period and totals."""
 
 import re
+from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
@@ -44,6 +45,11 @@ def row_cells(line: str, delimiter: str) -> list[str]:
 
 def cell_at(cells: Sequence[str], index: int | None) -> str | None:
   return cells[index] if index is not None and index < len(cells) else None
+
+
+def labelled_cells(labels: Sequence[str], cells: Sequence[str]) -> defaultdict[str, str]:
+  """A row's cells by column label, "" where it has none; the first of two columns with one label counts."""
+  return defaultdict(str, reversed(list(zip(labels, cells, strict=False))))
 
 
 def missing_cells(row: int, date: str | None, amount: str | None) -> BankFileParseIssue | None:

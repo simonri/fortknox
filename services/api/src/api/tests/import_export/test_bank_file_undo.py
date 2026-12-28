@@ -1,5 +1,6 @@
-"""DELETE /import/bank-file/{id}/undo (port of src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts). The TS
-mocked the undo service; here the undo runs against the rows it deletes and reports."""
+"""DELETE /import/bank-file/{id}/undo (port of src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts, and of
+src/lib/import/bank-file/__tests__/undo.test.ts and src/lib/import/__tests__/undo-bank-file-import.pg.test.ts below it).
+The TS mocked the undo service; here the undo runs against the rows it deletes and reports."""
 
 from typing import Any
 from uuid import UUID, uuid4
@@ -11,7 +12,7 @@ import structlog
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.models.user import User
 from api.sie.bank_file import undo
-from api.tests.fixtures.pg import Seeded, insert_fiscal_period, insert_posted_journal_entry
+from api.tests.fixtures.pg import Seeded, insert_company_member, insert_fiscal_period, insert_posted_journal_entry, insert_user
 from api.tests.import_export.conftest import insert_import, insert_transaction
 from api.tests.parties.conftest import anonymous, as_viewer, insert_row, refuse
 from fastapi import FastAPI
@@ -105,12 +106,14 @@ class TestUndoBankFileImport:
     matched = await insert_transaction(session, company, user.id, **stamp, external_id="matched")
     await insert_row(session, "payment_match_log", {"user_id": user.id, "transaction_id": matched, "action": "auto_suggested"})
     unstamped = await insert_transaction(session, company, user.id, external_id="of no import")
+    other_import = await insert_import(session, company, user.id, file_hash="b" * 64)
+    of_other = await insert_transaction(session, company, user.id, bank_file_import_id=other_import, external_id="of another import")
 
     response = await client.delete(_url(import_id))
 
     assert response.status_code == 200
     assert response.json() == {"success": True, "deletedTransactions": 2, "skippedBooked": 2, "skippedMatchHistory": 1}
-    assert await _transactions(session, company) == {booked, linked, matched, unstamped}
+    assert await _transactions(session, company) == {booked, linked, matched, unstamped, of_other}
     assert await _status(session, import_id) == "undone"
     trace = (
       await session.execute(
@@ -173,6 +176,28 @@ class TestUndoBankFileImport:
 
 
 @pytest.mark.asyncio
+class TestUndoBankFileImportRpc:
+  """What the write checks itself, whatever its caller checked before."""
+
+  async def test_refuses_an_import_that_is_not_completed(self, session: AsyncSession, company: UUID, user: User) -> None:
+    import_id = await insert_import(session, company, user.id, status="processing")
+    row = await insert_transaction(session, company, user.id, bank_file_import_id=import_id, external_id="unbooked")
+    with pytest.raises(undo._UndoRefused, match="is not in completed status"):
+      await undo.undo_bank_file_import(session, company, import_id, user.id)
+    assert await _transactions(session, company) == {row}
+
+  async def test_refuses_a_plain_member_and_a_stranger(self, session: AsyncSession, company: UUID, imported: tuple[UUID, UUID]) -> None:
+    import_id, row = imported
+    member = await insert_user(session)
+    await insert_company_member(session, company, member, "member")
+    for actor in (member, uuid4()):
+      with pytest.raises(undo._UndoForbidden, match="owners and admins"):
+        await undo.undo_bank_file_import(session, company, import_id, actor)
+    assert await _transactions(session, company) == {row}
+    assert await _status(session, import_id) == "completed"
+
+
+@pytest.mark.asyncio
 class TestUndoBankImportOutcome:
   """The parts of the shared operation the dashboard route does not reach (v1 and MCP do)."""
 
@@ -197,6 +222,18 @@ class TestUndoBankImportOutcome:
     }
     assert await _transactions(session, company) == {row, matched}
     assert await _status(session, import_id) == "completed"
+
+  async def test_an_import_it_could_not_look_up_is_not_called_missing(
+    self, session: AsyncSession, company: UUID, user: User, imported: tuple[UUID, UUID]
+  ) -> None:
+    import_id, row = imported
+    await session.execute(text("ALTER TABLE bank_file_imports RENAME COLUMN status TO unreadable"))
+
+    outcome = await undo.undo_bank_import(self._ctx(session, company, user), import_id)
+
+    assert (outcome.ok, outcome.code) == (False, "BANK_FILE_UNDO_FAILED")
+    assert outcome.error is not None
+    assert await _transactions(session, company) == {row}
 
   async def test_a_row_of_no_import_names_none(self, session: AsyncSession, company: UUID, user: User) -> None:
     row = await insert_transaction(session, company, user.id, external_id="of no import")
