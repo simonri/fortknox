@@ -17,12 +17,7 @@ async def company_identity(ctx: Any) -> Any:
   raise PortStub("src/lib/bolaget/capital/ku31.ts:companyIdentity")
 
 
-async def company_for_pdf(session: Any, company_id: Any) -> Any:
-  """src/lib/bolaget/session.ts companyForPdf: the company as a Bolaget document prints it. Stub (tests only: platform.delta.07's org-number-doors test)."""
-  raise PortStub("src/lib/bolaget/session.ts:companyForPdf")
-
-
-async def create_share_class(ctx: Any, input_: Any) -> Any:
+async def create_share_class(ctx: Any, input_: Any, *, dry_run: bool = False) -> Any:
   """src/lib/bolaget/share-register.ts createShareClass (updateShareClass writes the same rows). The port carries the
   share_classes INSERT/UPDATE/DELETE policies' user_is_company_admin, which no trigger holds (aa_enforce_company_
   writer_role lets any writing member through). Stub tracked by the platform module gate's db_objects rows."""

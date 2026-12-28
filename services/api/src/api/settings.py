@@ -462,7 +462,8 @@ class Settings(BaseSettings):
   # FINANCE_LEASE_ENABLED, FX_MONTHLY_REVALUATION_ENABLED, REMINDERS_SENDING_ENABLED (api.invoices.reminders_enabled),
   # K3_ARSREDOVISNING_ENABLED (a K3 årsredovisning may be locked,
   # signed and filed on paper), K3_IXBRL_ENABLED (its iXBRL document; needs the former too), BOLAGSVERKET_FILING_ENABLED
-  # (direct filing to Bolagsverket).
+  # (direct filing to Bolagsverket), FORMATION_SHAREHOLDER_AGREEMENT_ENABLED (the aktieägaravtal template of the formation
+  # package; off until a lawyer has read it).
   # The Arelle service that validates an iXBRL document against the taxonomy: BOLAGSVERKET_ARELLE_VALIDATOR_URL and its bearer token
   # BOLAGSVERKET_ARELLE_VALIDATOR_TOKEN.
   # The built-in assistant: ASSISTANT_CHAT_ENABLED is on unless `false`/`0`/`off`/`no`; switched off, the companies in
@@ -483,6 +484,7 @@ class Settings(BaseSettings):
   FINANCE_LEASE_ENABLED: str = ""
   FX_MONTHLY_REVALUATION_ENABLED: str = ""
   REMINDERS_SENDING_ENABLED: str = ""
+  FORMATION_SHAREHOLDER_AGREEMENT_ENABLED: str = ""
   K3_ARSREDOVISNING_ENABLED: str = ""
   K3_IXBRL_ENABLED: str = ""
   BOLAGSVERKET_FILING_ENABLED: str = ""

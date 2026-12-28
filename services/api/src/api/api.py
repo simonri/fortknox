@@ -11,6 +11,7 @@ from api.bookkeeping.storage_object_endpoints import router as storage_object_ro
 from api.cash_accounts.endpoints import router as cash_accounts_router
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
+from api.corporate.endpoints import router as corporate_router
 from api.currency.endpoints import router as currency_router
 from api.customers.endpoints import router as customers_router
 from api.deadlines.endpoints import router as deadlines_router
@@ -147,3 +148,4 @@ router.include_router(tax_router)
 router.include_router(vat_router)
 router.include_router(reports_router)
 router.include_router(kpi_router)
+router.include_router(corporate_router)

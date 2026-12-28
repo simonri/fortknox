@@ -1,0 +1,137 @@
+"""Starta aktiebolag (ports of src/app/api/formation/[id]/{route,setup/route,documents/[slug]/route}.ts): the founder's
+answers, the document package and the one approval after registration. Signed-in user, no company yet."""
+
+from typing import Annotated, Any
+
+from fastapi import Request
+from pydantic import ConfigDict
+from starlette.responses import Response
+
+from api.common.dates import today_iso_stockholm
+from api.common.file_response import file_response
+from api.common.invariants.uuid import is_uuid
+from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
+from api.common.refusal import coded_refusal
+from api.common.zod import OMIT, ZBool, ZNumber, ZodModel, ZString, max_len, min_len, trim
+from api.companies.http import RouteUser
+from api.corporate.formation import docx, pdf, setup
+from api.corporate.formation.answers import FormationAnswersSchema
+from api.corporate.formation.documents import service as documents
+from api.corporate.formation.documents.catalog import FORMATION_CATALOG
+from api.corporate.formation.flags import shareholder_agreement_enabled
+from api.corporate.formation.route import FormationRouteContext, formation_route
+from api.corporate.formation.store import FormationStateError, get_formation, is_ready, open_answers, parse_stored_answers, save_answers, to_view
+from api.corporate.http import data_response, read_body
+from api.corporate.router import router
+from api.postgres import DBSession
+from api.transactions.search_params import search_param
+
+_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+class SaveAnswersBody(ZodModel):
+  answers: FormationAnswersSchema
+
+
+@router.put("/formation/{formation_id}", summary="Save the formation's answers (autosave from the interview)", response_model=None)
+async def save_formation(request: Request, session: DBSession, route_user: RouteUser, formation_id: str) -> Response:
+  async def handler(ctx: FormationRouteContext) -> Response:
+    if not is_uuid(formation_id):
+      raise FormationStateError("FORMATION_NOT_FOUND")
+    body = await read_body(request, SaveAnswersBody)
+    if isinstance(body, Response):
+      return body
+    return data_response(to_view(await save_answers(ctx.session, ctx.user.id, formation_id, body["answers"])))
+
+  return await formation_route("formation.save", session, route_user, handler)
+
+
+class _LookupAddress(ZodModel):
+  street: Annotated[ZString, max_len(300)]
+  postalCode: Annotated[ZString, max_len(20)]
+  city: Annotated[ZString, max_len(120)]
+
+
+class _LookupRegistration(ZodModel):
+  model_config = ConfigDict(extra="allow")
+
+  fTax: ZBool | None = None
+  vat: ZBool | None = None
+
+
+class FormationLookupSchema(ZodModel):
+  """What the company lookup answered, passed on as it is (.passthrough())."""
+
+  model_config = ConfigDict(extra="allow")
+
+  companyName: Annotated[ZString, max_len(300)]
+  isCeased: ZBool = OMIT
+  address: _LookupAddress | None = None
+  registration: _LookupRegistration = OMIT
+  legalEntityType: Annotated[ZString, max_len(80)] | None = None
+  registrationDate: ZNumber | None = None
+
+
+class FormationSetupBody(ZodModel):
+  org_number: Annotated[ZString, min_len(10), max_len(13)]
+  company_name: Annotated[ZString, trim(), min_len(1), max_len(200)]
+  registration_date: SaneIsoDate
+  beneficial_owners_confirmed: ZBool
+  lookup: FormationLookupSchema | None = None
+
+
+@router.post("/formation/{formation_id}/setup", summary="Create the registered company and set it up from the formation", response_model=None)
+async def setup_formation(request: Request, session: DBSession, route_user: RouteUser, formation_id: str) -> Response:
+  """The one approval after registration. Safe to repeat: a retry continues where an earlier run stopped, and a formation
+  already set up answers its company."""
+
+  async def handler(ctx: FormationRouteContext) -> Response:
+    body = await read_body(request, FormationSetupBody)
+    if isinstance(body, Response):
+      return body
+    input_: setup.SetupInput = {
+      "orgNumber": body["org_number"],
+      "companyName": body["company_name"],
+      "registrationDate": body["registration_date"],
+      "beneficialOwnersConfirmed": body["beneficial_owners_confirmed"],
+      "lookup": body.get("lookup"),
+    }
+    result = await setup.run_formation_setup(
+      ctx.session, user_id=ctx.user.id, formation_id=formation_id, input_=input_, log=ctx.log, today=today_iso_stockholm()
+    )
+    return data_response({"company_id": result["companyId"]})
+
+  return await formation_route("formation.setup", session, route_user, handler)
+
+
+def _offered(slug: str, file_format: str, answers: dict[str, Any]) -> bool:
+  entry = next((d for d in FORMATION_CATALOG if d.slug == slug), None)
+  if entry is None or file_format not in entry.formats or not entry.available(answers):
+    return False
+  return slug != "aktieagaravtal" or shareholder_agreement_enabled()
+
+
+@router.get("/formation/{formation_id}/documents/{slug}", summary="One document of the formation package", response_model=None)
+async def get_formation_document(request: Request, session: DBSession, route_user: RouteUser, formation_id: str, slug: str) -> Response:
+  """?format=pdf|docx: built from the founder's answers on every request (nothing is stored before the company exists). The
+  package is free; a formation whose answers still break a rule is refused."""
+
+  async def handler(ctx: FormationRouteContext) -> Response:
+    file_format = "docx" if search_param(request, "format") == "docx" else "pdf"
+    formation = await get_formation(ctx.session, ctx.user.id, formation_id)
+    if formation is None:
+      raise FormationStateError("FORMATION_NOT_FOUND")
+    if not is_ready(formation):
+      raise FormationStateError("FORMATION_INCOMPLETE")
+    answers = open_answers(parse_stored_answers(formation.answers))
+    if not _offered(slug, file_format, answers):
+      raise coded_refusal("FORMATION_DOCUMENT_UNAVAILABLE", f"No {file_format} document {slug} for this formation.")
+    deed_date = formation.deed_date.isoformat() if formation.deed_date else None
+    doc = documents.build_formation_document(slug, answers, {"today": today_iso_stockholm(), "deedDate": deed_date, "registration": None})
+    if doc is None:
+      raise coded_refusal("FORMATION_DOCUMENT_UNAVAILABLE", f"No document {slug} for this formation.")
+    if file_format == "docx":
+      return file_response(await docx.render_docx(doc), filename=f"{doc['slug']}.docx", content_type=_DOCX, cache_control="private, no-store")
+    return file_response(await pdf.render_formation_pdf(doc), filename=f"{doc['slug']}.pdf", content_type="application/pdf", cache_control="private, no-store")
+
+  return await formation_route("formation.document", session, route_user, handler)
