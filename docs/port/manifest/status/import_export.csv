@@ -898,7 +898,7 @@ stubs,api.sie.service.generate_import_preview,done,ported: services/api/src/api/
 stubs,api.sie.service.prepare_sie_vouchers,done,ported: services/api/src/api/sie/voucher_preparation.py
 stubs,api.sie.service.build_sie_opening_balance_entry,done,ported: services/api/src/api/sie/import_entries.py
 chunks,import_export.api.10,done,
-files,src/lib/import/sie-job-action-service.ts,done,services/api/src/api/sie/job_actions.py; readSIEUndoLockRefusal is a stub in api.sie.service
+files,src/lib/import/sie-job-action-service.ts,done,services/api/src/api/sie/job_actions.py; readSIEUndoLockRefusal is in api/sie/period_read.py
 files,src/lib/import/sie-job-client.ts,done,apps/web/src/lib/import/sie-job-client.ts
 files,src/lib/import/sie-job-preparation.ts,done,services/api/src/api/sie/job_preparation.py; the append half calls the stubs of api/sie/append.py (import_export.api.20)
 files,src/lib/import/sie-job-worker.ts,done,"services/api/src/api/sie/job_worker.py; bookFileResultTransfer, findUntransferredResults and sweepBankRowsAfterSIEImport are stubs"
@@ -931,8 +931,8 @@ files,src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,done,
 tests,src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the stop function not installed yet); sieSourceVoucherTaken in the same file
 files,src/lib/import/__tests__/sie-job-client.test.ts,done,"apps/web/src/lib/import/sie-job-client.test.ts; cases 3/3, and the upload"
 tests,src/lib/import/__tests__/sie-job-client.test.ts,done,"apps/web/src/lib/import/sie-job-client.test.ts; cases 3/3, and the upload"
-files,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 3 needs_stub (compute_prior_opening_balances, the review acknowledgement and the read lease)"
-tests,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 3 needs_stub (compute_prior_opening_balances, the review acknowledgement and the read lease)"
+files,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 2 needs_stub (compute_prior_opening_balances and the review acknowledgement)"
+tests,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 2 needs_stub (compute_prior_opening_balances and the review acknowledgement)"
 db_objects,function:claim_sie_import_job,done,services/api/src/api/sie/job_rpc.py claim_sie_import_job
 db_objects,function:sweep_stalled_sie_import_jobs,done,services/api/src/api/sie/job_rpc.py sweep_stalled_sie_import_jobs
 db_objects,function:import_sie_chunk,done,services/api/src/api/sie/job_writer.py import_sie_chunk

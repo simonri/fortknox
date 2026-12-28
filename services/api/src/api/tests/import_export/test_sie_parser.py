@@ -65,6 +65,10 @@ class TestAccounts:
     parsed = parse_sie_file(sie(*HEAD, '#KONTO 1510 "Kundfordringar"', "#SRU 1510 7251", '#KONTO 3001 "Försäljning"', "#SRU 3001 7410"))
     assert {a["number"]: a["sruCode"] for a in parsed["accounts"]} == {"1510": "7251", "3001": "7410"}
 
+  def test_a_later_sru_row_without_a_code_clears_the_earlier_one(self) -> None:
+    [account] = parse_sie_file(sie(*HEAD, '#KONTO 1930 "Företagskonto"', "#SRU 1930 7281", "#SRU 1930"))["accounts"]
+    assert "sruCode" not in account
+
   def test_adds_the_accounts_records_name_and_no_konto_defines(self) -> None:
     parsed = parse_sie_file(voucher("#TRANS 1510 {} 10000.00", "#TRANS 3001 {} -10000.00").replace("#VER", '#KONTO 1510 "Kundfordringar"\n#VER', 1))
     assert parsed["accounts"] == [{"number": "1510", "name": "Kundfordringar"}, {"number": "3001", "name": ""}]

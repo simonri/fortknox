@@ -4,15 +4,20 @@ An export made during a year has few or no vouchers in its newest year, so a pre
 merged view is only for presentation: the mapping, the preview's counts and the migration theater. The import runs per
 file."""
 
-from collections import Counter
+from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from typing import Any
 
 
 def _most_common(values: Iterable[str | None]) -> str | None:
-  """The most common value that is not empty; the first seen wins a tie."""
-  counted = Counter(value for value in values if value)
-  return max(counted, key=lambda value: counted[value], default=None)
+  """The most common value that is not empty; the first to reach the highest count wins a tie."""
+  counts: defaultdict[str, int] = defaultdict(int)
+  best, best_count = None, 0
+  for value in filter(None, values):
+    counts[value] += 1
+    if counts[value] > best_count:
+      best, best_count = value, counts[value]
+  return best
 
 
 def _unique(rows: Iterable[dict[str, Any]], *key: str) -> list[dict[str, Any]]:

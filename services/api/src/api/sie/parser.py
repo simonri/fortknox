@@ -317,9 +317,11 @@ class _Reader:
     self._accounts.setdefault(number, account)
 
   def _sru(self) -> None:
-    account, code = self._accounts.get(self._raw(1)), self._raw(2)
-    if account and code:
-      account["sruCode"] = code
+    """#SRU: account code. The last row counts: one without a code clears an earlier code."""
+    if account := self._accounts.get(self._raw(1)):
+      account.pop("sruCode", None)
+      if code := self._raw(2):
+        account["sruCode"] = code
 
   def _account_type(self) -> None:
     if account := self._accounts.get(self._raw(1)):

@@ -91,6 +91,12 @@ def test_the_most_common_company_name_wins_and_the_issues_follow_each_other() ->
   assert len(merged["issues"]) >= 2
 
 
+def test_a_tie_goes_to_the_company_name_that_reaches_the_highest_count_first() -> None:
+  names = ["A AB", "B AB", "B AB", "A AB"]
+  merged = merge_parsed_sie_files([_year(2022 + index, company=name) for index, name in enumerate(names)])
+  assert merged["header"]["companyName"] == "B AB"
+
+
 def test_dimensions_are_kept_once_per_number_and_their_values_per_number_and_code() -> None:
   shared = ('#DIM 6 "Projekt"', '#OBJEKT 6 "P1" "Bryggan"')
   merged = merge_parsed_sie_files([_year(2024, *shared), _year(2025, *shared, '#OBJEKT 6 "P2" "Kajen"')])
