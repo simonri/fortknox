@@ -19394,14 +19394,14 @@ export type EndRoleResponses = {
   200: unknown;
 };
 
-export type UpdateSettings2Data = {
+export type UpdateBolagetSettingsData = {
   body?: never;
   path?: never;
   query?: never;
   url: "/bolaget/settings";
 };
 
-export type UpdateSettings2Responses = {
+export type UpdateBolagetSettingsResponses = {
   /**
    * Successful Response
    */

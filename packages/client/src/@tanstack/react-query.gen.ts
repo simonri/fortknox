@@ -888,6 +888,7 @@ import {
   updateArticle,
   updateAsset,
   updateBenefit,
+  updateBolagetSettings,
   updateBookingTemplate,
   updateBudget,
   updateByraTaskRule,
@@ -930,7 +931,6 @@ import {
   updateRunEmployee,
   updateSecurity,
   updateSettings,
-  updateSettings2,
   updateShareClass,
   updateStockCount,
   updateSupplier,
@@ -2261,6 +2261,7 @@ import type {
   UpdateAssetError,
   UpdateBenefitData,
   UpdateBenefitError,
+  UpdateBolagetSettingsData,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
   UpdateBudgetData,
@@ -2339,7 +2340,6 @@ import type {
   UpdateRunError,
   UpdateSecurityData,
   UpdateSecurityError,
-  UpdateSettings2Data,
   UpdateSettingsData,
   UpdateShareClassData,
   UpdateShareClassError,
@@ -27772,16 +27772,20 @@ export const endRoleMutation = (
  * The central securities depository then keeps the aktiebok (ABL 5:11-12) and this register takes no entries; what is in
  * it stays.
  */
-export const updateSettings2Mutation = (
-  options?: Partial<Options<UpdateSettings2Data>>,
-): UseMutationOptions<unknown, DefaultError, Options<UpdateSettings2Data>> => {
+export const updateBolagetSettingsMutation = (
+  options?: Partial<Options<UpdateBolagetSettingsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateBolagetSettingsData>
+> => {
   const mutationOptions: UseMutationOptions<
     unknown,
     DefaultError,
-    Options<UpdateSettings2Data>
+    Options<UpdateBolagetSettingsData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await updateSettings2({
+      const { data } = await updateBolagetSettings({
         ...options,
         ...fnOptions,
         throwOnError: true,

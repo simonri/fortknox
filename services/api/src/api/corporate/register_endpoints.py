@@ -248,7 +248,7 @@ class SettingsBody(StrictBody):
 
 @router.patch("/bolaget/settings", summary="Mark the company an avstämningsbolag, or not", response_model=None)
 @with_route_context("bolaget.settings_update", require_admin=True)
-async def update_settings(request: Request, ctx: RouteContext) -> Response:
+async def update_bolaget_settings(request: Request, ctx: RouteContext) -> Response:
   """The central securities depository then keeps the aktiebok (ABL 5:11-12) and this register takes no entries; what is in
   it stays."""
   if gate := await bolaget_gate_response(ctx, "registers"):

@@ -2191,6 +2191,8 @@ import type {
   UpdateBenefitData,
   UpdateBenefitErrors,
   UpdateBenefitResponses,
+  UpdateBolagetSettingsData,
+  UpdateBolagetSettingsResponses,
   UpdateBookingTemplateData,
   UpdateBookingTemplateErrors,
   UpdateBookingTemplateResponses,
@@ -2309,8 +2311,6 @@ import type {
   UpdateSecurityData,
   UpdateSecurityErrors,
   UpdateSecurityResponses,
-  UpdateSettings2Data,
-  UpdateSettings2Responses,
   UpdateSettingsData,
   UpdateSettingsResponses,
   UpdateShareClassData,
@@ -19148,11 +19148,11 @@ export const endRole = <ThrowOnError extends boolean = false>(
  * The central securities depository then keeps the aktiebok (ABL 5:11-12) and this register takes no entries; what is in
  * it stays.
  */
-export const updateSettings2 = <ThrowOnError extends boolean = false>(
-  options?: Options<UpdateSettings2Data, ThrowOnError>,
-): RequestResult<UpdateSettings2Responses, unknown, ThrowOnError> =>
+export const updateBolagetSettings = <ThrowOnError extends boolean = false>(
+  options?: Options<UpdateBolagetSettingsData, ThrowOnError>,
+): RequestResult<UpdateBolagetSettingsResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).patch<
-    UpdateSettings2Responses,
+    UpdateBolagetSettingsResponses,
     unknown,
     ThrowOnError
   >({

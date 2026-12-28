@@ -31026,7 +31026,7 @@
         ],
         "summary": "Mark the company an avst\u00e4mningsbolag, or not",
         "description": "The central securities depository then keeps the aktiebok (ABL 5:11-12) and this register takes no entries; what is in\nit stays.",
-        "operationId": "update_settings",
+        "operationId": "update_bolaget_settings",
         "responses": {
           "200": {
             "description": "Successful Response",
