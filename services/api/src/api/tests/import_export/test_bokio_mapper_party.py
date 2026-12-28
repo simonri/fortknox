@@ -63,6 +63,10 @@ class TestBokioSupplier:
     assert _payment(None) == {}
     assert not {"bankGiro", "plusGiro", "clearingNumber", "bankAccount", "iban", "bic"} & _supplier(**over).keys()
 
+  @pytest.mark.parametrize("details", ["bankgiro 123", 5, True, [{"type": "bankgiro", "bankgiroNumber": "123-4567"}]])
+  def test_maps_a_supplier_whose_payment_details_are_no_object_without_them(self, details: Any) -> None:
+    assert _supplier(paymentDetails=details) == {**_supplier(), "_raw": {**_supplier()["_raw"], "paymentDetails": details}}
+
   def test_reads_the_currency_the_supplier_bills_in(self) -> None:
     assert _supplier()["currencyCode"] == "SEK"
 

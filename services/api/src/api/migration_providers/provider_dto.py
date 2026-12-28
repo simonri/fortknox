@@ -49,6 +49,13 @@ def nullish(*values: Any) -> Any:
   return next((value for value in values if value is not None), None)
 
 
+def nested(raw: Raw, key: str) -> Raw:
+  """`raw[key]?.[...]`: the object a payload nests under a key, empty for anything else, whose fields the TS read as
+  undefined."""
+  value = raw.get(key)
+  return value if isinstance(value, dict) else {}
+
+
 def to_number(value: Any) -> float:
   """`Number(value)` for a JSON number, string, boolean or null."""
   if value is None:

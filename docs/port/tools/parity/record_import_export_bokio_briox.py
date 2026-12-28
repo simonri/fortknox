@@ -35,6 +35,7 @@ BRIOX_STATUSES = ["draft", "paid", "cancelled", "credited", "booked", "sent", "o
 UNITS = ["unspecified", "piece", "hour", "mile", "meterSquared", "words", "lightyear", "custom", "", 5, None]
 CUSTOM_UNITS = ["  förp  ", "x" * 40, "a \t b", "x" * 31 + " yz", "\ufeffst\x85k", 5, None]
 FLAGS = [True, False, False, "true", None]
+NON_OBJECTS = ["bankgiro 123", "", 5, 0, True, False, [], [{"type": "bankgiro", "id": "x", "name": "Kund AB"}]]
 
 type Raw = dict[str, object]
 
@@ -46,6 +47,11 @@ def fields(rng: random.Random, **choices: list[object]) -> Raw:
 
 def maybe(rng: random.Random, key: str, make: Callable[[], object]) -> Raw:
   return rng.choice([{}, {key: None}, *[{key: make()}] * 6])
+
+
+def maybe_object(rng: random.Random, key: str, make: Callable[[], Raw]) -> Raw:
+  """As `maybe`, and now and then a value that is no object, whose fields the TS reads as undefined."""
+  return {key: rng.choice(NON_OBJECTS)} if rng.random() < 0.15 else maybe(rng, key, make)
 
 
 def bokio_line(rng: random.Random) -> Raw:
@@ -70,13 +76,13 @@ def bokio_document(rng: random.Random) -> Raw:
   if rng.random() < 0.6:
     raw[rng.choice(["totalTax", "totalVat", "vatAmount", "taxAmount"])] = rng.choice([250, "250.10", 0, "", None, "x", 0.1])
   for key in ("customerRef", "supplierRef", "journalEntryRef"):
-    raw |= maybe(rng, key, lambda: fields(rng, id=IDS, name=TEXTS))
+    raw |= maybe_object(rng, key, lambda: fields(rng, id=IDS, name=TEXTS))
   return raw | maybe(rng, "lineItems", lambda: bokio_lines(rng))
 
 
 def bokio_credit_note(rng: random.Random) -> Raw:
   raw = bokio_document(rng) | fields(rng, creditDate=DATES)
-  return raw | maybe(rng, "invoiceRef", lambda: fields(rng, id=IDS, invoiceNumber=IDS))
+  return raw | maybe_object(rng, "invoiceRef", lambda: fields(rng, id=IDS, invoiceNumber=IDS))
 
 
 def bokio_sales_invoice(rng: random.Random) -> Raw:
@@ -95,7 +101,7 @@ def bokio_register(rng: random.Random) -> Raw:
   details = fields(rng, type=["bankgiro", "plusgiro", "transfer", "internationalPayment", "other", None])
   keys = ("bankgiroNumber", "plusgiroNumber", "clearingNumber", "accountNumber", "iban", "bic")
   details |= fields(rng, **dict.fromkeys(keys, [" 1234-5678 ", "12345-6", "", "  ", None, 5]))
-  return raw | maybe(rng, "paymentDetails", lambda: details)
+  return raw | maybe_object(rng, "paymentDetails", lambda: details)
 
 
 def bokio_journal(rng: random.Random) -> Raw:

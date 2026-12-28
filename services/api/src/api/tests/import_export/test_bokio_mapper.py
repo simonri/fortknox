@@ -341,3 +341,20 @@ class TestSalesInvoiceNumber:
   def test_keeps_the_id_on_an_issued_document_without_a_number_which_could_not_be_stored_with_none(self) -> None:
     result = self._draft(status="published")
     assert (result["status"], result["invoiceNumber"]) == ("sent", self._ID)
+
+
+@pytest.mark.parametrize("ref", ["abc", 5, True, [{"id": "x", "name": "Kund AB", "invoiceNumber": "7"}]])
+class TestReferenceThatIsNoObject:
+  """The TS reads each through `?.[...]`, which gives undefined."""
+
+  def test_credits_no_named_invoice(self, ref: Any) -> None:
+    result = map_bokio_to_sales_invoice({"id": "cn", "creditDate": "2026-02-11", "totalAmount": 100, "invoiceRef": ref})
+    assert result["invoiceTypeCode"] == "381"
+    assert "creditedInvoiceRef" not in result
+
+  def test_names_no_customer(self, ref: Any) -> None:
+    assert map_bokio_to_sales_invoice({"id": "i", "totalAmount": 100, "customerRef": ref})["customer"]["name"] == ""
+
+  def test_names_no_supplier_and_books_nothing(self, ref: Any) -> None:
+    result = map_bokio_to_supplier_invoice({"id": "i", "totalAmount": 100, "supplierRef": ref, "journalEntryRef": ref})
+    assert (result["supplier"]["name"], result["status"]) == ("", "sent")

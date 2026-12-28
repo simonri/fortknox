@@ -15,6 +15,7 @@ from api.migration_providers.provider_dto import (
   company_party,
   decimal,
   document_totals,
+  nested,
   nullish,
   pick,
   stated,
@@ -221,6 +222,6 @@ def map_bl_to_company_information(raw: Raw) -> Dto:
     "legalEntity": {"registrationName": name, **pick(raw, {"companyId": "orgNumber"}), "companyIdSchemeId": "SE:ORGNR"},
     "address": pick(raw, {"streetName": "street", "additionalStreetName": "box", "postalZone": "zip", "cityName": "city", "countryCode": "country"}),
     "contact": pick(raw, {"telephone": "phone", "email": "email"}),
-    "baseCurrency": nullish((raw.get("preferredSettings") or {}).get("currency"), "SEK"),
+    "baseCurrency": nullish(nested(raw, "preferredSettings").get("currency"), "SEK"),
     "_raw": raw,
   }

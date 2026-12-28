@@ -244,3 +244,7 @@ class TestCompanyInformation:
 
   def test_defaults_the_currency_to_sek_when_preferred_settings_is_absent(self) -> None:
     assert map_bl_to_company_information({"name": "X"})["baseCurrency"] == "SEK"
+
+  @pytest.mark.parametrize("settings", ["EUR", 5, [{"currency": "EUR"}]])
+  def test_defaults_the_currency_to_sek_when_preferred_settings_is_no_object(self, settings: Any) -> None:
+    assert map_bl_to_company_information({"name": "X", "preferredSettings": settings})["baseCurrency"] == "SEK"

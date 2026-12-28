@@ -67,7 +67,7 @@ def account(rng: random.Random) -> Raw:
 
 def company(rng: random.Random) -> Raw:
   raw = fields(rng, name=TEXTS, orgNumber=ORG, street=TEXTS, box=TEXTS, zip=TEXTS, city=TEXTS, country=TEXTS, phone=TEXTS, email=TEXTS, vatNumber=TEXTS)
-  return raw | fields(rng, preferredSettings=[{"currency": "SEK"}, {"currency": "EUR"}, {"currency": None}, {}, None])
+  return raw | fields(rng, preferredSettings=[{"currency": "SEK"}, {"currency": "EUR"}, {"currency": None}, {}, None, "EUR", 5, [{"currency": "EUR"}]])
 
 
 CASES: dict[str, tuple[Callable[[random.Random], Raw], int]] = {

@@ -20,6 +20,7 @@ from api.migration_providers.provider_dto import (
   company_party,
   decimal,
   document_totals,
+  nested,
   nullish,
   pick,
   sales_document_number,
@@ -164,7 +165,7 @@ def _sales_document(raw: Raw, document: DocumentState, payment: StatedPayment, *
     "currencyCode": currency,
     "status": status,
     "supplier": _party(""),
-    "customer": _party(nullish((raw.get("customerRef") or {}).get("name"), "")),
+    "customer": _party(nullish(nested(raw, "customerRef").get("name"), "")),
     "lines": [_sales_line(line, position, currency) for position, line in enumerate(lines, 1)],
     **document_totals(total, resolve_vat_triple(gross=total, vat=read_number(raw, _VAT_KEYS)), currency),
     "paymentStatus": {"paid": payment.paid, "balance": amount(payment.balance, currency)},
@@ -203,7 +204,7 @@ def map_bokio_to_sales_invoice(raw: Raw) -> Dto:
 
 
 def _credited_invoice(raw: Raw) -> Dto | None:
-  invoice = raw.get("invoiceRef") or {}
+  invoice = nested(raw, "invoiceRef")
   reference = {key: value for key in ("id", "invoiceNumber") if isinstance(value := invoice.get(key), str) and value}
   return reference or None
 
@@ -284,7 +285,7 @@ def _text(value: Any) -> str | None:
 
 def map_bokio_to_supplier(raw: Raw) -> Dto:
   """mapBokioToSupplier. A Bokio supplier has no contacts and no payment terms."""
-  details = raw.get("paymentDetails") or {}
+  details = nested(raw, "paymentDetails")
   id_ = js_str(nullish(raw.get("id"), ""))
   return {
     "id": id_,
@@ -312,7 +313,7 @@ def map_bokio_to_supplier_invoice(raw: Raw) -> Dto:
   remaining = read_number(raw, ["remainingAmount"])
   paid = remaining is not None and total > 0 and remaining <= 0
   document = document_state(issued=True, cancelled=False, credit_flag=False, total=total)
-  booked = "booked" if (raw.get("journalEntryRef") or {}).get("id") else "sent"
+  booked = "booked" if nested(raw, "journalEntryRef").get("id") else "sent"
   return {
     "id": js_str(nullish(raw.get("id"), "")),
     "invoiceNumber": stated_document_number(raw.get("invoiceNumber")),
@@ -321,7 +322,7 @@ def map_bokio_to_supplier_invoice(raw: Raw) -> Dto:
     **stated(invoiceTypeCode=document.invoice_type_code),
     "currencyCode": currency,
     "status": document.status or ("paid" if paid else booked),
-    "supplier": _party(nullish((raw.get("supplierRef") or {}).get("name"), "")),
+    "supplier": _party(nullish(nested(raw, "supplierRef").get("name"), "")),
     "buyer": _party(""),
     "lines": [_line(line, position, currency) for position, line in enumerate(nullish(raw.get("lineItems"), []), 1)],
     **document_totals(total, resolve_vat_triple(gross=total, vat=read_number(raw, _VAT_KEYS)), currency),
