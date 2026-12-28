@@ -3163,7 +3163,7 @@ src/lib/http/__tests__/require-https.test.ts,test,platform,6,46,done,services/ap
 src/lib/http/__tests__/safe-fetch.test.ts,test,platform,12,249,done,services/api/src/api/tests/platform/test_safe_fetch.py; cases 12/12
 src/lib/import/__tests__/account-mapper.test.ts,test,import_export,43,627,done,"services/api/src/api/tests/import_export/test_account_mapper.py and apps/web/src/lib/import/account-mapper.test.ts (applyMappingOverride, resolveAccountMatch); cases 43/43"
 src/lib/import/__tests__/account-sync.test.ts,test,import_export,26,625,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
-src/lib/import/__tests__/account-vat-treatment.test.ts,test,import_export,27,607,todo,
+src/lib/import/__tests__/account-vat-treatment.test.ts,test,import_export,27,607,done,apps/web/src/lib/import/account-vat-treatment.test.ts (26) and services/api/src/api/tests/import_export/test_source_vat_codes.py (the file-to-chart case and what the server does to a code); cases 27/27
 src/lib/import/__tests__/chart-plan.test.ts,test,import_export,6,111,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 6/6; ported early by import_export.api.01
 src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,bookkeeping,4,95,done,"delta b0b481b9d..f55bc8614: +2/-2 (the first years start 07-15, not 06-15); services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_start_day.py at the pin; cases 4/4 (ported early by the bookkeeping gate, ahead of import_export.api.06: the fiscal_periods trigger only)"
 src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_export,0,39,todo,
@@ -3171,7 +3171,7 @@ src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,
 src/lib/import/__tests__/import-failure.test.ts,test,import_export,10,164,todo,
 src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,todo,
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,todo,
-src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,todo,
+src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
 src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,todo,
 src/lib/import/__tests__/register-import-link.test.ts,test,import_export,4,32,todo,
 src/lib/import/__tests__/register-runs.test.ts,test,import_export,20,383,todo,
@@ -3235,7 +3235,7 @@ src/lib/import/__tests__/sie-source-vouchers-read.test.ts,test,import_export,2,4
 src/lib/import/__tests__/sie-user-facing-errors.test.ts,test,import_export,5,131,todo,
 src/lib/import/__tests__/sie-valuta.test.ts,test,import_export,7,84,todo,
 src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
-src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,todo,
+src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,todo,for import_export.api.12: both cases run applySourceChartCsv (source-chart); its other side is apps/web/src/lib/import/account-vat-treatment.ts
 src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120,todo,
 src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,todo,
 src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,import_export,6,260,todo,
@@ -3243,18 +3243,18 @@ src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,import_export,
 src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,todo,
 src/lib/import/articles/__tests__/browser-parse.test.ts,test,import_export,7,164,todo,
 src/lib/import/articles/__tests__/bulk-update.test.ts,test,import_export,5,84,todo,
-src/lib/import/articles/__tests__/column-detector.test.ts,test,import_export,7,62,todo,
-src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,import_export,1,36,todo,
-src/lib/import/articles/__tests__/parser.test.ts,test,import_export,21,344,todo,
+src/lib/import/articles/__tests__/column-detector.test.ts,test,import_export,7,62,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7
+src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,import_export,1,36,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestHousework; cases 1/1
+src/lib/import/articles/__tests__/parser.test.ts,test,import_export,21,344,done,services/api/src/api/tests/import_export/test_article_file_parser.py; cases 21/21
 src/lib/import/bank-file/__tests__/account-identity.test.ts,test,import_export,15,163,todo,
 src/lib/import/bank-file/__tests__/arrival.test.ts,test,import_export,9,155,todo,
 src/lib/import/bank-file/__tests__/card-statement.test.ts,test,import_export,8,89,todo,
-src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,import_export,3,44,todo,
-src/lib/import/bank-file/__tests__/date-utils.test.ts,test,import_export,15,92,todo,
+src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,import_export,3,44,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
+src/lib/import/bank-file/__tests__/date-utils.test.ts,test,import_export,15,92,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
 src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,import_export,9,166,todo,
 src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,import_export,21,259,todo,
 src/lib/import/bank-file/__tests__/mynt.test.ts,test,import_export,16,245,todo,
-src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,todo,
+src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,todo,services/api/src/api/tests/import_export/test_bank_file_camt053.py; cases 29/278 (camt.053 and the registry; the banks' own are import_export.api.07's)
 src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_export,16,262,todo,
 src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,todo,
 src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,todo,
@@ -3285,7 +3285,7 @@ src/lib/import/shared/__tests__/classify.test.ts,test,import_export,14,107,todo,
 src/lib/import/shared/__tests__/column-utils.test.ts,test,import_export,12,99,todo,
 src/lib/import/shared/__tests__/encoding.test.ts,test,import_export,23,167,todo,
 src/lib/import/shared/__tests__/file-columns.test.ts,test,import_export,7,99,todo,
-src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,import_export,6,44,todo,
+src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,import_export,6,44,done,services/api/src/api/tests/import_export/test_iso20022_xml.py; cases 6/6; ported early by import_export.api.06
 src/lib/import/shared/__tests__/register-match.test.ts,test,import_export,24,242,todo,
 src/lib/import/shared/__tests__/stated-fields.test.ts,test,import_export,13,85,todo,
 src/lib/import/shared/__tests__/workbook-reader.test.ts,test,import_export,18,286,todo,

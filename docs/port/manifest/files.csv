@@ -7739,7 +7739,7 @@ src/lib/http/require-https.ts,lib,api,43,platform,platform.api.10,done,services/
 src/lib/http/safe-fetch.ts,lib,api,224,platform,platform.api.06,done,services/api/src/api/common/safe_fetch.py; validateWebhookUrl is the events stub api.webhooks.service.validate_webhook_url
 src/lib/import/__tests__/account-mapper.test.ts,test,api,627,import_export,import_export.api.06,done,"services/api/src/api/tests/import_export/test_account_mapper.py and apps/web/src/lib/import/account-mapper.test.ts (applyMappingOverride, resolveAccountMatch); cases 43/43"
 src/lib/import/__tests__/account-sync.test.ts,test,api,625,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
-src/lib/import/__tests__/account-vat-treatment.test.ts,test,api,607,import_export,import_export.api.06,todo,
+src/lib/import/__tests__/account-vat-treatment.test.ts,test,api,607,import_export,import_export.api.06,done,apps/web/src/lib/import/account-vat-treatment.test.ts (26) and services/api/src/api/tests/import_export/test_source_vat_codes.py (the file-to-chart case and what the server does to a code); cases 27/27
 src/lib/import/__tests__/chart-plan.test.ts,test,api,111,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; ported early by import_export.api.01
 src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,api,95,bookkeeping,import_export.api.06,done,"delta b0b481b9d..f55bc8614: +2/-2 (the first years start 07-15, not 06-15); services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_start_day.py at the pin; cases 4/4 (ported early by the bookkeeping gate, ahead of import_export.api.06: the fiscal_periods trigger only)"
 src/lib/import/__tests__/fixtures/eg-eu-bas97.se,test,api,0,import_export,import_export.api.06,todo,
@@ -7749,7 +7749,7 @@ src/lib/import/__tests__/import-business-events.test.ts,test,api,78,import_expor
 src/lib/import/__tests__/import-failure.test.ts,test,api,164,import_export,import_export.api.07,todo,
 src/lib/import/__tests__/notices.test.ts,test,api,85,import_export,import_export.api.07,todo,
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,api,70,import_export,import_export.api.08,todo,
-src/lib/import/__tests__/rc-basis-pairs.test.ts,test,api,159,import_export,import_export.api.19,todo,
+src/lib/import/__tests__/rc-basis-pairs.test.ts,test,api,159,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
 src/lib/import/__tests__/register-import-flow.test.ts,test,api,361,import_export,import_export.api.19,todo,
 src/lib/import/__tests__/register-import-link.test.ts,test,api,32,import_export,import_export.api.08,todo,
 src/lib/import/__tests__/register-runs.test.ts,test,api,383,import_export,import_export.api.08,todo,
@@ -7821,12 +7821,12 @@ src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,api,34,import_
 src/lib/import/__tests__/upload-step-dropzone.test.ts,test,api,42,import_export,import_export.api.06,todo,
 src/lib/import/account-mapper.ts,lib,api,349,import_export,import_export.api.06,done,services/api/src/api/sie/account_mapper.py; also web: apps/web/src/lib/import/account-mapper.ts (what the mapping step runs); parity import_export/suggest_mappings
 src/lib/import/account-sync.ts,lib,api,347,import_export,import_export.api.06,done,services/api/src/api/sie/account_sync.py; parity import_export/build_sie_account_rows
-src/lib/import/account-vat-treatment.ts,lib,api,452,import_export,import_export.api.06,todo,
+src/lib/import/account-vat-treatment.ts,lib,api,452,import_export,import_export.api.06,done,"services/api/src/api/sie/account_vat_treatment.py (applySourceVatCodes on a provider's chart); also web: apps/web/src/lib/import/account-vat-treatment.ts (whole file, what the mapping step runs); parity import_export/source_vat_codes"
 src/lib/import/articles/__tests__/browser-parse.test.ts,test,api,164,import_export,import_export.api.18,todo,
 src/lib/import/articles/__tests__/bulk-update.test.ts,test,api,84,import_export,import_export.api.18,todo,
-src/lib/import/articles/__tests__/column-detector.test.ts,test,api,62,import_export,import_export.api.06,todo,
-src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,api,36,import_export,import_export.api.06,todo,
-src/lib/import/articles/__tests__/parser.test.ts,test,api,344,import_export,import_export.api.06,todo,
+src/lib/import/articles/__tests__/column-detector.test.ts,test,api,62,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7
+src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,api,36,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestHousework; cases 1/1
+src/lib/import/articles/__tests__/parser.test.ts,test,api,344,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_article_file_parser.py; cases 21/21
 src/lib/import/articles/browser-parse.ts,lib,api,77,import_export,import_export.api.18,todo,
 src/lib/import/articles/bulk-update.ts,lib,api,67,import_export,import_export.api.18,done,"services/api/src/api/sie/articles/bulk_update.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/articles/column-detector.ts,lib,api,127,import_export,import_export.api.06,done,"services/api/src/api/sie/articles/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -7836,8 +7836,8 @@ src/lib/import/articles/types.ts,lib,api,102,import_export,import_export.api.06,
 src/lib/import/bank-file/__tests__/account-identity.test.ts,test,api,163,import_export,import_export.api.18,todo,
 src/lib/import/bank-file/__tests__/arrival.test.ts,test,api,155,import_export,import_export.api.18,todo,
 src/lib/import/bank-file/__tests__/card-statement.test.ts,test,api,89,import_export,import_export.api.18,todo,
-src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,api,44,import_export,import_export.api.06,todo,
-src/lib/import/bank-file/__tests__/date-utils.test.ts,test,api,92,import_export,import_export.api.06,todo,
+src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,api,44,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
+src/lib/import/bank-file/__tests__/date-utils.test.ts,test,api,92,import_export,import_export.api.06,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
 src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,api,166,import_export,import_export.api.06,todo,
 src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,api,259,import_export,import_export.api.07,todo,
 src/lib/import/bank-file/__tests__/mynt.test.ts,test,api,245,import_export,import_export.api.18,todo,
@@ -7851,7 +7851,7 @@ src/lib/import/bank-file/card-statement.ts,lib,api,104,import_export,import_expo
 src/lib/import/bank-file/columns.ts,lib,api,144,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/columns.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/currency-summary.ts,lib,api,59,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/currency_summary.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/date-utils.ts,lib,api,79,import_export,import_export.api.06,done,"services/api/src/api/sie/bank_file/date_utils.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/lib/import/bank-file/formats/camt053.ts,lib,api,253,import_export,import_export.api.06,todo,
+src/lib/import/bank-file/formats/camt053.ts,lib,api,253,import_export,import_export.api.06,done,services/api/src/api/sie/bank_file/formats/camt053.py; parity import_export/parse_camt053 and detect_camt053
 src/lib/import/bank-file/formats/generic-csv.ts,lib,api,484,import_export,import_export.api.06,todo,
 src/lib/import/bank-file/formats/handelsbanken.ts,lib,api,240,import_export,import_export.api.06,todo,
 src/lib/import/bank-file/formats/ica-banken.ts,lib,api,193,import_export,import_export.api.06,todo,
@@ -7866,7 +7866,7 @@ src/lib/import/bank-file/formats/skandia.ts,lib,api,151,import_export,import_exp
 src/lib/import/bank-file/formats/swedbank.ts,lib,api,223,import_export,import_export.api.07,todo,
 src/lib/import/bank-file/formats/wise-statement.ts,lib,api,281,import_export,import_export.api.07,todo,
 src/lib/import/bank-file/formats/wise.ts,lib,api,256,import_export,import_export.api.07,todo,
-src/lib/import/bank-file/formats.ts,lib,api,80,import_export,import_export.api.06,todo,
+src/lib/import/bank-file/formats.ts,lib,api,80,import_export,import_export.api.06,done,services/api/src/api/sie/bank_file/formats/__init__.py; the formats not yet ported are stubs in its registry
 src/lib/import/bank-file/import-file.ts,lib,api,374,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/import_file.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/parser.ts,lib,api,193,import_export,import_export.api.07,done,"services/api/src/api/sie/bank_file/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/types.ts,lib,api,131,import_export,import_export.api.07,done,"services/api/src/api/sie/bank_file/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -7925,7 +7925,7 @@ src/lib/import/opening-balance/split-per-project.ts,lib,api,1113,import_export,i
 src/lib/import/opening-balance/types.ts,lib,api,70,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/opening-balance/unlinked.ts,lib,api,52,import_export,import_export.api.19,todo,
 src/lib/import/opening-balance-defaults.ts,lib,api,81,import_export,import_export.api.08,todo,
-src/lib/import/rc-basis-pairs.ts,lib,api,197,import_export,import_export.api.19,todo,
+src/lib/import/rc-basis-pairs.ts,lib,api,197,import_export,import_export.api.19,done,services/api/src/api/sie/rc_basis_pairs.py; also web: apps/web/src/lib/import/rc-basis-pairs.ts (rcBasisPairFinding); ported early by import_export.api.06; parity import_export/source_vat_codes
 src/lib/import/register-import-flow.ts,lib,api,245,import_export,import_export.api.19,todo,
 src/lib/import/register-import-link.ts,lib,api,22,import_export,import_export.api.08,todo,
 src/lib/import/register-runs.ts,lib,api,280,import_export,import_export.api.08,done,"services/api/src/api/sie/register_runs.py and register_undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
@@ -7933,7 +7933,7 @@ src/lib/import/shared/__tests__/classify.test.ts,test,api,107,import_export,impo
 src/lib/import/shared/__tests__/column-utils.test.ts,test,api,99,import_export,import_export.api.08,todo,
 src/lib/import/shared/__tests__/encoding.test.ts,test,api,167,import_export,import_export.api.09,todo,
 src/lib/import/shared/__tests__/file-columns.test.ts,test,api,99,import_export,import_export.api.09,todo,
-src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,api,44,import_export,import_export.api.19,todo,
+src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,api,44,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_iso20022_xml.py; cases 6/6; ported early by import_export.api.06
 src/lib/import/shared/__tests__/register-match.test.ts,test,api,242,import_export,import_export.api.09,todo,
 src/lib/import/shared/__tests__/stated-fields.test.ts,test,api,85,import_export,import_export.api.20,todo,
 src/lib/import/shared/__tests__/workbook-reader.test.ts,test,api,286,import_export,import_export.api.09,todo,
@@ -7942,7 +7942,7 @@ src/lib/import/shared/column-checks.ts,lib,api,77,import_export,import_export.ap
 src/lib/import/shared/column-utils.ts,lib,api,224,import_export,import_export.api.08,done,"services/api/src/api/sie/shared/column_utils.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/encoding.ts,lib,api,130,import_export,import_export.api.09,done,"services/api/src/api/sie/shared/encoding.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/file-columns.ts,lib,api,54,import_export,import_export.api.09,todo,
-src/lib/import/shared/iso20022-xml.ts,lib,api,155,import_export,import_export.api.19,todo,
+src/lib/import/shared/iso20022-xml.ts,lib,api,155,import_export,import_export.api.19,done,services/api/src/api/sie/shared/iso20022_xml.py; ported early by import_export.api.06
 src/lib/import/shared/register-match.ts,lib,api,193,import_export,import_export.api.09,done,"services/api/src/api/sie/shared/register_match.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/register-parse-route.ts,lib,api,145,import_export,import_export.api.20,done,"services/api/src/api/sie/shared/register_parse_route.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/shared/stated-fields.ts,lib,api,105,import_export,import_export.api.20,done,"services/api/src/api/sie/shared/stated_fields.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"

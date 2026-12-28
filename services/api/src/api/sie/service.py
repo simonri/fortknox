@@ -11,6 +11,7 @@ from api.common.port_stub import PortStub
 from api.sie import sie_encoding
 from api.sie.account_sync import build_sie_account_rows as build_sie_account_rows
 from api.sie.account_sync import sync_mapped_accounts as sync_mapped_accounts
+from api.sie.account_vat_treatment import apply_source_vat_codes as apply_source_vat_codes
 from api.sie.register_export import build_register_export as build_register_export
 from api.sie.register_export import parse_export_format as parse_export_format
 
@@ -487,14 +488,6 @@ def sie_accounts_offered_for_mapping(accounts: list[dict[str, Any]], files: list
   """src/lib/import/sie-amounts-without-target.ts sieAccountsOfferedForMapping: every account except a source-system one
   (0xxx) that carries no amount in any of the files. Stub (PLAN 4.10), needed by import_export.api.02."""
   raise PortStub("src/lib/import/sie-amounts-without-target.ts:sieAccountsOfferedForMapping")
-
-
-def apply_source_vat_codes(
-  mappings: list[dict[str, Any]], codes_by_account: dict[str, str], translate: Callable[[str, str], str | None]
-) -> list[dict[str, Any]]:
-  """src/lib/import/account-vat-treatment.ts applySourceVatCodes: the identity mappings with the source system's momskod
-  and its translation as a suggestion to review. Stub (PLAN 4.10), needed by import_export.api.02."""
-  raise PortStub("src/lib/import/account-vat-treatment.ts:applySourceVatCodes")
 
 
 async def submit_sie_job(

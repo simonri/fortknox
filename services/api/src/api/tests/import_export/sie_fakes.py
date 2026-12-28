@@ -78,19 +78,6 @@ def sie_accounts_offered_for_mapping(accounts: list[dict[str, Any]], files: list
   return [account for account in accounts if not account["number"].startswith("0") or account["number"] in moved]
 
 
-def apply_source_vat_codes(mappings: list[dict[str, Any]], codes: dict[str, str], translate: Any) -> list[dict[str, Any]]:
-  def coded(mapping: dict[str, Any]) -> dict[str, Any]:
-    number = mapping["sourceAccount"]
-    if number != mapping["targetAccount"] or number[0] not in "3456" or number not in codes:
-      return mapping
-    treatment = translate(codes[number], number)
-    facts = {**mapping, "providerVatCode": codes[number], "providerVatTreatment": treatment}
-    suggested = {"defaultVatTreatment": treatment, "vatTreatmentReviewed": False, "requiresVatTreatmentReview": True}
-    return {**facts, **suggested} if treatment else facts
-
-  return [coded(mapping) for mapping in mappings]
-
-
 def suggest_sie_mappings(
   parsed: dict[str, Any], targets: list[dict[str, Any]], stored: list[dict[str, Any]] | None = None, accounts: list[dict[str, Any]] | None = None
 ) -> dict[str, Any]:
@@ -154,7 +141,6 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
     "merge_parsed_sie_files": merge_parsed_sie_files,
     "build_theater_model": build_theater_model,
     "sie_accounts_offered_for_mapping": sie_accounts_offered_for_mapping,
-    "apply_source_vat_codes": apply_source_vat_codes,
     "precheck_fiscal_period": precheck_fiscal_period,
     "diagnose_opening_balance_continuity": diagnose_opening_balance_continuity,
   }

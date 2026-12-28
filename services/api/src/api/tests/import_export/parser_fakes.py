@@ -4,7 +4,6 @@ one is still a stub, so the tests move onto the real parsers by themselves."""
 
 from decimal import Decimal
 from functools import partial
-from typing import Any
 
 import pytest
 from api.sie.bank_file import endpoints, formats
@@ -75,17 +74,9 @@ _FORMATS = (
 )
 
 
-def get_format(format_id: Any) -> BankFileFormat | None:
-  return next((f for f in _FORMATS if f.id == format_id), None)
-
-
-def detect_file_format(content: str, filename: str) -> BankFileFormat | None:
-  return next((f for f in _FORMATS if f.detect(content, filename)), None)
-
-
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
-  fake_if_stubbed(monkeypatch, formats, "get_format", get_format)
-  fake_if_stubbed(monkeypatch, formats, "get_all_formats", lambda: _FORMATS)
-  fake_if_stubbed(monkeypatch, formats, "detect_file_format", detect_file_format)
+  fakes = {f.id: f for f in _FORMATS}
+  registry = (fakes.get(f.id) if "PortStub" in f.detect.__code__.co_names else f for f in formats.FORMATS)
+  monkeypatch.setattr(formats, "FORMATS", tuple(f for f in registry if f is not None))
   fake_if_stubbed(monkeypatch, endpoints, "detect_bg_max", lambda content: content.startswith("01BGMAX"))
   fake_if_stubbed(monkeypatch, endpoints, "detect_camt054", lambda content: "<BkToCstmrDbtCdtNtfctn>" in content)

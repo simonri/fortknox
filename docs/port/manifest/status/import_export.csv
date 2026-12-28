@@ -724,3 +724,31 @@ files,src/lib/import/__tests__/account-mapper.test.ts,done,"services/api/src/api
 tests,src/lib/import/__tests__/account-mapper.test.ts,done,"services/api/src/api/tests/import_export/test_account_mapper.py and apps/web/src/lib/import/account-mapper.test.ts (applyMappingOverride, resolveAccountMatch); cases 43/43"
 files,src/lib/import/__tests__/account-sync.test.ts,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
 tests,src/lib/import/__tests__/account-sync.test.ts,done,services/api/src/api/tests/import_export/test_account_sync.py; cases 26/26
+files,src/lib/import/account-vat-treatment.ts,done,"services/api/src/api/sie/account_vat_treatment.py (applySourceVatCodes on a provider's chart); also web: apps/web/src/lib/import/account-vat-treatment.ts (whole file, what the mapping step runs); parity import_export/source_vat_codes"
+files,src/lib/import/bank-file/formats.ts,done,services/api/src/api/sie/bank_file/formats/__init__.py; the formats not yet ported are stubs in its registry
+files,src/lib/import/bank-file/formats/camt053.ts,done,services/api/src/api/sie/bank_file/formats/camt053.py; parity import_export/parse_camt053 and detect_camt053
+files,src/lib/import/rc-basis-pairs.ts,done,services/api/src/api/sie/rc_basis_pairs.py; also web: apps/web/src/lib/import/rc-basis-pairs.ts (rcBasisPairFinding); ported early by import_export.api.06; parity import_export/source_vat_codes
+files,src/lib/import/shared/iso20022-xml.ts,done,services/api/src/api/sie/shared/iso20022_xml.py; ported early by import_export.api.06
+files,src/lib/import/__tests__/account-vat-treatment.test.ts,done,apps/web/src/lib/import/account-vat-treatment.test.ts (26) and services/api/src/api/tests/import_export/test_source_vat_codes.py (the file-to-chart case and what the server does to a code); cases 27/27
+tests,src/lib/import/__tests__/account-vat-treatment.test.ts,done,apps/web/src/lib/import/account-vat-treatment.test.ts (26) and services/api/src/api/tests/import_export/test_source_vat_codes.py (the file-to-chart case and what the server does to a code); cases 27/27
+files,src/lib/import/__tests__/rc-basis-pairs.test.ts,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
+tests,src/lib/import/__tests__/rc-basis-pairs.test.ts,done,services/api/src/api/tests/import_export/test_rc_basis_pairs.py; cases 11/11; ported early by import_export.api.06
+files,src/lib/import/shared/__tests__/iso20022-xml.test.ts,done,services/api/src/api/tests/import_export/test_iso20022_xml.py; cases 6/6; ported early by import_export.api.06
+tests,src/lib/import/shared/__tests__/iso20022-xml.test.ts,done,services/api/src/api/tests/import_export/test_iso20022_xml.py; cases 6/6; ported early by import_export.api.06
+files,src/lib/import/articles/__tests__/column-detector.test.ts,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7
+tests,src/lib/import/articles/__tests__/column-detector.test.ts,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7
+files,src/lib/import/articles/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_article_file_parser.py; cases 21/21
+tests,src/lib/import/articles/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_article_file_parser.py; cases 21/21
+files,src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestHousework; cases 1/1
+tests,src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestHousework; cases 1/1
+files,src/lib/import/bank-file/__tests__/currency-summary.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
+tests,src/lib/import/bank-file/__tests__/currency-summary.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
+files,src/lib/import/bank-file/__tests__/date-utils.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
+tests,src/lib/import/bank-file/__tests__/date-utils.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
+tests,src/lib/import/bank-file/__tests__/parser.test.ts,todo,services/api/src/api/tests/import_export/test_bank_file_camt053.py; cases 29/278 (camt.053 and the registry; the banks' own are import_export.api.07's)
+tests,src/lib/import/__tests__/source-vat-code-order.test.ts,todo,for import_export.api.12: both cases run applySourceChartCsv (source-chart); its other side is apps/web/src/lib/import/account-vat-treatment.ts
+stubs,api.sie.bank_file.formats.get_format,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/__init__.py
+stubs,api.sie.bank_file.formats.get_all_formats,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/__init__.py
+stubs,api.sie.bank_file.formats.detect_file_format,done,ported by import_export.api.06: services/api/src/api/sie/bank_file/formats/__init__.py
+stubs,api.sie.service.apply_source_vat_codes,done,ported by import_export.api.06: services/api/src/api/sie/account_vat_treatment.py
+stubs,web:apps/web/src/lib/import/account-vat-treatment.ts,done,ported by import_export.api.06: the whole file

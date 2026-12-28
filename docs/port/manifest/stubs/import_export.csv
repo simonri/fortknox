@@ -72,3 +72,17 @@ api.reports.full_archive_export.ARCHIVE_OVERHEAD_BYTES,reports,import_export.api
 api.reports.archive_readme.build_drive_folder_readme,reports,import_export.api.06,src/lib/reports/archive-readme.ts:buildDriveFolderReadme
 api.reports.service.export_filename,reports,import_export.api.06,src/lib/reports/xlsx-export.ts:exportFilename
 api.reports.service.UTF8_BOM,reports,import_export.api.06,"src/lib/reports/xlsx-export.ts:UTF8_BOM (owner-value stub, RULINGS 1, pinned by tests/parity/import_export/test_parity_accounts.py)"
+api.sie.bank_file.formats.nordea,import_export,import_export.api.06,src/lib/import/bank-file/formats/nordea.ts:nordeaFormat
+api.sie.bank_file.formats.nordea_business,import_export,import_export.api.06,src/lib/import/bank-file/formats/nordea-business.ts:nordeaBusinessFormat
+api.sie.bank_file.formats.seb,import_export,import_export.api.06,src/lib/import/bank-file/formats/seb.ts:sebFormat
+api.sie.bank_file.formats.swedbank,import_export,import_export.api.06,src/lib/import/bank-file/formats/swedbank.ts:swedbankFormat
+api.sie.bank_file.formats.handelsbanken,import_export,import_export.api.06,src/lib/import/bank-file/formats/handelsbanken.ts:handelsbankenFormat
+api.sie.bank_file.formats.mynt,import_export,import_export.api.06,src/lib/import/bank-file/formats/mynt.ts:myntFormat
+api.sie.bank_file.formats.lansforsakringar,import_export,import_export.api.06,src/lib/import/bank-file/formats/lansforsakringar.ts:lansforsakringarFormat
+api.sie.bank_file.formats.ica_banken,import_export,import_export.api.06,src/lib/import/bank-file/formats/ica-banken.ts:icaBankenFormat
+api.sie.bank_file.formats.skandia,import_export,import_export.api.06,src/lib/import/bank-file/formats/skandia.ts:skandiaFormat
+api.sie.bank_file.formats.lunar,import_export,import_export.api.06,src/lib/import/bank-file/formats/lunar.ts:lunarFormat
+api.sie.bank_file.formats.northmill,import_export,import_export.api.06,src/lib/import/bank-file/formats/northmill.ts:northmillFormat
+api.sie.bank_file.formats.wise,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise.ts:wiseFormat
+api.sie.bank_file.formats.wise_statement,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise-statement.ts:wiseStatementFormat
+api.sie.bank_file.formats.generic_csv,import_export,import_export.api.06,src/lib/import/bank-file/formats/generic-csv.ts:genericCSVFormat

@@ -15,12 +15,11 @@ import structlog
 from api.bookkeeping import journal_rpc, posting_port
 from api.models.user import User
 from api.sie import service as sie
-from api.sie.opening_balance import cascade, parser, service
+from api.sie.opening_balance import cascade, service
 from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.fixtures.streamed_xlsx import XlsxSheet, streamed_xlsx
-from api.tests.import_export.parser_fakes import detect_file_format
+from api.tests.import_export import parser_fakes
 from api.tests.import_export.workbooks import xlsx
-from api.tests.ledger.owner_fakes import fake_if_stubbed
 from api.tests.parties.conftest import anonymous, row
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -191,7 +190,7 @@ class TestParse:
     assert data["warnings"][-1] == "Debet (1001.50) och kredit (901.00) balanserar inte: differens: 100.50 SEK"
 
   async def test_names_the_bank_when_a_bank_statement_was_uploaded(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake_if_stubbed(monkeypatch, parser, "detect_file_format", detect_file_format)
+    parser_fakes.install(monkeypatch)
     csv = b"Radnr,Bokfdag,Referens,Belopp,Saldo\n1,2026-01-02,Hyra,-100.00,900.00\n"
     data = (await self._post(client, csv, "konto.csv")).json()["data"]
     assert (data["rows"], data["detected_bank_format"]) == ([], "Swedbank")
