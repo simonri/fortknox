@@ -562,6 +562,13 @@ class TestFetchCompanyInfoDirect:
     assert info == {"companyName": "Bolaget AB", "organizationNumber": NUMBER, "legalEntity": legal("Bolaget AB", NUMBER), **rest, "_raw": raw}
     assert wire.requests[0].url.path == path
 
+  async def test_keeps_the_nulls_briox_states(self, wire: Wire) -> None:
+    account = {"organization_number": NUMBER, "address": {"country": None}}
+    wire.answer({"info": {"company_name": "Bolaget AB", "email": None, "phone": None, "accounts": [account]}})
+    info = await company_information.fetch_company_info_direct("briox", "token")
+    assert info is not None
+    assert (info["address"], info["contact"]) == ({"countryCode": None}, {"email": None, "telephone": None})
+
   async def test_is_none_only_when_there_is_nothing_to_fetch(self, wire: Wire) -> None:
     for provider in ("bokio", "bjornlunden", "other"):
       assert await company_information.fetch_company_info_direct(provider, "token") is None

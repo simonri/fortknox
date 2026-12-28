@@ -1,13 +1,17 @@
 """The company a provider connection opens, as a CompanyInformationDto under its TS keys (port of fetchCompanyInfoDirect of
-src/lib/providers/provider-data-fetcher.ts and of map*ToCompanyInformation of the six <provider>/mapper.ts, ported early by
-import_export.api.04: the OAuth exchange compares its org number). A key the provider did not send is left out."""
+src/lib/providers/provider-data-fetcher.ts; the OAuth exchange compares its org number). map*ToCompanyInformation of
+fortnox, visma and wint/mapper.ts live here, the others in their provider's mapper. A key the provider did not send is
+left out."""
 
 from collections.abc import Mapping
 from typing import Any, Final
 
 from api.migration_providers.bjornlunden_client import BjornLundenClient
+from api.migration_providers.bjornlunden_mapper import map_bl_to_company_information
 from api.migration_providers.bokio_client import BokioClient
+from api.migration_providers.bokio_mapper import map_bokio_to_company_information
 from api.migration_providers.briox_client import BrioxClient
+from api.migration_providers.briox_mapper import map_briox_to_company_information
 from api.migration_providers.fortnox_client import FortnoxClient
 from api.migration_providers.visma_client import VismaClient
 from api.migration_providers.wint_client import WintClient
@@ -55,57 +59,6 @@ def map_visma_to_company_information(raw: Raw) -> Dto:
   )
 
 
-def _first_of(*choices: tuple[Raw, str]) -> Any:
-  """`a[x] ?? b[y]`."""
-  return next((source[key] for source, key in choices if source.get(key) is not None), None)
-
-
-def map_briox_to_company_information(raw: Raw) -> Dto:
-  """/user/info answers `{info: {company_name, accounts: [...]}}`."""
-  info = raw.get("info")
-  info = raw if info is None else info
-  account = next(iter(info.get("accounts") or []), None) or {}
-  address = account.get("address") or {}
-  country, email, phone = (
-    _first_of((address, "countrycode"), (address, "country")),
-    _first_of((account, "email"), (info, "email")),
-    _first_of((account, "phone"), (info, "phone")),
-  )
-  return _company(
-    raw,
-    _first_of((info, "company_name"), (account, "database_label")),
-    _pick(account, organizationNumber="organization_number"),
-    address=_pick(address, streetName="addressline1", additionalStreetName="addressline2", cityName="city", postalZone="zip")
-    | ({} if country is None else {"countryCode": country}),
-    contact=({} if email is None else {"email": email}) | ({} if phone is None else {"telephone": phone}) | _pick(account, website="website"),
-  )
-
-
-def map_bokio_to_company_information(raw: Raw) -> Dto:
-  address = raw.get("address")
-  parts = {"streetName": "line1", "additionalStreetName": "line2", "cityName": "city", "postalZone": "postalCode", "countryCode": "country"}
-  return _company(
-    raw,
-    raw.get("name"),
-    _pick(raw, organizationNumber="organizationNumber"),
-    **({"address": _pick(address, **parts)} if address else {}),
-    **_pick(raw, vatNumber="vatNumber", baseCurrency="currency"),
-  )
-
-
-def map_bjorn_lunden_to_company_information(raw: Raw) -> Dto:
-  currency = (raw.get("preferredSettings") or {}).get("currency")
-  return _company(
-    raw,
-    raw.get("name"),
-    _pick(raw, organizationNumber="orgNumber"),
-    address=_pick(raw, streetName="street", additionalStreetName="box", postalZone="zip", cityName="city", countryCode="country"),
-    contact=_pick(raw, telephone="phone", email="email"),
-    **_pick(raw, vatNumber="vatNumber"),
-    baseCurrency="SEK" if currency is None else currency,
-  )
-
-
 def map_wint_to_company_information(raw: Raw) -> Dto:
   first_year = next(iter(raw.get("FinancialYears") or []), None) or {}
   start = first_year.get("Start")
@@ -135,7 +88,7 @@ async def fetch_company_info_direct(provider: str, access_token: str, provider_c
   if provider == "bjornlunden":
     if not provider_company_id:
       return None
-    return map_bjorn_lunden_to_company_information(await _bjorn_lunden_client.get(access_token, provider_company_id, "/details"))
+    return map_bl_to_company_information(await _bjorn_lunden_client.get(access_token, provider_company_id, "/details"))
   if provider == "wint":
     # The token is company-scoped: /api/Auth describes the company it opens.
     return map_wint_to_company_information(await _wint_client.get(access_token, "/api/Auth"))
