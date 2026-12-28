@@ -4,6 +4,7 @@ import_export is ported (PLAN 4.10)."""
 from typing import Any
 from uuid import UUID
 
+from api.common.db import DBContext, db_context
 from api.common.port_stub import PortStub
 from api.migration_providers.migration_job_rpc import (
   adopt_provider_migration_invoice_party,
@@ -85,9 +86,15 @@ async def import_skattekonto_file(ctx: Any, file: Any, *, dry_run: bool = False)
 RUN_WORKER_ACTOR = "migration_providers.run_job"
 
 
-async def run_provider_migration_worker(*, job_id: str | None = None) -> dict[str, Any]:
-  """One slice of the durable migration jobs, of `job_id` alone when given: `{jobs, batches}`."""
-  raise PortStub("src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker")
+async def run_provider_migration_worker(*, job_id: str | None = None) -> dict[str, int]:
+  """One slice of the durable migration jobs, of `job_id` alone when given: `{jobs, batches}`. The run has a session of its
+  own, on which every step commits."""
+  from api.migration_providers import migration_job_worker
+  from api.worker import AsyncSessionMaker
+
+  with db_context(DBContext(actor_type="cron", actor_label="provider-migration-worker")):
+    async with AsyncSessionMaker() as session:
+      return await migration_job_worker.run_provider_migration_worker(session, job_id=job_id)
 
 
 def run_provider_migration_worker_after_commit(job_id: UUID | str) -> None:

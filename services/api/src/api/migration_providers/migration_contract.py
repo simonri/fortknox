@@ -16,3 +16,8 @@ a concurrent one. Every other code is a verdict on the record's data, and gets t
 
 def is_transient_issue_code(code: str | None) -> bool:
   return code in _TRANSIENT_ISSUE_CODES
+
+
+def migration_retry_seconds(failures: int) -> int:
+  """The backoff before the next try of a job that failed `failures` times in a row: 15 s doubling to 15 minutes."""
+  return min(900, 15 * 2 ** min(max(0, failures - 1), 6))

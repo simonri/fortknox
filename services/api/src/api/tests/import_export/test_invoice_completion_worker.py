@@ -5,12 +5,10 @@ advanced a fake clock to a deadline; here the budgets are shortened and really r
 import asyncio
 import json
 import time
-from collections.abc import AsyncIterator
 from typing import Any, NoReturn
 from uuid import UUID, uuid4
 
 import pytest
-import pytest_asyncio
 from api.common.abort import race_signal
 from api.common.execution_budget import execution_budget_signal, query_in_execution_budget
 from api.invoices import completion_work
@@ -134,14 +132,6 @@ class Company:
     """Whether the company was released, unblocked, to be asked again in `seconds`."""
     work = await self.work()
     return work.block_reason is None and work.lease_until is None and seconds - 30 < work.retry_in <= seconds
-
-
-@pytest_asyncio.fixture
-async def worker_session(session: AsyncSession) -> AsyncIterator[AsyncSession]:
-  """The worker's own session on the test's connection: its commits and rollbacks end savepoints of the test's transaction."""
-  bound = AsyncSession(bind=await session.connection(), expire_on_commit=False, join_transaction_mode="create_savepoint")
-  yield bound
-  await bound.close()
 
 
 @pytest.fixture

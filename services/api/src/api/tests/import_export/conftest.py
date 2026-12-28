@@ -1,12 +1,15 @@
 """Shared fixtures for the import route tests: requests run through the real routes against the migrated database, as the
 owner of `company` (tests/parties/conftest.py's pattern)."""
 
+from collections.abc import AsyncIterator
 from datetime import date
 from typing import Any
 from uuid import UUID
 
+import pytest
 import pytest_asyncio
 from api.models.user import User
+from api.tests.import_export.migration_worker import MigrationJob, worker_fakes
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,3 +55,17 @@ async def insert_transaction(session: AsyncSession, company_id: UUID, user_id: U
   return (
     await session.execute(text(f"INSERT INTO transactions ({', '.join(columns)}) VALUES ({', '.join(':' + c for c in columns)}) RETURNING id"), row)
   ).scalar_one()
+
+
+@pytest_asyncio.fixture
+async def worker_session(session: AsyncSession) -> AsyncIterator[AsyncSession]:
+  """A worker's own session on the test's connection: its commits and rollbacks end savepoints of the test's transaction."""
+  bound = AsyncSession(bind=await session.connection(), expire_on_commit=False, join_transaction_mode="create_savepoint")
+  yield bound
+  await bound.close()
+
+
+@pytest.fixture
+def job(session: AsyncSession, worker_session: AsyncSession, company: UUID, user: User, monkeypatch: pytest.MonkeyPatch) -> MigrationJob:
+  """A provider migration job over replaced provider calls: `await job.start(...)`."""
+  return MigrationJob(session, worker_session, company, user, worker_fakes(monkeypatch), monkeypatch)

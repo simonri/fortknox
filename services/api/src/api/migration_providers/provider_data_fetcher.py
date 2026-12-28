@@ -21,6 +21,45 @@ class HydratedInvoices:
   auth_error: Exception | None = None
 
 
+@dataclass(frozen=True)
+class HydratedParties:
+  """hydrateCustomers / hydrateSuppliers: the register records in their detail form."""
+
+  parties: list[dict[str, Any]]
+  unhydrated_ids: frozenset[str] = frozenset()
+  """The records that needed a detail form and did not get one."""
+  hydration: dict[str, Any] = field(default_factory=dict)
+  auth_error: Exception | None = None
+
+
+async def fetch_migration_page(
+  provider: str, access_token: str, provider_company_id: str | None, resource: str, page: int, *, all_supplier_invoices: bool = False
+) -> dict[str, Any]:
+  """One page of a register as DTOs: `{items, nextPage, total, declined?}`, nextPage None on the last."""
+  raise PortStub(f"{_TS}:fetchMigrationPage")
+
+
+async def hydrate_sales_invoices(
+  provider: str, access_token: str, provider_company_id: str | None, invoices: Sequence[dict[str, Any]], budget_ms: float
+) -> HydratedInvoices:
+  """Already listed sales invoices with their detail form, inside `budget_ms`."""
+  raise PortStub(f"{_TS}:hydrateSalesInvoices")
+
+
+async def hydrate_customers(
+  provider: str, access_token: str, provider_company_id: str | None, customers: Sequence[dict[str, Any]], budget_ms: float
+) -> HydratedParties:
+  """Already listed customers in their detail form where the provider lists a short one (Fortnox)."""
+  raise PortStub(f"{_TS}:hydrateCustomers")
+
+
+async def hydrate_suppliers(
+  provider: str, access_token: str, provider_company_id: str | None, suppliers: Sequence[dict[str, Any]], budget_ms: float
+) -> HydratedParties:
+  """The supplier twin of hydrate_customers."""
+  raise PortStub(f"{_TS}:hydrateSuppliers")
+
+
 async def fetch_supplier_invoices_direct(provider: str, access_token: str, provider_company_id: str | None = None) -> list[dict[str, Any]]:
   """The provider's supplier invoice register as SupplierInvoiceDtos."""
   raise PortStub(f"{_TS}:fetchSupplierInvoicesDirect")
