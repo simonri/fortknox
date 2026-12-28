@@ -9922,7 +9922,7 @@ src/lib/reports/ledger-as-of.ts,lib,api,44,reports,reports.api.14,done,ported ea
 src/lib/reports/missing-underlag-errands.ts,lib,api,40,reports,reports.api.14,done,services/api/src/api/reports/missing_underlag_errands.py; wired in api.common.composition.missing_underlag_errands
 src/lib/reports/monthly-breakdown.ts,lib,api,257,reports,reports.api.06,done,ported early by reports.api.01: services/api/src/api/reports/monthly_breakdown.py
 src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,test,api,140,tax,tax.api.04,done,services/api/src/api/tests/tax/test_ne_balans.py; cases 7/7
-src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,api,495,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
+src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,api,495,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (plus 4)
 src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,test,api,208,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
 src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,test,api,301,tax,tax.api.02,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
 src/lib/reports/ne-bilaga/ne-engine.ts,lib,api,528,tax,tax.api.02,done,services/api/src/api/tax/ne_bilaga/engine.py and tax/declaration_repository.py; parity fixtures tax/ne_tables and ne_declaration

@@ -4294,7 +4294,7 @@ src/lib/reports/ink3/__tests__/field-table.test.ts,test,reports,16,182,done,port
 src/lib/reports/ink3/__tests__/generate.test.ts,test,reports,9,200,done,ported early by reports.api.04 and reports.api.10: services/api/src/api/tests/reports/test_ink3_underlag.py (the 5 generateInk3Underlag cases) and test_ink3_routes.py (the PDF and the inputs service); cases 9/9
 src/lib/reports/ink3/__tests__/ink3-engine.test.ts,test,reports,23,290,done,ported early by reports.api.04: services/api/src/api/tests/reports/test_ink3_underlag.py; cases 23/23
 src/lib/reports/ne-bilaga/__tests__/ne-balans.test.ts,test,tax,5,140,done,services/api/src/api/tests/tax/test_ne_balans.py; cases 7/7
-src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,tax,18,495,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (2 needs_stub api.reports.service.load_booked_tax_adjustments; plus 4)
+src/lib/reports/ne-bilaga/__tests__/ne-declaration.test.ts,test,tax,18,495,done,services/api/src/api/tests/tax/test_ne_declaration.py; cases 18/18 (plus 4)
 src/lib/reports/ne-bilaga/__tests__/ne-engine.test.ts,test,tax,12,208,done,services/api/src/api/tests/tax/test_ne_engine.py; cases 48/48
 src/lib/reports/ne-bilaga/__tests__/sru-generator.test.ts,test,tax,27,301,done,services/api/src/api/tests/tax/test_ne_sru_generator.py; cases 27/27 (plus 2)
 src/lib/reports/sru/__tests__/envelope.test.ts,test,tax,7,73,done,services/api/src/api/tests/tax/test_sru_envelope.py; cases 14/14
