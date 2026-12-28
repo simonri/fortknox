@@ -1,6 +1,7 @@
 "use client";
 
-import type { AccountMapping, ImportNotice } from "@/lib/import/types";
+import type { ImportNotice } from "@/lib/import/notices";
+import type { AccountMapping } from "@/lib/import/types";
 import { PortStub } from "@/lib/port-stub";
 import type { BASAccount } from "@/lib/reference-data/hooks";
 import type { AccountVatTreatment } from "@/lib/vat/account-vat-treatment";

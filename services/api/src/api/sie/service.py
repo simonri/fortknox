@@ -21,6 +21,8 @@ from api.sie.import_lookup import load_mappings as load_mappings
 from api.sie.import_preview import generate_import_preview as generate_import_preview
 from api.sie.merge import merge_parsed_sie_files as merge_parsed_sie_files
 from api.sie.object_balances import is_valid_registry_code as is_valid_registry_code
+from api.sie.onboarding_ledgers import allocate_ledgers as allocate_ledgers
+from api.sie.onboarding_ledgers import ledger_claims as ledger_claims
 from api.sie.parser import parse_sie_file as parse_sie_file
 from api.sie.period_read import acquire_sie_period_read as acquire_sie_period_read
 from api.sie.period_read import finish_sie_period_read as finish_sie_period_read
@@ -315,26 +317,6 @@ async def commit_opening_balance_replacement(
     event_ids=event_ids,
     event_mode=event_mode,
   )
-
-
-def ledger_claims(cash_accounts: list[dict[str, Any]], connection_id: str | None = None) -> dict[str, Any]:
-  """src/lib/onboarding-books/ledger.ts ledgerClaims: the onboarding ledger preview's view of the company's
-  cash_accounts rows for a connection being set up: `{used, connected, holders}`. Stub (PLAN 4.10), needed by
-  banking.api.06 (cash-accounts service.test.ts "the onboarding preview hands out what the server would")."""
-  raise PortStub("src/lib/onboarding-books/ledger.ts:ledgerClaims")
-
-
-def allocate_ledgers(
-  ticked: list[dict[str, Any]],
-  used: Any,
-  picks: dict[str, str] | None = None,
-  connected: Any = None,
-  chart: Any = (),
-  holders: Any = (),
-) -> dict[str, str]:
-  """src/lib/onboarding-books/ledger.ts allocateLedgers: uid -> the ledger the onboarding preview proposes for each
-  ticked bank account, on the server's slot rule. Stub (PLAN 4.10), needed by banking.api.06."""
-  raise PortStub("src/lib/onboarding-books/ledger.ts:allocateLedgers")
 
 
 async def apply_invoice_delivery_provider_status(

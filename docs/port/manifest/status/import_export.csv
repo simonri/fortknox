@@ -1032,3 +1032,17 @@ tests,src/lib/import/suppliers/__tests__/parser.test.ts,done,services/api/src/ap
 stubs,api.sie.service.build_theater_model,done,ported: services/api/src/api/sie/theater_model.py (imported from there; the stub is gone)
 stubs,web:apps/web/src/lib/import/theater-model.ts TheaterModel,done,"the types, final: apps/web/src/lib/import/theater-model.ts"
 stubs,web:apps/web/src/lib/import/theater-model.ts buildTheaterModel,done,removed: the API builds the model (services/api/src/api/sie/theater_model.py)
+files,src/lib/import/types.ts,done,apps/web/src/lib/import/types.ts (what the browser receives; with ChartPlan in chart-plan.ts); server-only shapes are the dicts of services/api/src/api/sie
+files,src/lib/onboarding-books/cash-series.ts,done,apps/web/src/lib/onboarding-books/cash-series.ts (only onboarding's bank step draws it)
+files,src/lib/onboarding-books/ledger.ts,done,apps/web/src/lib/onboarding-books/ledger.ts; ledgerClaims and allocateLedgers also services/api/src/api/sie/onboarding_ledgers.py; parity onboarding_ledgers
+files,src/lib/onboarding-books/__tests__/cash-series.test.ts,done,apps/web/src/lib/onboarding-books/cash-series.test.ts; cases 6/6
+files,src/lib/onboarding-books/__tests__/ledger.test.ts,done,apps/web/src/lib/onboarding-books/ledger.test.ts; cases 26/26
+files,src/lib/onboarding-books/__tests__/job-progress.test.ts,done,"apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6"
+tests,src/lib/onboarding-books/__tests__/cash-series.test.ts,done,apps/web/src/lib/onboarding-books/cash-series.test.ts; cases 6/6
+tests,src/lib/onboarding-books/__tests__/ledger.test.ts,done,apps/web/src/lib/onboarding-books/ledger.test.ts; cases 26/26
+tests,src/lib/onboarding-books/__tests__/job-progress.test.ts,done,"apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6"
+stubs,api.sie.service.ledger_claims,done,ported: services/api/src/api/sie/onboarding_ledgers.py
+stubs,api.sie.service.allocate_ledgers,done,ported: services/api/src/api/sie/onboarding_ledgers.py
+stubs,web:apps/web/src/lib/onboarding-books/ledger.ts,done,"the web copy is final, with its suite"
+stubs,web:apps/web/src/lib/import/types.ts,done,final: apps/web/src/lib/import/types.ts
+chunks,import_export.api.12,done,

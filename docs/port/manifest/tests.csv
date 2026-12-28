@@ -3695,9 +3695,9 @@ src/lib/onboarding/__tests__/question-first.test.ts,test,onboarding,15,130,todo,
 src/lib/onboarding/__tests__/single-flight.test.ts,test,onboarding,3,46,todo,
 src/lib/onboarding/__tests__/sources-rollout.test.ts,test,onboarding,6,51,todo,
 src/lib/onboarding/__tests__/step-event.test.ts,test,onboarding,6,68,todo,
-src/lib/onboarding-books/__tests__/cash-series.test.ts,test,import_export,6,77,todo,
-src/lib/onboarding-books/__tests__/job-progress.test.ts,test,import_export,6,37,todo,
-src/lib/onboarding-books/__tests__/ledger.test.ts,test,import_export,26,237,todo,
+src/lib/onboarding-books/__tests__/cash-series.test.ts,test,import_export,6,77,done,apps/web/src/lib/onboarding-books/cash-series.test.ts; cases 6/6
+src/lib/onboarding-books/__tests__/job-progress.test.ts,test,import_export,6,37,done,apps/web/src/components/onboarding/books/lib/job-progress.test.ts; cases 6/6
+src/lib/onboarding-books/__tests__/ledger.test.ts,test,import_export,26,237,done,apps/web/src/lib/onboarding-books/ledger.test.ts; cases 26/26
 src/lib/onboarding-books/__tests__/lookback.test.ts,test,import_export,6,50,todo,
 src/lib/onboarding-books/__tests__/mappings.test.ts,test,import_export,3,35,todo,
 src/lib/onboarding-books/__tests__/picker-accounts.test.ts,test,import_export,7,105,todo,
