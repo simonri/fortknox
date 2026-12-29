@@ -488,7 +488,7 @@ corporate.web.01,corporate,web,5,19,2334,src/app/(dashboard)/bolaget/agarskatt/p
 corporate.web.02,corporate,web,5,2,2198,src/components/bolaget/MeetingsRegister.tsx,src/components/bolaget/OwnerTax.tsx,done,parts 1 and 2
 corporate.web.03,corporate,web,5,7,3381,src/components/bolaget/ShareRegister.tsx,src/components/formation/FormationFields.tsx,done,
 corporate.web.04,corporate,web,5,12,3472,src/components/formation/FormationFlow.tsx,src/components/signing/SigningRequestsSection.tsx,done,"parts 1, 2 and 3"
-corporate.web.05,corporate,web,5,4,415,src/components/signing/VerifyPage.tsx,src/components/signing/use-signing-availability.ts,todo,
+corporate.web.05,corporate,web,5,4,415,src/components/signing/VerifyPage.tsx,src/components/signing/use-signing-availability.ts,done,
 import_export.api.17,import_export,api,5,16,3372,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,src/extensions/general/arcim-migration/lib/key-use.ts,todo,
 import_export.api.18,import_export,api,5,15,3035,src/extensions/general/arcim-migration/lib/repair-fortnox-supplier-numbers.ts,src/lib/import/bank-file/workbook.ts,todo,
 import_export.api.19,import_export,api,5,18,3451,src/lib/import/bgmax/attach.ts,src/lib/import/shared/iso20022-xml.ts,todo,

@@ -506,7 +506,7 @@ stubs,api.signing.format.format_signing_short_moment,done,services/api/src/api/s
 files,src/lib/signing/requests.ts,done,services/api/src/api/signing/requests.py (rows in signing/repository.py); also web: apps/web/src/lib/signing/requests.ts
 files,src/lib/signing/seal.ts,done,services/api/src/api/signing/seal.py; the signed PDF itself in signing/signed_pdf.py
 files,src/lib/signing/switched-on.ts,done,services/api/src/api/signing/switched_on.py
-files,src/lib/signing/verify.ts,done,services/api/src/api/signing/verify.py
+files,src/lib/signing/verify.ts,done,services/api/src/api/signing/verify.py; also web: apps/web/src/lib/signing/verify.ts
 files,src/lib/signing/__tests__/requests.test.ts,done,"cases 42/42: services/api/src/api/tests/corporate/test_signing_requests.py (real rows; + the preview, the views, dry runs and the switch)"
 tests,src/lib/signing/__tests__/requests.test.ts,done,"cases 42/42: services/api/src/api/tests/corporate/test_signing_requests.py (real rows; + the preview, the views, dry runs and the switch)"
 files,src/lib/signing/__tests__/check-signers.test.ts,done,cases 2/2: services/api/src/api/tests/corporate/test_signing_requests.py TestCheckSigners
@@ -614,3 +614,6 @@ files,src/components/signing/SigningRequestsList.tsx,done,apps/web/src/component
 files,src/components/signing/SigningRequestsSection.tsx,done,apps/web/src/components/signing/SigningRequestsSection.tsx (the Section of components/arkiv/DefList is a stub); tests: apps/web/src/components/signing/SigningRequestsSection.test.tsx
 stubs,web:apps/web/src/components/signing/SigningRequestsList.tsx,done,ported by corporate.web.04
 chunks,corporate.web.04,done,"parts 1, 2 and 3"
+files,src/components/signing/VerifyPage.tsx,done,apps/web/src/components/signing/VerifyPage.tsx; tests: apps/web/src/components/signing/VerifyPage.test.tsx
+stubs,web:apps/web/src/components/signing/VerifyPage.tsx,done,ported by corporate.web.05
+chunks,corporate.web.05,done,

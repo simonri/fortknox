@@ -3737,7 +3737,7 @@ src/components/signing/SigningRequestCard.tsx,component,web,199,corporate,corpor
 src/components/signing/SigningRequestsHome.tsx,component,web,205,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsHome.tsx; tests: apps/web/src/components/signing/SigningRequestsHome.test.tsx
 src/components/signing/SigningRequestsList.tsx,component,web,197,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsList.tsx; tests: apps/web/src/components/signing/SigningRequestsList.test.tsx
 src/components/signing/SigningRequestsSection.tsx,component,web,60,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsSection.tsx (the Section of components/arkiv/DefList is a stub); tests: apps/web/src/components/signing/SigningRequestsSection.test.tsx
-src/components/signing/VerifyPage.tsx,component,web,132,corporate,corporate.web.05,todo,
+src/components/signing/VerifyPage.tsx,component,web,132,corporate,corporate.web.05,done,apps/web/src/components/signing/VerifyPage.tsx; tests: apps/web/src/components/signing/VerifyPage.test.tsx
 src/components/signing/signer-fields.ts,component,web,15,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/signer-fields.ts; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
 src/components/signing/signing-client.ts,component,web,224,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/signing-client.ts; tests: apps/web/src/components/signing/SigningPage.test.tsx and RequestSignatureDialog.test.tsx
 src/components/signing/use-signing-availability.ts,component,web,44,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/use-signing-availability.ts; tests: apps/web/src/components/signing/use-signing-availability.test.ts
@@ -10364,7 +10364,7 @@ src/lib/signing/subjects.ts,lib,api,78,corporate,corporate.api.07,done,ported ea
 src/lib/signing/switched-on.ts,lib,api,16,corporate,corporate.api.07,done,services/api/src/api/signing/switched_on.py
 src/lib/signing/tokens.ts,lib,api,32,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/tokens.py
 src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/types.py; also web: apps/web/src/lib/signing/types.ts
-src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,done,services/api/src/api/signing/verify.py
+src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,done,services/api/src/api/signing/verify.py; also web: apps/web/src/lib/signing/verify.ts
 src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/visible_data.py
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,done,apps/web/src/lib/skatteverket/bank-counterpart.test.ts
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,api,58,skatteverket,skatteverket.api.07,done,cases 4/4 (test_connection_state.py)
