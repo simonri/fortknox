@@ -5531,7 +5531,7 @@ tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,platform,5,153,done,service
 tests/pg/shopify-connections.pg.test.ts,pg_test,webshops,5,130,todo,
 tests/pg/sie-append-import.pg.test.ts,pg_test,import_export,11,280,done,services/api/src/api/tests/import_export/test_pg_sie_append_import.py; cases 11/11
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,done,"services/api/src/api/tests/import_export/test_pg_sie_duplicate_repair.py; cases 7/7 (stage_sie_duplicate_repair and stop_sie_duplicate_repair ported with it; dropped halves: anon/authenticated denied the table, the EXECUTE grant, PLAN 4.1 step 4)"
-tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,import_export,8,246,todo,
+tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,import_export,8,246,done,services/api/src/api/tests/import_export/test_pg_sie_import_admission_refusal.py; cases 8/8
 tests/pg/sie-import-commit-actor.pg.test.ts,pg_test,bookkeeping,5,183,done,services/api/src/api/tests/bookkeeping/test_pg_sie_import_commit_actor.py; cases 5/5 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions)
 tests/pg/sie-import-invariants.pg.test.ts,pg_test,import_export,14,325,todo,
 tests/pg/sie-import-number-gap.pg.test.ts,pg_test,import_export,5,209,todo,

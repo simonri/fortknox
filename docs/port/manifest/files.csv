@@ -12156,7 +12156,7 @@ tests/pg/shown-amount-order.ts,doc,knowledge,80,platform,platform.knowledge.09,d
 tests/pg/sie-append-import.pg.test.ts,pg_test,api,280,import_export,import_export.tests.03,done,services/api/src/api/tests/import_export/test_pg_sie_append_import.py; cases 11/11
 tests/pg/sie-client.ts,doc,knowledge,67,platform,platform.knowledge.01,replaced,"a Supabase-client shim (from/rpc/storage over a pg client, a savepoint per RPC) so SIE orchestration ran against real SQL; Fortknox services take the test's AsyncSession directly, and step()/refused() in fixtures/pg.py are the savepoints"
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,api,155,import_export,import_export.tests.02,done,"services/api/src/api/tests/import_export/test_pg_sie_duplicate_repair.py; cases 7/7 (stage_sie_duplicate_repair and stop_sie_duplicate_repair ported with it; dropped halves: anon/authenticated denied the table, the EXECUTE grant, PLAN 4.1 step 4)"
-tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,api,246,import_export,import_export.tests.03,todo,
+tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,api,246,import_export,import_export.tests.03,done,services/api/src/api/tests/import_export/test_pg_sie_import_admission_refusal.py; cases 8/8
 tests/pg/sie-import-commit-actor.pg.test.ts,pg_test,api,183,bookkeeping,bookkeeping.tests.07,done,services/api/src/api/tests/bookkeeping/test_pg_sie_import_commit_actor.py; cases 5/5 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions)
 tests/pg/sie-import-invariants.pg.test.ts,pg_test,api,325,import_export,import_export.tests.04,todo,
 tests/pg/sie-import-number-gap.pg.test.ts,pg_test,api,209,import_export,import_export.tests.04,todo,

@@ -1603,3 +1603,6 @@ files,tests/pg/replace-period-opening-balance-link-service-actor.pg.test.ts,done
 tests,tests/pg/replace-period-opening-balance-link-service-actor.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_replace_period_opening_balance_link.py TestTheActingUser; cases 5/6 (the signed-in owner is the file's first test; dropped 1: EXECUTE grants, one SQL signature and anon's refusal, PLAN 4.1 step 4)"
 files,tests/pg/sie-append-import.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_append_import.py; cases 11/11
 tests,tests/pg/sie-append-import.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_append_import.py; cases 11/11
+files,tests/pg/sie-import-admission-refusal.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_admission_refusal.py; cases 8/8
+tests,tests/pg/sie-import-admission-refusal.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_admission_refusal.py; cases 8/8
+chunks,import_export.tests.03,done,"16/16 file rows closed in 3 parts; cases 61/63, the 2 dropped are EXECUTE grants (PLAN 4.1 step 4)"
