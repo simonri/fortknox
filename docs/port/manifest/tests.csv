@@ -3140,8 +3140,8 @@ src/lib/forecast/__tests__/build.test.ts,test,reports,4,145,done,services/api/sr
 src/lib/forecast/__tests__/project.test.ts,test,reports,7,106,done,services/api/src/api/tests/reports/test_forecast_project.py; cases 7/7
 src/lib/forecast/__tests__/realise.test.ts,test,reports,14,162,done,services/api/src/api/tests/reports/test_forecast_realise.py; cases 14/14 (the 5 loader cases over real rows); parity tests/parity/reports/forecast_realisations.expected.json.gz
 src/lib/forecast/__tests__/report-view.test.ts,test,reports,12,159,done,apps/web/src/lib/forecast/report-view.test.ts; cases 12/12
-src/lib/formation/__tests__/documents.test.ts,test,corporate,31,429,todo,
-src/lib/formation/__tests__/docx.test.ts,test,corporate,3,59,todo,
+src/lib/formation/__tests__/documents.test.ts,test,corporate,31,429,done,services/api/src/api/tests/corporate/test_formation_documents.py; cases 38/38
+src/lib/formation/__tests__/docx.test.ts,test,corporate,3,59,done,services/api/src/api/tests/corporate/test_formation_files.py; cases 3/3
 src/lib/formation/__tests__/rules.test.ts,test,corporate,16,119,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
 src/lib/formation/__tests__/store.test.ts,test,corporate,13,101,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
 src/lib/grants/__tests__/actions-and-review.test.ts,test,agent,14,296,todo,
@@ -4487,7 +4487,7 @@ src/lib/signing/__tests__/brand.test.ts,test,corporate,3,38,done,cases 3/3: serv
 src/lib/signing/__tests__/ceremony.test.ts,test,corporate,49,652,todo,
 src/lib/signing/__tests__/certificate-pdf.test.ts,test,corporate,8,76,todo,
 src/lib/signing/__tests__/check-signers.test.ts,test,corporate,2,37,todo,
-src/lib/signing/__tests__/fixtures.ts,test,corporate,0,115,todo,
+src/lib/signing/__tests__/fixtures.ts,test,corporate,0,115,done,"services/api/src/api/tests/corporate/signing_world.py; cases 0/0 (rows, ids and the one-page PDF; storage is the bucket fixture, logs structlog capture_logs; the BankID service fakes come with corporate.api.07)"
 src/lib/signing/__tests__/logo.test.ts,test,corporate,7,85,todo,
 src/lib/signing/__tests__/pades-seal.test.ts,test,corporate,10,138,todo,
 src/lib/signing/__tests__/requests.test.ts,test,corporate,42,673,todo,

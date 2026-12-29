@@ -7644,8 +7644,8 @@ src/lib/forecast/realise.ts,lib,api,163,reports,reports.api.11,done,"services/ap
 src/lib/forecast/report-view.ts,lib,api,141,reports,reports.api.11,done,"web: apps/web/src/lib/forecast/report-view.ts (only LikviditetsprognosView reads it, reports.web.08), with its types.ts"
 src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,done,"services/api/src/api/reports/forecast_rows.py; upsertForecastRows tested by services/api/src/api/tests/reports/test_forecast_rows_upsert.py, its RPC by tests/integrity/test_pg_cash_forecast_rows.py; also web: apps/web/src/lib/forecast/rows.ts (categories, confidences and the row type)"
 src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py; also web: apps/web/src/lib/forecast/types.ts
-src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,todo,"cases 29/38 in services/api/src/api/tests/corporate/test_formation_documents.py; part 2 ports the stiftelseurkund, styrelseprotokoll and skatteverket cases, empties PENDING and renders the Word copy in the catalog cases"
-src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,todo,
+src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation_documents.py; cases 38/38
+src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation_files.py; cases 3/3
 src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
 src/lib/formation/__tests__/store.test.ts,test,api,101,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
 src/lib/formation/answers.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/answers.py; parity tests/parity/corporate/schemas
@@ -7663,16 +7663,16 @@ src/lib/formation/documents/facts.ts,lib,api,201,corporate,corporate.api.06,done
 src/lib/formation/documents/format.ts,lib,api,138,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/format.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/documents/index.ts,lib,api,57,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/service.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/documents/signatory.ts,lib,api,18,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/signatory.py; parity tests/parity/corporate/formation_documents
-src/lib/formation/documents/skatteverket.ts,lib,api,176,corporate,corporate.api.06,todo,
-src/lib/formation/documents/stiftelseurkund.ts,lib,api,144,corporate,corporate.api.06,todo,
-src/lib/formation/documents/styrelseprotokoll.ts,lib,api,140,corporate,corporate.api.06,todo,
-src/lib/formation/docx.ts,lib,api,179,corporate,corporate.api.06,todo,
+src/lib/formation/documents/skatteverket.ts,lib,api,176,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/skatteverket.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/stiftelseurkund.ts,lib,api,144,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/stiftelseurkund.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/styrelseprotokoll.ts,lib,api,140,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/styrelseprotokoll.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/docx.ts,lib,api,179,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/docx.py; parity tests/parity/corporate/formation_files
 src/lib/formation/fiscal-year.ts,lib,api,35,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/fiscal_year.py
 src/lib/formation/flags.ts,lib,api,10,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/flags.py
-src/lib/formation/pdf.tsx,lib,api,147,corporate,corporate.api.06,todo,
+src/lib/formation/pdf.tsx,lib,api,147,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/pdf.py and corporate/templates/corporate/formation.html; parity tests/parity/corporate/formation_files
 src/lib/formation/route.ts,lib,api,39,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/route.py (no anonymous-session check: Auth0 has none)
 src/lib/formation/rules.ts,lib,api,201,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/rules.py; parity tests/parity/corporate/formation_rules
-src/lib/formation/setup.ts,lib,api,399,corporate,corporate.api.06,todo,
+src/lib/formation/setup.ts,lib,api,399,corporate,corporate.api.06,done,"services/api/src/api/corporate/formation/setup.py and formation/repository.py; no TS test, real Postgres tests in services/api/src/api/tests/corporate/test_formation_setup.py"
 src/lib/formation/store.ts,lib,api,204,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/store.py and formation/repository.py
 src/lib/global-singleton.ts,lib,api,41,platform,platform.api.10,dropped,"per-process values on globalThis are module state in Python (api.common.init, api.events.bus); Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
 src/lib/grants/__tests__/actions-and-review.test.ts,test,api,296,agent,agent.api.17,todo,
@@ -10334,7 +10334,7 @@ src/lib/signing/__tests__/brand.test.ts,test,api,38,corporate,corporate.api.07,d
 src/lib/signing/__tests__/ceremony.test.ts,test,api,652,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/certificate-pdf.test.ts,test,api,76,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/check-signers.test.ts,test,api,37,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/fixtures.ts,test,api,115,corporate,corporate.api.06,todo,
+src/lib/signing/__tests__/fixtures.ts,test,api,115,corporate,corporate.api.06,done,"services/api/src/api/tests/corporate/signing_world.py; cases 0/0 (rows, ids and the one-page PDF; storage is the bucket fixture, logs structlog capture_logs; the BankID service fakes come with corporate.api.07)"
 src/lib/signing/__tests__/logo.test.ts,test,api,85,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/pades-seal.test.ts,test,api,138,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/requests.test.ts,test,api,673,corporate,corporate.api.07,todo,
@@ -10346,7 +10346,7 @@ src/lib/signing/__tests__/subjects.test.ts,test,api,28,corporate,corporate.api.0
 src/lib/signing/__tests__/tokens.test.ts,test,api,62,corporate,corporate.api.07,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 src/lib/signing/__tests__/verify.test.ts,test,api,90,corporate,corporate.api.07,todo,
 src/lib/signing/__tests__/visible-data.test.ts,test,api,136,corporate,corporate.api.07,todo,
-src/lib/signing/bankid-mark.ts,lib,api,24,corporate,corporate.api.06,todo,
+src/lib/signing/bankid-mark.ts,lib,api,24,corporate,corporate.api.06,done,services/api/src/api/signing/bankid_mark.py; parity tests/parity/corporate/bankid_mark
 src/lib/signing/bankid-provider.ts,lib,api,89,corporate,corporate.api.07,todo,
 src/lib/signing/brand.ts,lib,api,29,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
 src/lib/signing/ceremony-routes.ts,lib,api,91,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/ceremony_routes.py

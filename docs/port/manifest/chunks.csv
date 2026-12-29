@@ -481,7 +481,7 @@ corporate.api.02,corporate,api,5,21,3338,src/lib/bolaget/capital/dividends.ts,sr
 corporate.api.03,corporate,api,5,13,3383,src/lib/bolaget/meetings/rules.ts,src/lib/bolaget/owner-tax/k10.ts,done,
 corporate.api.04,corporate,api,5,16,3368,src/lib/bolaget/owner-tax/ku20-xml.ts,src/lib/bolaget/register-state.ts,done,
 corporate.api.05,corporate,api,5,16,3436,src/lib/bolaget/roles.ts,src/lib/commitments/securities.ts,done,
-corporate.api.06,corporate,api,5,28,3429,src/lib/commitments/types.ts,src/lib/signing/bankid-mark.ts,todo,
+corporate.api.06,corporate,api,5,28,3429,src/lib/commitments/types.ts,src/lib/signing/bankid-mark.ts,done,
 corporate.api.07,corporate,api,5,19,3157,src/lib/signing/bankid-provider.ts,src/lib/signing/visible-data.ts,todo,
 corporate.script.01,corporate,script,5,1,89,scripts/smoke-signing-seal.ts,scripts/smoke-signing-seal.ts,todo,
 corporate.web.01,corporate,web,5,19,2334,src/app/(dashboard)/bolaget/agarskatt/page.tsx,src/components/bolaget/CapitalEvents.tsx,todo,

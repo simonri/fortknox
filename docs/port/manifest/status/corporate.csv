@@ -442,4 +442,23 @@ files,src/lib/formation/documents/index.ts,done,services/api/src/api/corporate/f
 files,src/lib/formation/documents/signatory.ts,done,services/api/src/api/corporate/formation/documents/signatory.py; parity tests/parity/corporate/formation_documents
 stubs,api.corporate.formation.documents.service.build_formation_document,done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/service.py
 stubs,api.corporate.formation.documents.bolaget_md.build_bolaget_markdown,done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/bolaget_md.py
-files,src/lib/formation/__tests__/documents.test.ts,todo,"cases 29/38 in services/api/src/api/tests/corporate/test_formation_documents.py; part 2 ports the stiftelseurkund, styrelseprotokoll and skatteverket cases, empties PENDING and renders the Word copy in the catalog cases"
+files,src/lib/formation/documents/skatteverket.ts,done,services/api/src/api/corporate/formation/documents/skatteverket.py; parity tests/parity/corporate/formation_documents
+stubs,api.corporate.formation.documents.skatteverket.build_skatteverket,done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/skatteverket.py
+files,src/lib/formation/documents/stiftelseurkund.ts,done,services/api/src/api/corporate/formation/documents/stiftelseurkund.py; parity tests/parity/corporate/formation_documents
+stubs,api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/stiftelseurkund.py
+files,src/lib/formation/documents/styrelseprotokoll.ts,done,services/api/src/api/corporate/formation/documents/styrelseprotokoll.py; parity tests/parity/corporate/formation_documents
+stubs,api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/styrelseprotokoll.py
+files,src/lib/formation/docx.ts,done,services/api/src/api/corporate/formation/docx.py; parity tests/parity/corporate/formation_files
+files,src/lib/formation/pdf.tsx,done,services/api/src/api/corporate/formation/pdf.py and corporate/templates/corporate/formation.html; parity tests/parity/corporate/formation_files
+files,src/lib/formation/setup.ts,done,"services/api/src/api/corporate/formation/setup.py and formation/repository.py; no TS test, real Postgres tests in services/api/src/api/tests/corporate/test_formation_setup.py"
+files,src/lib/signing/bankid-mark.ts,done,services/api/src/api/signing/bankid_mark.py; parity tests/parity/corporate/bankid_mark
+files,src/lib/formation/__tests__/documents.test.ts,done,services/api/src/api/tests/corporate/test_formation_documents.py; cases 38/38
+files,src/lib/formation/__tests__/docx.test.ts,done,services/api/src/api/tests/corporate/test_formation_files.py; cases 3/3
+files,src/lib/signing/__tests__/fixtures.ts,done,"services/api/src/api/tests/corporate/signing_world.py; cases 0/0 (rows, ids and the one-page PDF; storage is the bucket fixture, logs structlog capture_logs; the BankID service fakes come with corporate.api.07)"
+tests,src/lib/formation/__tests__/documents.test.ts,done,services/api/src/api/tests/corporate/test_formation_documents.py; cases 38/38
+tests,src/lib/formation/__tests__/docx.test.ts,done,services/api/src/api/tests/corporate/test_formation_files.py; cases 3/3
+tests,src/lib/signing/__tests__/fixtures.ts,done,"services/api/src/api/tests/corporate/signing_world.py; cases 0/0 (rows, ids and the one-page PDF; storage is the bucket fixture, logs structlog capture_logs; the BankID service fakes come with corporate.api.07)"
+stubs,api.corporate.formation.docx.render_docx,done,ported by corporate.api.06: services/api/src/api/corporate/formation/docx.py
+stubs,api.corporate.formation.pdf.render_formation_pdf,done,ported by corporate.api.06: services/api/src/api/corporate/formation/pdf.py
+stubs,api.corporate.formation.setup.run_formation_setup,done,ported by corporate.api.06: services/api/src/api/corporate/formation/setup.py
+chunks,corporate.api.06,done,

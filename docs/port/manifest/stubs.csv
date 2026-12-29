@@ -907,10 +907,10 @@ api.corporate.commitments.securities.update_security,corporate,corporate.api.01,
 api.corporate.commitments.group_links.list_group_links,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:listGroupLinks (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
 api.corporate.commitments.group_links.create_group_link,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:createGroupLink (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
 api.corporate.commitments.group_links.update_group_link,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:updateGroupLink (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
-api.corporate.formation.docx.render_docx,corporate,corporate.api.01,"src/lib/formation/docx.ts:renderDocx (same module, corporate.api.06)",todo,
-api.corporate.formation.pdf.render_formation_pdf,corporate,corporate.api.01,"src/lib/formation/pdf.tsx:renderFormationPdf (same module, corporate.api.06)",todo,
+api.corporate.formation.docx.render_docx,corporate,corporate.api.01,"src/lib/formation/docx.ts:renderDocx (same module, corporate.api.06)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/docx.py
+api.corporate.formation.pdf.render_formation_pdf,corporate,corporate.api.01,"src/lib/formation/pdf.tsx:renderFormationPdf (same module, corporate.api.06)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/pdf.py
 api.corporate.formation.documents.service.build_formation_document,corporate,corporate.api.01,"src/lib/formation/documents/index.ts:buildFormationDocument (same module, corporate.api.06)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/service.py
-api.corporate.formation.setup.run_formation_setup,corporate,corporate.api.01,"src/lib/formation/setup.ts:runFormationSetup (same module, corporate.api.06)",todo,
+api.corporate.formation.setup.run_formation_setup,corporate,corporate.api.01,"src/lib/formation/setup.ts:runFormationSetup (same module, corporate.api.06)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/setup.py
 api.agent.bolaget_inputs.ShareEventIn,agent,corporate.api.01,"src/lib/operations/bolaget.ts (value stub, RULINGS ruling 1; pinned by tests/parity/corporate/test_parity_corporate_api01.py)",todo,
 api.agent.bolaget_inputs.ShareClassCreateIn,agent,corporate.api.01,"src/lib/operations/bolaget.ts (value stub, RULINGS ruling 1; pinned by tests/parity/corporate/test_parity_corporate_api01.py)",todo,
 api.agent.bolaget_inputs.ShareClassPatchBody,agent,corporate.api.01,"src/lib/operations/bolaget.ts (value stub, RULINGS ruling 1; pinned by tests/parity/corporate/test_parity_corporate_api01.py)",todo,
@@ -953,9 +953,9 @@ api.arkiv.service.sync_obligations,arkiv,corporate.api.05,src/lib/arkiv/agreemen
 api.arkiv.service.sync_agreement_deadlines,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncAgreementDeadlines,todo,
 api.arkiv.agreements.dates.monthly_series,arkiv,corporate.api.05,"src/lib/arkiv/agreements/dates.ts:monthlySeries (pure; ported ahead at the owner's target, pinned by tests/parity/corporate/commitments_schedule)",todo,
 api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/derive.ts:HORIZON,ObligationDraft,DeadlineDraft (value stubs, pinned by tests/parity/corporate/commitments_schedule)",todo,
-api.corporate.formation.documents.skatteverket.build_skatteverket,corporate,corporate.api.06,"src/lib/formation/documents/skatteverket.ts:buildSkatteverket (same chunk, part 2)",todo,
-api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,corporate,corporate.api.06,"src/lib/formation/documents/stiftelseurkund.ts:buildStiftelseurkund (same chunk, part 2)",todo,
-api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,corporate,corporate.api.06,"src/lib/formation/documents/styrelseprotokoll.ts:buildStyrelseprotokoll (same chunk, part 2)",todo,
+api.corporate.formation.documents.skatteverket.build_skatteverket,corporate,corporate.api.06,"src/lib/formation/documents/skatteverket.ts:buildSkatteverket (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/skatteverket.py
+api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,corporate,corporate.api.06,"src/lib/formation/documents/stiftelseurkund.ts:buildStiftelseurkund (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/stiftelseurkund.py
+api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,corporate,corporate.api.06,"src/lib/formation/documents/styrelseprotokoll.ts:buildStyrelseprotokoll (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/styrelseprotokoll.py
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,
