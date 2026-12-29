@@ -22,13 +22,13 @@ url,file,module,lines,status,notes
 /assets,src/app/(dashboard)/assets/page.tsx,assets,296,done,assets.delta.01 b0b481b9d..f55bc8614: +46/-19; apps/web/src/routes/_app/assets/index.tsx
 /att-bokfora,src/app/(dashboard)/att-bokfora/page.tsx,bookkeeping,18,done,"apps/web/src/routes/_app/att-bokfora.tsx (both rollouts from the dashboard context; redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS)"
 /bokfor,src/app/(dashboard)/bokfor/page.tsx,bookkeeping,79,done,"apps/web/src/routes/_app/bokfor.tsx; its transaction and found-document reads are GET /bookkeeping/booking-screen (services/api/src/api/bookkeeping/booking_screen_endpoints.py; tests/bookkeeping/test_booking_screen_route.py); redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS"
-/bolaget/agarskatt,src/app/(dashboard)/bolaget/agarskatt/page.tsx,corporate,13,todo,
-/bolaget/aktiebok,src/app/(dashboard)/bolaget/aktiebok/page.tsx,corporate,13,todo,
-/bolaget/avtal,src/app/(dashboard)/bolaget/avtal/page.tsx,corporate,11,todo,
-/bolaget/kapital,src/app/(dashboard)/bolaget/kapital/page.tsx,corporate,13,todo,
-/bolaget/moten,src/app/(dashboard)/bolaget/moten/page.tsx,corporate,13,todo,
-/bolaget,src/app/(dashboard)/bolaget/page.tsx,corporate,18,todo,
-/bolaget/styrelse,src/app/(dashboard)/bolaget/styrelse/page.tsx,corporate,13,todo,
+/bolaget/agarskatt,src/app/(dashboard)/bolaget/agarskatt/page.tsx,corporate,13,done,apps/web/src/routes/_app/bolaget/agarskatt.tsx
+/bolaget/aktiebok,src/app/(dashboard)/bolaget/aktiebok/page.tsx,corporate,13,done,apps/web/src/routes/_app/bolaget/aktiebok.tsx
+/bolaget/avtal,src/app/(dashboard)/bolaget/avtal/page.tsx,corporate,11,done,apps/web/src/routes/_app/bolaget/avtal.tsx
+/bolaget/kapital,src/app/(dashboard)/bolaget/kapital/page.tsx,corporate,13,done,apps/web/src/routes/_app/bolaget/kapital.tsx
+/bolaget/moten,src/app/(dashboard)/bolaget/moten/page.tsx,corporate,13,done,apps/web/src/routes/_app/bolaget/moten.tsx
+/bolaget,src/app/(dashboard)/bolaget/page.tsx,corporate,18,done,apps/web/src/routes/_app/bolaget/index.tsx
+/bolaget/styrelse,src/app/(dashboard)/bolaget/styrelse/page.tsx,corporate,13,done,apps/web/src/routes/_app/bolaget/styrelse.tsx
 /bookkeeping/[id],src/app/(dashboard)/bookkeeping/[id]/page.tsx,bookkeeping,1399,done,apps/web/src/routes/_app/bookkeeping/$id.tsx
 /bookkeeping,src/app/(dashboard)/bookkeeping/page.tsx,bookkeeping,416,done,apps/web/src/routes/_app/bookkeeping/index.tsx
 /bookkeeping/periodiseringar,src/app/(dashboard)/bookkeeping/periodiseringar/page.tsx,bookkeeping,556,done,apps/web/src/routes/_app/bookkeeping/periodiseringar.tsx
@@ -51,7 +51,7 @@ url,file,module,lines,status,notes
 /chat,src/app/(dashboard)/chat/page.tsx,agent,20,todo,
 /clients/access,src/app/(dashboard)/clients/access/page.tsx,tenancy,37,done,"apps/web/src/routes/_app/clients/access.tsx at f55bc8614 by tenancy.delta.01: PageHeader parent only, kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 /clients,src/app/(dashboard)/clients/page.tsx,tenancy,57,done,delta b0b481b9d..f55bc8614: +9/-3; apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview?attest=1 at f55bc8614 by tenancy.delta.01
-/commitments,src/app/(dashboard)/commitments/page.tsx,corporate,14,todo,
+/commitments,src/app/(dashboard)/commitments/page.tsx,corporate,14,done,apps/web/src/routes/_app/commitments.tsx
 /customers/[id],src/app/(dashboard)/customers/[id]/page.tsx,parties,553,done,apps/web/src/routes/_app/customers/$id.tsx
 /customers,src/app/(dashboard)/customers/page.tsx,parties,437,done,apps/web/src/routes/_app/customers/index.tsx
 /deadlines,src/app/(dashboard)/deadlines/page.tsx,tax,591,done,apps/web/src/routes/_app/deadlines.tsx; renders (apps/web/src/routes/_app/-deadlines-route.test.tsx)
@@ -132,7 +132,7 @@ url,file,module,lines,status,notes
 /settings/team,src/app/(dashboard)/settings/team/page.tsx,tenancy,7,done,apps/web/src/routes/_app/settings/team.tsx renders TeamPanel (ported early by tenancy.web.01); renders fully (RULINGS 14)
 /settings/templates,src/app/(dashboard)/settings/templates/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/templates.tsx renders TemplatesSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useBookingTemplates stub lands (RULINGS 14)
 /settings/whatsapp,src/app/(dashboard)/settings/whatsapp/page.tsx,channels,5,todo,
-/signering/[signerId],src/app/(dashboard)/signering/[signerId]/page.tsx,corporate,80,todo,
+/signering/[signerId],src/app/(dashboard)/signering/[signerId]/page.tsx,corporate,80,done,apps/web/src/routes/_app/signering/$signerId.tsx (reads GET /signing/me/{signer_id}/page)
 /skattekonto,src/app/(dashboard)/skattekonto/page.tsx,tax,1415,done,apps/web/src/routes/_app/skattekonto.tsx; renders (apps/web/src/routes/_app/-skattekonto-route.test.tsx)
 /skills/[id],src/app/(dashboard)/skills/[id]/page.tsx,agent,29,todo,
 /skills/granskning,src/app/(dashboard)/skills/granskning/page.tsx,agent,18,todo,
@@ -180,9 +180,9 @@ url,file,module,lines,status,notes
 /sandbox,src/app/sandbox/page.tsx,onboarding,187,todo,
 /sandbox/wiki/[kind]/[id],src/app/sandbox/wiki/[kind]/[id]/page.tsx,onboarding,18,todo,
 /sandbox/wiki,src/app/sandbox/wiki/page.tsx,onboarding,24,todo,
-/signera/[token],src/app/signera/[token]/page.tsx,corporate,47,todo,
-/starta-bolag,src/app/starta-bolag/page.tsx,corporate,38,todo,
-/verifiera,src/app/verifiera/page.tsx,corporate,14,todo,
+/signera/[token],src/app/signera/[token]/page.tsx,corporate,47,done,apps/web/src/routes/signera/$token.tsx (reads GET /signera/{token})
+/starta-bolag,src/app/starta-bolag/page.tsx,corporate,38,done,apps/web/src/routes/starta-bolag.tsx (reads GET /formation/page)
+/verifiera,src/app/verifiera/page.tsx,corporate,14,done,apps/web/src/routes/verifiera.tsx
 /expenses/new,src/app/(dashboard)/expenses/new/page.tsx,purchasing,21,dropped,"deleted upstream with no successor (next.config has no redirect for it, nothing links to it): apps/web/src/routes/_app/expenses/new.tsx removed (purchasing.delta.01)"
 /purchases,src/app/(dashboard)/purchases/page.tsx,purchasing,10,done,deleted upstream; successor is next.config's redirect /purchases -> /supplier-invoices (query forwarded): apps/web/src/routes/_app/purchases.tsx re-homed to it (purchasing.delta.01)
 /settings,src/app/(dashboard)/settings/page.tsx,tenancy,5,done,deleted upstream; successor is next.config's redirect /settings -> /settings/company (query forwarded): apps/web/src/routes/_app/settings/index.tsx re-homed to it and forwards the search string (tenancy.delta.01)

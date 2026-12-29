@@ -4,7 +4,7 @@
 // docs/port/manifest/stubs/bookkeeping.csv and closing.csv.
 
 type SigningRequestStatus = "open" | "completed" | "declined" | "cancelled";
-type SigningRequestState = SigningRequestStatus | "expired";
+export type SigningRequestState = SigningRequestStatus | "expired";
 type SignerStatus = "pending" | "signed" | "declined";
 type SignerLockKind = "none" | "member" | "personnummer";
 type SigningCreatedVia = "app" | "api" | "mcp";

@@ -73,7 +73,7 @@ async def signable_document_row(session: AsyncSession, company_id: str, document
 
 async def annual_report_version(session: AsyncSession, company_id: str, version_id: str) -> dict[str, Any] | None:
   """An årsredovisning version with the fiscal year it covers."""
-  sql = """SELECT v.status, v.content_hash, p.period_start, p.period_end
+  sql = """SELECT v.fiscal_period_id, v.status, v.content_hash, p.period_start, p.period_end
     FROM annual_report_versions v LEFT JOIN fiscal_periods p ON p.id = v.fiscal_period_id AND p.company_id = v.company_id
     WHERE v.company_id = :c AND v.id = :id"""
   return await _one(session, sql, {"c": UUID(company_id), "id": UUID(version_id)})

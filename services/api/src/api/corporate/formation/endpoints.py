@@ -11,6 +11,7 @@ from api.common.dates import today_iso_stockholm
 from api.common.file_response import file_response
 from api.common.invariants.uuid import is_uuid
 from api.common.invariants.zod import SaneIsoDateSchema as SaneIsoDate
+from api.common.port_stub import PortStub
 from api.common.refusal import coded_refusal
 from api.common.zod import OMIT, ZBool, ZNumber, ZodModel, ZString, max_len, min_len, trim
 from api.companies.http import RouteUser
@@ -36,10 +37,12 @@ from api.corporate.formation.store import (
 )
 from api.corporate.http import data_response, read_body
 from api.corporate.router import router
+from api.integrations.catalog import configured_extension_ids
 from api.models.corporate import CompanyFormation, CompanyFormationStatus
 from api.postgres import DBSession
 from api.reports.zip_writer import ZipEntry, write_zip
 from api.transactions.search_params import search_param
+from api.workspace import acceptance
 
 _DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -51,6 +54,29 @@ async def get_current_formation(session: DBSession, route_user: RouteUser) -> Re
     return data_response(to_view(formation) if formation else None)
 
   return await formation_route("formation.get", session, route_user, handler)
+
+
+@router.get("/formation/page", summary="What the start-a-company page opens on", response_model=None)
+async def get_formation_page(session: DBSession, route_user: RouteUser) -> Response:
+  """The reads of src/app/starta-bolag/page.tsx and its layout: the current formation, whether the company lookup and the
+  shareholder agreement are on, and the terms a new signup still has to accept."""
+
+  async def handler(ctx: FormationRouteContext) -> Response:
+    formation = await current_formation(ctx.session, ctx.user.id)
+    try:
+      accepted = await acceptance.read_acceptance_state(ctx.session, ctx.user.id)
+    except PortStub:  # Until workspace.api.02 ports it, as in the dashboard context.
+      accepted = None
+    return data_response(
+      {
+        "formation": to_view(formation) if formation else None,
+        "tic_enabled": "tic" in configured_extension_ids(),
+        "shareholder_agreement": shareholder_agreement_enabled(),
+        "acceptance": accepted,
+      }
+    )
+
+  return await formation_route("formation.page", session, route_user, handler)
 
 
 class CreateFormationBody(ZodModel):

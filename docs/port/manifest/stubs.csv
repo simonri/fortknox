@@ -957,6 +957,14 @@ api.corporate.formation.documents.skatteverket.build_skatteverket,corporate,corp
 api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,corporate,corporate.api.06,"src/lib/formation/documents/stiftelseurkund.ts:buildStiftelseurkund (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/stiftelseurkund.py
 api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,corporate,corporate.api.06,"src/lib/formation/documents/styrelseprotokoll.ts:buildStyrelseprotokoll (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/styrelseprotokoll.py
 api.signing.seal.seal_signing_request,corporate,corporate.api.07,"src/lib/signing/seal.ts:sealSigningRequest (same module, corporate.api.07 part 2)",done,services/api/src/api/signing/seal.py
+web:apps/web/src/components/bolaget/CapitalEvents.tsx,corporate,corporate.web.01,"src/components/bolaget/CapitalEvents.tsx:CapitalEvents (same module, corporate.web.01 part 2; rendering throws)",todo,
+web:apps/web/src/components/bolaget/MeetingsRegister.tsx,corporate,corporate.web.01,"src/components/bolaget/MeetingsRegister.tsx:MeetingsRegister (same module, corporate.web.02; rendering throws)",todo,
+web:apps/web/src/components/bolaget/OwnerTax.tsx,corporate,corporate.web.01,"src/components/bolaget/OwnerTax.tsx:OwnerTax (same module, corporate.web.02; rendering throws)",todo,
+web:apps/web/src/components/bolaget/ShareRegister.tsx,corporate,corporate.web.01,"src/components/bolaget/ShareRegister.tsx:ShareRegister (same module, corporate.web.03; rendering throws)",todo,
+web:apps/web/src/components/commitments/CommitmentsRegister.tsx,corporate,corporate.web.01,"src/components/commitments/CommitmentsRegister.tsx:CommitmentsRegister (same module, corporate.web.03; rendering throws)",todo,
+web:apps/web/src/components/formation/FormationFlow.tsx,corporate,corporate.web.01,"src/components/formation/FormationFlow.tsx:FormationFlow and FormationView (same module, corporate.web.04; rendering throws)",todo,
+web:apps/web/src/components/signing/SigningPage.tsx,corporate,corporate.web.01,"src/components/signing/SigningPage.tsx:SigningPage (same module, corporate.web.04; rendering throws)",todo,
+web:apps/web/src/components/signing/VerifyPage.tsx,corporate,corporate.web.01,"src/components/signing/VerifyPage.tsx:VerifyPage (same module, corporate.web.05; rendering throws)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,

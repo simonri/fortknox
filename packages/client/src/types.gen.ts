@@ -19989,6 +19989,20 @@ export type StartFormationResponses = {
   201: unknown;
 };
 
+export type GetFormationPageData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/formation/page";
+};
+
+export type GetFormationPageResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type SaveFormationData = {
   body?: never;
   path: {
@@ -21105,6 +21119,35 @@ export type MemberSignerDeclineError =
   MemberSignerDeclineErrors[keyof MemberSignerDeclineErrors];
 
 export type MemberSignerDeclineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MemberSignerPageData = {
+  body?: never;
+  path: {
+    /**
+     * Signer Id
+     */
+    signer_id: string;
+  };
+  query?: never;
+  url: "/signing/me/{signer_id}/page";
+};
+
+export type MemberSignerPageErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MemberSignerPageError =
+  MemberSignerPageErrors[keyof MemberSignerPageErrors];
+
+export type MemberSignerPageResponses = {
   /**
    * Successful Response
    */

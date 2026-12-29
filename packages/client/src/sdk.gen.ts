@@ -921,6 +921,8 @@ import type {
   GetFormationDocumentData,
   GetFormationDocumentErrors,
   GetFormationDocumentResponses,
+  GetFormationPageData,
+  GetFormationPageResponses,
   GetFormationSkillData,
   GetFormationSkillErrors,
   GetFormationSkillResponses,
@@ -1571,6 +1573,9 @@ import type {
   MemberSignerDocumentData,
   MemberSignerDocumentErrors,
   MemberSignerDocumentResponses,
+  MemberSignerPageData,
+  MemberSignerPageErrors,
+  MemberSignerPageResponses,
   MemberSignerPollData,
   MemberSignerPollErrors,
   MemberSignerPollResponses,
@@ -19751,6 +19756,21 @@ export const startFormation = <ThrowOnError extends boolean = false>(
   >({ url: "/formation", ...options });
 
 /**
+ * What the start-a-company page opens on
+ *
+ * The reads of src/app/starta-bolag/page.tsx and its layout: the current formation, whether the company lookup and the
+ * shareholder agreement are on, and the terms a new signup still has to accept.
+ */
+export const getFormationPage = <ThrowOnError extends boolean = false>(
+  options?: Options<GetFormationPageData, ThrowOnError>,
+): RequestResult<GetFormationPageResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetFormationPageResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/formation/page", ...options });
+
+/**
  * Save the formation's answers (autosave from the interview)
  */
 export const saveFormation = <ThrowOnError extends boolean = false>(
@@ -20553,6 +20573,29 @@ export const memberSignerDecline = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/signing/me/{signer_id}/decline",
+    ...options,
+  });
+
+/**
+ * What the signing page of a logged-in signer opens on
+ *
+ * The read of src/app/(dashboard)/signering/[signerId]/page.tsx: respond_describe's answer, and for the board's
+ * årsredovisning the fiscal year whose workspace comes next (the page builds the link and its text).
+ */
+export const memberSignerPage = <ThrowOnError extends boolean = false>(
+  options: Options<MemberSignerPageData, ThrowOnError>,
+): RequestResult<
+  MemberSignerPageResponses,
+  MemberSignerPageErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    MemberSignerPageResponses,
+    MemberSignerPageErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/signing/me/{signer_id}/page",
     ...options,
   });
 

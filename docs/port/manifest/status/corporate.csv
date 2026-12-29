@@ -128,8 +128,8 @@ tests,src/lib/formation/__tests__/rules.test.ts,done,services/api/src/api/tests/
 files,src/lib/formation/__tests__/store.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
 tests,src/lib/formation/__tests__/store.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
 files,src/lib/bolaget/session.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/session.py
-files,src/lib/bolaget/gate.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/gate.py
-files,src/lib/bolaget/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/bolaget/gate.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/gate.py; also web: apps/web/src/lib/bolaget/use-hub-access.ts (the pages read the dashboard context's navGate)
+files,src/lib/bolaget/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/types.ts (corporate.web.01)
 files,src/lib/bolaget/capital/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/types.py; parity tests/parity/corporate/vocabulary
 files,src/lib/bolaget/capital/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/schemas.py; parity tests/parity/corporate/schemas
 files,src/lib/bolaget/capital/filing-year.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/filing_year.py
@@ -463,7 +463,7 @@ stubs,api.corporate.formation.pdf.render_formation_pdf,done,ported by corporate.
 stubs,api.corporate.formation.setup.run_formation_setup,done,ported by corporate.api.06: services/api/src/api/corporate/formation/setup.py
 chunks,corporate.api.06,done,
 files,src/lib/signing/bankid-provider.ts,done,services/api/src/api/signing/bankid_provider.py
-files,src/lib/signing/ceremony.ts,done,services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py)
+files,src/lib/signing/ceremony.ts,done,"services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py); also web: apps/web/src/lib/signing/ceremony.ts (SignerPageData, type only)"
 files,src/lib/signing/certificate-pdf.tsx,done,services/api/src/api/signing/certificate_pdf.py and templates/signing (WeasyPrint); parity tests/parity/corporate/test_parity_corporate_api07.py
 files,src/lib/signing/document.ts,done,services/api/src/api/signing/document.py; tests services/api/src/api/tests/corporate/test_signing_document.py
 files,src/lib/signing/format.ts,done,services/api/src/api/signing/format.py; parity tests/parity/corporate/test_parity_corporate_api07.py
@@ -532,3 +532,39 @@ stubs,api.signing.switched_on.signing_switched_on,done,services/api/src/api/sign
 chunks,corporate.api.07,done,parts 1 and 2
 files,scripts/smoke-signing-seal.ts,done,services/api/src/api/cli/signing.py smoke-seal (test_smoke_seal_script.py; no TS tests)
 chunks,corporate.script.01,done,
+files,src/app/(dashboard)/bolaget/agarskatt/page.tsx,done,apps/web/src/routes/_app/bolaget/agarskatt.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/(dashboard)/bolaget/aktiebok/page.tsx,done,apps/web/src/routes/_app/bolaget/aktiebok.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/(dashboard)/bolaget/avtal/page.tsx,done,apps/web/src/routes/_app/bolaget/avtal.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/(dashboard)/bolaget/kapital/page.tsx,done,apps/web/src/routes/_app/bolaget/kapital.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/(dashboard)/bolaget/moten/page.tsx,done,apps/web/src/routes/_app/bolaget/moten.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/(dashboard)/bolaget/page.tsx,done,apps/web/src/routes/_app/bolaget/index.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/(dashboard)/bolaget/styrelse/page.tsx,done,apps/web/src/routes/_app/bolaget/styrelse.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/(dashboard)/commitments/page.tsx,done,apps/web/src/routes/_app/commitments.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/(dashboard)/signering/[signerId]/page.tsx,done,apps/web/src/routes/_app/signering/$signerId.tsx (reads GET /signing/me/{signer_id}/page); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/signera/[token]/page.tsx,done,apps/web/src/routes/signera/$token.tsx (reads GET /signera/{token}); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/signera/layout.tsx,replaced,apps/web/src/routes/signera/$token.tsx: the root provider ships the whole catalog
+files,src/app/starta-bolag/layout.tsx,replaced,apps/web/src/routes/starta-bolag.tsx: the root provider ships the whole catalog; the session timeout and the terms prompt sit in the page
+files,src/app/starta-bolag/page.tsx,done,apps/web/src/routes/starta-bolag.tsx (reads GET /formation/page); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/app/verifiera/layout.tsx,replaced,apps/web/src/routes/verifiera.tsx: the root provider ships the whole catalog
+files,src/app/verifiera/page.tsx,done,apps/web/src/routes/verifiera.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/components/bolaget/BoardAndSignatories.tsx,done,apps/web/src/components/bolaget/BoardAndSignatories.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
+files,src/components/bolaget/BolagetHeader.tsx,done,apps/web/src/components/bolaget/BolagetHeader.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
+files,src/components/bolaget/BolagetOverview.tsx,done,apps/web/src/components/bolaget/BolagetOverview.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
+pages,src/app/(dashboard)/bolaget/agarskatt/page.tsx,done,apps/web/src/routes/_app/bolaget/agarskatt.tsx
+pages,src/app/(dashboard)/bolaget/aktiebok/page.tsx,done,apps/web/src/routes/_app/bolaget/aktiebok.tsx
+pages,src/app/(dashboard)/bolaget/avtal/page.tsx,done,apps/web/src/routes/_app/bolaget/avtal.tsx
+pages,src/app/(dashboard)/bolaget/kapital/page.tsx,done,apps/web/src/routes/_app/bolaget/kapital.tsx
+pages,src/app/(dashboard)/bolaget/moten/page.tsx,done,apps/web/src/routes/_app/bolaget/moten.tsx
+pages,src/app/(dashboard)/bolaget/page.tsx,done,apps/web/src/routes/_app/bolaget/index.tsx
+pages,src/app/(dashboard)/bolaget/styrelse/page.tsx,done,apps/web/src/routes/_app/bolaget/styrelse.tsx
+pages,src/app/(dashboard)/commitments/page.tsx,done,apps/web/src/routes/_app/commitments.tsx
+pages,src/app/(dashboard)/signering/[signerId]/page.tsx,done,apps/web/src/routes/_app/signering/$signerId.tsx (reads GET /signing/me/{signer_id}/page)
+pages,src/app/signera/[token]/page.tsx,done,apps/web/src/routes/signera/$token.tsx (reads GET /signera/{token})
+pages,src/app/starta-bolag/page.tsx,done,apps/web/src/routes/starta-bolag.tsx (reads GET /formation/page)
+pages,src/app/verifiera/page.tsx,done,apps/web/src/routes/verifiera.tsx
+files,src/app/(dashboard)/bolaget/__tests__/pages.test.ts,done,cases 6/6: apps/web/src/routes/-corporate-web01-pages.test.tsx
+files,src/components/bolaget/__tests__/overview-facts.test.ts,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
+tests,src/app/(dashboard)/bolaget/__tests__/pages.test.ts,done,cases 6/6: apps/web/src/routes/-corporate-web01-pages.test.tsx
+tests,src/components/bolaget/__tests__/overview-facts.test.ts,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
+files,src/components/bolaget/overview-facts.ts,done,apps/web/src/components/bolaget/overview-facts.ts; ported early by corporate.web.01
+files,src/components/bolaget/register-table.ts,done,apps/web/src/components/bolaget/register-table.ts; ported early by corporate.web.01

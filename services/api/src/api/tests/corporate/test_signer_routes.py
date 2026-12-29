@@ -331,6 +331,36 @@ class TestMemberDoor:
     assert (data["request"]["company_name"], data["request"]["platform_name"]) == ("Bolaget AB", "Fortknox")
     assert (data["signer"]["name"], data["signer"]["locked"]) == ("Erik Eriksson", True)
 
+  async def test_opens_the_members_page_with_the_fiscal_year_of_the_boards_annual_report(
+    self, client: httpx.AsyncClient, member: UUID, signing: Signing
+  ) -> None:
+    """The server half of src/app/(dashboard)/signering/[signerId]/page.tsx; no TS case."""
+    page = (await client.get(f"/signing/me/{member}/page")).json()["data"]
+    assert page == {"initial": (await client.get(f"/signing/me/{member}")).json()["data"], "fiscal_period_id": None}
+
+    period_id, version_id = uuid4(), uuid4()
+    await signing.sql(
+      """INSERT INTO fiscal_periods (id, company_id, user_id, name, period_start, period_end)
+         VALUES (:p, :c, :u, '2025', '2025-01-01', '2025-12-31')""",
+      p=period_id, c=signing.company_id, u=signing.sender_id,
+    )  # fmt: skip
+    await signing.sql(
+      """INSERT INTO annual_report_versions (id, company_id, fiscal_period_id, version_number, schema_version, framework, report_data, content_hash,
+                                             status, finalized_at)
+         VALUES (:v, :c, :p, 1, '1', 'k2', '{}'::jsonb, :h, 'ready_for_signature', now())""",
+      v=version_id, c=signing.company_id, p=period_id, h="a" * 64,
+    )  # fmt: skip
+    request = await ceremony.repository.request_by_id(signing.session, str(signing.request_id))
+    assert request is not None
+
+    async def over_the_annual_report(_session: AsyncSession, _request_id: str) -> dict[str, Any]:
+      return {**request, "annual_report_version_id": str(version_id)}
+
+    with pytest.MonkeyPatch.context() as patch:
+      patch.setattr(ceremony.repository, "request_by_id", over_the_annual_report)
+      res = await client.get(f"/signing/me/{member}/page")
+    assert res.json()["data"]["fiscal_period_id"] == str(period_id)
+
   async def test_starts_the_members_own_signing(self, client: httpx.AsyncClient, user: User, member: UUID, signing: Signing, bankid: Ceremony) -> None:
     res = await client.post(f"/signing/me/{member}/start", headers={"x-forwarded-for": "198.51.100.7"})
     assert res.status_code == 200

@@ -31997,6 +31997,26 @@
         }
       }
     },
+    "/formation/page": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "What the start-a-company page opens on",
+        "description": "The reads of src/app/starta-bolag/page.tsx and its layout: the current formation, whether the company lookup and the\nshareholder agreement are on, and the terms a new signup still has to accept.",
+        "operationId": "get_formation_page",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/formation/{formation_id}": {
       "put": {
         "tags": [
@@ -33724,6 +33744,52 @@
         "summary": "Decline to sign (logged-in signer)",
         "description": "The signer declines, with an optional reason; the request closes.",
         "operationId": "member_signer_decline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "signer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Signer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signing/me/{signer_id}/page": {
+      "get": {
+        "tags": [
+          "signing"
+        ],
+        "summary": "What the signing page of a logged-in signer opens on",
+        "description": "The read of src/app/(dashboard)/signering/[signerId]/page.tsx: respond_describe's answer, and for the board's\n\u00e5rsredovisning the fiscal year whose workspace comes next (the page builds the link and its text).",
+        "operationId": "member_signer_page",
         "security": [
           {
             "HTTPBearer": []

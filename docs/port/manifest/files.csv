@@ -59,14 +59,14 @@ src/app/(dashboard)/assets/loading.tsx,layout,web,5,assets,assets.web.01,done,pe
 src/app/(dashboard)/assets/page.tsx,page,web,296,assets,assets.web.01,done,"assets.delta.01 b0b481b9d..f55bc8614: +46/-19; apps/web/src/routes/_app/assets/index.tsx (apiFetch GET /assets, DELETE /assets/{id}; CreateAssetDialog/EditAssetDialog are bookkeeping.web.07's); tests apps/web/src/routes/_app/-assets-routes.test.tsx"
 src/app/(dashboard)/att-bokfora/page.tsx,page,web,18,bookkeeping,bookkeeping.web.09,done,"apps/web/src/routes/_app/att-bokfora.tsx (both rollouts from the dashboard context; redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS)"
 src/app/(dashboard)/bokfor/page.tsx,page,web,79,bookkeeping,bookkeeping.web.09,done,"apps/web/src/routes/_app/bokfor.tsx; its transaction and found-document reads are GET /bookkeeping/booking-screen (services/api/src/api/bookkeeping/booking_screen_endpoints.py; tests/bookkeeping/test_booking_screen_route.py); redirectInvoicerOffPage waits for the invoicer page guard, FOLLOWUPS"
-src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,api,88,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/agarskatt/page.tsx,page,web,13,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/aktiebok/page.tsx,page,web,13,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/avtal/page.tsx,page,web,11,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/kapital/page.tsx,page,web,13,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/moten/page.tsx,page,web,13,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/page.tsx,page,web,18,corporate,corporate.web.01,todo,
-src/app/(dashboard)/bolaget/styrelse/page.tsx,page,web,13,corporate,corporate.web.01,todo,
+src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,api,88,corporate,corporate.web.01,done,cases 6/6: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/agarskatt/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/agarskatt.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/aktiebok/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/aktiebok.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/avtal/page.tsx,page,web,11,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/avtal.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/kapital/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/kapital.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/moten/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/moten.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/page.tsx,page,web,18,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/index.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/(dashboard)/bolaget/styrelse/page.tsx,page,web,13,corporate,corporate.web.01,done,apps/web/src/routes/_app/bolaget/styrelse.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/app/(dashboard)/bookkeeping/[id]/loading.tsx,layout,web,6,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/bookkeeping/[id]/page.tsx,page,web,1399,bookkeeping,bookkeeping.web.01,done,"apps/web/src/routes/_app/bookkeeping/$id.tsx (keyed by id; apiFetch for the journal-entry routes). At f55bc8614: RecordHeader and PageHeaderOverflowItems, the list return href (useListReturnHref), the Rätta menu from correctionPaths (web copy apps/web/src/lib/bookkeeping/correction-paths.ts), owned verifikat through OwnedVoucherActionDialog, Vänd through useReverseJournalEntry and Bokför through useCommitDraft (ported early), Periodisera through the ManualAccrualDialog stub (bookkeeping.web.09, renders nothing), BookingWhy stub; filedVat declared on StrikeLinesDialog and CorrectMetadataDialog (their head prop, bookkeeping.delta.05/.07 port its use). Render path: AccountNumber reads ledger's useAccounts/useBasReference stubs, so a verifikat with lines lands on the page boundary until ledger.web.01 (RULINGS 14); dimensionDisplayName (ledger stub) throws for dimension-tagged lines; RetagLineDialog and useDimensions are non-throwing ledger stubs; CorrectionEntryDialog/StrikeLinesDialog throw on open on ledger's account-search stubs, EditDraftEntryDialog on the JournalEntryForm stub (bookkeeping.web.05)"
 src/app/(dashboard)/bookkeeping/loading.tsx,layout,web,5,bookkeeping,bookkeeping.web.01,done,apps/web/src/routes/_app/bookkeeping/index.tsx pendingComponent (BookkeepingLoading: ListPageSkeleton toolbar={false})
@@ -103,7 +103,7 @@ src/app/(dashboard)/clients/NewClientCompanyButton.tsx,component,web,28,tenancy,
 src/app/(dashboard)/clients/access/SignupAccessManager.tsx,component,web,310,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +50/-22; apps/web/src/components/clients/SignupAccessManager.tsx at f55bc8614 by tenancy.delta.01: the server's refusal sentence with getErrorMessage's fallback option (ported ahead at platform's file), EmptyState with support hint, LoadError (web_shell stub) and LateReveal (ported ahead at packages/ui skeleton); PlusIcon/XMarkIcon and border-b-hairline are kit-only gaps"
 src/app/(dashboard)/clients/access/page.tsx,page,web,37,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/clients/access.tsx at f55bc8614 by tenancy.delta.01: PageHeader parent only, kit-only gaps on the current kit until web_shell's delta (FOLLOWUPS tenancy.delta.01 kit gaps)"
 src/app/(dashboard)/clients/page.tsx,page,web,57,tenancy,tenancy.web.01,done,"delta b0b481b9d..f55bc8614: +9/-3; apps/web/src/routes/_app/clients/index.tsx over GET /byra/overview?attest=1 at f55bc8614 by tenancy.delta.01: includeAttest, the switch campaign the server page computed (bankSwitchCampaign from the API, null while banking's switchCampaign is a stub), canEditClientNumber/canCreate; Button size toolbar as sm (kit gap)"
-src/app/(dashboard)/commitments/page.tsx,page,web,14,corporate,corporate.web.01,todo,
+src/app/(dashboard)/commitments/page.tsx,page,web,14,corporate,corporate.web.01,done,apps/web/src/routes/_app/commitments.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/app/(dashboard)/customers/[id]/loading.tsx,layout,web,6,parties,parties.web.01,done,apps/web/src/routes/_app/customers/$id.tsx pendingComponent (DetailPageSkeleton)
 src/app/(dashboard)/customers/[id]/page.tsx,page,web,553,parties,parties.web.01,done,"apps/web/src/routes/_app/customers/$id.tsx (keyed by id; collections, reminders and autogiro sections are null stubs of invoicing; merge and open items answer once parties.api.04 lands)"
 src/app/(dashboard)/customers/loading.tsx,layout,web,5,parties,parties.web.01,done,apps/web/src/routes/_app/customers/index.tsx pendingComponent (ListPageSkeleton)
@@ -224,7 +224,7 @@ src/app/(dashboard)/settings/tax/page.tsx,page,web,5,tenancy,tenancy.web.01,done
 src/app/(dashboard)/settings/team/page.tsx,page,web,7,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/team.tsx renders TeamPanel (ported early by tenancy.web.01); renders fully (RULINGS 14)
 src/app/(dashboard)/settings/templates/page.tsx,page,web,5,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/templates.tsx renders TemplatesSettingsContent (ported early by tenancy.web.01); lands on the page boundary until ledger's useBookingTemplates stub lands (RULINGS 14)
 src/app/(dashboard)/settings/whatsapp/page.tsx,page,web,5,channels,channels.web.01,todo,
-src/app/(dashboard)/signering/[signerId]/page.tsx,page,web,80,corporate,corporate.web.01,todo,
+src/app/(dashboard)/signering/[signerId]/page.tsx,page,web,80,corporate,corporate.web.01,done,apps/web/src/routes/_app/signering/$signerId.tsx (reads GET /signing/me/{signer_id}/page); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/app/(dashboard)/skattekonto/loading.tsx,layout,web,5,tax,tax.web.01,done,"apps/web/src/components/common/ListPageSkeleton.tsx; the pendingComponent of routes/_app/skattekonto.tsx, which part 2 of tax.web.01 creates with the page"
 src/app/(dashboard)/skattekonto/page.tsx,page,web,1415,tax,tax.web.01,done,"apps/web/src/routes/_app/skattekonto.tsx (its payment_orders read: GET /skattekonto/payment-orders, services/api/src/api/tax/skattekonto_payment_endpoints.py); test -skattekonto-route.test.tsx"
 src/app/(dashboard)/skills/[id]/page.tsx,page,web,29,agent,agent.web.01,todo,
@@ -2616,12 +2616,12 @@ src/app/sandbox/wiki/graph-large.json,lib,api,577,onboarding,onboarding.api.03,t
 src/app/sandbox/wiki/layout.tsx,layout,web,12,onboarding,onboarding.web.05,todo,
 src/app/sandbox/wiki/page.tsx,page,web,24,onboarding,onboarding.web.05,todo,
 src/app/sandbox/wiki/sample-answers.json,lib,api,299,onboarding,onboarding.api.03,todo,
-src/app/signera/[token]/page.tsx,page,web,47,corporate,corporate.web.01,todo,
-src/app/signera/layout.tsx,layout,web,12,corporate,corporate.web.01,todo,
-src/app/starta-bolag/layout.tsx,layout,web,27,corporate,corporate.web.01,todo,
-src/app/starta-bolag/page.tsx,page,web,38,corporate,corporate.web.01,todo,
-src/app/verifiera/layout.tsx,layout,web,12,corporate,corporate.web.01,todo,
-src/app/verifiera/page.tsx,page,web,14,corporate,corporate.web.01,todo,
+src/app/signera/[token]/page.tsx,page,web,47,corporate,corporate.web.01,done,apps/web/src/routes/signera/$token.tsx (reads GET /signera/{token}); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/signera/layout.tsx,layout,web,12,corporate,corporate.web.01,replaced,apps/web/src/routes/signera/$token.tsx: the root provider ships the whole catalog
+src/app/starta-bolag/layout.tsx,layout,web,27,corporate,corporate.web.01,replaced,apps/web/src/routes/starta-bolag.tsx: the root provider ships the whole catalog; the session timeout and the terms prompt sit in the page
+src/app/starta-bolag/page.tsx,page,web,38,corporate,corporate.web.01,done,apps/web/src/routes/starta-bolag.tsx (reads GET /formation/page); tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
+src/app/verifiera/layout.tsx,layout,web,12,corporate,corporate.web.01,replaced,apps/web/src/routes/verifiera.tsx: the root provider ships the whole catalog
+src/app/verifiera/page.tsx,page,web,14,corporate,corporate.web.01,done,apps/web/src/routes/verifiera.tsx; tests: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/components/AnalyticsIdentify.tsx,component,web,91,web_shell,web_shell.web.01,done,delta b0b481b9d..f55bc8614: +37/-42; apps/web/src/components/AnalyticsIdentify.tsx (identifySignedInPerson stub of platform.api.09 keeps the previous identify behind the opt-out)
 src/components/ScrollbarReveal.tsx,component,web,42,web_shell,web_shell.web.01,done,apps/web/src/components/ScrollbarReveal.tsx
 src/components/__tests__/english-ui-chrome.test.ts,test,web,196,web_shell,web_shell.delta.01,done,"new at f55bc8614; apps/web/src/components/english-ui-chrome.test.ts (looksSwedish and the i18n render helper as fixtures; each surface waits for its component: bookkeeping.delta.05/.06, web_shell.delta.02, ledger.delta.01, integrations_core.delta.01, reports.web.03/.07, import_export.web.03, onboarding.web.03); cases 3/3"
@@ -2791,17 +2791,17 @@ src/components/bokslut/K3DisclosureEditor.tsx,component,web,292,closing,closing.
 src/components/bokslut/StepRail.tsx,component,web,117,closing,closing.web.02,done,apps/web/src/components/bokslut/StepRail.tsx; no original test; Fortknox tests in StepRail.test.tsx
 src/components/bokslut/StepSectionHeader.tsx,component,web,36,closing,closing.web.02,done,apps/web/src/components/bokslut/StepSectionHeader.tsx; ported early by closing.web.01
 src/components/bokslut/StockCountRegister.tsx,component,web,855,closing,closing.web.02,done,"apps/web/src/components/bokslut/StockCountRegister.tsx (apiFetch for the inventory-counts routes, openApiFile for the PDF and the signed copy; fetchSigningAvailability is a corporate stub); no original test; Fortknox tests in StockCountRegister.test.tsx"
-src/components/bolaget/BoardAndSignatories.tsx,component,web,539,corporate,corporate.web.01,todo,
-src/components/bolaget/BolagetHeader.tsx,component,web,75,corporate,corporate.web.01,todo,
-src/components/bolaget/BolagetOverview.tsx,component,web,222,corporate,corporate.web.01,todo,
+src/components/bolaget/BoardAndSignatories.tsx,component,web,539,corporate,corporate.web.01,done,apps/web/src/components/bolaget/BoardAndSignatories.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
+src/components/bolaget/BolagetHeader.tsx,component,web,75,corporate,corporate.web.01,done,apps/web/src/components/bolaget/BolagetHeader.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
+src/components/bolaget/BolagetOverview.tsx,component,web,222,corporate,corporate.web.01,done,apps/web/src/components/bolaget/BolagetOverview.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
 src/components/bolaget/CapitalEvents.tsx,component,web,1160,corporate,corporate.web.01,todo,
 src/components/bolaget/MeetingsRegister.tsx,component,web,1251,corporate,corporate.web.02,todo,
 src/components/bolaget/OwnerTax.tsx,component,web,947,corporate,corporate.web.02,todo,
 src/components/bolaget/ShareRegister.tsx,component,web,1678,corporate,corporate.web.03,todo,
-src/components/bolaget/__tests__/overview-facts.test.ts,test,web,93,corporate,corporate.web.03,todo,
+src/components/bolaget/__tests__/overview-facts.test.ts,test,web,93,corporate,corporate.web.03,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
 src/components/bolaget/__tests__/share-event-form.test.ts,test,web,312,corporate,corporate.web.03,todo,
-src/components/bolaget/overview-facts.ts,component,web,99,corporate,corporate.web.03,todo,
-src/components/bolaget/register-table.ts,component,web,19,corporate,corporate.web.03,todo,
+src/components/bolaget/overview-facts.ts,component,web,99,corporate,corporate.web.03,done,apps/web/src/components/bolaget/overview-facts.ts; ported early by corporate.web.01
+src/components/bolaget/register-table.ts,component,web,19,corporate,corporate.web.03,done,apps/web/src/components/bolaget/register-table.ts; ported early by corporate.web.01
 src/components/bolaget/share-event-form.ts,component,web,346,corporate,corporate.web.03,todo,
 src/components/bookkeeping/AccountCombobox.tsx,component,web,466,bookkeeping,bookkeeping.web.03,done,"apps/web/src/components/bookkeeping/AccountCombobox.tsx (replaces the integrations_core stub; the non-flat dropdown portaled with data-dialog-companion as in Accounted); at head by bookkeeping.delta.05 (useComboboxNavigation, useAnchoredDropdown, inlineName, placeholder, id)"
 src/components/bookkeeping/AccountVatBoxSelect.tsx,component,web,64,bookkeeping,bookkeeping.web.03,done,apps/web/src/components/bookkeeping/AccountVatBoxSelect.tsx (reads vat's account-vat-box stub: basVatBox/vatBoxLabel/vatBoxDeviationFromName throw until vat.api.01; ACCOUNT_VAT_BOX_CODES is an owner-value stub)
@@ -6033,7 +6033,7 @@ src/lib/bolaget/capital/types.ts,lib,api,79,corporate,corporate.api.02,done,port
 src/lib/bolaget/capital/view.ts,lib,api,106,corporate,corporate.api.02,done,services/api/src/api/corporate/capital/view.py
 src/lib/bolaget/csv.ts,lib,api,44,corporate,corporate.api.02,done,services/api/src/api/corporate/csv_export.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
 src/lib/bolaget/errors.ts,lib,api,44,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/errors.py
-src/lib/bolaget/gate.ts,lib,api,47,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/gate.py
+src/lib/bolaget/gate.ts,lib,api,47,corporate,corporate.api.02,done,ported early by corporate.api.01: services/api/src/api/corporate/gate.py; also web: apps/web/src/lib/bolaget/use-hub-access.ts (the pages read the dashboard context's navGate)
 src/lib/bolaget/hub.ts,lib,api,53,corporate,corporate.api.02,done,apps/web/src/lib/bolaget/hub.ts (the server's gate reads api.corporate.gate)
 src/lib/bolaget/meetings/__tests__/annual-report-proposal.test.ts,test,api,39,corporate,corporate.api.02,done,cases 3/3: services/api/src/api/tests/corporate/test_annual_report_proposal.py
 src/lib/bolaget/meetings/__tests__/rules.test.ts,test,api,413,corporate,corporate.api.03,done,cases 25/25: services/api/src/api/tests/corporate/test_meeting_rules.py
@@ -6087,7 +6087,7 @@ src/lib/bolaget/session.ts,lib,api,46,corporate,corporate.api.05,done,ported ear
 src/lib/bolaget/share-register.ts,lib,api,922,corporate,corporate.api.05,done,services/api/src/api/corporate/share_register.py and share_entry.py (an entry's checks and preview); tests services/api/src/api/tests/corporate/test_share_register.py
 src/lib/bolaget/system-deadlines.ts,lib,api,87,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/system_deadlines.py
 src/lib/bolaget/tic-seed.ts,lib,api,125,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/tic_seed.py; parity tests/parity/corporate/capital_snapshot
-src/lib/bolaget/types.ts,lib,api,232,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary
+src/lib/bolaget/types.ts,lib,api,232,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/types.ts (corporate.web.01)
 src/lib/bolaget/view.ts,lib,api,239,corporate,corporate.api.05,done,services/api/src/api/corporate/view.py; parity tests/parity/corporate/registers_views
 src/lib/booking-review/__tests__/approval-gate.test.ts,test,api,63,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
 src/lib/booking-review/__tests__/enforcement.test.ts,test,api,168,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
@@ -10350,7 +10350,7 @@ src/lib/signing/bankid-mark.ts,lib,api,24,corporate,corporate.api.06,done,servic
 src/lib/signing/bankid-provider.ts,lib,api,89,corporate,corporate.api.07,done,services/api/src/api/signing/bankid_provider.py
 src/lib/signing/brand.ts,lib,api,29,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
 src/lib/signing/ceremony-routes.ts,lib,api,91,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/ceremony_routes.py
-src/lib/signing/ceremony.ts,lib,api,498,corporate,corporate.api.07,done,services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py)
+src/lib/signing/ceremony.ts,lib,api,498,corporate,corporate.api.07,done,"services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py); also web: apps/web/src/lib/signing/ceremony.ts (SignerPageData, type only)"
 src/lib/signing/certificate-pdf.tsx,lib,api,370,corporate,corporate.api.07,done,services/api/src/api/signing/certificate_pdf.py and templates/signing (WeasyPrint); parity tests/parity/corporate/test_parity_corporate_api07.py
 src/lib/signing/document.ts,lib,api,111,corporate,corporate.api.07,done,services/api/src/api/signing/document.py; tests services/api/src/api/tests/corporate/test_signing_document.py
 src/lib/signing/format.ts,lib,api,26,corporate,corporate.api.07,done,services/api/src/api/signing/format.py; parity tests/parity/corporate/test_parity_corporate_api07.py

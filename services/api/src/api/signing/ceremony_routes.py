@@ -31,6 +31,16 @@ async def respond_describe(ctx: SignerRouteContext) -> Response:
   return JSONResponse({"data": await ceremony.describe_for_signer(ctx.scope)}, headers=_NO_STORE)
 
 
+async def respond_member_page(ctx: SignerRouteContext) -> Response:
+  """The read of src/app/(dashboard)/signering/[signerId]/page.tsx: respond_describe's answer, and for the board's
+  årsredovisning the fiscal year whose workspace comes next (the page builds the link and its text)."""
+  signing = ctx.scope.request
+  version_id = signing["annual_report_version_id"]
+  version = await repository.annual_report_version(ctx.scope.session, signing["company_id"], version_id) if version_id else None
+  data = {"initial": await ceremony.describe_for_signer(ctx.scope), "fiscal_period_id": version["fiscal_period_id"] if version else None}
+  return JSONResponse({"data": data}, headers=_NO_STORE)
+
+
 async def respond_document(ctx: SignerRouteContext) -> Response:
   """The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed
   copy instead (the one every signer was mailed); never the evidence package."""

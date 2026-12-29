@@ -367,6 +367,7 @@ import {
   getForaReport,
   getForenklatArsbokslut,
   getFormationDocument,
+  getFormationPage,
   getFormationSkill,
   getFullArchive,
   getGeneralLedgerAccounts,
@@ -640,6 +641,7 @@ import {
   memberSignerDecline,
   memberSignerDescribe,
   memberSignerDocument,
+  memberSignerPage,
   memberSignerPoll,
   memberSignerStart,
   merge,
@@ -1531,6 +1533,7 @@ import type {
   GetForenklatArsbokslutError,
   GetFormationDocumentData,
   GetFormationDocumentError,
+  GetFormationPageData,
   GetFormationSkillData,
   GetFormationSkillError,
   GetFullArchiveData,
@@ -1911,6 +1914,8 @@ import type {
   MemberSignerDescribeError,
   MemberSignerDocumentData,
   MemberSignerDocumentError,
+  MemberSignerPageData,
+  MemberSignerPageError,
   MemberSignerPollData,
   MemberSignerPollError,
   MemberSignerStartData,
@@ -28657,6 +28662,37 @@ export const startFormationMutation = (
   return mutationOptions;
 };
 
+export const getFormationPageQueryKey = (
+  options?: Options<GetFormationPageData>,
+) => createQueryKey("getFormationPage", options);
+
+/**
+ * What the start-a-company page opens on
+ *
+ * The reads of src/app/starta-bolag/page.tsx and its layout: the current formation, whether the company lookup and the
+ * shareholder agreement are on, and the terms a new signup still has to accept.
+ */
+export const getFormationPageOptions = (
+  options?: Options<GetFormationPageData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getFormationPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getFormationPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getFormationPageQueryKey(options),
+  });
+
 /**
  * Save the formation's answers (autosave from the interview)
  */
@@ -29873,6 +29909,37 @@ export const memberSignerDeclineMutation = (
   };
   return mutationOptions;
 };
+
+export const memberSignerPageQueryKey = (
+  options: Options<MemberSignerPageData>,
+) => createQueryKey("memberSignerPage", options);
+
+/**
+ * What the signing page of a logged-in signer opens on
+ *
+ * The read of src/app/(dashboard)/signering/[signerId]/page.tsx: respond_describe's answer, and for the board's
+ * årsredovisning the fiscal year whose workspace comes next (the page builds the link and its text).
+ */
+export const memberSignerPageOptions = (
+  options: Options<MemberSignerPageData>,
+) =>
+  queryOptions<
+    unknown,
+    MemberSignerPageError,
+    unknown,
+    ReturnType<typeof memberSignerPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await memberSignerPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: memberSignerPageQueryKey(options),
+  });
 
 /**
  * Whether a file is a copy signed here

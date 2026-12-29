@@ -154,6 +154,15 @@ for _method, _path, _name, _respond, _summary in (
     response_model=None,
   )
 
+router.add_api_route(
+  "/signing/me/{signer_id}/page",
+  with_member_signer("signing.member_page")(ceremony_routes.respond_member_page),
+  methods=["GET"],
+  name="member_signer_page",
+  summary="What the signing page of a logged-in signer opens on",
+  response_model=None,
+)
+
 
 @router.post("/verifiera", summary="Whether a file is a copy signed here", response_model=None)
 async def verify_signed_copy(request: Request, session: DBSession) -> Response:

@@ -23,6 +23,7 @@ from api.models.user import User
 from api.settings import settings
 from api.tests.bookkeeping.conftest import anonymous, error_code
 from api.tests.fixtures.pg import insert_user
+from api.workspace import acceptance
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -330,6 +331,27 @@ class TestCurrentAndCreateRoutes:
     assert (res.status_code, res.json()["data"]["id"]) == (200, str(formation.id))
     assert (await client.get("/formation")).json()["data"]["id"] == str(formation.id)
     assert (await session.execute(text("SELECT count(*) FROM company_formations"))).scalar_one() == 1
+
+  async def test_answers_what_the_page_opens_on(
+    self, app: FastAPI, client: httpx.AsyncClient, user: User, formation: CompanyFormation, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    """The server half of src/app/starta-bolag/page.tsx and layout.tsx; no TS case."""
+
+    async def accepted(_session: Any, user_id: UUID) -> dict[str, Any]:
+      return {"pending": ["terms"] if user_id == user.id else [], "analyticsConsent": None}
+
+    monkeypatch.setattr(acceptance, "read_acceptance_state", accepted)
+    monkeypatch.setattr(settings, "INTEGRATIONS_ENABLED", "tic")
+    monkeypatch.setattr(settings, "FORMATION_SHAREHOLDER_AGREEMENT_ENABLED", "true")
+    data = (await client.get("/formation/page")).json()["data"]
+    assert data.pop("formation")["id"] == str(formation.id)
+    assert data == {"tic_enabled": True, "shareholder_agreement": True, "acceptance": {"pending": ["terms"], "analyticsConsent": None}}
+
+    monkeypatch.setattr(settings, "INTEGRATIONS_ENABLED", "")
+    monkeypatch.setattr(settings, "FORMATION_SHAREHOLDER_AGREEMENT_ENABLED", "")
+    data = (await client.get("/formation/page")).json()["data"]
+    assert (data["tic_enabled"], data["shareholder_agreement"]) == (False, False)
+    assert (await anonymous(app, "GET", "/formation/page")).status_code == 401
 
   async def test_starts_a_new_one_after_the_last_was_set_up(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, formation: CompanyFormation

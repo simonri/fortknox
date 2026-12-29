@@ -1,6 +1,6 @@
 // Stub of Accounted's src/components/signing/signing-client.ts (corporate.web.05): the sender's calls the årsredovisning's
 // BankID signing and the stock count make (closing.web.02). Each call rejects with a PortStub, which its callers read as a failed request
-// (no requests, no members); SigningClientError and signingErrorBody are the original values. Corporate replaces it with
+// (no requests, no members); SigningClientError, signingErrorBody and the two doors (corporate.web.01) are the original values. Corporate replaces it with
 // its port. Row: docs/port/manifest/stubs/closing.csv.
 
 import { PortStub } from "@/lib/port-stub";
@@ -27,6 +27,16 @@ export class SigningClientError extends Error {
 /** The error envelope of a thrown call, for getErrorMessage; null for a network failure. */
 export function signingErrorBody(error: unknown): unknown {
   return error instanceof SigningClientError ? error.body : null;
+}
+
+/** The public door: the mailed link's token routes. */
+export function signerTokenBase(token: string): string {
+  return `/signera/${encodeURIComponent(token)}`;
+}
+
+/** The member door: the logged-in member who is the signer. */
+export function memberSignerBase(signerId: string): string {
+  return `/signing/me/${encodeURIComponent(signerId)}`;
 }
 
 export async function listSigningRequests(_params: {

@@ -26,7 +26,7 @@ src/app/(dashboard)/__tests__/sales-purchasing-layout.test.ts,test,web_shell,3,3
 src/app/(dashboard)/__tests__/settings-salary-yearend-layout.test.ts,test,web_shell,3,45,done,apps/web/src/routes/_app/-settings-salary-yearend-layout.test.ts; cases 3/3 (wait for their subjects)
 src/app/(dashboard)/__tests__/supplier-invoice-book-confirm.test.ts,test,web_shell,3,52,done,apps/web/src/routes/_app/-supplier-invoice-book-confirm.test.ts; cases 3/3 (wait for purchasing.delta.01)
 src/app/(dashboard)/__tests__/support-deep-link.test.ts,test,web_shell,5,56,done,apps/web/src/components/shell/DashboardShell.test.tsx + apps/web/src/routes/_app/-support-deep-link.test.ts; cases 5/5 (3 wait for web_shell.delta.02)
-src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,todo,
+src/app/(dashboard)/bolaget/__tests__/pages.test.ts,test,corporate,6,88,done,cases 6/6: apps/web/src/routes/-corporate-web01-pages.test.tsx
 src/app/(dashboard)/chat/__tests__/layout.test.ts,test,agent,6,124,todo,
 src/app/(dashboard)/chat/__tests__/pages.test.ts,test,agent,17,208,todo,
 src/app/(dashboard)/rules/__tests__/page.test.ts,test,bookkeeping,18,290,done,"delta b0b481b9d..f55bc8614; apps/web/src/routes/_app/rules/-page.test.tsx; cases 11/18; 7 needs_stub(agent.api.15/agent.api.02 readRulesPicture, it.fails): the invoicer refusal, the explicit-rule mapping, the read filters, the 3 learned-rows cases, the failed-read fallback; every case has a counterpart"
@@ -1030,7 +1030,7 @@ src/components/bank-feed/__tests__/signatory-client.test.ts,test,banking,10,144,
 src/components/bank-feed/__tests__/verification-mail.test.ts,test,banking,2,25,done,banking.web.09 part 2: cases 2/2 (vitest: apps/web/src/components/bank-feed/verification-mail.test.ts)
 src/components/bankid/__tests__/autostart.test.ts,test,auth,10,84,done,apps/web/src/components/bankid/autostart.test.ts; cases 10/10; ported early by auth.delta.01
 src/components/billing/__tests__/trial-end-copy.test.ts,test,billing,5,59,todo,
-src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,todo,
+src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
 src/components/bolaget/__tests__/share-event-form.test.ts,test,corporate,34,312,todo,
 src/components/bookkeeping/__tests__/account-combobox-position.test.ts,test,bookkeeping,13,138,done,apps/web/src/components/bookkeeping/account-combobox-position.test.ts; cases 13/13
 src/components/bookkeeping/__tests__/accrual-k2-hint.test.ts,test,bookkeeping,25,189,done,apps/web/src/components/bookkeeping/accrual-k2-hint.test.ts; cases 25/25; at head by bookkeeping.delta.05
