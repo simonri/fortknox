@@ -151,8 +151,7 @@ async def test_stops_at_the_deadline_before_every_payment_intent_of_a_chunk_is_r
   # first, so the rest are never read. That chunk is not ingested, and the cursor stays below it.
   own = [charge(id=f"txn_own_{i:03d}", created=CREATED + i, fee=0) for i in range(200)]
   managed = [
-    managed_sale(id=f"txn_mp_{i}", created=CREATED + 300 + i, source={"id": f"ch_mp_{i}", "object": "charge", "payment_intent": f"pi_mp_{i}"})
-    for i in range(9)
+    managed_sale(id=f"txn_mp_{i}", created=CREATED + 300 + i, source={"id": f"ch_mp_{i}", "object": "charge", "payment_intent": f"pi_mp_{i}"}) for i in range(9)
   ]
 
   def read(intent: str) -> bool:

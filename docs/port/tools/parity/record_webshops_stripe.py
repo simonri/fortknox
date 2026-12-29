@@ -62,11 +62,20 @@ def transaction(rng: random.Random, n: int) -> dict[str, Any]:
 
 def main() -> None:
   rng = random.Random(20261229)
-  options: list[dict[str, bool]] = [{}, {}, {"managedPayments": True}, {"managedPayments": False, "keepFeeWhole": True}, {"managedPayments": True, "keepFeeWhole": True}]
+  options: list[dict[str, bool]] = [
+    {},
+    {},
+    {"managedPayments": True},
+    {"managedPayments": False, "keepFeeWhole": True},
+    {"managedPayments": True, "keepFeeWhole": True},
+  ]
   with tempfile.TemporaryDirectory() as tmp:
     inputs = Path(tmp) / "input.json"
     inputs.write_text(json.dumps({"cases": [{"args": [transaction(rng, n), rng.choice(options)]} for n in range(3000)]}))
-    subprocess.run(["node", str(HERE / "run.mjs"), "parity:webshops_stripe_oracle.ts", "stripeRows", str(inputs), "--out", str(OUT), "--conditions", "react-server"], check=True)
+    subprocess.run(
+      ["node", str(HERE / "run.mjs"), "parity:webshops_stripe_oracle.ts", "stripeRows", str(inputs), "--out", str(OUT), "--conditions", "react-server"],
+      check=True,
+    )
 
 
 if __name__ == "__main__":

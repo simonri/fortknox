@@ -195,12 +195,14 @@ class Feed:
     self.stored: dict[str, None] = {}
     """What `fast_ingest` holds, in the order it came."""
     self.ingest_answer: dict[str, Any] | None = None
+    self.ingest_takes_ms = 0
     self._fast = False
     real_ingest = ingest.ingest_transactions
 
     async def recorded(session_: AsyncSession, company_id: Any, user_id: Any, rows: list[dict[str, Any]], options: dict[str, Any]) -> Any:
       self.ingested.append(rows)
       self.ingest_options.append(options)
+      self.clock.ms += self.ingest_takes_ms
       if self.ingest_answer is not None:
         return self.ingest_answer
       if not self._fast:
@@ -249,8 +251,8 @@ class Feed:
     """The inbox rows of the company, oldest first."""
     rows = await self.session.execute(
       text(
-        "SELECT t.*, a.ledger_account FROM transactions t LEFT JOIN cash_accounts a ON a.id = t.cash_account_id "
-        "WHERE t.company_id = :c ORDER BY t.date, t.external_id"
+        """SELECT t.*, a.ledger_account FROM transactions t LEFT JOIN cash_accounts a ON a.id = t.cash_account_id
+        WHERE t.company_id = :c ORDER BY t.date, t.external_id"""
       ),
       {"c": self.company},
     )

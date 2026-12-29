@@ -9,9 +9,7 @@ from api.tests.webshops.stripe_fakes import stripe_object
 
 def stripe_rows(txn: dict[str, Any], options: dict[str, bool]) -> dict[str, Any]:
   parsed = stripe_object(txn)
-  rows = map_balance_transaction(
-    "acct_1", parsed, managed_payments=options.get("managedPayments", False), keep_fee_whole=options.get("keepFeeWhole", False)
-  )
+  rows = map_balance_transaction("acct_1", parsed, managed_payments=options.get("managedPayments", False), keep_fee_whole=options.get("keepFeeWhole", False))
   return {"ledgerCurrency": is_ledger_currency(parsed), "withheld": withheld_tax_of(parsed), "rows": rows}
 
 
