@@ -38,9 +38,7 @@ async def test_records_a_refused_register_with_its_reason_advances_the_cursor_on
   await skip_refused("MIGRATION_LEASE_LOST", "customers", 1, "license", worker_id=uuid4())
 
   # A refusal ends the failure streak a job parked earlier carries.
-  await session.execute(
-    text("UPDATE migration_jobs SET failures = 3, error_code = 'PROVIDER_RESOURCE_FORBIDDEN' WHERE id = :j"), {"j": registers.job["id"]}
-  )
+  await session.execute(text("UPDATE migration_jobs SET failures = 3, error_code = 'PROVIDER_RESOURCE_FORBIDDEN' WHERE id = :j"), {"j": registers.job["id"]})
   await skip("customers", 1, "license")
   job = await registers.job_row()
   assert (job["phase"], job["resource_index"], job["next_page"], job["state"]) == ("discover", 2, 1, "running")

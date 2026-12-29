@@ -86,9 +86,7 @@ async def verdicts(base: SieJob, program: str, vouchers: Sequence[dict[str, Any]
 
 async def start_append(base: SieJob, file_hash: str = APPENDED, *, base_id: UUID | None = None, **options: Any) -> dict[str, Any]:
   s = base.s
-  return await start_sie_append_job(
-    base.session, s.company_id, s.user_id, s.fiscal_period_id, "append.se", file_hash, manifest(**options), base_id or base.id
-  )
+  return await start_sie_append_job(base.session, s.company_id, s.user_id, s.fiscal_period_id, "append.se", file_hash, manifest(**options), base_id or base.id)
 
 
 async def append_job(base: SieJob) -> SieJob:
@@ -177,9 +175,7 @@ class TestUndo:
       await request_undo(base)
     s = base.s
     with pytest.raises(RpcError, match="an append batch is live"):
-      await service.replace_sie_import_job(
-        base.session, s.company_id, s.user_id, s.fiscal_period_id, "corrected.se", CORRECTED, manifest("import"), base.id
-      )
+      await service.replace_sie_import_job(base.session, s.company_id, s.user_id, s.fiscal_period_id, "corrected.se", CORRECTED, manifest("import"), base.id)
 
   async def test_reverses_only_the_append_batch_then_lets_the_base_be_undone(self, base: SieJob) -> None:
     job = await appended_a3(base)

@@ -154,9 +154,7 @@ async def test_writes_the_verifikats_sek_amount_onto_a_linked_foreign_currency_i
     (date(2026, 5, 5), 503, (Line("1510", debit_amount=1000), Line("3105", credit_amount=1000))),
     (date(2026, 5, 6), 504, (Line("2440", debit_amount="2811.25"), Line("4010", credit_amount="2811.25"))),
   ]
-  entries = [
-    await registers.source_entry(year, number, "A", day, ("B", source), lines) for number, (day, source, lines) in enumerate(vouchers, start=1)
-  ]
+  entries = [await registers.source_entry(year, number, "A", day, ("B", source), lines) for number, (day, source, lines) in enumerate(vouchers, start=1)]
   for entry in entries:
     await post(session, entry)
   e_fx, e_sek, e_conflict, e_credit = entries
