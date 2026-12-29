@@ -5478,7 +5478,7 @@ tests/pg/reminders-automatic-mode.pg.test.ts,pg_test,invoicing,3,59,done,service
 tests/pg/remove-cash-account.pg.test.ts,pg_test,banking,16,413,done,"cases 16/16 (services/api/src/api/tests/banking/test_pg_remove_cash_account.py, 17 rows; the anon half of 'a session caller cannot name another actor' is not ported, DECISIONS banking.tests.01)"
 tests/pg/repair-stranded-transactions.pg.test.ts,pg_test,banking,5,282,done,"delta b0b481b9d..f55bc8614 ported by banking.delta.09: cases 5/5 (test_pg_repair_stranded_transactions.py; early, with is_transaction_booked)"
 tests/pg/replace-period-opening-balance-link-service-actor.pg.test.ts,pg_test,import_export,6,225,todo,
-tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,import_export,3,138,todo,
+tests/pg/replace-period-opening-balance-link.pg.test.ts,pg_test,import_export,3,138,done,services/api/src/api/tests/integrity/test_pg_replace_period_opening_balance_link.py; cases 3/3
 tests/pg/replace-system-tax-deadlines.pg.test.ts,pg_test,tax,15,478,done,services/api/src/api/tests/tax/test_pg_replace_system_tax_deadlines.py; cases 15/15 (the two lock cases on a scratch database)
 tests/pg/representation-account-descriptions.pg.test.ts,pg_test,platform,4,158,dropped,"cases 0/4; the one-time data migration 20261023011000 over existing charts has no Fortknox counterpart (PLAN 1 Data, DECISIONS 2026-11-15)"
 tests/pg/request-trace-ids.pg.test.ts,pg_test,platform,7,149,done,services/api/src/api/tests/integrity/test_pg_request_trace_ids.py; cases 7/7
@@ -5518,7 +5518,7 @@ tests/pg/sandbox-cleanup.pg.test.ts,pg_test,onboarding,28,1306,todo,
 tests/pg/sandbox-seed-attempts.pg.test.ts,pg_test,onboarding,1,16,done,"services/api/src/api/tests/integrity/test_pg_sandbox_seed_attempts.py; cases 1/1 (whole scenario needs_stub (claim_sandbox_seed/finish_sandbox_seed, onboarding python_service); RLS parts dropped)"
 tests/pg/sandbox-teardown-coverage.pg.test.ts,pg_test,onboarding,4,331,todo,
 tests/pg/scale-indexes.pg.test.ts,pg_test,platform,10,218,done,services/api/src/api/tests/integrity/test_pg_scale_indexes.py; cases 10/10 (the two candidate functions read from the repository's statements)
-tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,import_export,10,248,todo,
+tests/pg/security-api-keys-provider-tokens.pg.test.ts,pg_test,import_export,10,248,done,"services/api/src/api/tests/auth/test_pg_security_api_keys_provider_tokens.py; cases 10/10 (the RLS, column-freeze and service-role grant cases ask the same of the routes, PLAN 4.1 step 4; the EXECUTE grants as 'no SQL function')"
 tests/pg/security-role-gates-and-posting-integrity.pg.test.ts,pg_test,platform,17,439,done,"delta b0b481b9d..f55bc8614: +68/-54; services/api/src/api/tests/integrity/test_pg_security_role_gates_and_posting_integrity.py at the pin; cases 16/17 as 17 tests (14 run, 3 strict xfail). Run: the viewer insert refused by enforce_company_writer_role, next_voucher_number x2 and commit_journal_entry (ported early by bookkeeping), create_document_version, the owner-seat cases on the kept member/team/company triggers, the owner invitation refused by company_invitations_role_check (23514) with admin/member/viewer allowed (behind_pin marker removed), the new team invitation case (team_invitations_role_check, 23514; admin and member allowed), the new 'owner-invitation trigger is gone' case, the first-owner self-insert through api.teams.service.ensure_user_team as the pin does, the last assertion of 'tightens the leftover grants', the 'accepts a draft' half of the direct-header case. Strict xfail with Accounted's expected values: the journal insert-shape, voucher-sequence and posted-line checks fire only for current_user IN (anon, authenticated), FOLLOWUPS. Removed with the pin: the import_sie_journal_entries viewer case and validate_version_chain. Dropped: companies_insert foreign team (RLS WITH CHECK, PLAN 4.1 step 4; policy row stays todo for tenancy, FOLLOWUPS)"
 tests/pg/securitydefiner_write_rpc_tenant_guards.pg.test.ts,pg_test,platform,2,163,done,delta b0b481b9d..f55bc8614: +8/-101; services/api/src/api/tests/integrity/test_pg_securitydefiner_write_rpc_tenant_guards.py at the pin: Accounted removed the 6 reserve/release_voucher_range cases (RPCs dropped in 20261012100300) that Fortknox had already dropped; docstring updated; cases 2/2 (mark_entry_as_opening_balance runs since import_export.tests.01)
 tests/pg/seed-chart-of-accounts.pg.test.ts,pg_test,ledger,9,267,done,services/api/src/api/tests/ledger/test_pg_seed_chart_of_accounts.py; cases 9/9
@@ -5530,7 +5530,7 @@ tests/pg/shared-bank-renewal.pg.test.ts,pg_test,banking,12,148,done,"cases 12/12
 tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,platform,5,153,done,services/api/src/api/tests/integrity/test_pg_shift_premium_rule_forms.py; cases 5/5
 tests/pg/shopify-connections.pg.test.ts,pg_test,webshops,5,130,todo,
 tests/pg/sie-append-import.pg.test.ts,pg_test,import_export,11,280,todo,
-tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,todo,
+tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,done,"services/api/src/api/tests/import_export/test_pg_sie_duplicate_repair.py; cases 7/7 (stage_sie_duplicate_repair and stop_sie_duplicate_repair ported with it; dropped halves: anon/authenticated denied the table, the EXECUTE grant, PLAN 4.1 step 4)"
 tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,import_export,8,246,todo,
 tests/pg/sie-import-commit-actor.pg.test.ts,pg_test,bookkeeping,5,183,done,services/api/src/api/tests/bookkeeping/test_pg_sie_import_commit_actor.py; cases 5/5 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions)
 tests/pg/sie-import-invariants.pg.test.ts,pg_test,import_export,14,325,todo,
@@ -5538,14 +5538,14 @@ tests/pg/sie-import-number-gap.pg.test.ts,pg_test,import_export,5,209,todo,
 tests/pg/sie-import-replace-linked-year.pg.test.ts,pg_test,import_export,0,140,todo,
 tests/pg/sie-import-result-transfer.pg.test.ts,pg_test,import_export,5,508,todo,
 tests/pg/sie-import-undone-at.pg.test.ts,pg_test,import_export,5,248,todo,
-tests/pg/sie-job-failure-retry-cap.pg.test.ts,pg_test,import_export,4,199,todo,
+tests/pg/sie-job-failure-retry-cap.pg.test.ts,pg_test,import_export,4,199,done,services/api/src/api/tests/import_export/test_pg_sie_job_failure_retry_cap.py; cases 4/4
 tests/pg/sie-job-stall-cap.pg.test.ts,pg_test,import_export,9,329,todo,
 tests/pg/sie-job-stop-taken-source-voucher.pg.test.ts,pg_test,bookkeeping,6,258,done,services/api/src/api/tests/bookkeeping/test_pg_sie_job_stop_taken_source_voucher.py; cases 5/6 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions; dropped: the EXECUTE grants case)
-tests/pg/sie-legacy-import-dead-end.pg.test.ts,pg_test,import_export,16,298,todo,
+tests/pg/sie-legacy-import-dead-end.pg.test.ts,pg_test,import_export,16,298,done,services/api/src/api/tests/import_export/test_pg_sie_legacy_import_dead_end.py; cases 16/16 (the migration's data statement runs from the test: no Fortknox revision has it)
 tests/pg/sie-observer-concurrency.pg.test.ts,pg_test,ledger,4,102,done,services/api/src/api/tests/ledger/test_pg_sie_observer_concurrency.py; cases 4/4 on a scratch database with two committing sessions; the service_role switch dropped (PLAN 4.1 step 4)
-tests/pg/sie-repair-race.pg.test.ts,pg_test,import_export,1,53,todo,
+tests/pg/sie-repair-race.pg.test.ts,pg_test,import_export,1,53,done,services/api/src/api/tests/import_export/test_pg_sie_repair_race.py; cases 1/1
 tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,ledger,6,149,done,services/api/src/api/tests/ledger/test_pg_sie_report_lease_concurrency.py; cases 6/6 as tests.csv counts (all 11 parametrizations ported) on a scratch database
-tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,import_export,4,45,todo,
+tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,import_export,4,45,done,"services/api/src/api/tests/import_export/test_pg_sie_writer_timeouts.py; cases 3/4 (the hook's raising half in services/api/src/api/tests/platform/test_statement_timeout.py; dropped: callable by every request role, PLAN 4.1 step 4)"
 tests/pg/sie-sandbox-cleanup.pg.test.ts,pg_test,onboarding,8,156,todo,
 tests/pg/sie-undo-actor.pg.test.ts,pg_test,import_export,7,283,todo,
 tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,import_export,8,318,todo,

@@ -18,11 +18,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.journal_rpc import RpcError, as_rpc_error
 from api.common.db import current_db_context, sanctioned
-from api.common.db.statement_timeout import apply_rpc_statement_timeout
+from api.common.db.statement_timeout import apply_rpc_statement_timeout, function_statement_timeout
 from api.sie.job_rpc import CHANGED, INVALID, STALE, Id, Job, as_json, job_actor, lock_sie_execution, release_year, uid
 
 _ACTOR_TYPES: Final = ("user", "api_key", "mcp_oauth", "cron", "system", "agent_chat", "service_account")
 _REPAIR_ACTOR: Final = ("system", "SIE duplicate repair")
+
+WRITER_TIMEOUT: Final = "30s"
+"""What the functions gave each of their statements, below the HTTP gateway's limit."""
 
 type Actor = tuple[str | None, str | None]
 
@@ -296,7 +299,8 @@ async def write_sie_job_entries(session: AsyncSession, company_id: Id, user_id: 
   """`write_sie_job_entries(p_company_id, p_user_id, p_fiscal_period_id, p_entries)`: post the entries, numbered per series
   in their order, or nothing. An entry's numberGap (crm#1599) holds that many numbers before it, recorded as one
   explained gap (BFNAR 2013:2). The signed-in-user guard has no caller here: only the job's worker writes."""
-  return await _write_entries(session, uid(company_id), uid(user_id), uid(period_id), as_json(entries))
+  async with function_statement_timeout(session, WRITER_TIMEOUT):
+    return await _write_entries(session, uid(company_id), uid(user_id), uid(period_id), as_json(entries))
 
 
 async def _write_entries(session: AsyncSession, company: UUID, user: UUID, period: UUID, entries: str) -> dict[str, Any]:
@@ -644,7 +648,7 @@ async def undo_sie_import_chunk(session: AsyncSession, company_id: Id, import_id
     raise RpcError("SIE job is not undoing")
   company = job["company_id"]
   actor: Actor = (job["undo_actor_type"], job["undo_actor_label"])
-  async with _committing_as(session, actor):
+  async with function_statement_timeout(session, WRITER_TIMEOUT), _committing_as(session, actor):
     await _take_writer_slot(session)
     batch = (await _run(session, _NEXT_BATCH, i=job["id"], c=company)).all()
     if not batch:
@@ -808,7 +812,7 @@ async def undo_sie_duplicate_repair_chunk(session: AsyncSession, company_id: Id,
   if job["job_kind"] != "duplicate_repair" or job["job_phase"] != "undo":
     raise RpcError("SIE job is not a reviewed repair")
   company, batch = job["company_id"], job["id"]
-  async with _committing_as(session, _REPAIR_ACTOR):
+  async with function_statement_timeout(session, WRITER_TIMEOUT), _committing_as(session, _REPAIR_ACTOR):
     await _take_writer_slot(session)
     items = (await _run(session, _NEXT_REPAIRS, i=batch)).all()
     if not items:

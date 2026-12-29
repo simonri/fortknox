@@ -19,8 +19,8 @@ from api.bookkeeping.journal_rpc import RpcError, as_rpc_error
 from api.reconciliation.service import reconcile_sie_import
 from api.sie.job_rpc import CHANGED, COMPANY_LOCK, INVALID, STALE, Id, Job, as_json, authorize, job_actor, uid
 
-_NOT_FOUND: Final = "P0002"
-_DENIED: Final = "42501"
+NOT_FOUND: Final = "P0002"
+DENIED: Final = "42501"
 _SHA256: Final = re.compile(r"[0-9a-f]{64}")
 _MANIFEST_BYTES: Final = 1_000_000
 
@@ -33,17 +33,17 @@ async def _row(session: AsyncSession, statement: str, **params: Any) -> dict[str
   return None if row is None else dict(row)
 
 
-async def _lock_company(session: AsyncSession, company_id: UUID) -> None:
+async def lock_company(session: AsyncSession, company_id: UUID) -> None:
   await session.execute(text(f"SELECT pg_advisory_xact_lock({COMPANY_LOCK})"), {"c": company_id})
 
 
-async def _locked_period(session: AsyncSession, company_id: UUID, period_id: Id | None) -> dict[str, Any] | None:
+async def locked_period(session: AsyncSession, company_id: UUID, period_id: Id | None) -> dict[str, Any] | None:
   if period_id is None:
     return None
   return await _row(session, "SELECT * FROM fiscal_periods WHERE id = :p AND company_id = :c FOR UPDATE", p=uid(period_id), c=company_id)
 
 
-async def _is_administrator(session: AsyncSession, company_id: UUID, actor: UUID) -> bool:
+async def is_administrator(session: AsyncSession, company_id: UUID, actor: UUID) -> bool:
   member = "SELECT 1 FROM company_members WHERE company_id = :c AND user_id = :a AND role IN ('owner', 'admin')"
   return await _row(session, member, c=company_id, a=actor) is not None
 
@@ -216,9 +216,9 @@ async def _check_manifest(session: AsyncSession, file_hash: str | None, manifest
 
 async def _open_period(session: AsyncSession, company_id: UUID, period_id: Id, manifest: str) -> dict[str, Any]:
   """The year, locked, when it is open and the file's year fits in it."""
-  period = await _locked_period(session, company_id, period_id)
+  period = await locked_period(session, company_id, period_id)
   if period is None:
-    raise RpcError("Fiscal period not found", _NOT_FOUND)
+    raise RpcError("Fiscal period not found", NOT_FOUND)
   fits = await _row(
     session,
     """SELECT 1 FROM (SELECT CAST(CAST(:m AS jsonb) #>> '{input,fiscalYear,start}' AS date) AS first,
@@ -306,7 +306,7 @@ async def start_sie_import_job(
   await _check_manifest(session, file_hash, manifest)
   source = _source_manifest(manifest)
   sent = as_json(source)
-  await _lock_company(session, company)
+  await lock_company(session, company)
   period = await _open_period(session, company, period_id, sent)
   job = await _live_job(session, company, period_id, file_hash, sent, but=supersedes_import_id)
   if job is not None:
@@ -358,7 +358,7 @@ async def start_sie_append_job(
   program = manifest.get("source_program")
   source = _source_manifest(manifest, source_program=program if isinstance(program, str) else None)
   sent = as_json(source)
-  await _lock_company(session, company)
+  await lock_company(session, company)
   period = await _open_period(session, company, period_id, sent)
   job = await _live_job(session, company, period_id, file_hash, sent)
   if job is not None:
@@ -382,7 +382,7 @@ async def replace_sie_import_job(
   """`replace_sie_import_job`: Ersätt import. The import to replace is undone and the new job waits behind it."""
   company = uid(company_id)
   await authorize(session, company, actor)
-  await _lock_company(session, company)
+  await lock_company(session, company)
   previous = await _row(
     session,
     "SELECT * FROM sie_imports WHERE id = :s AND company_id = :c AND fiscal_period_id = :p FOR UPDATE",
@@ -407,7 +407,7 @@ async def replace_sie_import_job(
     return _without_verdict(job)
   if previous["job_state"] not in ("completed", "undoing", "undone"):
     raise RpcError("SIE import is unfinished: resume or undo it first", STALE)
-  period = await _locked_period(session, company, period_id)
+  period = await locked_period(session, company, period_id)
   if period is not None:
     refusal = await sie_write_lock_refusal(session, company, period_id, period["period_start"], period["period_end"], "replace")
     if refusal is not None:
@@ -427,7 +427,7 @@ async def replace_sie_import_job(
 async def _locked_job(session: AsyncSession, company_id: UUID, import_id: UUID) -> Job:
   job = await _row(session, "SELECT * FROM sie_imports WHERE id = :i AND company_id = :c FOR UPDATE", i=import_id, c=company_id)
   if job is None or job["job_state"] is None:
-    raise RpcError("SIE execution not found", _NOT_FOUND)
+    raise RpcError("SIE execution not found", NOT_FOUND)
   return job
 
 
@@ -458,9 +458,9 @@ async def request_sie_import_undo(
   anything is queued. `actor_type` and `actor_label` are who asked, which every storno records."""
   await authorize(session, company_id, actor)
   company, job_id, asker = uid(company_id), uid(import_id), uid(actor)
-  if not await _is_administrator(session, company, asker):
-    raise RpcError("SIE reversal requires company owner or administrator", _DENIED)
-  await _lock_company(session, company)
+  if not await is_administrator(session, company, asker):
+    raise RpcError("SIE reversal requires company owner or administrator", DENIED)
+  await lock_company(session, company)
   job = await _locked_job(session, company, job_id)
   if job["job_kind"] != "import":
     raise RpcError("Reviewed repair requires its reviewed stop action", STALE)
@@ -473,7 +473,7 @@ async def request_sie_import_undo(
     raise RpcError("Another SIE execution must finish before undo", STALE)
   # A lock date takes the same row locks before it moves (guard_sie_company_lock_date), so the lock refusal below holds
   # until the hold is committed.
-  period = await _locked_period(session, company, job["fiscal_period_id"])
+  period = await locked_period(session, company, job["fiscal_period_id"])
   if await _row(session, _LIVE_REVERSAL, **given) is not None:
     raise RpcError("SIE undo requires review: a voucher reversal is already in progress", STALE)
   if await _row(session, _LIVE_CORRECTION, **given) is not None:
@@ -503,12 +503,12 @@ async def resume_sie_import_job(session: AsyncSession, company_id: Id, import_id
   progress; a finished job is answered as it is."""
   await authorize(session, company_id, actor)
   company, job_id, asker = uid(company_id), uid(import_id), uid(actor)
-  await _lock_company(session, company)
+  await lock_company(session, company)
   job = await _locked_job(session, company, job_id)
   if job["job_state"] in ("completed", "undone", "failed"):
     return job
-  if asker != job_actor(job) and not await _is_administrator(session, company, asker):
-    raise RpcError("SIE recovery requires company administrator", _DENIED)
+  if asker != job_actor(job) and not await is_administrator(session, company, asker):
+    raise RpcError("SIE recovery requires company administrator", DENIED)
   if job["job_kind"] == "import" and job["job_phase"] == "undo":
     await _refuse_locked_undo(session, company, job_id)
   await session.execute(text("UPDATE sie_imports SET execution_actor_id = :a, next_attempt_at = NULL WHERE id = :i"), {"a": asker, "i": job_id})
