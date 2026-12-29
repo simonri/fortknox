@@ -88,9 +88,14 @@ def _number_key(raw: Any) -> str | None:
   return None
 
 
-def _party_identity(party: Mapping[str, Any]) -> str | None:
+def party_number(party: Mapping[str, Any]) -> str | None:
+  """The org number or personnummer a provider's party states, as it is written there."""
   number = next((i.get("id") for i in party.get("identifications") or [] if i.get("schemeId") == "SE:ORGNR"), None)
-  return party_org_key(number or (party.get("legalEntity") or {}).get("companyId"))
+  return number or (party.get("legalEntity") or {}).get("companyId") or None
+
+
+def _party_identity(party: Mapping[str, Any]) -> str | None:
+  return party_org_key(party_number(party))
 
 
 def _party_vat(party: Mapping[str, Any]) -> str | None:

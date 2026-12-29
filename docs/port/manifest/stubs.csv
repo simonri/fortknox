@@ -1240,7 +1240,7 @@ web:apps/web/src/components/import/UnderlagImportWizard.tsx,import_export,import
 web:apps/web/src/components/arkiv/DefList.tsx,arkiv,import_export.web.03,"src/components/arkiv/DefList.tsx:DefList,DefRow (ported ahead; ImportResultStep; Section, SourceLink, inlineHref and shortFileName remain for arkiv.web.01)",todo,
 api.migration_providers.document_import_continuation.run_document_import_continuation,import_export,import_export.api.17,src/extensions/general/arcim-migration/lib/document-import-continuation.ts:runDocumentImportContinuation,done,ported: services/api/src/api/migration_providers/document_import_continuation.py
 api.migration_providers.fortnox_topup.run_fortnox_topups,import_export,import_export.api.17,src/extensions/general/arcim-migration/lib/fortnox-topup.ts:runFortnoxTopups,done,ported: services/api/src/api/migration_providers/fortnox_topup.py
-api.migration_providers.repair_imported_registers.run_register_repair,import_export,import_export.api.17,src/extensions/general/arcim-migration/lib/repair-imported-registers.ts:runRegisterRepair,todo,
+api.migration_providers.repair_imported_registers.run_register_repair,import_export,import_export.api.17,src/extensions/general/arcim-migration/lib/repair-imported-registers.ts:runRegisterRepair,done,ported in import_export.api.18
 api.sie.bgmax.attach.attach_bg_max_deposits,import_export,import_export.api.17,src/lib/import/bgmax/attach.ts:attachBgMaxDeposits,todo,
 api.sie.bgmax.parser.parse_bg_max,import_export,import_export.api.17,src/lib/import/bgmax/parser.ts:parseBgMax,todo,
 api.sie.camt054.parser.parse_camt054,import_export,import_export.api.17,src/lib/import/camt054/parser.ts:parseCamt054,todo,

@@ -1310,9 +1310,9 @@ src/extensions/general/arcim-migration/lib/__tests__/plan-invoice-line-completio
 src/extensions/general/arcim-migration/lib/__tests__/provider-client.test.ts,test,import_export,30,704,done,"services/api/src/api/tests/import_export/test_provider_client.py TestConsentOwnership, TestBokio, TestBjornLunden, TestWint; cases 30/30"
 src/extensions/general/arcim-migration/lib/__tests__/refresh-migrated-payment-state.test.ts,test,import_export,15,339,done,services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py; cases 15/15
 src/extensions/general/arcim-migration/lib/__tests__/relink-registration-vouchers.test.ts,test,import_export,7,263,done,services/api/src/api/tests/import_export/test_relink_registration_vouchers.py; cases 7/7 on real invoice rows
-src/extensions/general/arcim-migration/lib/__tests__/repair-fortnox-supplier-numbers.test.ts,test,import_export,22,327,todo,
-src/extensions/general/arcim-migration/lib/__tests__/repair-imported-registers.test.ts,test,import_export,30,531,todo,
-src/extensions/general/arcim-migration/lib/__tests__/replaced-copy-underlag.test.ts,test,import_export,6,95,todo,
+src/extensions/general/arcim-migration/lib/__tests__/repair-fortnox-supplier-numbers.test.ts,test,import_export,22,327,done,services/api/src/api/tests/import_export/test_repair_fortnox_supplier_numbers.py; cases 22/22
+src/extensions/general/arcim-migration/lib/__tests__/repair-imported-registers.test.ts,test,import_export,30,531,done,services/api/src/api/tests/import_export/test_repair_imported_registers.py; cases 30/30; its 'function not deployed' cases have no undeployed function here: any failed append is kept for the end of the run
+src/extensions/general/arcim-migration/lib/__tests__/replaced-copy-underlag.test.ts,test,import_export,6,95,done,"services/api/src/api/tests/import_export/test_replaced_copy_underlag.py; cases 4/6 (no function to be missing before its migration, and the read answers an int)"
 src/extensions/general/arcim-migration/lib/__tests__/sie-fetcher.test.ts,test,import_export,22,628,done,"services/api/src/api/tests/import_export/test_sie_fetcher.py; cases 22/22, plus the empty export, the older WINT selection and the hole in WINT's years"
 src/extensions/general/bolagsverket/__tests__/client.test.ts,test,company_lookup,12,100,todo,
 src/extensions/general/bolagsverket/__tests__/index.test.ts,test,company_lookup,17,363,todo,
@@ -3241,8 +3241,8 @@ src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,done,ser
 src/lib/import/__tests__/undo-bank-file-import.pg.test.ts,pg_test,import_export,6,260,done,"services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 5/6 (EXECUTE grants to anon and PUBLIC have no counterpart: no Postgres roles in Fortknox; the spoofed actor is a member at the route, which passes only the signed-in user)"
 src/lib/import/__tests__/undo-sie-import-actor.pg.test.ts,pg_test,import_export,4,34,done,services/api/src/api/tests/import_export/test_pg_undo_sie_import_actor.py; cases 4/4
 src/lib/import/__tests__/upload-step-dropzone.test.ts,test,import_export,3,42,done,apps/web/src/components/import/upload-step-dropzone.test.ts; cases 3/3 (all five upload steps)
-src/lib/import/articles/__tests__/browser-parse.test.ts,test,import_export,7,164,todo,
-src/lib/import/articles/__tests__/bulk-update.test.ts,test,import_export,5,84,todo,
+src/lib/import/articles/__tests__/browser-parse.test.ts,test,import_export,7,164,done,"apps/web/src/lib/import/articles/browser-parse.test.ts; cases 7/7 (the copied parser, column detector and workbook reader keep their own suites beside them)"
+src/lib/import/articles/__tests__/bulk-update.test.ts,test,import_export,5,84,done,services/api/src/api/tests/import_export/test_article_bulk_update.py; cases 5/5
 src/lib/import/articles/__tests__/column-detector.test.ts,test,import_export,7,62,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7
 src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,import_export,1,36,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestHousework; cases 1/1
 src/lib/import/articles/__tests__/parser.test.ts,test,import_export,21,344,done,services/api/src/api/tests/import_export/test_article_file_parser.py; cases 21/21

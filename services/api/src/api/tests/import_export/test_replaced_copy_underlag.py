@@ -36,9 +36,7 @@ async def test_answers_0_when_no_verifikat_is_in_that_state(session: AsyncSessio
 
 
 @pytest.mark.parametrize("failure", ["canceling statement due to statement timeout", "fetch failed"])
-async def test_answers_0_and_logs_the_failure_when_the_read_fails(
-  session: AsyncSession, monkeypatch: pytest.MonkeyPatch, log: LogSpy, failure: str
-) -> None:
+async def test_answers_0_and_logs_the_failure_when_the_read_fails(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, log: LogSpy, failure: str) -> None:
   error = RuntimeError(failure)
   Fakes(monkeypatch).patch(status_route.replaced_copy_underlag, "underlag_left_on_replaced_copies", error)
   assert await count_underlag_on_replaced_copies(session, "00000000-0000-0000-0000-000000000001") == 0
