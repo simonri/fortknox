@@ -66,7 +66,6 @@ SCHEDULED_JOBS: tuple[ScheduledJob, ...] = (
   ScheduledJob("/api/receipt-hunt/cron", "30 5 * * *", 300),
   ScheduledJob("/api/peppol/inbound/cron", "*/10 * * * *", 300),
   ScheduledJob("/api/digital-mailboxes/cron", "3-59/10 * * * *", 300),
-  ScheduledJob("/api/billing/usage/cron", "0 6 1 * *", 300),
   ScheduledJob("/api/agent/categorize/cron", "*/10 * * * *", 300),
   ScheduledJob("/api/peppol/outbound/status/cron", "5,20,35,50 * * * *", 300),
   ScheduledJob("/api/peppol/daily-report/cron", "0 5 * * *", 300),

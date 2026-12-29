@@ -113,8 +113,7 @@ export function visibleSettingsSections(
   const defs = [
     section("account", "/settings/account", "account", true),
     section("security", "/settings/security", "account", true),
-    // Byrå scope: members & roles is the one byrå-level section; billing is
-    // company-scoped (team-billed byråer have no per-company subscription).
+    // Byrå scope: members & roles is the one byrå-level section.
     section("team", "/settings/team", "byra", byraScope),
     // Varumärke (WL-17): byrå owner/admin edits the brand logo; members see
     // nothing (the section would be read-only noise for them).
@@ -129,7 +128,6 @@ export function visibleSettingsSections(
     // status and switch (Profiles and Suggestions, winding down and Anpassa).
     section("anpassa", "/settings/anpassa", "company", hasCompany),
     section("members", "/settings/members", "company", hasCompany),
-    section("billing", "/settings/billing", "company", !byraScope),
     section("bookkeeping", "/settings/bookkeeping", "accounting", hasCompany),
     section("fiscal-years", "/settings/fiscal-years", "accounting", hasCompany),
     section("tax", "/settings/tax", "accounting", hasCompany),

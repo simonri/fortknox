@@ -111,7 +111,7 @@ url,file,module,lines,status,notes
 /settings/backup,src/app/(dashboard)/settings/backup/page.tsx,tenancy,24,done,apps/web/src/routes/_app/settings/backup.tsx (beforeLoad redirect) at f55bc8614 by tenancy.delta.01: comment only
 /settings/bank-payments,src/app/(dashboard)/settings/bank-payments/page.tsx,tenancy,6,done,apps/web/src/routes/_app/settings/bank-payments.tsx
 /settings/banking,src/app/(dashboard)/settings/banking/page.tsx,banking,13,done,apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; renders; the enable-banking settings panel is ported (banking.web.07)
-/settings/billing,src/app/(dashboard)/settings/billing/page.tsx,billing,16,todo,
+/settings/billing,src/app/(dashboard)/settings/billing/page.tsx,billing,16,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 /settings/bookkeeping,src/app/(dashboard)/settings/bookkeeping/page.tsx,tenancy,5,done,"apps/web/src/routes/_app/settings/bookkeeping.tsx renders BookkeepingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until its render-path stubs land: bookkeeping's voucher-series-resolver (voucherSeriesLabel, buildVoucherSeriesOptions) and ledger's useCashAccounts (RULINGS 14)"
 /settings/brand,src/app/(dashboard)/settings/brand/page.tsx,tenancy,7,done,apps/web/src/routes/_app/settings/brand.tsx renders BrandSettingsContent (ported early by tenancy.web.01); renders fully (RULINGS 14)
 /settings/collections,src/app/(dashboard)/settings/collections/page.tsx,tenancy,5,done,apps/web/src/routes/_app/settings/collections.tsx
