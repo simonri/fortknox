@@ -23,14 +23,7 @@ from uuid import UUID
 
 import pytest
 from api.companies.scoping import company_scope
-from api.models.corporate import (
-  BeneficialOwnerAssessment,
-  Dividend,
-  DividendDistribution,
-  ShareholderContribution,
-  ShareRegisterEvent,
-  ShareRegisterSetting,
-)
+from api.models.corporate import BeneficialOwnerAssessment, Dividend, DividendDistribution, ShareholderContribution, ShareRegisterEvent, ShareRegisterSetting
 from api.models.platform import (
   Budget,
   BudgetLine,

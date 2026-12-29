@@ -46,7 +46,7 @@ async def insert_share_event(session: AsyncSession, company_id: UUID, **values: 
   """Enters it, and has the database replay the whole register now rather than at commit, so a refusal is this entry's. Answers the
   number and the days the database gave it."""
   e = ShareRegisterEvent
-  statement = insert(e).values(company_id=company_id, **values).returning(e.id, e.event_number, e.event_date, e.occurred_on)
+  statement = insert(ShareRegisterEvent).values(company_id=company_id, **values).returning(e.id, e.event_number, e.event_date, e.occurred_on)
   entered = pg_row((await session.execute(statement)).mappings().one())
   await session.execute(text("SET CONSTRAINTS share_register_events_validate IMMEDIATE"))
   await session.execute(text("SET CONSTRAINTS share_register_events_validate DEFERRED"))
@@ -317,13 +317,15 @@ async def signatory_rules(session: AsyncSession, company_id: UUID) -> list[Signa
 async def insert_signatory_rule(session: AsyncSession, company_id: UUID, **values: Any) -> str:
   """Stamped by the clock, not the transaction: rules added in one request keep their order."""
   r = CompanySignatoryRule
-  statement = insert(r).values(company_id=company_id, created_at=func.clock_timestamp(), **values).returning(r.id)
+  statement = insert(CompanySignatoryRule).values(company_id=company_id, created_at=func.clock_timestamp(), **values).returning(r.id)
   return str((await session.execute(statement)).scalar_one())
 
 
 async def end_open_signatory_rules(session: AsyncSession, company_id: UUID, rule_ids: Collection[str], valid_to: date) -> None:
   r = CompanySignatoryRule
-  await session.execute(update(r).where(r.company_id == company_id, r.id.in_(_uuids(rule_ids)), r.valid_to.is_(None)).values(valid_to=valid_to))
+  await session.execute(
+    update(CompanySignatoryRule).where(r.company_id == company_id, r.id.in_(_uuids(rule_ids)), r.valid_to.is_(None)).values(valid_to=valid_to)
+  )
 
 
 async def beneficial_owner_roles(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
