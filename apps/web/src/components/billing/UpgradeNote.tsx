@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
-import { markPortStub } from "@/lib/port-stub";
 
 /**
- * Stub of Accounted's src/components/billing/UpgradeNote.tsx (billing.web.01), the paywall note the settings
- * Skatteverket panel (SkatteverketConnectPanel, tenancy.web.01) renders when the capability is missing: renders
- * nothing until the owner ports it. Row: docs/port/manifest/stubs/tenancy.csv.
+ * Where Accounted says a feature needs a subscription. Fortknox is free (docs/port/RULINGS.md 17), so it says nothing;
+ * the callers keep it so the note can return with a price.
  */
 export function UpgradeNote(_props: {
   children?: ReactNode;
@@ -12,6 +10,5 @@ export function UpgradeNote(_props: {
   /** The link's text (PeppolReceiveSettings passes its own). */
   linkLabel?: string;
 }) {
-  markPortStub("src/components/billing/UpgradeNote.tsx:UpgradeNote");
   return null;
 }

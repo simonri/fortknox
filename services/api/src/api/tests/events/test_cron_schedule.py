@@ -87,5 +87,5 @@ class TestTheScheduledJobs:
   def test_are_the_vercel_crons_of_the_manifest_on_the_same_schedules(self) -> None:
     # crons.csv lists every scheduled job of Accounted's vercel.json at the pin (and the pg_cron jobs).
     with CRONS_CSV.open() as f:
-      vercel = {row["path"]: row["schedule"] for row in csv.DictReader(f) if row["path"].startswith("/api/")}
+      vercel = {row["path"]: row["schedule"] for row in csv.DictReader(f) if row["path"].startswith("/api/") and row["status"] != "dropped"}
     assert {job.path: job.schedule for job in SCHEDULED_JOBS} == vercel

@@ -44,7 +44,7 @@ def _actor_for(row: dict[str, str]) -> str:
 def test_every_manifest_cron_has_exactly_one_actor_on_its_schedule_in_utc() -> None:
   # A cron the last re-pin added (or rescheduled) gets its actor in its events delta chunk.
   pending = pending_repin("crons")
-  rows = [r for r in _manifest("crons.csv") if r["path"] not in pending]
+  rows = [r for r in _manifest("crons.csv") if r["path"] not in pending and r["status"] != "dropped"]
   assert rows
   scheduled = _scheduled()
   for row in rows:
