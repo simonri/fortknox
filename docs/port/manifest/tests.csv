@@ -5533,13 +5533,13 @@ tests/pg/sie-append-import.pg.test.ts,pg_test,import_export,11,280,done,services
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,done,"services/api/src/api/tests/import_export/test_pg_sie_duplicate_repair.py; cases 7/7 (stage_sie_duplicate_repair and stop_sie_duplicate_repair ported with it; dropped halves: anon/authenticated denied the table, the EXECUTE grant, PLAN 4.1 step 4)"
 tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,import_export,8,246,done,services/api/src/api/tests/import_export/test_pg_sie_import_admission_refusal.py; cases 8/8
 tests/pg/sie-import-commit-actor.pg.test.ts,pg_test,bookkeeping,5,183,done,services/api/src/api/tests/bookkeeping/test_pg_sie_import_commit_actor.py; cases 5/5 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions)
-tests/pg/sie-import-invariants.pg.test.ts,pg_test,import_export,14,325,todo,
-tests/pg/sie-import-number-gap.pg.test.ts,pg_test,import_export,5,209,todo,
-tests/pg/sie-import-replace-linked-year.pg.test.ts,pg_test,import_export,0,140,todo,
-tests/pg/sie-import-result-transfer.pg.test.ts,pg_test,import_export,5,508,todo,
-tests/pg/sie-import-undone-at.pg.test.ts,pg_test,import_export,5,248,todo,
+tests/pg/sie-import-invariants.pg.test.ts,pg_test,import_export,14,325,done,"services/api/src/api/tests/import_export/test_pg_sie_import_invariants.py and services/api/src/api/tests/bookkeeping/test_pg_register_and_sie_reads.py; cases 12/14 (dropped 2: EXECUTE grants and the run as service_role, PLAN 4.1 step 4)"
+tests/pg/sie-import-number-gap.pg.test.ts,pg_test,import_export,5,209,done,services/api/src/api/tests/import_export/test_pg_sie_import_number_gap.py; cases 5/5
+tests/pg/sie-import-replace-linked-year.pg.test.ts,pg_test,import_export,0,140,done,services/api/src/api/tests/import_export/test_pg_sie_import_replace_linked_year.py; cases 1/1 (4 runs)
+tests/pg/sie-import-result-transfer.pg.test.ts,pg_test,import_export,5,508,done,services/api/src/api/tests/import_export/test_pg_sie_import_result_transfer.py; cases 5/5
+tests/pg/sie-import-undone-at.pg.test.ts,pg_test,import_export,5,248,done,services/api/src/api/tests/import_export/test_pg_sie_import_undone_at.py; cases 5/5 (the client write is role-gated: strict xfail in services/api/src/api/tests/integrity/test_pg_schema_05_functions.py)
 tests/pg/sie-job-failure-retry-cap.pg.test.ts,pg_test,import_export,4,199,done,services/api/src/api/tests/import_export/test_pg_sie_job_failure_retry_cap.py; cases 4/4
-tests/pg/sie-job-stall-cap.pg.test.ts,pg_test,import_export,9,329,todo,
+tests/pg/sie-job-stall-cap.pg.test.ts,pg_test,import_export,9,329,done,"services/api/src/api/tests/import_export/test_pg_sie_job_stall_cap.py; cases 8/9 (dropped 1: EXECUTE grants, PLAN 4.1 step 4)"
 tests/pg/sie-job-stop-taken-source-voucher.pg.test.ts,pg_test,bookkeeping,6,258,done,services/api/src/api/tests/bookkeeping/test_pg_sie_job_stop_taken_source_voucher.py; cases 5/6 (needs_stub: import_export's SIE job RPCs; checked once against the SQL functions; dropped: the EXECUTE grants case)
 tests/pg/sie-legacy-import-dead-end.pg.test.ts,pg_test,import_export,16,298,done,services/api/src/api/tests/import_export/test_pg_sie_legacy_import_dead_end.py; cases 16/16 (the migration's data statement runs from the test: no Fortknox revision has it)
 tests/pg/sie-observer-concurrency.pg.test.ts,pg_test,ledger,4,102,done,services/api/src/api/tests/ledger/test_pg_sie_observer_concurrency.py; cases 4/4 on a scratch database with two committing sessions; the service_role switch dropped (PLAN 4.1 step 4)

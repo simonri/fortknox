@@ -1606,3 +1606,15 @@ tests,tests/pg/sie-append-import.pg.test.ts,done,services/api/src/api/tests/impo
 files,tests/pg/sie-import-admission-refusal.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_admission_refusal.py; cases 8/8
 tests,tests/pg/sie-import-admission-refusal.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_admission_refusal.py; cases 8/8
 chunks,import_export.tests.03,done,"16/16 file rows closed in 3 parts; cases 61/63, the 2 dropped are EXECUTE grants (PLAN 4.1 step 4)"
+files,tests/pg/sie-import-invariants.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_import_invariants.py and services/api/src/api/tests/bookkeeping/test_pg_register_and_sie_reads.py; cases 12/14 (dropped 2: EXECUTE grants and the run as service_role, PLAN 4.1 step 4)"
+tests,tests/pg/sie-import-invariants.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_import_invariants.py and services/api/src/api/tests/bookkeeping/test_pg_register_and_sie_reads.py; cases 12/14 (dropped 2: EXECUTE grants and the run as service_role, PLAN 4.1 step 4)"
+files,tests/pg/sie-import-number-gap.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_number_gap.py; cases 5/5
+tests,tests/pg/sie-import-number-gap.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_number_gap.py; cases 5/5
+files,tests/pg/sie-import-replace-linked-year.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_replace_linked_year.py; cases 1/1 (4 runs)
+tests,tests/pg/sie-import-replace-linked-year.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_replace_linked_year.py; cases 1/1 (4 runs)
+files,tests/pg/sie-import-result-transfer.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_result_transfer.py; cases 5/5
+tests,tests/pg/sie-import-result-transfer.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_result_transfer.py; cases 5/5
+files,tests/pg/sie-import-undone-at.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_undone_at.py; cases 5/5 (the client write is role-gated: strict xfail in services/api/src/api/tests/integrity/test_pg_schema_05_functions.py)
+tests,tests/pg/sie-import-undone-at.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_undone_at.py; cases 5/5 (the client write is role-gated: strict xfail in services/api/src/api/tests/integrity/test_pg_schema_05_functions.py)
+files,tests/pg/sie-job-stall-cap.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job_stall_cap.py; cases 8/9 (dropped 1: EXECUTE grants, PLAN 4.1 step 4)"
+tests,tests/pg/sie-job-stall-cap.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job_stall_cap.py; cases 8/9 (dropped 1: EXECUTE grants, PLAN 4.1 step 4)"
