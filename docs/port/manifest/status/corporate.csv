@@ -426,3 +426,7 @@ stubs,api.corporate.commitments.securities.update_security,done,ported by corpor
 stubs,api.corporate.commitments.group_links.list_group_links,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
 stubs,api.corporate.commitments.group_links.create_group_link,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
 stubs,api.corporate.commitments.group_links.update_group_link,done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
+tests,src/lib/commitments/__tests__/note-text.test.ts,done,cases 10/10: services/api/src/api/tests/corporate/test_note_text.py
+tests,src/lib/commitments/__tests__/register-view.test.ts,done,cases 8/8: apps/web/src/lib/commitments/register-view.test.ts
+tests,src/lib/commitments/__tests__/schedule.test.ts,done,cases 11/11: services/api/src/api/tests/corporate/test_agreement_schedule.py
+tests,src/lib/commitments/__tests__/services.test.ts,done,cases 16/16: services/api/src/api/tests/corporate/test_commitments.py (the payments and dates in the database: needs_stub api.arkiv.service.sync_obligations)

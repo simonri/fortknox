@@ -2761,10 +2761,10 @@ src/lib/collections/__tests__/start-step.test.ts,test,invoicing,3,23,done,cases 
 src/lib/collections/__tests__/sync.test.ts,test,invoicing,21,462,done,services/api/src/api/tests/invoicing/test_collections_sync.py; cases 21/21
 src/lib/collections/__tests__/underlag.test.ts,test,invoicing,4,74,done,services/api/src/api/tests/invoicing/test_collections_underlag.py (ported early by invoicing.api.17); cases 4/4
 src/lib/collections/__tests__/voucher-text.test.ts,test,invoicing,3,26,done,apps/web/src/lib/collections/voucher-text.test.ts; cases 3/3
-src/lib/commitments/__tests__/note-text.test.ts,test,corporate,10,102,todo,
-src/lib/commitments/__tests__/register-view.test.ts,test,corporate,8,88,todo,
-src/lib/commitments/__tests__/schedule.test.ts,test,corporate,11,98,todo,
-src/lib/commitments/__tests__/services.test.ts,test,corporate,16,238,todo,
+src/lib/commitments/__tests__/note-text.test.ts,test,corporate,10,102,done,cases 10/10: services/api/src/api/tests/corporate/test_note_text.py
+src/lib/commitments/__tests__/register-view.test.ts,test,corporate,8,88,done,cases 8/8: apps/web/src/lib/commitments/register-view.test.ts
+src/lib/commitments/__tests__/schedule.test.ts,test,corporate,11,98,done,cases 11/11: services/api/src/api/tests/corporate/test_agreement_schedule.py
+src/lib/commitments/__tests__/services.test.ts,test,corporate,16,238,done,cases 16/16: services/api/src/api/tests/corporate/test_commitments.py (the payments and dates in the database: needs_stub api.arkiv.service.sync_obligations)
 src/lib/community/__tests__/discord-invite.test.ts,test,agent,3,32,todo,
 src/lib/company/__tests__/accounting-framework.test.ts,test,tenancy,22,273,done,services/api/src/api/tests/tenancy/test_accounting_framework.py; cases 22/22 (four changeAccountingFramework cases in test_accounting_framework_change.py; +1: frameworkOnDate)
 src/lib/company/__tests__/accounting-method-change.test.ts,test,tenancy,12,261,done,services/api/src/api/tests/tenancy/test_accounting_method_change.py against real Postgres; cases 12/12; ported early by tenancy.delta.07
