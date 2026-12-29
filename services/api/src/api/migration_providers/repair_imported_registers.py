@@ -388,7 +388,8 @@ async def _read_records(provider: str, matches: Sequence[RecordMatch], connectio
     if _now_ms() >= deadline:
       return read, batch[0].key
     for resource in _RESOURCES:
-      listed = [dict(match.record.dto) for match in batch if match.record.resource == resource]
+      # Fortnox can list a record twice, when rows shift between pages: it is read once.
+      listed = list({match.record.source_id: dict(match.record.dto) for match in batch if match.record.resource == resource}.values())
       if not listed:
         continue
       hydrate = hydrate_customers if resource == "customers" else hydrate_suppliers

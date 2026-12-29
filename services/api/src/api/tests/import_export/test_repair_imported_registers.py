@@ -21,10 +21,11 @@ import pytest
 import pytest_asyncio
 from api.common.execution_budget import execution_budget_signal
 from api.customers.protect_personal_number import reveal_stored_customer_personal_number
+from api.migration_providers import provider_data_fetcher
 from api.migration_providers import repair_imported_registers as registers
 from api.migration_providers.customer_match import CustomerCard
 from api.migration_providers.fortnox_mapper import map_fortnox_to_customer, map_fortnox_to_supplier
-from api.migration_providers.provider_data_fetcher import HydratedParties
+from api.migration_providers.provider_data_fetcher import HydratedParties, hydrate_customers
 from api.migration_providers.provider_errors import FortnoxApiError
 from api.migration_providers.repair_imported_registers import (
   CardRepair,
@@ -314,6 +315,20 @@ class TestPlan:
     await books.customer()
     books.hydrate.answer = lambda *args: HydratedParties([fortnox_customer(Type="PRIVATE")], frozenset({"1"}))
     assert await self._plan(db, books) == RegisterRepairPlan("fetched")
+
+  async def test_reads_a_record_fortnox_lists_twice_once_and_decides_from_its_detail(
+    self, db: CompanyStatements, books: Company, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await books.consent()
+    await books.customer()
+    books.pages.answer = books.listing("1", "1")
+    # The real reader: a second request, which fails, would leave the list form in place of the detail already read.
+    books.hydrate.answer = hydrate_customers
+    detail = Fakes(monkeypatch).patch(provider_data_fetcher._fortnox_client, "get", FortnoxApiError("Fortnox API error: 500", 500))
+    detail.once = [{"Customer": {"CustomerNumber": "1", "Name": "Anna Andersson", "OrganisationNumber": PNR, "Active": True, "Type": "PRIVATE"}}]
+    plan = await self._plan(db, books)
+    assert len(detail.calls) == 1
+    assert [(r.key, "private" in r.kinds) for r in plan.repairs] == [("customers:1", True)]
 
   async def test_refreshes_a_token_fortnox_retired_partway_through_once_and_reads_on(self, db: CompanyStatements, books: Company) -> None:
     consent = await books.consent()
