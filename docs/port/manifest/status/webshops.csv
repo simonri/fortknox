@@ -164,3 +164,13 @@ files,src/lib/webshop-orders/types.ts,done,ported early by webshops.api.02: serv
 files,src/lib/webshop-orders/__tests__/ingest.test.ts,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
 tests,src/lib/webshop-orders/__tests__/ingest.test.ts,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
 stubs,api.shopify.order_sync.sync_shopify_orders,done,ported by webshops.api.02: services/api/src/api/shopify/order_sync.py
+files,src/extensions/general/stripe/index.ts,done,"services/api/src/api/stripe_payments/extension.py (POST /connect and the feed spec), repository.py; registered by api.integrations.loader's stripe line"
+files,src/extensions/general/stripe/lib/payment-links.ts,done,services/api/src/api/stripe_payments/payment_links.py
+files,src/extensions/general/stripe/types.ts,done,ported early by webshops.api.02: services/api/src/api/stripe_payments/types.py (MAX_BACKFILL_YEARS); StripeConnection is api.models.webshops.StripeConnection
+files,src/extensions/general/stripe/__tests__/connect-routes.test.ts,done,services/api/src/api/tests/webshops/test_stripe_routes.py; cases 17/17
+tests,src/extensions/general/stripe/__tests__/connect-routes.test.ts,done,services/api/src/api/tests/webshops/test_stripe_routes.py; cases 17/17
+files,src/extensions/general/stripe/__tests__/payment-links.test.ts,done,services/api/src/api/tests/webshops/test_stripe_payment_links.py; cases 18/18
+tests,src/extensions/general/stripe/__tests__/payment-links.test.ts,done,services/api/src/api/tests/webshops/test_stripe_payment_links.py; cases 18/18
+files,src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,done,"services/api/src/api/tests/webshops/test_stripe_payment_links.py TestHandlersInEveryEmitPath; cases 2/2 (three paths each; the emit paths differ in the session, not in a cookie client)"
+tests,src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,done,"services/api/src/api/tests/webshops/test_stripe_payment_links.py TestHandlersInEveryEmitPath; cases 2/2 (three paths each; the emit paths differ in the session, not in a cookie client)"
+chunks,webshops.api.02,done,"Shopify routes, client, order sync and Stripe extension, payment links and panel actions; ported in 2 parts"

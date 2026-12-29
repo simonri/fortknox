@@ -136,6 +136,10 @@ class TestUpsertWebshopOrders:
     refund = await shop.row(REFUND_ID)
     assert (refund["row_type"], refund["parent_order_id"]) == ("refund", (await shop.row())["id"])
 
+  async def test_counts_an_already_linked_refund_as_unchanged(self, shop: Shop) -> None:
+    await shop.upsert(make_upsert(), make_refund())
+    assert counts(await shop.upsert(make_refund())) == {"unchanged": 1}
+
   async def test_links_a_refund_stored_before_its_order_once_the_order_is_found(self, shop: Shop) -> None:
     order = await shop.store()
     await shop.store(external_id=REFUND_ID, row_type="refund", total=Decimal(-500), total_tax=Decimal(-100), total_sek=Decimal(-500))
@@ -274,6 +278,18 @@ class TestUpsertWebshopOrders:
     await shop.upsert(make_upsert(currency="eur", total=Decimal(100), total_tax=Decimal(20)))
     stored = await shop.row()
     assert (stored["currency"], stored["total_sek"], stored["exchange_rate"]) == ("EUR", 1150, Decimal("11.5"))
+
+  @pytest.mark.parametrize(("paid_date", "rate_day"), [("2026-08-03", "2026-08-03"), (None, "2026-08-01")])
+  async def test_the_rate_is_the_paid_days_else_the_order_days(self, shop: Shop, monkeypatch: pytest.MonkeyPatch, paid_date: str | None, rate_day: str) -> None:
+    days: list[str] = []
+
+    async def fetch(currency: str, day: Any = None, session: Any = None) -> Any:
+      days.append(str(day)[:10])
+      return {"currency": currency, "rate": Decimal("11.5"), "date": day}
+
+    monkeypatch.setattr(riksbanken, "fetch_exchange_rate", fetch)
+    await shop.upsert(make_upsert(currency="EUR", paid_date=paid_date))
+    assert days == [rate_day]
 
   async def test_heals_an_unbooked_row_stored_with_a_currency_symbol_once_the_sync_sends_the_code(self, shop: Shop) -> None:
     # A store plugin wrote the HTML-encoded SEK symbol into the order currency; the row landed with that string and no SEK amount.

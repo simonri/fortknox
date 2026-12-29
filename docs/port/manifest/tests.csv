@@ -1848,10 +1848,10 @@ src/extensions/general/skatteverket/__tests__/vat-filed-amounts-parity.test.ts,t
 src/extensions/general/skatteverket/__tests__/vat-refusal.test.ts,test,skatteverket,23,297,done,cases 22/23 (test_vat_refusal.py); the unreadable body case has no counterpart: the transport hands over a response whose body is already read
 src/extensions/general/skatteverket/__tests__/vat-submit.test.ts,test,skatteverket,10,284,done,cases 11/11 (test_vat_submit.py)
 src/extensions/general/skatteverket/__tests__/write-role-gate.test.ts,test,skatteverket,1,130,done,cases 3/3 (test_route_gates.py)
-src/extensions/general/stripe/__tests__/connect-routes.test.ts,test,webshops,17,439,todo,
+src/extensions/general/stripe/__tests__/connect-routes.test.ts,test,webshops,17,439,done,services/api/src/api/tests/webshops/test_stripe_routes.py; cases 17/17
 src/extensions/general/stripe/__tests__/feed-import-source.test.ts,test,webshops,2,16,todo,
-src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,test,webshops,2,115,todo,
-src/extensions/general/stripe/__tests__/payment-links.test.ts,test,webshops,18,342,todo,
+src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,test,webshops,2,115,done,"services/api/src/api/tests/webshops/test_stripe_payment_links.py TestHandlersInEveryEmitPath; cases 2/2 (three paths each; the emit paths differ in the session, not in a cookie client)"
+src/extensions/general/stripe/__tests__/payment-links.test.ts,test,webshops,18,342,done,services/api/src/api/tests/webshops/test_stripe_payment_links.py; cases 18/18
 src/extensions/general/stripe/__tests__/settings-actions.test.ts,test,webshops,20,303,done,apps/web/src/extensions/general/stripe/lib/settings-actions.test.ts; cases 20/20
 src/extensions/general/stripe/__tests__/transaction-sync.test.ts,test,webshops,84,1944,todo,
 src/extensions/general/tic/__tests__/bankid-client.test.ts,test,company_lookup,9,207,todo,
