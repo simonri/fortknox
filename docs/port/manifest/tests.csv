@@ -379,7 +379,7 @@ src/app/api/import/articles/__tests__/parse.test.ts,test,import_export,7,129,don
 src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,test,import_export,8,234,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 8/8
 src/app/api/import/bank-file/__tests__/route.test.ts,test,import_export,6,171,done,services/api/src/api/tests/import_export/test_bank_file_list.py; cases 6/6
 src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,test,import_export,10,196,done,services/api/src/api/tests/import_export/test_bank_file_check_duplicates.py; cases 10/10
-src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,import_export,10,167,done,"services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (7 needs_stub: the BG Max and camt.054 parsers, import_export.api.19; the route also runs over a faked reading)"
+src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,import_export,10,167,done,"services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (3 needs_stub: the camt.054 parser, import_export.api.19 part 2; the route also runs over a faked reading)"
 src/app/api/import/bank-file/execute/__tests__/route.test.ts,test,import_export,26,695,done,services/api/src/api/tests/import_export/test_bank_file_execute.py; cases 26/26
 src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,import_export,19,386,done,services/api/src/api/tests/import_export/test_bank_file_parse.py; cases 19/19
 src/app/api/import/customers/__tests__/execute.test.ts,test,import_export,21,384,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 21/21
@@ -3258,11 +3258,11 @@ src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,do
 src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_export,16,262,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
 src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 6/6
 src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,done,services/api/src/api/tests/import_export/test_bank_file_workbook.py; cases 9/9
-src/lib/import/bgmax/__tests__/attach.test.ts,test,import_export,17,375,todo,
+src/lib/import/bgmax/__tests__/attach.test.ts,test,import_export,17,375,done,services/api/src/api/tests/import_export/test_bgmax_attach.py; cases 17/17
 src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,import_export,0,133,todo,
-src/lib/import/bgmax/__tests__/parser.test.ts,test,import_export,11,146,todo,
-src/lib/import/budget/__tests__/import-budget.test.ts,test,import_export,9,228,todo,
-src/lib/import/budget/__tests__/read-file.test.ts,test,import_export,12,165,todo,
+src/lib/import/bgmax/__tests__/parser.test.ts,test,import_export,11,146,done,services/api/src/api/tests/import_export/test_bgmax_parser.py; cases 11/11
+src/lib/import/budget/__tests__/import-budget.test.ts,test,import_export,9,228,done,services/api/src/api/tests/import_export/test_budget_import.py; cases 9/9
+src/lib/import/budget/__tests__/read-file.test.ts,test,import_export,12,165,done,services/api/src/api/tests/import_export/test_budget_file.py; cases 12/12
 src/lib/import/camt054/__tests__/attach.test.ts,test,import_export,17,294,todo,
 src/lib/import/camt054/__tests__/camt054-fixture.ts,test,import_export,0,187,todo,
 src/lib/import/camt054/__tests__/parser.test.ts,test,import_export,22,335,todo,

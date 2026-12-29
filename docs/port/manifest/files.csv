@@ -7873,16 +7873,16 @@ src/lib/import/bank-file/types.ts,lib,api,131,import_export,import_export.api.07
 src/lib/import/bank-file/undo-operation.ts,lib,api,196,import_export,import_export.api.07,done,"services/api/src/api/sie/bank_file/undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/undo.ts,lib,api,111,import_export,import_export.api.07,done,"services/api/src/api/sie/bank_file/undo.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/bank-file/workbook.ts,lib,api,136,import_export,import_export.api.18,done,"services/api/src/api/sie/bank_file/workbook.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/bgmax/__tests__/attach.test.ts,test,api,375,import_export,import_export.api.19,todo,
-src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,api,133,import_export,import_export.api.19,todo,
-src/lib/import/bgmax/__tests__/parser.test.ts,test,api,146,import_export,import_export.api.19,todo,
-src/lib/import/bgmax/attach.ts,lib,api,579,import_export,import_export.api.19,todo,
-src/lib/import/bgmax/parser.ts,lib,api,363,import_export,import_export.api.19,todo,
-src/lib/import/budget/__tests__/import-budget.test.ts,test,api,228,import_export,import_export.api.19,todo,
-src/lib/import/budget/__tests__/read-file.test.ts,test,api,165,import_export,import_export.api.19,todo,
-src/lib/import/budget/import-budget.ts,lib,api,353,import_export,import_export.api.19,todo,
-src/lib/import/budget/read-file.ts,lib,api,303,import_export,import_export.api.19,todo,
-src/lib/import/budget/session-door.ts,lib,api,56,import_export,import_export.api.19,todo,
+src/lib/import/bgmax/__tests__/attach.test.ts,test,api,375,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_bgmax_attach.py; cases 17/17
+src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,api,133,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/bgmax_file.py
+src/lib/import/bgmax/__tests__/parser.test.ts,test,api,146,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_bgmax_parser.py; cases 11/11
+src/lib/import/bgmax/attach.ts,lib,api,579,import_export,import_export.api.19,done,services/api/src/api/sie/bgmax/attach.py; the Autogiro doors enter through api.sie.service.attach_bg_max_deposits
+src/lib/import/bgmax/parser.ts,lib,api,363,import_export,import_export.api.19,done,services/api/src/api/sie/bgmax/parser.py; parity import_export/parse_bg_max
+src/lib/import/budget/__tests__/import-budget.test.ts,test,api,228,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_budget_import.py; cases 9/9
+src/lib/import/budget/__tests__/read-file.test.ts,test,api,165,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_budget_file.py; cases 12/12
+src/lib/import/budget/import-budget.ts,lib,api,353,import_export,import_export.api.19,done,services/api/src/api/sie/budget_import.py; also web: apps/web/src/lib/import/budget/import-budget.ts (the result type); parity import_export/budget_file
+src/lib/import/budget/read-file.ts,lib,api,303,import_export,import_export.api.19,done,services/api/src/api/sie/budget_file.py; parity import_export/budget_file
+src/lib/import/budget/session-door.ts,lib,api,56,import_export,import_export.api.19,done,services/api/src/api/reports/budget_endpoints.py (_import); ported early by reports.api.10
 src/lib/import/camt054/__tests__/attach.test.ts,test,api,294,import_export,import_export.api.19,todo,
 src/lib/import/camt054/__tests__/camt054-fixture.ts,test,api,187,import_export,import_export.api.19,todo,
 src/lib/import/camt054/__tests__/parser.test.ts,test,api,335,import_export,import_export.api.19,todo,

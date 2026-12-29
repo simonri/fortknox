@@ -1,7 +1,7 @@
 """POST /import/bank-file/deposit-specification (port of src/app/api/import/bank-file/deposit-specification/__tests__/
 route.test.ts, 10 cases). The files are Accounted's own fixtures (bgmax-fixture.ts, camt054-fixture.ts), written out. The
-cases that read one wait for the parsers (import_export.api.19) and fake the attaching, as the TS did; until then
-TestTheRoute runs the same route over a faked reading."""
+cases that read one fake the attaching, as the TS did (test_bgmax_attach.py has it); those that read a camt.054 file wait for
+its parser (import_export.api.19), and until then TestTheRoute runs the same route over a faked reading."""
 
 from pathlib import Path
 from typing import Any
@@ -23,7 +23,6 @@ pytestmark = pytest.mark.asyncio
 URL = "/import/bank-file/deposit-specification"
 FILES = Path(__file__).parent / "fixtures/deposit_specification"
 STATEMENT = '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt></BkToCstmrStmt></Document>'
-needs_bgmax = pytest.mark.needs_stub("api.sie.bgmax.parser.parse_bg_max")
 needs_camt054 = pytest.mark.needs_stub("api.sie.camt054.parser.parse_camt054")
 
 
@@ -84,18 +83,15 @@ async def test_refuses_a_file_that_is_neither_a_bg_max_file_nor_a_camt054_notifi
   assert attaching.calls == []
 
 
-@needs_bgmax
 async def test_refuses_a_bankgirot_test_file(client: httpx.AsyncClient, company: UUID, attaching: Fake) -> None:
   assert code(await upload(client, fixture("bgmax_test_file.txt"), apply=True)) == (400, "BGMAX_TEST_FILE")
   assert attaching.calls == []
 
 
-@needs_bgmax
 async def test_refuses_a_file_whose_deposits_do_not_add_up(client: httpx.AsyncClient, company: UUID) -> None:
   assert code(await upload(client, fixture("bgmax_does_not_add_up.txt"), apply=True)) == (400, "BGMAX_NO_DEPOSITS")
 
 
-@needs_bgmax
 async def test_previews_by_default_matching_the_deposits_without_writing(client: httpx.AsyncClient, company: UUID, user: User, attaching: Fake) -> None:
   response = await upload(client, fixture("bgmax_september.txt"))
   assert response.status_code == 200
@@ -105,7 +101,6 @@ async def test_previews_by_default_matching_the_deposits_without_writing(client:
   assert (data["applied"], data["date_from"], data["date_to"], data["matched_deposits"], data["no_row"]) == (False, "2026-09-14", "2026-09-30", 3, 1)
 
 
-@needs_bgmax
 async def test_attaches_when_asked_to_apply(client: httpx.AsyncClient, company: UUID, attaching: Fake) -> None:
   response = await upload(client, fixture("bgmax_september.txt"), apply=True)
   assert response.status_code == 200

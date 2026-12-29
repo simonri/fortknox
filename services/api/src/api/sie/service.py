@@ -529,11 +529,11 @@ def run_sie_worker_after_commit(import_id: UUID | str) -> None:
 
 
 async def attach_bg_max_deposits(session: AsyncSession, *, company_id: UUID, user_id: UUID, deposits: list[dict[str, Any]], apply: bool) -> dict[str, Any]:
-  """src/lib/import/bgmax/attach.ts attachBgMaxDeposits: the bank rows that are these deposits take their payments as parts,
-  each invoice suggested by its OCR. The AttachSummary: {deposits, payments, matched_deposits, matched_payments,
-  suggested_payments, ready_rows, no_row, ambiguous, outcomes: [{status, date, amount, ...}] parallel to `deposits`}.
-  Stub (PLAN 4.10), needed by invoicing.api.15."""
-  raise PortStub("src/lib/import/bgmax/attach.ts:attachBgMaxDeposits")
+  """attachBgMaxDeposits: the bank rows that are these deposits take their payments as parts, each invoice suggested by its
+  OCR. The AttachSummary, with an outcome per deposit in their order."""
+  from api.sie.bgmax.attach import attach_bg_max_deposits as port
+
+  return await port(session, company_id=company_id, user_id=user_id, deposits=deposits, apply=apply)
 
 
 async def read_sie_job_source(session: AsyncSession, job: Any) -> str:

@@ -1399,7 +1399,7 @@ tests,src/app/api/import/articles/__tests__/match.test.ts,done,services/api/src/
 files,src/app/api/import/bank-file/deposit-specification/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
 routes,src/app/api/import/bank-file/deposit-specification/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
 files,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_deposit_specification_route.py
-tests,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (7 needs_stub: the BG Max and camt.054 parsers, import_export.api.19; the route also runs over a faked reading)"
+tests,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (3 needs_stub: the camt.054 parser, import_export.api.19 part 2; the route also runs over a faked reading)"
 files,src/app/api/import/sie/append-plan/route.ts,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
 routes,src/app/api/import/sie/append-plan/route.ts,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
 files,src/app/api/import/sie/append-plan/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_append_plan_route.py
@@ -1458,3 +1458,22 @@ tests,src/lib/import/bank-file/__tests__/account-identity.test.ts,done,services/
 files,src/lib/import/bank-file/__tests__/workbook.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_workbook.py; cases 9/9
 tests,src/lib/import/bank-file/__tests__/workbook.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_workbook.py; cases 9/9
 chunks,import_export.api.18,done,all rows closed in 2 parts
+files,src/lib/import/bgmax/parser.ts,done,services/api/src/api/sie/bgmax/parser.py; parity import_export/parse_bg_max
+files,src/lib/import/bgmax/attach.ts,done,services/api/src/api/sie/bgmax/attach.py; the Autogiro doors enter through api.sie.service.attach_bg_max_deposits
+files,src/lib/import/budget/read-file.ts,done,services/api/src/api/sie/budget_file.py; parity import_export/budget_file
+files,src/lib/import/budget/import-budget.ts,done,services/api/src/api/sie/budget_import.py; also web: apps/web/src/lib/import/budget/import-budget.ts (the result type); parity import_export/budget_file
+files,src/lib/import/budget/session-door.ts,done,services/api/src/api/reports/budget_endpoints.py (_import); ported early by reports.api.10
+files,src/lib/import/bgmax/__tests__/bgmax-fixture.ts,done,services/api/src/api/tests/import_export/bgmax_file.py
+files,src/lib/import/bgmax/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_bgmax_parser.py; cases 11/11
+tests,src/lib/import/bgmax/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_bgmax_parser.py; cases 11/11
+files,src/lib/import/bgmax/__tests__/attach.test.ts,done,services/api/src/api/tests/import_export/test_bgmax_attach.py; cases 17/17
+tests,src/lib/import/bgmax/__tests__/attach.test.ts,done,services/api/src/api/tests/import_export/test_bgmax_attach.py; cases 17/17
+files,src/lib/import/budget/__tests__/import-budget.test.ts,done,services/api/src/api/tests/import_export/test_budget_import.py; cases 9/9
+tests,src/lib/import/budget/__tests__/import-budget.test.ts,done,services/api/src/api/tests/import_export/test_budget_import.py; cases 9/9
+files,src/lib/import/budget/__tests__/read-file.test.ts,done,services/api/src/api/tests/import_export/test_budget_file.py; cases 12/12
+tests,src/lib/import/budget/__tests__/read-file.test.ts,done,services/api/src/api/tests/import_export/test_budget_file.py; cases 12/12
+stubs,api.sie.bgmax.parser.detect_bg_max,done,ported by import_export.api.19 part 1
+stubs,api.sie.bgmax.parser.parse_bg_max,done,ported by import_export.api.19 part 1
+stubs,api.sie.bgmax.attach.attach_bg_max_deposits,done,ported by import_export.api.19 part 1
+stubs,api.sie.service.attach_bg_max_deposits,done,ported by import_export.api.19 part 1
+stubs,api.sie.budget_import.import_budget_file,done,ported by import_export.api.19 part 1
