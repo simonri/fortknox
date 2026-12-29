@@ -131,7 +131,7 @@ files,src/extensions/general/whatsapp-inbox/lib/messages.ts,done,ported early by
 files,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/phone_crypto.py; its own test file stays with its chunk
 files,src/extensions/general/whatsapp-inbox/lib/webhook-parse.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_parse.py; its own test file stays with its chunk
 files,src/extensions/general/whatsapp-inbox/lib/webhook-verify.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_verify.py; its own test file stays with its chunk
-files,src/extensions/general/whatsapp-inbox/lib/company-question.ts,done,services/api/src/api/whatsapp/company_question.py (the answer half came with channels.api.02)
+files,src/extensions/general/whatsapp-inbox/lib/company-question.ts,done,services/api/src/api/whatsapp/company_question.py (the answer half came with channels.api.02; the open question is committed before the send)
 files,src/extensions/general/whatsapp-inbox/lib/list-question.ts,todo,services/api/src/api/whatsapp/list_question.py has the button ids; the marker and clearEndedListQuestion (channels.api.02); the rest are stubs
 files,src/extensions/general/whatsapp-inbox/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
 env,WHATSAPP_ACCESS_TOKEN,replaced,FORTKNOX_WHATSAPP_ACCESS_TOKEN (api.whatsapp.graph_api)

@@ -4969,7 +4969,7 @@ src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,test,api,
 src/extensions/general/whatsapp-inbox/index.ts,extension,api,1192,channels,channels.api.02,done,services/api/src/api/whatsapp/extension.py (routes and event handlers) and webhook.py (message handling)
 src/extensions/general/whatsapp-inbox/lib/arrival.ts,extension,api,73,channels,channels.api.05,todo,
 src/extensions/general/whatsapp-inbox/lib/chat-mime.ts,extension,api,20,channels,channels.api.02,done,services/api/src/api/whatsapp/chat_mime.py
-src/extensions/general/whatsapp-inbox/lib/company-question.ts,extension,api,632,channels,channels.api.03,done,services/api/src/api/whatsapp/company_question.py (the answer half came with channels.api.02)
+src/extensions/general/whatsapp-inbox/lib/company-question.ts,extension,api,632,channels,channels.api.03,done,services/api/src/api/whatsapp/company_question.py (the answer half came with channels.api.02; the open question is committed before the send)
 src/extensions/general/whatsapp-inbox/lib/conversation.ts,extension,api,536,channels,channels.api.03,done,ported early by channels.api.02: services/api/src/api/whatsapp/conversation.py and rows.py; its own test file stays with its chunk
 src/extensions/general/whatsapp-inbox/lib/graph-api.ts,extension,api,613,channels,channels.api.03,done,ported early by channels.api.02: services/api/src/api/whatsapp/graph_api.py; its own test file stays with its chunk
 src/extensions/general/whatsapp-inbox/lib/interpret-answer.ts,extension,api,147,channels,channels.api.03,done,services/api/src/api/whatsapp/interpret_answer.py

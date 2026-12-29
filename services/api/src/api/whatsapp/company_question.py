@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.common.js_error import error_message
 from api.common.logger import create_logger
 from api.parties.collation import sv_key
+from api.transactions.payments.order_release import keep_written
 from api.whatsapp import graph_api, repository
 from api.whatsapp.conversation import (
   COMPANY_CHOICE_EXPIRED,
@@ -80,8 +81,9 @@ async def ask_company_question(
   """Ask the company question once per open episode; `staged_count` is how many receipts wait on the answer. The guarded transition makes
   concurrent workers of one burst produce exactly one M6: the losers stage silently.
 
-  The state is written before the send (a fast tap must find it) and rolled back when the send fails: sends never raise, so without the
-  rollback the conversation would stay parked on a question the user never received, with the guard suppressing every later ask.
+  The state is committed before the send (a fast tap, handled on another connection, must find it) and rolled back when the send fails:
+  sends never raise, so without the rollback the conversation would stay parked on a question the user never received, with the guard
+  suppressing every later ask.
 
   Reply buttons (up to 3) or a list (up to 10), then the numbered text when Meta rejects the interactive payload, under the same
   template. A typed digit is accepted whenever the options are open, whichever way the question was asked."""
@@ -106,6 +108,7 @@ async def ask_company_question(
   won = await repository.open_company_question(session, conversation.id, question)
   if won.first is None:
     return "not_asked"
+  await keep_written(session)
 
   copy, template = bot_copy("sv"), Template.M6_COMPANY_QUESTION
   body = copy.m6_company_question(count=staged_count)

@@ -153,12 +153,14 @@ class TestAskCompanyQuestion:
     states: list[str] = []
 
     async def record() -> None:
+      # Nothing written so far is still uncommitted: a tap handled on another connection finds the question, and no row lock is held.
+      assert not linked.chat.session.in_transaction()
       states.append((await current(linked)).state)
 
     linked.chat.on_send = record
     assert await ask(linked) == "not_asked"
     assert [sent.kind for sent in linked.chat.sent] == ["buttons"]
-    # The state is there before the send, and undone after it.
+    # The state is committed before the send, and undone after it.
     assert [*states, (await current(linked)).state] == ["awaiting_company", "idle"]
 
   async def test_a_newer_question_is_not_rolled_back(self, linked: Linked) -> None:
