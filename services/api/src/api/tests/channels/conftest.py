@@ -1,7 +1,8 @@
 """Shared pieces of the channels tests: a fake Resend REST API and the email extension's logger, and the connected
 mailboxes' deployment, Google and rows."""
 
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
@@ -9,7 +10,7 @@ from uuid import UUID
 import pytest
 from api.companies import trusted_origin
 from api.integrations.registry import extension_registry
-from api.mail import sending_domains
+from api.mail import search_service, sending_domains
 from api.mail.email_extension import email_extension
 from api.mail.mail_extension import mail_extension
 from api.settings import settings
@@ -142,6 +143,17 @@ def mail_registered() -> Iterator[None]:
     yield
   finally:
     extension_registry.unregister(mail_extension.id)
+
+
+@pytest.fixture
+def own_mail_session(monkeypatch: pytest.MonkeyPatch, session: AsyncSession) -> None:
+  """The mail search's own sessions are the test's."""
+
+  @asynccontextmanager
+  async def own_session() -> AsyncIterator[AsyncSession]:
+    yield session
+
+  monkeypatch.setattr(search_service, "own_session", own_session)
 
 
 async def insert_connection(session: AsyncSession, company_id: UUID, connected_by: UUID | None, **over: Any) -> UUID:

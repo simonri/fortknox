@@ -34,6 +34,17 @@ async def read_active(session: AsyncSession, company_id: Id) -> Fetched:
   )
 
 
+async def read_active_one(session: AsyncSession, company_id: Id, connection_id: Id) -> Fetched:
+  return await fetch(
+    session,
+    """SELECT id, company_id, provider, email_address, encrypted_refresh_token, encrypted_access_token, access_token_expires_at,
+              scope_label, status
+         FROM mail_connections
+        WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = CAST(CAST(:c AS text) AS uuid) AND status = 'active'""",
+    {"id": str(connection_id), "c": str(company_id)},
+  )
+
+
 async def upsert_grant(session: AsyncSession, values: Row) -> Fetched:
   return await fetch(
     session,

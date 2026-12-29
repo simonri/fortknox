@@ -1,44 +1,23 @@
 """Mail (channels) services: mail search (connected mailboxes), sending domains
-(api.mail.sending_domains) and email-change claims. The rest are stubs for the parts other modules need before channels is
-ported (PLAN 4.10)."""
+(api.mail.sending_domains) and email-change claims. The last are stubs until channels ports them (PLAN 4.10)."""
 
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.port_stub import PortStub
+from api.integrations.registry import extension_registry
+from api.mail.search_service import GmailSearchService, mail_search_service
 from api.mail.sending_domains import claim_sending_domain, remove_sending_domain, update_sending_domain_settings
+from api.mail.types import FetchedAttachment, MailCandidate, MailSearchQuery, PreparedGrantRevocation
 
-__all__ = ["claim_sending_domain", "remove_sending_domain", "update_sending_domain_settings"]
-
-
-async def end_company_grants(company_id: UUID, user_id: UUID) -> None:
-  """getMailSearchService().endCompanyGrants?.(companyId, userId): end an archived company's mailbox grants (each
-  revoked at Google unless another company still reads that mailbox, deleted and audited, as a disconnect)."""
-  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.endCompanyGrants")
+__all__ = ["PreparedGrantRevocation", "claim_sending_domain", "remove_sending_domain", "update_sending_domain_settings"]
 
 
 async def check_email_exists(session: AsyncSession, email: str) -> bool:
   """The `check_email_exists(email_to_check)` RPC (db_objects: channels, python_service): whether an account with
   that email exists."""
   raise PortStub("function:check_email_exists")
-
-
-@dataclass(frozen=True, slots=True)
-class PreparedGrantRevocation:
-  """src/lib/mail-search/service.ts PreparedGrantRevocation: the mailbox grants a user connected, read before an
-  erasure shreds their tokens; `revoke()` revokes them at the provider (Google) afterwards."""
-
-  revoke: Callable[[], Awaitable[None]]
-
-
-async def prepare_grant_revocation(user_id: UUID) -> PreparedGrantRevocation | None:
-  """getMailSearchService().prepareGrantRevocation(userId): None when the user connected no mailbox (or the mail
-  module is disabled)."""
-  raise PortStub("src/lib/mail-search/service.ts:prepareGrantRevocation")
 
 
 # --- Email-change request claims and the profile address mirror (db_objects: channels, python_service). ---
@@ -67,35 +46,54 @@ async def sync_profile_email(session: AsyncSession, user_id: UUID, email: str | 
   raise PortStub("function:sync_profile_email")
 
 
-# --- The mail-search service the receipt hunt reads (src/lib/mail-search/service.ts getMailSearchService(), channels).
-# The TS service was a registered object with a no-op default (isConfigured() false); these are its methods. Stubs
-# (PLAN 4.10), needed by purchasing.api.01 (lib/receipt-hunt/hunt.ts and ingest.ts, behind POST /receipt-hunt/run).
+# --- The mail-search seam (port of src/lib/mail-search/service.ts). Accounted's mail extension registered its service here when
+# it loaded; without the extension a no-op answered, so the receipt hunt degrades to matching what Underlag already holds.
+
+
+def _mail_search() -> GmailSearchService | None:
+  return mail_search_service if extension_registry.get("mail") is not None else None
 
 
 def mail_search_is_configured() -> bool:
-  """getMailSearchService().isConfigured(): whether a mail-search provider is registered (the channels extension);
-  the default service answers False and the hunt's mail leg is then an empty summary."""
-  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.isConfigured")
+  """Whether at least one provider has credentials configured."""
+  service = _mail_search()
+  return service is not None and service.is_configured()
 
 
-async def search_mail(company_id: str, query: dict[str, Any]) -> list[dict[str, Any]]:
-  """getMailSearchService().search(companyId, query): search every healthy mailbox connection of the company,
-  read-only. `query` {merchant, amount, currency, date, aliases?, useDateWindow?, requireAttachment?, limit?}; each hit
-  a MailCandidate {connectionId, mailbox, provider, messageId, subject, from, receivedAt, attachmentIds,
-  attachmentNames?, snippet?, bodyText?, bodyIsReceipt}."""
-  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.search")
+async def search_mail(company_id: str, query: MailSearchQuery) -> list[MailCandidate]:
+  """Search every healthy mailbox connection of the company, read-only."""
+  service = _mail_search()
+  return [] if service is None else await service.search(company_id, query)
 
 
 def mail_search_failure_count() -> int:
-  """getMailSearchService().searchFailureCount?.() ?? 0: the connections that refused the most recent search."""
-  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.searchFailureCount")
+  """The connections that refused the most recent search. A refused mailbox yields no candidates, exactly like an empty one:
+  without this a run that Gmail rate-limited would report "found nothing"."""
+  service = _mail_search()
+  return 0 if service is None else service.search_failure_count()
 
 
 def release_mail_search_cache() -> None:
-  """getMailSearchService().releaseCache?.(): drop the cached messages (they carry their bodies) at the end of a run."""
-  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.releaseCache")
+  """Drop the messages held for a hunt (they carry their bodies) at the end of a run."""
+  if (service := _mail_search()) is not None:
+    service.release_cache()
 
 
-async def fetch_mail_attachment(company_id: str, connection_id: str, message_id: str, attachment_id: str) -> dict[str, Any] | None:
-  """getMailSearchService().fetchAttachment(...): one attachment's {filename, mimeType, bytes}, or None."""
-  raise PortStub("src/lib/mail-search/service.ts:getMailSearchService.fetchAttachment")
+async def fetch_mail_attachment(company_id: str, connection_id: str, message_id: str, attachment_id: str) -> FetchedAttachment | None:
+  """Download one attachment through a connection of `company_id`: a connection id can never reach another company's mailbox."""
+  service = _mail_search()
+  return None if service is None else await service.fetch_attachment(company_id, connection_id, message_id, attachment_id)
+
+
+async def end_company_grants(company_id: UUID, user_id: UUID) -> None:
+  """A company was archived: end every mailbox grant it holds, each exactly as a disconnect by `user_id` would (revoked at the
+  provider unless another company still reads that mailbox, row deleted, audited). One failure never stops the rest."""
+  if (service := _mail_search()) is not None:
+    await service.end_company_grants(company_id, user_id)
+
+
+async def prepare_grant_revocation(user_id: UUID) -> PreparedGrantRevocation | None:
+  """Account erasure: read the grants `user_id` connected, in every company, while their tokens still exist. The caller revokes
+  them only after the erasure succeeded; None when there are none."""
+  service = _mail_search()
+  return None if service is None else await service.prepare_grant_revocation(user_id)

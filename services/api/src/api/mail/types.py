@@ -1,6 +1,8 @@
 """What a mail search asks and answers (port of the shapes in src/lib/mail-search/service.ts). Keys are the TS's: the
 receipt hunt reads them."""
 
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Literal, NotRequired, TypedDict
 
 
@@ -49,3 +51,19 @@ MailCandidate = TypedDict(
 )
 """A message that might carry the receipt. Nothing is stored at this point: the hunt decides, and only a confirmed receipt is
 ever persisted."""
+
+
+class FetchedAttachment(TypedDict):
+  filename: str
+  mimeType: str
+  bytes: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedGrantRevocation:
+  """The mailbox grants one person connected, read before their account is erased and revoked at the provider only once the
+  erasure has succeeded."""
+
+  # Best effort: never raises.
+  revoke: Callable[[], Awaitable[None]]
+  count: int = 0
