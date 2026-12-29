@@ -1,5 +1,10 @@
-"""The WhatsApp channel's crons (PLAN 4.5), Dramatiq actors replacing the routes under
-src/app/api/extensions/whatsapp-inbox/**/cron. Both are skipped where the whatsapp-inbox extension is not enabled.
+"""The WhatsApp channel's jobs (PLAN 4.5).
+
+The webhook's rows are processed by `whatsapp.process_inbound`, sent once its transaction has committed (Accounted ran them after the
+response, on the same function).
+
+The crons replace the routes under src/app/api/extensions/whatsapp-inbox/**/cron. Both are skipped where the whatsapp-inbox extension is
+not enabled.
 
 - `whatsapp.inbox_sweep` (* * * * *): crash recovery. Re-claims stuck message rows, sends combined acks whose deferred
   worker died, expires 48h questions and 8h company pins. Overlap with a slow previous run is safe: every mutation is a
@@ -8,18 +13,20 @@ src/app/api/extensions/whatsapp-inbox/**/cron. Both are skipped where the whatsa
   (whatsapp.receipt_intake). Receipts themselves are 7-year WORM under BFL and are never touched. Overlap is safe: every
   predicate only matches rows still carrying the data.
 
-No retries, as Vercel's crons had none: the next scheduled run finds the work again.
+No retries, as Vercel's crons and the deferred run had none: the next scheduled run finds the work again.
 """
 
 from collections.abc import Awaitable, Callable
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.ai import with_ai_deadline
 from api.common.cron_context import CronContext, with_cron_context
 from api.common.db import DBContext, db_context
-from api.whatsapp import retention, sweep
+from api.whatsapp import process_inbound, retention, sweep
+from api.whatsapp.company_question import CompanyChoiceVia
 from api.whatsapp.retention import RetentionSummary
 from api.whatsapp.sweep import SweepSummary
 from api.worker import AsyncSessionMaker, TaskPriority, actor
@@ -32,6 +39,8 @@ _TIME_BUDGET_MS = 200_000
 # Cut here it counts as the provider being unavailable, which the inbox reads again later, and the 30 s after it are for
 # recording the outcome within the job's 300 s.
 _MODEL_STOP_MS = 270_000
+# The webhook route's maxDuration, which bounded the deferred run.
+_PROCESS_TIME_LIMIT_MS = 800_000
 
 
 class SweepPassFailed(Exception):
@@ -77,6 +86,14 @@ async def run_retention_cron() -> RetentionSummary | dict[str, Any]:
     return summary
 
   return await _run("cron.whatsapp_retention", run)
+
+
+# Medium: a burst's ack waits up to 15 seconds in here, which must not hold the high-priority queue.
+@actor(actor_name=process_inbound.PROCESS_ACTOR, priority=TaskPriority.MEDIUM, time_limit=_PROCESS_TIME_LIMIT_MS, max_retries=0)
+async def process_inbound_rows(message_ids: list[str], company_selected_via: CompanyChoiceVia | None = None) -> None:
+  with db_context(DBContext(actor_type="system", actor_label="whatsapp-inbound")):
+    async with AsyncSessionMaker() as session:
+      await process_inbound.run_inbound_processing(session, [UUID(message_id) for message_id in message_ids], company_selected_via=company_selected_via)
 
 
 @actor(actor_name="whatsapp.inbox_sweep", priority=TaskPriority.LOW, max_retries=0, cron_trigger=crontab_trigger("* * * * *"))

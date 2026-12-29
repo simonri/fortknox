@@ -89,7 +89,6 @@ class TestCompanyQuestionIsNotOneShotWhenTheSendFails:
     assert asked.context["pending_question"]["type"] == "company"
 
 
-@pytest.mark.needs_stub("api.whatsapp.process_inbound.finalize_burst")
 class TestCombinedAck:
   pytestmark = database
 
@@ -130,7 +129,6 @@ class TestCombinedAck:
     assert (await self.finalize(linked, supplier="ICA Maxi", total=234))["acked_at"] is None
 
 
-@pytest.mark.needs_stub("api.whatsapp.process_inbound.process_inbound_message")
 class TestTerminalStatusWritesHoldTheClaim:
   pytestmark = database
 
@@ -237,7 +235,6 @@ class TestPhonePii:
     assert resolve_recipient({}, self.link("")) is None
 
 
-@pytest.mark.needs_stub("api.whatsapp.process_inbound.process_inbound_message")
 class TestTheAnswerWorker:
   pytestmark = database
 

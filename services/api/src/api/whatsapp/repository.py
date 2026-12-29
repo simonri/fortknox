@@ -163,6 +163,77 @@ async def update_parked_messages(session: AsyncSession, ids: list[UUID], *, park
   )
 
 
+# ── The worker's claims ───────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def find_message(session: AsyncSession, message_id: UUID) -> Fetched:
+  return await fetch(session, "SELECT * FROM whatsapp_messages WHERE id = :id", {"id": message_id})
+
+
+async def claim_message(session: AsyncSession, message_id: UUID, attempts: int) -> Fetched:
+  """Take a row still in 'received': its id, or none for whoever comes second."""
+  return await fetch(
+    session,
+    "UPDATE whatsapp_messages SET processing_status = 'processing', attempts = :attempts WHERE id = :id AND processing_status = 'received' RETURNING id",
+    {"id": message_id, "attempts": attempts},
+  )
+
+
+async def release_message(session: AsyncSession, message_id: UUID) -> Fetched:
+  """Put a claimed row back for the sweep."""
+  return await fetch(
+    session, "UPDATE whatsapp_messages SET processing_status = 'received' WHERE id = :id AND processing_status = 'processing'", {"id": message_id}
+  )
+
+
+async def finish_message(session: AsyncSession, message_id: UUID, *, status: str, error: str | None, inbox_item_id: UUID | None) -> Fetched:
+  """The terminal status, written only while the claim is held: a late loser (a sweep re-claim that raced a live worker) must not overwrite
+  the winner's 'done' and its inbox_item_id, which would lose the burst ack and break quoted replies."""
+  return await fetch(
+    session,
+    """UPDATE whatsapp_messages SET processing_status = :status, error_message = :error, inbox_item_id = :item
+        WHERE id = :id AND processing_status = 'processing'""",
+    {"id": message_id, "status": status, "error": error, "item": inbox_item_id},
+  )
+
+
+async def count_parked_messages(session: AsyncSession, conversation_id: UUID, *, parked: str) -> int | None:
+  found = await fetch(
+    session,
+    "SELECT count(*) AS n FROM whatsapp_messages WHERE conversation_id = :c AND processing_status = 'skipped' AND error_message = :parked",
+    {"c": conversation_id, "parked": parked},
+  )
+  return found.first["n"] if found.first else None
+
+
+async def error_notice_sent(session: AsyncSession, correlation_id: UUID, template: str) -> bool:
+  """Whether the notice went out for this message. A send Meta refused (failed, no wamid) did not: counting it would block every later
+  notice, so nothing could ever reach the sender."""
+  found = await fetch(
+    session,
+    """SELECT id FROM whatsapp_messages
+        WHERE direction = 'outbound' AND correlation_id = :correlation AND raw_payload->>'template' = :template
+          AND (wamid IS NOT NULL OR delivery_status <> 'failed') LIMIT 1""",
+    {"correlation": correlation_id, "template": template},
+  )
+  return found.first is not None
+
+
+async def read_unacked_messages(session: AsyncSession, conversation_id: UUID, limit: int) -> Fetched:
+  """The conversation's processed receipts no ack has covered yet, oldest first."""
+  return await fetch(
+    session,
+    """SELECT * FROM whatsapp_messages
+        WHERE conversation_id = :c AND direction = 'inbound' AND processing_status = 'done' AND acked_at IS NULL AND inbox_item_id IS NOT NULL
+        ORDER BY created_at LIMIT :limit""",
+    {"c": conversation_id, "limit": limit},
+  )
+
+
+async def mark_messages_acked(session: AsyncSession, ids: list[UUID], now: datetime) -> Fetched:
+  return await fetch(session, "UPDATE whatsapp_messages SET acked_at = :now WHERE id = ANY(:ids)", {"ids": ids, "now": now})
+
+
 # ── The pre-binding quota ─────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -236,6 +307,10 @@ async def find_link_of_user(session: AsyncSession, user_id: UUID) -> Fetched:
     "SELECT id, phone_masked, default_company_id, muted_at, verified_at FROM whatsapp_phone_links WHERE user_id = :u AND revoked_at IS NULL",
     {"u": user_id},
   )
+
+
+async def find_link(session: AsyncSession, link_id: UUID) -> Fetched:
+  return await fetch(session, "SELECT * FROM whatsapp_phone_links WHERE id = :id", {"id": link_id})
 
 
 async def revoke_links_of_phone(session: AsyncSession, phone_hash: str, now: datetime) -> Fetched:
@@ -403,6 +478,33 @@ async def write_item_context(session: AsyncSession, inbox_item_id: UUID, context
 
 async def read_item_trail(session: AsyncSession, inbox_item_id: UUID) -> dict[str, Any] | None:
   return (await fetch(session, "SELECT company_id, correlation_id FROM invoice_inbox_items WHERE id = :id", {"id": inbox_item_id})).first
+
+
+async def find_item_of_message(session: AsyncSession, message_id: UUID) -> UUID | None:
+  """The Underlag item the chat message already produced. The unique index invoice_inbox_items_whatsapp_msg makes the message the item's
+  idempotency key."""
+  found = await fetch(session, "SELECT id FROM invoice_inbox_items WHERE whatsapp_message_id = :id LIMIT 1", {"id": message_id})
+  return found.first["id"] if found.first else None
+
+
+async def find_document_by_hash(session: AsyncSession, company_id: UUID, sha256: str) -> UUID | None:
+  found = await fetch(session, "SELECT id FROM document_attachments WHERE company_id = :c AND sha256_hash = :hash LIMIT 1", {"c": company_id, "hash": sha256})
+  return found.first["id"] if found.first else None
+
+
+async def read_items_with_size(session: AsyncSession, item_ids: list[UUID]) -> Fetched:
+  """The inbox items, each with the stored size of its document."""
+  return await fetch(
+    session,
+    """SELECT i.id, i.company_id, i.extracted_data, i.extraction_skipped, i.channel_context, d.file_size_bytes
+         FROM invoice_inbox_items i LEFT JOIN document_attachments d ON d.id = i.document_id WHERE i.id = ANY(:ids)""",
+    {"ids": item_ids},
+  )
+
+
+async def read_item_reading(session: AsyncSession, inbox_item_id: UUID) -> dict[str, Any] | None:
+  found = await fetch(session, "SELECT extracted_data FROM invoice_inbox_items WHERE id = :id", {"id": inbox_item_id})
+  return found.first["extracted_data"] if found.first else None
 
 
 # ── The settings panel ────────────────────────────────────────────────────────────────────────────────────────────

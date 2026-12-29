@@ -47,3 +47,24 @@ class Conversation(_Row):
   last_inbound_at: datetime | None
   last_outbound_at: datetime | None
   updated_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class Message(_Row):
+  id: UUID
+  wamid: str | None
+  sender_phone_hash: str | None
+  phone_link_id: UUID | None
+  conversation_id: UUID | None
+  message_type: str
+  body_text: str | None
+  media_id: str | None
+  media_mime: str | None
+  media_sha256: str | None
+  media_filename: str | None
+  raw_payload: Any
+  attempts: int
+  error_message: str | None
+  inbox_item_id: UUID | None
+  correlation_id: UUID | None
+  created_at: datetime

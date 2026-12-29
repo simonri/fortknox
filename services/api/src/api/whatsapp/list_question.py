@@ -3,6 +3,7 @@ Ported here: the button ids, the question in flight, the reply marker and taking
 and applying a reply are stubs (PLAN 4.10) until channels.api.05. The list is switched on per company
 (COMPANY_QUESTIONS_COMPANY_IDS, off by default), and a stub answers as the TS did where it is off."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final, Literal
@@ -124,6 +125,41 @@ async def offer_list_question_on_text(session: AsyncSession, conversation_id: UU
   if not company_questions_rollout():
     return "not_sent"
   raise PortStub(f"{_TS}:offerListQuestionOnText")
+
+
+async def offer_list_question_after_burst(session: AsyncSession, conversation_id: UUID, *, admitted: int, company_ids: Sequence[UUID | None]) -> None:
+  """A burst of receipts has its ack: the oldest open question of the routed company is sent when the burst leaves room for one (`admitted`
+  is how many receipt questions it took). Never raises."""
+  if not any(is_company_questions_enabled(str(company_id)) for company_id in company_ids if company_id):
+    return
+  raise PortStub(f"{_TS}:offerListQuestionAfterBurst")
+
+
+async def offer_list_question_when_done(session: AsyncSession, conversation_id: UUID) -> None:
+  """The conversation's receipt questions are done: the next open list question of the routed company is sent when the latest burst has a
+  slot left. Never raises."""
+  if not company_questions_rollout():
+    return
+  raise PortStub(f"{_TS}:offerListQuestionWhenDone")
+
+
+async def apply_list_question_text(
+  session: AsyncSession,
+  *,
+  link: PhoneLink,
+  conversation: Conversation,
+  question: ListQuestionRef,
+  text: str,
+  to: str,
+  reply: ReplyBase,
+  announce_ended: bool,
+) -> None:
+  """A written reply to a list question, the one the webhook marked the row with. `announce_ended` is False on a retry of the same message:
+  what was already said is not said again."""
+  if not is_company_questions_enabled(question.company_id):
+    await _clear_list_question(session, conversation, question.question_id)
+    return
+  raise PortStub(f"{_TS}:applyListQuestionText")
 
 
 async def apply_list_question_tap(
