@@ -1245,6 +1245,10 @@ api.sie.bgmax.attach.attach_bg_max_deposits,import_export,import_export.api.17,s
 api.sie.bgmax.parser.parse_bg_max,import_export,import_export.api.17,src/lib/import/bgmax/parser.ts:parseBgMax,done,ported by import_export.api.19 part 1
 api.sie.camt054.parser.parse_camt054,import_export,import_export.api.17,src/lib/import/camt054/parser.ts:parseCamt054,done,ported by import_export.api.19 part 2
 api.sie.append.appendable_sie_years,import_export,import_export.api.17,src/lib/import/sie-append.ts:appendableSIEYears,done,ported by import_export.api.20 part 1
+route:POST /api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/manual,public_api,import_export.tests.03,src/app/api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/manual/route.ts (test_pg_opening_balance_correct_api_relink.py),todo,
+route:POST /api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/correct,public_api,import_export.tests.03,src/app/api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/correct/route.ts (test_pg_opening_balance_correct_api_relink.py),todo,
+api.mcp.service.execute_gnubok_tool,mcp,import_export.tests.03,src/extensions/general/mcp-server/server.ts:tools (gnubok_correct_opening_balances and gnubok_approve_pending_operation; test_pg_opening_balance_correct_api_relink.py),todo,
+api.agent.commit_scope.run_in_operation_commit,agent,import_export.tests.03,src/lib/pending-operations/commit-scope.ts:runInOperationCommit (test_pg_posting_parity_opening_balances.py stands in until it lands),todo,
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
