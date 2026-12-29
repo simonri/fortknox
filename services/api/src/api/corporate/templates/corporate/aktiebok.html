@@ -1,0 +1,65 @@
+{#- The aktiebok printout (AktiebokPDF of src/lib/bolaget/pdf.tsx). -#}
+{% extends "corporate/register_base.html" %}
+{% import "corporate/running.html" as shared %}
+{% import "corporate/register_tables.html" as tables %}
+{% set title = "Aktiebok " ~ data.company.name ~ " " ~ data.as_of %}
+{% block body %}
+<section>
+  {{ shared.running(company_line, "Aktiebok per " ~ data.as_of, "Utskriven " ~ data.generated_at) }}
+  <div class="title">Aktiebok</div>
+  <div class="subtitle">{{ company_line }}. Utskrift per {{ data.as_of }} (5 kap. 10 § aktiebolagslagen). Totalt {{ count(data.total_shares) }} aktier och {{ count(data.total_votes) }} röster.</div>
+
+  <div class="section">Aktieslag och förbehåll</div>
+  {% for class in data.classes %}
+  <div class="class">
+    <div>Serie {{ class.code }}{% if class.name %} ({{ class.name }}){% endif %}: {{ count(class.votes_per_share) }} röst{{ "" if class.votes_per_share == 1 else "er" }} per aktie. {% if class.forbehall %}Förbehåll: {{ class.forbehall | join(", ") }}.{% else %}Inga förbehåll.{% endif %}{% if class.bolagsordning_reference %} Bolagsordningen {{ class.bolagsordning_reference }}.{% endif %}</div>
+    {% if class.forbehall_text %}
+    <div class="small">{{ class.forbehall_text }}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="section">Aktier i nummerordning</div>
+  {% if data.rows %}
+  {{ tables.share_rows(data.rows, count, range_label) }}
+  {% else %}
+  <div>Aktieboken har inga aktier per {{ data.as_of }}.</div>
+  {% endif %}
+  <div class="small footnote">* Styrelseledamot, styrelsesuppleant eller verkställande direktör (8 kap. 45 § aktiebolagslagen).{{ "" if data.full_identity else " Personnummer visas maskerade." }}</div>
+
+  <div class="section">Ägare</div>
+  <table>
+    <colgroup><col style="width: 34%"><col style="width: 18%"><col style="width: 12%"><col style="width: 12%"><col style="width: 12%"><col style="width: 12%"></colgroup>
+    <thead>
+      <tr><th>Ägare</th><th>Person-/orgnr</th><th class="number">Aktier</th><th class="number">Röster</th><th class="number">Kapital %</th><th class="number">Röster %</th></tr>
+    </thead>
+    <tbody>
+      {% for holder in data.holders %}
+      <tr>
+        <td>{{ holder.name }}{{ " *" if holder.board_flag }}</td>
+        <td>{{ holder.identity }}</td>
+        <td class="number">{{ count(holder.shares) }}</td>
+        <td class="number">{{ count(holder.votes) }}</td>
+        <td class="number">{{ pct(holder.capital_pct) }}</td>
+        <td class="number">{{ pct(holder.votes_pct) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if data.officer_holdings %}
+  <div class="keep">
+    <div class="section">Styrelseledamöters och verkställande direktörens innehav (8 kap. 45 §)</div>
+    {% for officer in data.officer_holdings %}
+    <div>{{ officer.name }}, {{ officer.roles }}: {{ count(officer.shares) }} aktier</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+<section>
+  {{ shared.running(company_line, "Aktiebokens historik", "Utskriven " ~ data.generated_at) }}
+  <div class="title">Historik</div>
+  <div class="subtitle">Samtliga daterade anteckningar i införd ordning (5 kap. 9 §). En rättad anteckning står kvar, överstruken.</div>
+  {{ tables.history(data.history) }}
+</section>
+{% endblock %}

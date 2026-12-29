@@ -92,7 +92,8 @@ def _apply_context(session: Session, _transaction: SessionTransaction, connectio
 # The flags the integrity triggers honour, and the value each expects. app.sie_repair_job carries the id of the
 # repair job instead (pass sie_repair_job=), and gnubok.support_sie_removal / gnubok.support_sie_renumber the id of
 # the SIE import support removes or renumbers (support_sie_removal= / support_sie_renumber=; only
-# api.bookkeeping.support_sie_removal passes them).
+# api.bookkeeping.support_sie_removal passes them). gnubok.recording_signature carries the id of the signer whose signature
+# is being recorded (recording_signature=; only api.signing.signature_record passes it).
 SANCTION_FLAGS: dict[str, str] = {
   "gnubok.allow_delete": "true",
   "gnubok.allow_line_rattelse": "true",
@@ -120,6 +121,7 @@ async def sanctioned(
   sie_repair_job: UUID | None = None,
   support_sie_removal: UUID | None = None,
   support_sie_renumber: UUID | None = None,
+  recording_signature: UUID | None = None,
 ) -> AsyncIterator[None]:
   """Set the given permission flags with SET LOCAL semantics for the block, as Accounted's RPCs did.
 
@@ -135,6 +137,8 @@ async def sanctioned(
     values["gnubok.support_sie_removal"] = str(support_sie_removal)
   if support_sie_renumber is not None:
     values["gnubok.support_sie_renumber"] = str(support_sie_renumber)
+  if recording_signature is not None:
+    values["gnubok.recording_signature"] = str(recording_signature)
   if not values:
     raise ValueError("sanctioned() needs at least one flag")
 

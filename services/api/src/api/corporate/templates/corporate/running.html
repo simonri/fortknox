@@ -1,0 +1,14 @@
+{#- The running header and footer every Bolaget PDF shares (Header and Footer of src/lib/bolaget/pdf.tsx): `bottom` the page's bottom
+    padding, `top` its top padding and `side` its horizontal one, in points. Each page section starts with its own header and footer. -#}
+{% macro running_style(top, side, bottom) %}
+@page { margin: {{ top + 32 }}pt {{ side }}pt {{ bottom }}pt {{ side }}pt; }
+@page { @top-center { content: element(header); width: 100%; vertical-align: top; padding-top: {{ top }}pt; } }
+@page { @bottom-center { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 24pt; } }
+.running-header { position: running(header); display: flex; justify-content: space-between; padding-bottom: 6pt; border-bottom: 0.5pt solid #999; font-size: 8pt; color: #555; text-align: left; }
+.running-footer { position: running(footer); display: flex; justify-content: space-between; margin: 0 {{ 36 - side }}pt; font-size: 7pt; color: #888; text-align: left; }
+.running-page::after { content: "Sida " counter(page) " av " counter(pages); }
+{% endmacro %}
+{% macro running(left, right, footer) %}
+<div class="running-header"><div>{{ left }}</div><div>{{ right }}</div></div>
+<div class="running-footer"><div>{{ footer }}</div><div class="running-page"></div></div>
+{% endmacro %}

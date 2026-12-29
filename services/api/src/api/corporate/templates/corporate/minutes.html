@@ -1,0 +1,106 @@
+{#- The minutes of a meeting (port of src/lib/bolaget/meetings/minutes-pdf.tsx). -#}
+{% extends "pdf/base.html" %}
+{% import "corporate/running.html" as shared %}
+{% set title = document_title or data.title ~ " " ~ data.company.name %}
+{% block head %}<meta name="author" content="{{ data.company.name }}">{% endblock %}
+{% block style %}
+{{ shared.running_style(48, 56, 64) }}
+html { font-family: "Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", sans-serif; line-height: 1.4; color: #000; }
+div, td, th { box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; }
+section, .meta, .keep, .signers, .signer { white-space: normal; }
+section + section { break-before: page; }
+.title { font-size: 18pt; font-weight: 700; margin-bottom: 4pt; }
+.heading { font-size: 11pt; color: #333; margin-bottom: 16pt; }
+.meta { display: flex; margin-bottom: 2pt; }
+.meta-label { width: 110pt; flex: none; color: #555; }
+.intro { margin-top: 10pt; }
+.section { font-size: 10.5pt; font-weight: 700; margin-top: 14pt; margin-bottom: 4pt; }
+.keep { break-inside: avoid; }
+.paragraph { margin-bottom: 10pt; }
+.paragraph-title { font-weight: 700; margin-bottom: 2pt; }
+.small { font-size: 8.5pt; color: #555; }
+.closing { margin-top: 12pt; }
+.signers { display: flex; flex-wrap: wrap; margin-top: 28pt; }
+.signer { width: 50%; padding-right: 24pt; margin-bottom: 34pt; }
+.signer-name { margin-top: 28pt; padding-top: 3pt; border-top: 0.5pt solid #333; min-height: 17pt; }
+table { table-layout: fixed; }
+tr { break-inside: avoid; }
+th { padding: 0 0 3pt; border-bottom: 0.75pt solid #555; font-weight: 700; }
+td { padding: 3pt 0; border-bottom: 0.25pt solid #ccc; }
+.number { text-align: right; }
+.proxy { padding-left: 8pt; }
+.appendix { margin-top: 12pt; }
+{% endblock %}
+{% block body %}
+<section>
+  {{ shared.running(data.company_line, data.title, "Utskriven " ~ data.generated_at) }}
+  <div class="title">{{ data.title }}</div>
+  <div class="heading">{{ data.heading }}</div>
+  {% for row in data.meta %}
+  <div class="meta"><div class="meta-label">{{ row.label }}</div><div>{{ row.value }}</div></div>
+  {% endfor %}
+  {% if data.intro %}
+  <div class="intro">{{ data.intro }}</div>
+  {% endif %}
+  {% for label, people in (("Närvarande", data.present), ("Frånvarande", data.absent)) %}
+  {% if people %}
+  <div class="keep">
+    <div class="section">{{ label }}</div>
+    {% for person in people %}
+    <div>{{ person }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endfor %}
+  <div class="section">Beslut</div>
+  {% if not data.paragraphs %}
+  <div>Inga beslut.</div>
+  {% endif %}
+  {% for paragraph in data.paragraphs %}
+  <div class="keep paragraph">
+    <div class="paragraph-title">§ {{ paragraph.number }} {{ paragraph.title }}</div>
+    {% if paragraph.text %}
+    <div>{{ paragraph.text }}</div>
+    {% endif %}
+    {% if paragraph.votes %}
+    <div class="small">{{ paragraph.votes }}</div>
+    {% endif %}
+    {% if paragraph.reservations %}
+    <div class="small">{{ paragraph.reservations }}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <div class="keep">
+    {% if data.closing %}
+    <div class="closing">{{ data.closing }}</div>
+    {% endif %}
+    <div class="signers">
+      {% for signer in data.signers or [{"name": "", "role_label": "Protokollförare"}] %}
+      <div class="signer"><div class="signer-name">{{ signer.name }}</div><div class="small">{{ signer.role_label }}</div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% if data.voting_list %}
+{% set list = data.voting_list %}
+<section>
+  {{ shared.running(data.company_line, data.title ~ ", bilaga 1", "Utskriven " ~ data.generated_at) }}
+  <div class="title">Bilaga 1: Röstlängd</div>
+  <div class="heading">Enligt aktieboken per {{ list.as_of }}: {{ list.total_shares }} aktier och {{ list.total_votes }} röster. Närvarande eller företrädda: {{ list.present_shares }} aktier och {{ list.present_votes }} röster.</div>
+  <table>
+    <colgroup><col style="width: 40%"><col style="width: 14%"><col style="width: 14%"><col style="width: 12%"><col style="width: 20%"></colgroup>
+    <thead>
+      <tr><th>Aktieägare</th><th class="number">Aktier</th><th class="number">Röster</th><th class="number">Närvarande</th><th class="proxy">Ombud</th></tr>
+    </thead>
+    <tbody>
+      {% for row in list.rows %}
+      <tr><td>{{ row.name }}</td><td class="number">{{ row.shares }}</td><td class="number">{{ row.votes }}</td><td class="number">{{ row.present }}</td><td class="proxy">{{ row.proxy }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if data.aktiebok_appendix %}
+  <div class="small appendix">Bilaga 2: aktieboken per stämmodagen, som hölls tillgänglig vid stämman (7 kap. 28 § aktiebolagslagen).</div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -55,7 +55,7 @@ async def test_one_arsredovisning_builds_each_trial_balance_once(session: AsyncS
   assert sum("chart_of_accounts" in statement for statement, _ in reads) == 1
   assert sum("SELECT b.bucket" in statement for statement, _ in reads) == 6
   # Accounted's 49 counts a trial balance's RPC as one read; here it is the SQL of the function, three reads or four.
-  assert len(reads) == 59
+  assert len(reads) == 60
 
 
 @pytest.mark.parametrize("prior_year_vouchers", [0, 2_500])

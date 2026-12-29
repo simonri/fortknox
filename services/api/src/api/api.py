@@ -11,6 +11,7 @@ from api.bookkeeping.storage_object_endpoints import router as storage_object_ro
 from api.cash_accounts.endpoints import router as cash_accounts_router
 from api.common.endpoints import router as platform_router
 from api.companies.endpoints import router as companies_router
+from api.corporate.endpoints import router as corporate_router
 from api.currency.endpoints import router as currency_router
 from api.customers.endpoints import router as customers_router
 from api.deadlines.endpoints import router as deadlines_router
@@ -85,6 +86,7 @@ from api.sie.intake_storage import storage_router as sie_storage_router
 from api.sie.opening_balance import endpoints as opening_balance_import_endpoints  # noqa: F401 - registers on the import router
 from api.sie.skattekonto_file import endpoints as skattekonto_file_endpoints  # noqa: F401 - registers on the import router
 from api.sie.suppliers import endpoints as supplier_import_endpoints  # noqa: F401 - registers on the import router
+from api.signing.endpoints import router as signing_router
 from api.skatteverket.endpoints import router as skatteverket_router
 from api.storage.endpoints import router as storage_router
 from api.supplier_invoices.endpoints import router as supplier_invoices_router
@@ -162,3 +164,5 @@ router.include_router(vat_router)
 router.include_router(sie_router)
 router.include_router(reports_router)
 router.include_router(kpi_router)
+router.include_router(corporate_router)
+router.include_router(signing_router)

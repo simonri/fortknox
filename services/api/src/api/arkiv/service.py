@@ -1,10 +1,13 @@
 """Arkiv services. Stubs for the parts other modules need before arkiv is ported (PLAN 4.10)."""
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.arkiv.agreements.derive import DeadlineDraft, ObligationDraft
 from api.common.port_stub import PortStub
 
 
@@ -61,6 +64,29 @@ async def withdraw_derived_agreement(session: AsyncSession, document_id: str, ne
   old reading derived (with its facts and deadlines) goes, unless the new type is the same kind. Stub (PLAN 4.10),
   needed by documents.api.01 (POST /documents/{id}/classification)."""
   raise PortStub("src/lib/arkiv/agreements/store.ts:withdrawDerivedAgreement")
+
+
+async def sync_obligations(session: AsyncSession, company_id: UUID, agreement_id: str, drafts: Sequence[ObligationDraft], today: str) -> int:
+  """src/lib/arkiv/agreements/store.ts syncObligations: the agreement's expected payments inside the horizon become its
+  agreement_obligations rows, what a person or a bank transaction settled left alone; answers how many the drafts are. Stub
+  (PLAN 4.10), needed by corporate.api.05 (the manual agreements)."""
+  raise PortStub("src/lib/arkiv/agreements/store.ts:syncObligations")
+
+
+async def sync_agreement_deadlines(
+  session: AsyncSession,
+  company_id: UUID,
+  agreement_id: str,
+  deadlines: Sequence[DeadlineDraft],
+  today: str,
+  *,
+  document_id: str | None,
+  note_for: Callable[[DeadlineDraft], str],
+) -> int:
+  """src/lib/arkiv/agreements/store.ts syncAgreementDeadlines: the agreement's dates in Viktiga datum, one row per key
+  (agreement:<id>:<key>), those it no longer implies removed; answers how many the drafts are. Stub (PLAN 4.10), needed by
+  corporate.api.05 (the manual agreements)."""
+  raise PortStub("src/lib/arkiv/agreements/store.ts:syncAgreementDeadlines")
 
 
 @dataclass(frozen=True, slots=True)

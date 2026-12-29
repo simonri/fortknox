@@ -14,12 +14,15 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SelectCompanyRouteImport } from './routes/select-company'
+import { Route as StartaBolagRouteImport } from './routes/starta-bolag'
+import { Route as VerifieraRouteImport } from './routes/verifiera'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountsRouteImport } from './routes/_app/accounts'
 import { Route as AppAttBokforaRouteImport } from './routes/_app/att-bokfora'
 import { Route as AppBokforRouteImport } from './routes/_app/bokfor'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
+import { Route as AppCommitmentsRouteImport } from './routes/_app/commitments'
 import { Route as AppDeadlinesRouteImport } from './routes/_app/deadlines'
 import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
@@ -45,9 +48,17 @@ import { Route as KopplaTokenRouteImport } from './routes/koppla/$token'
 import { Route as MfaEnrollRouteImport } from './routes/mfa/enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa/verify'
 import { Route as PayslipTokenRouteImport } from './routes/payslip/$token'
+import { Route as SigneraTokenRouteImport } from './routes/signera/$token'
 import { Route as AppArticlesIndexRouteImport } from './routes/_app/articles/index'
 import { Route as AppArticlesIdRouteImport } from './routes/_app/articles/$id'
 import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
+import { Route as AppBolagetIndexRouteImport } from './routes/_app/bolaget/index'
+import { Route as AppBolagetAgarskattRouteImport } from './routes/_app/bolaget/agarskatt'
+import { Route as AppBolagetAktiebokRouteImport } from './routes/_app/bolaget/aktiebok'
+import { Route as AppBolagetAvtalRouteImport } from './routes/_app/bolaget/avtal'
+import { Route as AppBolagetKapitalRouteImport } from './routes/_app/bolaget/kapital'
+import { Route as AppBolagetMotenRouteImport } from './routes/_app/bolaget/moten'
+import { Route as AppBolagetStyrelseRouteImport } from './routes/_app/bolaget/styrelse'
 import { Route as AppBookkeepingIndexRouteImport } from './routes/_app/bookkeeping/index'
 import { Route as AppBookkeepingIdRouteImport } from './routes/_app/bookkeeping/$id'
 import { Route as AppBookkeepingPeriodiseringarRouteImport } from './routes/_app/bookkeeping/periodiseringar'
@@ -107,6 +118,7 @@ import { Route as AppSettingsSkatteverketRouteImport } from './routes/_app/setti
 import { Route as AppSettingsTaxRouteImport } from './routes/_app/settings/tax'
 import { Route as AppSettingsTeamRouteImport } from './routes/_app/settings/team'
 import { Route as AppSettingsTemplatesRouteImport } from './routes/_app/settings/templates'
+import { Route as AppSigneringSignerIdRouteImport } from './routes/_app/signering/$signerId'
 import { Route as AppSupplierInvoicesIndexRouteImport } from './routes/_app/supplier-invoices/index'
 import { Route as AppSupplierInvoicesIdRouteImport } from './routes/_app/supplier-invoices/$id'
 import { Route as AppSupplierInvoicesNewRouteImport } from './routes/_app/supplier-invoices/new'
@@ -165,6 +177,16 @@ const SelectCompanyRoute = SelectCompanyRouteImport.update({
   path: '/select-company',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StartaBolagRoute = StartaBolagRouteImport.update({
+  id: '/starta-bolag',
+  path: '/starta-bolag',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifieraRoute = VerifieraRouteImport.update({
+  id: '/verifiera',
+  path: '/verifiera',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -193,6 +215,11 @@ const AppBudgetRoute = AppBudgetRouteImport.update({
 const AppChartOfAccountsRoute = AppChartOfAccountsRouteImport.update({
   id: '/chart-of-accounts',
   path: '/chart-of-accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCommitmentsRoute = AppCommitmentsRouteImport.update({
+  id: '/commitments',
+  path: '/commitments',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDeadlinesRoute = AppDeadlinesRouteImport.update({
@@ -320,6 +347,11 @@ const PayslipTokenRoute = PayslipTokenRouteImport.update({
   path: '/payslip/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SigneraTokenRoute = SigneraTokenRouteImport.update({
+  id: '/signera/$token',
+  path: '/signera/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppArticlesIndexRoute = AppArticlesIndexRouteImport.update({
   id: '/articles/',
   path: '/articles/',
@@ -333,6 +365,41 @@ const AppArticlesIdRoute = AppArticlesIdRouteImport.update({
 const AppAssetsIndexRoute = AppAssetsIndexRouteImport.update({
   id: '/assets/',
   path: '/assets/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBolagetIndexRoute = AppBolagetIndexRouteImport.update({
+  id: '/bolaget/',
+  path: '/bolaget/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBolagetAgarskattRoute = AppBolagetAgarskattRouteImport.update({
+  id: '/bolaget/agarskatt',
+  path: '/bolaget/agarskatt',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBolagetAktiebokRoute = AppBolagetAktiebokRouteImport.update({
+  id: '/bolaget/aktiebok',
+  path: '/bolaget/aktiebok',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBolagetAvtalRoute = AppBolagetAvtalRouteImport.update({
+  id: '/bolaget/avtal',
+  path: '/bolaget/avtal',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBolagetKapitalRoute = AppBolagetKapitalRouteImport.update({
+  id: '/bolaget/kapital',
+  path: '/bolaget/kapital',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBolagetMotenRoute = AppBolagetMotenRouteImport.update({
+  id: '/bolaget/moten',
+  path: '/bolaget/moten',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBolagetStyrelseRoute = AppBolagetStyrelseRouteImport.update({
+  id: '/bolaget/styrelse',
+  path: '/bolaget/styrelse',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBookkeepingIndexRoute = AppBookkeepingIndexRouteImport.update({
@@ -634,6 +701,11 @@ const AppSettingsTemplatesRoute = AppSettingsTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSigneringSignerIdRoute = AppSigneringSignerIdRouteImport.update({
+  id: '/signering/$signerId',
+  path: '/signering/$signerId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSupplierInvoicesIndexRoute =
   AppSupplierInvoicesIndexRouteImport.update({
     id: '/supplier-invoices/',
@@ -825,11 +897,14 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
+  '/starta-bolag': typeof StartaBolagRoute
+  '/verifiera': typeof VerifieraRoute
   '/accounts': typeof AppAccountsRoute
   '/att-bokfora': typeof AppAttBokforaRoute
   '/bokfor': typeof AppBokforRoute
   '/budget': typeof AppBudgetRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/commitments': typeof AppCommitmentsRoute
   '/deadlines': typeof AppDeadlinesRoute
   '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
@@ -855,7 +930,14 @@ export interface FileRoutesByFullPath {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
+  '/signera/$token': typeof SigneraTokenRoute
   '/articles/$id': typeof AppArticlesIdRoute
+  '/bolaget/agarskatt': typeof AppBolagetAgarskattRoute
+  '/bolaget/aktiebok': typeof AppBolagetAktiebokRoute
+  '/bolaget/avtal': typeof AppBolagetAvtalRoute
+  '/bolaget/kapital': typeof AppBolagetKapitalRoute
+  '/bolaget/moten': typeof AppBolagetMotenRoute
+  '/bolaget/styrelse': typeof AppBolagetStyrelseRoute
   '/bookkeeping/$id': typeof AppBookkeepingIdRoute
   '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
@@ -899,6 +981,7 @@ export interface FileRoutesByFullPath {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/signering/$signerId': typeof AppSigneringSignerIdRoute
   '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
   '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
   '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
@@ -907,6 +990,7 @@ export interface FileRoutesByFullPath {
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles/': typeof AppArticlesIndexRoute
   '/assets/': typeof AppAssetsIndexRoute
+  '/bolaget/': typeof AppBolagetIndexRoute
   '/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/byra/': typeof AppByraIndexRoute
   '/clients/': typeof AppClientsIndexRoute
@@ -956,11 +1040,14 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
+  '/starta-bolag': typeof StartaBolagRoute
+  '/verifiera': typeof VerifieraRoute
   '/accounts': typeof AppAccountsRoute
   '/att-bokfora': typeof AppAttBokforaRoute
   '/bokfor': typeof AppBokforRoute
   '/budget': typeof AppBudgetRoute
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/commitments': typeof AppCommitmentsRoute
   '/deadlines': typeof AppDeadlinesRoute
   '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
@@ -985,8 +1072,15 @@ export interface FileRoutesByTo {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
+  '/signera/$token': typeof SigneraTokenRoute
   '/': typeof AppIndexRoute
   '/articles/$id': typeof AppArticlesIdRoute
+  '/bolaget/agarskatt': typeof AppBolagetAgarskattRoute
+  '/bolaget/aktiebok': typeof AppBolagetAktiebokRoute
+  '/bolaget/avtal': typeof AppBolagetAvtalRoute
+  '/bolaget/kapital': typeof AppBolagetKapitalRoute
+  '/bolaget/moten': typeof AppBolagetMotenRoute
+  '/bolaget/styrelse': typeof AppBolagetStyrelseRoute
   '/bookkeeping/$id': typeof AppBookkeepingIdRoute
   '/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/byra/automations': typeof AppByraAutomationsRoute
@@ -1030,6 +1124,7 @@ export interface FileRoutesByTo {
   '/settings/tax': typeof AppSettingsTaxRoute
   '/settings/team': typeof AppSettingsTeamRoute
   '/settings/templates': typeof AppSettingsTemplatesRoute
+  '/signering/$signerId': typeof AppSigneringSignerIdRoute
   '/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
   '/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
   '/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
@@ -1038,6 +1133,7 @@ export interface FileRoutesByTo {
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/articles': typeof AppArticlesIndexRoute
   '/assets': typeof AppAssetsIndexRoute
+  '/bolaget': typeof AppBolagetIndexRoute
   '/bookkeeping': typeof AppBookkeepingIndexRoute
   '/byra': typeof AppByraIndexRoute
   '/clients': typeof AppClientsIndexRoute
@@ -1089,11 +1185,14 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/select-company': typeof SelectCompanyRoute
+  '/starta-bolag': typeof StartaBolagRoute
+  '/verifiera': typeof VerifieraRoute
   '/_app/accounts': typeof AppAccountsRoute
   '/_app/att-bokfora': typeof AppAttBokforaRoute
   '/_app/bokfor': typeof AppBokforRoute
   '/_app/budget': typeof AppBudgetRoute
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
+  '/_app/commitments': typeof AppCommitmentsRoute
   '/_app/deadlines': typeof AppDeadlinesRoute
   '/_app/import': typeof AppImportRoute
   '/_app/inkorg': typeof AppInkorgRoute
@@ -1119,8 +1218,15 @@ export interface FileRoutesById {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/payslip/$token': typeof PayslipTokenRoute
+  '/signera/$token': typeof SigneraTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/articles/$id': typeof AppArticlesIdRoute
+  '/_app/bolaget/agarskatt': typeof AppBolagetAgarskattRoute
+  '/_app/bolaget/aktiebok': typeof AppBolagetAktiebokRoute
+  '/_app/bolaget/avtal': typeof AppBolagetAvtalRoute
+  '/_app/bolaget/kapital': typeof AppBolagetKapitalRoute
+  '/_app/bolaget/moten': typeof AppBolagetMotenRoute
+  '/_app/bolaget/styrelse': typeof AppBolagetStyrelseRoute
   '/_app/bookkeeping/$id': typeof AppBookkeepingIdRoute
   '/_app/bookkeeping/periodiseringar': typeof AppBookkeepingPeriodiseringarRoute
   '/_app/byra/automations': typeof AppByraAutomationsRoute
@@ -1164,6 +1270,7 @@ export interface FileRoutesById {
   '/_app/settings/tax': typeof AppSettingsTaxRoute
   '/_app/settings/team': typeof AppSettingsTeamRoute
   '/_app/settings/templates': typeof AppSettingsTemplatesRoute
+  '/_app/signering/$signerId': typeof AppSigneringSignerIdRoute
   '/_app/supplier-invoices/$id': typeof AppSupplierInvoicesIdRoute
   '/_app/supplier-invoices/new': typeof AppSupplierInvoicesNewRoute
   '/_app/supplier-invoices/payment-files': typeof AppSupplierInvoicesPaymentFilesRoute
@@ -1172,6 +1279,7 @@ export interface FileRoutesById {
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
+  '/_app/bolaget/': typeof AppBolagetIndexRoute
   '/_app/bookkeeping/': typeof AppBookkeepingIndexRoute
   '/_app/byra/': typeof AppByraIndexRoute
   '/_app/clients/': typeof AppClientsIndexRoute
@@ -1224,11 +1332,14 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/select-company'
+    | '/starta-bolag'
+    | '/verifiera'
     | '/accounts'
     | '/att-bokfora'
     | '/bokfor'
     | '/budget'
     | '/chart-of-accounts'
+    | '/commitments'
     | '/deadlines'
     | '/import'
     | '/inkorg'
@@ -1254,7 +1365,14 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/payslip/$token'
+    | '/signera/$token'
     | '/articles/$id'
+    | '/bolaget/agarskatt'
+    | '/bolaget/aktiebok'
+    | '/bolaget/avtal'
+    | '/bolaget/kapital'
+    | '/bolaget/moten'
+    | '/bolaget/styrelse'
     | '/bookkeeping/$id'
     | '/bookkeeping/periodiseringar'
     | '/byra/automations'
@@ -1298,6 +1416,7 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/signering/$signerId'
     | '/supplier-invoices/$id'
     | '/supplier-invoices/new'
     | '/supplier-invoices/payment-files'
@@ -1306,6 +1425,7 @@ export interface FileRouteTypes {
     | '/extensions/enable-banking/callback'
     | '/articles/'
     | '/assets/'
+    | '/bolaget/'
     | '/bookkeeping/'
     | '/byra/'
     | '/clients/'
@@ -1355,11 +1475,14 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/select-company'
+    | '/starta-bolag'
+    | '/verifiera'
     | '/accounts'
     | '/att-bokfora'
     | '/bokfor'
     | '/budget'
     | '/chart-of-accounts'
+    | '/commitments'
     | '/deadlines'
     | '/import'
     | '/inkorg'
@@ -1384,8 +1507,15 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/payslip/$token'
+    | '/signera/$token'
     | '/'
     | '/articles/$id'
+    | '/bolaget/agarskatt'
+    | '/bolaget/aktiebok'
+    | '/bolaget/avtal'
+    | '/bolaget/kapital'
+    | '/bolaget/moten'
+    | '/bolaget/styrelse'
     | '/bookkeeping/$id'
     | '/bookkeeping/periodiseringar'
     | '/byra/automations'
@@ -1429,6 +1559,7 @@ export interface FileRouteTypes {
     | '/settings/tax'
     | '/settings/team'
     | '/settings/templates'
+    | '/signering/$signerId'
     | '/supplier-invoices/$id'
     | '/supplier-invoices/new'
     | '/supplier-invoices/payment-files'
@@ -1437,6 +1568,7 @@ export interface FileRouteTypes {
     | '/extensions/enable-banking/callback'
     | '/articles'
     | '/assets'
+    | '/bolaget'
     | '/bookkeeping'
     | '/byra'
     | '/clients'
@@ -1487,11 +1619,14 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/select-company'
+    | '/starta-bolag'
+    | '/verifiera'
     | '/_app/accounts'
     | '/_app/att-bokfora'
     | '/_app/bokfor'
     | '/_app/budget'
     | '/_app/chart-of-accounts'
+    | '/_app/commitments'
     | '/_app/deadlines'
     | '/_app/import'
     | '/_app/inkorg'
@@ -1517,8 +1652,15 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/payslip/$token'
+    | '/signera/$token'
     | '/_app/'
     | '/_app/articles/$id'
+    | '/_app/bolaget/agarskatt'
+    | '/_app/bolaget/aktiebok'
+    | '/_app/bolaget/avtal'
+    | '/_app/bolaget/kapital'
+    | '/_app/bolaget/moten'
+    | '/_app/bolaget/styrelse'
     | '/_app/bookkeeping/$id'
     | '/_app/bookkeeping/periodiseringar'
     | '/_app/byra/automations'
@@ -1562,6 +1704,7 @@ export interface FileRouteTypes {
     | '/_app/settings/tax'
     | '/_app/settings/team'
     | '/_app/settings/templates'
+    | '/_app/signering/$signerId'
     | '/_app/supplier-invoices/$id'
     | '/_app/supplier-invoices/new'
     | '/_app/supplier-invoices/payment-files'
@@ -1570,6 +1713,7 @@ export interface FileRouteTypes {
     | '/extensions/enable-banking/callback'
     | '/_app/articles/'
     | '/_app/assets/'
+    | '/_app/bolaget/'
     | '/_app/bookkeeping/'
     | '/_app/byra/'
     | '/_app/clients/'
@@ -1621,6 +1765,8 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SelectCompanyRoute: typeof SelectCompanyRoute
+  StartaBolagRoute: typeof StartaBolagRoute
+  VerifieraRoute: typeof VerifieraRoute
   AccountSetPasswordRoute: typeof AccountSetPasswordRoute
   AttestTokenRoute: typeof AttestTokenRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
@@ -1635,6 +1781,7 @@ export interface RootRouteChildren {
   MfaEnrollRoute: typeof MfaEnrollRoute
   MfaVerifyRoute: typeof MfaVerifyRoute
   PayslipTokenRoute: typeof PayslipTokenRoute
+  SigneraTokenRoute: typeof SigneraTokenRoute
   AttestListaTokenRoute: typeof AttestListaTokenRoute
   ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
   ExtensionsExtArcimMigrationCallbackRoute: typeof ExtensionsExtArcimMigrationCallbackRoute
@@ -1682,6 +1829,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SelectCompanyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/starta-bolag': {
+      id: '/starta-bolag'
+      path: '/starta-bolag'
+      fullPath: '/starta-bolag'
+      preLoaderRoute: typeof StartaBolagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verifiera': {
+      id: '/verifiera'
+      path: '/verifiera'
+      fullPath: '/verifiera'
+      preLoaderRoute: typeof VerifieraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/': {
       id: '/_app/'
       path: '/'
@@ -1722,6 +1883,13 @@ declare module '@tanstack/react-router' {
       path: '/chart-of-accounts'
       fullPath: '/chart-of-accounts'
       preLoaderRoute: typeof AppChartOfAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/commitments': {
+      id: '/_app/commitments'
+      path: '/commitments'
+      fullPath: '/commitments'
+      preLoaderRoute: typeof AppCommitmentsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/deadlines': {
@@ -1899,6 +2067,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PayslipTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signera/$token': {
+      id: '/signera/$token'
+      path: '/signera/$token'
+      fullPath: '/signera/$token'
+      preLoaderRoute: typeof SigneraTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/articles/': {
       id: '/_app/articles/'
       path: '/articles'
@@ -1918,6 +2093,55 @@ declare module '@tanstack/react-router' {
       path: '/assets'
       fullPath: '/assets/'
       preLoaderRoute: typeof AppAssetsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bolaget/': {
+      id: '/_app/bolaget/'
+      path: '/bolaget'
+      fullPath: '/bolaget/'
+      preLoaderRoute: typeof AppBolagetIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bolaget/agarskatt': {
+      id: '/_app/bolaget/agarskatt'
+      path: '/bolaget/agarskatt'
+      fullPath: '/bolaget/agarskatt'
+      preLoaderRoute: typeof AppBolagetAgarskattRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bolaget/aktiebok': {
+      id: '/_app/bolaget/aktiebok'
+      path: '/bolaget/aktiebok'
+      fullPath: '/bolaget/aktiebok'
+      preLoaderRoute: typeof AppBolagetAktiebokRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bolaget/avtal': {
+      id: '/_app/bolaget/avtal'
+      path: '/bolaget/avtal'
+      fullPath: '/bolaget/avtal'
+      preLoaderRoute: typeof AppBolagetAvtalRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bolaget/kapital': {
+      id: '/_app/bolaget/kapital'
+      path: '/bolaget/kapital'
+      fullPath: '/bolaget/kapital'
+      preLoaderRoute: typeof AppBolagetKapitalRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bolaget/moten': {
+      id: '/_app/bolaget/moten'
+      path: '/bolaget/moten'
+      fullPath: '/bolaget/moten'
+      preLoaderRoute: typeof AppBolagetMotenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bolaget/styrelse': {
+      id: '/_app/bolaget/styrelse'
+      path: '/bolaget/styrelse'
+      fullPath: '/bolaget/styrelse'
+      preLoaderRoute: typeof AppBolagetStyrelseRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/bookkeeping/': {
@@ -2333,6 +2557,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsTemplatesRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/signering/$signerId': {
+      id: '/_app/signering/$signerId'
+      path: '/signering/$signerId'
+      fullPath: '/signering/$signerId'
+      preLoaderRoute: typeof AppSigneringSignerIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/supplier-invoices/': {
       id: '/_app/supplier-invoices/'
       path: '/supplier-invoices'
@@ -2633,6 +2864,7 @@ interface AppRouteChildren {
   AppBokforRoute: typeof AppBokforRoute
   AppBudgetRoute: typeof AppBudgetRoute
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
+  AppCommitmentsRoute: typeof AppCommitmentsRoute
   AppDeadlinesRoute: typeof AppDeadlinesRoute
   AppImportRoute: typeof AppImportRoute
   AppInkorgRoute: typeof AppInkorgRoute
@@ -2646,6 +2878,12 @@ interface AppRouteChildren {
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppArticlesIdRoute: typeof AppArticlesIdRoute
+  AppBolagetAgarskattRoute: typeof AppBolagetAgarskattRoute
+  AppBolagetAktiebokRoute: typeof AppBolagetAktiebokRoute
+  AppBolagetAvtalRoute: typeof AppBolagetAvtalRoute
+  AppBolagetKapitalRoute: typeof AppBolagetKapitalRoute
+  AppBolagetMotenRoute: typeof AppBolagetMotenRoute
+  AppBolagetStyrelseRoute: typeof AppBolagetStyrelseRoute
   AppBookkeepingIdRoute: typeof AppBookkeepingIdRoute
   AppBookkeepingPeriodiseringarRoute: typeof AppBookkeepingPeriodiseringarRoute
   AppByraAutomationsRoute: typeof AppByraAutomationsRoute
@@ -2665,12 +2903,14 @@ interface AppRouteChildren {
   AppReportsLikviditetsprognosRoute: typeof AppReportsLikviditetsprognosRoute
   AppRulesIdRoute: typeof AppRulesIdRoute
   AppSalesOrdersNewRoute: typeof AppSalesOrdersNewRoute
+  AppSigneringSignerIdRoute: typeof AppSigneringSignerIdRoute
   AppSupplierInvoicesIdRoute: typeof AppSupplierInvoicesIdRoute
   AppSupplierInvoicesNewRoute: typeof AppSupplierInvoicesNewRoute
   AppSupplierInvoicesPaymentFilesRoute: typeof AppSupplierInvoicesPaymentFilesRoute
   AppSuppliersIdRoute: typeof AppSuppliersIdRoute
   AppArticlesIndexRoute: typeof AppArticlesIndexRoute
   AppAssetsIndexRoute: typeof AppAssetsIndexRoute
+  AppBolagetIndexRoute: typeof AppBolagetIndexRoute
   AppBookkeepingIndexRoute: typeof AppBookkeepingIndexRoute
   AppByraIndexRoute: typeof AppByraIndexRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
@@ -2715,6 +2955,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBokforRoute: AppBokforRoute,
   AppBudgetRoute: AppBudgetRoute,
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
+  AppCommitmentsRoute: AppCommitmentsRoute,
   AppDeadlinesRoute: AppDeadlinesRoute,
   AppImportRoute: AppImportRoute,
   AppInkorgRoute: AppInkorgRoute,
@@ -2728,6 +2969,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppTransactionsRoute: AppTransactionsRoute,
   AppIndexRoute: AppIndexRoute,
   AppArticlesIdRoute: AppArticlesIdRoute,
+  AppBolagetAgarskattRoute: AppBolagetAgarskattRoute,
+  AppBolagetAktiebokRoute: AppBolagetAktiebokRoute,
+  AppBolagetAvtalRoute: AppBolagetAvtalRoute,
+  AppBolagetKapitalRoute: AppBolagetKapitalRoute,
+  AppBolagetMotenRoute: AppBolagetMotenRoute,
+  AppBolagetStyrelseRoute: AppBolagetStyrelseRoute,
   AppBookkeepingIdRoute: AppBookkeepingIdRoute,
   AppBookkeepingPeriodiseringarRoute: AppBookkeepingPeriodiseringarRoute,
   AppByraAutomationsRoute: AppByraAutomationsRoute,
@@ -2747,12 +2994,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppReportsLikviditetsprognosRoute: AppReportsLikviditetsprognosRoute,
   AppRulesIdRoute: AppRulesIdRoute,
   AppSalesOrdersNewRoute: AppSalesOrdersNewRoute,
+  AppSigneringSignerIdRoute: AppSigneringSignerIdRoute,
   AppSupplierInvoicesIdRoute: AppSupplierInvoicesIdRoute,
   AppSupplierInvoicesNewRoute: AppSupplierInvoicesNewRoute,
   AppSupplierInvoicesPaymentFilesRoute: AppSupplierInvoicesPaymentFilesRoute,
   AppSuppliersIdRoute: AppSuppliersIdRoute,
   AppArticlesIndexRoute: AppArticlesIndexRoute,
   AppAssetsIndexRoute: AppAssetsIndexRoute,
+  AppBolagetIndexRoute: AppBolagetIndexRoute,
   AppBookkeepingIndexRoute: AppBookkeepingIndexRoute,
   AppByraIndexRoute: AppByraIndexRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
@@ -2804,6 +3053,8 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SelectCompanyRoute: SelectCompanyRoute,
+  StartaBolagRoute: StartaBolagRoute,
+  VerifieraRoute: VerifieraRoute,
   AccountSetPasswordRoute: AccountSetPasswordRoute,
   AttestTokenRoute: AttestTokenRoute,
   AuthCallbackRoute: AuthCallbackRoute,
@@ -2818,6 +3069,7 @@ const rootRouteChildren: RootRouteChildren = {
   MfaEnrollRoute: MfaEnrollRoute,
   MfaVerifyRoute: MfaVerifyRoute,
   PayslipTokenRoute: PayslipTokenRoute,
+  SigneraTokenRoute: SigneraTokenRoute,
   AttestListaTokenRoute: AttestListaTokenRoute,
   ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
   ExtensionsExtArcimMigrationCallbackRoute:

@@ -1,0 +1,46 @@
+{#- An aktiebrev, ABL 6:2 (AktiebrevPDF of src/lib/bolaget/pdf.tsx). -#}
+{% extends "pdf/base.html" %}
+{% set title = "Aktiebrev nr " ~ data.number %}
+{% block head %}<meta name="author" content="{{ data.company.name }}">{% endblock %}
+{% block style %}
+@page { margin: 60pt; }
+html { font-family: "Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", sans-serif; font-size: 11pt; color: #000; }
+div { box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; }
+.box, .signers, .signer { white-space: normal; }
+.title { font-size: 26pt; font-weight: 700; text-align: center; margin-bottom: 6pt; }
+.number { font-size: 12pt; text-align: center; margin-bottom: 30pt; }
+.box { border: 1pt solid #333; padding: 18pt; margin-bottom: 18pt; }
+.line { margin-bottom: 6pt; }
+.small { font-size: 7.5pt; color: #555; }
+.terms { margin-top: 4pt; }
+.signers { display: flex; flex-wrap: wrap; margin-top: 30pt; }
+.signer { width: 50%; padding-right: 20pt; margin-bottom: 26pt; }
+.signer-name { padding-top: 3pt; border-top: 0.5pt solid #333; min-height: 16pt; }
+{% endblock %}
+{% block body %}
+<section>
+  <div class="title">AKTIEBREV</div>
+  <div class="number">Nr {{ data.number }}</div>
+  <div class="box">
+    <div class="line">Bolag: {{ company_line }}</div>
+    <div class="line">Bolagskategori: {{ data.company_category }}</div>
+    <div class="line">Aktieägare: {{ data.holder.name }}{% if data.holder.identity %}, {{ data.holder.identity }}{% endif %}</div>
+    <div class="line">Aktier: {{ count(data["count"]) }} aktie{{ "" if data["count"] == 1 else "r" }} av serie {{ data.class_code }}{% if data.class_name %} ({{ data.class_name }}){% endif %}, nummer {{ range_label(data.range_start, data.range_end) }}</div>
+    <div class="line">Utfärdat: {{ data.issued_on }}</div>
+    <div class="line">Förbehåll: {{ data.forbehall | join(", ") or "Inga" }}</div>
+    {% if data.forbehall_text %}
+    <div class="small terms">{{ data.forbehall_text }}</div>
+    {% endif %}
+  </div>
+  <div>Detta aktiebrev har utfärdats enligt 6 kap. aktiebolagslagen. Överlåtelse och pantsättning sker genom överlämnande av aktiebrevet (6 kap. 8 §). Den som förvärvat aktierna ska anmäla förvärvet till bolaget för införing i aktieboken.</div>
+  <div class="signers">
+    {% for signer in data.signers or [{"name": "", "role": "Styrelsen"}] %}
+    <div class="signer">
+      <div class="signer-name">{{ signer.name }}</div>
+      <div class="small">{{ signer.role }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="small">För {{ data.company.name }}, styrelsen.</div>
+</section>
+{% endblock %}

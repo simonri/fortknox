@@ -1,0 +1,20 @@
+{#- The stamp in the bottom margin of every original page (SigningStampStrips of src/lib/signing/certificate-pdf.tsx): one page per width. -#}
+{% extends "pdf/base.html" %}
+{% import "signing/mark.html" as draw %}
+{% block head %}<meta name="generator" content="Fortknox">{% endblock %}
+{% block style %}
+{% for strip in strips %}
+@page strip{{ loop.index }} { size: {{ strip.width }}pt {{ height }}pt; margin: 0; }
+{% endfor %}
+html { font-family: "{{ fonts.sans }}", sans-serif; background: none; }
+section { box-sizing: border-box; height: {{ height }}pt; display: flex; align-items: center; }
+section + section { break-before: page; }
+.line { flex: 1; height: 0.6pt; background: #e5e2dc; }
+.symbol { flex: none; margin: 0 6pt 0 9pt; line-height: 0; }
+.text { flex: none; font-size: 7pt; line-height: 1.2; color: #6b6862; margin-right: 9pt; white-space: nowrap; }
+{% endblock %}
+{% block body %}
+{% for strip in strips %}
+<section style="page: strip{{ loop.index }}; padding: 0 {{ strip.inset }}pt"><div class="line"></div><div class="symbol">{{ draw.symbol(mark, 9) }}</div><div class="text">{{ text }}</div><div class="line"></div></section>
+{% endfor %}
+{% endblock %}

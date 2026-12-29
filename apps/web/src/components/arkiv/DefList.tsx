@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
+import { PortStub } from "@/lib/port-stub";
 import { cn } from "@/lib/utils";
 
 /**
  * The definition rows of Accounted's src/components/arkiv/DefList.tsx (arkiv.web.01), ported ahead for the import's
- * result step: the label left, the value right and the source at the far edge. Its Section, SourceLink, inlineHref
- * and shortFileName come with arkiv.
+ * result step: the label left, the value right and the source at the far edge. Its SourceLink, inlineHref and
+ * shortFileName come with arkiv.
  */
 export function DefList({
   children,
@@ -48,4 +49,18 @@ export function DefRow({
       </dd>
     </div>
   );
+}
+
+/**
+ * Stub of Accounted's src/components/arkiv/DefList.tsx (arkiv.web.01): the Section of an Arkiv record, with its
+ * props, for SigningRequestsSection (corporate.web.04), which only the Arkiv record draws. Rendering it throws until
+ * arkiv ports it.
+ */
+export function Section(_props: {
+  title: string;
+  help?: string;
+  children: ReactNode;
+  className?: string;
+}): never {
+  throw new PortStub("src/components/arkiv/DefList.tsx:Section");
 }

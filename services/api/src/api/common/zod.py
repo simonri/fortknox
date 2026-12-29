@@ -882,9 +882,9 @@ def length(n: int, message: str | None = None) -> AfterValidator:
   def check(value: Any) -> Any:
     size = _size(value)
     if size > n:
-      raise zod_issue("too_big", message or _too_big(n, True, value), maximum=n, inclusive=True, origin=_kind(value))
+      raise zod_issue("too_big", message or _too_big(n, True, value).replace("<=", "exactly "), maximum=n, inclusive=True, origin=_kind(value))
     if size < n:
-      raise zod_issue("too_small", message or _too_small(n, True, value), minimum=n, inclusive=True, origin=_kind(value))
+      raise zod_issue("too_small", message or _too_small(n, True, value).replace(">=", "exactly "), minimum=n, inclusive=True, origin=_kind(value))
     return value
 
   return _check(check, length=True, cap=True)

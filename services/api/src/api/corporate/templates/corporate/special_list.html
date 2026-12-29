@@ -1,0 +1,39 @@
+{#- The special list of loans and security under an exception (SpecialListPDF of src/lib/bolaget/owner-tax/pdf.tsx). -#}
+{% extends "corporate/owner_tax_base.html" %}
+{% import "corporate/running.html" as shared %}
+{% set title = "Särskild förteckning lån " ~ data.year %}
+{% block own_style %}
+@page { size: A4 landscape; }
+{% endblock %}
+{% block body %}
+<section>
+  {{ shared.running(company_line, "Räkenskapsår " ~ data.year, "Utskriven " ~ data.generated_at) }}
+  <div class="title">Särskild förteckning över lån och säkerheter, {{ data.year }}</div>
+  <div class="subtitle">Lån och säkerheter som lämnats med stöd av 21 kap. 2 § första stycket 2 eller dispens enligt 21 kap. 8 § aktiebolagslagen. Förteckningen upprättas för varje räkenskapsår och bevaras i tio år (21 kap. 10 §).</div>
+  {% if not data.rows %}
+  <div>Bolaget har inga sådana lån eller säkerheter {{ data.year }}.</div>
+  {% else %}
+  <table>
+    <colgroup><col style="width: 15%"><col style="width: 13%"><col style="width: 7%"><col style="width: 9%"><col style="width: 10%"><col style="width: 10%"><col style="width: 6%"><col style="width: 15%"><col style="width: 15%"></colgroup>
+    <thead>
+      <tr><th>Låntagare</th><th>Förhållande</th><th>Typ</th><th>Lämnat</th><th class="number">Belopp</th><th class="number">Utestående</th><th class="number">Ränta</th><th>Grund</th><th>Villkor</th></tr>
+    </thead>
+    <tbody>
+      {% for row in data.rows %}
+      <tr>
+        <td>{{ row.party_name }}</td>
+        <td>{{ row.relation_sv }}</td>
+        <td>{{ "Säkerhet" if row.kind == "security" else "Lån" }}</td>
+        <td>{{ row.start_date }}</td>
+        <td class="number">{{ amount(row.principal, "sek") }}</td>
+        <td class="number">{% if row.status == "repaid" %}Återbetalt {{ row.repaid_on or "" }}{% else %}{{ amount(row.outstanding, "sek") }}{% endif %}</td>
+        <td class="number">{% if row.interest_rate is not none %}{{ amount(row.interest_rate, "percent") }}{% endif %}</td>
+        <td>{{ row.exception_sv }}{% if row.exception_note %}. {{ row.exception_note }}{% endif %}</td>
+        <td>{{ row.terms or "" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

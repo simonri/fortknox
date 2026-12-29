@@ -1,0 +1,132 @@
+{#- The Signeringsbevis (SigningCertificatePDF of src/lib/signing/certificate-pdf.tsx). -#}
+{% extends "pdf/base.html" %}
+{% import "signing/mark.html" as draw %}
+{% set ink, body, muted, hairline, tile = "#1c1b19", "#45433f", "#6b6862", "#e5e2dc", "#efece6" %}
+{% block head %}<meta name="author" content="{{ d.company_name }}"><meta name="generator" content="{{ d.platform_name }}">{% endblock %}
+{% block style %}
+@page { size: A4; margin: 102pt 54pt 72pt; }
+@page :first { counter-reset: page {{ d.original_page_count + 1 }}; }
+@page { @top-center { content: element(header); width: 100%; vertical-align: top; padding-top: 48pt; } }
+@page { @bottom-center { content: element(footer); width: 100%; vertical-align: bottom; padding-bottom: 30pt; } }
+html { font-family: "{{ d.fonts.sans }}", sans-serif; font-size: 9.75pt; line-height: 1.2; color: {{ ink }}; text-align: left; }
+div { box-sizing: border-box; overflow-wrap: anywhere; }
+.header { position: running(header); display: flex; justify-content: space-between; align-items: center; height: 30pt; font-size: 9.75pt; text-align: left; }
+.brand { display: flex; align-items: center; max-width: 330pt; }
+.brand img { flex: none; object-fit: contain; }
+.tile { flex: none; width: 30pt; height: 30pt; border-radius: 6pt; background: {{ tile }}; line-height: 30pt; text-align: center; font-size: 11pt; font-weight: 700; color: {{ body }}; }
+.company { margin-left: 9pt; }
+.company-name { font-size: 10.5pt; font-weight: 700; }
+.company-meta { font-size: 9pt; color: {{ muted }}; margin-top: 1.5pt; }
+.kind { flex: none; text-align: right; }
+.kind-name { font-size: 10.5pt; font-weight: 700; }
+.kind-id { font-family: "{{ d.fonts.mono }}", monospace; font-size: 8.5pt; color: {{ muted }}; margin-top: 2pt; }
+.footer { position: running(footer); display: flex; justify-content: space-between; font-size: 8.25pt; color: {{ muted }}; text-align: left; }
+.page::before { content: "Sida " counter(page) " ({{ last_page }})"; }
+.title-block { border-top: 0.75pt solid {{ hairline }}; padding-top: 6pt; margin-bottom: 24pt; }
+.title { font-family: "{{ d.fonts.serif }}", serif; font-size: 22.5pt; line-height: 1.15; margin-top: 12pt; }
+.status { font-size: 10.5pt; color: {{ body }}; margin-top: 7.5pt; }
+.label { font-size: 9pt; font-weight: 700; color: {{ muted }}; margin-bottom: 9pt; break-after: avoid; }
+.signers { border: 0.75pt solid {{ hairline }}; border-radius: 6pt; margin-bottom: 24pt; }
+{#- WeasyPrint splits a flex row whatever its break-inside says: the block around it is what keeps it whole. #}
+.keep { break-inside: avoid; }
+.signer { display: flex; padding: 13.5pt 15pt; }
+.keep + .keep .signer { border-top: 0.75pt solid {{ hairline }}; }
+.cell { flex: 1; margin-right: 12pt; }
+.cell:last-child { margin-right: 0; text-align: right; }
+.signer-name { font-size: 11.25pt; font-weight: 700; }
+.muted { color: {{ muted }}; margin-top: 3pt; }
+.bankid { display: flex; justify-content: flex-end; align-items: center; margin-top: 3pt; color: {{ muted }}; }
+.bankid svg { display: block; margin-right: 4.5pt; }
+.facts { margin-bottom: 24pt; }
+.fact { display: flex; margin-bottom: 7.5pt; }
+.fact-label { flex: none; width: 120pt; margin-right: 12pt; color: {{ muted }}; }
+.fact-value { flex: 1; }
+.mono { font-family: "{{ d.fonts.mono }}", monospace; font-size: 8.5pt; padding-top: 1pt; }
+.legal { font-size: 9pt; line-height: 1.6; color: {{ body }}; padding-bottom: 24pt; }
+.push { height: {{ push }}pt; }
+.verify { display: flex; align-items: center; border: 0.75pt solid {{ hairline }}; border-radius: 6pt; padding: 15pt 18pt; }
+.seal { flex: none; width: 48pt; height: 48pt; border: 1.1pt solid {{ ink }}; border-radius: 24pt; margin-right: 15pt; padding: 11.65pt; line-height: 0; }
+.verify-text { flex: 1; }
+.verify-title { font-size: 10.5pt; font-weight: 700; }
+.verify-body { line-height: 1.5; color: {{ body }}; margin-top: 3pt; }
+a { color: {{ body }}; text-decoration: none; }
+{% endblock %}
+{% block body %}
+<section>
+  <div class="header">
+    <div class="brand">
+      {% if logo %}
+      <img src="{{ d.logo.data_url }}" style="width: {{ logo.width }}pt; height: {{ logo.height }}pt; border-radius: {{ 6 if square_logo else 0 }}pt">
+      {% else %}
+      <div class="tile">{{ initials }}</div>
+      {% endif %}
+      <div class="company">
+        <div class="company-name">{{ d.company_name }}</div>
+        {% if org_number %}
+        <div class="company-meta">Org.nr {{ org_number }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="kind">
+      <div class="kind-name">Signeringsbevis</div>
+      <div class="kind-id">ID {{ id }}</div>
+    </div>
+  </div>
+  <div class="footer">
+    <div>Signeringsbevis · ID {{ id }}</div>
+    <div class="page"> · Signerat via {{ d.platform_name }}</div>
+  </div>
+
+  <div class="title-block">
+    <div class="title">{{ d.title }}</div>
+    <div class="status">Signerat av alla ({{ signers | length }} av {{ signers | length }}). Slutfört {{ completed }}.</div>
+  </div>
+
+  <div class="label">Underskrifter</div>
+  <div class="signers">
+    {% for s in signers %}
+    <div class="keep"><div class="signer">
+      <div class="cell">
+        <div class="signer-name">{{ s.name }}</div>
+        <div class="muted">{{ s.role }}</div>
+      </div>
+      <div class="cell">
+        <div>{{ s.bankid_name }}</div>
+        {% if s.personnummer %}
+        <div class="muted">{{ s.personnummer }}</div>
+        {% endif %}
+      </div>
+      <div class="cell">
+        <div>{{ s.signed }}</div>
+        <div class="bankid">{{ draw.symbol(mark, 10.5) }}<div>BankID</div></div>
+      </div>
+    </div></div>
+    {% endfor %}
+  </div>
+
+  <div class="label">Dokumentet</div>
+  <div class="facts">
+    <div class="keep"><div class="fact"><div class="fact-label">Fil</div><div class="fact-value">{{ d.file_name }}, {{ d.original_page_count }} {{ "sida" if d.original_page_count == 1 else "sidor" }}</div></div></div>
+    <div class="keep"><div class="fact"><div class="fact-label">Skickat för signering</div><div class="fact-value">{{ created }} av {{ d.requester }}</div></div></div>
+    {% if d.annual_report_date %}
+    <div class="keep"><div class="fact"><div class="fact-label">Årsredovisningens datering</div><div class="fact-value">{{ d.annual_report_date }} (dagen för den första underskriften)</div></div></div>
+    {% endif %}
+    <div class="keep"><div class="fact"><div class="fact-label">Kontrollsumma (SHA-256)</div><div class="fact-value mono">{{ d.sha256 }}</div></div></div>
+    <div class="keep"><div class="fact"><div class="fact-label">Signerings-ID</div><div class="fact-value mono">{{ d.request_id }}</div></div></div>
+  </div>
+
+  <div class="legal">Varje underskrift är en BankID-signatur, en avancerad elektronisk underskrift enligt eIDAS, gjord över dokumentets kontrollsumma ovan. Signaturerna, originalfilen och BankID:s bekräftelse att certifikaten var giltiga finns i bevispaketet i {{ archive_owner }} arkiv.
+    {%- if d.sealed_with_original is not none %} Den här filen är elektroniskt förseglad och tidsstämplad: en PDF-läsare visar om något har ändrats efter förseglingen.{% endif %}
+    {%- if d.sealed_with_original %} Originalfilen ligger med som bilaga.{% endif %}</div>
+
+  <div class="push"></div>
+  <div class="keep"><div class="verify">
+    <div class="seal">{{ draw.whole(mark, 22.5) }}</div>
+    <div class="verify-text">
+      <div class="verify-title">Kontrollera att kopian är äkta</div>
+      <div class="verify-body">Ladda upp filen på <a href="{{ d.verify_url }}">{{ verify_text }}</a>. Filen lämnar inte datorn, bara dess kontrollsumma jämförs.</div>
+    </div>
+  </div></div>
+  <div id="end"></div>
+</section>
+{% endblock %}

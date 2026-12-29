@@ -75,7 +75,9 @@ import {
   bokslutChecklist,
   bokslutChecklistSet,
   bokslutReadiness,
+  bookCapitalChange,
   bookContractRevenueYear,
+  bookDividend,
   bookedCoverage,
   bookFinanceLeaseYear,
   bookingPlan,
@@ -101,10 +103,12 @@ import {
   cancel,
   cancelAutogiroMandate,
   cancelCashForecastRow,
+  cancelDividend,
   cancelInvoice,
   cancelOrder,
   cancelPaymentBatch,
   cancelSigningLink,
+  cancelSigningRequest,
   categorizeTransaction,
   changeEmail,
   changeLedgers,
@@ -126,6 +130,8 @@ import {
   commitK3Transition,
   companyProfile,
   completeDeadline,
+  completeShareRegisterSetup,
+  confirmBeneficialOwners,
   confirmSuggestions,
   convertInvoice,
   convertInvoiceToOrder,
@@ -137,6 +143,7 @@ import {
   correctRun,
   countInvoices,
   createAccrual,
+  createAgreement,
   createApiKey,
   createArchiveDownload,
   createArticle,
@@ -148,19 +155,23 @@ import {
   createBookingTemplate,
   createBudget,
   createByraTaskRules,
+  createCapitalChange,
   createCashAccount,
   createChartAccount,
   createContract,
+  createContribution,
   createCustomer,
   createDeadline,
   createDimension,
   createDimensionRule,
   createDimensionValue,
+  createDividend,
   createEmployee,
   createExpenseClaim,
   createFeed,
   createFinanceLease,
   createFiscalPeriod,
+  createGroupLink,
   createInvite,
   createInvoice,
   createInvoiceFromOrder,
@@ -168,8 +179,10 @@ import {
   createLateInterestInvoiceDrafts,
   createLine,
   createLinks,
+  createMeeting,
   createNotice,
   createOrder,
+  createOwnerLoan,
   createPaymentBatch,
   createPayout,
   createPayoutFile,
@@ -177,10 +190,15 @@ import {
   createPremiumRule,
   createRecurringLine,
   createRecurringSchedule,
+  createRole,
   createRunRoute,
   createSalaryPain001Version,
+  createSecurity,
   createSelfBilledInvoice,
+  createShareClass,
+  createShareRegisterEvent,
   createSieAccounts,
+  createSigningRequest,
   createSignoff,
   createStockCount,
   createSupplier,
@@ -214,6 +232,7 @@ import {
   deleteCustomer,
   deletedCompanyArchive,
   deleteDeadline,
+  deleteDecision,
   deleteDimension,
   deleteDimensionRule,
   deleteDimensionValue,
@@ -229,6 +248,7 @@ import {
   deleteLine,
   deleteLink,
   deleteLogo,
+  deleteMeeting,
   deleteOrder,
   deletePortal,
   deletePremiumRule,
@@ -266,7 +286,9 @@ import {
   duplicatePaymentCheck,
   emailHook,
   enableBankingCallback,
+  endAgreement,
   endByraTaskRule,
+  endRole,
   enrich,
   enrichCandidates,
   entryCount,
@@ -279,6 +301,7 @@ import {
   executeSkattekontoFileImportRoute,
   executeSupplierImportRoute,
   explainVoucherGap,
+  exportAktiebok,
   exportArticles,
   exportBookingTemplates,
   exportCustomers,
@@ -295,6 +318,7 @@ import {
   generateTaxDeadlines,
   getAccountingPolicies,
   getAgiXml,
+  getAktiebrev,
   getAnalyticsConsent,
   getAnpassa,
   getArchivedInvoicePdf,
@@ -318,19 +342,23 @@ import {
   getBankHeldPayments,
   getBasket,
   getBehandlingshistorik,
+  getBeneficialOwners,
   getBokslutsbilagor,
   getBookingScreen,
   getBudgetGrid,
   getByraBrand,
+  getCapital,
   getCashForecast,
   getCollectionsAvailability,
   getCollectionsSettings,
+  getCommitments,
   getConnectInvitePage,
   getConnection,
   getContractRevenue,
   getCounterparts,
   getCreditNoteBookedOre,
   getCurrentCompany,
+  getCurrentFormation,
   getCustomer,
   getCustomerLoss,
   getDataSharing,
@@ -354,11 +382,15 @@ import {
   getFinanceLease,
   getForaReport,
   getForenklatArsbokslut,
+  getFormationDocument,
+  getFormationPage,
+  getFormationSkill,
   getFullArchive,
   getGeneralLedgerAccounts,
   getGeneralLedgerLines,
   getGeneralLedgerXlsx,
   getHeartbeat,
+  getHolderExtract,
   getIncomeStatement,
   getIncomeStatementPdf,
   getIncomeStatementXlsx,
@@ -382,17 +414,23 @@ import {
   getJournalEntry,
   getJournalRegisterPage,
   getJournalRegisterXlsx,
+  getK10Pdf,
   getK3Transition,
   getKassaflodesanalys,
   getKassaflodesanalysPdf,
   getKpi,
   getKpiPreferences,
+  getKu20File,
+  getKu31File,
+  getKu31Status,
   getLatePaymentInterest,
   getLinkBank,
   getLinkConnection,
   getLinkVerification,
   getMcpConnector,
   getMe,
+  getMeeting,
+  getMeetingPdf,
   getMfaStatus,
   getMonthlyBreakdown,
   getNeBilaga,
@@ -400,6 +438,7 @@ import {
   getOpenItems,
   getOrder,
   getOwnBankidIdentity,
+  getOwnerTax,
   getPaidAtIssueAccounts,
   getPaymentAccount,
   getPaymentBatch,
@@ -439,12 +478,16 @@ import {
   getSessionUser,
   getSettings,
   getSettlement,
+  getShareRegister,
   getSieExport,
   getSieImport,
   getSieImportRecovery,
+  getSigningAvailability,
   getSigningLinkPage,
+  getSigningRequest,
   getSignupAccess,
   getSkattekontoAccount,
+  getSpecialList,
   getStatementReconciliation,
   getStepItems,
   getStockCount,
@@ -471,6 +514,7 @@ import {
   health,
   healthz,
   hideBookingTemplate,
+  holdMeeting,
   hostBrand,
   ignoreItem,
   ignoreTransaction,
@@ -548,9 +592,11 @@ import {
   listInvoices,
   listInvoiceVoucherCandidates,
   listJournalEntries,
+  listLedgerDividends,
   listLedgerSuggestions,
   listLinkBanks,
   listLinkVoucherCandidates,
+  listMeetings,
   listMembers,
   listNotices,
   listNotMomsredovisning,
@@ -568,6 +614,7 @@ import {
   listRecurringLines,
   listRecurringSchedules,
   listRegisterImports,
+  listRoles,
   listRules,
   listRuns,
   listSalesOrders,
@@ -575,6 +622,7 @@ import {
   listSieImportHolds,
   listSieImports,
   listSigningLinks,
+  listSigningRequests,
   listSignoffs,
   listStockCounts,
   listSupplierInvoices,
@@ -613,6 +661,13 @@ import {
   matchRotRutPayout,
   matchSupplierInvoice,
   matchSupplierInvoicePreview,
+  memberSignerCancelSession,
+  memberSignerDecline,
+  memberSignerDescribe,
+  memberSignerDocument,
+  memberSignerPage,
+  memberSignerPoll,
+  memberSignerStart,
   merge,
   mergeCustomers,
   mergeUndo,
@@ -648,6 +703,7 @@ import {
   patchPreferences,
   patchRule,
   patchSignupAccess,
+  payDividend,
   payoutOreRounding,
   payoutRecognition,
   paySalaryViaBank,
@@ -710,6 +766,8 @@ import {
   reconcileVacationLiability,
   recordate,
   recordCustomerLoss,
+  recordDecision,
+  recordLedgerDividend,
   references,
   refreshCompanyProfile,
   refreshExchangeRate,
@@ -721,6 +779,7 @@ import {
   registryLookup,
   rejectSupplierInvoice,
   remindBankSwitch,
+  remindSigner,
   removeAttachment,
   removeCashAccount,
   removedItems,
@@ -737,6 +796,7 @@ import {
   replan,
   requestAllowance,
   requestArsredovisningSignatures,
+  requestMeetingBankid,
   requestPeppolAccess,
   requestStockCountBankid,
   resend,
@@ -773,6 +833,8 @@ import {
   salaryPush,
   saveBudgetLines,
   saveDeferredTax,
+  saveFormation,
+  saveKu31Settings,
   saveTaxLossCarryforward,
   searchCompanies,
   selectAccounts,
@@ -788,22 +850,33 @@ import {
   setByraTaskDone,
   setCollectionsExclusion,
   setExtensionData,
+  setK10Inputs,
   setLocale,
   setNoDocumentRequired,
   setOpeningBalances,
   setOssAccountCountries,
+  setOwnerLoanInterest,
   setPassword,
   setPayeeDefault,
   setProfile,
   setQuoteStatus,
   setRemindersExclusion,
+  setSignatoryRule,
   setSkattekontoAccount,
   setTaxPlan,
   settleAutogiroDebits,
   settlePayoutRequest,
   setUiState,
+  setupFormation,
   setVacationLiabilityMethod,
   sieFileOpeningBalance,
+  signingLinkCancelSession,
+  signingLinkDecline,
+  signingLinkDescribe,
+  signingLinkDocument,
+  signingLinkPoll,
+  signingLinkStart,
+  signMeeting,
   signStockCount,
   signup,
   skattekontoTransferDraft,
@@ -812,6 +885,7 @@ import {
   spreadBudget,
   stagePeppolDocument,
   startConnection,
+  startFormation,
   startK3Transition,
   startLinkConnection,
   startLinkSigning,
@@ -822,6 +896,7 @@ import {
   status,
   stockCountPdf,
   strikeLines,
+  submitFormation,
   suggest,
   suggestCategories,
   suggestTemplate,
@@ -872,10 +947,12 @@ import {
   unmatchedEntries,
   unmatchedOutgoing,
   updateAccountingPolicies,
+  updateAgreement,
   updateApiKey,
   updateArticle,
   updateAsset,
   updateBenefit,
+  updateBolagetSettings,
   updateBookingTemplate,
   updateBudget,
   updateByraTaskRule,
@@ -894,6 +971,7 @@ import {
   updateFeed,
   updateFiscalPeriod,
   updateForenklatArsbokslut,
+  updateGroupLink,
   updateIdentification,
   updateInviteRole,
   updateInvoice,
@@ -903,16 +981,21 @@ import {
   updateKpiPreferences,
   updateLine,
   updateMe,
+  updateMeeting,
   updateMemberRole,
   updateNotice,
   updateOrder,
+  updateOwnerLoan,
+  updatePerson,
   updatePortal,
   updatePremiumRule,
   updateRecurringLine,
   updateRecurringSchedule,
   updateRun,
   updateRunEmployee,
+  updateSecurity,
   updateSettings,
+  updateShareClass,
   updateStockCount,
   updateSupplier,
   updateSupplierInvoice,
@@ -927,6 +1010,7 @@ import {
   upsertWorkedHours,
   vacationYearBasis,
   validateVatNumber,
+  verifySignedCopy,
   version,
   voucherCandidates,
   withdrawAutogiroDebitFile,
@@ -1044,7 +1128,11 @@ import type {
   BokslutChecklistSetError,
   BokslutReadinessData,
   BokslutReadinessError,
+  BookCapitalChangeData,
+  BookCapitalChangeError,
   BookContractRevenueYearData,
+  BookDividendData,
+  BookDividendError,
   BookedCoverageData,
   BookFinanceLeaseYearData,
   BookingPlanData,
@@ -1085,6 +1173,8 @@ import type {
   CancelCashForecastRowData,
   CancelCashForecastRowError,
   CancelData,
+  CancelDividendData,
+  CancelDividendError,
   CancelError,
   CancelInvoiceData,
   CancelInvoiceError,
@@ -1094,6 +1184,8 @@ import type {
   CancelPaymentBatchError,
   CancelSigningLinkData,
   CancelSigningLinkError,
+  CancelSigningRequestData,
+  CancelSigningRequestError,
   CategorizeTransactionData,
   CategorizeTransactionError,
   ChangeEmailData,
@@ -1124,6 +1216,8 @@ import type {
   CompanyProfileData,
   CompleteDeadlineData,
   CompleteDeadlineError,
+  CompleteShareRegisterSetupData,
+  ConfirmBeneficialOwnersData,
   ConfirmSuggestionsData,
   ConvertInvoiceData,
   ConvertInvoiceError,
@@ -1141,6 +1235,7 @@ import type {
   CorrectRunError,
   CountInvoicesData,
   CreateAccrualData,
+  CreateAgreementData,
   CreateApiKeyData,
   CreateArchiveDownloadData,
   CreateArticleData,
@@ -1154,20 +1249,24 @@ import type {
   CreateBookingTemplateData,
   CreateBudgetData,
   CreateByraTaskRulesData,
+  CreateCapitalChangeData,
   CreateCashAccountData,
   CreateChartAccountData,
   CreateContractData,
+  CreateContributionData,
   CreateCustomerData,
   CreateDeadlineData,
   CreateDimensionData,
   CreateDimensionRuleData,
   CreateDimensionValueData,
   CreateDimensionValueError,
+  CreateDividendData,
   CreateEmployeeData,
   CreateExpenseClaimData,
   CreateFeedData,
   CreateFinanceLeaseData,
   CreateFiscalPeriodData,
+  CreateGroupLinkData,
   CreateInviteData,
   CreateInvoiceData,
   CreateInvoiceFromOrderData,
@@ -1178,8 +1277,10 @@ import type {
   CreateLineError,
   CreateLinksData,
   CreateLinksError,
+  CreateMeetingData,
   CreateNoticeData,
   CreateOrderData,
+  CreateOwnerLoanData,
   CreatePaymentBatchData,
   CreatePayoutData,
   CreatePayoutFileData,
@@ -1188,11 +1289,16 @@ import type {
   CreateRecurringLineData,
   CreateRecurringLineError,
   CreateRecurringScheduleData,
+  CreateRoleData,
   CreateRunRouteData,
   CreateSalaryPain001VersionData,
   CreateSalaryPain001VersionError,
+  CreateSecurityData,
   CreateSelfBilledInvoiceData,
+  CreateShareClassData,
+  CreateShareRegisterEventData,
   CreateSieAccountsData,
+  CreateSigningRequestData,
   CreateSignoffData,
   CreateSignoffError,
   CreateStockCountData,
@@ -1245,6 +1351,8 @@ import type {
   DeletedCompanyArchiveError,
   DeleteDeadlineData,
   DeleteDeadlineError,
+  DeleteDecisionData,
+  DeleteDecisionError,
   DeleteDimensionData,
   DeleteDimensionError,
   DeleteDimensionRuleData,
@@ -1272,6 +1380,8 @@ import type {
   DeleteLinkData,
   DeleteLinkError,
   DeleteLogoData,
+  DeleteMeetingData,
+  DeleteMeetingError,
   DeleteOrderData,
   DeleteOrderError,
   DeletePortalData,
@@ -1342,8 +1452,12 @@ import type {
   DuplicatePaymentCheckError,
   EmailHookData,
   EnableBankingCallbackData,
+  EndAgreementData,
+  EndAgreementError,
   EndByraTaskRuleData,
   EndByraTaskRuleError,
+  EndRoleData,
+  EndRoleError,
   EnrichCandidatesData,
   EnrichCandidatesError,
   EnrichData,
@@ -1359,6 +1473,7 @@ import type {
   ExecuteSkattekontoFileImportRouteData,
   ExecuteSupplierImportRouteData,
   ExplainVoucherGapData,
+  ExportAktiebokData,
   ExportArticlesData,
   ExportBookingTemplatesData,
   ExportCustomersData,
@@ -1383,6 +1498,8 @@ import type {
   GetAccountingPoliciesData,
   GetAgiXmlData,
   GetAgiXmlError,
+  GetAktiebrevData,
+  GetAktiebrevError,
   GetAnalyticsConsentData,
   GetAnpassaData,
   GetArchivedInvoicePdfData,
@@ -1415,14 +1532,17 @@ import type {
   GetBasketData,
   GetBasketError,
   GetBehandlingshistorikData,
+  GetBeneficialOwnersData,
   GetBokslutsbilagorData,
   GetBookingScreenData,
   GetBudgetGridData,
   GetBudgetGridError,
   GetByraBrandData,
+  GetCapitalData,
   GetCashForecastData,
   GetCollectionsAvailabilityData,
   GetCollectionsSettingsData,
+  GetCommitmentsData,
   GetConnectInvitePageData,
   GetConnectInvitePageError,
   GetConnectionData,
@@ -1432,6 +1552,7 @@ import type {
   GetCreditNoteBookedOreData,
   GetCreditNoteBookedOreError,
   GetCurrentCompanyData,
+  GetCurrentFormationData,
   GetCustomerData,
   GetCustomerError,
   GetCustomerLossData,
@@ -1468,11 +1589,18 @@ import type {
   GetForaReportData,
   GetForenklatArsbokslutData,
   GetForenklatArsbokslutError,
+  GetFormationDocumentData,
+  GetFormationDocumentError,
+  GetFormationPageData,
+  GetFormationSkillData,
+  GetFormationSkillError,
   GetFullArchiveData,
   GetGeneralLedgerAccountsData,
   GetGeneralLedgerLinesData,
   GetGeneralLedgerXlsxData,
   GetHeartbeatData,
+  GetHolderExtractData,
+  GetHolderExtractError,
   GetIncomeStatementData,
   GetIncomeStatementPdfData,
   GetIncomeStatementXlsxData,
@@ -1505,11 +1633,19 @@ import type {
   GetJournalEntryError,
   GetJournalRegisterPageData,
   GetJournalRegisterXlsxData,
+  GetK10PdfData,
+  GetK10PdfError,
   GetK3TransitionData,
   GetKassaflodesanalysData,
   GetKassaflodesanalysPdfData,
   GetKpiData,
   GetKpiPreferencesData,
+  GetKu20FileData,
+  GetKu20FileError,
+  GetKu31FileData,
+  GetKu31FileError,
+  GetKu31StatusData,
+  GetKu31StatusError,
   GetLatePaymentInterestData,
   GetLinkBankData,
   GetLinkBankError,
@@ -1520,6 +1656,10 @@ import type {
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
+  GetMeetingData,
+  GetMeetingError,
+  GetMeetingPdfData,
+  GetMeetingPdfError,
   GetMeResponse,
   GetMfaStatusData,
   GetMonthlyBreakdownData,
@@ -1531,6 +1671,7 @@ import type {
   GetOrderData,
   GetOrderError,
   GetOwnBankidIdentityData,
+  GetOwnerTaxData,
   GetPaidAtIssueAccountsData,
   GetPaymentAccountData,
   GetPaymentBatchData,
@@ -1586,15 +1727,21 @@ import type {
   GetSettingsData,
   GetSettlementData,
   GetSettlementError,
+  GetShareRegisterData,
   GetSieExportData,
   GetSieImportData,
   GetSieImportError,
   GetSieImportRecoveryData,
   GetSieImportRecoveryError,
+  GetSigningAvailabilityData,
   GetSigningLinkPageData,
   GetSigningLinkPageError,
+  GetSigningRequestData,
+  GetSigningRequestError,
   GetSignupAccessData,
   GetSkattekontoAccountData,
+  GetSpecialListData,
+  GetSpecialListError,
   GetStatementReconciliationData,
   GetStepItemsData,
   GetStockCountData,
@@ -1631,6 +1778,8 @@ import type {
   HealthzData,
   HideBookingTemplateData,
   HideBookingTemplateError,
+  HoldMeetingData,
+  HoldMeetingError,
   HostBrandData,
   HostBrandError,
   HostBrandResponse,
@@ -1734,11 +1883,13 @@ import type {
   ListInvoiceVoucherCandidatesData,
   ListInvoiceVoucherCandidatesError,
   ListJournalEntriesData,
+  ListLedgerDividendsData,
   ListLedgerSuggestionsData,
   ListLinkBanksData,
   ListLinkBanksError,
   ListLinkVoucherCandidatesData,
   ListLinkVoucherCandidatesError,
+  ListMeetingsData,
   ListMembersData,
   ListNoticesData,
   ListNotMomsredovisningData,
@@ -1758,6 +1909,7 @@ import type {
   ListRecurringLinesError,
   ListRecurringSchedulesData,
   ListRegisterImportsData,
+  ListRolesData,
   ListRulesData,
   ListRunsData,
   ListSalesOrdersData,
@@ -1765,6 +1917,7 @@ import type {
   ListSieImportHoldsData,
   ListSieImportsData,
   ListSigningLinksData,
+  ListSigningRequestsData,
   ListSignoffsData,
   ListSignoffsError,
   ListStockCountsData,
@@ -1821,6 +1974,20 @@ import type {
   MatchSupplierInvoiceError,
   MatchSupplierInvoicePreviewData,
   MatchSupplierInvoicePreviewError,
+  MemberSignerCancelSessionData,
+  MemberSignerCancelSessionError,
+  MemberSignerDeclineData,
+  MemberSignerDeclineError,
+  MemberSignerDescribeData,
+  MemberSignerDescribeError,
+  MemberSignerDocumentData,
+  MemberSignerDocumentError,
+  MemberSignerPageData,
+  MemberSignerPageError,
+  MemberSignerPollData,
+  MemberSignerPollError,
+  MemberSignerStartData,
+  MemberSignerStartError,
   MergeCustomersData,
   MergeData,
   MergeUndoData,
@@ -1864,6 +2031,8 @@ import type {
   PatchRuleData,
   PatchRuleError,
   PatchSignupAccessData,
+  PayDividendData,
+  PayDividendError,
   PayoutOreRoundingData,
   PayoutOreRoundingError,
   PayoutRecognitionData,
@@ -1948,6 +2117,9 @@ import type {
   RecordateError,
   RecordCustomerLossData,
   RecordCustomerLossError,
+  RecordDecisionData,
+  RecordDecisionError,
+  RecordLedgerDividendData,
   ReferencesData,
   ReferencesError,
   RefreshCompanyProfileData,
@@ -1964,6 +2136,8 @@ import type {
   RejectSupplierInvoiceData,
   RejectSupplierInvoiceError,
   RemindBankSwitchData,
+  RemindSignerData,
+  RemindSignerError,
   RemoveAttachmentData,
   RemoveAttachmentError,
   RemoveCashAccountData,
@@ -1991,6 +2165,8 @@ import type {
   RequestAllowanceData,
   RequestArsredovisningSignaturesData,
   RequestArsredovisningSignaturesError,
+  RequestMeetingBankidData,
+  RequestMeetingBankidError,
   RequestPeppolAccessData,
   RequestStockCountBankidData,
   RequestStockCountBankidError,
@@ -2053,6 +2229,10 @@ import type {
   SaveBudgetLinesError,
   SaveDeferredTaxData,
   SaveDeferredTaxError,
+  SaveFormationData,
+  SaveFormationError,
+  SaveKu31SettingsData,
+  SaveKu31SettingsError,
   SaveTaxLossCarryforwardData,
   SearchCompaniesData,
   SelectAccountsData,
@@ -2078,12 +2258,16 @@ import type {
   SetCollectionsExclusionError,
   SetExtensionDataData,
   SetExtensionDataError,
+  SetK10InputsData,
+  SetK10InputsError,
   SetLocaleData,
   SetNoDocumentRequiredData,
   SetNoDocumentRequiredError,
   SetOpeningBalancesData,
   SetOpeningBalancesError,
   SetOssAccountCountriesData,
+  SetOwnerLoanInterestData,
+  SetOwnerLoanInterestError,
   SetPasswordData,
   SetPayeeDefaultData,
   SetProfileData,
@@ -2091,6 +2275,7 @@ import type {
   SetQuoteStatusError,
   SetRemindersExclusionData,
   SetRemindersExclusionError,
+  SetSignatoryRuleData,
   SetSkattekontoAccountData,
   SetTaxPlanData,
   SetTaxPlanError,
@@ -2098,9 +2283,25 @@ import type {
   SettlePayoutRequestData,
   SettlePayoutRequestError,
   SetUiStateData,
+  SetupFormationData,
+  SetupFormationError,
   SetVacationLiabilityMethodData,
   SieFileOpeningBalanceData,
   SieFileOpeningBalanceError,
+  SigningLinkCancelSessionData,
+  SigningLinkCancelSessionError,
+  SigningLinkDeclineData,
+  SigningLinkDeclineError,
+  SigningLinkDescribeData,
+  SigningLinkDescribeError,
+  SigningLinkDocumentData,
+  SigningLinkDocumentError,
+  SigningLinkPollData,
+  SigningLinkPollError,
+  SigningLinkStartData,
+  SigningLinkStartError,
+  SignMeetingData,
+  SignMeetingError,
   SignStockCountData,
   SignStockCountError,
   SignupData,
@@ -2113,6 +2314,7 @@ import type {
   StagePeppolDocumentData,
   StagePeppolDocumentError,
   StartConnectionData,
+  StartFormationData,
   StartK3TransitionData,
   StartLinkConnectionData,
   StartLinkConnectionError,
@@ -2129,6 +2331,8 @@ import type {
   StockCountPdfError,
   StrikeLinesData,
   StrikeLinesError,
+  SubmitFormationData,
+  SubmitFormationError,
   SuggestCategoriesData,
   SuggestData,
   SuggestTemplateData,
@@ -2202,6 +2406,8 @@ import type {
   UnmatchedEntriesData,
   UnmatchedOutgoingData,
   UpdateAccountingPoliciesData,
+  UpdateAgreementData,
+  UpdateAgreementError,
   UpdateApiKeyData,
   UpdateApiKeyError,
   UpdateArticleData,
@@ -2210,6 +2416,7 @@ import type {
   UpdateAssetError,
   UpdateBenefitData,
   UpdateBenefitError,
+  UpdateBolagetSettingsData,
   UpdateBookingTemplateData,
   UpdateBookingTemplateError,
   UpdateBudgetData,
@@ -2243,6 +2450,8 @@ import type {
   UpdateFiscalPeriodError,
   UpdateForenklatArsbokslutData,
   UpdateForenklatArsbokslutError,
+  UpdateGroupLinkData,
+  UpdateGroupLinkError,
   UpdateIdentificationData,
   UpdateIdentificationError,
   UpdateInviteRoleData,
@@ -2259,6 +2468,8 @@ import type {
   UpdateLineError,
   UpdateMeData,
   UpdateMeError,
+  UpdateMeetingData,
+  UpdateMeetingError,
   UpdateMemberRoleData,
   UpdateMemberRoleError,
   UpdateMeResponse,
@@ -2266,6 +2477,10 @@ import type {
   UpdateNoticeError,
   UpdateOrderData,
   UpdateOrderError,
+  UpdateOwnerLoanData,
+  UpdateOwnerLoanError,
+  UpdatePersonData,
+  UpdatePersonError,
   UpdatePortalData,
   UpdatePortalError,
   UpdatePremiumRuleData,
@@ -2278,7 +2493,11 @@ import type {
   UpdateRunEmployeeData,
   UpdateRunEmployeeError,
   UpdateRunError,
+  UpdateSecurityData,
+  UpdateSecurityError,
   UpdateSettingsData,
+  UpdateShareClassData,
+  UpdateShareClassError,
   UpdateStockCountData,
   UpdateStockCountError,
   UpdateSupplierData,
@@ -2301,6 +2520,7 @@ import type {
   UpsertWorkedHoursError,
   VacationYearBasisData,
   ValidateVatNumberData,
+  VerifySignedCopyData,
   VersionData,
   VoucherCandidatesData,
   VoucherCandidatesError,
@@ -28623,6 +28843,2384 @@ export const updateKpiPreferencesMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateKpiPreferences({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const exportAktiebokQueryKey = (options?: Options<ExportAktiebokData>) =>
+  createQueryKey("exportAktiebok", options);
+
+/**
+ * The aktiebok printout as of a date, as PDF or CSV
+ *
+ * ?format=pdf|csv&as_of=&view=: the full history appended (ABL 5:10, 7:28), or CSV (view shares, holders or history).
+ * An owner or admin gets the full personnummer the aktiebok must hold (5:5); everyone else masked.
+ */
+export const exportAktiebokOptions = (options?: Options<ExportAktiebokData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof exportAktiebokQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await exportAktiebok({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: exportAktiebokQueryKey(options),
+  });
+
+export const getAktiebrevQueryKey = (options: Options<GetAktiebrevData>) =>
+  createQueryKey("getAktiebrev", options);
+
+/**
+ * The printable aktiebrev of an 'aktiebrev issued' entry
+ *
+ * ABL 6:2: the holder on the issue date, the share numbers, the class and its förbehåll, with the board's printed names
+ * (6:3). 404 for any other entry.
+ */
+export const getAktiebrevOptions = (options: Options<GetAktiebrevData>) =>
+  queryOptions<
+    unknown,
+    GetAktiebrevError,
+    unknown,
+    ReturnType<typeof getAktiebrevQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getAktiebrev({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getAktiebrevQueryKey(options),
+  });
+
+export const getBeneficialOwnersQueryKey = (
+  options?: Options<GetBeneficialOwnersData>,
+) => createQueryKey("getBeneficialOwners", options);
+
+/**
+ * Verkliga huvudmän: the proposal, the confirmed set and the assessments
+ */
+export const getBeneficialOwnersOptions = (
+  options?: Options<GetBeneficialOwnersData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getBeneficialOwnersQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBeneficialOwners({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBeneficialOwnersQueryKey(options),
+  });
+
+/**
+ * Record the assessment of verkliga huvudmän
+ *
+ * The LRVH 2:1 assessment; a changed set adds the Bolagsverket filing deadline.
+ */
+export const confirmBeneficialOwnersMutation = (
+  options?: Partial<Options<ConfirmBeneficialOwnersData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<ConfirmBeneficialOwnersData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<ConfirmBeneficialOwnersData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await confirmBeneficialOwners({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getHolderExtractQueryKey = (
+  options: Options<GetHolderExtractData>,
+) => createQueryKey("getHolderExtract", options);
+
+/**
+ * One holder's extract of the aktiebok as a PDF
+ *
+ * Their shares on the date (?as_of=) and every entry that names them. 404 for a party the register does not name.
+ */
+export const getHolderExtractOptions = (
+  options: Options<GetHolderExtractData>,
+) =>
+  queryOptions<
+    unknown,
+    GetHolderExtractError,
+    unknown,
+    ReturnType<typeof getHolderExtractQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getHolderExtract({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getHolderExtractQueryKey(options),
+  });
+
+/**
+ * The name, identity and postal address the aktiebok prints for a holder
+ *
+ * ABL 5:5. The personnummer is stored encrypted with a keyed HMAC and answered masked; this is the only door that takes
+ * one (never v1 or MCP). A changed name or organisationsnummer of a party the aktiebok names is entered in the register by
+ * the database as a dated note, and a replaced identity number or address is kept (ABL 5:3, 5:9).
+ */
+export const updatePersonMutation = (
+  options?: Partial<Options<UpdatePersonData>>,
+): UseMutationOptions<
+  unknown,
+  UpdatePersonError,
+  Options<UpdatePersonData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdatePersonError,
+    Options<UpdatePersonData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updatePerson({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listRolesQueryKey = (options?: Options<ListRolesData>) =>
+  createQueryKey("listRoles", options);
+
+/**
+ * Styrelse, VD and revisor over time, and the firmateckning
+ */
+export const listRolesOptions = (options?: Options<ListRolesData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listRolesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listRoles({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listRolesQueryKey(options),
+  });
+
+/**
+ * Add a role from a date
+ */
+export const createRoleMutation = (
+  options?: Partial<Options<CreateRoleData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateRoleData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateRoleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createRole({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * End a role on its last day
+ */
+export const endRoleMutation = (
+  options?: Partial<Options<EndRoleData>>,
+): UseMutationOptions<unknown, EndRoleError, Options<EndRoleData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    EndRoleError,
+    Options<EndRoleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await endRole({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark the company an avstämningsbolag, or not
+ *
+ * The central securities depository then keeps the aktiebok (ABL 5:11-12) and this register takes no entries; what is in
+ * it stays.
+ */
+export const updateBolagetSettingsMutation = (
+  options?: Partial<Options<UpdateBolagetSettingsData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<UpdateBolagetSettingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<UpdateBolagetSettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateBolagetSettings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add a share class
+ */
+export const createShareClassMutation = (
+  options?: Partial<Options<CreateShareClassData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateShareClassData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateShareClassData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createShareClass({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change a class's name, votes or förbehåll
+ */
+export const updateShareClassMutation = (
+  options?: Partial<Options<UpdateShareClassData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateShareClassError,
+  Options<UpdateShareClassData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateShareClassError,
+    Options<UpdateShareClassData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateShareClass({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getShareRegisterQueryKey = (
+  options?: Options<GetShareRegisterData>,
+) => createQueryKey("getShareRegister", options);
+
+/**
+ * The Aktiebok page in one read
+ *
+ * The register as of the date (?as_of=), every entry, the roles (for the ABL 8:45 flags) and every person and company the
+ * registers name, with masked identity. Never a full personnummer.
+ *
+ * The postal address, e-mail and birth date of the people go to an owner or admin only: they fill in the form that keeps
+ * them. A member or viewer reads who holds what, which needs none of the three.
+ */
+export const getShareRegisterOptions = (
+  options?: Options<GetShareRegisterData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getShareRegisterQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getShareRegister({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getShareRegisterQueryKey(options),
+  });
+
+/**
+ * Add an aktiebok entry
+ *
+ * ?dry_run=true previews the holdings before and after.
+ */
+export const createShareRegisterEventMutation = (
+  options?: Partial<Options<CreateShareRegisterEventData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateShareRegisterEventData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateShareRegisterEventData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createShareRegisterEvent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take the aktiebok into use
+ *
+ * Say that every share of the company is entered (?dry_run=true answers what the register holds and what the step means,
+ * and saves nothing). From then on an entry carries the day it is made and no opening holding is taken; the completion is
+ * entered in the register as a dated note. Done once.
+ */
+export const completeShareRegisterSetupMutation = (
+  options?: Partial<Options<CompleteShareRegisterSetupData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CompleteShareRegisterSetupData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CompleteShareRegisterSetupData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await completeShareRegisterSetup({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the firmateckning from a date
+ */
+export const setSignatoryRuleMutation = (
+  options?: Partial<Options<SetSignatoryRuleData>>,
+): UseMutationOptions<unknown, DefaultError, Options<SetSignatoryRuleData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<SetSignatoryRuleData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setSignatoryRule({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getCapitalQueryKey = (options?: Options<GetCapitalData>) =>
+  createQueryKey("getCapital", options);
+
+/**
+ * The capital events page
+ *
+ * Dividends with the split per holder, tillskott and capital changes (names and masked identities only), the years that
+ * have a dividend, and whether the caller may download KU31 (an owner or admin: the file carries personnummer).
+ */
+export const getCapitalOptions = (options?: Options<GetCapitalData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCapitalQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCapital({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCapitalQueryKey(options),
+  });
+
+/**
+ * Record a nyemission, fondemission or minskning
+ *
+ * With its deadlines (?dry_run=true previews).
+ */
+export const createCapitalChangeMutation = (
+  options?: Partial<Options<CreateCapitalChangeData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateCapitalChangeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateCapitalChangeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createCapitalChange({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book a nyemission's payment or the registration of a capital change
+ *
+ * ?dry_run=true previews.
+ */
+export const bookCapitalChangeMutation = (
+  options?: Partial<Options<BookCapitalChangeData>>,
+): UseMutationOptions<
+  unknown,
+  BookCapitalChangeError,
+  Options<BookCapitalChangeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookCapitalChangeError,
+    Options<BookCapitalChangeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookCapitalChange({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Register and book an aktieägartillskott or its repayment
+ *
+ * ?dry_run=true previews.
+ */
+export const createContributionMutation = (
+  options?: Partial<Options<CreateContributionData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateContributionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateContributionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createContribution({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Record a dividend the stämma decided
+ *
+ * Split per holder (?dry_run=true previews).
+ */
+export const createDividendMutation = (
+  options?: Partial<Options<CreateDividendData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateDividendData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateDividendData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createDividend({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listLedgerDividendsQueryKey = (
+  options?: Options<ListLedgerDividendsData>,
+) => createQueryKey("listLedgerDividends", options);
+
+/**
+ * Dividend payouts in the ledger the register does not know
+ *
+ * The payouts of a year (?year=) already in the ledger (posted verifikat debiting 2898) that no dividend in the register
+ * points at: where the one-time "who received" step starts for a dividend paid before the aktiebok existed.
+ */
+export const listLedgerDividendsOptions = (
+  options?: Options<ListLedgerDividendsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listLedgerDividendsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listLedgerDividends({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listLedgerDividendsQueryKey(options),
+  });
+
+/**
+ * Record who received a dividend the ledger already holds
+ *
+ * ?dry_run=true previews. Books nothing. App only: the recipients' personnummer are completed in the person form.
+ */
+export const recordLedgerDividendMutation = (
+  options?: Partial<Options<RecordLedgerDividendData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<RecordLedgerDividendData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<RecordLedgerDividendData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await recordLedgerDividend({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book the dividend decision
+ *
+ * Through the engine, D 2098 or 2091 / K 2898 (?dry_run=true previews).
+ */
+export const bookDividendMutation = (
+  options?: Partial<Options<BookDividendData>>,
+): UseMutationOptions<
+  unknown,
+  BookDividendError,
+  Options<BookDividendData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookDividendError,
+    Options<BookDividendData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookDividend({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Cancel a dividend recorded by mistake
+ *
+ * While nothing is booked.
+ */
+export const cancelDividendMutation = (
+  options?: Partial<Options<CancelDividendData>>,
+): UseMutationOptions<
+  unknown,
+  CancelDividendError,
+  Options<CancelDividendData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelDividendError,
+    Options<CancelDividendData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelDividend({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Book the dividend payout, or link the one already booked
+ *
+ * D 2898 / K bank (?dry_run=true previews).
+ */
+export const payDividendMutation = (
+  options?: Partial<Options<PayDividendData>>,
+): UseMutationOptions<unknown, PayDividendError, Options<PayDividendData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    PayDividendError,
+    Options<PayDividendData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await payDividend({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getKu31StatusQueryKey = (options: Options<GetKu31StatusData>) =>
+  createQueryKey("getKu31Status", options);
+
+/**
+ * The KU31 status of an inkomstår
+ *
+ * Masked identities and blockers.
+ */
+export const getKu31StatusOptions = (options: Options<GetKu31StatusData>) =>
+  queryOptions<
+    unknown,
+    GetKu31StatusError,
+    unknown,
+    ReturnType<typeof getKu31StatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKu31Status({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKu31StatusQueryKey(options),
+  });
+
+/**
+ * The fåmansföretag answer and the KU31 contact person of a year
+ *
+ * The answer a person confirms for the year (field 061 or 062).
+ */
+export const saveKu31SettingsMutation = (
+  options?: Partial<Options<SaveKu31SettingsData>>,
+): UseMutationOptions<
+  unknown,
+  SaveKu31SettingsError,
+  Options<SaveKu31SettingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SaveKu31SettingsError,
+    Options<SaveKu31SettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await saveKu31Settings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getKu31FileQueryKey = (options: Options<GetKu31FileData>) =>
+  createQueryKey("getKu31File", options);
+
+/**
+ * The KU31 XML file for Skatteverket
+ *
+ * For the e-service "Lämna kontrolluppgifter" (filöverföring). An owner or administrator only: the file carries full
+ * personnummer, read and decrypted here and nowhere else. No API key or agent door.
+ */
+export const getKu31FileOptions = (options: Options<GetKu31FileData>) =>
+  queryOptions<
+    unknown,
+    GetKu31FileError,
+    unknown,
+    ReturnType<typeof getKu31FileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKu31File({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKu31FileQueryKey(options),
+  });
+
+export const getCommitmentsQueryKey = (options?: Options<GetCommitmentsData>) =>
+  createQueryKey("getCommitments", options);
+
+/**
+ * Everything the Avtal och åtaganden page shows
+ *
+ * The agreements with their next payment and dates, the payments due in the next 90 days and the ones missed lately,
+ * ställda säkerheter and eventualförpliktelser with today's note texts, and the group structure.
+ */
+export const getCommitmentsOptions = (options?: Options<GetCommitmentsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCommitmentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCommitments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCommitmentsQueryKey(options),
+  });
+
+/**
+ * Register an agreement by hand
+ *
+ * Its expected payments and its dates in Viktiga datum are written with it.
+ */
+export const createAgreementMutation = (
+  options?: Partial<Options<CreateAgreementData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateAgreementData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateAgreementData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createAgreement({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change a manual agreement
+ *
+ * Its payments and dates follow.
+ */
+export const updateAgreementMutation = (
+  options?: Partial<Options<UpdateAgreementData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateAgreementError,
+  Options<UpdateAgreementData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateAgreementError,
+    Options<UpdateAgreementData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateAgreement({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * End a manual agreement
+ *
+ * Default today.
+ */
+export const endAgreementMutation = (
+  options?: Partial<Options<EndAgreementData>>,
+): UseMutationOptions<
+  unknown,
+  EndAgreementError,
+  Options<EndAgreementData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    EndAgreementError,
+    Options<EndAgreementData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await endAgreement({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Register a parent, subsidiary or associate
+ */
+export const createGroupLinkMutation = (
+  options?: Partial<Options<CreateGroupLinkData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateGroupLinkData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateGroupLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createGroupLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change a group link, or end it with valid_to
+ */
+export const updateGroupLinkMutation = (
+  options?: Partial<Options<UpdateGroupLinkData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateGroupLinkError,
+  Options<UpdateGroupLinkData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateGroupLinkError,
+    Options<UpdateGroupLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateGroupLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Register a ställd säkerhet or an eventualförpliktelse
+ */
+export const createSecurityMutation = (
+  options?: Partial<Options<CreateSecurityData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateSecurityData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateSecurityData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSecurity({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Change a security, or release it with valid_to
+ */
+export const updateSecurityMutation = (
+  options?: Partial<Options<UpdateSecurityData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateSecurityError,
+  Options<UpdateSecurityData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateSecurityError,
+    Options<UpdateSecurityData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateSecurity({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getCurrentFormationQueryKey = (
+  options?: Options<GetCurrentFormationData>,
+) => createQueryKey("getCurrentFormation", options);
+
+/**
+ * The signed-in user's current company formation, or null
+ */
+export const getCurrentFormationOptions = (
+  options?: Options<GetCurrentFormationData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getCurrentFormationQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getCurrentFormation({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getCurrentFormationQueryKey(options),
+  });
+
+/**
+ * Start a company formation
+ *
+ * Answers the current one when it already exists, so a double click never makes two.
+ */
+export const startFormationMutation = (
+  options?: Partial<Options<StartFormationData>>,
+): UseMutationOptions<unknown, DefaultError, Options<StartFormationData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<StartFormationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startFormation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getFormationPageQueryKey = (
+  options?: Options<GetFormationPageData>,
+) => createQueryKey("getFormationPage", options);
+
+/**
+ * What the start-a-company page opens on
+ *
+ * The reads of src/app/starta-bolag/page.tsx and its layout: the current formation, whether the company lookup and the
+ * shareholder agreement are on, and the terms a new signup still has to accept.
+ */
+export const getFormationPageOptions = (
+  options?: Options<GetFormationPageData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getFormationPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getFormationPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getFormationPageQueryKey(options),
+  });
+
+/**
+ * Save the formation's answers (autosave from the interview)
+ */
+export const saveFormationMutation = (
+  options?: Partial<Options<SaveFormationData>>,
+): UseMutationOptions<
+  unknown,
+  SaveFormationError,
+  Options<SaveFormationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SaveFormationError,
+    Options<SaveFormationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await saveFormation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Every founder has signed and the application is sent in
+ *
+ * The deed date becomes the date of the first aktiebok entries; it can never be in the future.
+ */
+export const submitFormationMutation = (
+  options?: Partial<Options<SubmitFormationData>>,
+): UseMutationOptions<
+  unknown,
+  SubmitFormationError,
+  Options<SubmitFormationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SubmitFormationError,
+    Options<SubmitFormationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await submitFormation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create the registered company and set it up from the formation
+ *
+ * The one approval after registration. Safe to repeat: a retry continues where an earlier run stopped, and a formation
+ * already set up answers its company.
+ */
+export const setupFormationMutation = (
+  options?: Partial<Options<SetupFormationData>>,
+): UseMutationOptions<
+  unknown,
+  SetupFormationError,
+  Options<SetupFormationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetupFormationError,
+    Options<SetupFormationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setupFormation({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getFormationSkillQueryKey = (
+  options: Options<GetFormationSkillData>,
+) => createQueryKey("getFormationSkill", options);
+
+/**
+ * The start-company skill for the founder's own AI assistant
+ *
+ * As a folder in a zip: the skill itself and bolaget.md with this formation's answers, personnummer masked. Claude and other
+ * assistants install a skill from such a folder.
+ */
+export const getFormationSkillOptions = (
+  options: Options<GetFormationSkillData>,
+) =>
+  queryOptions<
+    unknown,
+    GetFormationSkillError,
+    unknown,
+    ReturnType<typeof getFormationSkillQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getFormationSkill({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getFormationSkillQueryKey(options),
+  });
+
+export const getFormationDocumentQueryKey = (
+  options: Options<GetFormationDocumentData>,
+) => createQueryKey("getFormationDocument", options);
+
+/**
+ * One document of the formation package
+ *
+ * ?format=pdf|docx: built from the founder's answers on every request (nothing is stored before the company exists). The
+ * package is free; a formation whose answers still break a rule is refused.
+ */
+export const getFormationDocumentOptions = (
+  options: Options<GetFormationDocumentData>,
+) =>
+  queryOptions<
+    unknown,
+    GetFormationDocumentError,
+    unknown,
+    ReturnType<typeof getFormationDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getFormationDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getFormationDocumentQueryKey(options),
+  });
+
+export const listMeetingsQueryKey = (options?: Options<ListMeetingsData>) =>
+  createQueryKey("listMeetings", options);
+
+/**
+ * The company's meetings
+ *
+ * ?kind=&fiscal_period_id=
+ */
+export const listMeetingsOptions = (options?: Options<ListMeetingsData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listMeetingsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listMeetings({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listMeetingsQueryKey(options),
+  });
+
+/**
+ * Plan a meeting, an årsstämma prefilled
+ *
+ * ?dry_run=true previews.
+ */
+export const createMeetingMutation = (
+  options?: Partial<Options<CreateMeetingData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateMeetingData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateMeetingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createMeeting({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete a draft meeting
+ *
+ * Held and signed minutes are kept.
+ */
+export const deleteMeetingMutation = (
+  options?: Partial<Options<DeleteMeetingData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteMeetingError,
+  Options<DeleteMeetingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteMeetingError,
+    Options<DeleteMeetingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteMeeting({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getMeetingQueryKey = (options: Options<GetMeetingData>) =>
+  createQueryKey("getMeeting", options);
+
+/**
+ * One meeting with its minutes
+ *
+ * In step with its signing.
+ */
+export const getMeetingOptions = (options: Options<GetMeetingData>) =>
+  queryOptions<
+    unknown,
+    GetMeetingError,
+    unknown,
+    ReturnType<typeof getMeetingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMeeting({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMeetingQueryKey(options),
+  });
+
+/**
+ * Change a meeting whose minutes are unsigned
+ */
+export const updateMeetingMutation = (
+  options?: Partial<Options<UpdateMeetingData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateMeetingError,
+  Options<UpdateMeetingData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateMeetingError,
+    Options<UpdateMeetingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateMeeting({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Send the minutes for BankID signing
+ *
+ * Where signing is open for the company (FORTKNOX_SIGNING_ENABLED and the plan). The PDF is archived; the signers get a
+ * link by mail, or the answer carries the link of a signer without an address. The minutes are frozen while the request runs
+ * and signed when it completes.
+ */
+export const requestMeetingBankidMutation = (
+  options?: Partial<Options<RequestMeetingBankidData>>,
+): UseMutationOptions<
+  unknown,
+  RequestMeetingBankidError,
+  Options<RequestMeetingBankidData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RequestMeetingBankidError,
+    Options<RequestMeetingBankidData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await requestMeetingBankid({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Add or change a decision
+ *
+ * 201 for a new decision, 200 for a changed one.
+ */
+export const recordDecisionMutation = (
+  options?: Partial<Options<RecordDecisionData>>,
+): UseMutationOptions<
+  unknown,
+  RecordDecisionError,
+  Options<RecordDecisionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RecordDecisionError,
+    Options<RecordDecisionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await recordDecision({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove a paragraph from unsigned minutes
+ *
+ * The rest are renumbered.
+ */
+export const deleteDecisionMutation = (
+  options?: Partial<Options<DeleteDecisionData>>,
+): UseMutationOptions<
+  unknown,
+  DeleteDecisionError,
+  Options<DeleteDecisionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DeleteDecisionError,
+    Options<DeleteDecisionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteDecision({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark the meeting as held
+ *
+ * ?dry_run=true previews.
+ */
+export const holdMeetingMutation = (
+  options?: Partial<Options<HoldMeetingData>>,
+): UseMutationOptions<unknown, HoldMeetingError, Options<HoldMeetingData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    HoldMeetingError,
+    Options<HoldMeetingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await holdMeeting({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getMeetingPdfQueryKey = (options: Options<GetMeetingPdfData>) =>
+  createQueryKey("getMeetingPdf", options);
+
+/**
+ * The minutes as a PDF
+ *
+ * With the röstlängd and, for a stämma, the aktiebok as of the meeting day (ABL 7:28, 7:48). An owner or admin gets the
+ * aktiebok with full personnummer, as the aktiebok printout; everyone else masked.
+ */
+export const getMeetingPdfOptions = (options: Options<GetMeetingPdfData>) =>
+  queryOptions<
+    unknown,
+    GetMeetingPdfError,
+    unknown,
+    ReturnType<typeof getMeetingPdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMeetingPdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMeetingPdfQueryKey(options),
+  });
+
+/**
+ * The minutes signed on paper
+ *
+ * multipart/form-data: `signed_on` (YYYY-MM-DD), `signature_names` (who signed) and, optionally, `file`: the signed
+ * minutes scanned, archived as the signed copy. The elections take effect in the roles and the minutes are frozen.
+ */
+export const signMeetingMutation = (
+  options?: Partial<Options<SignMeetingData>>,
+): UseMutationOptions<unknown, SignMeetingError, Options<SignMeetingData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SignMeetingError,
+    Options<SignMeetingData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signMeeting({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getOwnerTaxQueryKey = (options?: Options<GetOwnerTaxData>) =>
+  createQueryKey("getOwnerTax", options);
+
+/**
+ * The Ägarskatt och närstående page for an inkomstår
+ *
+ * ?year=YYYY: the K10 underlag per delägare, the owner loan register (reconciled today), the 21:10 special list and the
+ * ÅRL 5:18 note of the year, the KU20 status, and whether the caller may download KU20 (an owner or admin: the file carries
+ * personnummer). Names and masked identities only.
+ */
+export const getOwnerTaxOptions = (options?: Options<GetOwnerTaxData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getOwnerTaxQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getOwnerTax({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getOwnerTaxQueryKey(options),
+  });
+
+/**
+ * Save what a delägare enters for the K10 underlag
+ *
+ * ?dry_run=true previews.
+ */
+export const setK10InputsMutation = (
+  options?: Partial<Options<SetK10InputsData>>,
+): UseMutationOptions<
+  unknown,
+  SetK10InputsError,
+  Options<SetK10InputsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetK10InputsError,
+    Options<SetK10InputsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setK10Inputs({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getK10PdfQueryKey = (options: Options<GetK10PdfData>) =>
+  createQueryKey("getK10Pdf", options);
+
+/**
+ * The K10 underlag of one delägare as a PDF
+ *
+ * Every line with its source. Masked identity only: the owner files K10 with their own personnummer.
+ */
+export const getK10PdfOptions = (options: Options<GetK10PdfData>) =>
+  queryOptions<
+    unknown,
+    GetK10PdfError,
+    unknown,
+    ReturnType<typeof getK10PdfQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getK10Pdf({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getK10PdfQueryKey(options),
+  });
+
+export const getKu20FileQueryKey = (options: Options<GetKu20FileData>) =>
+  createQueryKey("getKu20File", options);
+
+/**
+ * The KU20 XML file for Skatteverket
+ *
+ * For the e-service "Lämna kontrolluppgifter" (filöverföring). An owner or administrator only: the file carries full
+ * personnummer, read and decrypted here and nowhere else. No API key or agent door.
+ */
+export const getKu20FileOptions = (options: Options<GetKu20FileData>) =>
+  queryOptions<
+    unknown,
+    GetKu20FileError,
+    unknown,
+    ReturnType<typeof getKu20FileQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKu20File({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKu20FileQueryKey(options),
+  });
+
+/**
+ * Register a loan between the company and an owner or related person
+ *
+ * Or security for one (?dry_run=true previews). The låneförbud check warns, never refuses; nothing is booked.
+ */
+export const createOwnerLoanMutation = (
+  options?: Partial<Options<CreateOwnerLoanData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateOwnerLoanData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateOwnerLoanData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createOwnerLoan({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update an owner loan
+ *
+ * Outstanding, terms, exception, repaid or cancelled (?dry_run=true previews).
+ */
+export const updateOwnerLoanMutation = (
+  options?: Partial<Options<UpdateOwnerLoanData>>,
+): UseMutationOptions<
+  unknown,
+  UpdateOwnerLoanError,
+  Options<UpdateOwnerLoanData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UpdateOwnerLoanError,
+    Options<UpdateOwnerLoanData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateOwnerLoan({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * The interest on an owner loan for an inkomstår
+ *
+ * And the tax withheld (KU20 fields 503 and 001; ?dry_run=true previews).
+ */
+export const setOwnerLoanInterestMutation = (
+  options?: Partial<Options<SetOwnerLoanInterestData>>,
+): UseMutationOptions<
+  unknown,
+  SetOwnerLoanInterestError,
+  Options<SetOwnerLoanInterestData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SetOwnerLoanInterestError,
+    Options<SetOwnerLoanInterestData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await setOwnerLoanInterest({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSpecialListQueryKey = (options: Options<GetSpecialListData>) =>
+  createQueryKey("getSpecialList", options);
+
+/**
+ * The special list of loans to insiders as a PDF
+ *
+ * Loans and security granted under the business-loan exception or a dispensation that were owed in the year (ABL 21:10),
+ * to keep ten years.
+ */
+export const getSpecialListOptions = (options: Options<GetSpecialListData>) =>
+  queryOptions<
+    unknown,
+    GetSpecialListError,
+    unknown,
+    ReturnType<typeof getSpecialListQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSpecialList({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSpecialListQueryKey(options),
+  });
+
+export const listSigningRequestsQueryKey = (
+  options?: Options<ListSigningRequestsData>,
+) => createQueryKey("listSigningRequests", options);
+
+/**
+ * The company's signing requests, newest first
+ *
+ * ?document_id, ?annual_report_version_id (the board's signatures on one locked årsredovisning version), ?status. Filters
+ * that do not parse are ignored.
+ */
+export const listSigningRequestsOptions = (
+  options?: Options<ListSigningRequestsData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof listSigningRequestsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSigningRequests({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSigningRequestsQueryKey(options),
+  });
+
+/**
+ * Send an archived PDF for BankID signing
+ *
+ * Each signer with an address gets a mail with their own link; the answer carries the link only for a signer no mail
+ * reached (the URL is the credential).
+ */
+export const createSigningRequestMutation = (
+  options?: Partial<Options<CreateSigningRequestData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<CreateSigningRequestData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CreateSigningRequestData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSigningRequest({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSigningRequestQueryKey = (
+  options: Options<GetSigningRequestData>,
+) => createQueryKey("getSigningRequest", options);
+
+/**
+ * One signing request with every signer's status
+ *
+ * Once completed, with the signed PDF and the evidence package. A completed request whose seal never landed is sealed again
+ * here.
+ */
+export const getSigningRequestOptions = (
+  options: Options<GetSigningRequestData>,
+) =>
+  queryOptions<
+    unknown,
+    GetSigningRequestError,
+    unknown,
+    ReturnType<typeof getSigningRequestQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSigningRequest({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSigningRequestQueryKey(options),
+  });
+
+/**
+ * Stop an open signing request
+ *
+ * Its links stop working; signatures already made stay. The sender, an owner or an admin.
+ */
+export const cancelSigningRequestMutation = (
+  options?: Partial<Options<CancelSigningRequestData>>,
+): UseMutationOptions<
+  unknown,
+  CancelSigningRequestError,
+  Options<CancelSigningRequestData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CancelSigningRequestError,
+    Options<CancelSigningRequestData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelSigningRequest({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mail a pending signer again
+ *
+ * Once a day at most. The reminder carries a new link and the old one stops working; the answer carries the new link only
+ * when no mail went out.
+ */
+export const remindSignerMutation = (
+  options?: Partial<Options<RemindSignerData>>,
+): UseMutationOptions<
+  unknown,
+  RemindSignerError,
+  Options<RemindSignerData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    RemindSignerError,
+    Options<RemindSignerData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await remindSigner({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getSigningAvailabilityQueryKey = (
+  options?: Options<GetSigningAvailabilityData>,
+) => createQueryKey("getSigningAvailability", options);
+
+/**
+ * What the active company may do with BankID signing
+ *
+ * `offered`: the feature exists for it; `available`: it may send documents; `arsredovisning`: it may send a locked
+ * årsredovisning to its board. Reading existing requests and their signed copies never depends on it.
+ */
+export const getSigningAvailabilityOptions = (
+  options?: Options<GetSigningAvailabilityData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof getSigningAvailabilityQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getSigningAvailability({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getSigningAvailabilityQueryKey(options),
+  });
+
+export const signingLinkDescribeQueryKey = (
+  options: Options<SigningLinkDescribeData>,
+) => createQueryKey("signingLinkDescribe", options);
+
+/**
+ * What the signer's page shows (signing link)
+ *
+ * What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and
+ * where each stands. No addresses, no personnummer.
+ */
+export const signingLinkDescribeOptions = (
+  options: Options<SigningLinkDescribeData>,
+) =>
+  queryOptions<
+    unknown,
+    SigningLinkDescribeError,
+    unknown,
+    ReturnType<typeof signingLinkDescribeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await signingLinkDescribe({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: signingLinkDescribeQueryKey(options),
+  });
+
+export const memberSignerDescribeQueryKey = (
+  options: Options<MemberSignerDescribeData>,
+) => createQueryKey("memberSignerDescribe", options);
+
+/**
+ * What the signer's page shows (logged-in signer)
+ *
+ * What the signer's page shows: the document's title and fingerprint, who asks, the message, everyone asked to sign and
+ * where each stands. No addresses, no personnummer.
+ */
+export const memberSignerDescribeOptions = (
+  options: Options<MemberSignerDescribeData>,
+) =>
+  queryOptions<
+    unknown,
+    MemberSignerDescribeError,
+    unknown,
+    ReturnType<typeof memberSignerDescribeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await memberSignerDescribe({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: memberSignerDescribeQueryKey(options),
+  });
+
+export const signingLinkDocumentQueryKey = (
+  options: Options<SigningLinkDocumentData>,
+) => createQueryKey("signingLinkDocument", options);
+
+/**
+ * The PDF being signed, or its signed copy (signing link)
+ *
+ * The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed
+ * copy instead (the one every signer was mailed); never the evidence package.
+ */
+export const signingLinkDocumentOptions = (
+  options: Options<SigningLinkDocumentData>,
+) =>
+  queryOptions<
+    unknown,
+    SigningLinkDocumentError,
+    unknown,
+    ReturnType<typeof signingLinkDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await signingLinkDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: signingLinkDocumentQueryKey(options),
+  });
+
+export const memberSignerDocumentQueryKey = (
+  options: Options<MemberSignerDocumentData>,
+) => createQueryKey("memberSignerDocument", options);
+
+/**
+ * The PDF being signed, or its signed copy (logged-in signer)
+ *
+ * The PDF being signed, inline, only the request's own document. With ?copy=signed, once everyone has signed, the signed
+ * copy instead (the one every signer was mailed); never the evidence package.
+ */
+export const memberSignerDocumentOptions = (
+  options: Options<MemberSignerDocumentData>,
+) =>
+  queryOptions<
+    unknown,
+    MemberSignerDocumentError,
+    unknown,
+    ReturnType<typeof memberSignerDocumentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await memberSignerDocument({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: memberSignerDocumentQueryKey(options),
+  });
+
+/**
+ * Start a BankID signing (signing link)
+ *
+ * Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each
+ * start is a billable TIC session, so a short cooldown applies.
+ */
+export const signingLinkStartMutation = (
+  options?: Partial<Options<SigningLinkStartData>>,
+): UseMutationOptions<
+  unknown,
+  SigningLinkStartError,
+  Options<SigningLinkStartData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SigningLinkStartError,
+    Options<SigningLinkStartData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signingLinkStart({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Start a BankID signing (logged-in signer)
+ *
+ * Start a BankID signing for this signer (a running one is cancelled first). Answers the QR and same-device tokens; each
+ * start is a billable TIC session, so a short cooldown applies.
+ */
+export const memberSignerStartMutation = (
+  options?: Partial<Options<MemberSignerStartData>>,
+): UseMutationOptions<
+  unknown,
+  MemberSignerStartError,
+  Options<MemberSignerStartData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MemberSignerStartError,
+    Options<MemberSignerStartData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await memberSignerStart({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Where the signer's BankID stands (signing link)
+ *
+ * Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and
+ * the one that records the last signature seals the request.
+ */
+export const signingLinkPollMutation = (
+  options?: Partial<Options<SigningLinkPollData>>,
+): UseMutationOptions<
+  unknown,
+  SigningLinkPollError,
+  Options<SigningLinkPollData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SigningLinkPollError,
+    Options<SigningLinkPollData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signingLinkPoll({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Where the signer's BankID stands (logged-in signer)
+ *
+ * Where the signer's BankID stands, once a second while it runs. The poll that sees it complete records the signature, and
+ * the one that records the last signature seals the request.
+ */
+export const memberSignerPollMutation = (
+  options?: Partial<Options<MemberSignerPollData>>,
+): UseMutationOptions<
+  unknown,
+  MemberSignerPollError,
+  Options<MemberSignerPollData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MemberSignerPollError,
+    Options<MemberSignerPollData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await memberSignerPoll({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Stop the BankID signing in progress (signing link)
+ *
+ * Stop the BankID signing in progress; a new one can start.
+ */
+export const signingLinkCancelSessionMutation = (
+  options?: Partial<Options<SigningLinkCancelSessionData>>,
+): UseMutationOptions<
+  unknown,
+  SigningLinkCancelSessionError,
+  Options<SigningLinkCancelSessionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SigningLinkCancelSessionError,
+    Options<SigningLinkCancelSessionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signingLinkCancelSession({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Stop the BankID signing in progress (logged-in signer)
+ *
+ * Stop the BankID signing in progress; a new one can start.
+ */
+export const memberSignerCancelSessionMutation = (
+  options?: Partial<Options<MemberSignerCancelSessionData>>,
+): UseMutationOptions<
+  unknown,
+  MemberSignerCancelSessionError,
+  Options<MemberSignerCancelSessionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MemberSignerCancelSessionError,
+    Options<MemberSignerCancelSessionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await memberSignerCancelSession({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Decline to sign (signing link)
+ *
+ * The signer declines, with an optional reason; the request closes.
+ */
+export const signingLinkDeclineMutation = (
+  options?: Partial<Options<SigningLinkDeclineData>>,
+): UseMutationOptions<
+  unknown,
+  SigningLinkDeclineError,
+  Options<SigningLinkDeclineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    SigningLinkDeclineError,
+    Options<SigningLinkDeclineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signingLinkDecline({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Decline to sign (logged-in signer)
+ *
+ * The signer declines, with an optional reason; the request closes.
+ */
+export const memberSignerDeclineMutation = (
+  options?: Partial<Options<MemberSignerDeclineData>>,
+): UseMutationOptions<
+  unknown,
+  MemberSignerDeclineError,
+  Options<MemberSignerDeclineData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MemberSignerDeclineError,
+    Options<MemberSignerDeclineData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await memberSignerDecline({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const memberSignerPageQueryKey = (
+  options: Options<MemberSignerPageData>,
+) => createQueryKey("memberSignerPage", options);
+
+/**
+ * What the signing page of a logged-in signer opens on
+ *
+ * The read of src/app/(dashboard)/signering/[signerId]/page.tsx: respond_describe's answer, and for the board's
+ * årsredovisning the fiscal year whose workspace comes next (the page builds the link and its text).
+ */
+export const memberSignerPageOptions = (
+  options: Options<MemberSignerPageData>,
+) =>
+  queryOptions<
+    unknown,
+    MemberSignerPageError,
+    unknown,
+    ReturnType<typeof memberSignerPageQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await memberSignerPage({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: memberSignerPageQueryKey(options),
+  });
+
+/**
+ * Whether a file is a copy signed here
+ *
+ * Public, no account: the page hashes the file in the browser and sends only the SHA-256. Answers {found: false} or what the
+ * copy's own Signeringsbevis page prints.
+ */
+export const verifySignedCopyMutation = (
+  options?: Partial<Options<VerifySignedCopyData>>,
+): UseMutationOptions<unknown, DefaultError, Options<VerifySignedCopyData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<VerifySignedCopyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await verifySignedCopy({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.logging import Logger
 from api.mailer import signing_mail_sender
 from api.mailer.service import EmailAttachment, SendEmailOptions, get_email_service
@@ -24,6 +26,7 @@ class SignedPdf:
 
 async def send_signing_completed_mail(
   *,
+  session: AsyncSession,
   company_id: UUID | str,
   company_name: str,
   title: str,
@@ -45,7 +48,7 @@ async def send_signing_completed_mail(
   if not email_service.is_configured():
     log.warning("email service not configured: signed copy mail skipped", template=SIGNING_COMPLETED_TEMPLATE)
     return 0
-  sender = await signing_mail_sender.resolve_signing_mail_identity(company_id, company_name)
+  sender = await signing_mail_sender.resolve_signing_mail_identity(session, company_id, company_name)
   data = SigningCompletedEmailData(
     company_name=company_name,
     title=title,

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 import structlog
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.zod import js_trim
 from api.companies import service as companies
@@ -51,20 +52,21 @@ def signing_from_identity(sender: brand_sender.BrandSender, company_name: str, p
   return SigningFromIdentity(from_name=f"{company} via {platform_name}" if company else platform_name, from_address=None, reply_to=None)
 
 
-async def _signing_brand(company_id: UUID | str) -> signing_brand.SigningSenderBrand | None:
+async def _signing_brand(session: AsyncSession, company_id: UUID | str) -> signing_brand.SigningSenderBrand | None:
   try:
-    return await signing_brand.signing_sender_brand(company_id)
+    async with session.begin_nested():
+      return await signing_brand.signing_sender_brand(company_id, session=session)
   except Exception as err:
     _warn("brand", company_id, err)
     return None
 
 
-async def resolve_signing_mail_identity(company_id: UUID | str, company_name: str) -> SigningMailIdentity:
+async def resolve_signing_mail_identity(session: AsyncSession, company_id: UUID | str, company_name: str) -> SigningMailIdentity:
   """The identity for a signing mail about `company_id`. The logo is a nicety: when it cannot be read the mail draws
   the initials, and it never stops the mail."""
   # One after the other where the TS ran both at once: the two reads may share the request's database session.
   sender = await brand_sender.get_sender_for_company(company_id)
-  brand = await _signing_brand(company_id)
+  brand = await _signing_brand(session, company_id)
   if brand is not None:
     platform_name = brand.platform_name
   elif sender.brand is not None:
