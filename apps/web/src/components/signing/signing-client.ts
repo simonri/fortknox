@@ -1,8 +1,10 @@
 // Stub of Accounted's src/components/signing/signing-client.ts (corporate.web.05): the sender's calls the årsredovisning's
 // BankID signing and the stock count make (closing.web.02). Each call rejects with a PortStub, which its callers read as a failed request
-// (no requests, no members); SigningClientError, signingErrorBody and the two doors (corporate.web.01) are the original values. Corporate replaces it with
+// (no requests, no members); SigningClientError, signingErrorBody, the two doors (corporate.web.01) and
+// fetchSigningAvailability (corporate.web.02) are the original values. Corporate replaces it with
 // its port. Row: docs/port/manifest/stubs/closing.csv.
 
+import { type ApiFetchInit, apiFetch } from "@/lib/extensions/api-fetch";
 import { PortStub } from "@/lib/port-stub";
 import type {
   CreatedSigningRequest,
@@ -22,6 +24,24 @@ export class SigningClientError extends Error {
     this.body = body;
     this.status = status;
   }
+}
+
+async function send<T>(input: string, init?: ApiFetchInit): Promise<T> {
+  const res = await apiFetch(input, {
+    ...init,
+    headers: {
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  if (!res.ok) throw new SigningClientError(body, res.status);
+  return (body as { data: T }).data;
 }
 
 /** The error envelope of a thrown call, for getErrorMessage; null for a network failure. */
@@ -94,7 +114,14 @@ export interface SigningAvailabilityView {
 
 /** What the active company may do with BankID signing (GET /api/signing/availability). */
 export async function fetchSigningAvailability(): Promise<SigningAvailabilityView> {
-  throw stub("fetchSigningAvailability");
+  const data = await send<Partial<SigningAvailabilityView>>(
+    "/signing/availability",
+  );
+  return {
+    offered: data.offered === true,
+    available: data.available === true,
+    arsredovisning: data.arsredovisning === true,
+  };
 }
 
 /** The members of the active company (GET /api/company/members), as the signer picker needs them. */

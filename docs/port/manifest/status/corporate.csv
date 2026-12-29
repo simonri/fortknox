@@ -136,7 +136,7 @@ files,src/lib/bolaget/capital/filing-year.ts,done,ported early by corporate.api.
 files,src/lib/bolaget/owner-tax/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/types.py; parity tests/parity/corporate/vocabulary
 files,src/lib/bolaget/owner-tax/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/schemas.py; parity tests/parity/corporate/schemas
 files,src/lib/bolaget/owner-tax/k10-parameters.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/k10_parameters.py; parity tests/parity/corporate/vocabulary
-files,src/lib/bolaget/meetings/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/bolaget/meetings/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/meetings/types.ts
 files,src/lib/commitments/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; also web: apps/web/src/lib/commitments/types.ts (corporate.api.05); parity tests/parity/corporate/vocabulary
 files,src/lib/commitments/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/schemas.py; parity tests/parity/corporate/schemas
 files,src/lib/formation/flags.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/flags.py
@@ -571,3 +571,5 @@ files,src/components/bolaget/register-table.ts,done,apps/web/src/components/bola
 files,src/components/bolaget/CapitalEvents.tsx,done,apps/web/src/components/bolaget/CapitalEvents.tsx; tests: apps/web/src/components/bolaget/CapitalEvents.test.tsx
 stubs,web:apps/web/src/components/bolaget/CapitalEvents.tsx,done,ported by corporate.web.01: apps/web/src/components/bolaget/CapitalEvents.tsx
 chunks,corporate.web.01,done,parts 1 and 2
+files,src/components/bolaget/MeetingsRegister.tsx,done,apps/web/src/components/bolaget/MeetingsRegister.tsx; tests: apps/web/src/components/bolaget/MeetingsRegister.test.tsx
+stubs,web:apps/web/src/components/bolaget/MeetingsRegister.tsx,done,ported by corporate.web.02: apps/web/src/components/bolaget/MeetingsRegister.tsx

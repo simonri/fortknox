@@ -2795,7 +2795,7 @@ src/components/bolaget/BoardAndSignatories.tsx,component,web,539,corporate,corpo
 src/components/bolaget/BolagetHeader.tsx,component,web,75,corporate,corporate.web.01,done,apps/web/src/components/bolaget/BolagetHeader.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
 src/components/bolaget/BolagetOverview.tsx,component,web,222,corporate,corporate.web.01,done,apps/web/src/components/bolaget/BolagetOverview.tsx; tests: apps/web/src/components/bolaget/bolaget-web01.test.tsx
 src/components/bolaget/CapitalEvents.tsx,component,web,1160,corporate,corporate.web.01,done,apps/web/src/components/bolaget/CapitalEvents.tsx; tests: apps/web/src/components/bolaget/CapitalEvents.test.tsx
-src/components/bolaget/MeetingsRegister.tsx,component,web,1251,corporate,corporate.web.02,todo,
+src/components/bolaget/MeetingsRegister.tsx,component,web,1251,corporate,corporate.web.02,done,apps/web/src/components/bolaget/MeetingsRegister.tsx; tests: apps/web/src/components/bolaget/MeetingsRegister.test.tsx
 src/components/bolaget/OwnerTax.tsx,component,web,947,corporate,corporate.web.02,todo,
 src/components/bolaget/ShareRegister.tsx,component,web,1678,corporate,corporate.web.03,todo,
 src/components/bolaget/__tests__/overview-facts.test.ts,test,web,93,corporate,corporate.web.03,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
@@ -6050,7 +6050,7 @@ src/lib/bolaget/meetings/signing-sync.ts,lib,api,103,corporate,corporate.api.03,
 src/lib/bolaget/meetings/signing.ts,lib,api,174,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/signing.py; tests services/api/src/api/tests/corporate/test_meeting_signing.py
 src/lib/bolaget/meetings/store.ts,lib,api,1009,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/store.py; tests services/api/src/api/tests/corporate/test_meeting_store.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
 src/lib/bolaget/meetings/template.ts,lib,api,274,corporate,corporate.api.03,done,ported early by corporate.api.03 part 1 (the store reads all of it): services/api/src/api/corporate/meetings/template.py; parity tests/parity/corporate/test_parity_corporate_api03_meetings.py
-src/lib/bolaget/meetings/types.ts,lib,api,182,corporate,corporate.api.03,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary
+src/lib/bolaget/meetings/types.ts,lib,api,182,corporate,corporate.api.03,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/meetings/types.ts
 src/lib/bolaget/meetings/view.ts,lib,api,272,corporate,corporate.api.03,done,services/api/src/api/corporate/meetings/view.py; tests services/api/src/api/tests/corporate/test_meeting_view.py; parity (titles) tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
 src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,api,118,corporate,corporate.api.03,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
 src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,test,api,122,corporate,corporate.api.03,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
