@@ -490,7 +490,7 @@ files,src/lib/signing/__tests__/subjects.test.ts,done,cases 4/4: services/api/sr
 tests,src/lib/signing/__tests__/subjects.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 files,src/lib/signing/__tests__/visible-data.test.ts,done,cases 12/12: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 tests,src/lib/signing/__tests__/visible-data.test.ts,done,cases 12/12: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
-db_objects,function:record_signing_signature,done,python_service: services/api/src/api/signing/signature_record.py; its own cases (tests/pg/signing-requests.pg.test.ts) are corporate.tests.01
+db_objects,function:record_signing_signature,done,python_service: services/api/src/api/signing/signature_record.py; its own cases in test_pg_signing_requests.py
 npm_deps,@libpdf/core,replaced,"services/api (pyhanko, MIT) in api/signing/pades_seal.py"
 stubs,api.signing.ceremony.start_signature,done,services/api/src/api/signing/ceremony.py
 stubs,api.signing.ceremony.poll_signature,done,services/api/src/api/signing/ceremony.py
@@ -633,3 +633,8 @@ files,tests/pg/signing-pending-types.pg.test.ts,done,services/api/src/api/tests/
 tests,tests/pg/signing-pending-types.pg.test.ts,done,cases 2/2 (test_pg_signing_pending_types.py; the it.each as 2 parametrized)
 db_objects,policy:company_formations.Users read own company formations,done,services/api/src/api/tests/integrity/test_pg_company_formations.py (the user filter of api.corporate.formation.repository)
 db_objects,policy:payment_signing_links.payment_signing_links_select_member,done,services/api/src/api/tests/integrity/test_pg_payment_signing_links.py
+files,tests/pg/signing-requests.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_signing_requests.py
+tests,tests/pg/signing-requests.pg.test.ts,done,"cases 35/35 (test_pg_signing_requests.py; the refused writes of a session as the FORBIDDEN and not-found of api.signing.requests; dropped under PLAN 4.1 step 4: the permission-denied statements of a member and of anon; a null session id cannot be passed)"
+db_objects,policy:signing_requests.signing_requests_select_member,done,services/api/src/api/tests/integrity/test_pg_signing_requests.py
+db_objects,policy:signing_request_signers.signing_request_signers_select_member,done,services/api/src/api/tests/integrity/test_pg_signing_requests.py
+chunks,corporate.tests.01,done,parts 1 and 2

@@ -5552,7 +5552,7 @@ tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,import_export,8,318,todo,
 tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,invoicing,2,176,done,services/api/src/api/tests/invoicing/test_pg_sie_undo_releases_invoice_links.py; cases 2/2 (needs_stub: import_export's SIE job RPCs)
 tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,import_export,4,220,todo,
 tests/pg/signing-pending-types.pg.test.ts,pg_test,corporate,2,30,done,cases 2/2 (test_pg_signing_pending_types.py; the it.each as 2 parametrized)
-tests/pg/signing-requests.pg.test.ts,pg_test,corporate,35,947,todo,
+tests/pg/signing-requests.pg.test.ts,pg_test,corporate,35,947,done,cases 35/35 (test_pg_signing_requests.py; the refused writes of a session as the FORBIDDEN and not-found of api.signing.requests; dropped under PLAN 4.1 step 4: the permission-denied statements of a member and of anon; a null session id cannot be passed)
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,tax,7,176,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py; cases 7/7 (the race on two committed connections to a scratch database)
 tests/pg/skattekonto-link-audit.pg.test.ts,pg_test,tax,8,306,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py; cases 8/8 (the behandlingshistorik_sources case is needs_stub: reports)
 tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,tax,2,34,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518; cases 2/2

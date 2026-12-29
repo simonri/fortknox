@@ -12178,7 +12178,7 @@ tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,api,176,invoicing,in
 tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,api,220,import_export,import_export.tests.04,todo,
 tests/pg/sie-writer-fixture.ts,doc,knowledge,27,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/sie_writer.py sie_writer_entries (the batch/ordinal preparation; write_sie_job_entries is import_export's python_service); checked by services/api/src/api/tests/platform/test_test_helpers.py
 tests/pg/signing-pending-types.pg.test.ts,pg_test,api,30,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_signing_pending_types.py
-tests/pg/signing-requests.pg.test.ts,pg_test,api,947,corporate,corporate.tests.01,todo,
+tests/pg/signing-requests.pg.test.ts,pg_test,api,947,corporate,corporate.tests.01,done,services/api/src/api/tests/integrity/test_pg_signing_requests.py
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,api,176,tax,tax.tests.01,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py
 tests/pg/skattekonto-link-audit.pg.test.ts,pg_test,api,306,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_skattekonto_link_audit.py
 tests/pg/skattekonto-rules-f-skatt-2518.pg.test.ts,pg_test,api,34,tax,tax.tests.02,done,services/api/src/api/tests/integrity/test_pg_skattekonto_rules.py TestPreliminarskattSeedOn2518
