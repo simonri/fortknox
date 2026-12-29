@@ -1440,3 +1440,6 @@ files,src/lib/import/articles/__tests__/bulk-update.test.ts,done,services/api/sr
 tests,src/lib/import/articles/__tests__/bulk-update.test.ts,done,services/api/src/api/tests/import_export/test_article_bulk_update.py; cases 5/5
 files,src/extensions/general/arcim-migration/lib/__tests__/replaced-copy-underlag.test.ts,done,"services/api/src/api/tests/import_export/test_replaced_copy_underlag.py; cases 4/6 (no function to be missing before its migration, and the read answers an int)"
 tests,src/extensions/general/arcim-migration/lib/__tests__/replaced-copy-underlag.test.ts,done,"services/api/src/api/tests/import_export/test_replaced_copy_underlag.py; cases 4/6 (no function to be missing before its migration, and the read answers an int)"
+files,src/extensions/general/arcim-migration/lib/repair-fortnox-supplier-numbers.ts,done,services/api/src/api/migration_providers/repair_fortnox_supplier_numbers.py
+files,src/extensions/general/arcim-migration/lib/__tests__/repair-fortnox-supplier-numbers.test.ts,done,services/api/src/api/tests/import_export/test_repair_fortnox_supplier_numbers.py; cases 22/22
+tests,src/extensions/general/arcim-migration/lib/__tests__/repair-fortnox-supplier-numbers.test.ts,done,services/api/src/api/tests/import_export/test_repair_fortnox_supplier_numbers.py; cases 22/22

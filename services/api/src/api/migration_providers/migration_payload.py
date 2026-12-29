@@ -8,7 +8,7 @@ from functools import cache
 from typing import Any, TypedDict
 
 from api.common.aes_gcm import open_aes_gcm, seal_aes_gcm
-from api.common.js_json import js_stringify, json_parse
+from api.common.js_json import js_stringify, json_parse, to_js_value
 from api.salary.personnummer import PERSONNUMMER_ENCRYPTION_NOT_CONFIGURED, PersonnummerEncryptionNotConfiguredError, _env_key
 
 
@@ -31,7 +31,7 @@ def _key() -> bytes:
 
 
 def seal_migration_payload(value: Any) -> SealedPayload:
-  plaintext = js_stringify(value)
+  plaintext = js_stringify(to_js_value(value))
   return {"payload": base64.b64encode(seal_aes_gcm(_key(), plaintext)).decode(), "payload_hash": hashlib.sha256(plaintext.encode()).hexdigest()}
 
 
