@@ -7,16 +7,19 @@ import re
 from datetime import date
 from decimal import Decimal
 from typing import Any
+from unittest.mock import AsyncMock
 from uuid import UUID
 
 import pytest
 import pytest_asyncio
 from api.bookkeeping.actor_context import CommitActor, get_actor
-from api.sie import result_transfer
+from api.settings import settings
+from api.sie import job_worker, result_transfer, service
 from api.sie.continuity import OpeningBalanceDifference
 from api.sie.result_transfer import FileResultTransfer, ResultAccounts, book_file_result_transfer, file_result_transfer, result_transfer_notice
 from api.tests.bookkeeping.engine_fakes import insert_accounts
 from api.tests.fixtures.pg import Line, Seeded, insert_company, insert_company_member, insert_fiscal_period, insert_posted_journal_entry, insert_user
+from api.tests.import_export.sie_files import mapping
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
@@ -75,10 +78,10 @@ class Books:
       self.session, self.s, fiscal_period_id=self.earlier, voucher_number=1, entry_date=date(2025, 12, 31), source_type="import", lines=lines
     )
 
-  async def moved(self, amount: str, to: str, *, number: int, source_type: str) -> UUID:
+  async def moved(self, amount: str, to: str, *, number: int, source_type: str, series: str = "A") -> UUID:
     lines = [Line("2099", Decimal(amount), 0), Line(to, 0, Decimal(amount))]
     return await insert_posted_journal_entry(
-      self.session, self.s, voucher_number=number, entry_date=date(2026, 1, 1), source_type=source_type, lines=lines
+      self.session, self.s, voucher_series=series, voucher_number=number, entry_date=date(2026, 1, 1), source_type=source_type, lines=lines
     )
 
   async def book(self, differences: list[OpeningBalanceDifference], *, submitted: bool = True) -> dict[str, Any] | None:
@@ -121,7 +124,7 @@ async def books(session: AsyncSession) -> Books:
 
 @pytest.mark.asyncio
 class TestBookFileResultTransfer:
-  MOVED = {"date": "2026-01-01", "from": "2099", "to": "2091", "amount": Decimal("48211.37")}  # noqa: RUF012
+  MOVED = {"date": "2026-01-01", "from": "2099", "to": "2091", "amount": Decimal("48211.37")}
 
   async def test_books_the_year_ends_omforing_onto_the_files_account_for_the_submitter(self, books: Books) -> None:
     await books.result_of_2025("48211.37")
@@ -135,8 +138,10 @@ class TestBookFileResultTransfer:
   async def test_books_nothing_when_the_year_end_would_move_another_amount(self, books: Books) -> None:
     """The file's own voucher moved part of it."""
     await books.result_of_2025("48211.37")
-    await books.moved("43195.33", "2098", number=1, source_type="import")
-    assert await books.book(PROFIT_ON_2091) is None
+    await books.moved("43195.33", "2098", number=1, source_type="import", series="B")
+    with capture_logs() as logs:
+      assert await books.book(PROFIT_ON_2091) is None
+    assert logs == []
     assert await books.omforingar() == []
 
   async def test_books_nothing_when_the_year_end_has_nothing_to_move(self, books: Books) -> None:
@@ -185,6 +190,50 @@ class TestBookFileResultTransfer:
       assert await books.book(PROFIT_ON_2091) is None
     assert [entry["alert"] for entry in logs if entry["log_level"] == "error" and entry.get("alert")] == [True]
     assert await books.omforingar() == []
+
+  async def test_a_statement_the_database_refuses_leaves_the_import_its_transaction(self, books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fails(session: AsyncSession, *_args: Any) -> None:
+      await session.execute(text("SELECT 1 / 0"))
+
+    await books.result_of_2025("48211.37")
+    monkeypatch.setattr(result_transfer.result_appropriation, "post_result_appropriation", fails)
+    assert await books.book(PROFIT_ON_2091) is None
+    assert await books.omforingar() == []
+
+
+@pytest.mark.asyncio
+async def test_the_import_worker_books_it_and_tells_it_in_place_of_the_difference(books: Books, monkeypatch: pytest.MonkeyPatch) -> None:
+  monkeypatch.setattr(settings, "SIE_IMPORT_JOBS", "true")
+  monkeypatch.setattr(service, "sweep_bank_rows_after_sie_import", AsyncMock(return_value=None))
+  session, s = books.session, books.s
+  await insert_accounts(session, s.company_id, s.user_id, "3001")
+  await books.result_of_2025("48211.37")
+  source = "\n".join(
+    [
+      "#FLAGGA 0",
+      "#SIETYP 4",
+      "#RAR 0 20260101 20261231",
+      "#IB 0 1930 48211.37",
+      "#IB 0 2091 -48211.37",
+      '#VER A 1 20260315 "Faktura"',
+      "{",
+      "#TRANS 1930 {} 100",
+      "#TRANS 3001 {} -100",
+      "}",
+    ]
+  )
+  mappings = [mapping(account, account) for account in ("1930", "2091", "3001")]
+  options = {"filename": "2026.se", "createFiscalPeriod": False, "importOpeningBalances": True, "importTransactions": True}
+  job = await service.submit_sie_job(session, s.company_id, s.user_id, source, mappings, options)
+  await job_worker.run_sie_worker(session, import_id=str(job["id"]), budget_ms=60_000)
+  done = await session.execute(text("SELECT job_state, error_message, job_result FROM sie_imports WHERE id = :i"), {"i": job["id"]})
+  state, error, result = done.one()
+  assert (state, error) == ("completed", None)
+  assert [line[4:] for line in await books.omforingar()] == [("2099", Decimal("48211.37"), 0), ("2091", 0, Decimal("48211.37"))]
+  transfer = result["details"]["resultTransfer"]
+  assert (transfer["from"], transfer["to"], transfer["amount"]) == ("2099", "2091", 48211.37)
+  assert "openingBalanceDifferences" not in result["details"]
+  assert "sie_result_transferred" in [notice["code"] for notice in result["notices"]]
 
 
 def test_the_notice_says_what_was_booked_in_the_legacy_text_and_its_structured_twin() -> None:

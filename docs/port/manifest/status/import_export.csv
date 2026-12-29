@@ -82,7 +82,7 @@ db_objects,function:replace_sie_import,dropped,dropped upstream at f55bc8614
 db_objects,function:undo_sie_import,dropped,dropped upstream at f55bc8614
 files,src/lib/providers/catalog.ts,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/catalog.ts (integrations_core.delta.02)
 files,src/lib/providers/types.ts,done,"services/api/src/api/migration_providers/: ResourceConfig in provider_dto.py and each provider's in its <provider>_config.py, RateLimitConfig in rate_limiter.py, OAuthConfig and TokenResponse in provider_oauth.py, ProviderName in provider_catalog.py; also web: apps/web/src/lib/providers/types.ts (integrations_core.delta.02)"
-files,src/lib/providers/preview-counts.ts,todo,also web: apps/web/src/lib/providers/preview-counts.ts (integrations_core.delta.02)
+files,src/lib/providers/preview-counts.ts,done,apps/web/src/lib/providers/preview-counts.ts (web only; the counts are answered by services/api/src/api/migration_providers/sie_routes.py)
 files,src/lib/providers/year-selection.ts,todo,also web: apps/web/src/lib/providers/year-selection.ts (integrations_core.delta.02)
 files,src/lib/providers/underlag-import.ts,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/underlag-import.ts (at the pin by integrations_core.delta.02)
 chunks,import_export.delta.01,done,
@@ -298,7 +298,7 @@ stubs,api.sie.service.load_mappings,done,ported: services/api/src/api/sie/import
 files,src/app/api/import/sie/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 tests,src/app/api/import/sie/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 5/5
 files,src/app/api/import/sie/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_parse_route.py
-tests,src/app/api/import/sie/parse/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22"
+tests,src/app/api/import/sie/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22
 files,src/app/api/import/sie/worker/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py
 tests,src/app/api/import/sie/worker/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 12/13 (the CRON_SECRET case, run for both routes, has no counterpart: crons are actors)"
 files,src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py
@@ -311,8 +311,8 @@ files,src/lib/import/__tests__/chart-plan.test.ts,done,services/api/src/api/test
 tests,src/lib/import/__tests__/chart-plan.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 6/6; ported early by import_export.api.01
 files,src/lib/import/__tests__/sie-artifact-scan.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; ported early by import_export.api.01
 tests,src/lib/import/__tests__/sie-artifact-scan.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 8/8; ported early by import_export.api.01
-files,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py
-tests,src/lib/import/__tests__/sie-voucher-only.test.ts,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
+files,src/lib/import/__tests__/sie-voucher-only.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py and test_sie_job_input.py (the submitSIEJob refusal)
+tests,src/lib/import/__tests__/sie-voucher-only.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py and test_sie_job_input.py (the submitSIEJob refusal); cases 4/4
 files,src/lib/import/sie-import.ts,done,"services/api/src/api/sie/: import_preview.py, import_lookup.py, import_fiscal_year.py, import_entries.py, voucher_preparation.py; parity import_export/sie_entries"
 files,src/lib/import/sie-parser.ts,done,"services/api/src/api/sie/parser.py and file_validation.py; services/api/src/api/sie/import_lookup.py holds calculateFileHash, sie_encoding.py detectEncoding and decodeBuffer, file_currency.py sieCurrencyRefusal, effective_balances.py getEffectiveOpeningBalances"
 files,src/lib/import/skattekonto-file/import-file.ts,done,services/api/src/api/sie/skattekonto_file/import_file.py; importSkattekontoFile's caller is the v1 operation (agent.api.10)
@@ -930,8 +930,8 @@ files,src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,done,
 tests,src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the stop function not installed yet); sieSourceVoucherTaken in the same file
 files,src/lib/import/__tests__/sie-job-client.test.ts,done,"apps/web/src/lib/import/sie-job-client.test.ts; cases 3/3, and the upload"
 tests,src/lib/import/__tests__/sie-job-client.test.ts,done,"apps/web/src/lib/import/sie-job-client.test.ts; cases 3/3, and the upload"
-files,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33"
-tests,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33"
+files,src/lib/import/__tests__/sie-job.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33
+tests,src/lib/import/__tests__/sie-job.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33
 db_objects,function:claim_sie_import_job,done,services/api/src/api/sie/job_rpc.py claim_sie_import_job
 db_objects,function:sweep_stalled_sie_import_jobs,done,services/api/src/api/sie/job_rpc.py sweep_stalled_sie_import_jobs
 db_objects,function:import_sie_chunk,done,services/api/src/api/sie/job_writer.py import_sie_chunk
@@ -1399,7 +1399,7 @@ tests,src/app/api/import/articles/__tests__/match.test.ts,done,services/api/src/
 files,src/app/api/import/bank-file/deposit-specification/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
 routes,src/app/api/import/bank-file/deposit-specification/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
 files,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_deposit_specification_route.py
-tests,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (the route also runs over a faked reading)"
+tests,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (the route also runs over a faked reading)
 files,src/app/api/import/sie/append-plan/route.ts,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
 routes,src/app/api/import/sie/append-plan/route.ts,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
 files,src/app/api/import/sie/append-plan/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_append_plan_route.py
@@ -1532,3 +1532,23 @@ stubs,api.sie.append.plan_sie_append,done,ported by import_export.api.20 part 1
 stubs,api.sie.append.appendable_sie_years,done,ported by import_export.api.20 part 1
 stubs,api.sie.service.diagnose_opening_balance_continuity,done,ported by import_export.api.20 part 1
 stubs,api.migration_providers.service.compute_prior_opening_balances,done,ported by import_export.api.20 part 1
+files,src/lib/import/__tests__/sie-import-learning.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_learning.py
+tests,src/lib/import/__tests__/sie-import-learning.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_learning.py; cases 12/12
+files,src/lib/import/__tests__/sie-live-corrections.test.ts,done,services/api/src/api/tests/import_export/test_sie_live_corrections.py
+tests,src/lib/import/__tests__/sie-live-corrections.test.ts,done,services/api/src/api/tests/import_export/test_sie_live_corrections.py; cases 14/14
+files,src/lib/import/__tests__/sie-result-transfer.test.ts,done,services/api/src/api/tests/import_export/test_sie_result_transfer.py
+tests,src/lib/import/__tests__/sie-result-transfer.test.ts,done,services/api/src/api/tests/import_export/test_sie_result_transfer.py; cases 17/17
+files,src/lib/providers/__tests__/catalog-token-credentials.test.ts,done,services/api/src/api/tests/import_export/test_provider_catalog.py
+tests,src/lib/providers/__tests__/catalog-token-credentials.test.ts,done,services/api/src/api/tests/import_export/test_provider_catalog.py; cases 4/4
+files,src/lib/providers/__tests__/consent-tokens.test.ts,done,services/api/src/api/tests/import_export/test_consent_tokens.py
+tests,src/lib/providers/__tests__/consent-tokens.test.ts,done,services/api/src/api/tests/import_export/test_consent_tokens.py; cases 21/21
+files,src/lib/providers/__tests__/document-state-doors.test.ts,done,services/api/src/api/tests/import_export/test_document_state_doors.py
+tests,src/lib/providers/__tests__/document-state-doors.test.ts,done,services/api/src/api/tests/import_export/test_document_state_doors.py; cases 10/10
+files,src/lib/providers/__tests__/preview-counts.test.ts,done,apps/web/src/lib/providers/preview-counts.test.ts
+tests,src/lib/providers/__tests__/preview-counts.test.ts,done,apps/web/src/lib/providers/preview-counts.test.ts; cases 8/8
+files,src/lib/providers/__tests__/settlement.test.ts,done,services/api/src/api/tests/import_export/test_provider_settlement.py
+tests,src/lib/providers/__tests__/settlement.test.ts,done,services/api/src/api/tests/import_export/test_provider_settlement.py; cases 15/15
+files,src/lib/import/sie-result-transfer.ts,done,services/api/src/api/sie/result_transfer.py
+stubs,api.sie.result_transfer.book_file_result_transfer,done,ported by import_export.api.20 part 2
+stubs,api.sie.result_transfer.result_transfer_notice,done,ported by import_export.api.20 part 2
+chunks,import_export.api.20,done,all rows closed in 2 parts

@@ -133,6 +133,15 @@ class TestSubmission:
     with pytest.raises(SIEJobValidationError, match="Välj den import som ska ersättas"):
       await submit(YEAR + CONTENT + "\n#UB 0 1930 100", onExistingPeriod="replace")
 
+  async def test_a_file_of_only_verifikat_never_replaces_a_year_and_nothing_is_read(self, submit: Submitter) -> None:
+    """crm#1049: a card provider's file for a year already imported is appended (sie-voucher-only.test.ts)."""
+    replaced = "00000000-0000-4000-8000-000000000001"
+    with pytest.raises(SIEJobValidationError) as refused:
+      await submit_untouched(YEAR + CONTENT, onExistingPeriod="replace", supersedesImportId=replaced)
+    assert refused.value.code == "SIE_IMPORT_VOUCHERS_ONLY_FILE"
+    assert refused.value.details is not None
+    assert (refused.value.details["existing_import_id"], refused.value.details["vouchers"]) == (replaced, 1)
+
   async def test_a_year_the_company_lacks_when_none_may_be_created(self, submit: Submitter) -> None:
     source = YEAR.replace("2026", "2024") + CONTENT.replace("20260201", "20240201")
     with pytest.raises(SIEJobValidationError, match=r"^Inget matchande räkenskapsår hittades\.$"):

@@ -1202,8 +1202,8 @@ api.sie.append.invalid_skipped_vouchers,import_export,import_export.api.11,src/l
 api.sie.append.append_conflict_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendConflictRefusal,done,ported by import_export.api.20 part 1
 api.sie.append.append_invalid_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendInvalidRefusal,done,ported by import_export.api.20 part 1
 api.sie.append.append_nothing_new_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendNothingNewRefusal,done,ported by import_export.api.20 part 1
-api.sie.result_transfer.book_file_result_transfer,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:bookFileResultTransfer,todo,
-api.sie.result_transfer.result_transfer_notice,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:resultTransferNotice,todo,
+api.sie.result_transfer.book_file_result_transfer,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:bookFileResultTransfer,done,ported by import_export.api.20 part 2
+api.sie.result_transfer.result_transfer_notice,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:resultTransferNotice,done,ported by import_export.api.20 part 2
 api.sie.service.sweep_bank_rows_after_sie_import,import_export,import_export.api.11,src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport,done,ported: services/api/src/api/sie/post_import_sweep.py
 api.sie.service.read_sie_undo_lock_refusal,import_export,import_export.api.11,src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal (function:sie_undo_lock_refusal),done,ported: services/api/src/api/sie/period_read.py
 api.reports.service.find_untransferred_results,reports,import_export.api.11,src/lib/reports/imbalance-diagnosis.ts:findUntransferredResults,done,landed with the reports module: services/api/src/api/reports/imbalance_diagnosis.py

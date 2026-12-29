@@ -492,7 +492,7 @@ corporate.web.05,corporate,web,5,4,415,src/components/signing/VerifyPage.tsx,src
 import_export.api.17,import_export,api,5,16,3372,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,src/extensions/general/arcim-migration/lib/key-use.ts,done,all file rows closed in three parts
 import_export.api.18,import_export,api,5,15,3035,src/extensions/general/arcim-migration/lib/repair-fortnox-supplier-numbers.ts,src/lib/import/bank-file/workbook.ts,done,all rows closed in 2 parts
 import_export.api.19,import_export,api,5,18,3451,src/lib/import/bgmax/attach.ts,src/lib/import/shared/iso20022-xml.ts,done,all rows closed in 2 parts
-import_export.api.20,import_export,api,5,23,3477,src/lib/import/shared/register-parse-route.ts,src/lib/providers/visma/housework.ts,todo,
+import_export.api.20,import_export,api,5,23,3477,src/lib/import/shared/register-parse-route.ts,src/lib/providers/visma/housework.ts,done,all rows closed in 2 parts
 import_export.api.21,import_export,api,5,1,76,src/lib/providers/year-selection.ts,src/lib/providers/year-selection.ts,todo,
 import_export.web.06,import_export,web,5,12,2036,src/components/import/BankDepositSpecStep.tsx,src/components/providers/FiscalScopeProvider.tsx,todo,
 onboarding.api.03,onboarding,api,5,13,1534,src/app/api/sandbox/seed/representation.ts,src/lib/sandbox/demo-pages.ts,todo,

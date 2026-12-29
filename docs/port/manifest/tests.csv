@@ -3194,7 +3194,7 @@ src/lib/import/__tests__/sie-holds-client.test.ts,test,import_export,11,212,done
 src/lib/import/__tests__/sie-import-atomic.pg.test.ts,pg_test,import_export,12,585,done,services/api/src/api/tests/import_export/test_pg_write_sie_job_entries.py; cases 12/12
 src/lib/import/__tests__/sie-import-commit-actor.test.ts,test,import_export,7,97,done,services/api/src/api/tests/import_export/test_sie_import_commit_actor.py; cases 7/7
 src/lib/import/__tests__/sie-import-invariants.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 9/9; ported early by import_export.api.01
-src/lib/import/__tests__/sie-import-learning.test.ts,test,import_export,12,180,todo,
+src/lib/import/__tests__/sie-import-learning.test.ts,test,import_export,12,180,done,services/api/src/api/tests/import_export/test_sie_import_learning.py; cases 12/12
 src/lib/import/__tests__/sie-import-legal-form-difference-account.test.ts,test,import_export,2,144,done,services/api/src/api/tests/import_export/test_sie_import_entries.py; cases 2/2
 src/lib/import/__tests__/sie-import-prior-imports.test.ts,test,import_export,5,102,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 5/5
 src/lib/import/__tests__/sie-import.load-mappings.test.ts,test,import_export,4,76,done,services/api/src/api/tests/import_export/test_sie_import_lookup.py; cases 4/4
@@ -3217,7 +3217,7 @@ src/lib/import/__tests__/sie-job-worker-stall.test.ts,test,import_export,7,108,d
 src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,test,import_export,7,128,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the stop function not installed yet); sieSourceVoucherTaken in the same file
 src/lib/import/__tests__/sie-job.pg.test.ts,pg_test,import_export,33,608,done,services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33
 src/lib/import/__tests__/sie-legacy-recovery.test.ts,test,import_export,15,147,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
-src/lib/import/__tests__/sie-live-corrections.test.ts,test,import_export,14,185,todo,
+src/lib/import/__tests__/sie-live-corrections.test.ts,test,import_export,14,185,done,services/api/src/api/tests/import_export/test_sie_live_corrections.py; cases 14/14
 src/lib/import/__tests__/sie-merge.test.ts,test,import_export,6,175,done,services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6
 src/lib/import/__tests__/sie-numbering-texts.test.ts,test,import_export,4,83,done,services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4
 src/lib/import/__tests__/sie-object-balances.test.ts,test,import_export,30,472,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
@@ -3230,11 +3230,11 @@ src/lib/import/__tests__/sie-preview-mappings.test.ts,test,import_export,25,252,
 src/lib/import/__tests__/sie-reimport-closed-year.test.ts,test,import_export,9,180,done,services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9
 src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,test,import_export,6,99,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
 src/lib/import/__tests__/sie-replace-linked-year.test.ts,test,import_export,5,199,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
-src/lib/import/__tests__/sie-result-transfer.test.ts,test,import_export,17,227,todo,
+src/lib/import/__tests__/sie-result-transfer.test.ts,test,import_export,17,227,done,services/api/src/api/tests/import_export/test_sie_result_transfer.py; cases 17/17
 src/lib/import/__tests__/sie-source-vouchers-read.test.ts,test,import_export,2,42,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 2/2
 src/lib/import/__tests__/sie-user-facing-errors.test.ts,test,import_export,5,131,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
 src/lib/import/__tests__/sie-valuta.test.ts,test,import_export,7,84,done,services/api/src/api/tests/import_export/test_sie_valuta.py; cases 7/7
-src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,todo,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 3/4 (isVoucherOnlySIE; the submitSIEJob refusal is import_export.api.11's)
+src/lib/import/__tests__/sie-voucher-only.test.ts,test,import_export,4,62,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py and test_sie_job_input.py (the submitSIEJob refusal); cases 4/4
 src/lib/import/__tests__/source-vat-code-order.test.ts,test,import_export,2,74,done,apps/web/src/lib/import/source-vat-code-order.test.ts; cases 2/2
 src/lib/import/__tests__/swedish-amount-parity.test.ts,test,import_export,10,120,done,services/api/src/api/tests/import_export/test_swedish_amount_parity.py; cases 10/10 (the replaced copies' readings as values)
 src/lib/import/__tests__/theater-model.test.ts,test,import_export,6,108,done,services/api/src/api/tests/import_export/test_sie_theater_model.py; cases 6/6; parity theater_model
@@ -4008,11 +4008,11 @@ src/lib/providers/__tests__/bjornlunden-client-errors.test.ts,test,import_export
 src/lib/providers/__tests__/bjornlunden-registers.test.ts,test,import_export,3,94,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 3/3
 src/lib/providers/__tests__/bokio-credit-notes.test.ts,test,import_export,8,228,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 8/8
 src/lib/providers/__tests__/bokio-voucher-hydration.test.ts,test,import_export,9,133,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 9/9
-src/lib/providers/__tests__/catalog-token-credentials.test.ts,test,import_export,4,34,todo,
-src/lib/providers/__tests__/consent-tokens.test.ts,test,import_export,21,238,todo,
+src/lib/providers/__tests__/catalog-token-credentials.test.ts,test,import_export,4,34,done,services/api/src/api/tests/import_export/test_provider_catalog.py; cases 4/4
+src/lib/providers/__tests__/consent-tokens.test.ts,test,import_export,21,238,done,services/api/src/api/tests/import_export/test_consent_tokens.py; cases 21/21
 src/lib/providers/__tests__/credit-note-contract.test.ts,test,import_export,16,479,done,services/api/src/api/tests/import_export/test_credit_note_contract.py; cases 16/16
 src/lib/providers/__tests__/document-number.test.ts,test,import_export,5,39,done,services/api/src/api/tests/import_export/test_provider_dto.py; cases 5/5
-src/lib/providers/__tests__/document-state-doors.test.ts,test,import_export,10,144,todo,
+src/lib/providers/__tests__/document-state-doors.test.ts,test,import_export,10,144,done,services/api/src/api/tests/import_export/test_document_state_doors.py; cases 10/10
 src/lib/providers/__tests__/document-state.test.ts,test,import_export,8,52,done,services/api/src/api/tests/import_export/test_document_state.py; cases 8/8; ported early by import_export.api.13
 src/lib/providers/__tests__/hydrate-customers.test.ts,test,import_export,6,147,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 6/6
 src/lib/providers/__tests__/hydrate-invoices-select.test.ts,test,import_export,3,110,done,services/api/src/api/tests/import_export/test_provider_hydration.py; cases 3/3
@@ -4023,7 +4023,7 @@ src/lib/providers/__tests__/migration-contract.test.ts,test,import_export,27,279
 src/lib/providers/__tests__/migration-load-pages.test.ts,test,import_export,1,44,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
 src/lib/providers/__tests__/migration-pages.test.ts,test,import_export,14,107,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 14/14
 src/lib/providers/__tests__/migration-payload.test.ts,test,import_export,2,29,done,services/api/src/api/tests/import_export/test_provider_refusals.py; cases 2/2; ported early by import_export.api.03
-src/lib/providers/__tests__/preview-counts.test.ts,test,import_export,8,47,todo,
+src/lib/providers/__tests__/preview-counts.test.ts,test,import_export,8,47,done,apps/web/src/lib/providers/preview-counts.test.ts; cases 8/8
 src/lib/providers/__tests__/provider-data-fetcher.test.ts,test,import_export,6,119,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 6/6 (the company read with nothing to fetch in test_provider_logins.py)
 src/lib/providers/__tests__/provider-load-fixtures.ts,test,import_export,0,37,done,services/api/src/api/tests/import_export/test_provider_registers.py _load_invoice (a test helper; no cases)
 src/lib/providers/__tests__/provider-party-schemas.test.ts,test,import_export,6,156,done,services/api/src/api/tests/import_export/test_provider_party_schemas.py; cases 6/6
@@ -4035,7 +4035,7 @@ src/lib/providers/__tests__/read-refusal.test.ts,test,import_export,4,46,done,se
 src/lib/providers/__tests__/register-page-timeout.test.ts,test,import_export,3,85,done,services/api/src/api/tests/import_export/test_provider_transport.py; cases 3/3 for each of the 5 clients
 src/lib/providers/__tests__/resolve-consent.pg.test.ts,pg_test,platform,2,63,done,services/api/src/api/tests/integrity/test_pg_resolve_consent.py; cases 2/2
 src/lib/providers/__tests__/resolve-consent.test.ts,test,import_export,27,440,done,"services/api/src/api/tests/import_export/test_consent_resolution.py; cases 26/27 (dropped: the rotation before the credential_revision column exists, which the baseline has)"
-src/lib/providers/__tests__/settlement.test.ts,test,import_export,15,115,todo,
+src/lib/providers/__tests__/settlement.test.ts,test,import_export,15,115,done,services/api/src/api/tests/import_export/test_provider_settlement.py; cases 15/15
 src/lib/providers/__tests__/source-voucher.test.ts,test,import_export,6,56,done,services/api/src/api/tests/import_export/test_source_voucher.py; cases 6/6; ported early by import_export.api.14
 src/lib/providers/__tests__/underlag-import.test.ts,test,import_export,1,14,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
 src/lib/providers/__tests__/with-provider-call.test.ts,test,import_export,30,386,done,services/api/src/api/tests/import_export/test_provider_error_classification.py; cases 34/34

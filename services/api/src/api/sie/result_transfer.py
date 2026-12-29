@@ -98,9 +98,7 @@ async def _booked_omforingar(session: AsyncSession, company_id: UUID, period_id:
     session,
     line_columns="journal_entry_id, account_number, debit_amount, credit_amount",
     entry_columns="id, voucher_series, voucher_number, entry_date",
-    filter_entries=lambda q: (
-      q.eq("company_id", company_id).eq("fiscal_period_id", period_id).eq("source_type", "result_appropriation").eq("status", "posted")
-    ),
+    filter_entries=lambda q: q.eq("company_id", company_id).eq("fiscal_period_id", period_id).eq("source_type", "result_appropriation").eq("status", "posted"),
   )
   by_entry: dict[str, _BookedOmforing] = {}
   for line in lines:
@@ -115,9 +113,7 @@ async def _booked_omforingar(session: AsyncSession, company_id: UUID, period_id:
 def _moves_as_file(booked: _BookedOmforing, result_account: str, file: FileResultTransfer) -> bool:
   """Whether a booked omföring moves exactly what the file's #IB moved, and nothing else."""
   zero = Decimal(0)
-  return (
-    len(booked.net) == 2 and equal_ore(booked.net.get(result_account, zero), -file.net) and equal_ore(booked.net.get(file.account, zero), file.net)
-  )
+  return len(booked.net) == 2 and equal_ore(booked.net.get(result_account, zero), -file.net) and equal_ore(booked.net.get(file.account, zero), file.net)
 
 
 async def book_file_result_transfer(
