@@ -27,9 +27,8 @@ from api.migration_providers.document_import_run import (
   record_document_import_needs_reconnect,
   record_document_import_slice,
 )
-from api.migration_providers.import_documents import FortnoxDocumentScopesRequiredError, ProviderConnectionRefusedError
+from api.migration_providers.import_documents import FortnoxDocumentScopesRequiredError, ProviderConnectionRefusedError, provider_reconnect_code
 from api.migration_providers.provider_errors import FortnoxApiError, ProviderCallError, fortnox_error_message
-from api.migration_providers.provider_oauth import fortnox_document_scopes_approved
 from api.migration_providers.route_common import provider_failure_response, response_log
 from api.supplier_invoices.inbox_common import BodyError, read_json
 
@@ -117,20 +116,9 @@ async def _server_keeps_run(ctx: ExtensionContext, run: Summary, consent_id: str
     return True
 
 
-def _reconnect_code(error: Exception) -> str | None:
-  """The provider refused the connection itself: the token is dead, or the files need a permission it lacks."""
-  if isinstance(error, ProviderConnectionRefusedError):
-    return error.code
-  if isinstance(error, ProviderCallError) and error.code == "PROVIDER_AUTH_EXPIRED":
-    return error.code
-  if isinstance(error, FortnoxDocumentScopesRequiredError) and fortnox_document_scopes_approved():
-    return error.code
-  return None
-
-
 async def _refused(ctx: ExtensionContext, error: Exception, *, own_run: Summary | None, dry_run: bool, cursor: str | None, run: str | None) -> Response:
   refusal = error.refusal if isinstance(error, FortnoxDocumentScopesRequiredError) else {}
-  reconnect_code = _reconnect_code(error)
+  reconnect_code = provider_reconnect_code(error)
   if reconnect_code:
     # The customer's next step, not our fault: one warning, the run kept as "needs reconnect" for the connections list,
     # and a 4xx the page answers with a reconnect instead of retrying (B11).

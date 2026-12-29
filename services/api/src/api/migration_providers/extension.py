@@ -7,22 +7,16 @@ Served by the /extensions/ext dispatcher at /extensions/ext/arcim-migration/<pat
 write method. Bookkeeping comes in as SIE fetched from the provider, registers through its REST API. The handlers live
 by group: connect_routes (connect, credentials, OAuth callback, accept, disconnect), status_route, sie_routes (preview,
 sie-data, import-sie), migrate_routes (migrate, reconcile), document_routes (the underlag
-import), migration_job_routes (the background register import) invoice_completion_routes (the invoice-row pass) and
-deduction_backfill_routes (the ROT/RUT step).
+import), migration_job_routes (the background register import), invoice_completion_routes (the invoice-row pass),
+deduction_backfill_routes (the ROT/RUT step) and fortnox_topup_routes (the nightly top-up's switch).
 """
 
-from api.common.port_stub import port_stub_callable
 from api.integrations.types import ApiRouteDefinition, Extension
 from api.migration_providers import connect_routes, document_routes, migrate_routes, sie_routes, status_route
 from api.migration_providers.deduction_backfill_routes import deduction_backfill_routes
+from api.migration_providers.fortnox_topup_routes import fortnox_topup_routes
 from api.migration_providers.invoice_completion_routes import invoice_completion_routes
 from api.migration_providers.migration_job_routes import migration_job_routes
-
-_LIB = "src/extensions/general/arcim-migration/lib"
-
-fortnox_topup_routes = [
-  ApiRouteDefinition(method="PUT", path="/fortnox-topup", handler=port_stub_callable(f"{_LIB}/fortnox-topup-routes.ts:fortnoxTopupRoutes"), require_write=True)
-]
 
 arcim_migration_extension = Extension(
   id="arcim-migration",

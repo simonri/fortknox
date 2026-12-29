@@ -82,7 +82,15 @@ from api.migration_providers.customer_invoice_copy_refusals import (
 )
 from api.migration_providers.document_import_run import continuation_cursor
 from api.migration_providers.provider_catalog import supports_underlag_import
-from api.migration_providers.provider_errors import BokioApiError, FortnoxApiError, fortnox_api_error_code, fortnox_error_message, fortnox_refusal
+from api.migration_providers.provider_errors import (
+  BokioApiError,
+  FortnoxApiError,
+  ProviderCallError,
+  fortnox_api_error_code,
+  fortnox_error_message,
+  fortnox_refusal,
+)
+from api.migration_providers.provider_oauth import fortnox_document_scopes_approved
 from api.migration_providers.underlag_sources import (
   Attachment,
   AttachmentSource,
@@ -123,6 +131,18 @@ class ProviderConnectionRefusedError(Exception):
     self.provider = provider
     self.code = code
     self.provider_status = provider_status
+
+
+def provider_reconnect_code(error: Exception) -> str | None:
+  """The code of an error that refused the connection itself, one a reconnect heals: the token is dead, or the files need
+  a permission it lacks. None for any other."""
+  if isinstance(error, ProviderConnectionRefusedError):
+    return error.code
+  if isinstance(error, ProviderCallError) and error.code == "PROVIDER_AUTH_EXPIRED":
+    return error.code
+  if isinstance(error, FortnoxDocumentScopesRequiredError) and fortnox_document_scopes_approved():
+    return error.code
+  return None
 
 
 # ── File names ───────────────────────────────────────────────────────────────────────────────────────────────────

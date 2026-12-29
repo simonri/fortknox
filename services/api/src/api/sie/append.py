@@ -107,3 +107,21 @@ def append_invalid_refusal(invalid: Sequence[Mapping[str, Any]]) -> SIEAppendRef
 
 def append_nothing_new_refusal(present: int, skipped_duplicates: int) -> SIEAppendRefusal:
   raise PortStub(f"{_SOURCE}:appendNothingNewRefusal")
+
+
+@dataclass(frozen=True, slots=True)
+class SIEAppendYear:
+  fiscal_period_id: str
+  name: str
+  start: str
+  end: str
+  base_import_id: str
+  source_year: dict[str, str] | None
+  """`{start, end}` of the file the base imported (its #RAR), which the source system exports by; None when the import did
+  not record it."""
+
+
+async def appendable_sie_years(session: AsyncSession, company_id: UUID | str, program: str) -> list[SIEAppendYear]:
+  """appendableSIEYears: the fiscal years a top-up of files from `program` can add vouchers to, oldest first: each whose
+  newest base imported a file of that program, and that is neither closed nor locked."""
+  raise PortStub(f"{_SOURCE}:appendableSIEYears")

@@ -140,3 +140,4 @@ api.migration_providers.repair_imported_registers.run_register_repair,import_exp
 api.sie.bgmax.attach.attach_bg_max_deposits,import_export,import_export.api.17,src/lib/import/bgmax/attach.ts:attachBgMaxDeposits
 api.sie.bgmax.parser.parse_bg_max,import_export,import_export.api.17,src/lib/import/bgmax/parser.ts:parseBgMax
 api.sie.camt054.parser.parse_camt054,import_export,import_export.api.17,src/lib/import/camt054/parser.ts:parseCamt054
+api.sie.append.appendable_sie_years,import_export,import_export.api.17,src/lib/import/sie-append.ts:appendableSIEYears

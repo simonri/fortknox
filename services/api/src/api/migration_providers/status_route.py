@@ -15,12 +15,12 @@ from api.bookkeeping.rows import pg_row
 from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.common.errors import error_response_from_code
 from api.common.logger import create_logger
-from api.common.port_stub import PortStub
 from api.documents import replaced_copy_underlag
 from api.integrations.types import ExtensionContext
 from api.migration_providers import key_use, provider_client
 from api.migration_providers.connect_routes import enabled_providers
 from api.migration_providers.document_import_run import document_import_run_facts, document_import_run_status, read_document_import_run
+from api.migration_providers.fortnox_topup import read_fortnox_topup
 from api.migration_providers.provider_catalog import supports_underlag_import
 from api.migration_providers.provider_client import ConsentRecord
 from api.migration_providers.route_common import module_log, response_log
@@ -28,11 +28,6 @@ from api.migration_providers.unfinished_connect import find_unfinished_connect
 
 _COLUMNS = "id, filename, status, accounts_count, transactions_count, company_name, fiscal_year_start, fiscal_year_end, imported_at, created_at"
 _underlag_log = create_logger("extensions/arcim-migration/replaced-copy-underlag")
-
-
-async def read_fortnox_topup(settings: Any, session: AsyncSession, company_id: str) -> dict[str, Any] | None:
-  """readFortnoxTopup: `{consentId, enabled, lastRun}` of the nightly top-up, None when it was never chosen."""
-  raise PortStub("src/extensions/general/arcim-migration/lib/fortnox-topup.ts:readFortnoxTopup")
 
 
 async def count_underlag_on_replaced_copies(session: AsyncSession, company_id: str) -> int:

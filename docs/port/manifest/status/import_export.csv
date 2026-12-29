@@ -1415,3 +1415,16 @@ tests,src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.te
 stubs,api.migration_providers.extension.deduction_backfill_routes,done,ported: services/api/src/api/migration_providers/deduction_backfill_routes.py
 stubs,web:apps/web/src/components/extensions/general deduction-backfill route,done,the route the card reads: services/api/src/api/migration_providers/deduction_backfill_routes.py
 files,src/lib/import/deposit-specification.ts,done,services/api/src/api/sie/deposit_specification.py; ported early by import_export.api.17
+files,src/extensions/general/arcim-migration/lib/document-import-continuation.ts,done,services/api/src/api/migration_providers/document_import_continuation.py
+files,src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,done,services/api/src/api/tests/import_export/test_document_import_continuation.py
+tests,src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,done,services/api/src/api/tests/import_export/test_document_import_continuation.py; cases 20/20
+files,src/extensions/general/arcim-migration/lib/__tests__/document-import-run.test.ts,done,services/api/src/api/tests/import_export/test_document_import_run.py
+tests,src/extensions/general/arcim-migration/lib/__tests__/document-import-run.test.ts,done,services/api/src/api/tests/import_export/test_document_import_run.py; cases 44/44
+files,src/extensions/general/arcim-migration/lib/fortnox-topup-routes.ts,done,"services/api/src/api/migration_providers/fortnox_topup_routes.py (needs_stub: appendableSIEYears, import_export.api.20)"
+files,src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup-routes.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_topup_routes.py
+tests,src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup-routes.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_topup_routes.py; cases 10/10
+files,src/extensions/general/arcim-migration/lib/fortnox-topup.ts,todo,"the read side (keys, parse, view, append_counts, settled_run, read_fortnox_topup) ported early by part 2: services/api/src/api/migration_providers/fortnox_topup.py; the night's run and its test file are part 3's"
+stubs,api.migration_providers.document_import_continuation.run_document_import_continuation,done,ported: services/api/src/api/migration_providers/document_import_continuation.py
+stubs,api.migration_providers.status_route.read_fortnox_topup,done,ported: services/api/src/api/migration_providers/fortnox_topup.py read_fortnox_topup
+stubs,api.migration_providers.extension.fortnox_topup_routes,done,ported: services/api/src/api/migration_providers/fortnox_topup_routes.py
+stubs,web:apps/web/src/extensions/general/arcim-migration/lib/document-import-run.ts,done,the TS bodies of foldDocumentImportSlice and documentImportRunStartedAfter; the server's own is services/api/src/api/migration_providers/document_import_run.py
