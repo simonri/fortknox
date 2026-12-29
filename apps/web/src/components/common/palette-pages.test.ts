@@ -303,8 +303,6 @@ describe("the palette answers to the names the menu had before", () => {
     ["kopplingar", "/settings/connections"],
     ["bankkoppling", "/settings/banking"],
     ["koppla bank", "/settings/banking"],
-    ["abonnemang", "/settings/billing"],
-    ["pris", "/settings/billing"],
     ["användare", "/settings/members"],
     ["medlemmar", "/settings/members"],
     ["bjud in", "/settings/members"],
@@ -338,7 +336,6 @@ describe("the palette answers to the names the menu had before", () => {
     const sections = [
       "/settings/banking",
       "/settings/connections",
-      "/settings/billing",
       "/settings/members",
     ];
     const pages = pagesFor();
@@ -537,7 +534,6 @@ describe("paletteOpensForRole", () => {
       for (const href of [
         "/settings/banking",
         "/settings/connections",
-        "/settings/billing",
         "/settings/members",
         "/settings/api",
         "/chat",

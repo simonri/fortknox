@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.billing import service as billing_service
 from api.common.dates import stockholm_wall_time_to_utc, today_iso_stockholm
+from api.settings import settings
 from api.transactions.payments.order_status import counts_as_used_bank_payment
 
 BANK_PAYMENTS_INCLUDED_PER_MONTH = 10
@@ -103,9 +104,11 @@ def usage_period_bounds(period: str) -> tuple[datetime, datetime]:
 
 
 def allowance_of(row: Mapping[str, Any] | None) -> BankPaymentsAllowance:
-  """The allowance a company_bank_payment_allowances row (or its absence) gives."""
+  """The allowance a company_bank_payment_allowances row (or its absence) gives. While Fortknox is free the default is the
+  safety ceiling, not the plan's included number."""
   monthly = row.get("monthly_payments") if row is not None else None
-  base = BANK_PAYMENTS_INCLUDED_PER_MONTH if monthly is None else int(monthly)
+  included = BANK_PAYMENTS_SAFETY_CEILING if settings.EVERYTHING_FREE else BANK_PAYMENTS_INCLUDED_PER_MONTH
+  base = included if monthly is None else int(monthly)
   packs = max(0, int((row.get("purchased_packs") if row is not None else None) or 0))
   return BankPaymentsAllowance(base=base, packs=packs, included=base + packs * BANK_PAYMENTS_PER_PACK)
 

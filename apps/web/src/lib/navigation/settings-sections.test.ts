@@ -25,7 +25,6 @@ describe("visibleSettingsSections", () => {
       "company",
       "anpassa",
       "members",
-      "billing",
       "bookkeeping",
       "fiscal-years",
       "tax",

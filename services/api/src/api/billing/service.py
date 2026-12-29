@@ -1,4 +1,6 @@
-"""Billing services. Stubs for the parts other modules need before billing is ported (PLAN 4.10)."""
+"""What is left of billing: Fortknox is free (docs/port/RULINGS.md 17), so Accounted's Stripe subscription billing and
+usage metering are not ported. These are the answers other modules ask for: nobody pays, nothing is billed or capped,
+and no company has a Stripe customer. Accounted's prices stay as the values its texts and tests are held to."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -9,7 +11,6 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.settings import settings
 
 
@@ -25,8 +26,7 @@ class CompanyStripeRef:
 async def read_company_stripe_ref(session: AsyncSession, company_id: UUID) -> CompanyStripeRef | None:
   """src/lib/stripe/company-subscription.ts readCompanyStripeRef: the company's mirror row; None when it never had a
   customer. Raises on a failed read. Ported ahead of billing by tenancy.delta.01 (it is one read of the mirror), so a
-  company delete keeps working before billing lands: a company without a Stripe customer never reaches the stubs
-  below."""
+  company without a Stripe customer never reaches the refusals below."""
   row = (
     await session.execute(text("SELECT stripe_customer_id, stripe_subscription_id FROM company_subscriptions WHERE company_id = :c"), {"c": company_id})
   ).one_or_none()
@@ -37,14 +37,14 @@ async def read_company_stripe_ref(session: AsyncSession, company_id: UUID) -> Co
 
 def get_stripe() -> Any:
   """src/lib/stripe/client.ts getStripe: the platform's Stripe client."""
-  raise PortStub("src/lib/stripe/client.ts:getStripe")
+  raise RuntimeError("Fortknox has no Stripe billing")
 
 
 async def end_company_subscriptions(stripe: Any, company_id: UUID, ref: CompanyStripeRef) -> list[str]:
   """src/lib/stripe/company-subscription.ts endCompanySubscriptions: ends every live subscription of the company at
   once; the ids it ended. Raises on any Stripe error, so the caller can refuse to hide a company that would keep being
-  charged."""
-  raise PortStub("src/lib/stripe/company-subscription.ts:endCompanySubscriptions")
+  charged; here it always refuses, for only a company with a Stripe customer reaches it and Fortknox creates none."""
+  raise RuntimeError("Fortknox has no Stripe billing")
 
 
 # src/lib/stripe/customer-identity.ts BILLING_IDENTITY_COLUMNS: the company_settings columns the Stripe customer
@@ -72,7 +72,7 @@ def billing_identity_changed(before: dict[str, Any] | None, after: dict[str, Any
 async def sync_company_stripe_identity(session: AsyncSession, company_id: UUID | str) -> Any:
   """src/lib/stripe/customer-identity.ts syncCompanyStripeIdentity: write the company's current identity onto its
   existing Stripe customer (crm#1378); None for a company that never reached checkout."""
-  raise PortStub("src/lib/stripe/customer-identity.ts:syncCompanyStripeIdentity")
+  return None
 
 
 # src/lib/usage/kinds.ts, ported ahead of billing by banking.delta.09 and banking.api.13 (value stub, RULINGS ruling 1): the
@@ -120,7 +120,7 @@ def billed_usage_kinds() -> set[str]:
   comma-separated kinds, or `*` for every priced kind. Unset or empty bills nothing, so a deploy alone never starts
   charging anyone. A listed kind without a price is ignored."""
   raw = settings.USAGE_BILLING_KINDS.strip()
-  if not raw:
+  if not raw or settings.EVERYTHING_FREE:
     return set()
   wanted = set(USAGE_KINDS) if raw == "*" else {kind.strip() for kind in raw.split(",")}
   return {kind for kind in USAGE_KINDS if kind in wanted and is_priced_kind(kind)}
@@ -138,7 +138,7 @@ class CompanyPayerState:
 
 async def read_company_payer_state(session: AsyncSession, company_id: UUID) -> CompanyPayerState:
   """src/lib/usage/paying.ts readCompanyPayerState. Raises on a failed read. Only called while a kind is billed."""
-  raise PortStub("src/lib/usage/paying.ts:readCompanyPayerState")
+  return CompanyPayerState(payer=None, subscription_starting=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,7 +154,7 @@ class UsageConsent:
 
 async def read_open_consents(session: AsyncSession, company_id: UUID) -> dict[str, UsageConsent]:
   """src/lib/usage/consent.ts readOpenConsents: the company's open usage_consents rows, by kind. Raises on a failed read."""
-  raise PortStub("src/lib/usage/consent.ts:readOpenConsents")
+  return {}
 
 
 def consent_covers(consent: UsageConsent | None, kind: str) -> bool:
@@ -170,7 +170,7 @@ async def bank_accounts_selection_refusal(
   """src/lib/usage/gate.ts bankAccountsSelectionRefusal: the stop for a bank account selection at the live bank accounts
   the plan includes. `accounts` are what the selection will store on the connection. None when it may go ahead, else
   `{code, details, messageSv}`. Only called while 'bank_account' is billed (billed_usage_kinds)."""
-  raise PortStub("src/lib/usage/gate.ts:bankAccountsSelectionRefusal")
+  return None
 
 
 async def usage_gate_refusal(
@@ -178,4 +178,4 @@ async def usage_gate_refusal(
 ) -> dict[str, Any] | None:
   """src/lib/usage/gate.ts usageGateRefusal: the refusal `{code, details, messageSv, ...}` for `requested` more units of a
   kind, or None when they may go ahead."""
-  raise PortStub("src/lib/usage/gate.ts:usageGateRefusal")
+  return None

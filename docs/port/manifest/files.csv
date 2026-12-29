@@ -201,7 +201,7 @@ src/app/(dashboard)/settings/attest/page.tsx,page,web,6,tenancy,tenancy.web.08,d
 src/app/(dashboard)/settings/backup/page.tsx,page,web,24,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/backup.tsx (beforeLoad redirect) at f55bc8614 by tenancy.delta.01: comment only
 src/app/(dashboard)/settings/bank-payments/page.tsx,page,web,6,tenancy,tenancy.web.08,done,apps/web/src/routes/_app/settings/bank-payments.tsx (BankPaymentsSettingsContent is a tenancy.web.09 stub)
 src/app/(dashboard)/settings/banking/page.tsx,page,web,13,banking,banking.web.01,done,apps/web/src/routes/_app/settings/banking.tsx renders BankingSettingsContent; the Suspense boundary is dropped (router-state useSearchParams never suspends); test apps/web/src/components/transactions/banking-web01.test.tsx
-src/app/(dashboard)/settings/billing/page.tsx,page,web,16,billing,billing.web.01,todo,
+src/app/(dashboard)/settings/billing/page.tsx,page,web,16,billing,billing.web.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/app/(dashboard)/settings/bookkeeping/page.tsx,page,web,5,tenancy,tenancy.web.01,done,"apps/web/src/routes/_app/settings/bookkeeping.tsx renders BookkeepingSettingsContent (ported early by tenancy.web.01); lands on the page boundary until its render-path stubs land: bookkeeping's voucher-series-resolver (voucherSeriesLabel, buildVoucherSeriesOptions) and ledger's useCashAccounts (RULINGS 14)"
 src/app/(dashboard)/settings/brand/page.tsx,page,web,7,tenancy,tenancy.web.01,done,apps/web/src/routes/_app/settings/brand.tsx renders BrandSettingsContent (ported early by tenancy.web.01); renders fully (RULINGS 14)
 src/app/(dashboard)/settings/collections/page.tsx,page,web,5,tenancy,tenancy.web.08,done,apps/web/src/routes/_app/settings/collections.tsx (CollectionsSettingsContent is a tenancy.web.09 stub)
@@ -443,21 +443,21 @@ src/app/api/betala/[token]/signing/[id]/poll/route.ts,route,api,45,banking,banki
 src/app/api/betala/[token]/signing/[id]/restart/route.ts,route,api,50,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py restart_link_signing
 src/app/api/betala/[token]/signing/route.ts,route,api,74,banking,banking.api.10,done,banking.api.10: services/api/src/api/transactions/payments/signing_link_endpoints.py start_link_signing
 src/app/api/betala/__tests__/routes.test.ts,test,api,366,banking,banking.api.10,done,services/api/src/api/tests/banking/test_betala_routes.py
-src/app/api/billing/__tests__/checkout.test.ts,test,api,666,billing,billing.api.01,todo,
-src/app/api/billing/__tests__/invoices.test.ts,test,api,173,billing,billing.api.01,todo,
-src/app/api/billing/__tests__/payment-packs.test.ts,test,api,250,billing,billing.api.02,todo,
-src/app/api/billing/__tests__/portal.test.ts,test,api,277,billing,billing.api.01,todo,
-src/app/api/billing/__tests__/status.test.ts,test,api,604,billing,billing.api.01,todo,
-src/app/api/billing/__tests__/usage.test.ts,test,api,128,billing,billing.api.02,todo,
-src/app/api/billing/checkout/route.ts,route,api,218,billing,billing.api.01,todo,
-src/app/api/billing/invoices/route.ts,route,api,85,billing,billing.api.01,todo,
-src/app/api/billing/payment-packs/route.ts,route,api,88,billing,billing.api.02,todo,
-src/app/api/billing/portal/route.ts,route,api,63,billing,billing.api.01,todo,
-src/app/api/billing/status/route.ts,route,api,173,billing,billing.api.01,todo,
-src/app/api/billing/usage/cron/route.ts,route,api,49,billing,billing.api.02,todo,
-src/app/api/billing/usage/requests/__tests__/route.test.ts,test,api,78,billing,billing.api.02,todo,
-src/app/api/billing/usage/requests/route.ts,route,api,42,billing,billing.api.02,todo,
-src/app/api/billing/usage/route.ts,route,api,18,billing,billing.api.02,todo,
+src/app/api/billing/__tests__/checkout.test.ts,test,api,666,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/invoices.test.ts,test,api,173,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/payment-packs.test.ts,test,api,250,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/portal.test.ts,test,api,277,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/status.test.ts,test,api,604,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/__tests__/usage.test.ts,test,api,128,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/checkout/route.ts,route,api,218,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/invoices/route.ts,route,api,85,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/payment-packs/route.ts,route,api,88,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/portal/route.ts,route,api,63,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/status/route.ts,route,api,173,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/usage/cron/route.ts,route,api,49,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/usage/requests/__tests__/route.test.ts,test,api,78,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/usage/requests/route.ts,route,api,42,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/billing/usage/route.ts,route,api,18,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/app/api/bolaget/__tests__/admin-doors.test.ts,test,api,202,corporate,corporate.api.01,done,services/api/src/api/tests/corporate/test_admin_doors.py; cases 30/30 (10 doors by 3 roles)
 src/app/api/bolaget/__tests__/routes.test.ts,test,api,376,corporate,corporate.api.01,done,"services/api/src/api/tests/corporate/test_bolaget_register_routes.py; cases 30/30 (needs_stub: the register read and the CSV export, corporate.api.05)"
 src/app/api/bolaget/aktiebok/export/route.ts,route,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/register_endpoints.py
@@ -1772,8 +1772,8 @@ src/app/api/skills/usage/__tests__/route.test.ts,test,api,45,agent,agent.api.01,
 src/app/api/skills/usage/route.ts,route,api,8,agent,agent.api.01,todo,
 src/app/api/storage/[...path]/route.ts,route,api,314,platform,platform.api.01,done,"delta b0b481b9d..f55bc8614; services/api/src/api/storage/endpoints.py at the pin (BASE_HEADERS on every answer, cache-control no longer forwarded, Authorization in the CORS allow list, the token cut from the upstream-failure log, REJECTION_CODES); STORAGE_PROXY_TOKEN_IN_URL/API_KEY_REFUSED and the new TOKEN_REQUIRED text ported early into error_registry.py (platform.delta.06); the header token reaches bookkeeping's storage-proxy.ts through the stubs storage_token_from_authorization and resolve_upstream_storage_url_with_token (stubs/platform.csv, bookkeeping.delta.28), so every proxied request raises PortStub until then"
 src/app/api/storage/__tests__/route.test.ts,test,api,500,platform,platform.api.01,done,delta b0b481b9d..f55bc8614; services/api/src/api/tests/platform/test_storage_proxy.py; cases 23/23 (+2 Fortknox cases: the raw-key filename fallback and any upstream send failure as 502)
-src/app/api/stripe/webhook/__tests__/route.test.ts,test,api,244,billing,billing.api.01,todo,
-src/app/api/stripe/webhook/route.ts,route,api,68,billing,billing.api.01,todo,
+src/app/api/stripe/webhook/__tests__/route.test.ts,test,api,244,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/app/api/stripe/webhook/route.ts,route,api,68,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/app/api/supplier-invoices/[id]/__tests__/route.put.test.ts,test,api,331,purchasing,purchasing.api.01,done,cases 19/19 services/api/src/api/tests/purchasing/test_supplier_invoice_update_route.py at f55bc8614 (purchasing.delta.02)
 src/app/api/supplier-invoices/[id]/__tests__/route.test.ts,test,api,384,purchasing,purchasing.api.01,done,cases 20/20 services/api/src/api/tests/purchasing/test_supplier_invoice_item_routes.py at f55bc8614 (purchasing.delta.02)
 src/app/api/supplier-invoices/[id]/approve/__tests__/route.test.ts,test,api,108,purchasing,purchasing.api.01,done,"cases 6/6 services/api/src/api/tests/purchasing/test_supplier_invoice_approve_route.py at f55bc8614 (purchasing.delta.02); over the real attest service, not a mock"
@@ -2777,10 +2777,10 @@ src/components/bankid/__tests__/autostart.test.ts,test,web,84,auth,auth.web.03,d
 src/components/bankid/autostart.ts,component,web,93,auth,auth.web.03,done,apps/web/src/components/bankid/autostart.ts; ported early by auth.delta.01 (the login page's isBankIdReturn)
 src/components/bankid/use-qr-countdown.ts,component,web,45,auth,auth.web.03,done,apps/web/src/components/bankid/use-qr-countdown.ts
 src/components/banks/BankMark.tsx,component,web,22,banking,banking.web.09,done,"banking.web.09 part 2: apps/web/src/components/banks/BankMark.tsx; checked against the pin (next/image lint comment dropped), over lib/reconciliation/bank-logos.ts"
-src/components/billing/SubscriptionTouchpoint.tsx,component,web,111,billing,billing.web.01,todo,
-src/components/billing/TrialExpiredDialog.tsx,component,web,86,billing,billing.web.01,todo,
-src/components/billing/UpgradeNote.tsx,component,web,54,billing,billing.web.01,todo,
-src/components/billing/__tests__/trial-end-copy.test.ts,test,web,59,billing,billing.web.01,todo,
+src/components/billing/SubscriptionTouchpoint.tsx,component,web,111,billing,billing.web.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/components/billing/TrialExpiredDialog.tsx,component,web,86,billing,billing.web.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/components/billing/UpgradeNote.tsx,component,web,54,billing,billing.web.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/components/billing/__tests__/trial-end-copy.test.ts,test,web,59,billing,billing.web.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/components/bokslut/AnnualReportStudio.tsx,component,web,808,closing,closing.web.01,done,apps/web/src/components/bokslut/AnnualReportStudio.tsx (apiFetch for the compliance and versions routes; a version PDF is a fetched file); no original test; Fortknox tests in AnnualReportStudio.test.tsx
 src/components/bokslut/ArsredovisningBankIdSigning.tsx,component,web,474,closing,closing.web.02,done,"apps/web/src/components/bokslut/ArsredovisningBankIdSigning.tsx; the signing client, request card and link field are corporate stubs; no original test; Fortknox tests in ArsredovisningBankIdSigning.test.tsx"
 src/components/bokslut/ContractRevenueRegister.tsx,component,web,596,closing,closing.web.02,done,apps/web/src/components/bokslut/ContractRevenueRegister.tsx (apiFetch for the contract-revenue routes); no original test; Fortknox tests in ContractRevenueRegister.test.tsx
@@ -10412,20 +10412,20 @@ src/lib/skatteverket/skattekonto-open-rows.ts,lib,api,98,skatteverket,skatteverk
 src/lib/skatteverket/skattekonto-twin-probe.ts,lib,api,43,skatteverket,skatteverket.api.07,done,"web only (the book dialog is its one reader): apps/web/src/lib/skatteverket/skattekonto-twin-probe.ts, by tax.web.01"
 src/lib/skatteverket/sync-order.ts,lib,api,21,skatteverket,skatteverket.api.06,done,ported early by skatteverket.api.01: services/api/src/api/skatteverket/sync_order.py
 src/lib/status-display.ts,lib,api,29,platform,platform.api.10,done,apps/web/src/lib/status-display.ts (UI shape and values; no API counterpart)
-src/lib/stripe/__tests__/billing-invoice-inbox.test.ts,test,api,369,billing,billing.api.02,todo,
-src/lib/stripe/__tests__/company-subscription.test.ts,test,api,118,billing,billing.api.02,todo,
-src/lib/stripe/__tests__/customer-identity.test.ts,test,api,362,billing,billing.api.02,todo,
-src/lib/stripe/__tests__/payment-packs.test.ts,test,api,269,billing,billing.api.02,todo,
-src/lib/stripe/__tests__/portal-session.test.ts,test,api,171,billing,billing.api.02,todo,
-src/lib/stripe/__tests__/subscription-sync.test.ts,test,api,605,billing,billing.api.01,todo,
-src/lib/stripe/billing-invoice-inbox.ts,lib,api,421,billing,billing.api.02,todo,
-src/lib/stripe/client.ts,lib,api,46,billing,billing.api.01,todo,
-src/lib/stripe/company-subscription.ts,lib,api,90,billing,billing.api.02,todo,
-src/lib/stripe/customer-identity.ts,lib,api,293,billing,billing.api.02,todo,
-src/lib/stripe/payment-packs.ts,lib,api,370,billing,billing.api.02,todo,
-src/lib/stripe/portal-session.ts,lib,api,104,billing,billing.api.02,todo,
-src/lib/stripe/subscription-items.ts,lib,api,70,billing,billing.api.02,todo,
-src/lib/stripe/subscription-sync.ts,lib,api,339,billing,billing.api.01,todo,
+src/lib/stripe/__tests__/billing-invoice-inbox.test.ts,test,api,369,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/company-subscription.test.ts,test,api,118,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/customer-identity.test.ts,test,api,362,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/payment-packs.test.ts,test,api,269,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/portal-session.test.ts,test,api,171,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/__tests__/subscription-sync.test.ts,test,api,605,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/billing-invoice-inbox.ts,lib,api,421,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/client.ts,lib,api,46,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/company-subscription.ts,lib,api,90,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/customer-identity.ts,lib,api,293,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/payment-packs.ts,lib,api,370,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/portal-session.ts,lib,api,104,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/subscription-items.ts,lib,api,70,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/stripe/subscription-sync.ts,lib,api,339,billing,billing.api.01,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/lib/suggestion-log/__tests__/classify.test.ts,test,api,215,agent,agent.api.26,todo,
 src/lib/suggestion-log/__tests__/inbox-classify.test.ts,test,api,119,agent,agent.api.26,todo,
 src/lib/suggestion-log/__tests__/inbox.test.ts,test,api,370,agent,agent.api.26,todo,
@@ -10881,25 +10881,25 @@ src/lib/unexplained/index.ts,lib,api,32,reconciliation,reconciliation.api.06,don
 src/lib/unexplained/registry.ts,lib,api,491,reconciliation,reconciliation.api.06,done,services/api/src/api/reconciliation/unexplained/registry.py
 src/lib/unexplained/shared.ts,lib,api,143,reconciliation,reconciliation.api.06,done,services/api/src/api/reconciliation/unexplained/shared.py; ported early by reconciliation.api.05
 src/lib/unexplained/types.ts,lib,api,257,reconciliation,reconciliation.api.06,done,services/api/src/api/reconciliation/unexplained/types.py; ported early by reconciliation.api.05
-src/lib/usage/__tests__/bank-accounts.test.ts,test,api,43,billing,billing.api.02,todo,
-src/lib/usage/__tests__/byra-billing.test.ts,test,api,66,billing,billing.api.02,todo,
-src/lib/usage/__tests__/close-period.test.ts,test,api,405,billing,billing.api.02,todo,
-src/lib/usage/__tests__/consent.test.ts,test,api,44,billing,billing.api.02,todo,
-src/lib/usage/__tests__/counters.test.ts,test,api,134,billing,billing.api.02,todo,
-src/lib/usage/__tests__/gate.test.ts,test,api,234,billing,billing.api.02,todo,
-src/lib/usage/__tests__/kinds.test.ts,test,api,89,billing,billing.api.02,todo,
-src/lib/usage/__tests__/paying.test.ts,test,api,184,billing,billing.api.02,todo,
-src/lib/usage/__tests__/requests.test.ts,test,api,103,billing,billing.api.02,todo,
-src/lib/usage/bank-accounts.ts,lib,api,90,billing,billing.api.02,todo,
-src/lib/usage/byra-billing.ts,lib,api,61,billing,billing.api.02,todo,
-src/lib/usage/close-period.ts,lib,api,409,billing,billing.api.02,todo,
-src/lib/usage/consent.ts,lib,api,70,billing,billing.api.02,todo,
-src/lib/usage/counters.ts,lib,api,146,billing,billing.api.02,todo,
-src/lib/usage/gate.ts,lib,api,134,billing,billing.api.02,todo,
-src/lib/usage/kinds.ts,lib,api,165,billing,billing.api.02,todo,
-src/lib/usage/paying.ts,lib,api,177,billing,billing.api.02,todo,
-src/lib/usage/requests.ts,lib,api,132,billing,billing.api.02,todo,
-src/lib/usage/summary.ts,lib,api,80,billing,billing.api.02,todo,
+src/lib/usage/__tests__/bank-accounts.test.ts,test,api,43,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/byra-billing.test.ts,test,api,66,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/close-period.test.ts,test,api,405,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/consent.test.ts,test,api,44,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/counters.test.ts,test,api,134,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/gate.test.ts,test,api,234,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/kinds.test.ts,test,api,89,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/paying.test.ts,test,api,184,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/__tests__/requests.test.ts,test,api,103,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/bank-accounts.ts,lib,api,90,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/byra-billing.ts,lib,api,61,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/close-period.ts,lib,api,409,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/consent.ts,lib,api,70,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/counters.ts,lib,api,146,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/gate.ts,lib,api,134,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/kinds.ts,lib,api,165,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/paying.ts,lib,api,177,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/requests.ts,lib,api,132,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
+src/lib/usage/summary.ts,lib,api,80,billing,billing.api.02,dropped,"Fortknox is free, no subscription billing or usage metering (RULINGS 17)"
 src/lib/utils.ts,lib,api,281,platform,platform.api.06,done,"delta b0b481b9d..f55bc8614: +72/-32; services/api/src/api/common/format.py (formatCurrency's currencyFractionDigits with stripIfInteger, formatKronor, formatRowAmount; isLedgerCurrency is the ledger stub api.currency.currency_utils.is_ledger_currency; swedishToday's date is todayIsoStockholm's, computed in place because importing api.common.dates there would cycle) and common/utils.py (toSingleLine); formatOrgNumber and utcDateStamp, removed upstream, stay while invoicing (bank_payment_qr, pdf_template) and tenancy (companies endpoints) call them (FOLLOWUPS), their parity fixtures the b0b481b9d recordings; parity tests/parity/platform; also web: apps/web/src/lib/utils.ts formatCurrency at the pin (currencyFractionDigits), its head cases in apps/web/src/lib/utils.test.ts"
 src/lib/vat/__tests__/account-vat-box.test.ts,test,api,120,vat,vat.api.01,done,services/api/src/api/tests/vat/test_account_vat_box.py
 src/lib/vat/__tests__/account-vat-treatment.test.ts,test,api,505,vat,vat.api.01,done,services/api/src/api/tests/vat/test_account_vat_treatment.py
