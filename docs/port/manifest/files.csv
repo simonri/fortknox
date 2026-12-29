@@ -11530,7 +11530,7 @@ scripts/skills-admin.ts,script,script,112,agent,agent.script.01,todo,
 scripts/skv-cert-to-env.sh,script,script,148,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py cert-to-env (test_scripts.py; no TS tests)
 scripts/smoke-ai-provider.ts,script,script,215,agent,agent.script.01,todo,
 scripts/smoke-ai.ts,script,script,296,agent,agent.script.01,todo,
-scripts/smoke-signing-seal.ts,script,script,89,corporate,corporate.script.01,todo,
+scripts/smoke-signing-seal.ts,script,script,89,corporate,corporate.script.01,done,services/api/src/api/cli/signing.py smoke-seal (test_smoke_seal_script.py; no TS tests)
 scripts/smoke-skv-ombud.ts,script,script,196,skatteverket,skatteverket.script.01,done,services/api/src/api/cli/skatteverket.py smoke-ombud (test_scripts.py; no TS tests)
 scripts/sync-public-skills.ts,script,script,247,agent,agent.script.01,todo,
 scripts/tool-pg/reset.sh,script,script,68,tooling,,replaced,

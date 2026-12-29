@@ -3,8 +3,17 @@ certificate made for the tests, worth nothing outside them."""
 
 import re
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from typing import Final
+
+from asn1crypto.keys import PrivateKeyInfo
+from asn1crypto.x509 import Certificate
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+from pyhanko.sign.timestamps import DummyTimeStamper
 
 TEST_SEAL_PASSWORD: Final = "test-seal"
 TEST_SEAL_P12_BASE64: Final = "".join(
@@ -75,3 +84,18 @@ def seal_integrity(pdf: bytes) -> SealIntegrity | None:
     digest_matches=signed_digest == sha256(pdf[a : a + b] + pdf[c : c + d]).digest(),
     sub_filter=sub_filter.group(1) if sub_filter else None,
   )
+
+
+def tsa(*extensions: x509.ExtensionType) -> DummyTimeStamper:
+  """A timestamp authority of the test's own, with a certificate made on the spot."""
+  key = rsa.generate_private_key(65537, 2048)
+  name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test TSA")])
+  now = datetime.now(UTC)
+  builder = x509.CertificateBuilder(name, name, key.public_key(), x509.random_serial_number(), now - timedelta(days=1), now + timedelta(days=30))
+  builder = builder.add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.TIME_STAMPING]), critical=True)
+  usage = x509.KeyUsage(*(i == 0 for i in range(9)))
+  for extension in (usage, *extensions):
+    builder = builder.add_extension(extension, critical=False)
+  der = serialization.Encoding.DER
+  private = key.private_bytes(der, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+  return DummyTimeStamper(Certificate.load(builder.sign(key, hashes.SHA256()).public_bytes(der)), PrivateKeyInfo.load(private))

@@ -4,7 +4,7 @@ long-lived seal is made whole here too, with an authority of the test's own, and
 
 import base64
 import io
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -13,18 +13,13 @@ import pytest
 import structlog
 from api.signing import pades_seal
 from api.signing.pades_seal import FirstTimestampThatAnswers, HttpTimestampAuthority, load_signing_seal, seal_pdf
-from api.tests.corporate.seal_fixture import TEST_SEAL_P12_BASE64, TEST_SEAL_PASSWORD, SealIntegrity, seal_integrity
+from api.tests.corporate.seal_fixture import TEST_SEAL_P12_BASE64, TEST_SEAL_PASSWORD, SealIntegrity, seal_integrity, tsa
 from api.tests.corporate.signing_world import one_page_pdf
 from asn1crypto import cms, tsp
-from asn1crypto.keys import PrivateKeyInfo
-from asn1crypto.x509 import Certificate
 from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 from pyhanko.pdf_utils.reader import PdfFileReader
 from pyhanko.sign.signers import SimpleSigner
-from pyhanko.sign.timestamps import DummyTimeStamper, TimeStamper
+from pyhanko.sign.timestamps import TimeStamper
 from pyhanko.sign.validation import async_validate_pdf_signature
 from pyhanko.sign.validation.dss import DocumentSecurityStore
 from pyhanko_certvalidator import ValidationContext
@@ -64,20 +59,6 @@ class Authority(TimeStamper):
     if isinstance(self.answer, Exception):
       raise self.answer
     return self.answer
-
-
-def tsa(*extensions: x509.ExtensionType) -> DummyTimeStamper:
-  key = rsa.generate_private_key(65537, 2048)
-  name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test TSA")])
-  now = datetime.now(UTC)
-  builder = x509.CertificateBuilder(name, name, key.public_key(), x509.random_serial_number(), now - timedelta(days=1), now + timedelta(days=30))
-  builder = builder.add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.TIME_STAMPING]), critical=True)
-  usage = x509.KeyUsage(*(i == 0 for i in range(9)))
-  for extension in (usage, *extensions):
-    builder = builder.add_extension(extension, critical=False)
-  der = serialization.Encoding.DER
-  private = key.private_bytes(der, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-  return DummyTimeStamper(Certificate.load(builder.sign(key, hashes.SHA256()).public_bytes(der)), PrivateKeyInfo.load(private))
 
 
 class TestSealPdf:

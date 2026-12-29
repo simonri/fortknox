@@ -530,3 +530,5 @@ stubs,api.signing.seal.seal_signing_request,done,services/api/src/api/signing/se
 stubs,api.signing.verify.verify_signed_file,done,services/api/src/api/signing/verify.py
 stubs,api.signing.switched_on.signing_switched_on,done,services/api/src/api/signing/switched_on.py
 chunks,corporate.api.07,done,parts 1 and 2
+files,scripts/smoke-signing-seal.ts,done,services/api/src/api/cli/signing.py smoke-seal (test_smoke_seal_script.py; no TS tests)
+chunks,corporate.script.01,done,
