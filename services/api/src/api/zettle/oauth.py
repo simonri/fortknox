@@ -87,6 +87,7 @@ async def _post_token(body: dict[str, str]) -> ZettleTokenPair:
     },
     FetchWithTimeoutOptions(timeout_ms=OAUTH_TIMEOUT_MS, description="Zettle token exchange"),
   )
+  await res.aread()
   if not res.is_success:
     raise ZettleOAuthError(f"Zettle token exchange failed: {res.status_code}{f' {res.text}' if res.text else ''}", res.status_code)
   answer = json.loads(res.text)
@@ -126,6 +127,7 @@ async def fetch_user_self(access_token: str) -> ZettleUserSelf:
     {"method": "GET", "headers": {"Authorization": f"Bearer {access_token}", "Accept": "application/json"}},
     FetchWithTimeoutOptions(timeout_ms=OAUTH_TIMEOUT_MS, description="Zettle users/self"),
   )
+  await res.aread()
   if not res.is_success:
     raise ZettleOAuthError(f"Zettle users/self failed: {res.status_code}", res.status_code)
   answer = json.loads(res.text)
@@ -138,11 +140,12 @@ async def fetch_user_self(access_token: str) -> ZettleUserSelf:
 async def disconnect_application(access_token: str) -> None:
   """Best-effort remote revoke; the local revoke still proceeds if this fails."""
   try:
-    await fetch_with_timeout(
+    res = await fetch_with_timeout(
       _DISCONNECT_ENDPOINT,
       {"method": "DELETE", "headers": {"Authorization": f"Bearer {access_token}", "Accept": "application/json"}},
       FetchWithTimeoutOptions(timeout_ms=OAUTH_REVOKE_TIMEOUT_MS, description="Zettle disconnect"),
     )
+    await res.aclose()
   except Exception:
     return
 

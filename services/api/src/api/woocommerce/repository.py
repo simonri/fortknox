@@ -1,11 +1,11 @@
-"""The WooCommerce integration's database access for its extension routes (extension.py)."""
+"""The WooCommerce integration's database access for its extension routes (extension.py) and its order sync."""
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Executable, insert, select, update
+from sqlalchemy import ColumnElement, Executable, delete, insert, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,7 @@ from api.models.integrations_core import ExtensionData
 from api.models.webshops import WoocommerceConnection
 from api.woocommerce.connect import WIPED_COLUMNS
 from api.woocommerce.skipped_orders import WOO_EXTENSION_ID
+from api.woocommerce.types import SkippedCurrencyOrder
 
 
 class WooCommerceRepository:
@@ -33,6 +34,47 @@ class WooCommerceRepository:
     """The stored skipped-orders lists of these keys (skipped_orders_key)."""
     c = ExtensionData.__table__.c
     return await attempt(self.session, select(c.key, c.value).where(c.company_id == self.company_id, c.extension_id == WOO_EXTENSION_ID, c.key.in_(keys)))
+
+  async def skipped_orders_row(self, key: str) -> DbResult:
+    c = ExtensionData.__table__.c
+    return await attempt(self.session, select(c.value, c.updated_at).where(*self._skipped_orders_of(key)))
+
+  async def insert_skipped_orders(self, key: str, user_id: str, orders: Sequence[SkippedCurrencyOrder]) -> DbResult:
+    values = {"user_id": UUID(user_id), "company_id": self.company_id, "extension_id": WOO_EXTENSION_ID, "key": key, "value": {"orders": list(orders)}}
+    return await attempt(self.session, insert(ExtensionData.__table__).values(values).returning(ExtensionData.__table__.c.id))
+
+  async def replace_skipped_orders(self, key: str, orders: Sequence[SkippedCurrencyOrder], *, read_version: datetime) -> DbResult:
+    """Store the list, or remove the row when it is empty, if the row still carries the updated_at that was read. No rows: it moved."""
+    table = ExtensionData.__table__
+    unmoved = (*self._skipped_orders_of(key), table.c.updated_at == read_version)
+    if not orders:
+      return await attempt(self.session, delete(table).where(*unmoved).returning(table.c.id))
+    return await attempt(self.session, update(table).where(*unmoved).values(value={"orders": list(orders)}).returning(table.c.id))
+
+  def _skipped_orders_of(self, key: str) -> tuple[ColumnElement[bool], ...]:
+    c = ExtensionData.__table__.c
+    return c.company_id == self.company_id, c.extension_id == WOO_EXTENSION_ID, c.key == key
+
+  async def update_connection(self, connection_id: str, *, only_active: bool = False, **columns: Any) -> None:
+    """A refused update is dropped, as the TS read no error off it."""
+    c = WoocommerceConnection.__table__.c
+    statement = update(WoocommerceConnection.__table__).where(c.id == UUID(connection_id), c.company_id == self.company_id)
+    if only_active:
+      statement = statement.where(c.status == "active")
+    await attempt(self.session, statement.values(columns))
+
+  async def revoke_connection(self, connection_id: str, reason: str) -> None:
+    """Flip an active connection to revoked. The store already rejected the keys; keeping decryptable dead ones would be pure data
+    retention (same as /disconnect)."""
+    await self.update_connection(
+      connection_id,
+      only_active=True,
+      status="revoked",
+      error_message=reason,
+      consumer_key_encrypted=None,
+      consumer_secret_encrypted=None,
+      disconnected_at=datetime.now(UTC),
+    )
 
   async def open_connections(self, store_url: str) -> list[dict[str, Any]]:
     """The active and pending connections of one store, their created_at as datetimes. Empty on a failed read."""
