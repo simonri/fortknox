@@ -116,7 +116,9 @@ class BokioClient:
   ) -> BokioPage:
     """One page of a list endpoint: `{items, totalItems, totalPages, currentPage}`, `data` in place of `items` on some."""
     params = {"page": str(page), "pageSize": str(page_size), **({"query": query} if query else {})}
-    response = await self.get(access_token, f"/companies/{company_id}{relative_path}?{urlencode(params)}", timeout_ms=timeout_ms)
+    body = await self.get(access_token, f"/companies/{company_id}{relative_path}?{urlencode(params)}", timeout_ms=timeout_ms)
+    # A bare list has none of the page's fields: its indexes are the unexpected keys logged below.
+    response = body if isinstance(body, dict) else {str(i): item for i, item in enumerate(body)} if isinstance(body, list) else {}
 
     def count(key: str, default: int) -> int:
       value = response.get(key)

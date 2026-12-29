@@ -163,6 +163,23 @@ class TestUnreadable:
     with pytest.raises(UnreadableWorkbookError):
       read_best_sheet_values(data, "budget.xlsx")
 
+  @pytest.mark.parametrize(
+    "data",
+    [
+      pytest.param(b"\x89PNG\r\n\x1a\n" + bytes(16), id="png"),
+      pytest.param(b"II*\x00\x08\x00\x00\x00", id="tiff"),
+      pytest.param(b"{\\rtf1\\ansi Hej}", id="rtf"),
+      pytest.param(b'TABLE\r\n0,1\r\n"EXCEL"\r\n', id="dif"),
+      pytest.param(b"\x03\x7e\x01\x01" + bytes(28), id="dbase"),
+      pytest.param(b"\x00\x00\x02\x00\x06\x04\x06\x00" + bytes(8), id="lotus"),
+      pytest.param(b"\x09\x02\x06\x00\x00\x00\x10\x00\x00\x00", id="biff3"),
+      pytest.param(b"\x09\x04\x06\x00\x00\x00\x10\x00\x00\x00", id="biff4"),
+    ],
+  )
+  def test_refuses_a_format_it_does_not_read_instead_of_showing_it_as_text(self, data: bytes) -> None:
+    with pytest.raises(UnreadableWorkbookError, match=r"^The workbook could not be read: \S"):
+      read_best_sheet(data, "kontoutdrag.xls")
+
   def test_refuses_a_file_that_was_cut_off_naming_the_reason(self) -> None:
     with pytest.raises(UnreadableWorkbookError, match=r"^The workbook could not be read: \S") as refused:
       read_best_sheet(streamed_xlsx(XlsxSheet([*_ROWS]))[:600], "kunder.xlsx")

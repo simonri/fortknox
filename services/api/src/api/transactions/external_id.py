@@ -36,7 +36,10 @@ def normalize_imported_description(raw: str | None) -> str:
 
 def _js_number_of(amount: Any) -> float:
   """`Number(amount)` for the amounts the callers pass: a JS number (float/int, or the Decimal a converted bank row
-  carries, which holds the double's digits), or a PostgREST numeric string."""
+  carries, which holds the double's digits), a PostgREST numeric string, or None for a row sent without an amount
+  (undefined, so NaN)."""
+  if amount is None:
+    return math.nan
   if isinstance(amount, bool):
     return 1.0 if amount else 0.0
   if isinstance(amount, str):

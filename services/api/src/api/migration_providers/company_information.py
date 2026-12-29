@@ -60,7 +60,8 @@ def map_visma_to_company_information(raw: Raw) -> Dto:
 
 
 def map_wint_to_company_information(raw: Raw) -> Dto:
-  first_year = next(iter(raw.get("FinancialYears") or []), None) or {}
+  years = raw.get("FinancialYears")
+  first_year = years[0] if isinstance(years, list) and years and isinstance(years[0], dict) else {}
   start = first_year.get("Start")
   return _company(
     raw,

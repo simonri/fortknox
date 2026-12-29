@@ -169,7 +169,8 @@ async def choose_bank_file_ledger(
 
 async def import_bank_file(ctx: OperationContext, given: ImportBankFileInput) -> BankFileImportResult | BankFileRefusal:
   """importBankFile: record the import, ingest its rows, sweep an SIE overlap, announce the rows and record the arrival."""
-  dates = sorted(t["date"] for t in given.transactions)
+  # A row sent without a date sorts last, as undefined does: the file then has no end date, and ingest refuses the row.
+  dates = sorted((t.get("date") for t in given.transactions), key=lambda day: (day is None, day or ""))
   date_from = (dates[0] or None) if dates else None
   date_to = (dates[-1] or None) if dates else None
   try:

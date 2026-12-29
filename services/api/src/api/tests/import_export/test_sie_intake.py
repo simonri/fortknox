@@ -2,12 +2,19 @@
 back from by path (src/lib/import/__tests__/sie-intake.test.ts)."""
 
 import hashlib
+import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
+from unittest.mock import AsyncMock
+from urllib.parse import quote, urlsplit
 
+import httpx
 import pytest
-from api.common.file_storage import file_storage
-from api.sie import intake
+from api.bookkeeping.documents_bucket import sign_object_token
+from api.common.file_storage import LocalFileStorage, file_storage
+from api.sie import intake, intake_storage
+from api.sie import service as sie
 from api.sie.import_jobs import SIEIntakeNotFoundError, SIEIntakePathError, SIEJobValidationError
 from api.sie.intake import SIEArchiveUnavailableError, archive_sie_intake_text, is_sie_intake_path, read_sie_intake_file
 
@@ -163,3 +170,60 @@ class TestJobSource:
       await self.read(b"#FLAGGA 1\n")
     with pytest.raises(RuntimeError, match="kunde inte läsas"):
       await self.read(None, digest="b" * 64)
+
+
+@pytest.mark.asyncio
+class TestArchivedFileUrls:
+  """createSignedUrl on the sie-files bucket, and the route its URL opens."""
+
+  KEY = "company-1/sie-originals/bok åäö.se"
+
+  @pytest.fixture(autouse=True)
+  def storage(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> LocalFileStorage:
+    storage = LocalFileStorage(tmp_path)
+    monkeypatch.setattr(intake_storage, "file_storage", lambda: storage)
+    return storage
+
+  async def signed(self, storage: LocalFileStorage, ttl: int = 60) -> str:
+    await storage.put(f"sie-files/{self.KEY}", b"#FLAGGA 0", "text/plain")
+    url, error = await sie.sign_sie_files_url(self.KEY, ttl)
+    assert error is None and url is not None
+    parts = urlsplit(url)
+    return f"{parts.path}?{parts.query}"
+
+  async def test_serves_the_archived_bytes_as_an_opaque_attachment(self, client: httpx.AsyncClient, storage: LocalFileStorage) -> None:
+    url = await self.signed(storage)
+    res = await client.get(url)
+    assert (res.status_code, res.content, res.headers["content-type"]) == (200, b"#FLAGGA 0", "application/octet-stream")
+    assert res.headers["content-disposition"].startswith("attachment")
+    assert res.headers["x-content-type-options"] == "nosniff"
+    named = await client.get(f"{url}&download=original.se")
+    assert "original.se" in named.headers["content-disposition"]
+    head = await client.head(url)
+    assert (head.status_code, head.content) == (200, b"")
+
+  async def test_refuses_another_file_an_expired_link_and_a_token_of_another_operation(self, client: httpx.AsyncClient, storage: LocalFileStorage) -> None:
+    url = await self.signed(storage)
+    token = url.partition("?")[2]
+    route = "/storage/v1/object/sign/sie-files"
+    assert (await client.get(f"{route}/company-2/sie-originals/x.se?{token}")).status_code == 400
+    assert (await client.get(url.partition("?")[0])).status_code == 400
+    assert (await client.get(await self.signed(storage, ttl=-1))).status_code == 400
+    for operation in ("download", "upload:sie-files"):
+      foreign = sign_object_token(operation, self.KEY, int(time.time()) + 60)
+      assert (await client.get(f"{route}/{quote(self.KEY)}?token={foreign}")).status_code == 400
+
+  async def test_signs_and_reads_no_missing_file(self, client: httpx.AsyncClient, storage: LocalFileStorage) -> None:
+    assert await sie.sign_sie_files_url("company-1/sie-originals/none.se", 60) == (None, "Object not found")
+    assert await sie.download_sie_file("company-1/sie-originals/none.se") == (None, "Object not found")
+    url = await self.signed(storage)
+    assert await sie.download_sie_file(self.KEY) == (b"#FLAGGA 0", None)
+    await storage.delete(f"sie-files/{self.KEY}")
+    assert (await client.get(url)).status_code == 404
+
+  async def test_a_storage_failure_is_answered_not_raised(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    broken = AsyncMock()
+    broken.get.side_effect = OSError("bucket unreachable")
+    monkeypatch.setattr(intake_storage, "file_storage", lambda: broken)
+    assert await sie.download_sie_file(self.KEY) == (None, "bucket unreachable")
+    assert await sie.sign_sie_files_url(self.KEY, 60) == (None, "bucket unreachable")

@@ -17,6 +17,7 @@ from typing import Any
 from api.common.js_error import js_str
 from api.mailer.community_templates import encode_uri_component
 from api.migration_providers.bokio_client import BokioClient
+from api.migration_providers.provider_dto import nullish
 from api.migration_providers.provider_http import BinaryResource
 
 _UPLOADS_PATH = "/uploads"
@@ -29,11 +30,11 @@ _VOUCHER_NUMBER = re.compile(r"([A-Za-z]+)([0-9]+)")
 @dataclass(frozen=True, slots=True)
 class BokioVoucherRef:
   """A voucher reference parsed from a journalEntryNumber: the series letters, the number and the entry date
-  (YYYY-MM-DD) that scopes the match to a fiscal year."""
+  (YYYY-MM-DD, None when Bokio left it out) that scopes the match to a fiscal year."""
 
   series: str
   number: int
-  date: str
+  date: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,8 +48,8 @@ class BokioVoucherEvidence:
 
 
 def _voucher_ref(entry: dict[str, Any]) -> BokioVoucherRef | None:
-  match = _VOUCHER_NUMBER.fullmatch(entry.get("journalEntryNumber") or "")
-  return BokioVoucherRef(match[1], int(match[2]), entry["date"]) if match else None
+  match = _VOUCHER_NUMBER.fullmatch(js_str(nullish(entry.get("journalEntryNumber"), "")))
+  return BokioVoucherRef(match[1], int(match[2]), entry.get("date")) if match else None
 
 
 async def fetch_bokio_voucher_ref(client: BokioClient, access_token: str, company_id: str, entry_id: str) -> BokioVoucherEvidence:

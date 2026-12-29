@@ -116,7 +116,7 @@ _HISTORY_COLUMNS = (
 @with_route_context("sie_import.list")
 async def list_sie_imports(request: Request, ctx: RouteContext) -> Response:
   """{data, count, limit, offset}, newest first; the id keeps imports of one moment on the same page."""
-  query = request.query_params
+  query = {name: request.query_params.getlist(name)[0] for name in request.query_params}  # searchParams.get reads the first.
   # A number that cannot be read is no limit (or offset) at all, and is answered as null.
   limit, offset = js_parse_int(query.get("limit") or "20"), js_parse_int(query.get("offset") or "0")
   status = query.get("status")
@@ -284,13 +284,15 @@ async def execute_sie_import(request: Request, ctx: RouteContext) -> Response:
       return error_response_from_code("SIE_PARSE_EMPTY", log, request_id=request_id)
     try:
       raw_options = json_parse(str(form.get("options", "{}")))
-      raw_mappings = json_parse(str(form["mappings"])) if form.get("mappings") else None
-      has_mappings = bool(form.get("mappings"))
     except ValueError:
       return error_response_from_code("VALIDATION_ERROR", log, request_id=request_id)
     options = zod_output(parse(SIEJobOptionsSchema, raw_options))
     content = service.decode_sie_file(file.content)
-    if has_mappings:
+    if form.get("mappings"):
+      try:
+        raw_mappings = json_parse(str(form["mappings"]))
+      except ValueError:
+        return error_response_from_code("VALIDATION_ERROR", log, request_id=request_id)
       checked = safe_parse(SIEJobMappingsSchema, raw_mappings)
       if checked.data is None:
 

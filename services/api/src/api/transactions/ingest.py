@@ -217,8 +217,15 @@ def _fill(bucket: DescBucket, by_external_id: dict[str, str], rows: list[dict[st
       by_external_id[tx["external_id"]] = key
 
 
-def _widen(day: str, days: int) -> str:
+def _dates_in_order(rows: Sequence[Mapping[str, Any]]) -> list[str | None]:
+  """`rows.map((t) => t.date).sort()`: a row without a date sorts last, as undefined does."""
+  return sorted((row["date"] for row in rows), key=lambda day: (day is None, day or ""))
+
+
+def _widen(day: str | None, days: int) -> str | None:
   """A date that is no real date stays as sent, so the read filters on it as before the window was widened."""
+  if day is None:
+    return None
   try:
     return add_days_iso(day, days)
   except ValueError:
@@ -240,7 +247,7 @@ async def build_existing_transaction_maps(
   maps = ExistingTransactionMaps()
   if not raw_transactions:
     return maps
-  dates = sorted(t["date"] for t in raw_transactions)
+  dates = _dates_in_order(raw_transactions)
   params = {"c": company_id, "f": _widen(dates[0], -BANK_REDATE_MAX_DAYS), "t": _widen(dates[-1], BANK_REDATE_MAX_DAYS)}
 
   booked = await _stored_rows(session, "journal_entry_id IS NOT NULL", params)
@@ -290,9 +297,9 @@ def _or_null(value: Any) -> Any:
   return value
 
 
-def _amount(value: Any) -> Decimal:
-  """The amount as Postgres receives it over PostgREST: a JS number's shortest digits."""
-  if isinstance(value, Decimal):
+def _amount(value: Any) -> Decimal | None:
+  """The amount as Postgres receives it over PostgREST: a JS number's shortest digits. A row without one is refused there."""
+  if value is None or isinstance(value, Decimal):
     return value
   if isinstance(value, float):
     return from_double(value)
@@ -1138,7 +1145,7 @@ async def ingest_transactions(
 
     # 2. Insert (with the SEK conversion for foreign currencies).
     rate_info = exchange_rates_by_date.get(f"{raw.get('currency')}|{raw['date']}") if raw.get("currency") and raw.get("currency") != "SEK" else None
-    amount_sek = sek_of_foreign(_amount(raw["amount"]), rate_info["rate"]) if rate_info else None
+    amount_sek = sek_of_foreign(_amount(raw["amount"]), rate_info["rate"]) if rate_info and raw["amount"] is not None else None
     # A purchase made in another currency than the account's (the bank's enrichment): the instructed amount and currency
     # travel on any account; the bank's rate only on a SEK account, where exchange_rate has no Riksbanken meaning.
     raw_code = raw["currency"].upper() if raw.get("currency") else None

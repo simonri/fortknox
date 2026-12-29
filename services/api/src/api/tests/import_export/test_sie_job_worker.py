@@ -4,7 +4,7 @@ The worker on the real tables is test_pg_sie_job_run.py's."""
 
 from collections.abc import Callable
 from typing import Any
-from unittest.mock import ANY, AsyncMock
+from unittest.mock import ANY, AsyncMock, MagicMock
 
 import pytest
 from api.bookkeeping import engine
@@ -166,7 +166,9 @@ class TestContinuity:
     stated = [{"account": account, "amount": amount, "yearIndex": 0} for account, amount in opening]
     manifest = {"prior_activity": prior_activity, "effectiveOpeningBalances": stated}
     job = make_job(fiscal_period_id="period-2019", fiscal_year_start="2019-01-01", manifest=manifest)
-    return await worker.carried_forward_continuity(SESSION, job, self.MAPPINGS)
+    session = MagicMock()  # begin_nested() is an async context manager, not a coroutine.
+    session.begin_nested.return_value.__aexit__.return_value = False
+    return await worker.carried_forward_continuity(session, job, self.MAPPINGS)
 
   async def test_the_files_ib_is_named_as_the_side_that_is_off(self, reads: tuple[AsyncMock, AsyncMock]) -> None:
     assert await self.compare() == ([*self.DIFFERENCES], True)

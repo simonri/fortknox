@@ -1,13 +1,11 @@
-"""SIE services. Stubs for the parts other modules need before import_export ports src/lib/import (PLAN 4.10)."""
+"""The SIE services other modules call."""
 
-from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.common.db import DBContext, db_context
-from api.common.port_stub import PortStub
 from api.sie import sie_encoding
 from api.sie.account_sync import build_sie_account_rows as build_sie_account_rows
 from api.sie.account_sync import sync_mapped_accounts as sync_mapped_accounts
@@ -19,6 +17,8 @@ from api.sie.import_fiscal_year import ensure_sie_fiscal_period as ensure_sie_fi
 from api.sie.import_fiscal_year import precheck_fiscal_period as precheck_fiscal_period
 from api.sie.import_lookup import load_mappings as load_mappings
 from api.sie.import_preview import generate_import_preview as generate_import_preview
+from api.sie.intake_storage import download_sie_file as download_sie_file
+from api.sie.intake_storage import sign_sie_files_url as sign_sie_files_url
 from api.sie.merge import merge_parsed_sie_files as merge_parsed_sie_files
 from api.sie.object_balances import is_valid_registry_code as is_valid_registry_code
 from api.sie.onboarding_ledgers import allocate_ledgers as allocate_ledgers
@@ -326,45 +326,6 @@ async def commit_opening_balance_replacement(
   )
 
 
-async def apply_invoice_delivery_provider_status(
-  session: AsyncSession, provider: str, provider_message_id: str, status: str, occurred_at: datetime | None, detail: str | None
-) -> UUID | None:
-  """The `apply_invoice_delivery_provider_status(p_provider, p_provider_message_id, p_status, p_occurred_at, p_detail)`
-  RPC (db_objects: import_export, python_service; 20260724160000): record a provider outcome (delivered, delayed,
-  bounced, complained, ...) on the sent email delivery with that provider message id, never downgrading an observed
-  failure on a late or repeated report (invoice_delivery_provider_status_rank). None when no tracked delivery matches;
-  an unsupported status is refused ('unsupported invoice delivery provider status'). Server path only. Stub (PLAN
-  4.10), needed by invoicing.api.06 (invoice-deliveries.pg)."""
-  raise PortStub("function:apply_invoice_delivery_provider_status")
-
-
-async def apply_invoice_delivery_provider_event(
-  session: AsyncSession,
-  provider: str,
-  provider_message_id: str,
-  status: str,
-  occurred_at: datetime | None,
-  detail: str | None,
-  recipient_addresses: list[str] | None,
-) -> UUID | None:
-  """The `apply_invoice_delivery_provider_event(p_provider, p_provider_message_id, p_status, p_occurred_at, p_detail,
-  p_recipient_addresses)` RPC (db_objects: import_export, python_service; 20260803224000), called by the email
-  provider webhook: apply_invoice_delivery_provider_status, then the same outcome on each matching To/CC position
-  (`to:<n>`/`cc:<n>` in provider_recipient_statuses, lower(btrim()) address match), never downgrading one; BCC and
-  unknown addresses are ignored. Stub (PLAN 4.10), needed by invoicing.api.06 (invoice-deliveries.pg)."""
-  raise PortStub("function:apply_invoice_delivery_provider_event")
-
-
-async def apply_invoice_reminder_provider_status(
-  session: AsyncSession, provider: str, provider_message_id: str, status: str, occurred_at: datetime | None, detail: str | None
-) -> UUID | None:
-  """The `apply_invoice_reminder_provider_status(p_provider, p_provider_message_id, p_status, p_occurred_at, p_detail)`
-  RPC (db_objects: import_export, python_service): record a provider outcome on the sent invoice reminder with that
-  provider message id. None when no reminder matches. Stub (PLAN 4.10), needed by platform.api.09
-  (api.mailer.delivery_reports)."""
-  raise PortStub("function:apply_invoice_reminder_provider_status")
-
-
 def _operation(session: AsyncSession, company_id: UUID | str, user_id: UUID | str, log: Any) -> Any:
   from api.bookkeeping.fiscal_year_service import OperationContext
 
@@ -408,20 +369,6 @@ async def acknowledge_opening_balance_review(ctx: Any, input_: dict[str, Any], *
   from api.sie.opening_balance.review import acknowledge_opening_balance_review as port
 
   return await port(ctx, input_, dry_run=dry_run)
-
-
-async def sign_sie_files_url(storage_path: str, expires_in_seconds: int) -> tuple[str | None, str | None]:
-  """`storage.from('sie-files').createSignedUrl(path, ttl)`: (signed URL, None) or (None, the storage error). The SIE
-  import's own archive, where an SIE arrival's original stays. Stub (PLAN 4.10), needed by documents.api.07
-  (intake/arrivals summariseArrivals); until import_export ports the archive an SIE original is answered unsigned."""
-  raise PortStub("storage:sie-files createSignedUrl")
-
-
-async def download_sie_file(storage_path: str) -> tuple[bytes | None, str | None]:
-  """`storage.from('sie-files').download(path)`: (the object's bytes, None) or (None, the storage error's message). The caller has
-  checked that the path is one an import writer names. Stub (PLAN 4.10), needed by reports.api.05 (the full archive's
-  sie/original/); until import_export ports the archive each source is listed as missing in its manifest."""
-  raise PortStub("storage:sie-files download")
 
 
 async def previous_year_has_bookkeeping(session: AsyncSession, company_id: UUID | str, period_start: str) -> bool:

@@ -104,5 +104,28 @@
       ["x & y", "1 234,50\nkr", ""],
       ["", "fet", "2025-10-03"]
     ]
+  },
+  "statement.fods": {
+    "sheet": "Rörelser",
+    "text": [
+      ["Bokföringsdag", "Text", "Belopp", "Saldo", "Flagga", "Tid"],
+      ["10/3/25", "Kortköp; \"ICA\"", "-1,234.50", "10,075", "TRUE", "18:00"],
+      ["rad\nbryt", "", "0", "1000000", "FALSE", ""],
+      ["", "", "", "", "", ""],
+      ["2023-03-15 12:00", "  mellan  ", "12", "33.33%", "", ""]
+    ]
+  },
+  "utf8_mark.xls": {
+    "sheet": "Sheet1",
+    "text": [
+      ["Namn", "E-post", "Ort"],
+      ["Åsa AB", "a@b.se", "Malmö"],
+      ["Kund \"2\"", "", "10,50"]
+    ],
+    "values": [
+      ["Namn", "E-post", "Ort"],
+      ["Åsa AB", "a@b.se", "Malmö"],
+      ["Kund \"2\"", "", "10,50"]
+    ]
   }
 }

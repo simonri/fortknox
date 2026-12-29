@@ -54,6 +54,7 @@ from api.migration_providers.migration_contract import migration_retry_seconds
 from api.migration_providers.migration_payload import open_migration_payload, seal_migration_payload
 from api.migration_providers.provider_client import ConsentNotFoundError, ResolvedConsent
 from api.migration_providers.provider_data_fetcher import HydratedInvoices, HydratedParties
+from api.migration_providers.provider_dto import nested
 from api.migration_providers.provider_errors import (
   ConsentResolutionError,
   FortnoxApiError,
@@ -181,7 +182,7 @@ def invoice_party_source_id(provider: str, resource: str, dto: Mapping[str, Any]
   if provider in _EXPLICIT_PARTY:
     explicit = raw.get(_EXPLICIT_PARTY[provider][0 if sales else 1])
   elif provider == "bokio":
-    explicit = (raw.get("customerRef" if sales else "supplierRef") or {}).get("id")
+    explicit = nested(raw, "customerRef" if sales else "supplierRef").get("id")
   if isinstance(explicit, int | float | Decimal) and not isinstance(explicit, bool):
     explicit = js_number(to_double(explicit))
   if isinstance(explicit, str) and js_trim(explicit):

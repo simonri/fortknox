@@ -16,6 +16,7 @@ from api.common import fetch as fetch_module
 from api.common.abort import AbortSignal, timeout_error
 from api.migration_providers import customer_invoice_copy_refusals as refusals
 from api.migration_providers import fortnox_attachments as fortnox
+from api.migration_providers.bokio_attachments import BokioVoucherRef, fetch_bokio_voucher_index
 from api.migration_providers.bokio_client import (
   BOKIO_BASE_URL,
   BokioClient,
@@ -24,6 +25,8 @@ from api.migration_providers.bokio_client import (
   normalize_bokio_access_token,
   unwrap_bokio_company_information,
 )
+from api.migration_providers.briox_client import BrioxClient
+from api.migration_providers.briox_mapper import map_briox_to_company_information
 from api.migration_providers.customer_invoice_copy_refusals import CopyRefusal
 from api.migration_providers.fortnox_attachments import FortnoxBookingVoucher as Voucher
 from api.migration_providers.fortnox_attachments import FortnoxFinancialYear, FortnoxSupplierInvoiceBooking
@@ -614,3 +617,42 @@ class TestKeptCopyRefusals:
   async def test_raises_when_the_store_cannot_be_read(self, session: AsyncSession) -> None:
     with pytest.raises(RuntimeError, match="customer invoice copy refusals not read: "):
       await refusals.read_copy_refusals(session, "not-a-uuid", "acct", NOW)
+
+
+@pytest.mark.asyncio
+class TestAnswersOfAnUnexpectedShape:
+  """What the TS read as undefined is skipped or refused as the provider's error, never a crash."""
+
+  @pytest.mark.parametrize(
+    "entry, expected",
+    [
+      ({"id": "j", "journalEntryNumber": 33, "date": "2026-01-05"}, None),
+      ({"id": "j", "journalEntryNumber": "V33"}, BokioVoucherRef("V", 33, None)),
+      ({"id": "j", "date": "2026-01-05"}, None),
+    ],
+  )
+  async def test_a_bokio_entry_with_a_numeric_number_or_no_date(self, wire: Wire, entry: dict[str, Any], expected: BokioVoucherRef | None) -> None:
+    page = {"items": [entry], "currentPage": 1, "totalPages": 1, "totalItems": 1}
+    wire.answer(body=page)
+    index = await fetch_bokio_voucher_index(BokioClient(), "t", COMPANY)
+    assert index == ({"j": expected} if expected else {})
+
+  async def test_a_bokio_page_that_is_a_bare_list_has_no_items(self, wire: Wire) -> None:
+    wire.answer(body=[{"id": "1"}])
+    assert (await BokioClient().get_page("t", COMPANY, "/uploads")).items == []
+
+  @pytest.mark.parametrize("body", [[], {"data": []}, {"data": {"financialyears": None}}])
+  async def test_briox_years_are_none(self, wire: Wire, body: Any) -> None:
+    wire.answer(body=body)
+    assert await BrioxClient().list_financial_years("t") == []
+
+  @pytest.mark.parametrize("body", [[], {"data": []}, {"data": {"customers": [], "metainformation": []}}])
+  async def test_a_briox_page_is_empty(self, wire: Wire, body: Any) -> None:
+    wire.answer(body=body)
+    assert (await BrioxClient().get_page("t", "/customer", "customers")).items == []
+
+
+@pytest.mark.parametrize("info", ["AB", [], {"accounts": "x"}, {"accounts": ["x"]}, {"accounts": [{"address": "Gatan 1"}]}])
+def test_briox_company_information_of_an_odd_shape_names_nothing(info: Any) -> None:
+  company = map_briox_to_company_information({"info": info})
+  assert (company["companyName"], company["address"]) == ("", {})

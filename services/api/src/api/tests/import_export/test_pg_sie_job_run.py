@@ -7,12 +7,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 from api.dimensions.ensure import ensure_company_dimensions
-from api.sie import import_learning, job_contract, job_preparation, job_rpc, job_worker, service
+from api.sie import continuity, import_learning, job_contract, job_preparation, job_rpc, job_worker, service
 from api.tests.fixtures.pg import scalar
 from api.tests.import_export.sie_files import mapping
 from api.tests.import_export.sie_job_kit import SieJob, job_row, manifest_of, prepared_job, request_undo, rows, run, submitted_job
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 pytestmark = pytest.mark.asyncio
 
@@ -163,6 +164,35 @@ class TestRun:
     assert (finished["job_state"], finished["error_message"]) == ("completed", None)
     assert await opening_lines(job) == [("1930", 5000, 0, {}), ("2081", 0, 4000, {}), ("2099", 0, 1000, {})]
     assert "Ingående balanser justerades med 1000 SEK på konto 2099." in finished["job_result"]["warnings"]
+
+
+async def _fails_in_the_database(session: AsyncSession, *_args: Any) -> Any:
+  await session.execute(text("SELECT 1 / 0"))
+
+
+class TestAReadTheImportCanDoWithout:
+  """A read whose loss is only logged runs in a savepoint: the database error must not take the step's transaction."""
+
+  async def test_unreadable_source_vouchers_cost_the_templates_not_the_import(
+    self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, learn: AsyncMock
+  ) -> None:
+    job = await sales_job(session, 2)
+    monkeypatch.setattr(job_preparation, "read_sie_source_vouchers", _fails_in_the_database)
+    with capture_logs() as logs:
+      finished = await run(job)
+    assert (finished["job_state"], finished["error_message"], finished["transactions_count"]) == ("completed", None, 2)
+    assert "SIE source vouchers unreadable; no templates are learned from this import" in [entry["event"] for entry in logs]
+    learn.assert_awaited_once()
+    assert learn.await_args.args[2] == []
+
+  async def test_unreadable_closing_balances_leave_the_session_usable(self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    differences = [{"account": "1470", "file": 700, "books": 200, "difference": -500}]
+    monkeypatch.setattr(continuity, "diagnose_carried_forward_differences", AsyncMock(return_value=differences))
+    monkeypatch.setattr(job_preparation, "read_sie_closing_balances", _fails_in_the_database)
+    manifest = {"prior_activity": True, "effectiveOpeningBalances": [{"account": "1470", "amount": 700, "yearIndex": 0}]}
+    job = {"id": "i", "company_id": "c", "fiscal_period_id": "p", "fiscal_year_start": "2026-01-01", "manifest": manifest}
+    assert await job_worker.carried_forward_continuity(session, job, same_account("1470")) == (differences, False)  # type: ignore[arg-type]
+    assert await scalar(session, "SELECT 1") == 1
 
 
 class TestOpeningBalancePerProject:

@@ -119,8 +119,9 @@ def enrich_bokio_supplier_invoice(dto: Dto, entry: BokioVoucherEvidence | None =
   evidence: Dto = {"version": 1, "voucherKind": "unsupported", "vatSource": "unresolved", "vatReason": "no_invoice_vat", "itemsComplete": False}
   result: Dto = {**dto, "supplierEvidence": evidence}
   if entry:
-    evidence |= {"sourceEntryId": entry.id, "entryDate": entry.ref.date}
-    result["sourceVoucher"] = {"series": entry.ref.series, "number": entry.ref.number, "date": entry.ref.date}
+    dated = entry.ref.date is not None
+    evidence |= {"sourceEntryId": entry.id, **({"entryDate": entry.ref.date} if dated else {})}
+    result["sourceVoucher"] = {"series": entry.ref.series, "number": entry.ref.number, **({"date": entry.ref.date} if dated else {})}
   currency = dto["currencyCode"]
   total = to_double(dto["legalMonetaryTotal"]["payableAmount"]["value"])
   invoice = _Invoice(dto)

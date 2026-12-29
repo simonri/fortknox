@@ -16,6 +16,7 @@ from api.models.user import User
 from api.reconciliation import unattended_sweep
 from api.reconciliation.unattended_sweep import UnattendedSweepResult
 from api.sie.bank_file import import_file
+from api.sie.bank_file.parser import generate_file_hash
 from api.tests.parties.conftest import anonymous, as_viewer, insert_row
 from api.transactions import ingest
 from fastapi import FastAPI
@@ -562,3 +563,26 @@ async def test_answers_400_without_transactions(client: httpx.AsyncClient, compa
   response = await client.post(URL, json=_body(transactions=[]))
   assert response.status_code == 400
   assert response.json()["error"]["code"] == "BANK_FILE_NO_TRANSACTIONS"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("absent", ["description", "date", "amount"])
+async def test_a_row_without_a_field_costs_at_most_that_row(
+  client: httpx.AsyncClient, session: AsyncSession, company: UUID, ingested: Ingested, absent: str
+) -> None:
+  """The route checks no row: a missing description becomes the placeholder title, and the database refuses a row without
+  a date or an amount, while the file's other rows are imported."""
+  body = _body()
+  del body["transactions"][1][absent]
+  response = await client.post(URL, json=body)
+  assert response.status_code == 200, response.text
+  refused = int(absent != "description")
+  assert (response.json()["data"]["imported"], response.json()["data"]["errors"]) == (2 - refused, refused)
+  assert await _stored(session, company) == 2 - refused
+  row = await _import_row(session, company)
+  assert row is not None
+  assert (row["status"], row["imported_count"]) == ("completed", 2 - refused)
+  assert row["date_to"] == (None if absent == "date" else date(2025, 3, 10))
+  hashed = {"date": "2025-01-05", "description": "Kundbetalning", "amount": "25000", absent: "undefined"}
+  composite = f"seb|{hashed['date']}|{hashed['description']}|{hashed['amount']}|1"
+  assert ingested[0]["rows"][1]["external_id"] == f"seb_{generate_file_hash(composite)[:16]}"

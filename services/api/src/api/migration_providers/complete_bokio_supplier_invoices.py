@@ -34,7 +34,7 @@ from api.migration_providers import provider_client, provider_data_fetcher, refr
 from api.migration_providers.bokio_supplier_source import bokio_supplier_source
 from api.migration_providers.entity_mapper import map_supplier_invoice
 from api.migration_providers.migration_job_worker import MigrationDeadlineError, within_migration_deadline
-from api.migration_providers.provider_dto import CREDIT_NOTE_TYPE_CODE
+from api.migration_providers.provider_dto import CREDIT_NOTE_TYPE_CODE, nested
 from api.money import js_math_round, to_double
 from api.parties.bokio_completion import BokioCompletionError, claim_bokio_supplier_completion
 from api.supplier_invoices.service import complete_bokio_supplier_invoice
@@ -113,7 +113,7 @@ def match_bokio_supplier_invoices(
   supplier_ids = {supplier["id"] for supplier in suppliers}
 
   def supplier_ref(dto: Dto) -> Mapping[str, str]:
-    return (dto.get("_raw") or {}).get("supplierRef") or {}
+    return nested(nested(dto, "_raw"), "supplierRef")
 
   source_parties = {ref["id"]: ref["name"] for dto in invoices if (ref := supplier_ref(dto)).get("id") and ref.get("name")}
   unique_source_names = _unique(source_parties.items(), lambda party: js_trim(party[1]))
@@ -360,7 +360,7 @@ class _Run:
       by_id={dto["id"]: dto for dto in hydrated.invoices},
       vouchers=voucher_ref_resolver.build_voucher_index(vouchers),
       periods=periods,
-      entry_claims=Counter(ref["id"] for dto in snapshot.invoices if (ref := (dto.get("_raw") or {}).get("journalEntryRef") or {}).get("id")),
+      entry_claims=Counter(ref["id"] for dto in snapshot.invoices if (ref := nested(nested(dto, "_raw"), "journalEntryRef")).get("id")),
     )
 
     links: list[dict[str, Any]] = []

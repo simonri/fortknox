@@ -1,14 +1,14 @@
 """apply_delivery_report (src/lib/email/delivery-reports.ts has no TS test): the invoice delivery first, then the
-reminder, then nothing, and a database error as DeliveryReportError. The two RPCs are import_export's stubs, stood in
-here with recording fakes."""
+reminder, then nothing, and a database error as DeliveryReportError. The two services are stood in
+here by recording fakes (tests/invoicing runs them on Postgres)."""
 
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
 import pytest
+from api.invoices import delivery_provider_status
 from api.mailer.delivery_reports import AppliedDeliveryReport, DeliveryReportError, ProviderDeliveryReport, apply_delivery_report
-from api.sie import service as import_export
 from sqlalchemy.exc import DBAPIError
 
 pytestmark = pytest.mark.asyncio
@@ -33,8 +33,8 @@ class Rpc:
 @pytest.fixture
 def rpcs(monkeypatch: pytest.MonkeyPatch) -> tuple[Rpc, Rpc]:
   delivery, reminder = Rpc(None), Rpc(None)
-  monkeypatch.setattr(import_export, "apply_invoice_delivery_provider_event", delivery)
-  monkeypatch.setattr(import_export, "apply_invoice_reminder_provider_status", reminder)
+  monkeypatch.setattr(delivery_provider_status, "apply_invoice_delivery_provider_event", delivery)
+  monkeypatch.setattr(delivery_provider_status, "apply_invoice_reminder_provider_status", reminder)
   return delivery, reminder
 
 

@@ -22,6 +22,7 @@ from api.tests.import_export.workbooks import cut_off_xls, xlsx
 from api.tests.parties.conftest import anonymous, row
 from fastapi import FastAPI
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
@@ -343,6 +344,17 @@ class TestCorrect:
     await _bokslut(session, company, user, year)
     assert await _refusal(await _correct(client, year)) == (409, "OB_CORRECT_YEAR_END_EXISTS")
     assert len(await _entries(session, company)) == 2
+
+  async def test_a_failed_read_of_the_bokslut_counts_as_none(
+    self, client: httpx.AsyncClient, session: AsyncSession, year: UUID, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    await _book(client, year)
+
+    async def fails(*_args: Any) -> bool:
+      raise DBAPIError("SELECT", {}, Exception("canceling statement due to statement timeout"))
+
+    monkeypatch.setattr(service, "has_year_end", fails)
+    assert (await _correct(client, year)).status_code == 200
 
   async def test_names_the_lock_date_when_it_moved_after_the_check(
     self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User, year: UUID, monkeypatch: pytest.MonkeyPatch

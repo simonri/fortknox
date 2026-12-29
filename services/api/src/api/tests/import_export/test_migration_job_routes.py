@@ -289,6 +289,16 @@ class TestFollowingAJob:
     assert nudged == [str(job)]
 
 
+@pytest.mark.parametrize("handler", [run, retry])
+async def test_an_explicit_null_consent_is_refused(wizard: Wizard, nudged: list[str], handler: Any) -> None:
+  await wizard.imported()
+  job = await wizard.job(state="needs_attention")
+  response = await wizard.post(handler, {"jobId": str(job), "consentId": None})
+  assert response.status_code == 400
+  assert "consentId" in bytes(response.body).decode()
+  assert nudged == []
+
+
 class TestRetryingAJob:
   async def test_does_not_create_a_new_import_for_a_finished_job_with_a_renewed_consent(self, wizard: Wizard, nudged: list[str]) -> None:
     await wizard.imported()

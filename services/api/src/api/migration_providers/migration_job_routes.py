@@ -19,7 +19,7 @@ from api.bookkeeping.sie_import_in_place import SIE_IMPORT_IN_PLACE_SQL
 from api.common.errors import error_response_from_code
 from api.common.structured_errors import get_error_entry
 from api.common.validate import ValidationFailed, validate_body
-from api.common.zod import ZodModel, ZString, max_len, min_len, safe_parse, uuid
+from api.common.zod import OMIT, ZodModel, ZString, max_len, min_len, safe_parse, uuid
 from api.integrations.types import ApiRouteDefinition, ExtensionContext
 from api.migration_providers import provider_client, service
 from api.migration_providers.company_mismatch import company_mismatch_messages
@@ -52,7 +52,7 @@ class _JobSchema(ZodModel):
   model_config = ConfigDict(extra="forbid")
 
   jobId: Annotated[ZString, uuid()]
-  consentId: Annotated[ZString, uuid()] | None = None
+  consentId: Annotated[ZString, uuid()] = OMIT
 
 
 class _AcceptSchema(ZodModel):

@@ -225,7 +225,8 @@ class BokioSource:
           file_name=js_trim(upload.get("description") or "") or None,
           file_name_is_base_name=True,
           declared_content_type=upload.get("contentType"),
-          ref={"series": voucher.series, "number": voucher.number, "date": voucher.date} if voucher else None,
+          # An undated voucher is in no fiscal year, so it stays unmatched.
+          ref={"series": voucher.series, "number": voucher.number, "date": voucher.date or ""} if voucher else None,
         )
       )
     return Listing(attachments)

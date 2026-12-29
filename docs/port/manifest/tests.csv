@@ -3166,7 +3166,7 @@ src/lib/import/__tests__/account-sync.test.ts,test,import_export,26,625,done,ser
 src/lib/import/__tests__/account-vat-treatment.test.ts,test,import_export,27,607,done,apps/web/src/lib/import/account-vat-treatment.test.ts (26) and services/api/src/api/tests/import_export/test_source_vat_codes.py (the file-to-chart case and what the server does to a code); cases 27/27
 src/lib/import/__tests__/chart-plan.test.ts,test,import_export,6,111,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 6/6; ported early by import_export.api.01
 src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,bookkeeping,4,95,done,"delta b0b481b9d..f55bc8614: +2/-2 (the first years start 07-15, not 06-15); services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_start_day.py at the pin; cases 4/4 (ported early by the bookkeeping gate, ahead of import_export.api.06: the fiscal_periods trigger only)"
-src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_export,0,39,todo,
+src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_export,0,39,done,"fixture, no cases: services/api/src/api/tests/fixtures/fortnox_source_system_accounts.py"
 src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,done,services/api/src/api/tests/import_export/test_import_business_events.py; cases 3/3
 src/lib/import/__tests__/import-failure.test.ts,test,import_export,10,164,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
 src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
@@ -3259,7 +3259,7 @@ src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_ex
 src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 6/6
 src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,done,services/api/src/api/tests/import_export/test_bank_file_workbook.py; cases 9/9
 src/lib/import/bgmax/__tests__/attach.test.ts,test,import_export,17,375,done,services/api/src/api/tests/import_export/test_bgmax_attach.py; cases 17/17
-src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,import_export,0,133,todo,
+src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,import_export,0,133,done,"fixture, no cases: services/api/src/api/tests/import_export/bgmax_file.py"
 src/lib/import/bgmax/__tests__/parser.test.ts,test,import_export,11,146,done,services/api/src/api/tests/import_export/test_bgmax_parser.py; cases 11/11
 src/lib/import/budget/__tests__/import-budget.test.ts,test,import_export,9,228,done,services/api/src/api/tests/import_export/test_budget_import.py; cases 9/9
 src/lib/import/budget/__tests__/read-file.test.ts,test,import_export,12,165,done,services/api/src/api/tests/import_export/test_budget_file.py; cases 12/12

@@ -1,8 +1,4 @@
-/**
- * Stub of Accounted's src/extensions/general/arcim-migration/lib/fortnox-topup.ts (import_export.api.17): the view of
- * the nightly top-up that the wizard and FortnoxTopupSwitch import type-only, copied from the TS. The import_export
- * module ports the file and replaces this one.
- */
+/** The nightly Fortnox top-up as the status route answers it (api.migration_providers.fortnox_topup). */
 
 export interface FortnoxTopupReason {
   code: string;

@@ -16,6 +16,7 @@ from api.migration_providers.provider_dto import (
   company_party,
   decimal,
   document_totals,
+  nested,
   nullish,
   pick,
   pick_first,
@@ -217,9 +218,10 @@ def map_briox_to_accounting_account(raw: Raw) -> Dto:
 
 def map_briox_to_company_information(raw: Raw) -> Dto:
   """mapBrioxToCompanyInformation. /user/info answers `{info: {company_name, accounts: [...]}}`."""
-  info = nullish(raw.get("info"), raw)
-  account = next(iter(info.get("accounts") or []), None) or {}
-  address = account.get("address") or {}
+  info = raw if raw.get("info") is None else nested(raw, "info")
+  accounts = info.get("accounts")
+  account = accounts[0] if isinstance(accounts, list) and accounts and isinstance(accounts[0], dict) else {}
+  address = nested(account, "address")
   name = nullish(info.get("company_name"), account.get("database_label"), "")
   contacts = {"email": "email", "telephone": "phone"}
   return {

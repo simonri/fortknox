@@ -9,6 +9,8 @@ fails the year is pointed back and the new one stornoed. A dry run writes nothin
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from sqlalchemy.exc import DBAPIError
+
 from api.accounts.ops import attempt, db_message, failure
 from api.agent.service import require_company_admin
 from api.bookkeeping import posting_port
@@ -77,9 +79,12 @@ async def correction_refusal(ctx: OperationContext, period: Mapping[str, Any], l
     return failure("OB_COMPANY_LOCK_DATE", details={"lockDate": lock_date, "entryDate": period["period_start"]})
   if not period["opening_balances_set"] or not period["opening_balance_entry_id"]:
     return failure("OB_CORRECT_NO_EXISTING")
-  if await has_year_end(ctx.session, ctx.company_id, period["id"]):
-    return failure("OB_CORRECT_YEAR_END_EXISTS")
-  return None
+  try:
+    closed = await has_year_end(ctx.session, ctx.company_id, period["id"])
+  except DBAPIError:
+    # correctOpeningBalances discarded this read's error and took no count as no bokslut (docs/port/FOLLOWUPS.md).
+    closed = False
+  return failure("OB_CORRECT_YEAR_END_EXISTS") if closed else None
 
 
 def _entry_input(period: Mapping[str, Any], description: str, lines: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

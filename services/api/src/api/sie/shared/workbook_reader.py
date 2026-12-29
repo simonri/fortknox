@@ -3,8 +3,9 @@ it): .xlsx, .xls, .ods, .csv, and the HTML tables and SpreadsheetML that banks s
 value and the text the spreadsheet shows, which is what the register imports read (api.sie.shared.ssf formats it).
 
 Differences from the original's plumbing, not its answers: Python's zipfile takes an entry's sizes from the central
-directory, so withCentralDirectorySizes (a streaming writer's zeroed local headers) has no counterpart; .xlsb and .numbers
-files are refused as unreadable (docs/port/FOLLOWUPS.md).
+directory, so withCentralDirectorySizes (a streaming writer's zeroed local headers) has no counterpart; .xlsb, .numbers,
+BIFF3 and BIFF4 .xls, dBASE, DIF, RTF, Lotus 1-2-3 and SocialCalc files, which SheetJS read, are refused as unreadable
+(docs/port/FOLLOWUPS.md).
 """
 
 import datetime
@@ -41,7 +42,7 @@ class UnreadableWorkbookError(Exception):
   code = "IMPORT_WORKBOOK_UNREADABLE"
 
   def __init__(self, cause: object) -> None:
-    reason = re.sub(r"[^\x20-\x7e]", "?", re.sub(r"[0-9]+", "#", str(cause)))[:80]
+    reason = re.sub(r"[^\x20-\x7e]", "?", re.sub(r"[0-9]+", "#", str(cause) or type(cause).__name__))[:80]
     super().__init__(f"The workbook could not be read: {reason}")
 
 
@@ -439,9 +440,10 @@ def _ods_rows(node: ElementTree.Element) -> Iterator[ElementTree.Element]:
       yield from _ods_rows(child)
 
 
-def _read_ods(package: _Package) -> Workbook:
+def _read_ods(content: ElementTree.Element) -> Workbook:
+  """The sheets of an .ods file's content.xml, or of a flat OpenDocument file (.fods), whose root holds the same tables."""
   result = Workbook()
-  for table in package.xml("content.xml").iter():
+  for table in content.iter():
     if _local(table.tag) != "table":
       continue
     sheet = Sheet()
@@ -465,7 +467,7 @@ def _read_ods(package: _Package) -> Workbook:
     sheet.ref = _used_range(sheet.cells)
     result.sheets[_attributes(table).get("name", "")] = sheet
   if not result.sheets:
-    raise UnreadableWorkbookError("Unsupported ZIP file")
+    raise UnreadableWorkbookError("no sheet in the OpenDocument file")
   return result
 
 
@@ -603,9 +605,13 @@ _XMLSS_FORMATS = {
 }
 
 
-def _read_xmlss(text: str) -> Workbook:
-  """SpreadsheetML 2003, what an "XML Spreadsheet" export saves as .xls."""
+def _read_xml(text: str) -> Workbook:
   root = ElementTree.fromstring(re.sub(r"\A\s*<\?xml.*?\?>", "", text, count=1, flags=re.DOTALL))
+  return _read_ods(root) if _local(root.tag) == "document" else _read_xmlss(root)
+
+
+def _read_xmlss(root: ElementTree.Element) -> Workbook:
+  """SpreadsheetML 2003, what an "XML Spreadsheet" export saves as .xls."""
   styles: dict[str, tuple[str | None, str | None]] = {}
   for node in root.iter():
     if _local(node.tag) == "Style":
@@ -671,7 +677,7 @@ def _read_text(text: str, *, raw: bool) -> Workbook:
     return _read_delimited(text, raw=raw)
   opening = re.sub(r'".*?"', "", stripped[:1024].lower())
   if "<?xml" in opening or not re.search(r"<(?:html|table|head|meta|script|style|div)", opening):
-    return _read_xmlss(stripped)
+    return _read_xml(stripped)
   markup = re.sub(r"<!--.*?-->", "", stripped, flags=re.DOTALL)
   tables = re.findall(r"<table.*?</table\s*>", markup, re.IGNORECASE | re.DOTALL)
   if not tables:
@@ -682,16 +688,47 @@ def _read_text(text: str, *, raw: bool) -> Workbook:
 # ── Entry points ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+_DBASE_VERSIONS = b"\x02\x03\x30\x31\x83\x8b\x8c\xf5"
+
+
+def _unsupported_format(data: bytes) -> str | None:
+  """A file that is no text but would read as one: an image, which SheetJS refused by its first bytes (readSync), or a format
+  it read and this reader does not."""
+  if data.startswith(b"\x89PNG"):
+    return "PNG Image File is not a spreadsheet"
+  if data.startswith(b"II*\x00"):
+    return "TIFF Image File is not a spreadsheet"
+  if data.startswith((b"\x08\xe7", b"\x0c\xec", b"\x0c\xed")):
+    return "Unsupported Multiplan file"
+  if data.startswith(b"{\\rt"):
+    return "Unsupported RTF file"
+  if data.startswith(b"TABL"):
+    return "Unsupported DIF file"
+  if data.startswith(b"socialcalc:version"):
+    return "Unsupported SocialCalc file"
+  head = data[:4]
+  if len(head) == 4:
+    if head == b"\xff\x00\x02\x00" or (head[:2] == b"\x00\x00" and ((head[2] >= 2 and head[3] == 0) or (head[2] == 0 and head[3] in (8, 9)))):
+      return "Unsupported Lotus file"
+    if head[0] in b"\x03\x83\x8b\x8c" or (head[0] in _DBASE_VERSIONS and head[2] <= 12 and head[3] <= 31):
+      return "Unsupported dBASE file"
+  return None
+
+
 def _read_binary(data: bytes, *, raw: bool) -> Workbook:
   if data[:2] == b"PK" and data[2:3] < b"\x09" and data[3:4] < b"\x09" and len(data) >= 4:
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
       _assert_entries_inflate(archive)
       package = _Package(archive)
-      return _read_ods(package) if package.has("META-INF/manifest.xml") else _read_xlsx(package)
+      return _read_ods(package.xml("content.xml")) if package.has("META-INF/manifest.xml") else _read_xlsx(package)
   if data.startswith(_OLE2_MAGIC) or (data[:1] == b"\x09" and data[1:2] <= b"\x08"):
     return _read_xls(data)
   if data.startswith(b"\xff\xfe"):
     return _read_text(data[2:].decode("utf-16-le", "replace"), raw=raw)
+  if data.startswith(b"\xef\xbb\xbf"):
+    return _read_text(data[3:].decode("utf-8", "replace"), raw=raw)
+  if (unsupported := _unsupported_format(data)) is not None:
+    raise UnreadableWorkbookError(unsupported)
   return _read_text(data.decode("latin-1"), raw=raw)
 
 

@@ -111,6 +111,10 @@ class TestImportById:
     import_id = await _import(session, company, user, status="completed", job_state="completed")
     assert _code(await client.delete(f"/import/sie/{import_id}")) == (403, "SIE_IMPORT_HISTORY_RETAINED")
 
+  async def test_the_history_reads_the_first_of_a_repeated_parameter(self, client: httpx.AsyncClient, company: UUID) -> None:
+    body = (await client.get(f"{LIST}?limit=10&limit=5&offset=0&offset=3")).json()
+    assert (body["limit"], body["offset"]) == (10, 0)
+
   async def test_returns_a_legacy_import_with_its_review_link(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     import_id = await _import(session, company, user)
     response = await client.get(f"/import/sie/{import_id}")
@@ -507,6 +511,16 @@ class TestExecute:
     assert _code(await _execute(client, content="")) == (400, "SIE_PARSE_EMPTY")
     monkeypatch.setattr(import_endpoints, "FILE_BYTES", len(HEADER) - 1)
     assert _code(await _execute(client)) == (400, "SIE_PARSE_FILE_TOO_LARGE")
+    assert submissions.calls == []
+
+  async def test_names_bad_options_before_unreadable_mappings(self, client: httpx.AsyncClient, company: UUID, submissions: Submissions) -> None:
+    async def send(options: str) -> httpx.Response:
+      return await client.post(EXECUTE, files={"file": ("small.se", HEADER.encode())}, data={"mappings": "{not json", "options": options})
+
+    named, unreadable = await send('{"importTransactions": "ja"}'), await send("{}")
+    assert (_code(named), _code(unreadable)) == ((400, "VALIDATION_ERROR"),) * 2
+    assert "importTransactions" in named.text
+    assert "importTransactions" not in unreadable.text
     assert submissions.calls == []
 
   async def test_accepts_a_file_and_leaves_the_work_to_the_worker(

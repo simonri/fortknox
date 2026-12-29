@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:chart="urn:oasis:names:tc:opendocument:xmlns:chart:1.0" xmlns:dr3d="urn:oasis:names:tc:opendocument:xmlns:dr3d:1.0" xmlns:math="http://www.w3.org/1998/Math/MathML" xmlns:form="urn:oasis:names:tc:opendocument:xmlns:form:1.0" xmlns:script="urn:oasis:names:tc:opendocument:xmlns:script:1.0" xmlns:ooo="http://openoffice.org/2004/office" xmlns:ooow="http://openoffice.org/2004/writer" xmlns:oooc="http://openoffice.org/2004/calc" xmlns:dom="http://www.w3.org/2001/xml-events" xmlns:xforms="http://www.w3.org/2002/xforms" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:sheet="urn:oasis:names:tc:opendocument:sh33tjs:1.0" xmlns:rpt="http://openoffice.org/2005/report" xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:grddl="http://www.w3.org/2003/g/data-view#" xmlns:tableooo="http://openoffice.org/2009/table" xmlns:drawooo="http://openoffice.org/2010/draw" xmlns:calcext="urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0" xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0" xmlns:field="urn:openoffice:names:experimental:ooo-ms-interop:xmlns:field:1.0" xmlns:formx="urn:openoffice:names:experimental:ooxml-odf-interop:xmlns:form:1.0" xmlns:css3t="http://www.w3.org/TR/css3-text/" office:version="1.2" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0" office:mimetype="application/vnd.oasis.opendocument.spreadsheet">
+<office:meta><meta:generator>SheetJS 0.20.3</meta:generator></office:meta>
+ <office:automatic-styles>
+  <style:style style:name="ta1" style:family="table" style:master-page-name="mp1">
+   <style:table-properties table:display="true" style:writing-mode="lr-tb"/>
+  </style:style>
+  <number:date-style style:name="N37" number:automatic-order="true">
+   <number:month number:style="long"/>
+   <number:text>/</number:text>
+   <number:day number:style="long"/>
+   <number:text>/</number:text>
+   <number:year/>
+  </number:date-style>
+<number:date-style style:name="N69"><number:month number:style="short" number:textual="false"/><number:text>/</number:text><number:day number:style="short"/><number:text>/</number:text><number:year/></number:date-style>
+<number:number-style style:name="N70"><number:number number:min-integer-digits="1" number:grouping="true" number:decimal-places="2"></number:number></number:number-style>
+<number:number-style style:name="N71"><number:number number:min-integer-digits="1" number:grouping="true" number:decimal-places="0"></number:number></number:number-style>
+<number:time-style style:name="N72"><number:hours number:style="short"/><number:text>:</number:text><number:minutes number:style="long"/></number:time-style>
+<number:date-style style:name="N73"><number:year number:style="long"/><number:month number:style="long" number:textual="false"/><number:day number:style="long"/><number:hours number:style="long"/><number:text>:</number:text><number:minutes number:style="long"/></number:date-style>
+<number:percentage-style style:name="N74"><number:number number:decimal-places="2" number:min-decimal-places="2" number:min-integer-digits="1"/><number:text>%</number:text></number:percentage-style>
+  <style:style style:name="ce1" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N37"/>
+<style:style style:name="ce69" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N69"/>
+<style:style style:name="ce70" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N70"/>
+<style:style style:name="ce71" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N71"/>
+<style:style style:name="ce72" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N72"/>
+<style:style style:name="ce73" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N73"/>
+<style:style style:name="ce74" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N74"/>
+ </office:automatic-styles>
+  <office:body>
+    <office:spreadsheet>
+      <table:table table:name="Omslag" table:style-name="ta1">
+        <table:table-row>
+          <table:table-cell office:value-type="string"><text:p>x</text:p></table:table-cell>
+        </table:table-row>
+      </table:table>
+      <table:table table:name="Rörelser" table:style-name="ta1">
+        <table:table-row>
+          <table:table-cell office:value-type="string"><text:p>Bokföringsdag</text:p></table:table-cell>
+          <table:table-cell office:value-type="string"><text:p>Text</text:p></table:table-cell>
+          <table:table-cell office:value-type="string"><text:p>Belopp</text:p></table:table-cell>
+          <table:table-cell office:value-type="string"><text:p>Saldo</text:p></table:table-cell>
+          <table:table-cell office:value-type="string"><text:p>Flagga</text:p></table:table-cell>
+          <table:table-cell office:value-type="string"><text:p>Tid</text:p></table:table-cell>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell office:value-type="float" office:value="45933.083333333336" table:style-name="ce69"><text:p>10/3/25</text:p></table:table-cell>
+          <table:table-cell office:value-type="string"><text:p>Kortköp; &quot;ICA&quot;</text:p></table:table-cell>
+          <table:table-cell office:value-type="float" office:value="-1234.5" table:style-name="ce70"><text:p>-1,234.50</text:p></table:table-cell>
+          <table:table-cell office:value-type="float" office:value="10075.25" table:style-name="ce71"><text:p>10,075</text:p></table:table-cell>
+          <table:table-cell office:value-type="boolean" office:boolean-value="true"><text:p>TRUE</text:p></table:table-cell>
+          <table:table-cell office:value-type="float" office:value="0.75" table:style-name="ce72"><text:p>18:00</text:p></table:table-cell>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell office:value-type="string"><text:p>rad</text:p><text:p>bryt</text:p></table:table-cell>
+          <table:table-cell />
+          <table:table-cell office:value-type="float" office:value="0"><text:p>0</text:p></table:table-cell>
+          <table:table-cell office:value-type="float" office:value="1000000"><text:p>1000000</text:p></table:table-cell>
+          <table:table-cell office:value-type="boolean" office:boolean-value="false"><text:p>FALSE</text:p></table:table-cell>
+          <table:table-cell />
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell />
+          <table:table-cell />
+          <table:table-cell />
+          <table:table-cell />
+          <table:table-cell />
+          <table:table-cell />
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell office:value-type="float" office:value="45000.5" table:style-name="ce73"><text:p>2023-03-15 12:00</text:p></table:table-cell>
+          <table:table-cell office:value-type="string"><text:p><text:s text:c="2"/>mellan<text:s text:c="2"/></text:p></table:table-cell>
+          <table:table-cell office:value-type="float" office:value="12"><text:p>12</text:p></table:table-cell>
+          <table:table-cell office:value-type="float" office:value="0.3333333333333333" table:style-name="ce74"><text:p>33.33%</text:p></table:table-cell>
+          <table:table-cell />
+          <table:table-cell />
+        </table:table-row>
+      </table:table>
+    </office:spreadsheet>
+  </office:body>
+</office:document>

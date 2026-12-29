@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 import httpx
 
 from api.common.dates import today_iso_stockholm
+from api.migration_providers.provider_dto import nested
 from api.migration_providers.provider_http import provider_request, read_binary, read_json, refused_body, retry_transient
 from api.migration_providers.provider_retry import RetryOptions
 from api.migration_providers.rate_limiter import RateLimitConfig, TokenBucketRateLimiter, connection_rate_key
@@ -91,9 +92,9 @@ class BrioxClient:
       **({"frommodifieddate": from_modified_date} if from_modified_date else {}),
     }
     response = await self.get(access_token, f"{path}{'&' if '?' in path else '?'}{urlencode(params)}", timeout_ms=timeout_ms)
-    data = response.get("data")
+    data = response.get("data") if isinstance(response, dict) else None
     named = data if isinstance(data, dict) else {}
-    meta = named.get("metainformation") or {}
+    meta = nested(named, "metainformation")
 
     def count(key: str, default: int) -> int:
       value = meta.get(key)
@@ -122,7 +123,7 @@ class BrioxClient:
   async def list_financial_years(self, access_token: str) -> list[dict[str, str]]:
     """Every financial year registered in Briox, oldest first: `{id, fromdate, todate}`."""
     response = await self.get(access_token, "/financialyear")
-    return (response.get("data") or {}).get("financialyears") or []
+    return (nested(response, "data") if isinstance(response, dict) else {}).get("financialyears") or []
 
   async def get_current_financial_year(self, access_token: str) -> str:
     """The id of the last completed year, or the first year when none is completed."""

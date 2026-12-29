@@ -85,7 +85,8 @@ async def carried_forward_continuity(
   if not differences:
     return [], False
   try:
-    closing = await preparation.read_sie_closing_balances(session, job)
+    async with session.begin_nested():
+      closing = await preparation.read_sie_closing_balances(session, job)
   except Exception as error:
     log.warning("SIE #UB rows unreadable; the opening-balance notice cannot say which side is off", **_about(job), message=db_message(error))
     closing = []
@@ -187,7 +188,8 @@ async def finalize(session: AsyncSession, job: Job, deadline: float, learning: F
   if is_import:
     # Read before the completion, which deletes the source vouchers.
     try:
-      source = await preparation.read_sie_source_vouchers(session, job, snapshot["voucherGroups"])
+      async with session.begin_nested():
+        source = await preparation.read_sie_source_vouchers(session, job, snapshot["voucherGroups"])
       learning.vouchers = import_learning.vouchers_for_learning(source, mappings)
     except Exception as error:
       log.warning("SIE source vouchers unreadable; no templates are learned from this import", **_about(job), message=db_message(error))

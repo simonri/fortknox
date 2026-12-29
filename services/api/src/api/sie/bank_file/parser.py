@@ -98,7 +98,9 @@ def generate_external_id(tx: ParsedBankTransaction | Mapping[str, Any], format_i
     return f"camt053_{raw_line}"
   if format_id in ("wise", "wise_statement") and raw_line:
     return f"wise_{raw_line}"
-  composite = f"{format_id}|{_js_text(tx['date'])}|{_js_text(tx['description'])}|{_js_text(tx['amount'])}|{row_index}"
+  # A row posted without one of them hashes the text "undefined", as the template string did.
+  date, description, amount = (_js_text(tx[key]) if key in tx else "undefined" for key in ("date", "description", "amount"))
+  composite = f"{format_id}|{date}|{description}|{amount}|{row_index}"
   return f"{format_id}_{generate_file_hash(composite)[:16]}"
 
 
@@ -112,9 +114,9 @@ def to_raw_transaction(tx: ParsedBankTransaction | Mapping[str, Any], format_id:
   """toRawTransaction: a parsed file row as the ingest contract takes it, the one mapping for the dashboard and v1."""
   return {
     "external_id": generate_external_id(tx, format_id, row_index),
-    "date": tx["date"],
-    "description": tx["description"],
-    "amount": tx["amount"],
+    "date": tx.get("date"),
+    "description": tx.get("description"),
+    "amount": tx.get("amount"),
     "currency": tx.get("currency") or "SEK",
     "reference": tx.get("reference") or None,
     "merchant_name": tx.get("counterparty") or None,
