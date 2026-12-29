@@ -1749,12 +1749,12 @@ src/extensions/general/mcp-server/__tests__/viewer-role-gate.test.ts,test,mcp,4,
 src/extensions/general/mcp-server/__tests__/voucher-tools.test.ts,test,mcp,76,2376,todo,
 src/extensions/general/mcp-server/__tests__/withdraw-pending-operation.test.ts,test,mcp,12,268,todo,
 src/extensions/general/mcp-server/__tests__/year-end-readiness.test.ts,test,mcp,23,617,todo,
-src/extensions/general/shopify/__tests__/api-client.test.ts,test,webshops,34,550,todo,
-src/extensions/general/shopify/__tests__/api-routes.test.ts,test,webshops,19,456,todo,
-src/extensions/general/shopify/__tests__/connect-failure.test.ts,test,webshops,7,82,todo,
-src/extensions/general/shopify/__tests__/credentials.test.ts,test,webshops,5,64,todo,
-src/extensions/general/shopify/__tests__/order-contact-route.test.ts,test,webshops,12,313,todo,
-src/extensions/general/shopify/__tests__/order-contact.test.ts,test,webshops,7,169,todo,
+src/extensions/general/shopify/__tests__/api-client.test.ts,test,webshops,34,550,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 34/34
+src/extensions/general/shopify/__tests__/api-routes.test.ts,test,webshops,19,456,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 19/19
+src/extensions/general/shopify/__tests__/connect-failure.test.ts,test,webshops,7,82,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
+src/extensions/general/shopify/__tests__/credentials.test.ts,test,webshops,5,64,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 5/5
+src/extensions/general/shopify/__tests__/order-contact-route.test.ts,test,webshops,12,313,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_routes.py; cases 12/12
+src/extensions/general/shopify/__tests__/order-contact.test.ts,test,webshops,7,169,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
 src/extensions/general/shopify/__tests__/order-sync.test.ts,test,webshops,68,1044,todo,
 src/extensions/general/shopify/__tests__/settings-actions.test.ts,test,webshops,11,86,todo,
 src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,skatteverket,5,521,done,cases 5/5 (test_agi_correction_flow.py)

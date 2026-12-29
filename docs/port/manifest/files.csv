@@ -4743,25 +4743,25 @@ src/extensions/general/mcp-server/widgets/receipt-matcher.ts,extension,api,389,m
 src/extensions/general/mcp-server/widgets/sie-drop.ts,extension,api,465,mcp,mcp.api.05,todo,
 src/extensions/general/mcp-server/widgets/types.ts,extension,api,19,mcp,mcp.api.05,todo,
 src/extensions/general/mcp-server/widgets/vat-review.ts,extension,api,407,mcp,mcp.api.05,todo,
-src/extensions/general/shopify/__tests__/api-client.test.ts,test,api,550,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/__tests__/api-routes.test.ts,test,api,456,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/__tests__/connect-failure.test.ts,test,api,82,webshops,webshops.api.06,todo,
-src/extensions/general/shopify/__tests__/credentials.test.ts,test,api,64,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/__tests__/order-contact-route.test.ts,test,api,313,webshops,webshops.api.06,todo,
-src/extensions/general/shopify/__tests__/order-contact.test.ts,test,api,169,webshops,webshops.api.02,todo,
+src/extensions/general/shopify/__tests__/api-client.test.ts,test,api,550,webshops,webshops.api.02,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 34/34
+src/extensions/general/shopify/__tests__/api-routes.test.ts,test,api,456,webshops,webshops.api.02,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 19/19
+src/extensions/general/shopify/__tests__/connect-failure.test.ts,test,api,82,webshops,webshops.api.06,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
+src/extensions/general/shopify/__tests__/credentials.test.ts,test,api,64,webshops,webshops.api.02,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 5/5
+src/extensions/general/shopify/__tests__/order-contact-route.test.ts,test,api,313,webshops,webshops.api.06,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_routes.py; cases 12/12
+src/extensions/general/shopify/__tests__/order-contact.test.ts,test,api,169,webshops,webshops.api.02,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
 src/extensions/general/shopify/__tests__/order-sync.test.ts,test,api,1044,webshops,webshops.api.02,todo,
 src/extensions/general/shopify/__tests__/settings-actions.test.ts,test,api,86,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/api-routes.ts,extension,api,207,webshops,webshops.api.02,todo,
+src/extensions/general/shopify/api-routes.ts,extension,api,207,webshops,webshops.api.02,done,"services/api/src/api/shopify/extension.py, guards.py, repository.py (served by the /extensions/ext dispatcher)"
 src/extensions/general/shopify/components/ShopifySettingsPanel.tsx,extension,web,155,webshops,webshops.web.01,todo,
-src/extensions/general/shopify/index.ts,extension,api,27,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/lib/api-client.ts,extension,api,757,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/lib/connect-failure.ts,extension,api,45,webshops,webshops.api.06,todo,
+src/extensions/general/shopify/index.ts,extension,api,27,webshops,webshops.api.02,done,"services/api/src/api/shopify/extension.py shopify_extension, registered in services/api/src/api/integrations/loader.py"
+src/extensions/general/shopify/lib/api-client.ts,extension,api,757,webshops,webshops.api.02,done,services/api/src/api/shopify/api_client.py
+src/extensions/general/shopify/lib/connect-failure.ts,extension,api,45,webshops,webshops.api.06,done,ported early by webshops.api.02: services/api/src/api/shopify/connect_failure.py
 src/extensions/general/shopify/lib/credentials.ts,extension,api,45,webshops,webshops.api.02,done,ported early by webshops.api.01: services/api/src/api/shopify/credentials.py (common/partner_credentials.py)
-src/extensions/general/shopify/lib/order-contact-route.ts,extension,api,110,webshops,webshops.api.06,todo,
+src/extensions/general/shopify/lib/order-contact-route.ts,extension,api,110,webshops,webshops.api.06,done,ported early by webshops.api.02: services/api/src/api/shopify/order_contact_route.py
 src/extensions/general/shopify/lib/order-sync.ts,extension,api,777,webshops,webshops.api.02,todo,
 src/extensions/general/shopify/lib/settings-actions.ts,extension,api,80,webshops,webshops.api.02,todo,
 src/extensions/general/shopify/manifest.json,extension,api,19,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/types.ts,extension,api,166,webshops,webshops.api.02,todo,
+src/extensions/general/shopify/types.ts,extension,api,166,webshops,webshops.api.02,done,services/api/src/api/shopify/types.py (ported with part 1: the client answers its order shape)
 src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,api,521,skatteverket,skatteverket.api.07,done,cases 5/5 (test_agi_correction_flow.py)
 src/extensions/general/skatteverket/__tests__/agi-kontrollrapport.test.ts,test,api,121,skatteverket,skatteverket.api.07,done,cases 6/6 (test_agi_kontrollrapport.py)
 src/extensions/general/skatteverket/__tests__/agi-kvittens-history.test.ts,test,api,71,skatteverket,skatteverket.api.07,done,cases 5/5 (test_agi_kvittens_history.py)

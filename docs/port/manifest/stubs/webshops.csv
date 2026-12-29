@@ -6,3 +6,4 @@ api.zettle.order_sync.sync_zettle_purchases,webshops,webshops.api.01,"src/extens
 api.woocommerce.api_client.test_connection_and_fetch_store_info,webshops,webshops.api.01,"src/extensions/general/woocommerce/lib/api-client.ts:testConnectionAndFetchStoreInfo (same module, webshops.api.03)"
 api.webshop_orders.order_bank_row.check_order_bank_row,webshops,webshops.api.01,"src/lib/webshop-orders/order-bank-row.ts:checkOrderBankRow (same module, webshops.api.07)"
 api.webshop_orders.order_bank_row.link_order_bank_row,webshops,webshops.api.01,"src/lib/webshop-orders/order-bank-row.ts:linkOrderBankRow (same module, webshops.api.07)"
+api.onboarding.service.sandbox_blocked_response,onboarding,webshops.api.02,src/lib/sandbox/guard.ts:sandboxBlockedResponse (the 403 of an anonymous sandbox session on the Shopify connect and order contact routes)

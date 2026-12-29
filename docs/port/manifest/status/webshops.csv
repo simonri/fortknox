@@ -129,3 +129,23 @@ stubs,api.webshop_orders.booking_lines.resolve_payment_account,done,ported by we
 stubs,webshops:src/app/api/webshop-orders routes,done,ported by webshops.api.01: services/api/src/api/webshop_orders/endpoints.py
 stubs,web:apps/web/src/lib/webshop-orders/country-rule-checks.ts,done,the checks are ported by webshops.api.01 (services/api/src/api/webshop_orders/country_rule_checks.py); the web keeps the problem types it reads
 chunks,webshops.api.01,done,"15 sources and their tests closed; the order syncs, the bank row check and the WooCommerce connection test it calls are stubs of webshops.api.02/03/04/07"
+files,src/extensions/general/shopify/api-routes.ts,done,"services/api/src/api/shopify/extension.py, guards.py, repository.py (served by the /extensions/ext dispatcher)"
+files,src/extensions/general/shopify/index.ts,done,"services/api/src/api/shopify/extension.py shopify_extension, registered in services/api/src/api/integrations/loader.py"
+files,src/extensions/general/shopify/lib/api-client.ts,done,services/api/src/api/shopify/api_client.py
+files,src/extensions/general/shopify/types.ts,done,services/api/src/api/shopify/types.py (ported with part 1: the client answers its order shape)
+files,src/extensions/general/shopify/lib/connect-failure.ts,done,ported early by webshops.api.02: services/api/src/api/shopify/connect_failure.py
+files,src/extensions/general/shopify/lib/order-contact-route.ts,done,ported early by webshops.api.02: services/api/src/api/shopify/order_contact_route.py
+files,src/extensions/general/shopify/__tests__/api-client.test.ts,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 34/34
+tests,src/extensions/general/shopify/__tests__/api-client.test.ts,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 34/34
+files,src/extensions/general/shopify/__tests__/order-contact.test.ts,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
+tests,src/extensions/general/shopify/__tests__/order-contact.test.ts,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
+files,src/extensions/general/shopify/__tests__/api-routes.test.ts,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 19/19
+tests,src/extensions/general/shopify/__tests__/api-routes.test.ts,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 19/19
+files,src/extensions/general/shopify/__tests__/credentials.test.ts,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 5/5
+tests,src/extensions/general/shopify/__tests__/credentials.test.ts,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 5/5
+files,src/extensions/general/shopify/__tests__/connect-failure.test.ts,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
+tests,src/extensions/general/shopify/__tests__/connect-failure.test.ts,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
+files,src/extensions/general/shopify/__tests__/order-contact-route.test.ts,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_routes.py; cases 12/12
+tests,src/extensions/general/shopify/__tests__/order-contact-route.test.ts,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_routes.py; cases 12/12
+events,shopify.connected,done,emitted by services/api/src/api/shopify/extension.py (POST /extensions/ext/shopify/connect)
+events,shopify.disconnected,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the Shopify feed (DELETE /extensions/ext/shopify/disconnect)

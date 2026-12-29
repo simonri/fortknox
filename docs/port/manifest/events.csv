@@ -72,8 +72,8 @@ salary_run.approval_reverted,salary,done,emitted by services/api/src/api/salary/
 salary_run.approved,salary,done,emitted by services/api/src/api/salary/run_lifecycle_endpoints.py approve_run and book_run.advance_and_book_salary_run
 salary_run.booked,salary,done,emitted by services/api/src/api/salary/book_run.py (POST /salary/runs/{run_id}/book)
 salary_run.created,salary,done,emitted by POST /salary/runs (services/api/src/api/salary/run_list_endpoints.py)
-shopify.connected,webshops,todo,
-shopify.disconnected,webshops,todo,
+shopify.connected,webshops,done,emitted by services/api/src/api/shopify/extension.py (POST /extensions/ext/shopify/connect)
+shopify.disconnected,webshops,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the Shopify feed (DELETE /extensions/ext/shopify/disconnect)
 signing.cancelled,corporate,done,services/api/src/api/events/types.py SigningCancelled; emitted through api.events.bus by signing/requests.py (cancel_signing_request)
 signing.completed,corporate,done,services/api/src/api/events/types.py SigningCompleted; emitted through api.events.bus by signing/ceremony.py (the last signature)
 signing.declined,corporate,done,services/api/src/api/events/types.py SigningDeclined; emitted through api.events.bus by signing/ceremony.py (a signer declines)
