@@ -2273,7 +2273,7 @@ api.agent.service.commit_pending_operation,agent,platform.tests.10,src/lib/pendi
 api.agent.suggestion_log.receipts.parse_decision_receipt,agent,platform.tests.10,src/lib/suggestion-log/receipts.ts:DecisionReceiptSchema,todo,
 api.agent.suggestion_log.provenance.operation_input_hash,agent,platform.tests.10,src/lib/suggestion-log/provenance.ts:operationInputHash,todo,
 db_objects:function:commit_journal_entry,bookkeeping,platform.tests.10,supabase/migrations/20261016001100_commit_journal_entry_writes_committed_event.sql (bookkeeping.delta.29: the journal_entry.committed event_log row written in the commit's transaction),done,ported: the journal_entry.committed event_log row in services/api/src/api/bookkeeping/journal_rpc.py commit_journal_entry (bookkeeping.delta.29)
-api.webshop_orders.pos_book_day.book_pos_sales_day,webshops,platform.tests.10,src/lib/pos-sales/book-day.ts:bookPosSalesDay,todo,
+api.webshop_orders.pos_book_day.book_pos_sales_day,webshops,platform.tests.10,src/lib/pos-sales/book-day.ts:bookPosSalesDay,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_book_day.py
 api.webshop_orders.book_order.assert_order_bookable,webshops,platform.tests.10,src/lib/webshop-orders/book-order.ts:assertOrderBookable,done,ported by webshops.api.01: services/api/src/api/webshop_orders/book_order.py
 api.webshop_orders.book_order.resolve_order_fx,webshops,platform.tests.10,src/lib/webshop-orders/book-order.ts:resolveOrderFx,done,ported by webshops.api.01: services/api/src/api/webshop_orders/book_order.py
 api.webshop_orders.book_order.book_order_through_engine,webshops,platform.tests.10,src/lib/webshop-orders/book-order.ts:bookOrderThroughEngine,done,ported by webshops.api.01: services/api/src/api/webshop_orders/book_order.py

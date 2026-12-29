@@ -3983,18 +3983,18 @@ src/lib/portfolio/__tests__/overview.test.ts,test,tenancy,16,343,done,delta b0b4
 src/lib/portfolio/__tests__/runner.test.ts,test,tenancy,9,156,done,services/api/src/api/tests/tenancy/test_portfolio_runner.py; cases 9/9
 src/lib/portfolio/__tests__/scope-utils.test.ts,test,tenancy,14,127,done,services/api/src/api/tests/tenancy/test_portfolio_scope_utils.py; cases 11/14 (the three pickEmbedded cases dropped: no PostgREST embeds; sortCompaniesByName is api.teams.portfolio.sort_companies_by_name)
 src/lib/portfolio/__tests__/scope.test.ts,test,tenancy,16,344,done,delta b0b481b9d..f55bc8614: +90/-1; services/api/src/api/tests/tenancy/test_portfolio_scope.py; cases 16/16 (ported early by tenancy.delta.03)
-src/lib/pos-sales/__tests__/book-day.engine-input.test.ts,test,webshops,4,305,todo,
-src/lib/pos-sales/__tests__/book-day.test.ts,test,webshops,11,239,todo,
-src/lib/pos-sales/__tests__/business-day.test.ts,test,webshops,6,41,todo,
-src/lib/pos-sales/__tests__/clearing-balance.test.ts,test,webshops,4,129,todo,
-src/lib/pos-sales/__tests__/connect-client.test.ts,test,webshops,7,126,todo,
-src/lib/pos-sales/__tests__/day-report-pdf.test.ts,test,webshops,3,77,todo,
-src/lib/pos-sales/__tests__/evaluate.test.ts,test,webshops,14,235,todo,
-src/lib/pos-sales/__tests__/fake-db.ts,test,webshops,0,168,todo,
+src/lib/pos-sales/__tests__/book-day.engine-input.test.ts,test,webshops,4,305,done,"services/api/src/api/tests/webshops/test_pos_book_day_engine_input.py; cases 4/4, the recorded engine runs"
+src/lib/pos-sales/__tests__/book-day.test.ts,test,webshops,11,239,done,"services/api/src/api/tests/webshops/test_pos_book_day.py; cases 11/11 (2 added), against real Postgres and the real engine"
+src/lib/pos-sales/__tests__/business-day.test.ts,test,webshops,6,41,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
+src/lib/pos-sales/__tests__/clearing-balance.test.ts,test,webshops,4,129,done,"services/api/src/api/tests/webshops/test_pos_book_day.py; cases 4/4, the real trial balance"
+src/lib/pos-sales/__tests__/connect-client.test.ts,test,webshops,7,126,done,services/api/src/api/tests/webshops/test_pos_connect_client.py; cases 7/7 (1 added)
+src/lib/pos-sales/__tests__/day-report-pdf.test.ts,test,webshops,3,77,done,services/api/src/api/tests/webshops/test_pos_day_report.py; cases 3/3 (the amount format through the printed text; 1 added)
+src/lib/pos-sales/__tests__/evaluate.test.ts,test,webshops,14,235,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (1 added)
+src/lib/pos-sales/__tests__/fake-db.ts,test,webshops,0,168,replaced,real Postgres rows: services/api/src/api/tests/webshops/pos_rows.py
 src/lib/pos-sales/__tests__/payout-match.test.ts,test,webshops,19,268,todo,
 src/lib/pos-sales/__tests__/payout-proposals.test.ts,test,webshops,12,213,todo,
 src/lib/pos-sales/__tests__/service.test.ts,test,webshops,14,261,todo,
-src/lib/pos-sales/__tests__/settings.test.ts,test,webshops,6,73,todo,
+src/lib/pos-sales/__tests__/settings.test.ts,test,webshops,6,73,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
 src/lib/pos-sales/__tests__/sync.test.ts,test,webshops,14,341,todo,
 src/lib/posting/__tests__/category-children.test.ts,test,bookkeeping,9,142,done,services/api/src/api/tests/bookkeeping/test_posting_category_children.py; cases 9/9
 src/lib/posting/__tests__/evidence-and-projection.test.ts,test,bookkeeping,8,117,done,services/api/src/api/tests/bookkeeping/test_business_event_evidence.py and test_business_event_projection.py; cases 8/8

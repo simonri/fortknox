@@ -9351,7 +9351,7 @@ src/lib/portfolio/overview.ts,lib,api,239,tenancy,tenancy.api.04,done,"delta b0b
 src/lib/portfolio/runner.ts,lib,api,193,tenancy,tenancy.api.04,done,services/api/src/api/teams/runner.py run_across_companies (asyncio worker pool; a timed-out invocation is cancelled) and summarize_company_result
 src/lib/portfolio/scope-utils.ts,lib,api,96,tenancy,tenancy.api.04,done,services/api/src/api/teams/portfolio.py (ported early by tenancy.api.02); its tests stay with tenancy.api.04
 src/lib/portfolio/scope.ts,lib,api,244,tenancy,tenancy.api.04,done,"delta b0b481b9d..f55bc8614: +30/-0; services/api/src/api/teams/portfolio.py resolve_company_scope at the pin (invoicer memberships left out, seat-gated companies in dormant), ported early by tenancy.delta.03 for the portfolio overview route"
-src/lib/pos-sales/__tests__/book-day.engine-input.json,test,api,176,webshops,webshops.api.06,todo,
+src/lib/pos-sales/__tests__/book-day.engine-input.json,test,api,176,webshops,webshops.api.06,done,"services/api/src/api/tests/webshops/fixtures/pos_book_day.engine-input.json, copied verbatim"
 src/lib/pos-sales/__tests__/book-day.engine-input.test.ts,test,api,305,webshops,webshops.api.06,todo,
 src/lib/pos-sales/__tests__/book-day.test.ts,test,api,239,webshops,webshops.api.06,todo,
 src/lib/pos-sales/__tests__/business-day.test.ts,test,api,41,webshops,webshops.api.06,todo,
@@ -9365,19 +9365,19 @@ src/lib/pos-sales/__tests__/payout-proposals.test.ts,test,api,213,webshops,websh
 src/lib/pos-sales/__tests__/service.test.ts,test,api,261,webshops,webshops.api.06,todo,
 src/lib/pos-sales/__tests__/settings.test.ts,test,api,73,webshops,webshops.api.07,todo,
 src/lib/pos-sales/__tests__/sync.test.ts,test,api,341,webshops,webshops.api.07,todo,
-src/lib/pos-sales/book-day.ts,lib,api,332,webshops,webshops.api.06,todo,
-src/lib/pos-sales/business-day.ts,lib,api,49,webshops,webshops.api.06,todo,
-src/lib/pos-sales/clearing-balance.ts,lib,api,146,webshops,webshops.api.06,todo,
-src/lib/pos-sales/connect-client.ts,lib,api,189,webshops,webshops.api.06,todo,
-src/lib/pos-sales/day-report-pdf.tsx,lib,api,317,webshops,webshops.api.06,todo,
-src/lib/pos-sales/evaluate.ts,lib,api,177,webshops,webshops.api.06,todo,
+src/lib/pos-sales/book-day.ts,lib,api,332,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_book_day.py
+src/lib/pos-sales/business-day.ts,lib,api,49,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_business_day.py
+src/lib/pos-sales/clearing-balance.ts,lib,api,146,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_clearing_balance.py
+src/lib/pos-sales/connect-client.ts,lib,api,189,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_connect_client.py; the contract's pos family in services/api/src/api/mcp/connect_pos_contract.py
+src/lib/pos-sales/day-report-pdf.tsx,lib,api,317,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_day_report.py and templates/pos_day_report.html
+src/lib/pos-sales/evaluate.ts,lib,api,177,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_evaluate.py
 src/lib/pos-sales/payout-match.ts,lib,api,296,webshops,webshops.api.06,todo,
 src/lib/pos-sales/payout-proposals.ts,lib,api,360,webshops,webshops.api.06,todo,
-src/lib/pos-sales/schemas.ts,lib,api,39,webshops,webshops.api.06,todo,
+src/lib/pos-sales/schemas.ts,lib,api,39,webshops,webshops.api.06,done,services/api/src/api/webshop_orders/pos_schemas.py
 src/lib/pos-sales/service.ts,lib,api,461,webshops,webshops.api.06,todo,
-src/lib/pos-sales/settings.ts,lib,api,136,webshops,webshops.api.07,todo,
+src/lib/pos-sales/settings.ts,lib,api,136,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_settings.py
 src/lib/pos-sales/sync.ts,lib,api,405,webshops,webshops.api.07,todo,
-src/lib/pos-sales/types.ts,lib,api,95,webshops,webshops.api.07,todo,
+src/lib/pos-sales/types.ts,lib,api,95,webshops,webshops.api.07,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_types.py
 src/lib/posting/__tests__/category-children.test.ts,test,api,142,bookkeeping,bookkeeping.api.18,done,services/api/src/api/tests/bookkeeping/test_posting_category_children.py; cases 9/9
 src/lib/posting/__tests__/evidence-and-projection.test.ts,test,api,117,bookkeeping,bookkeeping.api.18,done,services/api/src/api/tests/bookkeeping/test_business_event_evidence.py and test_business_event_projection.py; cases 8/8
 src/lib/posting/__tests__/ledger-adapter.test.ts,test,api,170,bookkeeping,bookkeeping.api.18,done,services/api/src/api/tests/bookkeeping/test_posting_ledger_adapter.py; cases 9/9 (the it.each over every SQL posting function)

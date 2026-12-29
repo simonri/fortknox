@@ -284,3 +284,23 @@ db_objects,policy:zettle_connections.members insert zettle_connections,done,"ser
 db_objects,policy:zettle_connections.members read zettle_connections,done,services/api/src/api/tests/webshops/test_webshops_tenancy_scope.py test_members_read_the_companys_rows_and_another_company_sees_none[zettle_connections] (the CompanyScoped hook)
 db_objects,policy:zettle_connections.members update zettle_connections,done,"services/api/src/api/tests/webshops/test_webshops_tenancy_scope.py test_a_member_updates_and_a_viewer_neither_inserts_nor_updates[zettle_connections] / test_a_strangers_insert_is_refused_and_their_update_reaches_no_row[zettle_connections] (the kept aa_enforce_company_writer_role trigger, the CompanyScoped hook)"
 chunks,webshops.tests.01,done,
+files,src/lib/pos-sales/book-day.ts,done,services/api/src/api/webshop_orders/pos_book_day.py
+files,src/lib/pos-sales/business-day.ts,done,services/api/src/api/webshop_orders/pos_business_day.py
+files,src/lib/pos-sales/clearing-balance.ts,done,services/api/src/api/webshop_orders/pos_clearing_balance.py
+files,src/lib/pos-sales/connect-client.ts,done,services/api/src/api/webshop_orders/pos_connect_client.py; the contract's pos family in services/api/src/api/mcp/connect_pos_contract.py
+files,src/lib/pos-sales/evaluate.ts,done,services/api/src/api/webshop_orders/pos_evaluate.py
+files,src/lib/pos-sales/schemas.ts,done,services/api/src/api/webshop_orders/pos_schemas.py
+files,src/lib/pos-sales/day-report-pdf.tsx,done,services/api/src/api/webshop_orders/pos_day_report.py and templates/pos_day_report.html
+files,src/lib/pos-sales/types.ts,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_types.py
+files,src/lib/pos-sales/settings.ts,done,ported early by webshops.api.06: services/api/src/api/webshop_orders/pos_settings.py
+tests,src/lib/pos-sales/__tests__/evaluate.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 14/14 (1 added)
+tests,src/lib/pos-sales/__tests__/settings.test.ts,done,ported early by webshops.api.06: services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
+tests,src/lib/pos-sales/__tests__/business-day.test.ts,done,services/api/src/api/tests/webshops/test_pos_rules.py; cases 6/6
+tests,src/lib/pos-sales/__tests__/connect-client.test.ts,done,services/api/src/api/tests/webshops/test_pos_connect_client.py; cases 7/7 (1 added)
+tests,src/lib/pos-sales/__tests__/day-report-pdf.test.ts,done,services/api/src/api/tests/webshops/test_pos_day_report.py; cases 3/3 (the amount format through the printed text; 1 added)
+tests,src/lib/pos-sales/__tests__/book-day.test.ts,done,"services/api/src/api/tests/webshops/test_pos_book_day.py; cases 11/11 (2 added), against real Postgres and the real engine"
+tests,src/lib/pos-sales/__tests__/book-day.engine-input.test.ts,done,"services/api/src/api/tests/webshops/test_pos_book_day_engine_input.py; cases 4/4, the recorded engine runs"
+tests,src/lib/pos-sales/__tests__/clearing-balance.test.ts,done,"services/api/src/api/tests/webshops/test_pos_book_day.py; cases 4/4, the real trial balance"
+tests,src/lib/pos-sales/__tests__/fake-db.ts,replaced,real Postgres rows: services/api/src/api/tests/webshops/pos_rows.py
+stubs,api.webshop_orders.pos_book_day.book_pos_sales_day,done,ported by webshops.api.06: services/api/src/api/webshop_orders/pos_book_day.py
+files,src/lib/pos-sales/__tests__/book-day.engine-input.json,done,"services/api/src/api/tests/webshops/fixtures/pos_book_day.engine-input.json, copied verbatim"
