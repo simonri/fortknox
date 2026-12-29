@@ -487,15 +487,15 @@ async def submit_sie_job(
   return await port(session, company_id, user_id, content, mappings, options, original_file, source, arrival)
 
 
-async def run_sie_worker(import_id: str | None = None) -> dict[str, Any]:
+async def run_sie_worker(import_id: str | None = None, *, budget_ms: float | None = None) -> dict[str, Any]:
   """runSIEWorker: run due import jobs, or `import_id` alone, `{jobs, chunks}`, in a session of its own on which every step
-  commits."""
+  commits; for `budget_ms` where that is less than the worker's own budget."""
   from api.sie import job_worker
   from api.worker import AsyncSessionMaker
 
   with db_context(DBContext(actor_type="cron", actor_label="sie-import-worker")):
     async with AsyncSessionMaker() as session:
-      return await job_worker.run_sie_worker(session, import_id=import_id)
+      return await job_worker.run_sie_worker(session, import_id=import_id, budget_ms=job_worker.BUDGET_MS if budget_ms is None else budget_ms)
 
 
 async def sweep_bank_rows_after_sie_import(session: AsyncSession, job: dict[str, Any]) -> dict[str, Any] | None:
