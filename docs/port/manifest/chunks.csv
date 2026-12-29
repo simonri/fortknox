@@ -484,7 +484,7 @@ corporate.api.05,corporate,api,5,16,3436,src/lib/bolaget/roles.ts,src/lib/commit
 corporate.api.06,corporate,api,5,28,3429,src/lib/commitments/types.ts,src/lib/signing/bankid-mark.ts,done,
 corporate.api.07,corporate,api,5,19,3157,src/lib/signing/bankid-provider.ts,src/lib/signing/visible-data.ts,done,parts 1 and 2
 corporate.script.01,corporate,script,5,1,89,scripts/smoke-signing-seal.ts,scripts/smoke-signing-seal.ts,done,
-corporate.web.01,corporate,web,5,19,2334,src/app/(dashboard)/bolaget/agarskatt/page.tsx,src/components/bolaget/CapitalEvents.tsx,todo,
+corporate.web.01,corporate,web,5,19,2334,src/app/(dashboard)/bolaget/agarskatt/page.tsx,src/components/bolaget/CapitalEvents.tsx,done,parts 1 and 2
 corporate.web.02,corporate,web,5,2,2198,src/components/bolaget/MeetingsRegister.tsx,src/components/bolaget/OwnerTax.tsx,todo,
 corporate.web.03,corporate,web,5,7,3381,src/components/bolaget/ShareRegister.tsx,src/components/formation/FormationFields.tsx,todo,
 corporate.web.04,corporate,web,5,12,3472,src/components/formation/FormationFlow.tsx,src/components/signing/SigningRequestsSection.tsx,todo,

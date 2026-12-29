@@ -130,9 +130,9 @@ tests,src/lib/formation/__tests__/store.test.ts,done,services/api/src/api/tests/
 files,src/lib/bolaget/session.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/session.py
 files,src/lib/bolaget/gate.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/gate.py; also web: apps/web/src/lib/bolaget/use-hub-access.ts (the pages read the dashboard context's navGate)
 files,src/lib/bolaget/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/types.ts (corporate.web.01)
-files,src/lib/bolaget/capital/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/bolaget/capital/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/capital/types.ts (the enums the pickers read) (corporate.web.01)
 files,src/lib/bolaget/capital/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/schemas.py; parity tests/parity/corporate/schemas
-files,src/lib/bolaget/capital/filing-year.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/filing_year.py
+files,src/lib/bolaget/capital/filing-year.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/filing_year.py; also web: apps/web/src/lib/bolaget/capital/filing-year.ts (incomeYearToFile) (corporate.web.01)
 files,src/lib/bolaget/owner-tax/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/types.py; parity tests/parity/corporate/vocabulary
 files,src/lib/bolaget/owner-tax/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/schemas.py; parity tests/parity/corporate/schemas
 files,src/lib/bolaget/owner-tax/k10-parameters.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/k10_parameters.py; parity tests/parity/corporate/vocabulary
@@ -260,7 +260,7 @@ stubs,api.corporate.capital.dividends.list_ledger_dividend_payouts,done,ported b
 stubs,api.corporate.capital.dividends.record_ledger_dividend,done,ported by corporate.api.02: services/api/src/api/corporate/capital/dividends.py
 stubs,api.corporate.capital.free_equity.check_free_equity,done,ported by corporate.api.02: services/api/src/api/corporate/capital/free_equity.py
 files,src/lib/bolaget/capital/ku31.ts,done,services/api/src/api/corporate/capital/ku31.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
-files,src/lib/bolaget/capital/view.ts,done,services/api/src/api/corporate/capital/view.py
+files,src/lib/bolaget/capital/view.ts,done,services/api/src/api/corporate/capital/view.py; also web: apps/web/src/lib/bolaget/capital/view.ts (shapes) (corporate.web.01)
 files,src/lib/bolaget/csv.ts,done,services/api/src/api/corporate/csv_export.py; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py
 files,src/lib/bolaget/hub.ts,done,apps/web/src/lib/bolaget/hub.ts (the server's gate reads api.corporate.gate)
 files,src/lib/bolaget/meetings/disposition-sentence.ts,done,"services/api/src/api/corporate/disposition_sentence.py, apps/web/src/lib/bolaget/meetings/disposition-sentence.ts; parity tests/parity/corporate/test_parity_corporate_api02_minutes.py"
@@ -568,3 +568,6 @@ tests,src/app/(dashboard)/bolaget/__tests__/pages.test.ts,done,cases 6/6: apps/w
 tests,src/components/bolaget/__tests__/overview-facts.test.ts,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
 files,src/components/bolaget/overview-facts.ts,done,apps/web/src/components/bolaget/overview-facts.ts; ported early by corporate.web.01
 files,src/components/bolaget/register-table.ts,done,apps/web/src/components/bolaget/register-table.ts; ported early by corporate.web.01
+files,src/components/bolaget/CapitalEvents.tsx,done,apps/web/src/components/bolaget/CapitalEvents.tsx; tests: apps/web/src/components/bolaget/CapitalEvents.test.tsx
+stubs,web:apps/web/src/components/bolaget/CapitalEvents.tsx,done,ported by corporate.web.01: apps/web/src/components/bolaget/CapitalEvents.tsx
+chunks,corporate.web.01,done,parts 1 and 2
