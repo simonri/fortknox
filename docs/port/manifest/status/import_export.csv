@@ -1377,3 +1377,41 @@ tests,tests/pg/sie-rpc-statement-timeout.pg.test.ts,done,"services/api/src/api/t
 db_objects,function:stage_sie_duplicate_repair,done,services/api/src/api/sie/duplicate_repair.py stage_sie_duplicate_repair
 db_objects,function:stop_sie_duplicate_repair,done,services/api/src/api/sie/duplicate_repair.py stop_sie_duplicate_repair
 chunks,import_export.tests.02,done,
+files,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,done,services/api/src/api/migration_providers/jobs.py (actor migration_providers.arcim_document_import)
+routes,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,replaced,"actor migration_providers.arcim_document_import (PLAN 4.5: crons are actors, no HTTP route)"
+files,src/app/api/extensions/arcim-migration/document-import/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps
+tests,src/app/api/extensions/arcim-migration/document-import/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps; cases 3/4 (dropped: the CRON_SECRET case, PLAN 4.5)"
+stubs,api.worker.cron_placeholders.migration_providers_arcim_document_import,done,ported: services/api/src/api/migration_providers/jobs.py arcim_document_import (placeholder row removed)
+files,src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,done,services/api/src/api/migration_providers/jobs.py (actor migration_providers.arcim_fortnox_topup)
+routes,src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,replaced,"actor migration_providers.arcim_fortnox_topup (PLAN 4.5: crons are actors, no HTTP route)"
+files,src/app/api/extensions/arcim-migration/fortnox-topup/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps
+tests,src/app/api/extensions/arcim-migration/fortnox-topup/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps; cases 3/4 (dropped: the CRON_SECRET case, PLAN 4.5)"
+stubs,api.worker.cron_placeholders.migration_providers_arcim_fortnox_topup,done,ported: services/api/src/api/migration_providers/jobs.py arcim_fortnox_topup (placeholder row removed)
+files,src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,done,services/api/src/api/migration_providers/jobs.py (actor migration_providers.arcim_register_repair)
+routes,src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,replaced,"actor migration_providers.arcim_register_repair (PLAN 4.5: crons are actors, no HTTP route)"
+files,src/app/api/extensions/arcim-migration/register-repair/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps
+tests,src/app/api/extensions/arcim-migration/register-repair/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps; cases 5/6 (dropped: the CRON_SECRET case, PLAN 4.5)"
+stubs,api.worker.cron_placeholders.migration_providers_arcim_register_repair,done,ported: services/api/src/api/migration_providers/jobs.py arcim_register_repair (placeholder row removed)
+files,src/app/api/import/articles/match/route.ts,done,services/api/src/api/sie/articles/endpoints.py match_article_import
+routes,src/app/api/import/articles/match/route.ts,done,services/api/src/api/sie/articles/endpoints.py match_article_import
+files,src/app/api/import/articles/__tests__/match.test.ts,done,services/api/src/api/tests/import_export/test_article_import_match.py
+tests,src/app/api/import/articles/__tests__/match.test.ts,done,services/api/src/api/tests/import_export/test_article_import_match.py; cases 5/5
+files,src/app/api/import/bank-file/deposit-specification/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
+routes,src/app/api/import/bank-file/deposit-specification/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
+files,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_deposit_specification_route.py
+tests,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (7 needs_stub: the BG Max and camt.054 parsers, import_export.api.19; the route also runs over a faked reading)"
+files,src/app/api/import/sie/append-plan/route.ts,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
+routes,src/app/api/import/sie/append-plan/route.ts,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
+files,src/app/api/import/sie/append-plan/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_append_plan_route.py
+tests,src/app/api/import/sie/append-plan/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_append_plan_route.py; cases 6/6
+files,src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,done,services/api/src/api/tests/import_export/test_company_mismatch.py
+tests,src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,done,services/api/src/api/tests/import_export/test_company_mismatch.py; cases 3/3
+files,src/extensions/general/arcim-migration/lib/deduction-backfill-routes.ts,done,services/api/src/api/migration_providers/deduction_backfill_routes.py
+files,src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,done,services/api/src/api/tests/import_export/test_deduction_backfill_routes.py
+tests,src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,done,services/api/src/api/tests/import_export/test_deduction_backfill_routes.py; cases 9/9
+files,src/extensions/general/arcim-migration/lib/deduction-backfill.ts,done,services/api/src/api/migration_providers/deduction_backfill.py
+files,src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,done,services/api/src/api/tests/import_export/test_deduction_backfill.py
+tests,src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,done,services/api/src/api/tests/import_export/test_deduction_backfill.py; cases 16/16
+stubs,api.migration_providers.extension.deduction_backfill_routes,done,ported: services/api/src/api/migration_providers/deduction_backfill_routes.py
+stubs,web:apps/web/src/components/extensions/general deduction-backfill route,done,the route the card reads: services/api/src/api/migration_providers/deduction_backfill_routes.py
+files,src/lib/import/deposit-specification.ts,done,services/api/src/api/sie/deposit_specification.py; ported early by import_export.api.17

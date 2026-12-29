@@ -1,6 +1,7 @@
-"""Article register import routes (ports of src/app/api/import/articles/{parse,execute}, import_export.api.01):
+"""Article register import routes (ports of src/app/api/import/articles/{parse,match,execute}, import_export.api.01 and .17):
 
 POST /import/articles/parse     read an Excel or CSV file and mark the articles the company already has
+POST /import/articles/match     which rows of a file the browser read match an existing article
 POST /import/articles/execute   import the confirmed rows
 """
 
@@ -12,7 +13,7 @@ from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from api.bookkeeping.fiscal_year_service import OperationContext
-from api.common.api_schemas.periods import ArticleColumnOverridesSchema, ArticleImportExecuteSchema
+from api.common.api_schemas.periods import ArticleColumnOverridesSchema, ArticleImportExecuteSchema, ArticleImportMatchSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response_from_code
 from api.common.route_context import RouteContext, with_route_context
@@ -45,6 +46,25 @@ async def parse_article_import(request: Request, ctx: RouteContext) -> Response:
   """Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing article,
   by article number first and then by name. Writes nothing."""
   return await register_parse_response(request, ctx, _ARTICLES)
+
+
+@router.post("/import/articles/match", summary="Match article keys against the register", response_model=None)
+@with_route_context("register_import.articles.match")
+async def match_article_import(request: Request, ctx: RouteContext) -> Response:
+  """The article import reads its file in the browser (a supplier price list is larger than any request or response the host
+  carries) and asks here which rows match an existing article: by article number, then by name, as the parse route annotates
+  and the execute route matches. Takes the keys only, up to ARTICLE_MATCH_MAX_ROWS per call; answers one match or null per
+  key, in order. Writes nothing."""
+  try:
+    body = zod_output(await validate_body(request, ArticleImportMatchSchema, log=ctx.log, operation="register_import.articles.match"))
+  except ValidationFailed as failed:
+    return failed.response
+  try:
+    matches, duplicate_count = await match_article_keys(ctx.session, ctx.company_id, body["rows"])
+  except Exception as err:
+    ctx.log.error("article import match failed", error=str(err), rowCount=len(body["rows"]))  # noqa: TRY400
+    return error_response_from_code("REG_IMPORT_PARSE_FAILED", ctx.log, request_id=ctx.request_id, details={"reason": get_error_message(err)})
+  return JSONResponse({"data": {"matches": matches, "duplicate_count": duplicate_count}})
 
 
 @router.post("/import/articles/execute", summary="Import confirmed article rows", response_model=None)

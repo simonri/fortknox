@@ -131,6 +131,8 @@ import type {
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListErrors,
   ArsredovisningVersionsListResponses,
+  AttachDepositSpecificationData,
+  AttachDepositSpecificationResponses,
   AttachDocumentData,
   AttachDocumentErrors,
   AttachDocumentResponses,
@@ -1471,6 +1473,8 @@ import type {
   MarkTaxPaymentPaidResponses,
   MarkVatFilingData,
   MarkVatFilingResponses,
+  MatchArticleImportData,
+  MatchArticleImportResponses,
   MatchBatchRouteData,
   MatchBatchRouteErrors,
   MatchBatchRouteResponses,
@@ -1583,6 +1587,8 @@ import type {
   PipelineData,
   PipelineErrors,
   PipelineResponses,
+  PlanSieAppendData,
+  PlanSieAppendResponses,
   PollConnectionData,
   PollConnectionErrors,
   PollConnectionResponses,
@@ -17600,6 +17606,26 @@ export const executeSieImport = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Preview adding a file's new verifikat to an imported year
+ *
+ * The wizard's "Lägg till nya verifikat" preview (issue #108): what an append of the uploaded file to its imported year
+ * would do, voucher by voucher, read-only. Takes the execute route's form. The same planner refuses at submit and decides
+ * in the job.
+ */
+export const planSieAppend = <ThrowOnError extends boolean = false>(
+  options?: Options<PlanSieAppendData, ThrowOnError>,
+): RequestResult<PlanSieAppendResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    PlanSieAppendResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/sie/append-plan",
+    ...options,
+  });
+
+/**
  * Refuse to delete an SIE import
  *
  * Import history is kept, also a failed legacy import's, whose outcome nobody knows.
@@ -17832,6 +17858,27 @@ export const parseArticleImport = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Match article keys against the register
+ *
+ * The article import reads its file in the browser (a supplier price list is larger than any request or response the host
+ * carries) and asks here which rows match an existing article: by article number, then by name, as the parse route annotates
+ * and the execute route matches. Takes the keys only, up to ARTICLE_MATCH_MAX_ROWS per call; answers one match or null per
+ * key, in order. Writes nothing.
+ */
+export const matchArticleImport = <ThrowOnError extends boolean = false>(
+  options?: Options<MatchArticleImportData, ThrowOnError>,
+): RequestResult<MatchArticleImportResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    MatchArticleImportResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/articles/match",
+    ...options,
+  });
+
+/**
  * Import confirmed article rows
  *
  * Creates the new articles, and updates or skips the existing ones. A revenue account that is not an active class 1-3
@@ -17927,6 +17974,31 @@ export const executeBankFileImport = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/import/bank-file/execute",
+    ...options,
+  });
+
+/**
+ * Attach a deposit specification
+ *
+ * multipart/form-data: `file`, Bankgirot's BG Max file (crm#1170) or the bank's own notification of incoming payments
+ * (ISO 20022 camt.054, crm#1883), and `apply` ("true" writes; anything else is the preview, which reads and matches only).
+ * Each deposit in the file is attached to the stored bank row that is that deposit, as the row's split (one part per
+ * payment with OCR, payer and amount), and each payment gets the open customer invoice its reference names. Never creates
+ * or changes a bank row; a deposit with no stored row is reported and attaches when the same file is uploaded after the
+ * next bank sync.
+ */
+export const attachDepositSpecification = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<AttachDepositSpecificationData, ThrowOnError>,
+): RequestResult<AttachDepositSpecificationResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    AttachDepositSpecificationResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/import/bank-file/deposit-specification",
     ...options,
   });
 

@@ -28515,6 +28515,31 @@
         ]
       }
     },
+    "/import/sie/append-plan": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Preview adding a file's new verifikat to an imported year",
+        "description": "The wizard's \"L\u00e4gg till nya verifikat\" preview (issue #108): what an append of the uploaded file to its imported year\nwould do, voucher by voucher, read-only. Takes the execute route's form. The same planner refuses at submit and decides\nin the job.",
+        "operationId": "plan_sie_append",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/import/sie/{import_id}": {
       "get": {
         "tags": [
@@ -28957,6 +28982,31 @@
         ]
       }
     },
+    "/import/articles/match": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Match article keys against the register",
+        "description": "The article import reads its file in the browser (a supplier price list is larger than any request or response the host\ncarries) and asks here which rows match an existing article: by article number, then by name, as the parse route annotates\nand the execute route matches. Takes the keys only, up to ARTICLE_MATCH_MAX_ROWS per call; answers one match or null per\nkey, in order. Writes nothing.",
+        "operationId": "match_article_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/import/articles/execute": {
       "post": {
         "tags": [
@@ -29065,6 +29115,31 @@
         "summary": "Import confirmed bank file rows",
         "description": "Imports the rows the person confirmed: the ledger they picked is checked first, then import_bank_file does what\nevery door does. A viewer is let through, and their rows land raw. The per-row skip list stays server-side: the\nwizard's preview already marked those rows; the answer keeps the count and its split by reason.",
         "operationId": "execute_bank_file_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/bank-file/deposit-specification": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Attach a deposit specification",
+        "description": "multipart/form-data: `file`, Bankgirot's BG Max file (crm#1170) or the bank's own notification of incoming payments\n(ISO 20022 camt.054, crm#1883), and `apply` (\"true\" writes; anything else is the preview, which reads and matches only).\nEach deposit in the file is attached to the stored bank row that is that deposit, as the row's split (one part per\npayment with OCR, payer and amount), and each payment gets the open customer invoice its reference names. Never creates\nor changes a bank row; a deposit with no stored row is reported and attaches when the same file is uploaded after the\nnext bank sync.",
+        "operationId": "attach_deposit_specification",
         "responses": {
           "200": {
             "description": "Successful Response",

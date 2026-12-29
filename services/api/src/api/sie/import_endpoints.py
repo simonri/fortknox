@@ -1,10 +1,11 @@
-"""The SIE import's routes (ports of src/app/api/import/sie/**, import_export.api.01):
+"""The SIE import's routes (ports of src/app/api/import/sie/**, import_export.api.01 and .17):
 
 GET    /import/sie                    the company's SIE imports, newest first (?limit, ?offset, ?status)
 POST   /import/sie/upload             a signed upload straight to storage, for a file too large for a form
 GET    /import/sie/holds              years an import holds, or whose opening balance needs a review
 GET    /import/sie/opening-balance-vouchers  the posted opening-balance vouchers in ?from_date..?to_date (Fortknox-only)
 POST   /import/sie/create-accounts    add the file's missing accounts to the chart
+POST   /import/sie/append-plan        what adding a file's new verifikat to its imported year would do
 POST   /import/sie/execute            submit a file as an import job
 GET    /import/sie/{import_id}               one import; ?progress answers only what a progress poll reads
 DELETE /import/sie/{import_id}               always refused: import history is kept
@@ -15,6 +16,7 @@ POST   /import/sie/{import_id}/replace       compatibility: queue the undo
 """
 
 import re
+from collections.abc import Mapping
 from datetime import date
 from typing import Annotated, Any, Literal
 
@@ -28,7 +30,7 @@ from api.accounts.account_classifier import js_parse_int
 from api.accounts.bas_data import BAS_REFERENCE
 from api.accounts.ops import DbResult, attempt
 from api.common.api_schemas._shared import SaneIsoDate
-from api.common.api_schemas.sie import SIECreateAccountsSchema, SIEJobActionSchema, SIEJobMappingsSchema, SIEJobOptionsSchema
+from api.common.api_schemas.sie import SIEAppendPlanOptionsSchema, SIECreateAccountsSchema, SIEJobActionSchema, SIEJobMappingsSchema, SIEJobOptionsSchema
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
 from api.common.js_json import json_parse
@@ -37,10 +39,10 @@ from api.common.user_facing import user_facing_code
 from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import UNDEFINED, SafeParseResult, ZInt, ZodModel, ZString, gt, lte, max_len, parse, regex, safe_parse, uuid, zod_output
 from api.parties.rows import json_rows
-from api.sie import service
+from api.sie import append, fiscal_year, service
 from api.sie.endpoints import router
 from api.sie.file_extensions import SIE_FILE_EXTENSION_PATTERN_SOURCE, has_sie_file_extension
-from api.sie.import_jobs import SIEJobValidationError, request_sie_job_action
+from api.sie.import_jobs import SIEIntakeNotFoundError, SIEJobValidationError, request_sie_job_action
 from api.sie.intake import SIERequestFile, read_sie_request_file
 from api.sie.intake_storage import create_signed_sie_upload
 from api.sie.job_contract import FILE_BYTES
@@ -301,7 +303,7 @@ async def execute_sie_import(request: Request, ctx: RouteContext) -> Response:
         return error_response(checked.error, log, request_id=request_id, details=_with_source_accounts(checked, source_of))
       mappings = zod_output(checked.data)
     else:
-      mappings = await _suggested_mappings(ctx, content)
+      mappings = await _suggested_mappings(ctx, service.parse_sie_file(content))
     job = await _submit(ctx, content, mappings, {**options, "filename": file.name}, file)
   except SIEJobValidationError as error:
     return sie_job_validation_response(error, log, request_id)
@@ -314,15 +316,64 @@ async def execute_sie_import(request: Request, ctx: RouteContext) -> Response:
   )
 
 
-async def _suggested_mappings(ctx: RouteContext, content: str) -> list[dict[str, Any]]:
+async def _suggested_mappings(ctx: RouteContext, parsed: Mapping[str, Any]) -> list[dict[str, Any]]:
   stored = await service.load_mappings(ctx.session, ctx.company_id)
   # The upload's own decision (#3312): a stored 9xxx target for an account with amounts would be refused by the job.
-  suggested = service.suggest_sie_mappings(service.parse_sie_file(content), list(BAS_REFERENCE), stored)
+  suggested = service.suggest_sie_mappings(parsed, list(BAS_REFERENCE), stored)
   return zod_output(parse(SIEJobMappingsSchema, suggested["mappings"]))
 
 
 async def _submit(ctx: RouteContext, content: str, mappings: list[dict[str, Any]], options: dict[str, Any], file: SIERequestFile) -> dict[str, Any]:
   return await service.submit_sie_job(ctx.session, ctx.company_id, ctx.user.id, content, mappings, options, file)
+
+
+@router.post("/import/sie/append-plan", summary="Preview adding a file's new verifikat to an imported year", response_model=None)
+@with_route_context("sie_import.append_plan")
+async def plan_sie_append(request: Request, ctx: RouteContext) -> Response:
+  """The wizard's "Lägg till nya verifikat" preview (issue #108): what an append of the uploaded file to its imported year
+  would do, voucher by voucher, read-only. Takes the execute route's form. The same planner refuses at submit and decides
+  in the job."""
+  log, request_id = ctx.log, ctx.request_id
+  try:
+    form = await request.form()
+    file = await read_sie_request_file(form, ctx.company_id)
+    if file is None:
+      return error_response_from_code("SIE_PARSE_NO_FILE", log, request_id=request_id)
+    if not has_sie_file_extension(file.name):
+      return error_response_from_code("SIE_PARSE_INVALID_TYPE", log, request_id=request_id)
+    try:
+      raw_options = json_parse(str(form.get("options", "{}")))
+    except ValueError:
+      return error_response_from_code("VALIDATION_ERROR", log, request_id=request_id)
+    options = safe_parse(SIEAppendPlanOptionsSchema, raw_options)
+    if options.data is None:
+      return error_response(options.error, log, request_id=request_id)
+    parsed = service.parse_sie_file(service.decode_sie_file(file.content))
+    if sent := form.get("mappings"):
+      try:
+        raw_mappings = json_parse(str(sent))
+      except ValueError:
+        return error_response_from_code("VALIDATION_ERROR", log, request_id=request_id)
+      checked = safe_parse(SIEJobMappingsSchema, raw_mappings)
+      if checked.data is None:
+        return error_response(checked.error, log, request_id=request_id)
+      mappings = zod_output(checked.data)
+    else:
+      mappings = await _suggested_mappings(ctx, parsed)
+    await fiscal_year.resolve_sie_fiscal_year(ctx.session, ctx.company_id, parsed)
+    plan = await append.plan_sie_append(ctx.session, ctx.company_id, parsed, mappings, zod_output(options.data))
+  except SIEIntakeNotFoundError:
+    return error_response_from_code(
+      "NOT_FOUND",
+      log,
+      request_id=request_id,
+      message_sv="Den uppladdade SIE-filen hittades inte. Ladda upp filen igen.",
+      message_en="The uploaded SIE file was not found. Upload the file again.",
+      details={"field": "storagePath"},
+    )
+  except SIEJobValidationError as error:
+    return sie_job_validation_response(error, log, request_id)
+  return JSONResponse({"data": jsonable_encoder(plan.to_json())})
 
 
 @router.get("/import/sie/{import_id}", summary="Get an SIE import", response_model=None)

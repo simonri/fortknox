@@ -942,12 +942,12 @@ src/app/api/extensions/arcim-migration/cleanup/cron/__tests__/route.test.ts,test
 src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,route,api,29,import_export,import_export.api.01,done,services/api/src/api/migration_providers/jobs.py run_oauth_cleanup (actor migration_providers.arcim_cleanup)
 src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/__tests__/route.test.ts,test,api,71,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py
 src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,route,api,28,import_export,import_export.api.01,done,services/api/src/api/migration_providers/jobs.py run_complete_invoice_lines (actor migration_providers.arcim_complete_invoice_lines)
-src/app/api/extensions/arcim-migration/document-import/cron/__tests__/route.test.ts,test,api,58,import_export,import_export.api.17,todo,
-src/app/api/extensions/arcim-migration/document-import/cron/route.ts,route,api,23,import_export,import_export.api.17,todo,
-src/app/api/extensions/arcim-migration/fortnox-topup/cron/__tests__/route.test.ts,test,api,52,import_export,import_export.api.17,todo,
-src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,route,api,25,import_export,import_export.api.17,todo,
-src/app/api/extensions/arcim-migration/register-repair/cron/__tests__/route.test.ts,test,api,60,import_export,import_export.api.17,todo,
-src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,route,api,29,import_export,import_export.api.17,todo,
+src/app/api/extensions/arcim-migration/document-import/cron/__tests__/route.test.ts,test,api,58,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps
+src/app/api/extensions/arcim-migration/document-import/cron/route.ts,route,api,23,import_export,import_export.api.17,done,services/api/src/api/migration_providers/jobs.py (actor migration_providers.arcim_document_import)
+src/app/api/extensions/arcim-migration/fortnox-topup/cron/__tests__/route.test.ts,test,api,52,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps
+src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,route,api,25,import_export,import_export.api.17,done,services/api/src/api/migration_providers/jobs.py (actor migration_providers.arcim_fortnox_topup)
+src/app/api/extensions/arcim-migration/register-repair/cron/__tests__/route.test.ts,test,api,60,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py TestSweeps
+src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,route,api,29,import_export,import_export.api.17,done,services/api/src/api/migration_providers/jobs.py (actor migration_providers.arcim_register_repair)
 src/app/api/extensions/arcim-migration/worker/cron/__tests__/route.test.ts,test,api,30,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_migration_provider_crons.py
 src/app/api/extensions/arcim-migration/worker/cron/route.ts,route,api,11,import_export,import_export.api.01,done,services/api/src/api/migration_providers/jobs.py run_migration_worker (actor migration_providers.arcim_worker)
 src/app/api/extensions/cloud-backup/auto-sync/cron/__tests__/route.test.ts,test,api,1124,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_backup_auto_sync.py
@@ -1020,18 +1020,18 @@ src/app/api/health/cron-runs/cron/route.ts,route,api,24,platform,platform.api.09
 src/app/api/health/route.ts,route,api,128,platform,platform.api.01,done,"services/api/src/api/common/endpoints.py (GET /health, 5 s cache, single flight); the Supabase-config branch has no counterpart"
 src/app/api/idempotency/cleanup/cron/route.ts,route,api,24,platform,platform.api.01,done,"delta b0b481b9d..f55bc8614; Dramatiq actor idempotency.cleanup in services/api/src/api/idempotency/jobs.py (30 * * * * UTC), PLAN 4.5; the change is maxDuration = 300 (a Vercel function limit), no actor counterpart"
 src/app/api/import/articles/__tests__/execute.test.ts,test,api,442,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_article_import_execute.py
-src/app/api/import/articles/__tests__/match.test.ts,test,api,87,import_export,import_export.api.17,todo,
+src/app/api/import/articles/__tests__/match.test.ts,test,api,87,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_article_import_match.py
 src/app/api/import/articles/__tests__/parse.test.ts,test,api,129,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_article_import_parse.py
 src/app/api/import/articles/execute/route.ts,route,api,389,import_export,import_export.api.01,done,services/api/src/api/sie/articles/endpoints.py execute_article_import_route; sie/articles/execute.py
-src/app/api/import/articles/match/route.ts,route,api,40,import_export,import_export.api.17,todo,
+src/app/api/import/articles/match/route.ts,route,api,40,import_export,import_export.api.17,done,services/api/src/api/sie/articles/endpoints.py match_article_import
 src/app/api/import/articles/parse/route.ts,route,api,28,import_export,import_export.api.01,done,services/api/src/api/sie/articles/endpoints.py parse_article_import
 src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,test,api,234,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_bank_file_undo.py
 src/app/api/import/bank-file/[id]/undo/route.ts,route,api,41,import_export,import_export.api.01,done,services/api/src/api/sie/bank_file/endpoints.py undo_bank_file_import
 src/app/api/import/bank-file/__tests__/route.test.ts,test,api,171,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_bank_file_list.py
 src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,test,api,196,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_bank_file_check_duplicates.py
 src/app/api/import/bank-file/check-duplicates/route.ts,route,api,69,import_export,import_export.api.01,done,services/api/src/api/sie/bank_file/endpoints.py check_bank_file_duplicates
-src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,api,167,import_export,import_export.api.17,todo,
-src/app/api/import/bank-file/deposit-specification/route.ts,route,api,56,import_export,import_export.api.17,todo,
+src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,api,167,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_deposit_specification_route.py
+src/app/api/import/bank-file/deposit-specification/route.ts,route,api,56,import_export,import_export.api.17,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
 src/app/api/import/bank-file/execute/__tests__/route.test.ts,test,api,695,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_bank_file_execute.py
 src/app/api/import/bank-file/execute/route.ts,route,api,119,import_export,import_export.api.01,done,services/api/src/api/sie/bank_file/endpoints.py execute_bank_file_import
 src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,api,386,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_bank_file_parse.py
@@ -1072,8 +1072,8 @@ src/app/api/import/sie/[id]/route.ts,route,api,59,import_export,import_export.ap
 src/app/api/import/sie/[id]/undo/__tests__/route.test.ts,test,api,26,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 src/app/api/import/sie/[id]/undo/route.ts,route,api,15,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py undo_sie_import
 src/app/api/import/sie/__tests__/route.test.ts,test,api,143,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
-src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,api,116,import_export,import_export.api.17,todo,
-src/app/api/import/sie/append-plan/route.ts,route,api,68,import_export,import_export.api.17,todo,
+src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,api,116,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_sie_append_plan_route.py
+src/app/api/import/sie/append-plan/route.ts,route,api,68,import_export,import_export.api.17,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
 src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,api,153,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 src/app/api/import/sie/create-accounts/route.ts,route,api,145,import_export,import_export.api.01,done,services/api/src/api/sie/import_endpoints.py create_sie_accounts
 src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,api,363,import_export,import_export.api.01,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
@@ -4048,12 +4048,12 @@ src/extensions/general/arcim-migration/__tests__/source-vat-codes.test.ts,test,a
 src/extensions/general/arcim-migration/__tests__/status-route.test.ts,test,api,577,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_arcim_status.py
 src/extensions/general/arcim-migration/__tests__/supplier-invoice-identity.test.ts,test,api,16,import_export,import_export.api.05,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_refresh_migrated_payment_state.py TestSupplierInvoiceIdentity; cases 2/2
 src/extensions/general/arcim-migration/index.ts,extension,api,2516,import_export,import_export.api.02,done,"services/api/src/api/migration_providers/extension.py (the 22 routes), connect_routes.py, sie_routes.py, document_routes.py, status_route.py, migrate_routes.py, route_common.py; the callback's browser hop: apps/web/src/routes/extensions/ext/arcim-migration/callback.tsx, apps/web/src/lib/providers/oauth-callback.ts"
-src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,api,36,import_export,import_export.api.17,todo,
+src/extensions/general/arcim-migration/lib/__tests__/company-mismatch-message.test.ts,test,api,36,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_company_mismatch.py
 src/extensions/general/arcim-migration/lib/__tests__/customer-invoice-copy-refusals.test.ts,test,api,147,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_underlag_provider_readers.py; ported early by import_export.api.03
 src/extensions/general/arcim-migration/lib/__tests__/customer-match.test.ts,test,api,322,import_export,import_export.api.17,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_customer_match.py; cases 32/32
 src/extensions/general/arcim-migration/lib/__tests__/customer-metadata.test.ts,test,api,267,import_export,import_export.api.02,done,services/api/src/api/tests/import_export/test_customer_metadata.py
-src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,test,api,158,import_export,import_export.api.17,todo,
-src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,test,api,458,import_export,import_export.api.17,todo,
+src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill-routes.test.ts,test,api,158,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_deduction_backfill_routes.py
+src/extensions/general/arcim-migration/lib/__tests__/deduction-backfill.test.ts,test,api,458,import_export,import_export.api.17,done,services/api/src/api/tests/import_export/test_deduction_backfill.py
 src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,test,api,487,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/document-import-run.test.ts,test,api,562,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/__tests__/entity-mapper-bokio-rows.test.ts,test,api,170,import_export,import_export.api.03,done,services/api/src/api/tests/import_export/test_entity_mapper_rows.py
@@ -4102,8 +4102,8 @@ src/extensions/general/arcim-migration/lib/complete-invoice-lines.ts,extension,a
 src/extensions/general/arcim-migration/lib/customer-invoice-copy-refusals.ts,extension,api,158,import_export,import_export.api.17,done,services/api/src/api/migration_providers/customer_invoice_copy_refusals.py; ported early by import_export.api.03
 src/extensions/general/arcim-migration/lib/customer-match.ts,extension,api,325,import_export,import_export.api.17,done,ported early by import_export.api.04: services/api/src/api/migration_providers/customer_match.py
 src/extensions/general/arcim-migration/lib/customer-metadata.ts,extension,api,295,import_export,import_export.api.02,done,services/api/src/api/migration_providers/customer_metadata.py
-src/extensions/general/arcim-migration/lib/deduction-backfill-routes.ts,extension,api,111,import_export,import_export.api.17,todo,
-src/extensions/general/arcim-migration/lib/deduction-backfill.ts,extension,api,570,import_export,import_export.api.17,todo,
+src/extensions/general/arcim-migration/lib/deduction-backfill-routes.ts,extension,api,111,import_export,import_export.api.17,done,services/api/src/api/migration_providers/deduction_backfill_routes.py
+src/extensions/general/arcim-migration/lib/deduction-backfill.ts,extension,api,570,import_export,import_export.api.17,done,services/api/src/api/migration_providers/deduction_backfill.py
 src/extensions/general/arcim-migration/lib/document-import-continuation.ts,extension,api,478,import_export,import_export.api.17,todo,
 src/extensions/general/arcim-migration/lib/document-import-run.ts,extension,api,506,import_export,import_export.api.17,done,"services/api/src/api/migration_providers/document_import_run.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/extensions/general/arcim-migration/lib/entity-mapper.ts,extension,api,1436,import_export,import_export.api.03,done,"services/api/src/api/migration_providers/entity_mapper.py; the invoice mappers and VAT resolution by import_export.api.02, the party mappers, type inference and buildFxRateIndex by import_export.api.03 (parity: tests/parity/import_export map_customer, map_supplier, map_*_invoice)"
@@ -7894,7 +7894,7 @@ src/lib/import/customers/__tests__/parser.test.ts,test,api,303,import_export,imp
 src/lib/import/customers/column-detector.ts,lib,api,167,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/customers/parser.ts,lib,api,301,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/customers/types.ts,lib,api,106,import_export,import_export.api.07,done,"services/api/src/api/sie/customers/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/customers/types.ts (import_export.web.04)"
-src/lib/import/deposit-specification.ts,lib,api,95,import_export,import_export.api.19,todo,
+src/lib/import/deposit-specification.ts,lib,api,95,import_export,import_export.api.19,done,services/api/src/api/sie/deposit_specification.py; ported early by import_export.api.17
 src/lib/import/import-business-events.ts,lib,api,86,import_export,import_export.api.19,done,ported early by import_export.api.01 and import_export.api.11: services/api/src/api/sie/opening_balance/business_events.py (its test row stays with its own chunk)
 src/lib/import/import-failure.ts,lib,api,179,import_export,import_export.api.07,done,"apps/web/src/lib/import/import-failure.ts (only the web app reads it: the wizards, the job card, sie-job-client)"
 src/lib/import/notices.ts,lib,api,126,import_export,import_export.api.07,done,"services/api/src/api/sie/notices.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/notices.ts (whole, import_export.api.06)"

@@ -1,17 +1,20 @@
-"""Bank file import routes (ports of src/app/api/import/bank-file/**, import_export.api.01):
+"""Bank file import routes (ports of src/app/api/import/bank-file/**, import_export.api.01 and .17):
 
 GET    /import/bank-file                    the company's bank file imports, newest first (?limit, ?offset, ?status)
 POST   /import/bank-file/parse              read a bank file and preview its rows
 POST   /import/bank-file/check-duplicates   which parsed rows execute will skip as duplicates (read-only)
 POST   /import/bank-file/execute            import the confirmed rows
+POST   /import/bank-file/deposit-specification  attach a deposit specification's payments to the stored bank rows
 DELETE /import/bank-file/{import_id}/undo   undo a completed import (owner/admin)
 """
 
+import math
 import re
 from decimal import Decimal
 from typing import Any
 
 from fastapi import Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from starlette.datastructures import UploadFile
 from starlette.responses import Response
@@ -43,7 +46,9 @@ from api.sie.bank_file.undo import undo_bank_import
 from api.sie.bank_file.workbook import decode_bank_file
 from api.sie.bgmax.parser import detect_bg_max
 from api.sie.camt054.parser import detect_camt054
+from api.sie.deposit_specification import attach_deposit_specification_file
 from api.sie.endpoints import router
+from api.sie.shared.encoding import decode_file_content
 from api.sie.shared.list_range import range_error
 from api.sie.shared.register_parse_route import size_mb
 from api.sie.shared.workbook_reader import UnreadableWorkbookError
@@ -284,6 +289,32 @@ async def execute_bank_file_import(request: Request, ctx: RouteContext) -> Respo
     return refused(outcome)
   summary = {key: value for key, value in outcome.ingest.items() if key != "skipped"}
   return JSONResponse({"data": {"import_id": outcome.import_id, **summary}})
+
+
+@router.post("/import/bank-file/deposit-specification", summary="Attach a deposit specification", response_model=None)
+@with_route_context("bank_file.deposit_specification", require_write=True)
+async def attach_deposit_specification(request: Request, ctx: RouteContext) -> Response:
+  """multipart/form-data: `file`, Bankgirot's BG Max file (crm#1170) or the bank's own notification of incoming payments
+  (ISO 20022 camt.054, crm#1883), and `apply` ("true" writes; anything else is the preview, which reads and matches only).
+  Each deposit in the file is attached to the stored bank row that is that deposit, as the row's split (one part per
+  payment with OCR, payer and amount), and each payment gets the open customer invoice its reference names. Never creates
+  or changes a bank row; a deposit with no stored row is reported and attaches when the same file is uploaded after the
+  next bank sync."""
+  form = await request.form()
+  file = form.get("file")
+  if not isinstance(file, UploadFile):
+    return error_response_from_code("BANK_FILE_NO_FILE", ctx.log, request_id=ctx.request_id)
+  data = await file.read()
+  if len(data) > _MAX_FILE_SIZE:
+    details = {"sizeMb": math.floor(len(data) / 1024 / 1024 + 0.5)}
+    return error_response_from_code("BANK_FILE_TOO_LARGE", ctx.log, request_id=ctx.request_id, details=details)
+
+  op = OperationContext(session=ctx.session, company_id=ctx.company_id, user_id=ctx.user.id, log=ctx.log)
+  outcome = await attach_deposit_specification_file(op, filename=file.filename or "", content=decode_file_content(data), dry_run=form.get("apply") != "true")
+  if not outcome["ok"]:
+    return operations.session_failure_response(outcome, ctx.log, ctx.request_id)
+  # The preview and the applied answer are the same summary; `applied` tells them apart.
+  return JSONResponse({"data": jsonable_encoder(outcome["preview"] if outcome.get("dryRun") else outcome["data"])})
 
 
 @router.delete("/import/bank-file/{import_id}/undo", summary="Undo a bank file import", response_model=None)

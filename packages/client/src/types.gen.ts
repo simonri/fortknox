@@ -17888,6 +17888,20 @@ export type ExecuteSieImportResponses = {
   200: unknown;
 };
 
+export type PlanSieAppendData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/append-plan";
+};
+
+export type PlanSieAppendResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type DeleteSieImportData = {
   body?: never;
   path: {
@@ -18159,6 +18173,20 @@ export type ParseArticleImportResponses = {
   200: unknown;
 };
 
+export type MatchArticleImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/articles/match";
+};
+
+export type MatchArticleImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ExecuteArticleImportRouteData = {
   body?: never;
   path?: never;
@@ -18223,6 +18251,20 @@ export type ExecuteBankFileImportData = {
 };
 
 export type ExecuteBankFileImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AttachDepositSpecificationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file/deposit-specification";
+};
+
+export type AttachDepositSpecificationResponses = {
   /**
    * Successful Response
    */

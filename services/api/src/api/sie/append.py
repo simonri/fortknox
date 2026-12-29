@@ -2,7 +2,7 @@
 (import_export.api.20) for the job's submission and preparation (PLAN 4.10)."""
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
@@ -33,11 +33,37 @@ class SIEAppendGroupResult:
 
 @dataclass(frozen=True, slots=True)
 class SIEAppendPlan:
-  """What the submission reads of planSIEAppend's plan; its counts, vouchers, series and warnings come with the port."""
+  """planSIEAppend's plan. The submission reads the first three; the rest, dicts under their TS keys, is what the preview
+  shows (import_export.api.20 fills it)."""
 
   fiscal_period_id: str | None
   base_import_id: str | None
   refusal: SIEAppendRefusal | None
+  fiscal_year: dict[str, str] | None = None
+  counts: dict[str, int] = field(default_factory=dict)
+  """total, present, conflicts, possibleDuplicates, new, toAdd."""
+  vouchers: list[dict[str, Any]] = field(default_factory=list)
+  """Every voucher that is not already booked, in file order (at most LIST_LIMIT)."""
+  vouchers_truncated: bool = False
+  series: list[dict[str, Any]] = field(default_factory=list)
+  year_series: list[str] = field(default_factory=list)
+  """The series the year already uses: where a new series can be mapped to."""
+  warnings: list[str] = field(default_factory=list)
+
+  def to_json(self) -> dict[str, Any]:
+    refusal = self.refusal
+    return {
+      "fiscalPeriodId": self.fiscal_period_id,
+      "baseImportId": self.base_import_id,
+      "fiscalYear": self.fiscal_year,
+      "counts": self.counts,
+      "vouchers": self.vouchers,
+      "vouchersTruncated": self.vouchers_truncated,
+      "series": self.series,
+      "yearSeries": self.year_series,
+      "warnings": self.warnings,
+      "refusal": {"code": refusal.code, "message": refusal.message, "details": refusal.details} if refusal else None,
+    }
 
 
 async def plan_sie_append(

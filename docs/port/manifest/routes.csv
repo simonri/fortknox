@@ -373,9 +373,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/[sector]/[slug]/data,DELETE GET POST,src/app/api/extensions/[sector]/[slug]/data/route.ts,integrations_core,,route_context,,105,done,delta b0b481b9d..f55bc8614 ported: services/api/src/api/integrations/endpoints.py GET POST DELETE /extensions/{sector}/{slug}/data
 /api/extensions/arcim-migration/cleanup/cron,GET,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,import_export,,custom,,29,replaced,"actor migration_providers.arcim_cleanup (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/arcim-migration/complete-invoice-lines/cron,GET,src/app/api/extensions/arcim-migration/complete-invoice-lines/cron/route.ts,import_export,,custom,,28,replaced,"actor migration_providers.arcim_complete_invoice_lines (PLAN 4.5: crons are actors, no HTTP route)"
-/api/extensions/arcim-migration/document-import/cron,GET,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,import_export,,custom,,23,todo,
-/api/extensions/arcim-migration/fortnox-topup/cron,GET,src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,import_export,,custom,,25,todo,
-/api/extensions/arcim-migration/register-repair/cron,GET,src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,import_export,,custom,,29,todo,
+/api/extensions/arcim-migration/document-import/cron,GET,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,import_export,,custom,,23,replaced,"actor migration_providers.arcim_document_import (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/arcim-migration/fortnox-topup/cron,GET,src/app/api/extensions/arcim-migration/fortnox-topup/cron/route.ts,import_export,,custom,,25,replaced,"actor migration_providers.arcim_fortnox_topup (PLAN 4.5: crons are actors, no HTTP route)"
+/api/extensions/arcim-migration/register-repair/cron,GET,src/app/api/extensions/arcim-migration/register-repair/cron/route.ts,import_export,,custom,,29,replaced,"actor migration_providers.arcim_register_repair (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/arcim-migration/worker/cron,GET,src/app/api/extensions/arcim-migration/worker/cron/route.ts,import_export,,custom,,11,replaced,"actor migration_providers.arcim_worker (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/cloud-backup/auto-sync/cron,GET,src/app/api/extensions/cloud-backup/auto-sync/cron/route.ts,import_export,,custom,,632,replaced,"actor backup.auto_sync (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/enable-banking/callback,GET,src/app/api/extensions/enable-banking/callback/route.ts,banking,,custom,yes,826,done,delta b0b481b9d..f55bc8614 ported by banking.api.01: GET /extensions/enable-banking/callback (services/api/src/api/open_banking/callback.py)
@@ -412,11 +412,11 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/health,GET,src/app/api/health/route.ts,platform,,custom,,128,done,GET /health (services/api/src/api/common/endpoints.py); /healthz kept
 /api/idempotency/cleanup/cron,GET,src/app/api/idempotency/cleanup/cron/route.ts,platform,,custom,,24,done,actor idempotency.cleanup (services/api/src/api/idempotency/jobs.py); maxDuration is Vercel-only
 /api/import/articles/execute,POST,src/app/api/import/articles/execute/route.ts,import_export,,route_context,yes,389,done,services/api/src/api/sie/articles/endpoints.py execute_article_import_route; sie/articles/execute.py
-/api/import/articles/match,POST,src/app/api/import/articles/match/route.ts,import_export,,route_context,,40,todo,
+/api/import/articles/match,POST,src/app/api/import/articles/match/route.ts,import_export,,route_context,,40,done,services/api/src/api/sie/articles/endpoints.py match_article_import
 /api/import/articles/parse,POST,src/app/api/import/articles/parse/route.ts,import_export,,custom,,28,done,services/api/src/api/sie/articles/endpoints.py parse_article_import
 /api/import/bank-file/[id]/undo,DELETE,src/app/api/import/bank-file/[id]/undo/route.ts,import_export,,route_context,,41,done,services/api/src/api/sie/bank_file/endpoints.py undo_bank_file_import
 /api/import/bank-file/check-duplicates,POST,src/app/api/import/bank-file/check-duplicates/route.ts,import_export,,route_context,,69,done,services/api/src/api/sie/bank_file/endpoints.py check_bank_file_duplicates
-/api/import/bank-file/deposit-specification,POST,src/app/api/import/bank-file/deposit-specification/route.ts,import_export,,route_context,,56,todo,
+/api/import/bank-file/deposit-specification,POST,src/app/api/import/bank-file/deposit-specification/route.ts,import_export,,route_context,,56,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
 /api/import/bank-file/execute,POST,src/app/api/import/bank-file/execute/route.ts,import_export,,route_context,,119,done,services/api/src/api/sie/bank_file/endpoints.py execute_bank_file_import
 /api/import/bank-file/parse,POST,src/app/api/import/bank-file/parse/route.ts,import_export,,route_context,,191,done,services/api/src/api/sie/bank_file/endpoints.py parse_bank_file_upload
 /api/import/bank-file,GET,src/app/api/import/bank-file/route.ts,import_export,,route_context,,85,done,services/api/src/api/sie/bank_file/endpoints.py list_bank_file_imports
@@ -436,7 +436,7 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/import/sie/[id]/replace,POST,src/app/api/import/sie/[id]/replace/route.ts,import_export,,route_context,,15,done,services/api/src/api/sie/import_endpoints.py replace_sie_import
 /api/import/sie/[id],DELETE GET,src/app/api/import/sie/[id]/route.ts,import_export,,route_context,,59,done,"services/api/src/api/sie/import_endpoints.py get_sie_import, delete_sie_import"
 /api/import/sie/[id]/undo,DELETE,src/app/api/import/sie/[id]/undo/route.ts,import_export,,route_context,,15,done,services/api/src/api/sie/import_endpoints.py undo_sie_import
-/api/import/sie/append-plan,POST,src/app/api/import/sie/append-plan/route.ts,import_export,,route_context,,68,todo,
+/api/import/sie/append-plan,POST,src/app/api/import/sie/append-plan/route.ts,import_export,,route_context,,68,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
 /api/import/sie/create-accounts,POST,src/app/api/import/sie/create-accounts/route.ts,import_export,,route_context,,145,done,services/api/src/api/sie/import_endpoints.py create_sie_accounts
 /api/import/sie/execute,POST,src/app/api/import/sie/execute/route.ts,import_export,,route_context,,67,done,services/api/src/api/sie/import_endpoints.py execute_sie_import
 /api/import/sie/holds,GET,src/app/api/import/sie/holds/route.ts,import_export,,route_context,,9,done,services/api/src/api/sie/import_endpoints.py list_sie_import_holds

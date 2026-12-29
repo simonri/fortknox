@@ -53,6 +53,7 @@ import {
   arsredovisningSignaturesList,
   arsredovisningVersionsCreate,
   arsredovisningVersionsList,
+  attachDepositSpecification,
   attachDocument,
   attachImportDocument,
   attachmentFile,
@@ -604,6 +605,7 @@ import {
   markSupplierInvoicePaid,
   markTaxPaymentPaid,
   markVatFiling,
+  matchArticleImport,
   matchBatchRoute,
   matchExpensePayout,
   matchInvoice,
@@ -651,6 +653,7 @@ import {
   paySalaryViaBank,
   periodStatus,
   pipeline,
+  planSieAppend,
   pollConnection,
   pollLinkConnection,
   pollLinkSigning,
@@ -1010,6 +1013,7 @@ import type {
   ArsredovisningVersionsCreateError,
   ArsredovisningVersionsListData,
   ArsredovisningVersionsListError,
+  AttachDepositSpecificationData,
   AttachDocumentData,
   AttachDocumentError,
   AttachImportDocumentData,
@@ -1802,6 +1806,7 @@ import type {
   MarkTaxPaymentPaidData,
   MarkTaxPaymentPaidError,
   MarkVatFilingData,
+  MatchArticleImportData,
   MatchBatchRouteData,
   MatchBatchRouteError,
   MatchExpensePayoutData,
@@ -1868,6 +1873,7 @@ import type {
   PeriodStatusData,
   PipelineData,
   PipelineError,
+  PlanSieAppendData,
   PollConnectionData,
   PollConnectionError,
   PollLinkConnectionData,
@@ -25246,6 +25252,33 @@ export const executeSieImportMutation = (
 };
 
 /**
+ * Preview adding a file's new verifikat to an imported year
+ *
+ * The wizard's "Lägg till nya verifikat" preview (issue #108): what an append of the uploaded file to its imported year
+ * would do, voucher by voucher, read-only. Takes the execute route's form. The same planner refuses at submit and decides
+ * in the job.
+ */
+export const planSieAppendMutation = (
+  options?: Partial<Options<PlanSieAppendData>>,
+): UseMutationOptions<unknown, DefaultError, Options<PlanSieAppendData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<PlanSieAppendData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await planSieAppend({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Refuse to delete an SIE import
  *
  * Import history is kept, also a failed legacy import's, whose outcome nobody knows.
@@ -25590,6 +25623,38 @@ export const parseArticleImportMutation = (
 };
 
 /**
+ * Match article keys against the register
+ *
+ * The article import reads its file in the browser (a supplier price list is larger than any request or response the host
+ * carries) and asks here which rows match an existing article: by article number, then by name, as the parse route annotates
+ * and the execute route matches. Takes the keys only, up to ARTICLE_MATCH_MAX_ROWS per call; answers one match or null per
+ * key, in order. Writes nothing.
+ */
+export const matchArticleImportMutation = (
+  options?: Partial<Options<MatchArticleImportData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<MatchArticleImportData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<MatchArticleImportData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await matchArticleImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
  * Import confirmed article rows
  *
  * Creates the new articles, and updates or skips the existing ones. A revenue account that is not an active class 1-3
@@ -25734,6 +25799,40 @@ export const executeBankFileImportMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await executeBankFileImport({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Attach a deposit specification
+ *
+ * multipart/form-data: `file`, Bankgirot's BG Max file (crm#1170) or the bank's own notification of incoming payments
+ * (ISO 20022 camt.054, crm#1883), and `apply` ("true" writes; anything else is the preview, which reads and matches only).
+ * Each deposit in the file is attached to the stored bank row that is that deposit, as the row's split (one part per
+ * payment with OCR, payer and amount), and each payment gets the open customer invoice its reference names. Never creates
+ * or changes a bank row; a deposit with no stored row is reported and attaches when the same file is uploaded after the
+ * next bank sync.
+ */
+export const attachDepositSpecificationMutation = (
+  options?: Partial<Options<AttachDepositSpecificationData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<AttachDepositSpecificationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<AttachDepositSpecificationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await attachDepositSpecification({
         ...options,
         ...fnOptions,
         throwOnError: true,

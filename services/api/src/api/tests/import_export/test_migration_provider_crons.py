@@ -3,6 +3,8 @@
 - cleanup/cron/__tests__/route.test.ts (7): the CRON_SECRET cases (2) have no counterpart (PLAN 4.5).
 - complete-invoice-lines/cron/__tests__/route.test.ts (6): 1 CRON_SECRET case dropped.
 - worker/cron/__tests__/route.test.ts (3): 1 CRON_SECRET case dropped.
+- document-import/cron (4), fortnox-topup/cron (4) and register-repair/cron/__tests__/route.test.ts (6): 1 CRON_SECRET
+  case dropped each.
 
 The cleanup runs against real provider_otc and provider_consent_tokens rows; a 500 is the run raising, which the cron
 context records as a failed run. The migration workers themselves are faked, as in the TS.
@@ -12,11 +14,23 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+import dramatiq
 import pytest
+from api.common import cron_context
 from api.integrations.registry import extension_registry
-from api.migration_providers import complete_bokio_supplier_invoices, consent_tokens, invoice_completion_worker, jobs, service
+from api.migration_providers import (
+  complete_bokio_supplier_invoices,
+  consent_tokens,
+  document_import_continuation,
+  fortnox_topup,
+  invoice_completion_worker,
+  jobs,
+  repair_imported_registers,
+  service,
+)
 from api.migration_providers.consent_tokens import LegacySeal, open_consent_token
 from api.models.user import User
+from api.tests.import_export.arcim import Fake, Fakes
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -210,3 +224,73 @@ class TestMigrationWorker:
     monkeypatch.setattr(service, "run_provider_migration_worker", worker)
     assert await jobs.run_migration_worker() == {"data": {"jobs": 1, "batches": 20}}
     assert len(calls) == 1
+
+
+STARTED_AT = 1_790_000_000_000
+SKIPPED = {"skipped": True, "reason": "extension_disabled", "processed": 0}
+
+
+def _time_limit(actor_name: str) -> int:
+  return dramatiq.get_broker().get_actor(actor_name).options["time_limit"]
+
+
+class TestSweeps:
+  """The crons that hand a sweep its deadlines: what they pass on, how they answer, and that a disabled extension runs
+  nothing."""
+
+  @pytest.fixture(autouse=True)
+  def _clock(self, monkeypatch: pytest.MonkeyPatch, enabled: None) -> None:
+    monkeypatch.setattr(cron_context, "_now_ms", lambda: STARTED_AT)
+
+  @pytest.fixture
+  def underlag(self, monkeypatch: pytest.MonkeyPatch) -> Fake:
+    counts = {"eligible": 1, "claimed": 1, "slices": 1, "completed": 0, "reconnect": 0, "failed": 0, "interrupted": 0, "released": 0}
+    return Fakes(monkeypatch).patch(document_import_continuation, "run_document_import_continuation", counts)
+
+  @pytest.fixture
+  def topup(self, monkeypatch: pytest.MonkeyPatch) -> Fake:
+    counts = {"due": 2, "ran": 2, "added": 1, "nothingNew": 1, "failed": 0, "stopped": 0, "running": 0}
+    return Fakes(monkeypatch).patch(fortnox_topup, "run_fortnox_topups", counts)
+
+  @pytest.fixture
+  def repair(self, monkeypatch: pytest.MonkeyPatch) -> Fake:
+    summary = {"pending": 3, "worked": 2, "finished": 1, "changed": 40, "errors": 0}
+    return Fakes(monkeypatch).patch(repair_imported_registers, "run_register_repair", summary)
+
+  async def test_a_disabled_extension_runs_none_of_them(self, underlag: Fake, topup: Fake, repair: Fake, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(extension_registry, "get", lambda _ext_id: None)
+    for run in (jobs.run_document_import, jobs.run_fortnox_topup, jobs.run_register_repair):
+      assert await run() == SKIPPED
+    assert (underlag.calls, topup.calls, repair.calls) == ([], [], [])
+
+  async def test_the_underlag_sweep_goes_on_until_690_s_in_and_is_cut_at_770_s_under_its_800_s_limit(self, underlag: Fake) -> None:
+    assert await jobs.run_document_import() == {"data": underlag.answer}
+    assert underlag.calls == [((), {"deadline": STARTED_AT + 690_000, "hard_deadline": STARTED_AT + 770_000})]
+    assert _time_limit("migration_providers.arcim_document_import") == 800_000
+
+  async def test_the_topup_starts_no_company_after_600_s_and_cuts_one_at_760_s_under_its_800_s_limit(self, topup: Fake) -> None:
+    assert await jobs.run_fortnox_topup() == {"data": topup.answer}
+    assert topup.calls == [((), {"deadline": STARTED_AT + 600_000, "hard_deadline": STARTED_AT + 760_000})]
+    assert _time_limit("migration_providers.arcim_fortnox_topup") == 800_000
+
+  async def test_the_register_repair_stops_starting_work_150_s_in_half_its_limit(self, repair: Fake) -> None:
+    assert await jobs.run_register_repair() == {"data": repair.answer}
+    assert repair.calls == [((STARTED_AT + 150_000,), {})]
+    assert _time_limit("migration_providers.arcim_register_repair") == 300_000
+
+  async def test_the_register_repair_stands_when_one_companys_progress_could_not_be_saved(self, repair: Fake) -> None:
+    repair.answer = {"pending": 4, "worked": 4, "finished": 2, "changed": 12, "errors": 1}
+    assert await jobs.run_register_repair() == {"data": repair.answer}
+
+  async def test_the_register_repair_fails_when_no_companys_progress_could_be_saved(self, repair: Fake) -> None:
+    repair.answer = {"pending": 4, "worked": 4, "finished": 0, "changed": 0, "errors": 4}
+    with pytest.raises(RuntimeError, match="register repair saved no progress: 4 of 4 companies failed"):
+      await jobs.run_register_repair()
+    repair.answer = {"pending": 0, "worked": 0, "finished": 0, "changed": 0, "errors": 0}
+    assert await jobs.run_register_repair() == {"data": repair.answer}
+
+  async def test_a_failure_surfaces_instead_of_an_empty_successful_run(self, underlag: Fake, topup: Fake, repair: Fake) -> None:
+    for fake, run in ((underlag, jobs.run_document_import), (topup, jobs.run_fortnox_topup), (repair, jobs.run_register_repair)):
+      fake.answer = RuntimeError("database unavailable")
+      with pytest.raises(RuntimeError, match="database unavailable"):
+        await run()
