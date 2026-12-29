@@ -610,3 +610,7 @@ stubs,web:apps/web/src/components/signing/SigningPage.tsx,done,ported by corpora
 stubs,web:apps/web/src/components/signing/SigningRequestCard.tsx,done,ported by corporate.web.04
 stubs,web:apps/web/src/components/signing/use-signing-availability.ts,done,ported by corporate.web.04
 stubs,web:apps/web/src/components/signing/use-signing-availability.ts arsredovisning,done,ported by corporate.web.04
+files,src/components/signing/SigningRequestsList.tsx,done,apps/web/src/components/signing/SigningRequestsList.tsx; tests: apps/web/src/components/signing/SigningRequestsList.test.tsx
+files,src/components/signing/SigningRequestsSection.tsx,done,apps/web/src/components/signing/SigningRequestsSection.tsx (the Section of components/arkiv/DefList is a stub); tests: apps/web/src/components/signing/SigningRequestsSection.test.tsx
+stubs,web:apps/web/src/components/signing/SigningRequestsList.tsx,done,ported by corporate.web.04
+chunks,corporate.web.04,done,"parts 1, 2 and 3"

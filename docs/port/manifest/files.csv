@@ -3735,8 +3735,8 @@ src/components/signing/SigningDocument.tsx,component,web,323,corporate,corporate
 src/components/signing/SigningPage.tsx,component,web,895,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningPage.tsx (file links through apps/web/src/components/signing/SigningFileLink.tsx); tests: apps/web/src/components/signing/SigningPage.test.tsx
 src/components/signing/SigningRequestCard.tsx,component,web,199,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestCard.tsx; tests: apps/web/src/components/signing/SigningRequestCard.test.tsx
 src/components/signing/SigningRequestsHome.tsx,component,web,205,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsHome.tsx; tests: apps/web/src/components/signing/SigningRequestsHome.test.tsx
-src/components/signing/SigningRequestsList.tsx,component,web,197,corporate,corporate.web.04,todo,
-src/components/signing/SigningRequestsSection.tsx,component,web,60,corporate,corporate.web.04,todo,
+src/components/signing/SigningRequestsList.tsx,component,web,197,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsList.tsx; tests: apps/web/src/components/signing/SigningRequestsList.test.tsx
+src/components/signing/SigningRequestsSection.tsx,component,web,60,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsSection.tsx (the Section of components/arkiv/DefList is a stub); tests: apps/web/src/components/signing/SigningRequestsSection.test.tsx
 src/components/signing/VerifyPage.tsx,component,web,132,corporate,corporate.web.05,todo,
 src/components/signing/signer-fields.ts,component,web,15,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/signer-fields.ts; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
 src/components/signing/signing-client.ts,component,web,224,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/signing-client.ts; tests: apps/web/src/components/signing/SigningPage.test.tsx and RequestSignatureDialog.test.tsx

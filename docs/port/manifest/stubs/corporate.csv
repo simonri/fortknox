@@ -133,3 +133,4 @@ web:apps/web/src/components/signing/VerifyPage.tsx,corporate,corporate.web.01,"s
 web:apps/web/src/lib/company-lookup/fetch-company-lookup.ts,company_lookup,corporate.web.04,"src/lib/company-lookup/fetch-company-lookup.ts:fetchCompanyLookup and CompanyLookupOutcome (non-throwing: always disabled, which opens the manual fields)"
 web:apps/web/src/lib/company-lookup/types.ts,company_lookup,corporate.web.04,src/lib/company-lookup/types.ts:CompanyLookupResult (type only)
 web:apps/web/src/components/signing/SigningRequestsList.tsx,corporate,corporate.web.04,"src/components/signing/SigningRequestsList.tsx:SigningRequestsList (same chunk, part 3; props kept, rendering throws)"
+web:apps/web/src/components/arkiv/DefList.tsx,arkiv,corporate.web.04,"src/components/arkiv/DefList.tsx:Section (props kept; rendering throws; SigningRequestsSection, which only the Arkiv record draws)"
