@@ -4039,7 +4039,7 @@ src/lib/providers/__tests__/settlement.test.ts,test,import_export,15,115,done,se
 src/lib/providers/__tests__/source-voucher.test.ts,test,import_export,6,56,done,services/api/src/api/tests/import_export/test_source_voucher.py; cases 6/6; ported early by import_export.api.14
 src/lib/providers/__tests__/underlag-import.test.ts,test,import_export,1,14,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
 src/lib/providers/__tests__/with-provider-call.test.ts,test,import_export,30,386,done,services/api/src/api/tests/import_export/test_provider_error_classification.py; cases 34/34
-src/lib/providers/__tests__/year-selection.test.ts,test,import_export,13,87,todo,
+src/lib/providers/__tests__/year-selection.test.ts,test,import_export,13,87,done,apps/web/src/lib/providers/year-selection.test.ts; cases 13/13
 src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,import_export,5,56,done,services/api/src/api/tests/import_export/test_lundify_activation.py; cases 5/5
 src/lib/providers/bjornlunden/__tests__/client.test.ts,test,import_export,13,202,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 13/13
 src/lib/providers/bjornlunden/__tests__/mapper.test.ts,test,import_export,23,314,done,services/api/src/api/tests/import_export/test_bjornlunden_mapper.py; cases 23/23

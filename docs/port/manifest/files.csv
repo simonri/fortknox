@@ -9434,7 +9434,7 @@ src/lib/providers/__tests__/settlement.test.ts,test,api,115,import_export,import
 src/lib/providers/__tests__/source-voucher.test.ts,test,api,56,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_source_voucher.py; cases 6/6; ported early by import_export.api.14
 src/lib/providers/__tests__/underlag-import.test.ts,test,api,14,import_export,import_export.api.15,done,services/api/src/api/tests/import_export/test_provider_registers.py; cases 1/1
 src/lib/providers/__tests__/with-provider-call.test.ts,test,api,386,import_export,import_export.api.16,done,services/api/src/api/tests/import_export/test_provider_error_classification.py; cases 34/34
-src/lib/providers/__tests__/year-selection.test.ts,test,api,87,import_export,import_export.api.21,todo,
+src/lib/providers/__tests__/year-selection.test.ts,test,api,87,import_export,import_export.api.21,done,apps/web/src/lib/providers/year-selection.test.ts
 src/lib/providers/amounts.ts,lib,api,140,import_export,import_export.api.13,done,"services/api/src/api/migration_providers/amounts.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
 src/lib/providers/bjornlunden/__tests__/activation.test.ts,test,api,56,import_export,import_export.api.13,done,services/api/src/api/tests/import_export/test_lundify_activation.py; cases 5/5
 src/lib/providers/bjornlunden/__tests__/client.test.ts,test,api,202,import_export,import_export.api.13,done,ported early by import_export.api.04: services/api/src/api/tests/import_export/test_provider_logins.py; cases 13/13
@@ -9531,7 +9531,7 @@ src/lib/providers/wint/mapper.ts,lib,api,284,import_export,import_export.api.15,
 src/lib/providers/wint/oauth.ts,lib,api,155,import_export,import_export.api.15,done,ported early by import_export.api.04: services/api/src/api/migration_providers/provider_oauth.py
 src/lib/providers/wint/sie-builder.ts,lib,api,375,import_export,import_export.api.16,done,ported early by import_export.api.05: services/api/src/api/migration_providers/wint_sie_builder.py; parity import_export/render_wint_sie
 src/lib/providers/with-provider-call.ts,lib,api,310,import_export,import_export.api.16,done,"services/api/src/api/migration_providers/provider_errors.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-src/lib/providers/year-selection.ts,lib,api,76,import_export,import_export.api.21,todo,also web: apps/web/src/lib/providers/year-selection.ts (integrations_core.delta.02)
+src/lib/providers/year-selection.ts,lib,api,76,import_export,import_export.api.21,done,apps/web/src/lib/providers/year-selection.ts (web only; its importers are the Import workspace and onboarding's ProviderStep; copied by integrations_core.delta.02)
 src/lib/questions/__tests__/amounts.test.ts,test,api,104,agent,agent.api.25,todo,
 src/lib/questions/__tests__/answer-fact.test.ts,test,api,55,agent,agent.api.25,todo,
 src/lib/questions/__tests__/answer.test.ts,test,api,405,agent,agent.api.25,todo,

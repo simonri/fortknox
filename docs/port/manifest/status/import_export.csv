@@ -83,7 +83,7 @@ db_objects,function:undo_sie_import,dropped,dropped upstream at f55bc8614
 files,src/lib/providers/catalog.ts,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/catalog.ts (integrations_core.delta.02)
 files,src/lib/providers/types.ts,done,"services/api/src/api/migration_providers/: ResourceConfig in provider_dto.py and each provider's in its <provider>_config.py, RateLimitConfig in rate_limiter.py, OAuthConfig and TokenResponse in provider_oauth.py, ProviderName in provider_catalog.py; also web: apps/web/src/lib/providers/types.ts (integrations_core.delta.02)"
 files,src/lib/providers/preview-counts.ts,done,apps/web/src/lib/providers/preview-counts.ts (web only; the counts are answered by services/api/src/api/migration_providers/sie_routes.py)
-files,src/lib/providers/year-selection.ts,todo,also web: apps/web/src/lib/providers/year-selection.ts (integrations_core.delta.02)
+files,src/lib/providers/year-selection.ts,done,apps/web/src/lib/providers/year-selection.ts (web only; its importers are the Import workspace and onboarding's ProviderStep; copied by integrations_core.delta.02)
 files,src/lib/providers/underlag-import.ts,done,services/api/src/api/migration_providers/provider_catalog.py; ported early by import_export.api.02; also web: apps/web/src/lib/providers/underlag-import.ts (at the pin by integrations_core.delta.02)
 chunks,import_export.delta.01,done,
 files,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,done,services/api/src/api/migration_providers/jobs.py run_oauth_cleanup (actor migration_providers.arcim_cleanup)
@@ -1552,3 +1552,6 @@ files,src/lib/import/sie-result-transfer.ts,done,services/api/src/api/sie/result
 stubs,api.sie.result_transfer.book_file_result_transfer,done,ported by import_export.api.20 part 2
 stubs,api.sie.result_transfer.result_transfer_notice,done,ported by import_export.api.20 part 2
 chunks,import_export.api.20,done,all rows closed in 2 parts
+files,src/lib/providers/__tests__/year-selection.test.ts,done,apps/web/src/lib/providers/year-selection.test.ts
+tests,src/lib/providers/__tests__/year-selection.test.ts,done,apps/web/src/lib/providers/year-selection.test.ts; cases 13/13
+chunks,import_export.api.21,done,all rows closed
