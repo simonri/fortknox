@@ -1,18 +1,27 @@
-// Stub of Accounted's src/components/signing/signing-client.ts (corporate.web.05): the sender's calls the årsredovisning's
-// BankID signing and the stock count make (closing.web.02). Each call rejects with a PortStub, which its callers read as a failed request
-// (no requests, no members); SigningClientError, signingErrorBody, the two doors (corporate.web.01) and
-// fetchSigningAvailability (corporate.web.02) are the original values. Corporate replaces it with
-// its port. Row: docs/port/manifest/stubs/closing.csv.
+// Port of Accounted's src/components/signing/signing-client.ts. Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api). The signer's own calls (SignerClient, createSignerClient) come with the signing page that makes them (SigningPage).
+/**
+ * The browser side of BankID document signing (lib/signing).
+ *
+ * Two halves:
+ *   - The signer's calls, behind one base path so the same page serves both
+ *     doors: /api/signera/<token> (anyone holding the mailed link; the token
+ *     is the credential, so it travels in the path and never in a header or
+ *     a log line) and /api/signing/me/<signerId> (a logged-in member who is
+ *     the signer). Both answer the same shapes (lib/signing/ceremony-routes.ts).
+ *   - The sender's session calls: availability, create, list, cancel, remind.
+ *
+ * Every failure is thrown as a SigningClientError carrying the canonical
+ * envelope ({ error: { code, message, message_en } }), so a caller maps it
+ * with getErrorMessage and branches on `code`.
+ */
 
 import { type ApiFetchInit, apiFetch } from "@/lib/extensions/api-fetch";
-import { PortStub } from "@/lib/port-stub";
 import type {
   CreatedSigningRequest,
+  RemindedSigner,
+  SigningRequestStatusFilter,
   SigningRequestView,
 } from "@/lib/signing/requests";
-
-const stub = (name: string) =>
-  new PortStub(`src/components/signing/signing-client.ts:${name}`);
 
 export class SigningClientError extends Error {
   readonly body: unknown;
@@ -20,10 +29,26 @@ export class SigningClientError extends Error {
 
   constructor(body: unknown, status: number) {
     super(`signing request failed (${status})`);
-    this.name = "SigningClientError";
     this.body = body;
     this.status = status;
+    this.name = "SigningClientError";
   }
+
+  get code(): string | null {
+    const code = (this.body as { error?: { code?: unknown } } | null)?.error
+      ?.code;
+    return typeof code === "string" ? code : null;
+  }
+}
+
+/** The error envelope of a thrown call, for getErrorMessage; null for a network failure. */
+export function signingErrorBody(error: unknown): unknown {
+  return error instanceof SigningClientError ? error.body : null;
+}
+
+/** The structured code of a thrown call, or null. */
+export function signingErrorCode(error: unknown): string | null {
+  return error instanceof SigningClientError ? error.code : null;
 }
 
 async function send<T>(input: string, init?: ApiFetchInit): Promise<T> {
@@ -44,10 +69,9 @@ async function send<T>(input: string, init?: ApiFetchInit): Promise<T> {
   return (body as { data: T }).data;
 }
 
-/** The error envelope of a thrown call, for getErrorMessage; null for a network failure. */
-export function signingErrorBody(error: unknown): unknown {
-  return error instanceof SigningClientError ? error.body : null;
-}
+// ---------------------------------------------------------------------------
+// The signer: /api/signera/<token> or /api/signing/me/<signerId>
+// ---------------------------------------------------------------------------
 
 /** The public door: the mailed link's token routes. */
 export function signerTokenBase(token: string): string {
@@ -59,10 +83,87 @@ export function memberSignerBase(signerId: string): string {
   return `/signing/me/${encodeURIComponent(signerId)}`;
 }
 
-export async function listSigningRequests(_params: {
-  annualReportVersionId?: string | null;
-}): Promise<SigningRequestView[]> {
-  throw stub("listSigningRequests");
+// ---------------------------------------------------------------------------
+// The sender: the session routes
+// ---------------------------------------------------------------------------
+
+export interface SigningAvailabilityView {
+  /** Signing exists for the active company (the rollout and a wired provider). */
+  offered: boolean;
+  /** It may send documents for signing (offered, and in its plan or trial). */
+  available: boolean;
+  /** It may send a locked årsredovisning to its board. */
+  arsredovisning: boolean;
+}
+
+export const SIGNING_UNAVAILABLE_VIEW: SigningAvailabilityView = {
+  offered: false,
+  available: false,
+  arsredovisning: false,
+};
+
+/** What the active company may do with BankID signing (GET /api/signing/availability). */
+export async function fetchSigningAvailability(): Promise<SigningAvailabilityView> {
+  const data = await send<Partial<SigningAvailabilityView>>(
+    "/signing/availability",
+  );
+  return {
+    offered: data.offered === true,
+    available: data.available === true,
+    arsredovisning: data.arsredovisning === true,
+  };
+}
+
+export interface CreateSigningRequestInput {
+  documentId: string;
+  title: string;
+  message: string | null;
+  expiresInDays: number;
+  signers: Array<{
+    name: string;
+    email: string | null;
+    roleLabel: string | null;
+    userId: string | null;
+    personalNumber: string | null;
+  }>;
+}
+
+export function createSigningRequest(
+  input: CreateSigningRequestInput,
+): Promise<CreatedSigningRequest> {
+  return send<CreatedSigningRequest>("/signing-requests", {
+    method: "POST",
+    body: JSON.stringify({
+      document_id: input.documentId,
+      title: input.title,
+      message: input.message,
+      expires_in_days: input.expiresInDays,
+      send_email: true,
+      signers: input.signers.map((s) => ({
+        name: s.name,
+        email: s.email,
+        role_label: s.roleLabel,
+        user_id: s.userId,
+        personal_number: s.personalNumber,
+      })),
+    }),
+  });
+}
+
+export function listSigningRequests(
+  params: {
+    documentId?: string | null;
+    annualReportVersionId?: string | null;
+    status?: SigningRequestStatusFilter | null;
+  } = {},
+): Promise<SigningRequestView[]> {
+  const query = new URLSearchParams();
+  if (params.documentId) query.set("document_id", params.documentId);
+  if (params.annualReportVersionId)
+    query.set("annual_report_version_id", params.annualReportVersionId);
+  if (params.status) query.set("status", params.status);
+  const qs = query.toString();
+  return send<SigningRequestView[]>(`/signing-requests${qs ? `?${qs}` : ""}`);
 }
 
 export interface ArsredovisningSigningInput {
@@ -82,46 +183,59 @@ export interface ArsredovisningSigningInput {
  * Send a locked årsredovisning version to the board for BankID signing: one
  * signer per pending slot, each slot's name and role from the roster.
  */
-export async function requestArsredovisningSigning(
-  _fiscalPeriodId: string,
-  _versionId: string,
-  _input: ArsredovisningSigningInput,
+export function requestArsredovisningSigning(
+  fiscalPeriodId: string,
+  versionId: string,
+  input: ArsredovisningSigningInput,
 ): Promise<CreatedSigningRequest> {
-  throw stub("requestArsredovisningSigning");
+  return send<CreatedSigningRequest>(
+    `/bookkeeping/fiscal-periods/${encodeURIComponent(fiscalPeriodId)}/arsredovisning/versions/${encodeURIComponent(versionId)}/signing-request`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        signers: input.signers.map((s) => ({
+          signature_id: s.signatureId,
+          email: s.email,
+          user_id: s.userId,
+          personal_number: s.personalNumber,
+        })),
+        message: input.message,
+        expires_in_days: input.expiresInDays,
+        send_email: input.sendEmail,
+      }),
+    },
+  );
 }
 
 /**
  * One request. A completed request whose signed copy and evidence package
  * never landed is sealed again by this read, so a list that sees one asks here.
  */
-export async function getSigningRequest(
-  _signingRequestId: string,
+export function getSigningRequest(
+  signingRequestId: string,
 ): Promise<SigningRequestView> {
-  throw stub("getSigningRequest");
-}
-
-export async function cancelSigningRequest(
-  _signingRequestId: string,
-): Promise<{ signing_request_id: string; cancelled: true }> {
-  throw stub("cancelSigningRequest");
-}
-
-export interface SigningAvailabilityView {
-  offered: boolean;
-  available: boolean;
-  arsredovisning: boolean;
-}
-
-/** What the active company may do with BankID signing (GET /api/signing/availability). */
-export async function fetchSigningAvailability(): Promise<SigningAvailabilityView> {
-  const data = await send<Partial<SigningAvailabilityView>>(
-    "/signing/availability",
+  return send<SigningRequestView>(
+    `/signing-requests/${encodeURIComponent(signingRequestId)}`,
   );
-  return {
-    offered: data.offered === true,
-    available: data.available === true,
-    arsredovisning: data.arsredovisning === true,
-  };
+}
+
+export function cancelSigningRequest(
+  signingRequestId: string,
+): Promise<{ signing_request_id: string; cancelled: true }> {
+  return send(
+    `/signing-requests/${encodeURIComponent(signingRequestId)}/cancel`,
+    { method: "POST" },
+  );
+}
+
+export function remindSigner(
+  signingRequestId: string,
+  signerId: string,
+): Promise<RemindedSigner> {
+  return send<RemindedSigner>(
+    `/signing-requests/${encodeURIComponent(signingRequestId)}/signers/${encodeURIComponent(signerId)}/remind`,
+    { method: "POST" },
+  );
 }
 
 /** The members of the active company (GET /api/company/members), as the signer picker needs them. */
@@ -134,5 +248,18 @@ export interface CompanyMemberOption {
 export async function fetchCompanyMemberOptions(): Promise<
   CompanyMemberOption[]
 > {
-  throw stub("fetchCompanyMemberOptions");
+  const data = await send<{
+    members?: Array<{
+      user_id: string;
+      email: string;
+      is_current_user?: boolean;
+    }>;
+  }>("/company/members");
+  return (data.members ?? [])
+    .filter((m) => m.user_id && m.email)
+    .map((m) => ({
+      user_id: m.user_id,
+      email: m.email,
+      is_current_user: m.is_current_user === true,
+    }));
 }

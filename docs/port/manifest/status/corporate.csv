@@ -123,7 +123,7 @@ files,src/lib/bolaget/__tests__/gate.test.ts,done,services/api/src/api/tests/cor
 tests,src/lib/bolaget/__tests__/gate.test.ts,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
 files,src/lib/bolaget/capital/__tests__/filing-year.test.ts,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
 tests,src/lib/bolaget/capital/__tests__/filing-year.test.ts,done,services/api/src/api/tests/corporate/test_gate.py; cases 6/6; ported early by corporate.api.01
-files,src/lib/formation/__tests__/rules.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
+files,src/lib/formation/__tests__/rules.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01; also web: apps/web/src/lib/formation/rules.test.ts (cases 16/16)
 tests,src/lib/formation/__tests__/rules.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
 files,src/lib/formation/__tests__/store.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
 tests,src/lib/formation/__tests__/store.test.ts,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
@@ -140,15 +140,15 @@ files,src/lib/bolaget/meetings/types.ts,done,ported early by corporate.api.01: s
 files,src/lib/commitments/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; also web: apps/web/src/lib/commitments/types.ts (corporate.api.05); parity tests/parity/corporate/vocabulary
 files,src/lib/commitments/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/schemas.py; parity tests/parity/corporate/schemas
 files,src/lib/formation/flags.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/flags.py
-files,src/lib/formation/constants.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/constants.py
-files,src/lib/formation/fiscal-year.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/fiscal_year.py
+files,src/lib/formation/constants.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/constants.py; also web: apps/web/src/lib/formation/constants.ts
+files,src/lib/formation/fiscal-year.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/fiscal_year.py; also web: apps/web/src/lib/formation/fiscal-year.ts
 files,src/lib/formation/document-model.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/document_model.py
-files,src/lib/formation/answers.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/answers.py; parity tests/parity/corporate/schemas
-files,src/lib/formation/rules.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/rules.py; parity tests/parity/corporate/formation_rules
+files,src/lib/formation/answers.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/answers.py; parity tests/parity/corporate/schemas; also web: apps/web/src/lib/formation/answers.ts
+files,src/lib/formation/rules.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/rules.py; parity tests/parity/corporate/formation_rules; also web: apps/web/src/lib/formation/rules.ts
 files,src/lib/formation/store.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/store.py and formation/repository.py
 files,src/lib/formation/route.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/route.py (no anonymous-session check: Auth0 has none)
 files,src/lib/formation/documents/context.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/context.py
-files,src/lib/formation/documents/catalog.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/catalog.py; parity tests/parity/corporate/vocabulary
+files,src/lib/formation/documents/catalog.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/catalog.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/formation/documents/catalog.ts
 stubs,api.corporate.service.company_for_pdf,done,ported by corporate.api.01: services/api/src/api/corporate/session.py
 stubs,api.corporate.gate.bolaget_gate,done,ported by corporate.api.01 with bolaget_hub_access: services/api/src/api/corporate/gate.py
 routes,src/app/api/formation/[id]/skill/route.ts,done,GET /formation/[id]/skill: services/api/src/api/corporate/formation/endpoints.py
@@ -209,7 +209,7 @@ files,src/lib/signing/__tests__/brand.test.ts,done,cases 3/3: services/api/src/a
 tests,src/lib/signing/__tests__/brand.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 files,src/lib/signing/__tests__/tokens.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 tests,src/lib/signing/__tests__/tokens.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
-files,src/lib/signing/types.ts,done,ported early by corporate.api.01: services/api/src/api/signing/types.py
+files,src/lib/signing/types.ts,done,ported early by corporate.api.01: services/api/src/api/signing/types.py; also web: apps/web/src/lib/signing/types.ts
 files,src/lib/signing/tokens.ts,done,ported early by corporate.api.01: services/api/src/api/signing/tokens.py
 files,src/lib/signing/brand.ts,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
 files,src/lib/signing/route.ts,done,ported early by corporate.api.01: services/api/src/api/signing/route.py
@@ -503,7 +503,7 @@ stubs,api.signing.logo.mail_logo,done,services/api/src/api/signing/logo.py
 stubs,api.signing.logo.company_initials,done,services/api/src/api/signing/logo.py
 stubs,api.signing.format.format_signing_moment,done,services/api/src/api/signing/format.py
 stubs,api.signing.format.format_signing_short_moment,done,services/api/src/api/signing/format.py
-files,src/lib/signing/requests.ts,done,services/api/src/api/signing/requests.py (rows in signing/repository.py)
+files,src/lib/signing/requests.ts,done,services/api/src/api/signing/requests.py (rows in signing/repository.py); also web: apps/web/src/lib/signing/requests.ts
 files,src/lib/signing/seal.ts,done,services/api/src/api/signing/seal.py; the signed PDF itself in signing/signed_pdf.py
 files,src/lib/signing/switched-on.ts,done,services/api/src/api/signing/switched_on.py
 files,src/lib/signing/verify.ts,done,services/api/src/api/signing/verify.py
@@ -586,3 +586,17 @@ files,src/components/commitments/CommitmentsRegister.tsx,done,apps/web/src/compo
 files,src/components/formation/FormationFields.tsx,done,apps/web/src/components/formation/FormationFields.tsx (FormationIssue in apps/web/src/lib/formation/rules.ts); tests: apps/web/src/components/formation/FormationFields.test.tsx
 stubs,web:apps/web/src/components/commitments/CommitmentsRegister.tsx,done,ported by corporate.web.03: apps/web/src/components/commitments/CommitmentsRegister.tsx
 chunks,corporate.web.03,done,
+files,src/components/formation/FormationFlow.tsx,done,apps/web/src/components/formation/FormationFlow.tsx; tests: apps/web/src/components/formation/FormationFlow.test.tsx
+files,src/components/formation/FormationPackage.tsx,done,apps/web/src/components/formation/FormationPackage.tsx (documents through downloadFile; the company lookup is a stub); tests: apps/web/src/components/formation/FormationFlow.test.tsx
+files,src/components/formation/FormationReview.tsx,done,apps/web/src/components/formation/FormationReview.tsx; tests: apps/web/src/components/formation/FormationFlow.test.tsx
+files,src/components/formation/FormationSteps.tsx,done,apps/web/src/components/formation/FormationSteps.tsx; tests: apps/web/src/components/formation/FormationFlow.test.tsx
+files,src/components/signing/CopyLink.tsx,done,apps/web/src/components/signing/CopyLink.tsx; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
+files,src/components/signing/RequestSignatureDialog.tsx,done,apps/web/src/components/signing/RequestSignatureDialog.tsx; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
+files,src/components/signing/signer-fields.ts,done,ported early by corporate.web.04: apps/web/src/components/signing/signer-fields.ts; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
+stubs,web:apps/web/src/components/formation/FormationFlow.tsx,done,ported by corporate.web.04 (FormationView in apps/web/src/lib/formation/store.ts)
+stubs,web:apps/web/src/components/signing/CopyLink.tsx,done,ported by corporate.web.04
+stubs,web:apps/web/src/components/signing/signer-fields.ts,done,ported by corporate.web.04
+stubs,web:apps/web/src/components/signing/signing-client.ts,done,ported by corporate.web.04: every sender call; the signer's calls (createSignerClient) were never stubbed and come with SigningPage
+stubs,web:apps/web/src/lib/signing/types.ts,done,ported by corporate.web.04 (the limits the forms check)
+stubs,web:apps/web/src/lib/signing/requests.ts,done,ported by corporate.web.04 (the shapes the routes answer; services/api has api/signing/requests.py)
+stubs,web:apps/web/src/lib/signing/requests.ts CreatedSigningRequest,done,ported by corporate.web.04

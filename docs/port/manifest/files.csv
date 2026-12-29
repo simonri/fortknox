@@ -3121,10 +3121,10 @@ src/components/extensions/general/use-receipt-hunt.ts,component,web,93,integrati
 src/components/extensions/shared/EmptyExtensionState.tsx,component,web,19,integrations_core,integrations_core.web.05,done,delta b0b481b9d..f55bc8614: +8/-10 ported: apps/web/src/components/extensions/shared/EmptyExtensionState.tsx renders EmptyState; icon is a component (lucide Puzzle as PuzzlePieceIcon until web_shell's icon set lands)
 src/components/extensions/shared/FeedConnectorPanel.tsx,component,web,575,integrations_core,integrations_core.web.06,done,"apps/web/src/components/extensions/shared/FeedConnectorPanel.tsx (routes as apiUrl absolute URLs for panelRequest's bearer token, lib/navigation useSearchParams/useAppRouter, lucide glyphs under the head names, types from a web copy of lib/feed-sync/sync-outcome); vitest apps/web/src/components/extensions/shared/feed-connector-panel.test.tsx (no original tests)"
 src/components/formation/FormationFields.tsx,component,web,223,corporate,corporate.web.03,done,apps/web/src/components/formation/FormationFields.tsx (FormationIssue in apps/web/src/lib/formation/rules.ts); tests: apps/web/src/components/formation/FormationFields.test.tsx
-src/components/formation/FormationFlow.tsx,component,web,261,corporate,corporate.web.04,todo,
-src/components/formation/FormationPackage.tsx,component,web,350,corporate,corporate.web.04,todo,
-src/components/formation/FormationReview.tsx,component,web,159,corporate,corporate.web.04,todo,
-src/components/formation/FormationSteps.tsx,component,web,444,corporate,corporate.web.04,todo,
+src/components/formation/FormationFlow.tsx,component,web,261,corporate,corporate.web.04,done,apps/web/src/components/formation/FormationFlow.tsx; tests: apps/web/src/components/formation/FormationFlow.test.tsx
+src/components/formation/FormationPackage.tsx,component,web,350,corporate,corporate.web.04,done,apps/web/src/components/formation/FormationPackage.tsx (documents through downloadFile; the company lookup is a stub); tests: apps/web/src/components/formation/FormationFlow.test.tsx
+src/components/formation/FormationReview.tsx,component,web,159,corporate,corporate.web.04,done,apps/web/src/components/formation/FormationReview.tsx; tests: apps/web/src/components/formation/FormationFlow.test.tsx
+src/components/formation/FormationSteps.tsx,component,web,444,corporate,corporate.web.04,done,apps/web/src/components/formation/FormationSteps.tsx; tests: apps/web/src/components/formation/FormationFlow.test.tsx
 src/components/icons/__tests__/icon-class.test.ts,test,web,35,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.test.ts; cases 5/5
 src/components/icons/animated-icon.tsx,component,web,92,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/animated-icon.tsx; moved to packages/ui/src/icons/animated-icon.tsx by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
 src/components/icons/icon-class.ts,component,web,52,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.ts; moved to packages/ui/src/icons/icon-class.ts by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
@@ -3729,8 +3729,8 @@ src/components/settings/use-stored-preference.ts,component,web,78,tenancy,tenanc
 src/components/settings/useApiKeys.ts,component,web,102,tenancy,tenancy.web.07,done,"delta b0b481b9d..f55bc8614: +23/-5; apps/web/src/components/settings/useApiKeys.ts at the pin ({mine} reads ?scope=mine, loadFailed in place of the toast), ported early by tenancy.delta.05 for ApiSettingsContent; the API's GET /settings/api-keys does not read scope=mine yet (FOLLOWUPS)"
 src/components/settings/useSettings.ts,component,web,126,tenancy,tenancy.web.07,done,delta b0b481b9d..f55bc8614: +14/-2; apps/web/src/components/settings/useSettings.ts at the pin (loadFailed; isFirstLoadPending is TanStack Query's isLoading)
 src/components/settings/useSettingsNavItems.ts,component,web,132,tenancy,tenancy.web.07,done,"delta b0b481b9d..f55bc8614: +63/-85; apps/web/src/components/settings/useSettingsNavItems.ts at the pin over lib/navigation/settings-sections.ts (Agenter split, Hjälp row, role filter, byrå group); /help is public_api's page, not served yet (FOLLOWUPS)"
-src/components/signing/CopyLink.tsx,component,web,36,corporate,corporate.web.04,todo,
-src/components/signing/RequestSignatureDialog.tsx,component,web,343,corporate,corporate.web.04,todo,
+src/components/signing/CopyLink.tsx,component,web,36,corporate,corporate.web.04,done,apps/web/src/components/signing/CopyLink.tsx; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
+src/components/signing/RequestSignatureDialog.tsx,component,web,343,corporate,corporate.web.04,done,apps/web/src/components/signing/RequestSignatureDialog.tsx; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
 src/components/signing/SigningDocument.tsx,component,web,323,corporate,corporate.web.04,todo,
 src/components/signing/SigningPage.tsx,component,web,895,corporate,corporate.web.04,todo,
 src/components/signing/SigningRequestCard.tsx,component,web,199,corporate,corporate.web.04,todo,
@@ -3738,7 +3738,7 @@ src/components/signing/SigningRequestsHome.tsx,component,web,205,corporate,corpo
 src/components/signing/SigningRequestsList.tsx,component,web,197,corporate,corporate.web.04,todo,
 src/components/signing/SigningRequestsSection.tsx,component,web,60,corporate,corporate.web.04,todo,
 src/components/signing/VerifyPage.tsx,component,web,132,corporate,corporate.web.05,todo,
-src/components/signing/signer-fields.ts,component,web,15,corporate,corporate.web.05,todo,
+src/components/signing/signer-fields.ts,component,web,15,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/signer-fields.ts; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
 src/components/signing/signing-client.ts,component,web,224,corporate,corporate.web.05,todo,
 src/components/signing/use-signing-availability.ts,component,web,44,corporate,corporate.web.05,todo,
 src/components/skattekonto/SkattekontoBookDialog.tsx,component,web,862,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx; test skattekonto-dialogs.test.tsx
@@ -7646,10 +7646,10 @@ src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,done,"services/api/s
 src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py; also web: apps/web/src/lib/forecast/types.ts
 src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation_documents.py; cases 38/38
 src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation_files.py; cases 3/3
-src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
+src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01; also web: apps/web/src/lib/formation/rules.test.ts (cases 16/16)
 src/lib/formation/__tests__/store.test.ts,test,api,101,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
-src/lib/formation/answers.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/answers.py; parity tests/parity/corporate/schemas
-src/lib/formation/constants.ts,lib,api,8,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/constants.py
+src/lib/formation/answers.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/answers.py; parity tests/parity/corporate/schemas; also web: apps/web/src/lib/formation/answers.ts
+src/lib/formation/constants.ts,lib,api,8,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/constants.py; also web: apps/web/src/lib/formation/constants.ts
 src/lib/formation/document-model.ts,lib,api,25,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/document_model.py
 src/lib/formation/documents/aktieagaravtal.ts,lib,api,169,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/aktieagaravtal.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/documents/aktiebok.ts,lib,api,60,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/aktiebok.py; parity tests/parity/corporate/formation_documents
@@ -7657,7 +7657,7 @@ src/lib/formation/documents/answer-sheet.ts,lib,api,304,corporate,corporate.api.
 src/lib/formation/documents/bank.ts,lib,api,111,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/bank.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/documents/bolaget-md.ts,lib,api,190,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/bolaget_md.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/documents/bolagsordning.ts,lib,api,92,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/bolagsordning.py; parity tests/parity/corporate/formation_documents
-src/lib/formation/documents/catalog.ts,lib,api,48,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/catalog.py; parity tests/parity/corporate/vocabulary
+src/lib/formation/documents/catalog.ts,lib,api,48,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/catalog.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/formation/documents/catalog.ts
 src/lib/formation/documents/context.ts,lib,api,14,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/context.py
 src/lib/formation/documents/facts.ts,lib,api,201,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/facts.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/documents/format.ts,lib,api,138,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/format.py; parity tests/parity/corporate/formation_documents
@@ -7667,11 +7667,11 @@ src/lib/formation/documents/skatteverket.ts,lib,api,176,corporate,corporate.api.
 src/lib/formation/documents/stiftelseurkund.ts,lib,api,144,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/stiftelseurkund.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/documents/styrelseprotokoll.ts,lib,api,140,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/styrelseprotokoll.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/docx.ts,lib,api,179,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/docx.py; parity tests/parity/corporate/formation_files
-src/lib/formation/fiscal-year.ts,lib,api,35,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/fiscal_year.py
+src/lib/formation/fiscal-year.ts,lib,api,35,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/fiscal_year.py; also web: apps/web/src/lib/formation/fiscal-year.ts
 src/lib/formation/flags.ts,lib,api,10,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/flags.py
 src/lib/formation/pdf.tsx,lib,api,147,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/pdf.py and corporate/templates/corporate/formation.html; parity tests/parity/corporate/formation_files
 src/lib/formation/route.ts,lib,api,39,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/route.py (no anonymous-session check: Auth0 has none)
-src/lib/formation/rules.ts,lib,api,201,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/rules.py; parity tests/parity/corporate/formation_rules
+src/lib/formation/rules.ts,lib,api,201,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/rules.py; parity tests/parity/corporate/formation_rules; also web: apps/web/src/lib/formation/rules.ts
 src/lib/formation/setup.ts,lib,api,399,corporate,corporate.api.06,done,"services/api/src/api/corporate/formation/setup.py and formation/repository.py; no TS test, real Postgres tests in services/api/src/api/tests/corporate/test_formation_setup.py"
 src/lib/formation/store.ts,lib,api,204,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/store.py and formation/repository.py
 src/lib/global-singleton.ts,lib,api,41,platform,platform.api.10,dropped,"per-process values on globalThis are module state in Python (api.common.init, api.events.bus); Python imports a module once per process, so there are no per-bundler-layer module copies to bridge (DECISIONS 2026-12-07, 2026-12-08)"
@@ -10356,14 +10356,14 @@ src/lib/signing/document.ts,lib,api,111,corporate,corporate.api.07,done,services
 src/lib/signing/format.ts,lib,api,26,corporate,corporate.api.07,done,services/api/src/api/signing/format.py; parity tests/parity/corporate/test_parity_corporate_api07.py
 src/lib/signing/logo.ts,lib,api,91,corporate,corporate.api.07,done,services/api/src/api/signing/logo.py; parity tests/parity/corporate/test_parity_corporate_api07.py
 src/lib/signing/pades-seal.ts,lib,api,130,corporate,corporate.api.07,done,services/api/src/api/signing/pades_seal.py (pyHanko)
-src/lib/signing/requests.ts,lib,api,736,corporate,corporate.api.07,done,services/api/src/api/signing/requests.py (rows in signing/repository.py)
+src/lib/signing/requests.ts,lib,api,736,corporate,corporate.api.07,done,services/api/src/api/signing/requests.py (rows in signing/repository.py); also web: apps/web/src/lib/signing/requests.ts
 src/lib/signing/route.ts,lib,api,86,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/route.py
 src/lib/signing/seal.ts,lib,api,457,corporate,corporate.api.07,done,services/api/src/api/signing/seal.py; the signed PDF itself in signing/signed_pdf.py
 src/lib/signing/signable-file.ts,lib,api,33,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/signable_file.py
 src/lib/signing/subjects.ts,lib,api,78,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/subjects.py
 src/lib/signing/switched-on.ts,lib,api,16,corporate,corporate.api.07,done,services/api/src/api/signing/switched_on.py
 src/lib/signing/tokens.ts,lib,api,32,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/tokens.py
-src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/types.py
+src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/types.py; also web: apps/web/src/lib/signing/types.ts
 src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,done,services/api/src/api/signing/verify.py
 src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/visible_data.py
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,done,apps/web/src/lib/skatteverket/bank-counterpart.test.ts

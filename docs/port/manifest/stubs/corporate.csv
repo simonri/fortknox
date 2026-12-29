@@ -130,3 +130,5 @@ web:apps/web/src/components/commitments/CommitmentsRegister.tsx,corporate,corpor
 web:apps/web/src/components/formation/FormationFlow.tsx,corporate,corporate.web.01,"src/components/formation/FormationFlow.tsx:FormationFlow and FormationView (same module, corporate.web.04; rendering throws)"
 web:apps/web/src/components/signing/SigningPage.tsx,corporate,corporate.web.01,"src/components/signing/SigningPage.tsx:SigningPage (same module, corporate.web.04; rendering throws)"
 web:apps/web/src/components/signing/VerifyPage.tsx,corporate,corporate.web.01,"src/components/signing/VerifyPage.tsx:VerifyPage (same module, corporate.web.05; rendering throws)"
+web:apps/web/src/lib/company-lookup/fetch-company-lookup.ts,company_lookup,corporate.web.04,"src/lib/company-lookup/fetch-company-lookup.ts:fetchCompanyLookup and CompanyLookupOutcome (non-throwing: always disabled, which opens the manual fields)"
+web:apps/web/src/lib/company-lookup/types.ts,company_lookup,corporate.web.04,src/lib/company-lookup/types.ts:CompanyLookupResult (type only)

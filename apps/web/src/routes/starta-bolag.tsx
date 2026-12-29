@@ -2,10 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { SessionTimeoutController } from "@/components/auth/SessionTimeoutController";
-import {
-  FormationFlow,
-  type FormationView,
-} from "@/components/formation/FormationFlow";
+import { FormationFlow } from "@/components/formation/FormationFlow";
 import {
   type AcceptanceState,
   LegalAcceptanceGate,
@@ -14,6 +11,7 @@ import { StandalonePage } from "@/components/standalone/StandalonePage";
 import { FORMATION_PATH } from "@/lib/company/no-company-routes";
 import { useDashboardTabTitle } from "@/lib/dashboard/tab-title";
 import { apiFetch } from "@/lib/extensions/api-fetch";
+import type { FormationView } from "@/lib/formation/store";
 import { useReplaceRedirect } from "@/lib/navigation/redirect";
 import { useAuth } from "@/providers/auth";
 

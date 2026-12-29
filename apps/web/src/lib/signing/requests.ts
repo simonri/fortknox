@@ -1,7 +1,5 @@
-// Types-only stub of Accounted's src/lib/signing/requests.ts (corporate.api.07) for the årsredovisning page
-// (bookkeeping.delta.01): SigningRequestView and SignerView copied, with the src/lib/signing/types.ts unions they use.
-// closing.web.02 added CreatedSigningRequest and CreatedSigner. Corporate replaces it with its port. Rows:
-// docs/port/manifest/stubs/bookkeeping.csv and closing.csv.
+// The shapes of Accounted's src/lib/signing/requests.ts, with the src/lib/signing/types.ts unions they use, as the signing
+// routes answer them; the requests themselves are the API's (api.signing.requests).
 
 type SigningRequestStatus = "open" | "completed" | "declined" | "cancelled";
 export type SigningRequestState = SigningRequestStatus | "expired";
@@ -71,4 +69,18 @@ export interface CreatedSigningRequest {
   document_sha256: string;
   expires_at: string;
   signers: CreatedSigner[];
+}
+
+export type SigningRequestStatusFilter =
+  | "open"
+  | "completed"
+  | "declined"
+  | "cancelled";
+
+export interface RemindedSigner {
+  signing_request_id: string;
+  signer_id: string;
+  email_sent: boolean;
+  /** The signer's new link when the mail did not go out (the old link stopped working). */
+  url: string | null;
 }
