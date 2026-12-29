@@ -9,11 +9,12 @@ from uuid import UUID
 from sqlalchemy import delete, exists, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.auth.like_pattern import escape_like_pattern
 from api.bookkeeping.rows import pg_row, pg_value
 from api.corporate.types import ShareClass, ShareEvent
 from api.models.bookkeeping import FiscalPeriod
 from api.models.corporate import BeneficialOwnerAssessment, ShareRegisterEvent
-from api.models.parties import Party
+from api.models.parties import Party, PartyKind
 from api.models.platform import ShareClass as ShareClassRow
 from api.models.tax import Deadline
 from api.models.tenancy import Company, CompanyRole, CompanyRoleRole, CompanySettings
@@ -52,6 +53,27 @@ async def parties_in_company(session: AsyncSession, company_id: UUID, party_ids:
     return set()
   statement = select(Party.id).where(Party.company_id == company_id, Party.id.in_([UUID(id_) for id_ in party_ids]))
   return {str(party_id) for party_id in await session.scalars(statement)}
+
+
+async def parties_with_org_number(session: AsyncSession, company_id: UUID, org_number: str) -> list[str]:
+  """The company's (unmerged) parties with the org number, at most two."""
+  statement = select(Party.id).where(Party.company_id == company_id, Party.merged_into.is_(None), Party.org_number == org_number).limit(2)
+  return [str(party_id) for party_id in await session.scalars(statement)]
+
+
+async def people_named(session: AsyncSession, company_id: UUID, name: str) -> list[str]:
+  """The company's (unmerged) people with the name, case ignored, at most two. A "*" matches anything, as PostgREST's ilike read it."""
+  statement = (
+    select(Party.id)
+    .where(
+      Party.company_id == company_id,
+      Party.merged_into.is_(None),
+      Party.kind == PartyKind.PERSON,
+      Party.display_name.ilike(escape_like_pattern(name).replace("*", "%")),
+    )
+    .limit(2)
+  )
+  return [str(party_id) for party_id in await session.scalars(statement)]
 
 
 async def period_end_in_year(session: AsyncSession, company_id: UUID, year: int) -> date | None:

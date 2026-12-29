@@ -46,7 +46,7 @@ async def get_owner_tax(request: Request, ctx: RouteContext) -> Response:
       "year": year,
       "k10": await k10.load_k10_year(op, year),
       "loans": loan_view,
-      "special_list": loans_view.special_list(loan_view, year),
+      "special_list": await loans_view.special_list(op, loan_view, year),
       "ku20": await ku20.load_ku20_status(op, year),
       "board_note": await loans_view.load_board_loans_note(op, period_end.isoformat() if period_end else f"{year}-12-31"),
       "can_download_ku20": await caller_is_company_admin(ctx.session, ctx.user.id, ctx.company_id, ctx.role),
@@ -162,8 +162,9 @@ async def get_special_list(ctx: RouteContext, year: str) -> Response:
   income_year = parse_income_year(year)
   if income_year is None:
     return refusal(ctx, "VALIDATION_ERROR")
-  view = await loans_view.load_owner_loans_view(operation_context(ctx))
+  op = operation_context(ctx)
+  view = await loans_view.load_owner_loans_view(op)
   company = await company_for_pdf(ctx.session, ctx.company_id)
-  rows = loans_view.special_list(view, income_year)
+  rows = await loans_view.special_list(op, view, income_year)
   rendered = await pdf.render_special_list_pdf({"company": company, "year": income_year, "rows": rows, "generated_at": today_iso_stockholm()})
   return pdf_response(rendered, f"Sarskild_forteckning_lan_{income_year}.pdf")

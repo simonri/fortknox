@@ -30,7 +30,7 @@ with errors."""
 
 import re
 from calendar import monthrange
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Final, Literal, NotRequired, TypedDict
 
 from api.common.invariants.org_number import is_legal_person_org_number
@@ -60,7 +60,9 @@ class Ku31Contact(TypedDict):
   email: str
 
 
-class Ku31Recipient(TypedDict):
+class KuRecipient(TypedDict):
+  """A recipient as every kontrolluppgift names them."""
+
   specification_number: Number
   # 12 digits: personnummer or samordningsnummer with century.
   identity: str
@@ -69,6 +71,9 @@ class Ku31Recipient(TypedDict):
   street: str | None
   postal_code: str | None
   city: str | None
+
+
+class Ku31Recipient(KuRecipient):
   # Whole kronor (öre dropped).
   amount: Number
 
@@ -139,7 +144,7 @@ def _text_ok(value: str | None, max_length: int) -> bool:
   return isinstance(value, str) and js_length(js_trim(value)) > 0 and js_length(value) <= max_length
 
 
-def _whole(value: Number, low: int, high: int) -> bool:
+def whole_between(value: Number, low: int, high: int) -> bool:
   number = to_double(value)
   return number.is_integer() and low <= number <= high
 
@@ -153,7 +158,7 @@ def validate_ku_common(input_: KuFileCommon, prefix: KuPrefix) -> list[Ku31Issue
     issues.append({"code": f"{prefix}_{code}", "field": field, "message_sv": message_sv})
 
   payer, contact = input_["payer_org_number"], input_["contact"]
-  if not _whole(input_["income_year"], 2000, 2099):
+  if not whole_between(input_["income_year"], 2000, 2099):
     push("INCOME_YEAR", "203", "Inkomståret är ogiltigt.")
   # OrganisationsnummerTYPE: 16 followed by a third digit 2-9 (a legal person), and the check digit.
   if not luhn_valid(payer) or not is_legal_person_org_number(payer):
@@ -176,17 +181,57 @@ def validate_ku_common(input_: KuFileCommon, prefix: KuPrefix) -> list[Ku31Issue
   return issues
 
 
+# (code, field, message_sv)
+type KuFieldIssue = tuple[str, str, str]
+
+
+def _name_and_address_issues(prefix: KuPrefix, r: KuRecipient, *, samordningsnummer: bool) -> list[KuFieldIssue]:
+  issues: list[KuFieldIssue] = []
+  has_first, has_last = _text_ok(r["first_name"], 50), _text_ok(r["last_name"], 50)
+  if has_first != has_last:
+    issues.append((f"{prefix}_NAME_INCOMPLETE", "216", "Ange både förnamn och efternamn."))
+  if samordningsnummer:
+    # Controls 142-146: a samordningsnummer needs the name and the address.
+    if not has_first or not has_last:
+      issues.append((f"{prefix}_NAME_REQUIRED", "216", "En mottagare med samordningsnummer behöver för- och efternamn."))
+    if not _text_ok(r["street"], 50) or not _text_ok(r["postal_code"], 9) or not _text_ok(r["city"], 50):
+      message = "En mottagare med samordningsnummer behöver gatuadress, postnummer och postort."
+      issues.append((f"{prefix}_ADDRESS_REQUIRED", "218", message))
+  return issues
+
+
+def validate_ku_recipients[R: KuRecipient](
+  prefix: KuPrefix, payer_org_number: str, recipients: Sequence[R], amount_issues: Callable[[R], list[KuFieldIssue]]
+) -> list[Ku31Issue]:
+  """The checks every form makes of its recipients, with the form's own checks of its amounts in their place among them."""
+  issues: list[Ku31Issue] = []
+  specs: set[Number] = set()
+  for r in recipients:
+    spec = r["specification_number"]
+    found: list[KuFieldIssue] = []
+    if not whole_between(spec, 1, 9_999_999_999):
+      found.append((f"{prefix}_SPECIFICATION_NUMBER", "570", "Specifikationsnumret är ogiltigt."))
+    if spec in specs:
+      found.append((f"{prefix}_SPECIFICATION_DUPLICATE", "570", "Två kontrolluppgifter har samma specifikationsnummer."))
+    specs.add(spec)
+    kind = person_identity_kind(r["identity"])
+    if not kind:
+      found.append((f"{prefix}_IDENTITY_INVALID", "215", "Personnumret är ogiltigt."))
+    if r["identity"] == file_org_number(payer_org_number):
+      found.append((f"{prefix}_IDENTITY_IS_PAYER", "215", "Mottagaren kan inte vara bolaget självt."))
+    found += [*amount_issues(r), *_name_and_address_issues(prefix, r, samordningsnummer=kind == "samordningsnummer")]
+    issues += [{"code": code, "field": field, "message_sv": message, "specification_number": spec} for code, field, message in found]
+  return issues
+
+
 _COMPANY_FIELDS = ("203", "201", "202")
 
 
 def validate_ku31_file(input_: Ku31FileInput) -> list[Ku31Issue]:
   issues: list[Ku31Issue] = []
 
-  def push(code: str, field: str, message_sv: str, spec: Number | None = None) -> None:
-    issue: Ku31Issue = {"code": code, "field": field, "message_sv": message_sv}
-    if spec is not None:
-      issue["specification_number"] = spec
-    issues.append(issue)
+  def push(code: str, field: str, message_sv: str) -> None:
+    issues.append({"code": code, "field": field, "message_sv": message_sv})
 
   common = validate_ku_common(input_, "KU31")
   issues.extend(i for i in common if i["field"] in _COMPANY_FIELDS)
@@ -196,31 +241,10 @@ def validate_ku31_file(input_: Ku31FileInput) -> list[Ku31Issue]:
   if not input_["recipients"]:
     push("KU31_NO_RECIPIENTS", "Blankett", "Det finns ingen utdelning att lämna kontrolluppgift för.")
 
-  specs: set[Number] = set()
-  for r in input_["recipients"]:
-    spec = r["specification_number"]
-    if not _whole(spec, 1, 9_999_999_999):
-      push("KU31_SPECIFICATION_NUMBER", "570", "Specifikationsnumret är ogiltigt.", spec)
-    if spec in specs:
-      push("KU31_SPECIFICATION_DUPLICATE", "570", "Två kontrolluppgifter har samma specifikationsnummer.", spec)
-    specs.add(spec)
-    kind = person_identity_kind(r["identity"])
-    if not kind:
-      push("KU31_IDENTITY_INVALID", "215", "Personnumret är ogiltigt.", spec)
-    if r["identity"] == file_org_number(input_["payer_org_number"]):
-      push("KU31_IDENTITY_IS_PAYER", "215", "Mottagaren kan inte vara bolaget självt.", spec)
-    if not _whole(r["amount"], 0, 9_999_999_999):
-      push("KU31_AMOUNT", "574", "Utdelningsbeloppet är ogiltigt.", spec)
-    has_first, has_last = _text_ok(r["first_name"], 50), _text_ok(r["last_name"], 50)
-    if has_first != has_last:
-      push("KU31_NAME_INCOMPLETE", "216", "Ange både förnamn och efternamn.", spec)
-    if kind == "samordningsnummer":
-      # Controls 142-146: a samordningsnummer needs the name and the address.
-      if not has_first or not has_last:
-        push("KU31_NAME_REQUIRED", "216", "En mottagare med samordningsnummer behöver för- och efternamn.", spec)
-      if not _text_ok(r["street"], 50) or not _text_ok(r["postal_code"], 9) or not _text_ok(r["city"], 50):
-        push("KU31_ADDRESS_REQUIRED", "218", "En mottagare med samordningsnummer behöver gatuadress, postnummer och postort.", spec)
-  return issues
+  def amount(r: Ku31Recipient) -> list[KuFieldIssue]:
+    return [] if whole_between(r["amount"], 0, 9_999_999_999) else [("KU31_AMOUNT", "574", "Utdelningsbeloppet är ogiltigt.")]
+
+  return [*issues, *validate_ku_recipients("KU31", input_["payer_org_number"], input_["recipients"], amount)]
 
 
 def escape_xml(text: str) -> str:
@@ -268,6 +292,43 @@ def ku_file_opening(input_: KuFileCommon) -> list[str]:
   ]
 
 
+def ku_recipient_lines(r: KuRecipient) -> list[str]:
+  """What an Inkomsttagare element holds: the identity, the name and, for a samordningsnummer, the address."""
+  lines = [el("Inkomsttagare", r["identity"], "215")]
+  if r["first_name"] and r["last_name"]:
+    lines += [el("Fornamn", js_trim(r["first_name"]), "216"), el("Efternamn", js_trim(r["last_name"]), "217")]
+  if person_identity_kind(r["identity"]) == "samordningsnummer":
+    address = (("Gatuadress", r["street"], "218"), ("Postnummer", r["postal_code"], "219"), ("Postort", r["city"], "220"))
+    lines += [el(name, js_trim(value or ""), code) for name, value, code in address]
+  return lines
+
+
+def ku_blankett(form: KuPrefix, number: str, input_: KuFileCommon, content: Sequence[str]) -> list[str]:
+  """One blankett of the form around its `content` (the lines inside the form's element)."""
+  return [
+    f'  <ku:Blankett nummer="{number}">',
+    "    <ku:Arendeinformation>",
+    f"      {el('Arendeagare', file_org_number(input_['payer_org_number']))}",
+    f"      {el('Period', input_['income_year'])}",
+    "    </ku:Arendeinformation>",
+    "    <ku:Blankettinnehall>",
+    f"      <ku:{form}>",
+    *(f"        {line}" for line in content),
+    f"      </ku:{form}>",
+    "    </ku:Blankettinnehall>",
+    "  </ku:Blankett>",
+  ]
+
+
+def ku_payer_lines(form: KuPrefix, input_: KuFileCommon) -> list[str]:
+  return [
+    f"<ku:Uppgiftslamnare{form}>",
+    f"  {el('UppgiftslamnarId', file_org_number(input_['payer_org_number']), '201')}",
+    f"  {el('NamnUppgiftslamnare', input_['payer_name'], '202')}",
+    f"</ku:Uppgiftslamnare{form}>",
+  ]
+
+
 class Ku31ValidationError(Exception):
   def __init__(self, issues: list[Ku31Issue]) -> None:
     self.issues = issues
@@ -279,39 +340,19 @@ def build_ku31_xml(input_: Ku31FileInput) -> str:
   issues = validate_ku31_file(input_)
   if issues:
     raise Ku31ValidationError(issues)
-  payer = file_org_number(input_["payer_org_number"])
-  year = input_["income_year"]
   out = ku_file_opening(input_)
   for r in sorted(input_["recipients"], key=lambda r: to_double(r["specification_number"])):
-    recipient = [el("Inkomsttagare", r["identity"], "215")]
-    if r["first_name"] and r["last_name"]:
-      recipient += [el("Fornamn", js_trim(r["first_name"]), "216"), el("Efternamn", js_trim(r["last_name"]), "217")]
-    if person_identity_kind(r["identity"]) == "samordningsnummer":
-      address = (("Gatuadress", r["street"], "218"), ("Postnummer", r["postal_code"], "219"), ("Postort", r["city"], "220"))
-      recipient += [el(name, js_trim(value or ""), code) for name, value, code in address]
-    out += [
-      f'  <ku:Blankett nummer="{KU31_BLANKETT_NUMBER}">',
-      "    <ku:Arendeinformation>",
-      f"      {el('Arendeagare', payer)}",
-      f"      {el('Period', year)}",
-      "    </ku:Arendeinformation>",
-      "    <ku:Blankettinnehall>",
-      "      <ku:KU31>",
-      "        <ku:UppgiftslamnareKU31>",
-      f"          {el('UppgiftslamnarId', payer, '201')}",
-      f"          {el('NamnUppgiftslamnare', input_['payer_name'], '202')}",
-      "        </ku:UppgiftslamnareKU31>",
-      f"        {el('Delagare', 1, '061') if input_['famansforetag'] else el('DelagareEjFamansforetag', 1, '062')}",
-      f"        {el('Inkomstar', year, '203')}",
-      f"        {el('Specifikationsnummer', r['specification_number'], '570')}",
-      f"        {el('VPNamn', input_['share_name'], '571')}",
-      f"        {el('UtbetaldUtdelning', r['amount'], '574')}",
-      "        <ku:InkomsttagareKU31>",
-      *(f"          {line}" for line in recipient),
-      "        </ku:InkomsttagareKU31>",
-      "      </ku:KU31>",
-      "    </ku:Blankettinnehall>",
-      "  </ku:Blankett>",
+    content = [
+      *ku_payer_lines("KU31", input_),
+      el("Delagare", 1, "061") if input_["famansforetag"] else el("DelagareEjFamansforetag", 1, "062"),
+      el("Inkomstar", input_["income_year"], "203"),
+      el("Specifikationsnummer", r["specification_number"], "570"),
+      el("VPNamn", input_["share_name"], "571"),
+      el("UtbetaldUtdelning", r["amount"], "574"),
+      "<ku:InkomsttagareKU31>",
+      *(f"  {line}" for line in ku_recipient_lines(r)),
+      "</ku:InkomsttagareKU31>",
     ]
+    out += ku_blankett("KU31", KU31_BLANKETT_NUMBER, input_, content)
   out += ["</Skatteverket>", ""]
   return "\n".join(out)

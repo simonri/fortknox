@@ -40,6 +40,7 @@ from api.corporate.capital.famans import FamansDerivation, derive_famansforetag
 from api.corporate.capital.ku31_xml import KU31_INCOME_YEAR, KU31_SCHEMA_VERSION, Ku31FileInput, Ku31Recipient, KuPrefix, build_ku31_xml, validate_ku31_file
 from api.corporate.capital.values import refused
 from api.corporate.types import RegisterParty
+from api.models.platform import Ku31SpecificationNumber
 from api.money import round_ore, sum_ore, truncate_to_whole_kronor
 from api.parties.collation import sv_key
 
@@ -187,17 +188,17 @@ async def save_ku31_settings(ctx: OperationContext, year: int, input_: Mapping[s
   return OperationOutcome(ok=True, data=await load_ku31_settings(ctx, year))
 
 
-async def _specification_numbers(ctx: OperationContext, year: int, party_ids: Sequence[str]) -> dict[str, int]:
+async def specification_numbers(ctx: OperationContext, table: repository.SpecificationNumbers, year: int, party_ids: Sequence[str]) -> dict[str, int]:
   """Field 570 per recipient: kept per year, new recipients numbered after the highest."""
-  existing = await repository.ku31_specification_numbers(ctx.session, ctx.company_id, year)
+  existing = await repository.specification_numbers(ctx.session, table, ctx.company_id, year)
   missing = [id_ for id_ in party_ids if id_ not in existing]
   if not missing:
     return existing
   for number, party_id in enumerate(missing, max(existing.values(), default=0) + 1):
     # A concurrent download numbered them first: read what it wrote.
-    if not await repository.insert_ku31_specification_number(ctx.session, ctx.company_id, year, party_id, number):
+    if not await repository.insert_specification_number(ctx.session, table, ctx.company_id, year, party_id, number):
       break
-  return await repository.ku31_specification_numbers(ctx.session, ctx.company_id, year)
+  return await repository.specification_numbers(ctx.session, table, ctx.company_id, year)
 
 
 def ku_recipient_identity(party_id: str, name: str, personnummer: Mapping[str, str], parties: Mapping[str, RegisterParty]) -> KuRecipientIdentity | None:
@@ -263,7 +264,7 @@ async def generate_ku31_file(ctx: OperationContext, year: int) -> OperationOutco
   reported = [r for r in status["recipients"] if r["reported"]]
   party_ids = [r["party_id"] for r in reported]
   company = await company_identity(ctx)
-  numbers = await _specification_numbers(ctx, year, party_ids)
+  numbers = await specification_numbers(ctx, Ku31SpecificationNumber, year, party_ids)
   personnummer = await people.load_full_personnummer(ctx.session, ctx.company_id, party_ids)
   parties = await people.load_register_parties(ctx.session, ctx.company_id, party_ids)
   settings = await load_ku31_settings(ctx, year) or {}

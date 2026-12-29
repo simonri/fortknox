@@ -1,0 +1,21 @@
+{#- What the K10 underlag and the special list share (the styles of src/lib/bolaget/owner-tax/pdf.tsx). -#}
+{% extends "pdf/base.html" %}
+{% import "corporate/running.html" as shared %}
+{% block head %}<meta name="author" content="{{ data.company.name }}">{% endblock %}
+{% block style %}
+{{ shared.running_style(40, 40, 56) }}
+html { font-family: "Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", sans-serif; font-size: 9pt; color: #000; }
+div, td, th { box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; }
+section { white-space: normal; }
+.title { font-size: 17pt; font-weight: 700; margin-bottom: 4pt; }
+.subtitle { font-size: 10pt; color: #444; margin-bottom: 12pt; }
+.section { font-size: 10.5pt; font-weight: 700; margin-top: 12pt; margin-bottom: 5pt; }
+.note { margin-top: 4pt; color: #333; }
+table { table-layout: fixed; }
+tr { break-inside: avoid; }
+th { padding: 0 0 3pt; border-bottom: 0.75pt solid #555; font-weight: 700; }
+td { padding: 3pt 0; border-bottom: 0.25pt solid #ccc; }
+.total td { border-bottom: 0.75pt solid #555; font-weight: 700; }
+th.number, td.number { text-align: right; padding-right: 6pt; }
+{% block own_style %}{% endblock %}
+{% endblock %}

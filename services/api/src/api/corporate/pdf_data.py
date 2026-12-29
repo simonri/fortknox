@@ -1,10 +1,11 @@
 """What the Bolaget documents print (src/lib/bolaget/pdf-data.ts, corporate.api.04).
 
-Stubs for the routes of corporate.api.01, which land before the library."""
+company_line is ported; the rest is stubs for the routes of corporate.api.01, which land before the library."""
 
 from collections.abc import Mapping, Sequence
 from typing import Any, TypedDict
 
+from api.common.invariants.org_number import format_org_number_display
 from api.common.port_stub import PortStub
 
 
@@ -13,6 +14,11 @@ class PdfCompany(TypedDict):
 
   name: str
   org_number: str | None
+
+
+def company_line(company: PdfCompany) -> str:
+  """The company as the running header names it."""
+  return f"{company['name']}, {format_org_number_display(company['org_number'])}" if company["org_number"] else company["name"]
 
 
 def build_aktiebok_pdf_data(

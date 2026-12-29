@@ -25,7 +25,7 @@ K10_VIEW: dict[str, Any] = {"income_year": 2026, "supported": True, "owners": [{
 
 @pytest.fixture(autouse=True)
 def rendered(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
-  """The PDF renderers and the pure special list, replaced as the TS replaced them."""
+  """The PDF renderers and the special list, replaced as the TS replaced them."""
   calls: list[tuple[str, Any]] = []
 
   def renderer(name: str, content: bytes) -> None:
@@ -37,7 +37,7 @@ def rendered(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
 
   renderer("render_k10_underlag_pdf", b"%PDF-k10")
   renderer("render_special_list_pdf", b"%PDF-list")
-  monkeypatch.setattr(loans_view, "special_list", lambda _view, _year: [])
+  answers(monkeypatch, loans_view, "special_list", [])
   return calls
 
 

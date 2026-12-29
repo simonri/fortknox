@@ -20,6 +20,7 @@ from api.corporate.capital import ku31, repository
 from api.corporate.capital.ku31 import generate_ku31_file, load_ku31_settings, load_ku31_status, save_ku31_settings, split_name
 from api.corporate.capital.ku31_xml import luhn_valid
 from api.corporate.capital.view import load_capital_view
+from api.models.platform import Ku31SpecificationNumber
 from api.tests.fixtures.pg import insert_company_member, insert_user, scalar, seed_company
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -87,7 +88,7 @@ class World:
     assert (await save_ku31_settings(self.ctx, 2026, ANSWERED)).ok
 
   async def numbers(self) -> dict[str, int]:
-    return await repository.ku31_specification_numbers(self.session, self.ctx.company_id, 2026)
+    return await repository.specification_numbers(self.session, Ku31SpecificationNumber, self.ctx.company_id, 2026)
 
 
 @pytest_asyncio.fixture
@@ -221,8 +222,8 @@ class TestGenerateKu31File:
     await world.dividend({"anna": 10, "bo": 20})
     await world.answered()
     world.personnummer = {world.ids["anna"]: _pnr("800101123"), world.ids["bo"]: _pnr("750615234")}
-    assert await repository.insert_ku31_specification_number(world.session, world.ctx.company_id, 2026, world.ids["anna"], 7)
-    assert not await repository.insert_ku31_specification_number(world.session, world.ctx.company_id, 2026, world.ids["bo"], 7)
+    assert await repository.insert_specification_number(world.session, Ku31SpecificationNumber, world.ctx.company_id, 2026, world.ids["anna"], 7)
+    assert not await repository.insert_specification_number(world.session, Ku31SpecificationNumber, world.ctx.company_id, 2026, world.ids["bo"], 7)
     for _ in range(2):
       assert (await generate_ku31_file(world.ctx, 2026)).ok
       assert await world.numbers() == {world.ids["anna"]: 7, world.ids["bo"]: 8}

@@ -13,7 +13,7 @@ from api.bookkeeping.rows import pg_value
 from api.models.bookkeeping import FiscalPeriod
 from api.models.closing import ArsredovisningNarrative
 from api.models.corporate import Dividend, DividendDistribution, ShareholderContribution
-from api.models.platform import CapitalChange, Ku31Filing, Ku31SpecificationNumber
+from api.models.platform import CapitalChange, Ku20SpecificationNumber, Ku31Filing, Ku31SpecificationNumber
 from api.models.tenancy import CompanySettings
 
 _CONTRIBUTION = tuple(
@@ -187,15 +187,19 @@ async def update_ku31_filing(session: AsyncSession, company_id: UUID, income_yea
   await session.execute(update(Ku31Filing).where(Ku31Filing.company_id == company_id, Ku31Filing.income_year == income_year).values(**values))
 
 
-async def ku31_specification_numbers(session: AsyncSession, company_id: UUID, income_year: int) -> dict[str, int]:
+# Field 570 per recipient and year, kept per form (KU31, KU20).
+type SpecificationNumbers = type[Ku31SpecificationNumber | Ku20SpecificationNumber]
+
+
+async def specification_numbers(session: AsyncSession, table: SpecificationNumbers, company_id: UUID, income_year: int) -> dict[str, int]:
   """Field 570 per party."""
-  row = Ku31SpecificationNumber
-  statement = select(row.party_id, row.specification_number).where(row.company_id == company_id, row.income_year == income_year)
+  statement = select(table.party_id, table.specification_number).where(table.company_id == company_id, table.income_year == income_year)
   return {str(party_id): number for party_id, number in await session.execute(statement)}
 
 
-async def insert_ku31_specification_number(session: AsyncSession, company_id: UUID, income_year: int, party_id: str, number: int) -> bool:
+async def insert_specification_number(
+  session: AsyncSession, table: SpecificationNumbers, company_id: UUID, income_year: int, party_id: str, number: int
+) -> bool:
   """False when the recipient or the number is already taken for the year."""
-  row = Ku31SpecificationNumber
   values = {"company_id": company_id, "income_year": income_year, "party_id": UUID(party_id), "specification_number": number}
-  return await session.scalar(pg_insert(row).values(**values).on_conflict_do_nothing().returning(row.id)) is not None
+  return await session.scalar(pg_insert(table).values(**values).on_conflict_do_nothing().returning(table.id)) is not None

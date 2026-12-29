@@ -323,7 +323,6 @@ def lent(world: World, **over: Any) -> dict[str, Any]:
   return {"party": {"party_id": world.anna}, "direction": "lends", "principal": Decimal(50_000), "start_date": "2026-03-01", **over}
 
 
-@pytest.mark.needs_stub("api.corporate.owner_tax.loans.create_owner_loan")
 class TestCreateOwnerLoan:
   async def test_a_loan_to_a_60_percent_holder_is_registered_with_a_laneforbud_warning_on_1685_by_default(self, world: World, insiders_of: Any) -> None:
     insiders_of(holders={world.anna: Decimal(60)})
@@ -366,7 +365,6 @@ class TestCreateOwnerLoan:
     assert (await loans.create_owner_loan(world.ctx, named, dry_run=True)).code == "BOLAGET_PERSONNUMMER_IN_APP_ONLY"
 
 
-@pytest.mark.needs_stub("api.corporate.owner_tax.loans.update_owner_loan")
 class TestUpdateOwnerLoan:
   async def test_answers_not_found_and_refuses_to_change_a_cancelled_loan(self, world: World, insiders_of: Any) -> None:
     missing = await loans.update_owner_loan(world.ctx, {"owner_loan_id": NO_FIGURES, "outstanding": Decimal(1)}, dry_run=False)
@@ -384,7 +382,6 @@ class TestUpdateOwnerLoan:
     assert (row["status"], row["repaid_on"], row["outstanding"], row["account"], row["interest_rate"]) == ("repaid", date(2026, 11, 30), 0, "2893", 5)
 
 
-@pytest.mark.needs_stub("api.corporate.owner_tax.loans.set_loan_interest")
 class TestSetLoanInterest:
   @pytest_asyncio.fixture
   async def loan_id(self, year: World, insiders_of: Any) -> str:
@@ -407,7 +404,6 @@ class TestSetLoanInterest:
     assert (await loans.set_loan_interest(year.ctx, above, dry_run=False)).code == "VALIDATION_ERROR"
 
 
-@pytest.mark.needs_stub("api.corporate.owner_tax.ku20.load_ku20_status")
 class TestLoadKu20Status:
   async def test_lists_interest_paid_to_persons_with_fields_503_001_and_061_companies_get_none(
     self, year: World, insiders_of: Any, monkeypatch: pytest.MonkeyPatch

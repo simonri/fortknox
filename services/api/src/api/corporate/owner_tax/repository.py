@@ -6,13 +6,13 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_row, pg_value
 from api.models.import_export import EmployeeOpeningBalance
-from api.models.platform import K10OwnerInput
+from api.models.platform import K10OwnerInput, OwnerLoan, OwnerLoanInterest
 from api.models.salary import Employee, EmployeeFSkattStatus, SalaryRun, SalaryRunEmployee, SalaryRunStatus
 from api.models.tenancy import CompanyRole
 
@@ -23,13 +23,24 @@ _K10_INPUTS = tuple(
   for name in "party_id saved_dividend_space cost_basis_override payroll_base_override own_pay_override uses_basic_amount note updated_at".split()
 )
 
+_LOAN = tuple(
+  getattr(OwnerLoan, name)
+  for name in (
+    "id party_id kind direction relation related_to_party_id relation_detail account principal outstanding interest_rate start_date "
+    + "maturity_date terms document_id exception exception_note status repaid_on note created_at"
+  ).split()
+)
+_INTEREST = tuple(getattr(OwnerLoanInterest, name) for name in "owner_loan_id income_year interest_amount tax_withheld note".split())
+
+
+def _row(mapping: Any) -> dict[str, Any]:
+  return {key: value if isinstance(value, Decimal) else pg_value(value) for key, value in dict(mapping).items()}
+
 
 async def k10_inputs(session: AsyncSession, company_id: UUID, income_year: int) -> dict[str, dict[str, Any]]:
   """What each owner entered for the year, by party."""
   statement = select(*_K10_INPUTS).where(K10OwnerInput.company_id == company_id, K10OwnerInput.income_year == income_year)
-  rows: list[dict[str, Any]] = [
-    {key: value if isinstance(value, Decimal) else pg_value(value) for key, value in row.items()} for row in (await session.execute(statement)).mappings()
-  ]
+  rows = [_row(row) for row in (await session.execute(statement)).mappings()]
   return {row.pop("party_id"): row for row in rows}
 
 
@@ -81,3 +92,37 @@ async def employees(session: AsyncSession, company_id: UUID, employee_ids: Colle
   e = Employee
   statement = select(e.id, e.first_name, e.last_name, e.f_skatt_status).where(e.company_id == company_id, e.id.in_([UUID(id_) for id_ in employee_ids]))
   return {str(row.id): (row.first_name, row.last_name, row.f_skatt_status == EmployeeFSkattStatus.F_SKATT) for row in await session.execute(statement)}
+
+
+async def owner_loans(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """Every loan and security of the register, the latest first."""
+  statement = select(*_LOAN).where(OwnerLoan.company_id == company_id).order_by(OwnerLoan.start_date.desc())
+  return [_row(row) for row in (await session.execute(statement)).mappings()]
+
+
+async def owner_loan(session: AsyncSession, company_id: UUID, loan_id: str) -> dict[str, Any] | None:
+  statement = select(*_LOAN).where(OwnerLoan.company_id == company_id, OwnerLoan.id == UUID(loan_id))
+  row = (await session.execute(statement)).mappings().one_or_none()
+  return _row(row) if row is not None else None
+
+
+async def insert_owner_loan(session: AsyncSession, company_id: UUID, **values: Any) -> str:
+  statement = insert(OwnerLoan).values(company_id=company_id, **values).returning(OwnerLoan.id)
+  return str((await session.execute(statement)).scalar_one())
+
+
+async def update_owner_loan(session: AsyncSession, company_id: UUID, loan_id: str, **values: Any) -> None:
+  await session.execute(update(OwnerLoan).where(OwnerLoan.company_id == company_id, OwnerLoan.id == UUID(loan_id)).values(**values))
+
+
+async def loan_interest(session: AsyncSession, company_id: UUID, income_year: int | None = None) -> list[dict[str, Any]]:
+  """The interest per loan and inkomstår, of one year or of all, the latest first."""
+  statement = select(*_INTEREST).where(OwnerLoanInterest.company_id == company_id)
+  if income_year is not None:
+    statement = statement.where(OwnerLoanInterest.income_year == income_year)
+  return [_row(row) for row in (await session.execute(statement.order_by(OwnerLoanInterest.income_year.desc()))).mappings()]
+
+
+async def upsert_loan_interest(session: AsyncSession, company_id: UUID, loan_id: str, income_year: int, **values: Any) -> None:
+  statement = pg_insert(OwnerLoanInterest).values(company_id=company_id, owner_loan_id=UUID(loan_id), income_year=income_year, **values)
+  await session.execute(statement.on_conflict_do_update(index_elements=["owner_loan_id", "income_year"], set_=values))
