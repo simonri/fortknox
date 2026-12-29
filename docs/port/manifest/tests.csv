@@ -1031,7 +1031,7 @@ src/components/bank-feed/__tests__/verification-mail.test.ts,test,banking,2,25,d
 src/components/bankid/__tests__/autostart.test.ts,test,auth,10,84,done,apps/web/src/components/bankid/autostart.test.ts; cases 10/10; ported early by auth.delta.01
 src/components/billing/__tests__/trial-end-copy.test.ts,test,billing,5,59,todo,
 src/components/bolaget/__tests__/overview-facts.test.ts,test,corporate,5,93,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
-src/components/bolaget/__tests__/share-event-form.test.ts,test,corporate,34,312,todo,
+src/components/bolaget/__tests__/share-event-form.test.ts,test,corporate,34,312,done,cases 34/34: apps/web/src/components/bolaget/share-event-form.test.ts
 src/components/bookkeeping/__tests__/account-combobox-position.test.ts,test,bookkeeping,13,138,done,apps/web/src/components/bookkeeping/account-combobox-position.test.ts; cases 13/13
 src/components/bookkeeping/__tests__/accrual-k2-hint.test.ts,test,bookkeeping,25,189,done,apps/web/src/components/bookkeeping/accrual-k2-hint.test.ts; cases 25/25; at head by bookkeeping.delta.05
 src/components/bookkeeping/__tests__/accrual-period-control.test.ts,test,bookkeeping,7,80,done,new at f55bc8614; apps/web/src/components/bookkeeping/accrual-period-control.test.ts (vitest); cases 7/7; bookkeeping.delta.07

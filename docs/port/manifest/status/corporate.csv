@@ -398,7 +398,7 @@ db_objects,policy:share_register_events.view own-company share_register_events,d
 db_objects,policy:share_register_settings.insert own-company share_register_settings,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_settings]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (complete_share_register_setup and set_avstamningsbolag refuse a member)
 db_objects,policy:share_register_settings.update own-company share_register_settings,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_settings]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (complete_share_register_setup and set_avstamningsbolag refuse a member)
 db_objects,policy:share_register_settings.view own-company share_register_settings,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[share_register_settings]; the admin-only half (user_is_company_admin): services/api/src/api/tests/corporate/test_share_register.py (complete_share_register_setup and set_avstamningsbolag refuse a member)
-files,src/lib/bolaget/view.ts,done,services/api/src/api/corporate/view.py; parity tests/parity/corporate/registers_views
+files,src/lib/bolaget/view.ts,done,services/api/src/api/corporate/view.py; parity tests/parity/corporate/registers_views; also web: apps/web/src/lib/bolaget/view.ts (the shapes the aktiebok page reads)
 files,src/lib/commitments/agreements.ts,done,"services/api/src/api/corporate/commitments/agreements.py (queries in repository.py, input columns in columns.py); tests services/api/src/api/tests/corporate/test_commitments.py; parity tests/parity/corporate/commitments_agreement; its rows in agreement_obligations and deadlines wait for arkiv's syncObligations and syncAgreementDeadlines (stubs)"
 files,src/lib/commitments/disclosures.ts,done,services/api/src/api/corporate/commitments/disclosures.py (re-exported by api.corporate.service); tests services/api/src/api/tests/corporate/test_commitments.py
 files,src/lib/commitments/group-links.ts,done,services/api/src/api/corporate/commitments/group_links.py; tests services/api/src/api/tests/corporate/test_commitments.py
@@ -576,3 +576,8 @@ stubs,web:apps/web/src/components/bolaget/MeetingsRegister.tsx,done,ported by co
 files,src/components/bolaget/OwnerTax.tsx,done,apps/web/src/components/bolaget/OwnerTax.tsx; tests: apps/web/src/components/bolaget/OwnerTax.test.tsx
 stubs,web:apps/web/src/components/bolaget/OwnerTax.tsx,done,ported by corporate.web.02: apps/web/src/components/bolaget/OwnerTax.tsx
 chunks,corporate.web.02,done,parts 1 and 2
+files,src/components/bolaget/ShareRegister.tsx,done,apps/web/src/components/bolaget/ShareRegister.tsx; tests: apps/web/src/components/bolaget/ShareRegister.test.tsx
+files,src/components/bolaget/share-event-form.ts,done,apps/web/src/components/bolaget/share-event-form.ts; ported with part 1 (ShareRegister reads it)
+files,src/components/bolaget/__tests__/share-event-form.test.ts,done,cases 34/34: apps/web/src/components/bolaget/share-event-form.test.ts
+tests,src/components/bolaget/__tests__/share-event-form.test.ts,done,cases 34/34: apps/web/src/components/bolaget/share-event-form.test.ts
+stubs,web:apps/web/src/components/bolaget/ShareRegister.tsx,done,ported by corporate.web.03: apps/web/src/components/bolaget/ShareRegister.tsx

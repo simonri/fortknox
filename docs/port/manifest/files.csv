@@ -2797,12 +2797,12 @@ src/components/bolaget/BolagetOverview.tsx,component,web,222,corporate,corporate
 src/components/bolaget/CapitalEvents.tsx,component,web,1160,corporate,corporate.web.01,done,apps/web/src/components/bolaget/CapitalEvents.tsx; tests: apps/web/src/components/bolaget/CapitalEvents.test.tsx
 src/components/bolaget/MeetingsRegister.tsx,component,web,1251,corporate,corporate.web.02,done,apps/web/src/components/bolaget/MeetingsRegister.tsx; tests: apps/web/src/components/bolaget/MeetingsRegister.test.tsx
 src/components/bolaget/OwnerTax.tsx,component,web,947,corporate,corporate.web.02,done,apps/web/src/components/bolaget/OwnerTax.tsx; tests: apps/web/src/components/bolaget/OwnerTax.test.tsx
-src/components/bolaget/ShareRegister.tsx,component,web,1678,corporate,corporate.web.03,todo,
+src/components/bolaget/ShareRegister.tsx,component,web,1678,corporate,corporate.web.03,done,apps/web/src/components/bolaget/ShareRegister.tsx; tests: apps/web/src/components/bolaget/ShareRegister.test.tsx
 src/components/bolaget/__tests__/overview-facts.test.ts,test,web,93,corporate,corporate.web.03,done,cases 5/5: apps/web/src/components/bolaget/overview-facts.test.ts; ported early by corporate.web.01
-src/components/bolaget/__tests__/share-event-form.test.ts,test,web,312,corporate,corporate.web.03,todo,
+src/components/bolaget/__tests__/share-event-form.test.ts,test,web,312,corporate,corporate.web.03,done,cases 34/34: apps/web/src/components/bolaget/share-event-form.test.ts
 src/components/bolaget/overview-facts.ts,component,web,99,corporate,corporate.web.03,done,apps/web/src/components/bolaget/overview-facts.ts; ported early by corporate.web.01
 src/components/bolaget/register-table.ts,component,web,19,corporate,corporate.web.03,done,apps/web/src/components/bolaget/register-table.ts; ported early by corporate.web.01
-src/components/bolaget/share-event-form.ts,component,web,346,corporate,corporate.web.03,todo,
+src/components/bolaget/share-event-form.ts,component,web,346,corporate,corporate.web.03,done,apps/web/src/components/bolaget/share-event-form.ts; ported with part 1 (ShareRegister reads it)
 src/components/bookkeeping/AccountCombobox.tsx,component,web,466,bookkeeping,bookkeeping.web.03,done,"apps/web/src/components/bookkeeping/AccountCombobox.tsx (replaces the integrations_core stub; the non-flat dropdown portaled with data-dialog-companion as in Accounted); at head by bookkeeping.delta.05 (useComboboxNavigation, useAnchoredDropdown, inlineName, placeholder, id)"
 src/components/bookkeeping/AccountVatBoxSelect.tsx,component,web,64,bookkeeping,bookkeeping.web.03,done,apps/web/src/components/bookkeeping/AccountVatBoxSelect.tsx (reads vat's account-vat-box stub: basVatBox/vatBoxLabel/vatBoxDeviationFromName throw until vat.api.01; ACCOUNT_VAT_BOX_CODES is an owner-value stub)
 src/components/bookkeeping/AccountVatTreatmentSelect.tsx,component,web,52,bookkeeping,bookkeeping.web.03,done,apps/web/src/components/bookkeeping/AccountVatTreatmentSelect.tsx; ported early by bookkeeping.web.01 (the verifikat page's correction dialogs import it)
@@ -6088,7 +6088,7 @@ src/lib/bolaget/share-register.ts,lib,api,922,corporate,corporate.api.05,done,se
 src/lib/bolaget/system-deadlines.ts,lib,api,87,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/system_deadlines.py
 src/lib/bolaget/tic-seed.ts,lib,api,125,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/tic_seed.py; parity tests/parity/corporate/capital_snapshot
 src/lib/bolaget/types.ts,lib,api,232,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/types.ts (corporate.web.01)
-src/lib/bolaget/view.ts,lib,api,239,corporate,corporate.api.05,done,services/api/src/api/corporate/view.py; parity tests/parity/corporate/registers_views
+src/lib/bolaget/view.ts,lib,api,239,corporate,corporate.api.05,done,services/api/src/api/corporate/view.py; parity tests/parity/corporate/registers_views; also web: apps/web/src/lib/bolaget/view.ts (the shapes the aktiebok page reads)
 src/lib/booking-review/__tests__/approval-gate.test.ts,test,api,63,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
 src/lib/booking-review/__tests__/enforcement.test.ts,test,api,168,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
 src/lib/booking-review/__tests__/match.test.ts,test,api,250,bookkeeping,bookkeeping.api.13,done,services/api/src/api/tests/bookkeeping/test_booking_review_match.py; cases 18/18
