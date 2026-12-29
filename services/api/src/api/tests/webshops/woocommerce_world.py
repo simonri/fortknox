@@ -95,9 +95,9 @@ class World:
     return [dict(r) for r in rows.mappings()]
 
   async def make_sandbox(self) -> None:
-    await self.session.execute(
-      text("INSERT INTO company_settings (user_id, company_id, is_sandbox) VALUES (:u, :c, true)"), {"u": self.user.id, "c": self.company}
-    )
+    values = {"u": self.user.id, "c": self.company}
+    async with as_service(self.session):
+      await self.session.execute(text("INSERT INTO company_settings (user_id, company_id, is_sandbox) VALUES (:u, :c, true)"), values)
 
   async def call(self, method: str, path: str, body: Any = None, *, request: Request | None = None) -> Response:
     route = next((r for r in extension.woocommerce_extension.api_routes or [] if (r.method, r.path) == (method, path)), None)

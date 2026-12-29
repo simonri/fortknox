@@ -151,7 +151,7 @@ async def activate_if_complete(session: AsyncSession, connection_id: Any, now: d
   # from the bank side, so a first sync that reached further back would only manufacture duplicates (#2631). The state has
   # done its job once both legs have found the row. Feed-only product: the nightly feed starts on by default.
   try:
-    async with session.begin_nested():
+    async with as_service(session):
       row = (
         (
           await session.execute(

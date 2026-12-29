@@ -96,8 +96,8 @@ supplier_invoice.uncredited,purchasing,done,services/api/src/api/events/types.py
 transaction.categorized,banking,done,emitted by services/api/src/api/transactions/endpoints.py (categorize/book routes) and transactions/categorize_core.py through api.events.bus
 transaction.reconciled,banking,done,emitted by services/api/src/api/transactions/bulk_book.py and reconciliation/bank_reconciliation.py through api.events.bus
 transaction.synced,banking,done,emitted by services/api/src/api/open_banking/trigger_sync.py through api.events.bus
-woocommerce.connected,webshops,todo,
-woocommerce.disconnected,webshops,todo,
+woocommerce.connected,webshops,done,emitted by services/api/src/api/woocommerce/extension.py (POST /extensions/ext/woocommerce/manual-connect and /verify-store)
+woocommerce.disconnected,webshops,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the WooCommerce feed (DELETE /extensions/ext/woocommerce/disconnect)
 zettle.connected,webshops,todo,
 zettle.disconnected,webshops,todo,
 agi.submitted,salary,dropped,"removed upstream; Fortknox has no counterpart left: the payload model is out of services/api/src/api/events/types.py, and no emitter or subscriber names it"

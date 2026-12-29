@@ -146,7 +146,7 @@ class TestFirewallsAndHeaderStrippingHosts:
     assert not is_revoked_credentials_error(error)
 
   async def test_a_cloudflare_bot_challenge_is_a_firewall_refusal_even_with_a_json_body(self, http: StoreHttp, creds: WooCredentials) -> None:
-    http.queue(httpx.Response(403, text="{}", headers={"cf-mitigated": "challenge"}))
+    http.queue(httpx.Response(403, json={"code": "blocked"}, headers={"cf-mitigated": "challenge"}))
     error = await failure(creds)
     assert error.woo_code == STORE_FIREWALL_CODE
     assert error.diagnostics["cfMitigated"] == "challenge"
@@ -215,11 +215,12 @@ class TestStoreInfo:
     assert "Authorization" not in init["headers"]
     assert len(http.validated) == 4
 
-  async def test_reads_the_currency_the_tax_setting_and_the_version(self, http: StoreHttp, creds: WooCredentials) -> None:
-    settings_ = [{"id": "woocommerce_currency", "value": "sek"}, {"id": "woocommerce_prices_include_tax", "value": "yes"}]
+  @pytest.mark.parametrize(("value", "included"), [("yes", True), ("no", False)])
+  async def test_reads_the_currency_the_tax_setting_and_the_version(self, http: StoreHttp, creds: WooCredentials, value: str, included: bool) -> None:
+    settings_ = [{"id": "woocommerce_currency", "value": "sek"}, {"id": "woocommerce_prices_include_tax", "value": value}]
     self.queue_store(http, settings_=settings_, status={"environment": {"version": "9.9.5"}})
     info = await api_client.test_connection_and_fetch_store_info(creds)
-    assert (info.currency, info.prices_include_tax, info.wc_version) == ("SEK", True, "9.9.5")
+    assert (info.currency, info.prices_include_tax, info.wc_version) == ("SEK", included, "9.9.5")
 
   async def test_only_the_order_probe_decides(self, http: StoreHttp, creds: WooCredentials) -> None:
     http.queue(json_response([]), refusal(404, "rest_no_route"), json_response(None), httpx.Response(500))

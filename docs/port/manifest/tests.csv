@@ -1896,16 +1896,16 @@ src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,test,channels,9,
 src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,test,channels,18,602,todo,
 src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,test,channels,55,1342,todo,
 src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,test,channels,13,128,todo,
-src/extensions/general/woocommerce/__tests__/api-client.test.ts,test,webshops,17,312,todo,
-src/extensions/general/woocommerce/__tests__/api-routes.test.ts,test,webshops,25,604,todo,
-src/extensions/general/woocommerce/__tests__/connect.test.ts,test,webshops,11,209,todo,
-src/extensions/general/woocommerce/__tests__/credentials.test.ts,test,webshops,8,69,todo,
-src/extensions/general/woocommerce/__tests__/order-currency.test.ts,test,webshops,8,71,todo,
+src/extensions/general/woocommerce/__tests__/api-client.test.ts,test,webshops,17,312,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 17/17
+src/extensions/general/woocommerce/__tests__/api-routes.test.ts,test,webshops,25,604,done,services/api/src/api/tests/webshops/test_woocommerce_routes.py; cases 25/25
+src/extensions/general/woocommerce/__tests__/connect.test.ts,test,webshops,11,209,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 11/11
+src/extensions/general/woocommerce/__tests__/credentials.test.ts,test,webshops,8,69,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
+src/extensions/general/woocommerce/__tests__/order-currency.test.ts,test,webshops,8,71,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
 src/extensions/general/woocommerce/__tests__/order-sync.test.ts,test,webshops,65,1208,todo,
 src/extensions/general/woocommerce/__tests__/probe-failure.test.ts,test,webshops,6,94,todo,
 src/extensions/general/woocommerce/__tests__/settings-actions.test.ts,test,webshops,6,62,todo,
 src/extensions/general/woocommerce/__tests__/skipped-orders.test.ts,test,webshops,18,362,todo,
-src/extensions/general/woocommerce/__tests__/verify-store.test.ts,test,webshops,16,428,todo,
+src/extensions/general/woocommerce/__tests__/verify-store.test.ts,test,webshops,16,428,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 16/16
 src/extensions/general/zettle/__tests__/api-client.test.ts,test,webshops,5,48,todo,
 src/extensions/general/zettle/__tests__/api-routes.test.ts,test,webshops,12,366,todo,
 src/extensions/general/zettle/__tests__/credentials.test.ts,test,webshops,2,30,todo,

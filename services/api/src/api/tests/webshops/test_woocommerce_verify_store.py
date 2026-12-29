@@ -138,8 +138,9 @@ class TestVerifyStore:
     stored = await world.stored(connection)
     assert (stored["status"], stored["browser_confirmed_at"]) == ("pending", None)
 
-  async def test_parks_a_handshake_past_its_ttl(self, world: World) -> None:
-    connection = await world.staged(created_at=datetime.now(UTC) - timedelta(minutes=16))
+  @pytest.mark.parametrize("keys", [{}, {"consumer_key_encrypted": None, "consumer_secret_encrypted": None}], ids=["staged", "no key yet"])
+  async def test_parks_a_handshake_past_its_ttl(self, world: World, keys: dict[str, Any]) -> None:
+    connection = await world.staged(created_at=datetime.now(UTC) - timedelta(minutes=16), **keys)
     response = await verify(world, connection)
     assert (response.status_code, body_of(response)["code"]) == (409, "expired")
     await assert_parked(world, connection, connect.HANDSHAKE_EXPIRED_MESSAGE)

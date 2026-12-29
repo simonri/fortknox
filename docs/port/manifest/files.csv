@@ -4987,29 +4987,29 @@ src/extensions/general/whatsapp-inbox/lib/sweep.ts,extension,api,648,channels,ch
 src/extensions/general/whatsapp-inbox/lib/webhook-parse.ts,extension,api,255,channels,channels.api.04,todo,
 src/extensions/general/whatsapp-inbox/lib/webhook-verify.ts,extension,api,47,channels,channels.api.04,todo,
 src/extensions/general/whatsapp-inbox/manifest.json,extension,api,27,channels,channels.api.04,todo,
-src/extensions/general/woocommerce/__tests__/api-client.test.ts,test,api,312,webshops,webshops.api.03,todo,
-src/extensions/general/woocommerce/__tests__/api-routes.test.ts,test,api,604,webshops,webshops.api.03,todo,
-src/extensions/general/woocommerce/__tests__/connect.test.ts,test,api,209,webshops,webshops.api.03,todo,
-src/extensions/general/woocommerce/__tests__/credentials.test.ts,test,api,69,webshops,webshops.api.03,todo,
-src/extensions/general/woocommerce/__tests__/order-currency.test.ts,test,api,71,webshops,webshops.api.03,todo,
+src/extensions/general/woocommerce/__tests__/api-client.test.ts,test,api,312,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 17/17
+src/extensions/general/woocommerce/__tests__/api-routes.test.ts,test,api,604,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_routes.py; cases 25/25
+src/extensions/general/woocommerce/__tests__/connect.test.ts,test,api,209,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 11/11
+src/extensions/general/woocommerce/__tests__/credentials.test.ts,test,api,69,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
+src/extensions/general/woocommerce/__tests__/order-currency.test.ts,test,api,71,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
 src/extensions/general/woocommerce/__tests__/order-sync.test.ts,test,api,1208,webshops,webshops.api.04,todo,
 src/extensions/general/woocommerce/__tests__/probe-failure.test.ts,test,api,94,webshops,webshops.api.06,todo,
 src/extensions/general/woocommerce/__tests__/settings-actions.test.ts,test,api,62,webshops,webshops.api.04,todo,
 src/extensions/general/woocommerce/__tests__/skipped-orders.test.ts,test,api,362,webshops,webshops.api.04,todo,
-src/extensions/general/woocommerce/__tests__/verify-store.test.ts,test,api,428,webshops,webshops.api.03,todo,
-src/extensions/general/woocommerce/api-routes.ts,extension,api,695,webshops,webshops.api.03,todo,
+src/extensions/general/woocommerce/__tests__/verify-store.test.ts,test,api,428,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 16/16
+src/extensions/general/woocommerce/api-routes.ts,extension,api,695,webshops,webshops.api.03,done,"services/api/src/api/woocommerce/extension.py, repository.py (served by the /extensions/ext dispatcher)"
 src/extensions/general/woocommerce/components/WooCommerceSettingsPanel.tsx,extension,web,300,webshops,webshops.web.01,todo,
-src/extensions/general/woocommerce/index.ts,extension,api,32,webshops,webshops.api.03,todo,
-src/extensions/general/woocommerce/lib/api-client.ts,extension,api,500,webshops,webshops.api.03,todo,
+src/extensions/general/woocommerce/index.ts,extension,api,32,webshops,webshops.api.03,done,"services/api/src/api/woocommerce/extension.py (woocommerce_extension), registered in services/api/src/api/integrations/loader.py"
+src/extensions/general/woocommerce/lib/api-client.ts,extension,api,500,webshops,webshops.api.03,done,services/api/src/api/woocommerce/api_client.py; parity record_webshops_woocommerce.py (wooStoreUrl)
 src/extensions/general/woocommerce/lib/connect.ts,extension,api,252,webshops,webshops.api.03,done,ported early by webshops.api.01: services/api/src/api/woocommerce/connect.py
 src/extensions/general/woocommerce/lib/credentials.ts,extension,api,29,webshops,webshops.api.03,done,ported early by webshops.api.01: services/api/src/api/woocommerce/credentials.py (common/partner_credentials.py)
-src/extensions/general/woocommerce/lib/order-currency.ts,extension,api,115,webshops,webshops.api.03,todo,
+src/extensions/general/woocommerce/lib/order-currency.ts,extension,api,115,webshops,webshops.api.03,done,services/api/src/api/woocommerce/order_currency.py; parity record_webshops_woocommerce.py (wooOrderCurrency)
 src/extensions/general/woocommerce/lib/order-sync.ts,extension,api,934,webshops,webshops.api.04,todo,
 src/extensions/general/woocommerce/lib/probe-failure.ts,extension,api,98,webshops,webshops.api.06,done,ported early by webshops.api.01: services/api/src/api/woocommerce/probe_failure.py
 src/extensions/general/woocommerce/lib/settings-actions.ts,extension,api,66,webshops,webshops.api.04,todo,
 src/extensions/general/woocommerce/lib/skipped-orders.ts,extension,api,229,webshops,webshops.api.04,todo,
 src/extensions/general/woocommerce/manifest.json,extension,api,19,webshops,webshops.api.04,todo,
-src/extensions/general/woocommerce/types.ts,extension,api,215,webshops,webshops.api.04,todo,
+src/extensions/general/woocommerce/types.ts,extension,api,215,webshops,webshops.api.04,done,ported early by webshops.api.03: services/api/src/api/woocommerce/types.py (WooStoreInfo in api_client.py)
 src/extensions/general/zettle/__tests__/api-client.test.ts,test,api,48,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/__tests__/api-routes.test.ts,test,api,366,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/__tests__/credentials.test.ts,test,api,30,webshops,webshops.api.04,todo,

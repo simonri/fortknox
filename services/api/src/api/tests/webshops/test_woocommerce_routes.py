@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.auth.rate_limit_http import RateLimitResult
 from api.companies.branding import clear_brand_cache
 from api.models.user import User
 from api.settings import settings
@@ -152,6 +153,12 @@ class TestConnect:
     world.capability.answer = JSONResponse({"capability_blocked": True}, 403)
     assert (await world.call("POST", "/connect", {"store_url": STORE})).status_code == 403
     assert world.capability.last[2] == "woocommerce_sync"
+
+  @pytest.mark.parametrize("path", ["/connect", "/manual-connect", "/verify-store"])
+  async def test_answers_the_rate_limiters_refusal(self, world: World, path: str) -> None:
+    world.rate_limit.answer = RateLimitResult(ok=False, response=JSONResponse({"error": "limit"}, 429))
+    assert (await world.call("POST", path, MANUAL)).status_code == 429
+    assert (await world.connections(), world.probe.calls) == ([], [])
 
   async def test_answers_503_without_the_encryption_key(self, world: World, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "WOOCOMMERCE_CREDENTIALS_ENCRYPTION_KEY", "")

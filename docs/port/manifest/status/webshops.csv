@@ -182,3 +182,24 @@ files,src/extensions/general/stripe/__tests__/transaction-sync.test.ts,done,"ser
 files,src/extensions/general/stripe/__tests__/feed-import-source.test.ts,done,services/api/src/api/tests/webshops/test_stripe_balance_rows.py (TestImportSource); cases 2/2
 tests,src/extensions/general/stripe/__tests__/transaction-sync.test.ts,done,"services/api/src/api/tests/webshops/test_stripe_transaction_sync.py, test_stripe_balance_rows.py, test_stripe_managed_payments.py; cases 84/84"
 tests,src/extensions/general/stripe/__tests__/feed-import-source.test.ts,done,services/api/src/api/tests/webshops/test_stripe_balance_rows.py (TestImportSource); cases 2/2
+files,src/extensions/general/woocommerce/api-routes.ts,done,"services/api/src/api/woocommerce/extension.py, repository.py (served by the /extensions/ext dispatcher)"
+files,src/extensions/general/woocommerce/index.ts,done,"services/api/src/api/woocommerce/extension.py (woocommerce_extension), registered in services/api/src/api/integrations/loader.py"
+files,src/extensions/general/woocommerce/lib/api-client.ts,done,services/api/src/api/woocommerce/api_client.py; parity record_webshops_woocommerce.py (wooStoreUrl)
+files,src/extensions/general/woocommerce/lib/order-currency.ts,done,services/api/src/api/woocommerce/order_currency.py; parity record_webshops_woocommerce.py (wooOrderCurrency)
+files,src/extensions/general/woocommerce/types.ts,done,ported early by webshops.api.03: services/api/src/api/woocommerce/types.py (WooStoreInfo in api_client.py)
+stubs,api.woocommerce.api_client.test_connection_and_fetch_store_info,done,ported by webshops.api.03: services/api/src/api/woocommerce/api_client.py
+events,woocommerce.connected,done,emitted by services/api/src/api/woocommerce/extension.py (POST /extensions/ext/woocommerce/manual-connect and /verify-store)
+events,woocommerce.disconnected,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the WooCommerce feed (DELETE /extensions/ext/woocommerce/disconnect)
+files,src/extensions/general/woocommerce/__tests__/api-client.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 17/17
+tests,src/extensions/general/woocommerce/__tests__/api-client.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 17/17
+files,src/extensions/general/woocommerce/__tests__/api-routes.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_routes.py; cases 25/25
+tests,src/extensions/general/woocommerce/__tests__/api-routes.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_routes.py; cases 25/25
+files,src/extensions/general/woocommerce/__tests__/connect.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 11/11
+tests,src/extensions/general/woocommerce/__tests__/connect.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 11/11
+files,src/extensions/general/woocommerce/__tests__/credentials.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
+tests,src/extensions/general/woocommerce/__tests__/credentials.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
+files,src/extensions/general/woocommerce/__tests__/order-currency.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
+tests,src/extensions/general/woocommerce/__tests__/order-currency.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
+files,src/extensions/general/woocommerce/__tests__/verify-store.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 16/16
+tests,src/extensions/general/woocommerce/__tests__/verify-store.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 16/16
+chunks,webshops.api.03,done,"Stripe balance feed, WooCommerce routes, client and order currency; ported in 2 parts"
