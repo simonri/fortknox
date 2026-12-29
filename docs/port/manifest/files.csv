@@ -12172,10 +12172,10 @@ tests/pg/sie-repair-race.pg.test.ts,pg_test,api,53,import_export,import_export.t
 tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,api,149,ledger,ledger.tests.01,done,services/api/src/api/tests/ledger/test_pg_sie_report_lease_concurrency.py; cases 6/6 as tests.csv counts (all 11 parametrizations ported) on a scratch database
 tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,api,45,import_export,import_export.tests.02,done,"services/api/src/api/tests/import_export/test_pg_sie_writer_timeouts.py; cases 3/4 (the hook's raising half in services/api/src/api/tests/platform/test_statement_timeout.py; dropped: callable by every request role, PLAN 4.1 step 4)"
 tests/pg/sie-sandbox-cleanup.pg.test.ts,pg_test,api,156,onboarding,onboarding.tests.01,todo,
-tests/pg/sie-undo-actor.pg.test.ts,pg_test,api,283,import_export,import_export.tests.04,todo,
-tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,api,318,import_export,import_export.tests.04,todo,
+tests/pg/sie-undo-actor.pg.test.ts,pg_test,api,283,import_export,import_export.tests.04,done,"services/api/src/api/tests/import_export/test_pg_sie_undo_actor.py; cases 6/7 (dropped 1: signature and EXECUTE grants, PLAN 4.1 step 4)"
+tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,api,318,import_export,import_export.tests.04,done,services/api/src/api/tests/import_export/test_pg_sie_undo_lock_preflight.py; cases 8/8
 tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,api,176,invoicing,invoicing.tests.06,done,services/api/src/api/tests/invoicing/test_pg_sie_undo_releases_invoice_links.py; cases 2/2 (needs_stub: import_export's SIE job RPCs)
-tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,api,220,import_export,import_export.tests.04,todo,
+tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,api,220,import_export,import_export.tests.04,done,services/api/src/api/tests/import_export/test_pg_sie_undo_reversal_retained.py; cases 4/4
 tests/pg/sie-writer-fixture.ts,doc,knowledge,27,platform,platform.knowledge.01,done,services/api/src/api/tests/fixtures/sie_writer.py sie_writer_entries (the batch/ordinal preparation; write_sie_job_entries is import_export's python_service); checked by services/api/src/api/tests/platform/test_test_helpers.py
 tests/pg/signing-pending-types.pg.test.ts,pg_test,api,30,corporate,corporate.tests.01,todo,
 tests/pg/signing-requests.pg.test.ts,pg_test,api,947,corporate,corporate.tests.01,todo,

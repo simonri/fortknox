@@ -1618,3 +1618,10 @@ files,tests/pg/sie-import-undone-at.pg.test.ts,done,services/api/src/api/tests/i
 tests,tests/pg/sie-import-undone-at.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_import_undone_at.py; cases 5/5 (the client write is role-gated: strict xfail in services/api/src/api/tests/integrity/test_pg_schema_05_functions.py)
 files,tests/pg/sie-job-stall-cap.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job_stall_cap.py; cases 8/9 (dropped 1: EXECUTE grants, PLAN 4.1 step 4)"
 tests,tests/pg/sie-job-stall-cap.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job_stall_cap.py; cases 8/9 (dropped 1: EXECUTE grants, PLAN 4.1 step 4)"
+files,tests/pg/sie-undo-actor.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_undo_actor.py; cases 6/7 (dropped 1: signature and EXECUTE grants, PLAN 4.1 step 4)"
+tests,tests/pg/sie-undo-actor.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_undo_actor.py; cases 6/7 (dropped 1: signature and EXECUTE grants, PLAN 4.1 step 4)"
+files,tests/pg/sie-undo-lock-preflight.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_undo_lock_preflight.py; cases 8/8
+tests,tests/pg/sie-undo-lock-preflight.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_undo_lock_preflight.py; cases 8/8
+files,tests/pg/sie-undo-reversal-retained.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_undo_reversal_retained.py; cases 4/4
+tests,tests/pg/sie-undo-reversal-retained.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_undo_reversal_retained.py; cases 4/4
+chunks,import_export.tests.04,done,"9/9 file rows closed in 2 parts; cases 54/58, the 4 dropped are EXECUTE grants, the function signature and the run as service_role (PLAN 4.1 step 4)"

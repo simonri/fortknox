@@ -5547,10 +5547,10 @@ tests/pg/sie-repair-race.pg.test.ts,pg_test,import_export,1,53,done,services/api
 tests/pg/sie-report-lease-concurrency.pg.test.ts,pg_test,ledger,6,149,done,services/api/src/api/tests/ledger/test_pg_sie_report_lease_concurrency.py; cases 6/6 as tests.csv counts (all 11 parametrizations ported) on a scratch database
 tests/pg/sie-rpc-statement-timeout.pg.test.ts,pg_test,import_export,4,45,done,"services/api/src/api/tests/import_export/test_pg_sie_writer_timeouts.py; cases 3/4 (the hook's raising half in services/api/src/api/tests/platform/test_statement_timeout.py; dropped: callable by every request role, PLAN 4.1 step 4)"
 tests/pg/sie-sandbox-cleanup.pg.test.ts,pg_test,onboarding,8,156,todo,
-tests/pg/sie-undo-actor.pg.test.ts,pg_test,import_export,7,283,todo,
-tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,import_export,8,318,todo,
+tests/pg/sie-undo-actor.pg.test.ts,pg_test,import_export,7,283,done,"services/api/src/api/tests/import_export/test_pg_sie_undo_actor.py; cases 6/7 (dropped 1: signature and EXECUTE grants, PLAN 4.1 step 4)"
+tests/pg/sie-undo-lock-preflight.pg.test.ts,pg_test,import_export,8,318,done,services/api/src/api/tests/import_export/test_pg_sie_undo_lock_preflight.py; cases 8/8
 tests/pg/sie-undo-releases-invoice-links.pg.test.ts,pg_test,invoicing,2,176,done,services/api/src/api/tests/invoicing/test_pg_sie_undo_releases_invoice_links.py; cases 2/2 (needs_stub: import_export's SIE job RPCs)
-tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,import_export,4,220,todo,
+tests/pg/sie-undo-reversal-retained.pg.test.ts,pg_test,import_export,4,220,done,services/api/src/api/tests/import_export/test_pg_sie_undo_reversal_retained.py; cases 4/4
 tests/pg/signing-pending-types.pg.test.ts,pg_test,corporate,2,30,todo,
 tests/pg/signing-requests.pg.test.ts,pg_test,corporate,35,947,todo,
 tests/pg/skattekonto-booking-invariants.pg.test.ts,pg_test,tax,7,176,done,services/api/src/api/tests/tax/test_pg_skattekonto_booking_invariants.py; cases 7/7 (the race on two committed connections to a scratch database)

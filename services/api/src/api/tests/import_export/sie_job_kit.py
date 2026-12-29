@@ -72,6 +72,17 @@ async def finish_one(job: SieJob) -> dict[str, Any]:
   return receipt
 
 
+async def imported_two(session: AsyncSession) -> SieJob:
+  """A completed import of A1 dated 2026-03-04 and A2 dated 2026-06-30, on a company with settings."""
+  job = await started_job(session)
+  await session.execute(text("INSERT INTO company_settings (company_id, user_id) VALUES (:c, :u)"), {"c": job.s.company_id, "u": job.s.user_id})
+  vouchers = [{**job.voucher(n, "A", n + 1), "date": day} for n, day in enumerate(("2026-03-04", "2026-06-30"))]
+  await job.prepare([vouchers], await manifest_of(job))
+  await job.commit_chunk(0)
+  await complete(job, {"journalEntriesCreated": 2})
+  return job
+
+
 async def job_row(job: SieJob) -> dict[str, Any]:
   return await row(job.session, "SELECT * FROM sie_imports WHERE id = :i", i=job.id)
 
