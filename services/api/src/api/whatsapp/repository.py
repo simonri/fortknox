@@ -3,7 +3,7 @@ users, like the TS's service role. Each statement has a savepoint, so a failing 
 caller reads the failure the answer is a Fetched (`{ rows, error }`)."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any, Final, TypedDict
 from uuid import UUID
@@ -383,6 +383,26 @@ async def read_live_companies(session: AsyncSession, user_id: UUID) -> list[UUID
 async def read_company_name(session: AsyncSession, company_id: UUID | str) -> str | None:
   found = await fetch(session, "SELECT name FROM companies WHERE id = CAST(CAST(:c AS text) AS uuid)", {"c": str(company_id)})
   return found.first["name"] if found.first else None
+
+
+# ── Inbox items ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def read_item_context(session: AsyncSession, inbox_item_id: UUID) -> dict[str, Any] | None:
+  found = await fetch(session, "SELECT channel_context FROM invoice_inbox_items WHERE id = :id", {"id": inbox_item_id})
+  return found.first["channel_context"] if found.first else None
+
+
+async def write_item_context(session: AsyncSession, inbox_item_id: UUID, context: Mapping[str, Any]) -> None:
+  await fetch(
+    session,
+    "UPDATE invoice_inbox_items SET channel_context = CAST(:context AS jsonb) WHERE id = :id",
+    {"context": json.dumps(context), "id": inbox_item_id},
+  )
+
+
+async def read_item_trail(session: AsyncSession, inbox_item_id: UUID) -> dict[str, Any] | None:
+  return (await fetch(session, "SELECT company_id, correlation_id FROM invoice_inbox_items WHERE id = :id", {"id": inbox_item_id})).first
 
 
 # ── The settings panel ────────────────────────────────────────────────────────────────────────────────────────────
