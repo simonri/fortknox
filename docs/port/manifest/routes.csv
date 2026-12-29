@@ -384,21 +384,21 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/extensions/ext/[...path],DELETE GET PATCH POST PUT,src/app/api/extensions/ext/[...path]/route.ts,integrations_core,,route_context,,459,done,"delta b0b481b9d..f55bc8614 ported: services/api/src/api/integrations/endpoints.py dispatch_extension_route (GET POST PUT DELETE PATCH /extensions/ext/{path}), registered before the [sector]/[slug] routes"
 /api/extensions/invoice-inbox/sweep/cron,GET,src/app/api/extensions/invoice-inbox/sweep/cron/route.ts,purchasing,,custom,,32,done,"actor supplier_invoices.inbox_sweep (services/api/src/api/supplier_invoices/jobs.py): crons are Dramatiq actors (PLAN 4.5); skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
 /api/extensions/invoice-inbox/underlag-reconcile/cron,GET,src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/route.ts,purchasing,,custom,,37,done,"actor supplier_invoices.underlag_reconcile; skipped through with_cron_context's require_extension (at f55bc8614, purchasing.delta.02)"
-/api/extensions/shopify/orders/cron,GET,src/app/api/extensions/shopify/orders/cron/route.ts,webshops,,custom,,25,todo,
+/api/extensions/shopify/orders/cron,GET,src/app/api/extensions/shopify/orders/cron/route.ts,webshops,,custom,,25,replaced,actor shopify.orders (services/api/src/api/shopify/jobs.py); no HTTP cron endpoint
 /api/extensions/skatteverket/agi/kvittenser/cron,GET,src/app/api/extensions/skatteverket/agi/kvittenser/cron/route.ts,skatteverket,,custom,,322,done,"actor skatteverket.agi_kvittenser (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/skatteverket/ombud/sync/cron,GET,src/app/api/extensions/skatteverket/ombud/sync/cron/route.ts,skatteverket,,custom,,324,done,"actor skatteverket.ombud_sync (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/skatteverket/skattekonto/sync/cron,GET,src/app/api/extensions/skatteverket/skattekonto/sync/cron/route.ts,skatteverket,,custom,,455,done,"actor skatteverket.skattekonto_sync (PLAN 4.5: crons are actors, no HTTP route)"
 /api/extensions/skatteverket/vat/kvittenser/cron,GET,src/app/api/extensions/skatteverket/vat/kvittenser/cron/route.ts,skatteverket,,custom,,445,done,"actor skatteverket.vat_kvittenser (PLAN 4.5: crons are actors, no HTTP route)"
-/api/extensions/stripe/callback,GET,src/app/api/extensions/stripe/callback/route.ts,webshops,,custom,,69,todo,
-/api/extensions/stripe/transactions/cron,GET,src/app/api/extensions/stripe/transactions/cron/route.ts,webshops,,custom,,37,todo,
+/api/extensions/stripe/callback,GET,src/app/api/extensions/stripe/callback/route.ts,webshops,,custom,,69,done,"GET /extensions/stripe/callback: services/api/src/api/stripe_payments/callback.py, endpoints.py; browser hop apps/web/src/routes/extensions/stripe/callback.tsx"
+/api/extensions/stripe/transactions/cron,GET,src/app/api/extensions/stripe/transactions/cron/route.ts,webshops,,custom,,37,replaced,actor stripe_payments.transactions (services/api/src/api/stripe_payments/jobs.py); no HTTP cron endpoint
 /api/extensions/tic/budget/cron,GET,src/app/api/extensions/tic/budget/cron/route.ts,company_lookup,,custom,,60,todo,
 /api/extensions/whatsapp-inbox/retention/cron,GET,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,channels,,custom,,29,todo,
 /api/extensions/whatsapp-inbox/sweep/cron,GET,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,channels,,custom,,58,todo,
-/api/extensions/woocommerce/callback,POST,src/app/api/extensions/woocommerce/callback/route.ts,webshops,,custom,,199,todo,
-/api/extensions/woocommerce/orders/cron,GET,src/app/api/extensions/woocommerce/orders/cron/route.ts,webshops,,custom,,40,todo,
-/api/extensions/woocommerce/return,GET,src/app/api/extensions/woocommerce/return/route.ts,webshops,,custom,,209,todo,
-/api/extensions/zettle/callback,GET,src/app/api/extensions/zettle/callback/route.ts,webshops,,custom,,64,todo,
-/api/extensions/zettle/orders/cron,GET,src/app/api/extensions/zettle/orders/cron/route.ts,webshops,,custom,,25,todo,
+/api/extensions/woocommerce/callback,POST,src/app/api/extensions/woocommerce/callback/route.ts,webshops,,custom,,199,done,"POST /extensions/woocommerce/callback: services/api/src/api/woocommerce/callback.py, endpoints.py"
+/api/extensions/woocommerce/orders/cron,GET,src/app/api/extensions/woocommerce/orders/cron/route.ts,webshops,,custom,,40,replaced,actor woocommerce.orders (services/api/src/api/woocommerce/jobs.py); no HTTP cron endpoint
+/api/extensions/woocommerce/return,GET,src/app/api/extensions/woocommerce/return/route.ts,webshops,,custom,,209,done,"GET /extensions/woocommerce/return: services/api/src/api/woocommerce/return_leg.py, endpoints.py; browser hop apps/web/src/routes/extensions/woocommerce/return.tsx"
+/api/extensions/zettle/callback,GET,src/app/api/extensions/zettle/callback/route.ts,webshops,,custom,,64,done,"GET /extensions/zettle/callback: services/api/src/api/zettle/callback.py, endpoints.py; browser hop apps/web/src/routes/extensions/zettle/callback.tsx"
+/api/extensions/zettle/orders/cron,GET,src/app/api/extensions/zettle/orders/cron/route.ts,webshops,,custom,,25,replaced,actor zettle.orders (services/api/src/api/zettle/jobs.py); no HTTP cron endpoint
 /api/formation/[id]/documents/[slug],GET,src/app/api/formation/[id]/documents/[slug]/route.ts,corporate,,custom,,42,done,GET /formation/[id]/documents/[slug]: services/api/src/api/corporate/formation/endpoints.py
 /api/formation/[id],PUT,src/app/api/formation/[id]/route.ts,corporate,,custom,,18,done,PUT /formation/[id]: services/api/src/api/corporate/formation/endpoints.py
 /api/formation/[id]/setup,POST,src/app/api/formation/[id]/setup/route.ts,corporate,,custom,,56,done,POST /formation/[id]/setup: services/api/src/api/corporate/formation/endpoints.py
@@ -1293,9 +1293,9 @@ url,methods,file,module,public_v1,auth,emits_events,lines,status,notes
 /api/webhooks/dispatch/cron,GET,src/app/api/webhooks/dispatch/cron/route.ts,events,,custom,,63,replaced,Dramatiq actor webhooks.dispatch (services/api/src/api/webhooks/jobs.py)
 /api/webhooks/kivra,POST,src/app/api/webhooks/kivra/route.ts,events,,custom,,106,done,POST /webhooks/kivra (services/api/src/api/webhooks/mailbox_endpoints.py); after() is the webhooks.digital_mailbox_document actor (services/api/src/api/webhooks/jobs.py); the digital-mailbox calls are channels stubs in services/api/src/api/notifications/digital_mailboxes.py
 /api/webhooks/peppol/qvalia,POST,src/app/api/webhooks/peppol/qvalia/route.ts,events,,custom,,151,done,"POST /webhooks/peppol/qvalia (services/api/src/api/webhooks/endpoints.py); the delta drops ensureInitialized(), which Fortknox never had (api.events.registry wires at import); closed by events.delta.01 at f55bc8614"
-/api/webshop-orders/[id]/book,POST,src/app/api/webshop-orders/[id]/book/route.ts,webshops,,route_context,,91,todo,
-/api/webshop-orders/[id]/create-invoice,POST,src/app/api/webshop-orders/[id]/create-invoice/route.ts,webshops,,route_context,yes,393,todo,
-/api/webshop-orders/[id]/mark-booked,DELETE POST,src/app/api/webshop-orders/[id]/mark-booked/route.ts,webshops,,route_context,,307,todo,
+/api/webshop-orders/[id]/book,POST,src/app/api/webshop-orders/[id]/book/route.ts,webshops,,route_context,,91,done,"POST /webshop-orders/{order_id}/book: services/api/src/api/webshop_orders/endpoints.py, book_order.py"
+/api/webshop-orders/[id]/create-invoice,POST,src/app/api/webshop-orders/[id]/create-invoice/route.ts,webshops,,route_context,yes,393,done,"POST /webshop-orders/{order_id}/create-invoice: services/api/src/api/webshop_orders/endpoints.py, create_invoice.py"
+/api/webshop-orders/[id]/mark-booked,DELETE POST,src/app/api/webshop-orders/[id]/mark-booked/route.ts,webshops,,route_context,,307,done,POST DELETE /webshop-orders/{order_id}/mark-booked: services/api/src/api/webshop_orders/endpoints.py
 /api/webshop-orders/[id]/underlag,GET POST,src/app/api/webshop-orders/[id]/underlag/route.ts,webshops,,route_context,,91,todo,
 /api/webshop-orders/bulk-book,POST,src/app/api/webshop-orders/bulk-book/route.ts,webshops,,route_context,,434,todo,
 /api/webshop-orders/kustom-settlement,POST,src/app/api/webshop-orders/kustom-settlement/route.ts,webshops,,route_context,,96,todo,

@@ -200,6 +200,9 @@ import type {
   BookItemResponses,
   BookMileageData,
   BookMileageResponses,
+  BookOrderData,
+  BookOrderErrors,
+  BookOrderResponses,
   BookPaymentData,
   BookPaymentErrors,
   BookPaymentResponses,
@@ -407,7 +410,10 @@ import type {
   CreateGroupLinkResponses,
   CreateInviteData,
   CreateInviteResponses,
+  CreateInvoice2Data,
+  CreateInvoice2Responses,
   CreateInvoiceData,
+  CreateInvoiceErrors,
   CreateInvoiceFromOrderData,
   CreateInvoiceFromOrderErrors,
   CreateInvoiceFromOrderResponses,
@@ -1515,6 +1521,9 @@ import type {
   MakePrimaryResponses,
   ManifestData,
   ManifestResponses,
+  MarkBookedData,
+  MarkBookedErrors,
+  MarkBookedResponses,
   MarkCheckReviewedData,
   MarkCheckReviewedResponses,
   MarkInvoicePaidData,
@@ -2125,6 +2134,8 @@ import type {
   StrikeLinesData,
   StrikeLinesErrors,
   StrikeLinesResponses,
+  StripeCallbackData,
+  StripeCallbackResponses,
   SubmitFormationData,
   SubmitFormationErrors,
   SubmitFormationResponses,
@@ -2234,6 +2245,9 @@ import type {
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodErrors,
   UnlockFiscalPeriodResponses,
+  UnmarkBookedData,
+  UnmarkBookedErrors,
+  UnmarkBookedResponses,
   UnmarkVatFilingData,
   UnmarkVatFilingResponses,
   UnmatchedEntriesData,
@@ -2432,12 +2446,18 @@ import type {
   WithdrawCheckReviewResponses,
   WithdrawNotMomsredovisningData,
   WithdrawNotMomsredovisningResponses,
+  WoocommerceCallbackData,
+  WoocommerceCallbackResponses,
+  WoocommerceReturnData,
+  WoocommerceReturnResponses,
   YearEndExecuteData,
   YearEndExecuteErrors,
   YearEndExecuteResponses,
   YearEndPreviewData,
   YearEndPreviewErrors,
   YearEndPreviewResponses,
+  ZettleCallbackData,
+  ZettleCallbackResponses,
 } from "./types.gen.js";
 
 export type Options<
@@ -10876,6 +10896,131 @@ export const bankConnectionLatestImport = <
   });
 
 /**
+ * Finish the Stripe Connect authorization
+ */
+export const stripeCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<StripeCallbackData, ThrowOnError>,
+): RequestResult<StripeCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    StripeCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/stripe/callback", ...options });
+
+/**
+ * Book a webshop order
+ *
+ * Book one order/refund row as a verifikat with the (user-reviewed) lines of the dialog. The state is re-guarded here
+ * and everything goes through the engine; the flow is book_webshop_order, shared with the bulk endpoint step by step.
+ */
+export const bookOrder = <ThrowOnError extends boolean = false>(
+  options: Options<BookOrderData, ThrowOnError>,
+): RequestResult<BookOrderResponses, BookOrderErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    BookOrderResponses,
+    BookOrderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/book",
+    ...options,
+  });
+
+/**
+ * Create a draft invoice from a webshop order
+ *
+ * Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow.
+ */
+export const createInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<CreateInvoiceData, ThrowOnError>,
+): RequestResult<CreateInvoiceResponses, CreateInvoiceErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateInvoiceResponses,
+    CreateInvoiceErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/create-invoice",
+    ...options,
+  });
+
+/**
+ * Undo a manual mark
+ *
+ * Undo a manual mark, a void included. The mark created no accounting objects, so clearing it has no ledger side
+ * effects and the row simply returns to the to-book list.
+ */
+export const unmarkBooked = <ThrowOnError extends boolean = false>(
+  options: Options<UnmarkBookedData, ThrowOnError>,
+): RequestResult<UnmarkBookedResponses, UnmarkBookedErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    UnmarkBookedResponses,
+    UnmarkBookedErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/mark-booked",
+    ...options,
+  });
+
+/**
+ * Mark a webshop order as booked or voided
+ *
+ * Mark one row as already booked/handled OUTSIDE the integration, so it leaves the "Att bokföra" list without a
+ * verifikat. An optional journal_entry_id records which posted verifikat covers the order; the link is informational, so
+ * the financial freeze deliberately does not apply. With voided: true the mark voids the row instead (Markera som
+ * makulerad): only an order the store reports cancelled with nothing refunded. The row is never deleted.
+ */
+export const markBooked = <ThrowOnError extends boolean = false>(
+  options: Options<MarkBookedData, ThrowOnError>,
+): RequestResult<MarkBookedResponses, MarkBookedErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MarkBookedResponses,
+    MarkBookedErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/webshop-orders/{order_id}/mark-booked",
+    ...options,
+  });
+
+/**
+ * Receive a WooCommerce store's keys
+ */
+export const woocommerceCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<WoocommerceCallbackData, ThrowOnError>,
+): RequestResult<WoocommerceCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    WoocommerceCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/woocommerce/callback", ...options });
+
+/**
+ * Finish the browser leg of the WooCommerce handshake
+ */
+export const woocommerceReturn = <ThrowOnError extends boolean = false>(
+  options?: Options<WoocommerceReturnData, ThrowOnError>,
+): RequestResult<WoocommerceReturnResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    WoocommerceReturnResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/woocommerce/return", ...options });
+
+/**
+ * Finish the Zettle authorization
+ */
+export const zettleCallback = <ThrowOnError extends boolean = false>(
+  options?: Options<ZettleCallbackData, ThrowOnError>,
+): RequestResult<ZettleCallbackResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ZettleCallbackResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/extensions/zettle/callback", ...options });
+
+/**
  * List a balansdag's underlag
  *
  * ?through_date= (required); ?include_removed=1 adds the removed files with their stamp.
@@ -13539,11 +13684,11 @@ export const listInvoices = <ThrowOnError extends boolean = false>(
 /**
  * Create an invoice or a credit note
  */
-export const createInvoice = <ThrowOnError extends boolean = false>(
-  options?: Options<CreateInvoiceData, ThrowOnError>,
-): RequestResult<CreateInvoiceResponses, unknown, ThrowOnError> =>
+export const createInvoice2 = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateInvoice2Data, ThrowOnError>,
+): RequestResult<CreateInvoice2Responses, unknown, ThrowOnError> =>
   (options?.client ?? client).post<
-    CreateInvoiceResponses,
+    CreateInvoice2Responses,
     unknown,
     ThrowOnError
   >({

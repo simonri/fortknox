@@ -126,6 +126,9 @@ import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/i
 import { Route as AppSuppliersIdRouteImport } from './routes/_app/suppliers/$id'
 import { Route as AttestListaTokenRouteImport } from './routes/attest/lista/$token'
 import { Route as ExtensionsEnableBankingCallbackRouteImport } from './routes/extensions/enable-banking/callback'
+import { Route as ExtensionsStripeCallbackRouteImport } from './routes/extensions/stripe/callback'
+import { Route as ExtensionsWoocommerceReturnRouteImport } from './routes/extensions/woocommerce/return'
+import { Route as ExtensionsZettleCallbackRouteImport } from './routes/extensions/zettle/callback'
 import { Route as AppAssetsIdDisposeRouteImport } from './routes/_app/assets/$id/dispose'
 import { Route as AppBookkeepingYearEndIndexRouteImport } from './routes/_app/bookkeeping/year-end/index'
 import { Route as AppBookkeepingYearEndArsredovisningRouteImport } from './routes/_app/bookkeeping/year-end/arsredovisning'
@@ -739,6 +742,24 @@ const ExtensionsEnableBankingCallbackRoute =
     path: '/extensions/enable-banking/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ExtensionsStripeCallbackRoute =
+  ExtensionsStripeCallbackRouteImport.update({
+    id: '/extensions/stripe/callback',
+    path: '/extensions/stripe/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ExtensionsWoocommerceReturnRoute =
+  ExtensionsWoocommerceReturnRouteImport.update({
+    id: '/extensions/woocommerce/return',
+    path: '/extensions/woocommerce/return',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ExtensionsZettleCallbackRoute =
+  ExtensionsZettleCallbackRouteImport.update({
+    id: '/extensions/zettle/callback',
+    path: '/extensions/zettle/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppAssetsIdDisposeRoute = AppAssetsIdDisposeRouteImport.update({
   id: '/assets/$id/dispose',
   path: '/assets/$id/dispose',
@@ -953,6 +974,9 @@ export interface FileRoutesByFullPath {
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/attest/lista/$token': typeof AttestListaTokenRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
+  '/extensions/stripe/callback': typeof ExtensionsStripeCallbackRoute
+  '/extensions/woocommerce/return': typeof ExtensionsWoocommerceReturnRoute
+  '/extensions/zettle/callback': typeof ExtensionsZettleCallbackRoute
   '/articles/': typeof AppArticlesIndexRoute
   '/assets/': typeof AppAssetsIndexRoute
   '/bolaget/': typeof AppBolagetIndexRoute
@@ -1091,6 +1115,9 @@ export interface FileRoutesByTo {
   '/suppliers/$id': typeof AppSuppliersIdRoute
   '/attest/lista/$token': typeof AttestListaTokenRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
+  '/extensions/stripe/callback': typeof ExtensionsStripeCallbackRoute
+  '/extensions/woocommerce/return': typeof ExtensionsWoocommerceReturnRoute
+  '/extensions/zettle/callback': typeof ExtensionsZettleCallbackRoute
   '/articles': typeof AppArticlesIndexRoute
   '/assets': typeof AppAssetsIndexRoute
   '/bolaget': typeof AppBolagetIndexRoute
@@ -1232,6 +1259,9 @@ export interface FileRoutesById {
   '/_app/suppliers/$id': typeof AppSuppliersIdRoute
   '/attest/lista/$token': typeof AttestListaTokenRoute
   '/extensions/enable-banking/callback': typeof ExtensionsEnableBankingCallbackRoute
+  '/extensions/stripe/callback': typeof ExtensionsStripeCallbackRoute
+  '/extensions/woocommerce/return': typeof ExtensionsWoocommerceReturnRoute
+  '/extensions/zettle/callback': typeof ExtensionsZettleCallbackRoute
   '/_app/articles/': typeof AppArticlesIndexRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/bolaget/': typeof AppBolagetIndexRoute
@@ -1373,6 +1403,9 @@ export interface FileRouteTypes {
     | '/suppliers/$id'
     | '/attest/lista/$token'
     | '/extensions/enable-banking/callback'
+    | '/extensions/stripe/callback'
+    | '/extensions/woocommerce/return'
+    | '/extensions/zettle/callback'
     | '/articles/'
     | '/assets/'
     | '/bolaget/'
@@ -1511,6 +1544,9 @@ export interface FileRouteTypes {
     | '/suppliers/$id'
     | '/attest/lista/$token'
     | '/extensions/enable-banking/callback'
+    | '/extensions/stripe/callback'
+    | '/extensions/woocommerce/return'
+    | '/extensions/zettle/callback'
     | '/articles'
     | '/assets'
     | '/bolaget'
@@ -1651,6 +1687,9 @@ export interface FileRouteTypes {
     | '/_app/suppliers/$id'
     | '/attest/lista/$token'
     | '/extensions/enable-banking/callback'
+    | '/extensions/stripe/callback'
+    | '/extensions/woocommerce/return'
+    | '/extensions/zettle/callback'
     | '/_app/articles/'
     | '/_app/assets/'
     | '/_app/bolaget/'
@@ -1720,6 +1759,9 @@ export interface RootRouteChildren {
   SigneraTokenRoute: typeof SigneraTokenRoute
   AttestListaTokenRoute: typeof AttestListaTokenRoute
   ExtensionsEnableBankingCallbackRoute: typeof ExtensionsEnableBankingCallbackRoute
+  ExtensionsStripeCallbackRoute: typeof ExtensionsStripeCallbackRoute
+  ExtensionsWoocommerceReturnRoute: typeof ExtensionsWoocommerceReturnRoute
+  ExtensionsZettleCallbackRoute: typeof ExtensionsZettleCallbackRoute
   ExtensionsExtSkatteverketAuthorizeRoute: typeof ExtensionsExtSkatteverketAuthorizeRoute
   ExtensionsExtSkatteverketCallbackRoute: typeof ExtensionsExtSkatteverketCallbackRoute
 }
@@ -2545,6 +2587,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExtensionsEnableBankingCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/extensions/stripe/callback': {
+      id: '/extensions/stripe/callback'
+      path: '/extensions/stripe/callback'
+      fullPath: '/extensions/stripe/callback'
+      preLoaderRoute: typeof ExtensionsStripeCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extensions/woocommerce/return': {
+      id: '/extensions/woocommerce/return'
+      path: '/extensions/woocommerce/return'
+      fullPath: '/extensions/woocommerce/return'
+      preLoaderRoute: typeof ExtensionsWoocommerceReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extensions/zettle/callback': {
+      id: '/extensions/zettle/callback'
+      path: '/extensions/zettle/callback'
+      fullPath: '/extensions/zettle/callback'
+      preLoaderRoute: typeof ExtensionsZettleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/assets/$id/dispose': {
       id: '/_app/assets/$id/dispose'
       path: '/assets/$id/dispose'
@@ -2967,6 +3030,9 @@ const rootRouteChildren: RootRouteChildren = {
   SigneraTokenRoute: SigneraTokenRoute,
   AttestListaTokenRoute: AttestListaTokenRoute,
   ExtensionsEnableBankingCallbackRoute: ExtensionsEnableBankingCallbackRoute,
+  ExtensionsStripeCallbackRoute: ExtensionsStripeCallbackRoute,
+  ExtensionsWoocommerceReturnRoute: ExtensionsWoocommerceReturnRoute,
+  ExtensionsZettleCallbackRoute: ExtensionsZettleCallbackRoute,
   ExtensionsExtSkatteverketAuthorizeRoute:
     ExtensionsExtSkatteverketAuthorizeRoute,
   ExtensionsExtSkatteverketCallbackRoute:

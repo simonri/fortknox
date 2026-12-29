@@ -9670,6 +9670,174 @@ export type BankConnectionLatestImportResponses = {
   200: unknown;
 };
 
+export type StripeCallbackData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/extensions/stripe/callback";
+};
+
+export type StripeCallbackResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type BookOrderData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/webshop-orders/{order_id}/book";
+};
+
+export type BookOrderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type BookOrderError = BookOrderErrors[keyof BookOrderErrors];
+
+export type BookOrderResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateInvoiceData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/webshop-orders/{order_id}/create-invoice";
+};
+
+export type CreateInvoiceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateInvoiceError = CreateInvoiceErrors[keyof CreateInvoiceErrors];
+
+export type CreateInvoiceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UnmarkBookedData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/webshop-orders/{order_id}/mark-booked";
+};
+
+export type UnmarkBookedErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UnmarkBookedError = UnmarkBookedErrors[keyof UnmarkBookedErrors];
+
+export type UnmarkBookedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MarkBookedData = {
+  body?: never;
+  path: {
+    /**
+     * Order Id
+     */
+    order_id: string;
+  };
+  query?: never;
+  url: "/webshop-orders/{order_id}/mark-booked";
+};
+
+export type MarkBookedErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MarkBookedError = MarkBookedErrors[keyof MarkBookedErrors];
+
+export type MarkBookedResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type WoocommerceCallbackData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/extensions/woocommerce/callback";
+};
+
+export type WoocommerceCallbackResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type WoocommerceReturnData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/extensions/woocommerce/return";
+};
+
+export type WoocommerceReturnResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ZettleCallbackData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/extensions/zettle/callback";
+};
+
+export type ZettleCallbackResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListAttachmentsData = {
   body?: never;
   path: {
@@ -12772,14 +12940,14 @@ export type ListInvoicesResponses = {
   200: unknown;
 };
 
-export type CreateInvoiceData = {
+export type CreateInvoice2Data = {
   body?: never;
   path?: never;
   query?: never;
   url: "/invoices";
 };
 
-export type CreateInvoiceResponses = {
+export type CreateInvoice2Responses = {
   /**
    * Successful Response
    */

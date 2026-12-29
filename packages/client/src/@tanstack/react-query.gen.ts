@@ -81,6 +81,7 @@ import {
   bookInvoiceRoute,
   bookItem,
   bookMileage,
+  bookOrder,
   bookPayment,
   bookResidual,
   bookRun,
@@ -167,6 +168,7 @@ import {
   createGroupLink,
   createInvite,
   createInvoice,
+  createInvoice2,
   createInvoiceFromOrder,
   createJournalEntry,
   createLateInterestInvoiceDrafts,
@@ -620,6 +622,7 @@ import {
   lookupCreditor,
   makePrimary,
   manifest,
+  markBooked,
   markCheckReviewed,
   markInvoicePaid,
   markInvoiceSent,
@@ -859,6 +862,7 @@ import {
   status,
   stockCountPdf,
   strikeLines,
+  stripeCallback,
   submitFormation,
   suggest,
   suggestCategories,
@@ -903,6 +907,7 @@ import {
   unlinkAttachment,
   unlinkVoucher,
   unlockFiscalPeriod,
+  unmarkBooked,
   unmarkVatFiling,
   unmatchedEntries,
   unmatchedOutgoing,
@@ -976,8 +981,11 @@ import {
   withdrawAutogiroDebitFile,
   withdrawCheckReview,
   withdrawNotMomsredovisning,
+  woocommerceCallback,
+  woocommerceReturn,
   yearEndExecute,
   yearEndPreview,
+  zettleCallback,
 } from "../sdk.gen.js";
 import type {
   AbandonLinkConnectionData,
@@ -1098,6 +1106,8 @@ import type {
   BookItemData,
   BookItemError,
   BookMileageData,
+  BookOrderData,
+  BookOrderError,
   BookPaymentData,
   BookPaymentError,
   BookResidualData,
@@ -1220,7 +1230,9 @@ import type {
   CreateFiscalPeriodData,
   CreateGroupLinkData,
   CreateInviteData,
+  CreateInvoice2Data,
   CreateInvoiceData,
+  CreateInvoiceError,
   CreateInvoiceFromOrderData,
   CreateInvoiceFromOrderError,
   CreateJournalEntryData,
@@ -1877,6 +1889,8 @@ import type {
   MakePrimaryData,
   MakePrimaryError,
   ManifestData,
+  MarkBookedData,
+  MarkBookedError,
   MarkCheckReviewedData,
   MarkInvoicePaidData,
   MarkInvoicePaidError,
@@ -2249,6 +2263,7 @@ import type {
   StockCountPdfError,
   StrikeLinesData,
   StrikeLinesError,
+  StripeCallbackData,
   SubmitFormationData,
   SubmitFormationError,
   SuggestCategoriesData,
@@ -2314,6 +2329,8 @@ import type {
   UnlinkVoucherError,
   UnlockFiscalPeriodData,
   UnlockFiscalPeriodError,
+  UnmarkBookedData,
+  UnmarkBookedError,
   UnmarkVatFilingData,
   UnmatchedEntriesData,
   UnmatchedOutgoingData,
@@ -2440,10 +2457,13 @@ import type {
   WithdrawAutogiroDebitFileError,
   WithdrawCheckReviewData,
   WithdrawNotMomsredovisningData,
+  WoocommerceCallbackData,
+  WoocommerceReturnData,
   YearEndExecuteData,
   YearEndExecuteError,
   YearEndPreviewData,
   YearEndPreviewError,
+  ZettleCallbackData,
 } from "../types.gen.js";
 
 export type QueryKey<TOptions extends Options> = [
@@ -15264,6 +15284,224 @@ export const bankConnectionLatestImportOptions = (
     queryKey: bankConnectionLatestImportQueryKey(options),
   });
 
+export const stripeCallbackQueryKey = (options?: Options<StripeCallbackData>) =>
+  createQueryKey("stripeCallback", options);
+
+/**
+ * Finish the Stripe Connect authorization
+ */
+export const stripeCallbackOptions = (options?: Options<StripeCallbackData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof stripeCallbackQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await stripeCallback({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: stripeCallbackQueryKey(options),
+  });
+
+/**
+ * Book a webshop order
+ *
+ * Book one order/refund row as a verifikat with the (user-reviewed) lines of the dialog. The state is re-guarded here
+ * and everything goes through the engine; the flow is book_webshop_order, shared with the bulk endpoint step by step.
+ */
+export const bookOrderMutation = (
+  options?: Partial<Options<BookOrderData>>,
+): UseMutationOptions<unknown, BookOrderError, Options<BookOrderData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    BookOrderError,
+    Options<BookOrderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await bookOrder({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Create a draft invoice from a webshop order
+ *
+ * Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow.
+ */
+export const createInvoiceMutation = (
+  options?: Partial<Options<CreateInvoiceData>>,
+): UseMutationOptions<
+  unknown,
+  CreateInvoiceError,
+  Options<CreateInvoiceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    CreateInvoiceError,
+    Options<CreateInvoiceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createInvoice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo a manual mark
+ *
+ * Undo a manual mark, a void included. The mark created no accounting objects, so clearing it has no ledger side
+ * effects and the row simply returns to the to-book list.
+ */
+export const unmarkBookedMutation = (
+  options?: Partial<Options<UnmarkBookedData>>,
+): UseMutationOptions<
+  unknown,
+  UnmarkBookedError,
+  Options<UnmarkBookedData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    UnmarkBookedError,
+    Options<UnmarkBookedData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unmarkBooked({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Mark a webshop order as booked or voided
+ *
+ * Mark one row as already booked/handled OUTSIDE the integration, so it leaves the "Att bokföra" list without a
+ * verifikat. An optional journal_entry_id records which posted verifikat covers the order; the link is informational, so
+ * the financial freeze deliberately does not apply. With voided: true the mark voids the row instead (Markera som
+ * makulerad): only an order the store reports cancelled with nothing refunded. The row is never deleted.
+ */
+export const markBookedMutation = (
+  options?: Partial<Options<MarkBookedData>>,
+): UseMutationOptions<unknown, MarkBookedError, Options<MarkBookedData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    MarkBookedError,
+    Options<MarkBookedData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markBooked({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Receive a WooCommerce store's keys
+ */
+export const woocommerceCallbackMutation = (
+  options?: Partial<Options<WoocommerceCallbackData>>,
+): UseMutationOptions<
+  unknown,
+  DefaultError,
+  Options<WoocommerceCallbackData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<WoocommerceCallbackData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await woocommerceCallback({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const woocommerceReturnQueryKey = (
+  options?: Options<WoocommerceReturnData>,
+) => createQueryKey("woocommerceReturn", options);
+
+/**
+ * Finish the browser leg of the WooCommerce handshake
+ */
+export const woocommerceReturnOptions = (
+  options?: Options<WoocommerceReturnData>,
+) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof woocommerceReturnQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await woocommerceReturn({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: woocommerceReturnQueryKey(options),
+  });
+
+export const zettleCallbackQueryKey = (options?: Options<ZettleCallbackData>) =>
+  createQueryKey("zettleCallback", options);
+
+/**
+ * Finish the Zettle authorization
+ */
+export const zettleCallbackOptions = (options?: Options<ZettleCallbackData>) =>
+  queryOptions<
+    unknown,
+    DefaultError,
+    unknown,
+    ReturnType<typeof zettleCallbackQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await zettleCallback({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: zettleCallbackQueryKey(options),
+  });
+
 export const listAttachmentsQueryKey = (
   options: Options<ListAttachmentsData>,
 ) => createQueryKey("listAttachments", options);
@@ -19179,16 +19417,16 @@ export const listInvoicesOptions = (options?: Options<ListInvoicesData>) =>
 /**
  * Create an invoice or a credit note
  */
-export const createInvoiceMutation = (
-  options?: Partial<Options<CreateInvoiceData>>,
-): UseMutationOptions<unknown, DefaultError, Options<CreateInvoiceData>> => {
+export const createInvoice2Mutation = (
+  options?: Partial<Options<CreateInvoice2Data>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateInvoice2Data>> => {
   const mutationOptions: UseMutationOptions<
     unknown,
     DefaultError,
-    Options<CreateInvoiceData>
+    Options<CreateInvoice2Data>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await createInvoice({
+      const { data } = await createInvoice2({
         ...options,
         ...fnOptions,
         throwOnError: true,

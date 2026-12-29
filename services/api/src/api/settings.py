@@ -329,6 +329,16 @@ class Settings(BaseSettings):
   OPENPAYMENTS_SWITCH_MAILS: str = ""
   SKATTEVERKET_OAUTH2_CLIENT_ID: str = ""
   SKATTEVERKET_APIGW_CLIENT_ID: str = ""
+  # The webshop integrations (api.stripe_payments, api.shopify, api.woocommerce, api.zettle), Accounted's unprefixed
+  # names; empty means the integration is not configured. The platform's Stripe key (shared with billing) and its Connect
+  # client id, the key each integration's stored credentials are encrypted with, and Zettle's OAuth client.
+  STRIPE_SECRET_KEY: str = ""
+  STRIPE_CONNECT_CLIENT_ID: str = ""
+  SHOPIFY_CREDENTIALS_ENCRYPTION_KEY: str = ""
+  WOOCOMMERCE_CREDENTIALS_ENCRYPTION_KEY: str = ""
+  ZETTLE_CLIENT_ID: str = ""
+  ZETTLE_CLIENT_SECRET: str = ""
+  ZETTLE_CREDENTIALS_ENCRYPTION_KEY: str = ""
   # The rest of the Skatteverket module's environment (api.skatteverket), Accounted's unprefixed names, read at call
   # time; empty means unset. The secrets of the two pairs above, the key the stored BankID tokens are encrypted with,
   # and the base URLs (https; unset: Skatteverket's test service).

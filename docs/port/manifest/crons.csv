@@ -11,10 +11,10 @@ path,schedule,module,source,status,notes
 /api/bank/open-payments/sync/cron,*/10 * * * *,banking,vercel,todo,blocked by open stubs api.mcp.service.ais_connector_mode and api.mcp.service.call_connector_operation (mcp): run_open_payments_sync is ported (services/api/src/api/transactions/jobs.py) with its library; the actor transactions.open_payments_sync (*/10 * * * *) replaces the worker/cron_placeholders.py row when they land (RULINGS 14)
 /api/bank/open-payments/switch-reminders/cron,30 6 * * *,banking,vercel,todo,blocked by open stubs api.mcp.service.ais_connector_mode (mcp) and api.notifications.service.resolve_company_admin_emails (channels): run_open_payments_switch_reminders is ported (services/api/src/api/transactions/jobs.py) with its library; the actor transactions.open_payments_switch_reminders (30 6 * * *) replaces the worker/cron_placeholders.py row when they land (RULINGS 14)
 /api/bank/open-payments/unended-consents/cron,5 4 * * *,banking,vercel,todo,blocked by open stubs api.mcp.service.ais_connector_mode and api.mcp.service.call_connector_operation (mcp): run_open_payments_unended_consents is ported (services/api/src/api/transactions/jobs.py) with its library; the actor transactions.open_payments_unended_consents (5 4 * * *) replaces the worker/cron_placeholders.py row when they land (RULINGS 14)
-/api/extensions/stripe/transactions/cron,30 3 * * *,webshops,vercel,todo,
-/api/extensions/woocommerce/orders/cron,45 3 * * *,webshops,vercel,todo,
-/api/extensions/shopify/orders/cron,15 3 * * *,webshops,vercel,todo,
-/api/extensions/zettle/orders/cron,30 3 * * *,webshops,vercel,todo,
+/api/extensions/stripe/transactions/cron,30 3 * * *,webshops,vercel,replaced,"actor stripe_payments.transactions, CronTrigger 30 3 * * * UTC (services/api/src/api/stripe_payments/jobs.py)"
+/api/extensions/woocommerce/orders/cron,45 3 * * *,webshops,vercel,replaced,"actor woocommerce.orders, CronTrigger 45 3 * * * UTC (services/api/src/api/woocommerce/jobs.py)"
+/api/extensions/shopify/orders/cron,15 3 * * *,webshops,vercel,replaced,"actor shopify.orders, CronTrigger 15 3 * * * UTC (services/api/src/api/shopify/jobs.py)"
+/api/extensions/zettle/orders/cron,30 3 * * *,webshops,vercel,replaced,"actor zettle.orders, CronTrigger 30 3 * * * UTC (services/api/src/api/zettle/jobs.py)"
 /api/pos-sales/cron,25 * * * *,webshops,vercel,todo,"placeholder actor webshop_orders.pos_sales, 25 * * * * UTC (services/api/src/api/worker/cron_placeholders.py, stub api.worker.cron_placeholders.webshop_orders_pos_sales); the webshops owner replaces it; added by events.delta.03 at f55bc8614"
 /api/documents/verify/cron,0 3 * * *,documents,vercel,replaced,"actor documents.verify, 0 3 * * * UTC (services/api/src/api/documents/jobs.py)"
 /api/documents/reanchor/cron,30 3 * * *,documents,vercel,replaced,"actor documents.reanchor, 30 3 * * * UTC (services/api/src/api/documents/jobs.py)"

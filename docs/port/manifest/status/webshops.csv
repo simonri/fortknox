@@ -9,3 +9,89 @@ files,src/extensions/general/stripe/__tests__/sync.test.ts,dropped,deleted upstr
 tests,src/extensions/general/stripe/__tests__/sync.test.ts,dropped,deleted upstream at f55bc8614
 files,src/extensions/general/stripe/lib/payouts.ts,dropped,deleted upstream at f55bc8614
 files,src/extensions/general/stripe/lib/sync.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/extensions/shopify/orders/cron/route.ts,done,"services/api/src/api/shopify/jobs.py actor shopify.orders, services/api/src/api/webshop_orders/cron_run.py"
+routes,src/app/api/extensions/shopify/orders/cron/route.ts,replaced,actor shopify.orders (services/api/src/api/shopify/jobs.py); no HTTP cron endpoint
+crons,/api/extensions/shopify/orders/cron,replaced,"actor shopify.orders, CronTrigger 15 3 * * * UTC (services/api/src/api/shopify/jobs.py)"
+tests,src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 9/9 (a CRON_SECRET 401 has no counterpart: the crons are actors)
+stubs,api.worker.cron_placeholders.shopify_orders,done,replaced by actor shopify.orders (services/api/src/api/shopify/jobs.py)
+files,src/app/api/extensions/stripe/transactions/cron/route.ts,done,"services/api/src/api/stripe_payments/jobs.py actor stripe_payments.transactions, services/api/src/api/webshop_orders/cron_run.py"
+routes,src/app/api/extensions/stripe/transactions/cron/route.ts,replaced,actor stripe_payments.transactions (services/api/src/api/stripe_payments/jobs.py); no HTTP cron endpoint
+crons,/api/extensions/stripe/transactions/cron,replaced,"actor stripe_payments.transactions, CronTrigger 30 3 * * * UTC (services/api/src/api/stripe_payments/jobs.py)"
+tests,src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 11/11 (a CRON_SECRET 401 has no counterpart: the crons are actors)
+stubs,api.worker.cron_placeholders.stripe_payments_transactions,done,replaced by actor stripe_payments.transactions (services/api/src/api/stripe_payments/jobs.py)
+files,src/app/api/extensions/woocommerce/orders/cron/route.ts,done,"services/api/src/api/woocommerce/jobs.py actor woocommerce.orders, services/api/src/api/webshop_orders/cron_run.py"
+routes,src/app/api/extensions/woocommerce/orders/cron/route.ts,replaced,actor woocommerce.orders (services/api/src/api/woocommerce/jobs.py); no HTTP cron endpoint
+crons,/api/extensions/woocommerce/orders/cron,replaced,"actor woocommerce.orders, CronTrigger 45 3 * * * UTC (services/api/src/api/woocommerce/jobs.py)"
+tests,src/app/api/extensions/woocommerce/orders/cron/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 2/2 (a CRON_SECRET 401 has no counterpart: the crons are actors)
+stubs,api.worker.cron_placeholders.woocommerce_orders,done,replaced by actor woocommerce.orders (services/api/src/api/woocommerce/jobs.py)
+files,src/app/api/extensions/zettle/orders/cron/route.ts,done,"services/api/src/api/zettle/jobs.py actor zettle.orders, services/api/src/api/webshop_orders/cron_run.py"
+routes,src/app/api/extensions/zettle/orders/cron/route.ts,replaced,actor zettle.orders (services/api/src/api/zettle/jobs.py); no HTTP cron endpoint
+crons,/api/extensions/zettle/orders/cron,replaced,"actor zettle.orders, CronTrigger 30 3 * * * UTC (services/api/src/api/zettle/jobs.py)"
+tests,src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 3/3 (a CRON_SECRET 401 has no counterpart: the crons are actors)
+stubs,api.worker.cron_placeholders.zettle_orders,done,replaced by actor zettle.orders (services/api/src/api/zettle/jobs.py)
+files,src/app/api/extensions/stripe/callback/route.ts,done,"services/api/src/api/stripe_payments/callback.py, endpoints.py; browser hop apps/web/src/routes/extensions/stripe/callback.tsx"
+routes,src/app/api/extensions/stripe/callback/route.ts,done,"GET /extensions/stripe/callback: services/api/src/api/stripe_payments/callback.py, endpoints.py; browser hop apps/web/src/routes/extensions/stripe/callback.tsx"
+files,src/app/api/extensions/zettle/callback/route.ts,done,"services/api/src/api/zettle/callback.py, endpoints.py; browser hop apps/web/src/routes/extensions/zettle/callback.tsx"
+routes,src/app/api/extensions/zettle/callback/route.ts,done,"GET /extensions/zettle/callback: services/api/src/api/zettle/callback.py, endpoints.py; browser hop apps/web/src/routes/extensions/zettle/callback.tsx"
+files,src/app/api/extensions/woocommerce/callback/route.ts,done,"services/api/src/api/woocommerce/callback.py, endpoints.py"
+routes,src/app/api/extensions/woocommerce/callback/route.ts,done,"POST /extensions/woocommerce/callback: services/api/src/api/woocommerce/callback.py, endpoints.py"
+files,src/app/api/extensions/woocommerce/return/route.ts,done,"services/api/src/api/woocommerce/return_leg.py, endpoints.py; browser hop apps/web/src/routes/extensions/woocommerce/return.tsx"
+routes,src/app/api/extensions/woocommerce/return/route.ts,done,"GET /extensions/woocommerce/return: services/api/src/api/woocommerce/return_leg.py, endpoints.py; browser hop apps/web/src/routes/extensions/woocommerce/return.tsx"
+files,src/app/api/webshop-orders/[id]/book/route.ts,done,"services/api/src/api/webshop_orders/endpoints.py, book_order.py"
+routes,src/app/api/webshop-orders/[id]/book/route.ts,done,"POST /webshop-orders/{order_id}/book: services/api/src/api/webshop_orders/endpoints.py, book_order.py"
+files,src/app/api/webshop-orders/[id]/create-invoice/route.ts,done,"services/api/src/api/webshop_orders/endpoints.py, create_invoice.py"
+routes,src/app/api/webshop-orders/[id]/create-invoice/route.ts,done,"POST /webshop-orders/{order_id}/create-invoice: services/api/src/api/webshop_orders/endpoints.py, create_invoice.py"
+files,src/app/api/webshop-orders/[id]/mark-booked/route.ts,done,services/api/src/api/webshop_orders/endpoints.py
+routes,src/app/api/webshop-orders/[id]/mark-booked/route.ts,done,POST DELETE /webshop-orders/{order_id}/mark-booked: services/api/src/api/webshop_orders/endpoints.py
+tests,src/app/api/extensions/stripe/callback/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 16/16
+tests,src/app/api/extensions/zettle/callback/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 8/8
+tests,src/app/api/extensions/zettle/callback/__tests__/brand-login.test.ts,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 2/2
+tests,src/app/api/extensions/woocommerce/__tests__/callback.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_handshake.py; cases 10/10
+tests,src/app/api/extensions/woocommerce/__tests__/return.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_handshake.py; cases 12/12
+tests,src/app/api/extensions/woocommerce/__tests__/approver-binding.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_handshake.py; cases 1/1
+tests,src/app/api/webshop-orders/__tests__/book.test.ts,done,services/api/src/api/tests/webshops/test_order_book_and_mark.py; cases 29/29
+tests,src/app/api/webshop-orders/__tests__/mark-booked.test.ts,done,services/api/src/api/tests/webshops/test_order_book_and_mark.py; cases 33/33
+tests,src/app/api/webshop-orders/__tests__/create-invoice.test.ts,done,services/api/src/api/tests/webshops/test_order_create_invoice.py; cases 38/38
+files,src/extensions/general/shopify/lib/credentials.ts,done,ported early by webshops.api.01: services/api/src/api/shopify/credentials.py (common/partner_credentials.py)
+files,src/extensions/general/woocommerce/lib/credentials.ts,done,ported early by webshops.api.01: services/api/src/api/woocommerce/credentials.py (common/partner_credentials.py)
+files,src/extensions/general/zettle/lib/credentials.ts,done,ported early by webshops.api.01: services/api/src/api/zettle/credentials.py (common/partner_credentials.py)
+files,src/extensions/general/woocommerce/lib/connect.ts,done,ported early by webshops.api.01: services/api/src/api/woocommerce/connect.py
+files,src/extensions/general/woocommerce/lib/probe-failure.ts,done,ported early by webshops.api.01: services/api/src/api/woocommerce/probe_failure.py
+files,src/extensions/general/stripe/lib/connect.ts,done,ported early by webshops.api.01: services/api/src/api/stripe_payments/connect.py
+files,src/extensions/general/zettle/lib/oauth.ts,done,ported early by webshops.api.01: services/api/src/api/zettle/oauth.py
+files,src/extensions/general/zettle/lib/return-origin.ts,done,ported early by webshops.api.01: services/api/src/api/zettle/return_origin.py
+files,src/lib/webshop-orders/order-cron.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/order_cron.py
+files,src/lib/webshop-orders/booking-status.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/booking_status.py
+files,src/lib/webshop-orders/released-booking.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/released_booking.py
+files,src/lib/webshop-orders/ensure-accounts.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/ensure_accounts.py
+files,src/lib/webshop-orders/book-order.ts,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/book_order.py
+files,src/lib/webshop-orders/order-underlag.tsx,done,"ported early by webshops.api.01: services/api/src/api/webshop_orders/order_underlag.py, templates/order_underlag.html (WeasyPrint)"
+tests,src/lib/webshop-orders/__tests__/order-cron.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_crons.py; cases 14/14
+tests,src/lib/webshop-orders/__tests__/booking-status.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 13/13
+tests,src/lib/webshop-orders/__tests__/released-booking.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 4/4
+tests,src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
+tests,src/lib/webshop-orders/__tests__/order-underlag.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 18/18
+stubs,api.webshop_orders.book_order.assert_order_bookable,done,ported by webshops.api.01: services/api/src/api/webshop_orders/book_order.py
+stubs,api.webshop_orders.book_order.resolve_order_fx,done,ported by webshops.api.01: services/api/src/api/webshop_orders/book_order.py
+stubs,api.webshop_orders.book_order.book_order_through_engine,done,ported by webshops.api.01: services/api/src/api/webshop_orders/book_order.py
+env,ZETTLE_CREDENTIALS_ENCRYPTION_KEY,done,FORTKNOX_ZETTLE_CREDENTIALS_ENCRYPTION_KEY (services/api/src/api/settings.py)
+env,ZETTLE_CLIENT_ID,done,FORTKNOX_ZETTLE_CLIENT_ID (services/api/src/api/settings.py; read by api.zettle.oauth)
+env,ZETTLE_CLIENT_SECRET,done,FORTKNOX_ZETTLE_CLIENT_SECRET (services/api/src/api/settings.py; read by api.zettle.oauth)
+files,src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 9/9 (a CRON_SECRET 401 has no counterpart: the crons are actors)
+files,src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 11/11 (a CRON_SECRET 401 has no counterpart: the crons are actors)
+files,src/app/api/extensions/woocommerce/orders/cron/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 2/2 (a CRON_SECRET 401 has no counterpart: the crons are actors)
+files,src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 3/3 (a CRON_SECRET 401 has no counterpart: the crons are actors)
+files,src/app/api/extensions/stripe/callback/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 16/16
+files,src/app/api/extensions/zettle/callback/__tests__/route.test.ts,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 8/8
+files,src/app/api/extensions/zettle/callback/__tests__/brand-login.test.ts,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 2/2
+files,src/app/api/extensions/woocommerce/__tests__/callback.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_handshake.py; cases 10/10
+files,src/app/api/extensions/woocommerce/__tests__/return.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_handshake.py; cases 12/12
+files,src/app/api/extensions/woocommerce/__tests__/approver-binding.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_handshake.py; cases 1/1
+files,src/app/api/webshop-orders/__tests__/book.test.ts,done,services/api/src/api/tests/webshops/test_order_book_and_mark.py; cases 29/29
+files,src/app/api/webshop-orders/__tests__/mark-booked.test.ts,done,services/api/src/api/tests/webshops/test_order_book_and_mark.py; cases 33/33
+files,src/app/api/webshop-orders/__tests__/create-invoice.test.ts,done,services/api/src/api/tests/webshops/test_order_create_invoice.py; cases 38/38
+files,src/lib/webshop-orders/__tests__/order-cron.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_crons.py; cases 14/14
+files,src/lib/webshop-orders/__tests__/booking-status.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 13/13
+files,src/lib/webshop-orders/__tests__/released-booking.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 4/4
+files,src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
+files,src/lib/webshop-orders/__tests__/order-underlag.test.ts,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 18/18

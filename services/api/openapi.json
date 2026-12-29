@@ -15207,6 +15207,252 @@
         }
       }
     },
+    "/extensions/stripe/callback": {
+      "get": {
+        "summary": "Finish the Stripe Connect authorization",
+        "operationId": "stripe_callback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webshop-orders/{order_id}/book": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Book a webshop order",
+        "description": "Book one order/refund row as a verifikat with the (user-reviewed) lines of the dialog. The state is re-guarded here\nand everything goes through the engine; the flow is book_webshop_order, shared with the bulk endpoint step by step.",
+        "operationId": "book_order",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webshop-orders/{order_id}/create-invoice": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Create a draft invoice from a webshop order",
+        "description": "Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow.",
+        "operationId": "create_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webshop-orders/{order_id}/mark-booked": {
+      "post": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Mark a webshop order as booked or voided",
+        "description": "Mark one row as already booked/handled OUTSIDE the integration, so it leaves the \"Att bokf\u00f6ra\" list without a\nverifikat. An optional journal_entry_id records which posted verifikat covers the order; the link is informational, so\nthe financial freeze deliberately does not apply. With voided: true the mark voids the row instead (Markera som\nmakulerad): only an order the store reports cancelled with nothing refunded. The row is never deleted.",
+        "operationId": "mark_booked",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "webshop-orders"
+        ],
+        "summary": "Undo a manual mark",
+        "description": "Undo a manual mark, a void included. The mark created no accounting objects, so clearing it has no ledger side\neffects and the row simply returns to the to-book list.",
+        "operationId": "unmark_booked",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/extensions/woocommerce/callback": {
+      "post": {
+        "summary": "Receive a WooCommerce store's keys",
+        "operationId": "woocommerce_callback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/extensions/woocommerce/return": {
+      "get": {
+        "summary": "Finish the browser leg of the WooCommerce handshake",
+        "operationId": "woocommerce_return",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/extensions/zettle/callback": {
+      "get": {
+        "summary": "Finish the Zettle authorization",
+        "operationId": "zettle_callback",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/reconciliation/accounts/{accountKey}/attachments": {
       "get": {
         "tags": [

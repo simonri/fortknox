@@ -350,23 +350,23 @@ src/app/api/extensions/ext/[...path]/__tests__/route.shadow.test.ts,test,integra
 src/app/api/extensions/ext/[...path]/__tests__/route.test.ts,test,integrations_core,35,883,done,"delta b0b481b9d..f55bc8614 ported: services/api/src/api/tests/integrations_core/test_extension_dispatcher.py; cases 35/35 (5 needs_stub: tab-company refusal, 3 trace, invoicer; +7 extra)"
 src/app/api/extensions/invoice-inbox/sweep/cron/__tests__/route.test.ts,test,purchasing,3,79,done,"cases 3/3 services/api/src/api/tests/purchasing/test_invoice_inbox_sweep_cron.py (at f55bc8614, purchasing.delta.02)"
 src/app/api/extensions/invoice-inbox/underlag-reconcile/cron/__tests__/route.test.ts,test,purchasing,3,100,done,"cases 3/3 services/api/src/api/tests/purchasing/test_underlag_reconcile_cron.py (at f55bc8614, purchasing.delta.02)"
-src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,webshops,9,185,todo,
+src/app/api/extensions/shopify/orders/cron/__tests__/route.test.ts,test,webshops,9,185,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 9/9 (a CRON_SECRET 401 has no counterpart: the crons are actors)
 src/app/api/extensions/skatteverket/agi/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,21,804,done,cases 20/21 (test_agi_kvittenser_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 src/app/api/extensions/skatteverket/ombud/sync/cron/__tests__/route.test.ts,test,skatteverket,21,463,done,cases 20/21 (test_ombud_sync_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 src/app/api/extensions/skatteverket/skattekonto/sync/cron/__tests__/route.test.ts,test,skatteverket,14,449,done,cases 13/14 (test_skattekonto_sync_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
 src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,test,skatteverket,24,728,done,cases 23/24 (test_vat_kvittenser_cron.py); the 401 cron-secret case has no counterpart: a cron is an actor
-src/app/api/extensions/stripe/callback/__tests__/route.test.ts,test,webshops,16,401,todo,
-src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,test,webshops,11,233,todo,
+src/app/api/extensions/stripe/callback/__tests__/route.test.ts,test,webshops,16,401,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 16/16
+src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,test,webshops,11,233,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 11/11 (a CRON_SECRET 401 has no counterpart: the crons are actors)
 src/app/api/extensions/tic/budget/cron/__tests__/route.test.ts,test,company_lookup,4,99,todo,
 src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,test,channels,3,91,todo,
 src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,test,channels,5,149,todo,
-src/app/api/extensions/woocommerce/__tests__/approver-binding.test.ts,test,webshops,1,70,todo,
-src/app/api/extensions/woocommerce/__tests__/callback.test.ts,test,webshops,10,236,todo,
-src/app/api/extensions/woocommerce/__tests__/return.test.ts,test,webshops,12,278,todo,
-src/app/api/extensions/woocommerce/orders/cron/__tests__/route.test.ts,test,webshops,2,99,todo,
-src/app/api/extensions/zettle/callback/__tests__/brand-login.test.ts,test,webshops,2,99,todo,
-src/app/api/extensions/zettle/callback/__tests__/route.test.ts,test,webshops,8,266,todo,
-src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,test,webshops,3,117,todo,
+src/app/api/extensions/woocommerce/__tests__/approver-binding.test.ts,test,webshops,1,70,done,services/api/src/api/tests/webshops/test_woocommerce_handshake.py; cases 1/1
+src/app/api/extensions/woocommerce/__tests__/callback.test.ts,test,webshops,10,236,done,services/api/src/api/tests/webshops/test_woocommerce_handshake.py; cases 10/10
+src/app/api/extensions/woocommerce/__tests__/return.test.ts,test,webshops,12,278,done,services/api/src/api/tests/webshops/test_woocommerce_handshake.py; cases 12/12
+src/app/api/extensions/woocommerce/orders/cron/__tests__/route.test.ts,test,webshops,2,99,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 2/2 (a CRON_SECRET 401 has no counterpart: the crons are actors)
+src/app/api/extensions/zettle/callback/__tests__/brand-login.test.ts,test,webshops,2,99,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 2/2
+src/app/api/extensions/zettle/callback/__tests__/route.test.ts,test,webshops,8,266,done,services/api/src/api/tests/webshops/test_partner_callbacks.py; cases 8/8
+src/app/api/extensions/zettle/orders/cron/__tests__/route.test.ts,test,webshops,3,117,done,services/api/src/api/tests/webshops/test_order_crons.py; cases 3/3 (a CRON_SECRET 401 has no counterpart: the crons are actors)
 src/app/api/formation/__tests__/routes.test.ts,test,corporate,15,181,done,cases 15/15: services/api/src/api/tests/corporate/test_formation.py
 src/app/api/grants/[id]/revoke/__tests__/route.test.ts,test,agent,5,84,todo,
 src/app/api/grants/pause/__tests__/route.test.ts,test,agent,4,65,todo,
@@ -972,11 +972,11 @@ src/app/api/webhooks/billo/__tests__/route.test.ts,test,events,5,79,done,service
 src/app/api/webhooks/dispatch/cron/__tests__/route.test.ts,test,events,4,130,done,"services/api/src/api/tests/events/test_dispatcher.py (TestDispatchCron); cases 3/4; dropped 1 (CRON_SECRET 401: crons are actors, PLAN 4.5); the delta only swaps the request helper; closed by events.delta.01 at f55bc8614"
 src/app/api/webhooks/kivra/__tests__/route.test.ts,test,events,5,80,done,services/api/src/api/tests/events/test_mailbox_webhook_routes.py (TestKivraWebhook); cases 5/5 (4 needs_stub on the channels parser and Kivra signature)
 src/app/api/webhooks/peppol/qvalia/__tests__/route.test.ts,test,events,15,254,done,"services/api/src/api/tests/events/test_qvalia_webhook_route.py; cases 15/15 (6 against a transport double, 9 against the real Qvalia transport: shared-secret 401 and record, 7 signed-delivery cases; stub closed by invoicing.api.08)"
-src/app/api/webshop-orders/__tests__/book.test.ts,test,webshops,29,514,todo,
+src/app/api/webshop-orders/__tests__/book.test.ts,test,webshops,29,514,done,services/api/src/api/tests/webshops/test_order_book_and_mark.py; cases 29/29
 src/app/api/webshop-orders/__tests__/bulk-book.test.ts,test,webshops,66,1535,todo,
-src/app/api/webshop-orders/__tests__/create-invoice.test.ts,test,webshops,38,860,todo,
+src/app/api/webshop-orders/__tests__/create-invoice.test.ts,test,webshops,38,860,done,services/api/src/api/tests/webshops/test_order_create_invoice.py; cases 38/38
 src/app/api/webshop-orders/__tests__/list-and-settings.test.ts,test,webshops,34,739,todo,
-src/app/api/webshop-orders/__tests__/mark-booked.test.ts,test,webshops,33,481,todo,
+src/app/api/webshop-orders/__tests__/mark-booked.test.ts,test,webshops,33,481,done,services/api/src/api/tests/webshops/test_order_book_and_mark.py; cases 33/33
 src/app/api/webshop-orders/__tests__/oss-underlag.test.ts,test,webshops,7,136,todo,
 src/app/api/webshop-orders/__tests__/underlag.test.ts,test,webshops,12,219,todo,
 src/app/api/webshop-orders/kustom-settlement/__tests__/route.test.ts,test,webshops,9,194,todo,
@@ -4832,21 +4832,21 @@ src/lib/webhooks/__tests__/webhook-verification.pg.test.ts,pg_test,events,10,288
 src/lib/webshop-orders/__tests__/book-day.test.ts,test,webshops,24,485,todo,
 src/lib/webshop-orders/__tests__/book-order.engine-input.test.ts,test,webshops,4,271,todo,
 src/lib/webshop-orders/__tests__/booking-lines.test.ts,test,webshops,53,821,todo,
-src/lib/webshop-orders/__tests__/booking-status.test.ts,test,webshops,13,167,todo,
+src/lib/webshop-orders/__tests__/booking-status.test.ts,test,webshops,13,167,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 13/13
 src/lib/webshop-orders/__tests__/country-routing.test.ts,test,webshops,39,412,todo,
 src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,test,webshops,20,297,todo,
 src/lib/webshop-orders/__tests__/day-underlag.test.ts,test,webshops,3,60,todo,
-src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,webshops,8,177,todo,
+src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,webshops,8,177,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
 src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,webshops,7,111,todo,
 src/lib/webshop-orders/__tests__/ingest.test.ts,test,webshops,35,698,todo,
 src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,test,webshops,26,441,todo,
 src/lib/webshop-orders/__tests__/order-bank-row.test.ts,test,webshops,16,267,todo,
-src/lib/webshop-orders/__tests__/order-cron.test.ts,test,webshops,14,271,todo,
-src/lib/webshop-orders/__tests__/order-underlag.test.ts,test,webshops,18,348,todo,
+src/lib/webshop-orders/__tests__/order-cron.test.ts,test,webshops,14,271,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_crons.py; cases 14/14
+src/lib/webshop-orders/__tests__/order-underlag.test.ts,test,webshops,18,348,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 18/18
 src/lib/webshop-orders/__tests__/oss-underlag-load.test.ts,test,webshops,6,284,todo,
 src/lib/webshop-orders/__tests__/oss-underlag.test.ts,test,webshops,36,658,todo,
 src/lib/webshop-orders/__tests__/payment-methods-seen.test.ts,test,webshops,3,44,todo,
-src/lib/webshop-orders/__tests__/released-booking.test.ts,test,webshops,4,92,todo,
+src/lib/webshop-orders/__tests__/released-booking.test.ts,test,webshops,4,92,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 4/4
 src/lib/webshop-orders/__tests__/service-released.test.ts,test,webshops,6,149,todo,
 src/lib/webshop-orders/__tests__/stores.test.ts,test,webshops,5,113,todo,
 src/lib/webshop-orders/__tests__/unattended-lines.test.ts,test,webshops,9,169,todo,
