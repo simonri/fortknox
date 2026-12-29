@@ -195,3 +195,10 @@ stubs,api.notifications.service.resolve_member_email,done,ported by channels.api
 stubs,api.notifications.service.resolve_company_admin_emails,done,ported by channels.api.04
 stubs,api.notifications.service.resolve_member_emails,done,ported by channels.api.04
 chunks,channels.api.04,done,
+files,src/app/(dashboard)/settings/mail/page.tsx,done,apps/web/src/routes/_app/settings/mail.tsx
+pages,src/app/(dashboard)/settings/mail/page.tsx,done,apps/web/src/routes/_app/settings/mail.tsx
+files,src/app/(dashboard)/settings/sending/page.tsx,done,apps/web/src/routes/_app/settings/sending.tsx
+pages,src/app/(dashboard)/settings/sending/page.tsx,done,apps/web/src/routes/_app/settings/sending.tsx
+files,src/app/(dashboard)/settings/whatsapp/page.tsx,done,apps/web/src/routes/_app/settings/whatsapp.tsx
+pages,src/app/(dashboard)/settings/whatsapp/page.tsx,done,apps/web/src/routes/_app/settings/whatsapp.tsx
+chunks,channels.web.01,done,
