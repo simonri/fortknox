@@ -19,7 +19,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("arcim_registered")]
 
 BASE = "/extensions/ext/arcim-migration"
 BRAND_ORIGIN = "https://books.example.org"

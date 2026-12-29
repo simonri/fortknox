@@ -151,6 +151,7 @@ class TestStatus:
     assert len(ctx.log.of("error")) == 1
 
 
+@pytest.mark.usefixtures("arcim_registered")
 class TestThroughTheDispatcher:
   async def test_needs_a_session(self, app: FastAPI, company: UUID) -> None:
     for method in ("GET", "POST"):

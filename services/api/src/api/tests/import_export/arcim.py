@@ -4,7 +4,7 @@ the real client meet in test_arcim_routes_e2e.py."""
 
 import inspect
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date
 from types import SimpleNamespace
 from typing import Any
@@ -12,6 +12,8 @@ from urllib.parse import urlencode, urlsplit
 from uuid import UUID, uuid4
 
 import pytest
+from api.integrations.registry import extension_registry
+from api.migration_providers.extension import arcim_migration_extension
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
@@ -19,6 +21,20 @@ from starlette.responses import Response
 
 APP_URL = "https://app.example.test"
 CALLBACK_PATH = "/extensions/ext/arcim-migration/callback"
+
+
+@pytest.fixture
+def arcim_registered() -> Iterator[None]:
+  """arcim-migration in the extension registry for cases that go through the /extensions/ext dispatcher: the core-only
+  run (FORTKNOX_INTEGRATIONS_ENABLED empty) does not load it."""
+  if extension_registry.get(arcim_migration_extension.id) is not None:
+    yield
+    return
+  extension_registry.register(arcim_migration_extension)
+  try:
+    yield
+  finally:
+    extension_registry.unregister(arcim_migration_extension.id)
 
 
 class LogSpy:

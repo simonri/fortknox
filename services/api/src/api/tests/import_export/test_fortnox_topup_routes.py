@@ -210,6 +210,7 @@ class TestWhatTheConnectionShows:
     await insert_consent(switch.session, switch.company)
 
 
+@pytest.mark.usefixtures("arcim_registered")
 class TestThroughTheDispatcher:
   BODY = {"consentId": CONSENT, "enabled": True}
 

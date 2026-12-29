@@ -235,7 +235,7 @@ class TestUnderlagOnReversedCopies:
     assert (await status())["underlagOnReplacedCopies"] == 0
 
 
-@pytest.mark.usefixtures("company")
+@pytest.mark.usefixtures("company", "arcim_registered")
 async def test_answers_over_http_with_every_reader_real(client: httpx.AsyncClient) -> None:
   body = (await client.get("/extensions/ext/arcim-migration/status")).json()
   assert body["entityCounts"] == {"customers": 0, "suppliers": 0, "invoices": 0}

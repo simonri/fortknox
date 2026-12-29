@@ -18,6 +18,7 @@ from api.models.user import User
 from api.tests.auth.api_key_pg import insert_api_key
 from api.tests.auth.api_key_routes import ACTIVE, Routes, insert_key
 from api.tests.fixtures.pg import as_user, insert_user, scalar, seed_company
+from api.tests.import_export.arcim import arcim_registered as arcim_registered
 from api.tests.import_export.arcim import insert_consent, insert_token
 from api.tests.tenancy.conftest import make_company
 from sqlalchemy import text
@@ -111,6 +112,7 @@ class TestHashAsBearer:
     assert await validate_and_increment_api_key(session, key_hash) is not None
 
 
+@pytest.mark.usefixtures("arcim_registered")
 class TestProviderTokens:
   async def test_a_user_of_another_company_cannot_delete_anyones_tokens(self, client: httpx.AsyncClient, session: AsyncSession, user: User) -> None:
     """The DELETE policy had collapsed to 'the caller has any team row'."""

@@ -9,6 +9,7 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from api.models.user import User
+from api.tests.import_export.arcim import arcim_registered as arcim_registered
 from api.tests.import_export.migration_worker import MigrationJob, worker_fakes
 from api.tests.import_export.sie_submission import submit as submit
 from api.tests.tenancy.conftest import make_company
