@@ -1,9 +1,6 @@
-"""The woocommerce module's routes: each file's own router, collected for api.api."""
+"""The woocommerce routes. Importing the route files registers them on the module's one router."""
 
-from fastapi import APIRouter
+from api.woocommerce import callback, return_leg  # noqa: F401 - registers the routes on `router`
+from api.woocommerce.router import router
 
-from api.woocommerce import callback, return_leg
-
-router = APIRouter()
-router.include_router(callback.router)
-router.include_router(return_leg.router)
+__all__ = ["router"]

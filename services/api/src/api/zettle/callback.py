@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
@@ -21,8 +21,7 @@ from api.postgres import DBSession
 from api.settings import settings
 from api.zettle import credentials, oauth
 from api.zettle.return_origin import validate_return_origin
-
-router = APIRouter()
+from api.zettle.router import router
 
 
 async def _exchange(code: str, _pending: Mapping[str, Any]) -> dict[str, Any]:

@@ -15,7 +15,7 @@ import json
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Request
+from fastapi import Request
 from sqlalchemy import text
 from starlette.responses import JSONResponse, Response
 
@@ -25,10 +25,9 @@ from api.postgres import DBSession
 from api.woocommerce import api_client, connect
 from api.woocommerce.credentials import encrypt_credential, is_woocommerce_configured
 from api.woocommerce.probe_failure import classify_probe_failure, probe_failure_log_fields, probe_failure_message
+from api.woocommerce.router import router
 
 log = structlog.get_logger("woocommerce/callback")
-
-router = APIRouter()
 
 
 def _staged() -> Response:

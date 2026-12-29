@@ -410,10 +410,7 @@ import type {
   CreateGroupLinkResponses,
   CreateInviteData,
   CreateInviteResponses,
-  CreateInvoice2Data,
-  CreateInvoice2Responses,
   CreateInvoiceData,
-  CreateInvoiceErrors,
   CreateInvoiceFromOrderData,
   CreateInvoiceFromOrderErrors,
   CreateInvoiceFromOrderResponses,
@@ -433,6 +430,9 @@ import type {
   CreateNoticeData,
   CreateNoticeResponses,
   CreateOrderData,
+  CreateOrderInvoiceData,
+  CreateOrderInvoiceErrors,
+  CreateOrderInvoiceResponses,
   CreateOrderResponses,
   CreateOwnerLoanData,
   CreateOwnerLoanResponses,
@@ -10931,12 +10931,16 @@ export const bookOrder = <ThrowOnError extends boolean = false>(
  *
  * Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow.
  */
-export const createInvoice = <ThrowOnError extends boolean = false>(
-  options: Options<CreateInvoiceData, ThrowOnError>,
-): RequestResult<CreateInvoiceResponses, CreateInvoiceErrors, ThrowOnError> =>
+export const createOrderInvoice = <ThrowOnError extends boolean = false>(
+  options: Options<CreateOrderInvoiceData, ThrowOnError>,
+): RequestResult<
+  CreateOrderInvoiceResponses,
+  CreateOrderInvoiceErrors,
+  ThrowOnError
+> =>
   (options.client ?? client).post<
-    CreateInvoiceResponses,
-    CreateInvoiceErrors,
+    CreateOrderInvoiceResponses,
+    CreateOrderInvoiceErrors,
     ThrowOnError
   >({
     security: [{ scheme: "bearer", type: "http" }],
@@ -13684,11 +13688,11 @@ export const listInvoices = <ThrowOnError extends boolean = false>(
 /**
  * Create an invoice or a credit note
  */
-export const createInvoice2 = <ThrowOnError extends boolean = false>(
-  options?: Options<CreateInvoice2Data, ThrowOnError>,
-): RequestResult<CreateInvoice2Responses, unknown, ThrowOnError> =>
+export const createInvoice = <ThrowOnError extends boolean = false>(
+  options?: Options<CreateInvoiceData, ThrowOnError>,
+): RequestResult<CreateInvoiceResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).post<
-    CreateInvoice2Responses,
+    CreateInvoiceResponses,
     unknown,
     ThrowOnError
   >({

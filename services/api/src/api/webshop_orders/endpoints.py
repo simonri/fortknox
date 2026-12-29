@@ -84,7 +84,7 @@ async def book_order(request: Request, ctx: RouteContext, order_id: str) -> Resp
 
 @router.post("/webshop-orders/{order_id}/create-invoice", summary="Create a draft invoice from a webshop order", response_model=None)
 @with_route_context("webshop_order.create_invoice", require_write=True)
-async def create_invoice(request: Request, ctx: RouteContext, order_id: str) -> Response:
+async def create_order_invoice(request: Request, ctx: RouteContext, order_id: str) -> Response:
   """Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow."""
   try:
     body = zod_output(await validate_body(request, CreateInvoiceFromWebshopOrderSchema, log=ctx.log, operation="webshop_order.create_invoice"))

@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
 
@@ -20,8 +20,7 @@ from api.companies import trusted_origin
 from api.events.types import CoreEvent, StripeConnected, event
 from api.postgres import DBSession
 from api.stripe_payments import connect
-
-router = APIRouter()
+from api.stripe_payments.router import router
 
 
 async def _exchange(code: str, _pending: Mapping[str, Any]) -> dict[str, Any]:

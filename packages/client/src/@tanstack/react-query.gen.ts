@@ -168,7 +168,6 @@ import {
   createGroupLink,
   createInvite,
   createInvoice,
-  createInvoice2,
   createInvoiceFromOrder,
   createJournalEntry,
   createLateInterestInvoiceDrafts,
@@ -177,6 +176,7 @@ import {
   createMeeting,
   createNotice,
   createOrder,
+  createOrderInvoice,
   createOwnerLoan,
   createPaymentBatch,
   createPayout,
@@ -1230,9 +1230,7 @@ import type {
   CreateFiscalPeriodData,
   CreateGroupLinkData,
   CreateInviteData,
-  CreateInvoice2Data,
   CreateInvoiceData,
-  CreateInvoiceError,
   CreateInvoiceFromOrderData,
   CreateInvoiceFromOrderError,
   CreateJournalEntryData,
@@ -1244,6 +1242,8 @@ import type {
   CreateMeetingData,
   CreateNoticeData,
   CreateOrderData,
+  CreateOrderInvoiceData,
+  CreateOrderInvoiceError,
   CreateOwnerLoanData,
   CreatePaymentBatchData,
   CreatePayoutData,
@@ -15340,20 +15340,20 @@ export const bookOrderMutation = (
  *
  * Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow.
  */
-export const createInvoiceMutation = (
-  options?: Partial<Options<CreateInvoiceData>>,
+export const createOrderInvoiceMutation = (
+  options?: Partial<Options<CreateOrderInvoiceData>>,
 ): UseMutationOptions<
   unknown,
-  CreateInvoiceError,
-  Options<CreateInvoiceData>
+  CreateOrderInvoiceError,
+  Options<CreateOrderInvoiceData>
 > => {
   const mutationOptions: UseMutationOptions<
     unknown,
-    CreateInvoiceError,
-    Options<CreateInvoiceData>
+    CreateOrderInvoiceError,
+    Options<CreateOrderInvoiceData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await createInvoice({
+      const { data } = await createOrderInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -19417,16 +19417,16 @@ export const listInvoicesOptions = (options?: Options<ListInvoicesData>) =>
 /**
  * Create an invoice or a credit note
  */
-export const createInvoice2Mutation = (
-  options?: Partial<Options<CreateInvoice2Data>>,
-): UseMutationOptions<unknown, DefaultError, Options<CreateInvoice2Data>> => {
+export const createInvoiceMutation = (
+  options?: Partial<Options<CreateInvoiceData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CreateInvoiceData>> => {
   const mutationOptions: UseMutationOptions<
     unknown,
     DefaultError,
-    Options<CreateInvoice2Data>
+    Options<CreateInvoiceData>
   > = {
     mutationFn: async (fnOptions) => {
-      const { data } = await createInvoice2({
+      const { data } = await createInvoice({
         ...options,
         ...fnOptions,
         throwOnError: true,

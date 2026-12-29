@@ -1,8 +1,6 @@
-"""The zettle module's routes: each file's own router, collected for api.api."""
+"""The zettle routes. Importing the route files registers them on the module's one router."""
 
-from fastapi import APIRouter
+from api.zettle import callback  # noqa: F401 - registers the routes on `router`
+from api.zettle.router import router
 
-from api.zettle import callback
-
-router = APIRouter()
-router.include_router(callback.router)
+__all__ = ["router"]

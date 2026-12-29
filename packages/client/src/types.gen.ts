@@ -9712,7 +9712,7 @@ export type BookOrderResponses = {
   200: unknown;
 };
 
-export type CreateInvoiceData = {
+export type CreateOrderInvoiceData = {
   body?: never;
   path: {
     /**
@@ -9724,16 +9724,17 @@ export type CreateInvoiceData = {
   url: "/webshop-orders/{order_id}/create-invoice";
 };
 
-export type CreateInvoiceErrors = {
+export type CreateOrderInvoiceErrors = {
   /**
    * Validation Error
    */
   422: HttpValidationError;
 };
 
-export type CreateInvoiceError = CreateInvoiceErrors[keyof CreateInvoiceErrors];
+export type CreateOrderInvoiceError =
+  CreateOrderInvoiceErrors[keyof CreateOrderInvoiceErrors];
 
-export type CreateInvoiceResponses = {
+export type CreateOrderInvoiceResponses = {
   /**
    * Successful Response
    */
@@ -12940,14 +12941,14 @@ export type ListInvoicesResponses = {
   200: unknown;
 };
 
-export type CreateInvoice2Data = {
+export type CreateInvoiceData = {
   body?: never;
   path?: never;
   query?: never;
   url: "/invoices";
 };
 
-export type CreateInvoice2Responses = {
+export type CreateInvoiceResponses = {
   /**
    * Successful Response
    */

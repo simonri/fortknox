@@ -11,7 +11,7 @@ return completed by a different signed-in user (refused, keys taken back) and a 
 from collections.abc import Awaitable, Callable
 
 import structlog
-from fastapi import APIRouter, Request
+from fastapi import Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import JSONResponse, RedirectResponse, Response
@@ -24,10 +24,9 @@ from api.companies import trusted_origin
 from api.integrations.registry import extension_registry
 from api.postgres import DBSession
 from api.woocommerce import connect
+from api.woocommerce.router import router
 
 log = structlog.get_logger("woocommerce/return")
-
-router = APIRouter()
 
 
 def _redirect(url: str) -> Response:

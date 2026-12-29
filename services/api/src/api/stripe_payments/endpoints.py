@@ -1,8 +1,6 @@
-"""The stripe_payments module's routes: each file's own router, collected for api.api."""
+"""The stripe_payments routes. Importing the route files registers them on the module's one router."""
 
-from fastapi import APIRouter
+from api.stripe_payments import callback  # noqa: F401 - registers the routes on `router`
+from api.stripe_payments.router import router
 
-from api.stripe_payments import callback
-
-router = APIRouter()
-router.include_router(callback.router)
+__all__ = ["router"]

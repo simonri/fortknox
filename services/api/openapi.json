@@ -15276,7 +15276,7 @@
         ],
         "summary": "Create a draft invoice from a webshop order",
         "description": "Convert one order into a pre-filled DRAFT kundfaktura, reviewed and sent through the normal invoice flow.",
-        "operationId": "create_invoice",
+        "operationId": "create_order_invoice",
         "security": [
           {
             "HTTPBearer": []
