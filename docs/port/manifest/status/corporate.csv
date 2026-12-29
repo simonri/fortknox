@@ -132,10 +132,10 @@ files,src/lib/bolaget/gate.ts,done,ported early by corporate.api.01: services/ap
 files,src/lib/bolaget/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/types.ts (corporate.web.01)
 files,src/lib/bolaget/capital/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/capital/types.ts (the enums the pickers read) (corporate.web.01)
 files,src/lib/bolaget/capital/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/schemas.py; parity tests/parity/corporate/schemas
-files,src/lib/bolaget/capital/filing-year.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/filing_year.py; also web: apps/web/src/lib/bolaget/capital/filing-year.ts (incomeYearToFile) (corporate.web.01)
-files,src/lib/bolaget/owner-tax/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/types.py; parity tests/parity/corporate/vocabulary
+files,src/lib/bolaget/capital/filing-year.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/capital/filing_year.py; also web: apps/web/src/lib/bolaget/capital/filing-year.ts (corporate.web.01 and .02)
+files,src/lib/bolaget/owner-tax/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/owner-tax/types.ts
 files,src/lib/bolaget/owner-tax/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/schemas.py; parity tests/parity/corporate/schemas
-files,src/lib/bolaget/owner-tax/k10-parameters.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/k10_parameters.py; parity tests/parity/corporate/vocabulary
+files,src/lib/bolaget/owner-tax/k10-parameters.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/k10_parameters.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/owner-tax/k10-parameters.ts (supportedK10Years)
 files,src/lib/bolaget/meetings/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/meetings/types.py; parity tests/parity/corporate/vocabulary; also web: apps/web/src/lib/bolaget/meetings/types.ts
 files,src/lib/commitments/types.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/types.py; also web: apps/web/src/lib/commitments/types.ts (corporate.api.05); parity tests/parity/corporate/vocabulary
 files,src/lib/commitments/schemas.ts,done,ported early by corporate.api.01: services/api/src/api/corporate/commitments/schemas.py; parity tests/parity/corporate/schemas
@@ -307,11 +307,11 @@ stubs,api.corporate.meetings.signing.render_meeting_pdf,done,ported by corporate
 stubs,api.corporate.meetings.signing.request_meeting_signatures,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/signing.py
 stubs,api.corporate.meetings.signing.sign_meeting_manually,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/signing.py
 files,src/lib/bolaget/meetings/view.ts,done,services/api/src/api/corporate/meetings/view.py; tests services/api/src/api/tests/corporate/test_meeting_view.py; parity (titles) tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
-files,src/lib/bolaget/owner-tax/arl-note.ts,done,services/api/src/api/corporate/owner_tax/arl_note.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
+files,src/lib/bolaget/owner-tax/arl-note.ts,done,services/api/src/api/corporate/owner_tax/arl_note.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py; also web: apps/web/src/lib/bolaget/owner-tax/view.ts (shapes)
 files,src/lib/bolaget/owner-tax/cost-basis.ts,done,services/api/src/api/corporate/owner_tax/cost_basis.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
 files,src/lib/bolaget/owner-tax/insiders.ts,done,services/api/src/api/corporate/owner_tax/insiders.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py
 files,src/lib/bolaget/owner-tax/k10-math.ts,done,services/api/src/api/corporate/owner_tax/k10_math.py; parity tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
-files,src/lib/bolaget/owner-tax/k10.ts,done,services/api/src/api/corporate/owner_tax/k10.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py
+files,src/lib/bolaget/owner-tax/k10.ts,done,services/api/src/api/corporate/owner_tax/k10.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py; also web: apps/web/src/lib/bolaget/owner-tax/view.ts (shapes)
 files,src/lib/bolaget/owner-tax/payroll.ts,done,ported early by corporate.api.03: services/api/src/api/corporate/owner_tax/payroll.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py; parity (nameKey) tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
 files,src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
 files,src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
@@ -326,10 +326,10 @@ stubs,api.corporate.owner_tax.k10.load_k10_year,done,ported by corporate.api.03:
 stubs,api.corporate.owner_tax.k10.save_k10_inputs,done,ported by corporate.api.03: services/api/src/api/corporate/owner_tax/k10.py
 chunks,corporate.api.03,done,
 files,src/lib/bolaget/owner-tax/ku20-xml.ts,done,services/api/src/api/corporate/owner_tax/ku20_xml.py; tests services/api/src/api/tests/corporate/test_ku20_xml.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
-files,src/lib/bolaget/owner-tax/ku20.ts,done,"services/api/src/api/corporate/owner_tax/ku20.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py, test_owner_loans.py"
+files,src/lib/bolaget/owner-tax/ku20.ts,done,"services/api/src/api/corporate/owner_tax/ku20.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py, test_owner_loans.py; also web: apps/web/src/lib/bolaget/owner-tax/view.ts (shapes)"
 files,src/lib/bolaget/owner-tax/ledger.ts,done,services/api/src/api/corporate/owner_tax/ledger.py; tests services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
 files,src/lib/bolaget/owner-tax/loan-ban.ts,done,services/api/src/api/corporate/owner_tax/loan_ban.py; tests services/api/src/api/tests/corporate/test_loan_ban.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
-files,src/lib/bolaget/owner-tax/loans-view.ts,done,services/api/src/api/corporate/owner_tax/loans_view.py; tests services/api/src/api/tests/corporate/test_owner_loans.py
+files,src/lib/bolaget/owner-tax/loans-view.ts,done,services/api/src/api/corporate/owner_tax/loans_view.py; tests services/api/src/api/tests/corporate/test_owner_loans.py; also web: apps/web/src/lib/bolaget/owner-tax/view.ts (shapes)
 files,src/lib/bolaget/owner-tax/loans.ts,done,"services/api/src/api/corporate/owner_tax/loans.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py, test_owner_loans.py"
 files,src/lib/bolaget/owner-tax/pdf.tsx,done,"services/api/src/api/corporate/owner_tax/pdf.py; templates corporate/k10_underlag.html, special_list.html; tests services/api/src/api/tests/corporate/test_owner_loans.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py"
 files,src/lib/bolaget/owner-tax/reconcile.ts,done,services/api/src/api/corporate/owner_tax/reconcile.py; tests services/api/src/api/tests/corporate/test_owner_loans_reconcile.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
@@ -573,3 +573,6 @@ stubs,web:apps/web/src/components/bolaget/CapitalEvents.tsx,done,ported by corpo
 chunks,corporate.web.01,done,parts 1 and 2
 files,src/components/bolaget/MeetingsRegister.tsx,done,apps/web/src/components/bolaget/MeetingsRegister.tsx; tests: apps/web/src/components/bolaget/MeetingsRegister.test.tsx
 stubs,web:apps/web/src/components/bolaget/MeetingsRegister.tsx,done,ported by corporate.web.02: apps/web/src/components/bolaget/MeetingsRegister.tsx
+files,src/components/bolaget/OwnerTax.tsx,done,apps/web/src/components/bolaget/OwnerTax.tsx; tests: apps/web/src/components/bolaget/OwnerTax.test.tsx
+stubs,web:apps/web/src/components/bolaget/OwnerTax.tsx,done,ported by corporate.web.02: apps/web/src/components/bolaget/OwnerTax.tsx
+chunks,corporate.web.02,done,parts 1 and 2
