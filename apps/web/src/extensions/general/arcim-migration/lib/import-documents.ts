@@ -1,9 +1,7 @@
 /**
- * Stub of Accounted's src/extensions/general/arcim-migration/lib/import-documents.ts (import_export.api.17): the result
- * shapes of one underlag slice that the browser reads (arcim-document-import-flow, document-import-run), copied from
- * the TS. UnresolvedRefReason is src/lib/documents/voucher-ref-resolver.ts's and ProviderRefusalReason
- * src/lib/providers/with-provider-call.ts's, spelled here as the TS spells them. The import_export module ports the
- * file and replaces this one.
+ * The result shapes of one underlag slice that the browser reads (arcim-document-import-flow, document-import-run), from
+ * Accounted's src/extensions/general/arcim-migration/lib/import-documents.ts. The sweep itself runs in the API
+ * (api.migration_providers.import_documents).
  */
 
 type ProviderRefusalReason = "license" | "permission";

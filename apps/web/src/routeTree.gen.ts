@@ -24,6 +24,7 @@ import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppChartOfAccountsRouteImport } from './routes/_app/chart-of-accounts'
 import { Route as AppCommitmentsRouteImport } from './routes/_app/commitments'
 import { Route as AppDeadlinesRouteImport } from './routes/_app/deadlines'
+import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppInkorgRouteImport } from './routes/_app/inkorg'
 import { Route as AppKpiRouteImport } from './routes/_app/kpi'
 import { Route as AppMileageRouteImport } from './routes/_app/mileage'
@@ -146,10 +147,14 @@ import { Route as AppSalaryEmployeesIndexRouteImport } from './routes/_app/salar
 import { Route as AppSalaryEmployeesIdRouteImport } from './routes/_app/salary/employees/$id'
 import { Route as AppSalesOrdersIdIndexRouteImport } from './routes/_app/sales-orders/$id/index'
 import { Route as AppSalesOrdersIdEditRouteImport } from './routes/_app/sales-orders/$id/edit'
+import { Route as ExtensionsExtArcimMigrationCallbackRouteImport } from './routes/extensions/ext/arcim-migration/callback'
 import { Route as ExtensionsExtSkatteverketAuthorizeRouteImport } from './routes/extensions/ext/skatteverket/authorize'
 import { Route as ExtensionsExtSkatteverketCallbackRouteImport } from './routes/extensions/ext/skatteverket/callback'
 import { Route as AppSalaryRunsIdIndexRouteImport } from './routes/_app/salary/runs/$id/index'
+import { Route as ExtensionsExtCloudBackupOauthCallbackRouteImport } from './routes/extensions/ext/cloud-backup/oauth/callback'
+import { Route as ExtensionsExtCloudBackupOauthCompleteRouteImport } from './routes/extensions/ext/cloud-backup/oauth/complete'
 import { Route as AppSalaryRunsIdEmployeesEmployeeIdRouteImport } from './routes/_app/salary/runs/$id/employees/$employeeId'
+import { Route as ExtensionsExtCloudBackupOauthDropboxCallbackRouteImport } from './routes/extensions/ext/cloud-backup/oauth/dropbox/callback'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -223,6 +228,11 @@ const AppCommitmentsRoute = AppCommitmentsRouteImport.update({
 const AppDeadlinesRoute = AppDeadlinesRouteImport.update({
   id: '/deadlines',
   path: '/deadlines',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportRoute = AppImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInkorgRoute = AppInkorgRouteImport.update({
@@ -854,6 +864,12 @@ const AppSalesOrdersIdEditRoute = AppSalesOrdersIdEditRouteImport.update({
   path: '/sales-orders/$id/edit',
   getParentRoute: () => AppRoute,
 } as any)
+const ExtensionsExtArcimMigrationCallbackRoute =
+  ExtensionsExtArcimMigrationCallbackRouteImport.update({
+    id: '/extensions/ext/arcim-migration/callback',
+    path: '/extensions/ext/arcim-migration/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ExtensionsExtSkatteverketAuthorizeRoute =
   ExtensionsExtSkatteverketAuthorizeRouteImport.update({
     id: '/extensions/ext/skatteverket/authorize',
@@ -871,11 +887,29 @@ const AppSalaryRunsIdIndexRoute = AppSalaryRunsIdIndexRouteImport.update({
   path: '/salary/runs/$id/',
   getParentRoute: () => AppRoute,
 } as any)
+const ExtensionsExtCloudBackupOauthCallbackRoute =
+  ExtensionsExtCloudBackupOauthCallbackRouteImport.update({
+    id: '/extensions/ext/cloud-backup/oauth/callback',
+    path: '/extensions/ext/cloud-backup/oauth/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ExtensionsExtCloudBackupOauthCompleteRoute =
+  ExtensionsExtCloudBackupOauthCompleteRouteImport.update({
+    id: '/extensions/ext/cloud-backup/oauth/complete',
+    path: '/extensions/ext/cloud-backup/oauth/complete',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppSalaryRunsIdEmployeesEmployeeIdRoute =
   AppSalaryRunsIdEmployeesEmployeeIdRouteImport.update({
     id: '/salary/runs/$id/employees/$employeeId',
     path: '/salary/runs/$id/employees/$employeeId',
     getParentRoute: () => AppRoute,
+  } as any)
+const ExtensionsExtCloudBackupOauthDropboxCallbackRoute =
+  ExtensionsExtCloudBackupOauthDropboxCallbackRouteImport.update({
+    id: '/extensions/ext/cloud-backup/oauth/dropbox/callback',
+    path: '/extensions/ext/cloud-backup/oauth/dropbox/callback',
+    getParentRoute: () => rootRouteImport,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -893,6 +927,7 @@ export interface FileRoutesByFullPath {
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/commitments': typeof AppCommitmentsRoute
   '/deadlines': typeof AppDeadlinesRoute
+  '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
@@ -1010,6 +1045,7 @@ export interface FileRoutesByFullPath {
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
   '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
+  '/extensions/ext/arcim-migration/callback': typeof ExtensionsExtArcimMigrationCallbackRoute
   '/extensions/ext/skatteverket/authorize': typeof ExtensionsExtSkatteverketAuthorizeRoute
   '/extensions/ext/skatteverket/callback': typeof ExtensionsExtSkatteverketCallbackRoute
   '/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
@@ -1017,8 +1053,11 @@ export interface FileRoutesByFullPath {
   '/invoices/$id/': typeof AppInvoicesIdIndexRoute
   '/salary/employees/': typeof AppSalaryEmployeesIndexRoute
   '/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
+  '/extensions/ext/cloud-backup/oauth/callback': typeof ExtensionsExtCloudBackupOauthCallbackRoute
+  '/extensions/ext/cloud-backup/oauth/complete': typeof ExtensionsExtCloudBackupOauthCompleteRoute
   '/salary/runs/$id/': typeof AppSalaryRunsIdIndexRoute
   '/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
+  '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -1034,6 +1073,7 @@ export interface FileRoutesByTo {
   '/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/commitments': typeof AppCommitmentsRoute
   '/deadlines': typeof AppDeadlinesRoute
+  '/import': typeof AppImportRoute
   '/inkorg': typeof AppInkorgRoute
   '/kpi': typeof AppKpiRoute
   '/mileage': typeof AppMileageRoute
@@ -1151,6 +1191,7 @@ export interface FileRoutesByTo {
   '/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
   '/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
+  '/extensions/ext/arcim-migration/callback': typeof ExtensionsExtArcimMigrationCallbackRoute
   '/extensions/ext/skatteverket/authorize': typeof ExtensionsExtSkatteverketAuthorizeRoute
   '/extensions/ext/skatteverket/callback': typeof ExtensionsExtSkatteverketCallbackRoute
   '/bookkeeping/year-end': typeof AppBookkeepingYearEndIndexRoute
@@ -1158,8 +1199,11 @@ export interface FileRoutesByTo {
   '/invoices/$id': typeof AppInvoicesIdIndexRoute
   '/salary/employees': typeof AppSalaryEmployeesIndexRoute
   '/sales-orders/$id': typeof AppSalesOrdersIdIndexRoute
+  '/extensions/ext/cloud-backup/oauth/callback': typeof ExtensionsExtCloudBackupOauthCallbackRoute
+  '/extensions/ext/cloud-backup/oauth/complete': typeof ExtensionsExtCloudBackupOauthCompleteRoute
   '/salary/runs/$id': typeof AppSalaryRunsIdIndexRoute
   '/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
+  '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1177,6 +1221,7 @@ export interface FileRoutesById {
   '/_app/chart-of-accounts': typeof AppChartOfAccountsRoute
   '/_app/commitments': typeof AppCommitmentsRoute
   '/_app/deadlines': typeof AppDeadlinesRoute
+  '/_app/import': typeof AppImportRoute
   '/_app/inkorg': typeof AppInkorgRoute
   '/_app/kpi': typeof AppKpiRoute
   '/_app/mileage': typeof AppMileageRoute
@@ -1295,6 +1340,7 @@ export interface FileRoutesById {
   '/_app/invoices/$id/edit': typeof AppInvoicesIdEditRoute
   '/_app/salary/employees/$id': typeof AppSalaryEmployeesIdRoute
   '/_app/sales-orders/$id/edit': typeof AppSalesOrdersIdEditRoute
+  '/extensions/ext/arcim-migration/callback': typeof ExtensionsExtArcimMigrationCallbackRoute
   '/extensions/ext/skatteverket/authorize': typeof ExtensionsExtSkatteverketAuthorizeRoute
   '/extensions/ext/skatteverket/callback': typeof ExtensionsExtSkatteverketCallbackRoute
   '/_app/bookkeeping/year-end/': typeof AppBookkeepingYearEndIndexRoute
@@ -1302,8 +1348,11 @@ export interface FileRoutesById {
   '/_app/invoices/$id/': typeof AppInvoicesIdIndexRoute
   '/_app/salary/employees/': typeof AppSalaryEmployeesIndexRoute
   '/_app/sales-orders/$id/': typeof AppSalesOrdersIdIndexRoute
+  '/extensions/ext/cloud-backup/oauth/callback': typeof ExtensionsExtCloudBackupOauthCallbackRoute
+  '/extensions/ext/cloud-backup/oauth/complete': typeof ExtensionsExtCloudBackupOauthCompleteRoute
   '/_app/salary/runs/$id/': typeof AppSalaryRunsIdIndexRoute
   '/_app/salary/runs/$id/employees/$employeeId': typeof AppSalaryRunsIdEmployeesEmployeeIdRoute
+  '/extensions/ext/cloud-backup/oauth/dropbox/callback': typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1322,6 +1371,7 @@ export interface FileRouteTypes {
     | '/chart-of-accounts'
     | '/commitments'
     | '/deadlines'
+    | '/import'
     | '/inkorg'
     | '/kpi'
     | '/mileage'
@@ -1439,6 +1489,7 @@ export interface FileRouteTypes {
     | '/invoices/$id/edit'
     | '/salary/employees/$id'
     | '/sales-orders/$id/edit'
+    | '/extensions/ext/arcim-migration/callback'
     | '/extensions/ext/skatteverket/authorize'
     | '/extensions/ext/skatteverket/callback'
     | '/bookkeeping/year-end/'
@@ -1446,8 +1497,11 @@ export interface FileRouteTypes {
     | '/invoices/$id/'
     | '/salary/employees/'
     | '/sales-orders/$id/'
+    | '/extensions/ext/cloud-backup/oauth/callback'
+    | '/extensions/ext/cloud-backup/oauth/complete'
     | '/salary/runs/$id/'
     | '/salary/runs/$id/employees/$employeeId'
+    | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -1463,6 +1517,7 @@ export interface FileRouteTypes {
     | '/chart-of-accounts'
     | '/commitments'
     | '/deadlines'
+    | '/import'
     | '/inkorg'
     | '/kpi'
     | '/mileage'
@@ -1580,6 +1635,7 @@ export interface FileRouteTypes {
     | '/invoices/$id/edit'
     | '/salary/employees/$id'
     | '/sales-orders/$id/edit'
+    | '/extensions/ext/arcim-migration/callback'
     | '/extensions/ext/skatteverket/authorize'
     | '/extensions/ext/skatteverket/callback'
     | '/bookkeeping/year-end'
@@ -1587,8 +1643,11 @@ export interface FileRouteTypes {
     | '/invoices/$id'
     | '/salary/employees'
     | '/sales-orders/$id'
+    | '/extensions/ext/cloud-backup/oauth/callback'
+    | '/extensions/ext/cloud-backup/oauth/complete'
     | '/salary/runs/$id'
     | '/salary/runs/$id/employees/$employeeId'
+    | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
   id:
     | '__root__'
     | '/_app'
@@ -1605,6 +1664,7 @@ export interface FileRouteTypes {
     | '/_app/chart-of-accounts'
     | '/_app/commitments'
     | '/_app/deadlines'
+    | '/_app/import'
     | '/_app/inkorg'
     | '/_app/kpi'
     | '/_app/mileage'
@@ -1723,6 +1783,7 @@ export interface FileRouteTypes {
     | '/_app/invoices/$id/edit'
     | '/_app/salary/employees/$id'
     | '/_app/sales-orders/$id/edit'
+    | '/extensions/ext/arcim-migration/callback'
     | '/extensions/ext/skatteverket/authorize'
     | '/extensions/ext/skatteverket/callback'
     | '/_app/bookkeeping/year-end/'
@@ -1730,8 +1791,11 @@ export interface FileRouteTypes {
     | '/_app/invoices/$id/'
     | '/_app/salary/employees/'
     | '/_app/sales-orders/$id/'
+    | '/extensions/ext/cloud-backup/oauth/callback'
+    | '/extensions/ext/cloud-backup/oauth/complete'
     | '/_app/salary/runs/$id/'
     | '/_app/salary/runs/$id/employees/$employeeId'
+    | '/extensions/ext/cloud-backup/oauth/dropbox/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1762,8 +1826,12 @@ export interface RootRouteChildren {
   ExtensionsStripeCallbackRoute: typeof ExtensionsStripeCallbackRoute
   ExtensionsWoocommerceReturnRoute: typeof ExtensionsWoocommerceReturnRoute
   ExtensionsZettleCallbackRoute: typeof ExtensionsZettleCallbackRoute
+  ExtensionsExtArcimMigrationCallbackRoute: typeof ExtensionsExtArcimMigrationCallbackRoute
   ExtensionsExtSkatteverketAuthorizeRoute: typeof ExtensionsExtSkatteverketAuthorizeRoute
   ExtensionsExtSkatteverketCallbackRoute: typeof ExtensionsExtSkatteverketCallbackRoute
+  ExtensionsExtCloudBackupOauthCallbackRoute: typeof ExtensionsExtCloudBackupOauthCallbackRoute
+  ExtensionsExtCloudBackupOauthCompleteRoute: typeof ExtensionsExtCloudBackupOauthCompleteRoute
+  ExtensionsExtCloudBackupOauthDropboxCallbackRoute: typeof ExtensionsExtCloudBackupOauthDropboxCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1871,6 +1939,13 @@ declare module '@tanstack/react-router' {
       path: '/deadlines'
       fullPath: '/deadlines'
       preLoaderRoute: typeof AppDeadlinesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/import': {
+      id: '/_app/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AppImportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/inkorg': {
@@ -2727,6 +2802,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalesOrdersIdEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/extensions/ext/arcim-migration/callback': {
+      id: '/extensions/ext/arcim-migration/callback'
+      path: '/extensions/ext/arcim-migration/callback'
+      fullPath: '/extensions/ext/arcim-migration/callback'
+      preLoaderRoute: typeof ExtensionsExtArcimMigrationCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/extensions/ext/skatteverket/authorize': {
       id: '/extensions/ext/skatteverket/authorize'
       path: '/extensions/ext/skatteverket/authorize'
@@ -2748,12 +2830,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalaryRunsIdIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/extensions/ext/cloud-backup/oauth/callback': {
+      id: '/extensions/ext/cloud-backup/oauth/callback'
+      path: '/extensions/ext/cloud-backup/oauth/callback'
+      fullPath: '/extensions/ext/cloud-backup/oauth/callback'
+      preLoaderRoute: typeof ExtensionsExtCloudBackupOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extensions/ext/cloud-backup/oauth/complete': {
+      id: '/extensions/ext/cloud-backup/oauth/complete'
+      path: '/extensions/ext/cloud-backup/oauth/complete'
+      fullPath: '/extensions/ext/cloud-backup/oauth/complete'
+      preLoaderRoute: typeof ExtensionsExtCloudBackupOauthCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/salary/runs/$id/employees/$employeeId': {
       id: '/_app/salary/runs/$id/employees/$employeeId'
       path: '/salary/runs/$id/employees/$employeeId'
       fullPath: '/salary/runs/$id/employees/$employeeId'
       preLoaderRoute: typeof AppSalaryRunsIdEmployeesEmployeeIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/extensions/ext/cloud-backup/oauth/dropbox/callback': {
+      id: '/extensions/ext/cloud-backup/oauth/dropbox/callback'
+      path: '/extensions/ext/cloud-backup/oauth/dropbox/callback'
+      fullPath: '/extensions/ext/cloud-backup/oauth/dropbox/callback'
+      preLoaderRoute: typeof ExtensionsExtCloudBackupOauthDropboxCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -2826,6 +2929,7 @@ interface AppRouteChildren {
   AppChartOfAccountsRoute: typeof AppChartOfAccountsRoute
   AppCommitmentsRoute: typeof AppCommitmentsRoute
   AppDeadlinesRoute: typeof AppDeadlinesRoute
+  AppImportRoute: typeof AppImportRoute
   AppInkorgRoute: typeof AppInkorgRoute
   AppKpiRoute: typeof AppKpiRoute
   AppMileageRoute: typeof AppMileageRoute
@@ -2916,6 +3020,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppChartOfAccountsRoute: AppChartOfAccountsRoute,
   AppCommitmentsRoute: AppCommitmentsRoute,
   AppDeadlinesRoute: AppDeadlinesRoute,
+  AppImportRoute: AppImportRoute,
   AppInkorgRoute: AppInkorgRoute,
   AppKpiRoute: AppKpiRoute,
   AppMileageRoute: AppMileageRoute,
@@ -3033,10 +3138,18 @@ const rootRouteChildren: RootRouteChildren = {
   ExtensionsStripeCallbackRoute: ExtensionsStripeCallbackRoute,
   ExtensionsWoocommerceReturnRoute: ExtensionsWoocommerceReturnRoute,
   ExtensionsZettleCallbackRoute: ExtensionsZettleCallbackRoute,
+  ExtensionsExtArcimMigrationCallbackRoute:
+    ExtensionsExtArcimMigrationCallbackRoute,
   ExtensionsExtSkatteverketAuthorizeRoute:
     ExtensionsExtSkatteverketAuthorizeRoute,
   ExtensionsExtSkatteverketCallbackRoute:
     ExtensionsExtSkatteverketCallbackRoute,
+  ExtensionsExtCloudBackupOauthCallbackRoute:
+    ExtensionsExtCloudBackupOauthCallbackRoute,
+  ExtensionsExtCloudBackupOauthCompleteRoute:
+    ExtensionsExtCloudBackupOauthCompleteRoute,
+  ExtensionsExtCloudBackupOauthDropboxCallbackRoute:
+    ExtensionsExtCloudBackupOauthDropboxCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

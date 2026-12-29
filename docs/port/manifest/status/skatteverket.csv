@@ -1,5 +1,5 @@
 table,key,status,notes
-tests,tests/pg/skatteverket-audit-system-calls.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 5/5 (3 run, the RLS read through company_scope; the 2 migration-reset cases needs_stub api.migration_providers.service.get_company_migration_reset_eligibility, import_export)"
+tests,tests/pg/skatteverket-audit-system-calls.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 5/5 (the RLS read through company_scope; the 2 migration-reset cases run since import_export.tests.01)"
 files,src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/app/api/connect/skv/api/[...path]/__tests__/route.test.ts,dropped,deleted upstream at f55bc8614
 files,src/app/api/connect/skv/api/[...path]/route.ts,dropped,deleted upstream at f55bc8614
@@ -346,7 +346,7 @@ stubs,web:apps/web/src/components/skatteverket/ombud-appoint.ts,done,ported by s
 stubs,web:apps/web/src/lib/skatteverket/ombud-appointment.ts,done,ported whole by skatteverket.web.01 at the same path
 stubs,web:apps/web/src/lib/skatteverket/token-count.ts,dropped,the stub file is gone since the Connections row reads /status (tenancy's re-pin delta)
 chunks,skatteverket.web.01,done,both file rows closed; the page half of ombud-verify-retry and the web copy of ombud-appointment came with it
-files,tests/pg/skatteverket-audit-system-calls.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 5/5 (3 run, the RLS read through company_scope; the 2 migration-reset cases needs_stub api.migration_providers.service.get_company_migration_reset_eligibility, import_export)"
+files,tests/pg/skatteverket-audit-system-calls.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_audit_system_calls.py; cases 5/5 (the RLS read through company_scope; the 2 migration-reset cases run since import_export.tests.01)"
 files,tests/pg/skatteverket-company-connections.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_company_connections.py; cases 5/5 (RLS enabled is CompanyScoped, the reads go through company_scope; service-role-only writes: a source scan that only connection_store.py writes the table)"
 files,tests/pg/skatteverket-tokens-per-company.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_skatteverket_tokens_per_company.py; cases 2/2
 tests,tests/pg/skatteverket-company-connections.pg.test.ts,done,"services/api/src/api/tests/integrity/test_pg_skatteverket_company_connections.py; cases 5/5 (RLS enabled is CompanyScoped, the reads go through company_scope; service-role-only writes: a source scan that only connection_store.py writes the table)"

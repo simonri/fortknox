@@ -5,9 +5,6 @@ SIE import releases the invoices booked on its verifikat (crm#2010).
   payment_journal_entry_id where they name a verifikat the undo reversed, and changes nothing else on the invoice;
 - a replacement (replace_sie_import_job) keeps them: its successor brings the same verifikat back, and the link moves to
   the live copy.
-
-needs_stub: the job protocol and undo_sie_import_chunk are import_export's (python_service RPCs, PortStubs in
-api.sie.service); wave 7 runs it.
 """
 
 from datetime import date
@@ -22,7 +19,7 @@ from api.tests.invoicing.conftest import insert_customer, insert_invoice
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.sie.service.undo_sie_import_chunk")]
+pytestmark = pytest.mark.asyncio
 
 
 def job_manifest(filename: str = "synthetic-2024.se") -> dict[str, Any]:

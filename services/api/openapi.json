@@ -28710,6 +28710,1141 @@
         ]
       }
     },
+    "/import/sie": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "List the company's SIE imports",
+        "description": "{data, count, limit, offset}, newest first; the id keeps imports of one moment on the same page.",
+        "operationId": "list_sie_imports",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/sie/upload": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Reserve a signed SIE upload",
+        "description": "201 {data: {path, token}}: PUT the file to /storage/v1/object/upload/sign/sie-files/{path}?token={token}, once, then\nsend the path to parse or execute as `storagePath`.",
+        "operationId": "reserve_sie_upload",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/sie/holds": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "List years held by an SIE import",
+        "operationId": "list_sie_import_holds",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/sie/opening-balance-vouchers": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "List the posted opening-balance vouchers in a file's year",
+        "description": "Fortknox-only: the journal_entries read ImportReviewStep made with the browser Supabase client.",
+        "operationId": "list_opening_balance_vouchers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/sie/create-accounts": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Create the accounts an SIE file defines",
+        "description": "Accounts the chart already holds are left as they are, so the request can be sent again.",
+        "operationId": "create_sie_accounts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/sie/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Submit an SIE file for import",
+        "description": "multipart/form-data: `file`, or `storagePath` + `filename` for one uploaded straight to storage; `options` and\n`mappings` as JSON. Without `mappings` the account mapping is the one the upload would suggest. Answers 202: the ledger\nwork is the import job's.",
+        "operationId": "execute_sie_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/sie/append-plan": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Preview adding a file's new verifikat to an imported year",
+        "description": "The wizard's \"L\u00e4gg till nya verifikat\" preview (issue #108): what an append of the uploaded file to its imported year\nwould do, voucher by voucher, read-only. Takes the execute route's form. The same planner refuses at submit and decides\nin the job.",
+        "operationId": "plan_sie_append",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/sie/{import_id}": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Get an SIE import",
+        "operationId": "get_sie_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Refuse to delete an SIE import",
+        "description": "Import history is kept, also a failed legacy import's, whose outcome nobody knows.",
+        "operationId": "delete_sie_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/sie/{import_id}/recovery": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Review a legacy SIE import",
+        "operationId": "get_sie_import_recovery",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/sie/{import_id}/action": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Resume or undo an SIE import",
+        "operationId": "act_on_sie_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/sie/{import_id}/undo": {
+      "delete": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Undo an SIE import",
+        "description": "Compatibility endpoint: queues the storno of the import's own verifikat; never deletes by fiscal year.",
+        "operationId": "undo_sie_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/sie/{import_id}/replace": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Undo an SIE import before replacing it",
+        "description": "Compatibility endpoint: the same as undo.",
+        "operationId": "replace_sie_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/documents/preview": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Plan which verifikat each file belongs to",
+        "description": "Takes the file names only and writes nothing. A reference such as A31 names a verifikat within one year, so the\nyear is required.",
+        "operationId": "preview_document_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/documents/attach": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Attach a file to an imported verifikat",
+        "description": "multipart/form-data: `file`, or `upload_id` + `file_name` + `mime_type` for one sent straight to storage;\n`journal_entry_id` and `fiscal_period_id` from the plan; `override` 'true' when the user placed the file by hand. One\nfile per request, so a failure leaves the files before it attached. Sending the same file for the same verifikat again\nanswers the document it already has. The link cannot be undone, so the plan is checked again here.",
+        "operationId": "attach_import_document",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/sie/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Preview an SIE file",
+        "description": "multipart/form-data: `file`, or `storagePath` + `filename` for one uploaded straight to storage.",
+        "operationId": "parse_sie_upload",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/registers": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "List register imports",
+        "description": "The latest 20 imports, with how many rows each created and updated, and the report of an undone one.",
+        "operationId": "list_register_imports",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/registers/{run_id}/undo": {
+      "delete": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Undo a register import",
+        "description": "Deletes the rows the import created that nothing uses yet, puts back the fields it changed, and reports the rows it\nkept with the reason. Any member who may write may undo, as they may import.",
+        "operationId": "undo_register_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/articles/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Parse an article register file",
+        "description": "Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing article,\nby article number first and then by name. Writes nothing.",
+        "operationId": "parse_article_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/articles/match": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Match article keys against the register",
+        "description": "The article import reads its file in the browser (a supplier price list is larger than any request or response the host\ncarries) and asks here which rows match an existing article: by article number, then by name, as the parse route annotates\nand the execute route matches. Takes the keys only, up to ARTICLE_MATCH_MAX_ROWS per call; answers one match or null per\nkey, in order. Writes nothing.",
+        "operationId": "match_article_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/articles/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Import confirmed article rows",
+        "description": "Creates the new articles, and updates or skips the existing ones. A revenue account that is not an active class 1-3\naccount is dropped with a warning; the chart of accounts is never changed.",
+        "operationId": "execute_article_import_route",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/bank-file": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "List the company's bank file imports",
+        "description": "{data, count, limit, offset}, newest first; feeds the 'Tidigare bankfilsimporter' table, where the undo lives. A\nlimit, offset or status it cannot use is a 400, and limit is capped so one request cannot page the whole table.",
+        "operationId": "list_bank_file_imports",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/bank-file/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Parse a bank file",
+        "description": "Reads a CSV, XML or Excel (.xls, .xlsx) statement, detecting its format, and answers its rows. A workbook is read as\nsemicolon text, which is answered as `file_content` for the manual column mapping; one the reader cannot open is\nrefused, and a 500 is left for a fault on our side. The file is archived here as the import's original. Which rows are\nduplicates is /check-duplicates' question, since a generic CSV is parsed again in the browser.",
+        "operationId": "parse_bank_file_upload",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/bank-file/check-duplicates": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Preview which bank file rows are duplicates",
+        "description": "The rows execute-side ingest will skip, so the wizard can warn before the user confirms. A door of its own because\nthe generic CSV path re-parses in the browser. Runs the decision function execute runs over the same external ids;\nadvisory while no settlement account is picked. Writes nothing.",
+        "operationId": "check_bank_file_duplicates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/bank-file/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Import confirmed bank file rows",
+        "description": "Imports the rows the person confirmed: the ledger they picked is checked first, then import_bank_file does what\nevery door does. A viewer is let through, and their rows land raw. The per-row skip list stays server-side: the\nwizard's preview already marked those rows; the answer keeps the count and its split by reason.",
+        "operationId": "execute_bank_file_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/bank-file/deposit-specification": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Attach a deposit specification",
+        "description": "multipart/form-data: `file`, Bankgirot's BG Max file (crm#1170) or the bank's own notification of incoming payments\n(ISO 20022 camt.054, crm#1883), and `apply` (\"true\" writes; anything else is the preview, which reads and matches only).\nEach deposit in the file is attached to the stored bank row that is that deposit, as the row's split (one part per\npayment with OCR, payer and amount), and each payment gets the open customer invoice its reference names. Never creates\nor changes a bank row; a deposit with no stored row is reported and attaches when the same file is uploaded after the\nnext bank sync.",
+        "operationId": "attach_deposit_specification",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/bank-file/{import_id}/undo": {
+      "delete": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Undo a bank file import",
+        "description": "Deletes the import's unbooked transactions, ignored ones included, and marks it 'undone' so the same file can be\nimported again. Booked rows and rows with match history stay and are reported. Owner/admin only.",
+        "operationId": "undo_bank_file_import",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/customers/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Parse a customer register file",
+        "description": "Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing customer. A\ncustomer with the same name and nothing else in common is only a possible duplicate. Writes nothing.",
+        "operationId": "parse_customer_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/customers/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Import confirmed customer rows",
+        "description": "Creates the new customers, and updates or skips the existing ones. An update writes the fields the file has a value\nfor, and the type and country only when the file states them. The import is recorded, so it can be undone.",
+        "operationId": "execute_customer_import_route",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/opening-balance/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Parse an opening balance file",
+        "description": "Detects the columns (or takes `column_overrides`) and answers the rows matched against BAS. Writes nothing.",
+        "operationId": "parse_opening_balance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/opening-balance/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Book a year's opening balance",
+        "description": "Posts the ing\u00e5ende balans from the confirmed lines and adds the BAS accounts the chart lacks.",
+        "operationId": "execute_opening_balance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/opening-balance/correct": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Correct a year's opening balance",
+        "description": "Posts a corrected ing\u00e5ende balans, points the year at it and stornoes the old one (BFL 5 kap 5 \u00a7). Owner or admin\nonly, in an open year without a bokslut. With `cascade` the same change is carried into the later years, and a year that\ncannot be corrected is reported.",
+        "operationId": "correct_opening_balance",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/opening-balance/correct-inline": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Correct a year's opening balance in place",
+        "description": "Strikes lines of the ing\u00e5ende balans and adds others inside the same verifikat (BFL 5 kap 5 \u00a7); what was struck stays\nin the r\u00e4ttelse log. In an open year without a bokslut. With `cascade` the change is added to each later year's\nverifikat too, and a year that cannot be corrected is reported.",
+        "operationId": "correct_opening_balance_inline",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/opening-balance/split-per-project": {
+      "get": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Preview splitting an opening balance per project",
+        "description": "The current and the proposed lines per account, what blocks the split, and a fingerprint of it. Writes nothing.",
+        "operationId": "preview_opening_balance_split",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Split an opening balance per project",
+        "description": "Applies the split as a r\u00e4ttelse inside the year's ing\u00e5ende balans. `expected_fingerprint` pins the one the user\nreviewed.",
+        "operationId": "split_opening_balance_per_project",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/skattekonto-file/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Parse a skattekonto statement",
+        "description": "Reads a CSV or .skv statement and answers its rows, with the indexes of those already stored (duplicates) and of those\nthat book an upcoming row (promotions). A statement that does not sum, or that names another company, is still answered:\nthe preview asks the user. Writes nothing.",
+        "operationId": "parse_skattekonto_file_upload",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/skattekonto-file/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Import confirmed skattekonto rows",
+        "description": "The payload picks which rows to import; which of them are duplicates is decided here, against the table.",
+        "operationId": "execute_skattekonto_file_import_route",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/suppliers/parse": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Parse a supplier register file",
+        "description": "Detects the columns (or takes `column_overrides`), reads the rows, and marks each that matches an existing supplier. A\nsupplier with the same name and nothing else in common is only a possible duplicate. Writes nothing.",
+        "operationId": "parse_supplier_import",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/import/suppliers/execute": {
+      "post": {
+        "tags": [
+          "import"
+        ],
+        "summary": "Import confirmed supplier rows",
+        "description": "Creates the new suppliers, and updates or skips the existing ones. An update writes the fields the file has a value\nfor, and the type, country and currency only when the file states them. The import is recorded, so it can be undone.",
+        "operationId": "execute_supplier_import_route",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/reports/ar-ledger": {
       "get": {
         "tags": [
@@ -28883,6 +30018,30 @@
         ],
         "summary": "The complete archive of a period or of the company as a zip, or its size",
         "operationId": "get_full_archive",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/reports/archive-download": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "A short-lived link that downloads an archive without the bearer token",
+        "operationId": "create_archive_download",
         "responses": {
           "200": {
             "description": "Successful Response",

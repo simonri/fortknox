@@ -1349,6 +1349,12 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
   return await journal_rpc.delete_last_voucher(session, company_id, entry_id)
 
 
+async def mark_entry_as_opening_balance(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str) -> dict[str, Any]:
+  """The mark_entry_as_opening_balance RPC (api.bookkeeping.journal_rpc): the engine's door for re-tagging a posted
+  manual/import verifikat as an opening balance. Raises journal_rpc.RpcError with the SQL's message on a refusal."""
+  return await journal_rpc.mark_entry_as_opening_balance(session, company_id, entry_id)
+
+
 async def support_remove_undone_sie_import(
   session: AsyncSession, company_id: UUID | str, import_id: UUID | str, reason: str | None, actor_label: str | None, dry_run: bool | None = True
 ) -> dict[str, Any]:

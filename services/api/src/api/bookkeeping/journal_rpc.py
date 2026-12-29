@@ -1,7 +1,8 @@
 """The engine's journal RPCs as a service (db_objects python_service, ported early by bookkeeping.api.01):
 `commit_journal_entry` (migration 20261031150000, its latest body), `next_voucher_number` (20260702093000) and
 `cancel_orphaned_entry` (20260929220100); `delete_last_voucher`, `correct_entry_metadata` and
-`correct_entry_lines_inline` by bookkeeping.api.02, all at f55bc8614; `commit_accrual_installment` (20261113020117) and
+`correct_entry_lines_inline` by bookkeeping.api.02, all at f55bc8614; `mark_entry_as_opening_balance` (20261006121003)
+by import_export.tests.01; `commit_accrual_installment` (20261113020117) and
 `commit_accrual_dissolution` (20261112181809) by bookkeeping.delta.18. Only api.bookkeeping.engine calls them (PLAN 4.3).
 
 They run in the caller's transaction. A refusal the SQL raised is raised here as RpcError with the same message and
@@ -850,6 +851,99 @@ async def delete_last_voucher(session: AsyncSession, company_id: UUID | str, ent
     await audit(f"Deleted voucher {entry['voucher_series']}{entry['voucher_number']}{ib} (delete_last_voucher RPC, caller: {caller})", snapshot)
 
   return {"deleted": True, "voucher_series": entry["voucher_series"], "voucher_number": entry["voucher_number"], "was_period_ib": is_period_ib}
+
+
+# ── mark_entry_as_opening_balance (latest body: migration 20261006121003; ported by import_export.tests.01) ──────────
+
+_OPENING_BALANCE_BANK_ACCOUNTS = ("1910", "1920", "1930", "1931", "1932", "1940", "1941", "1950")
+
+
+@as_rpc_error
+async def mark_entry_as_opening_balance(session: AsyncSession, company_id: UUID | str, entry_id: UUID | str) -> dict[str, Any]:
+  """`mark_entry_as_opening_balance(p_company_id, p_entry_id)`: re-tag a posted manual/import verifikat as an opening
+  balance, for an owner/admin. Bank reconciliation leaves the whole verifikat out of the period movement by that tag, so
+  it must be a bank account's IB: a 19xx line, no linked bank transaction (the feed's counterpart would be stranded), and
+  dated on the first day of an open, unlocked fiscal period. Only source_type changes, and the audit row says who did it."""
+  c = str(company_id)
+  await _guard_member(session, company_id)
+  caller = await context_user(session)
+  role = (
+    (await session.execute(text("SELECT role FROM company_members WHERE company_id = :c AND user_id = :u"), {"c": c, "u": caller})).scalar_one_or_none()
+    if caller is not None
+    else None
+  )
+  if role not in ("owner", "admin"):
+    raise RpcError("Only company owners and admins can re-tag opening balances")
+
+  entry = (
+    (
+      await session.execute(
+        text("SELECT * FROM journal_entries WHERE id = CAST(CAST(:id AS text) AS uuid) AND company_id = :c FOR UPDATE"),
+        {"id": str(entry_id), "c": c},
+      )
+    )
+    .mappings()
+    .one_or_none()
+  )
+  if entry is None:
+    raise RpcError("Journal entry not found")
+  if entry["status"] != "posted":
+    raise RpcError(f"Only posted entries can be re-tagged as opening balance (current status: {entry['status']})")
+  source_type = entry["source_type"]
+  if source_type not in ("manual", "import"):
+    raise RpcError(f"Only manual/import entries can be re-tagged as opening balance (current source_type: {source_type})")
+
+  key = {"id": entry["id"], "c": c}
+  has_bank_line = await session.scalar(
+    text("SELECT EXISTS (SELECT 1 FROM journal_entry_lines WHERE journal_entry_id = :id AND account_number = ANY(:accounts))"),
+    {"id": entry["id"], "accounts": list(_OPENING_BALANCE_BANK_ACCOUNTS)},
+  )
+  if not has_bank_line:
+    raise RpcError("Entry does not touch a bank/cash account (19xx); refusing to tag as opening balance")
+  linked = await session.scalar(
+    text("""
+      SELECT EXISTS (SELECT 1 FROM transactions WHERE journal_entry_id = :id AND company_id = :c)
+          OR EXISTS (SELECT 1 FROM transaction_voucher_links WHERE journal_entry_id = :id AND company_id = :c)
+    """),
+    key,
+  )
+  if linked:
+    raise RpcError("Entry has linked bank transactions; unlink them before re-tagging as opening balance")
+
+  period = (
+    await session.execute(text("SELECT is_closed, locked_at, period_start FROM fiscal_periods WHERE id = :fp"), {"fp": entry["fiscal_period_id"]})
+  ).one()
+  if entry["entry_date"] != period.period_start:
+    raise RpcError(
+      "Only an entry dated on the first day of its fiscal period can be re-tagged as opening balance "
+      + f"(entry date {entry['entry_date']}, period start {period.period_start})"
+    )
+  if period.is_closed:
+    raise RpcError("Cannot re-tag an entry in a closed fiscal period")
+  if period.locked_at is not None:
+    raise RpcError("Cannot re-tag an entry in a locked fiscal period")
+
+  async with sanctioned(session, "gnubok.allow_source_type_retag"):
+    await session.execute(text("UPDATE journal_entries SET source_type = 'opening_balance' WHERE id = :id AND company_id = :c"), key)
+  await session.execute(
+    text("""
+      INSERT INTO audit_log (user_id, company_id, action, table_name, record_id, actor_id, description)
+      VALUES (:u, :c, 'UPDATE', 'journal_entries', :id, :actor, :description)
+    """),
+    {
+      **key,
+      "u": entry["user_id"],
+      "actor": caller,
+      "description": f"Re-tagged source_type {source_type} -> opening_balance (mark_entry_as_opening_balance RPC, caller: {caller})",
+    },
+  )
+  return {
+    "retagged": True,
+    "entry_id": str(entry["id"]),
+    "previous_source_type": source_type,
+    "voucher_series": entry["voucher_series"],
+    "voucher_number": entry["voucher_number"],
+  }
 
 
 # ── correct_entry_metadata (latest body: migration 20261128170000; ported by bookkeeping.api.02) ─────────────

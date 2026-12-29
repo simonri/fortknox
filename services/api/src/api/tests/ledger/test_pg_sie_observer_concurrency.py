@@ -6,10 +6,8 @@ The point is what a SECOND transaction sees, so like the TS (two pool clients, e
 lock_timeout so an unexpected wait fails deterministically) the cases run on a scratch database of this module's own,
 with the seed committed first (api.tests.fixtures.scratch).
 
-needs_stub: 'excludes admission and ordinary year-end writes in either lock order' admits an import through
-start_sie_import_job, import_export's python_service RPC (a PortStub in api.sie.service until import_export ports it).
-The TS's service_role switch around it is gone (no database roles, PLAN 4.1 step 4); the RPC is the trusted server
-path.
+The TS's service_role switch around start_sie_import_job is gone (no database roles, PLAN 4.1 step 4); the RPC is the
+trusted server path.
 """
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
@@ -20,6 +18,7 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from api.bookkeeping.journal_rpc import RpcError
 from api.common.db.postgres import create_async_engine
 from api.sie.service import start_sie_import_job
 from api.tests.fixtures.pg import Seeded, insert_draft_journal_entry, insert_posted_journal_entry, seed_company
@@ -96,8 +95,11 @@ async def start_import(session: AsyncSession, company: Seeded) -> dict[str, Any]
 
 
 async def sqlstate_of(work: Awaitable[Any]) -> str | None:
-  with pytest.raises(DBAPIError) as raised:
+  """The SQLSTATE of a statement the database refused, or of a function ported from SQL that did."""
+  with pytest.raises((DBAPIError, RpcError)) as raised:
     await work
+  if isinstance(raised.value, RpcError):
+    return raised.value.code
   cause = raised.value.orig.__cause__ if raised.value.orig is not None else None
   return getattr(cause, "sqlstate", None)
 
@@ -150,7 +152,6 @@ class TestSieHoldObserversAndConcurrentOrdinaryBookkeeping:
           {"c": company.company_id, "u": company.user_id, "d": date(2026, 6, 1), "e": entry},
         )
 
-  @pytest.mark.needs_stub("api.sie.service.start_sie_import_job")
   async def test_excludes_admission_and_ordinary_year_end_writes_in_either_lock_order(self, engine: AsyncEngine) -> None:
     company = await seeded(engine, seed_company)
     async with concurrent_transactions(engine) as (a, b):

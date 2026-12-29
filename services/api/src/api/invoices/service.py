@@ -27,6 +27,7 @@ from api.invoices import peppol_transport as _peppol_transport
 from api.invoices import recurring_placeholders as _recurring_placeholders
 from api.invoices import rounding as _rounding
 from api.invoices import supplier_invoice_matching as _supplier_invoice_matching
+from api.invoices.payment_row_invariant import InvoicePaymentRowInvariant
 
 # src/lib/invoices/email-recipients.ts:MAX_INVOICE_EMAIL_COPY_RECIPIENTS (ported early by invoicing.api.01)
 MAX_INVOICE_EMAIL_COPY_RECIPIENTS = _email_recipients.MAX_INVOICE_EMAIL_COPY_RECIPIENTS
@@ -952,6 +953,14 @@ async def vat_invoice_deferral_shares(session: AsyncSession, company_id: UUID) -
   from api.invoices.vat_deferral_shares import vat_invoice_deferral_shares as impl
 
   return await impl(session, company_id)
+
+
+async def check_invoice_payment_row_invariant(session: AsyncSession) -> InvoicePaymentRowInvariant:
+  """src/lib/invoices/payment-row-invariant.ts checkInvoicePaymentRowInvariant (api.invoices.payment_row_invariant): the paid
+  customer invoices of every company with a posted payment voucher and no invoice_payments row."""
+  from api.invoices.payment_row_invariant import check_invoice_payment_row_invariant as impl
+
+  return await impl(session)
 
 
 async def get_payout_recognition(session: AsyncSession, company_id: Any, request: Mapping[str, Any], paid_amount: Any, payment_date: str) -> dict[str, Any]:

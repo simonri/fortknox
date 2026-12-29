@@ -1,16 +1,15 @@
-import { markPortStub, PortStub } from "@/lib/port-stub";
 import type {
   ImportDocumentsResult,
   UnreachableAttachmentSource,
 } from "./import-documents";
 
 /**
- * Stub of Accounted's src/extensions/general/arcim-migration/lib/document-import-run.ts (import_export.api.17): the
- * kept underlag run the wizard (ArcimMigrationWorkspace, arcim-document-import-flow) reads from GET /status. The
- * shapes are copied from the TS. documentImportRunStartedAfter keeps its TS body and marks itself (it decides whether
- * a kept run may be continued, so a throw would silently restart every run from the top); foldDocumentImportSlice
- * throws. The import_export module ports the file and replaces this one.
+ * The kept underlag run the wizard (ArcimMigrationWorkspace, arcim-document-import-flow) reads from GET /status: the part
+ * of Accounted's src/extensions/general/arcim-migration/lib/document-import-run.ts the browser uses. The server's own is
+ * api.migration_providers.document_import_run.
  */
+
+const MAX_UNMATCHED_SAMPLES = 20;
 
 /** Who answered the latest slice: the tab's chain, or the server's continuation. */
 export type DocumentImportRunDriver = "browser" | "server";
@@ -85,25 +84,116 @@ export interface DocumentImportRunStatus extends DocumentImportRunSummary {
   continuesOnServer?: boolean;
 }
 
-export function foldDocumentImportSlice(
-  _previous: DocumentImportRunSummary | null,
-  _slice: ImportDocumentsResult,
-  _cursor: string | null,
-  _now: string,
-  _source?: DocumentImportSliceSource,
-): DocumentImportRunSummary | null {
-  throw new PortStub(
-    "src/extensions/general/arcim-migration/lib/document-import-run.ts:foldDocumentImportSlice",
+/**
+ * A slice that started after `cursor` belongs to the saved run when the run
+ * is unfinished, has the same provider, and the slice starts exactly where
+ * the run stopped.
+ *
+ * The run's own chain (`run` is the run's startedAt, sent back by the tab)
+ * may also start past that point: an earlier slice of it answered, but its
+ * fold was not stored (a failed write, or a retry that raced the first try).
+ * Its files are linked; only their counts are missing.
+ *
+ * A slice that starts before the point would count files twice. Another
+ * run's chain never joins past it.
+ */
+function continuesRun(
+  previous: DocumentImportRunSummary | null,
+  provider: string,
+  cursor: string | null,
+  run: string | null,
+): previous is DocumentImportRunSummary {
+  if (
+    cursor === null ||
+    previous === null ||
+    previous.complete ||
+    previous.provider !== provider ||
+    previous.nextCursor === null
+  ) {
+    return false;
+  }
+  if (cursor === previous.nextCursor) return true;
+  return (
+    run !== null && run === previous.startedAt && cursor > previous.nextCursor
   );
 }
 
+/**
+ * The summary after one more slice, or null when the slice is not part of
+ * the recorded run: a dry run, or a slice that does not continue it
+ * (continuesRun). `source.run` is the run id the slice's chain sent with it.
+ */
+export function foldDocumentImportSlice(
+  previous: DocumentImportRunSummary | null,
+  slice: ImportDocumentsResult,
+  cursor: string | null,
+  at: string,
+  source: DocumentImportSliceSource = { driver: "browser" },
+): DocumentImportRunSummary | null {
+  if (slice.dryRun) return null;
+  const continues = continuesRun(
+    previous,
+    slice.provider,
+    cursor,
+    source.run ?? null,
+  );
+  if (cursor !== null && !continues) return null;
+  const base = continues ? previous : null;
+
+  // A refusal holds until a reconnect; an error (a timeout, a 5xx) is the
+  // answer of the slice that met it only. Every slice lists every source
+  // again, so a later slice that got through must not keep the earlier error.
+  const unreachableByScope = new Map(
+    (base?.unreachableSources ?? [])
+      .filter((entry) => entry.reason !== "error")
+      .map((entry) => [entry.scope, entry]),
+  );
+  for (const entry of slice.unreachableSources)
+    unreachableByScope.set(entry.scope, entry);
+  const consentId = source.consentId ?? base?.consentId;
+
+  return {
+    provider: slice.provider,
+    startedAt: base?.startedAt ?? at,
+    updatedAt: at,
+    complete: !slice.partial,
+    total: slice.total,
+    scanned: (base?.scanned ?? 0) + slice.scanned,
+    linked: (base?.linked ?? 0) + slice.linked,
+    skipped: (base?.skipped ?? 0) + slice.skipped,
+    unmatched: (base?.unmatched ?? 0) + slice.unmatched,
+    failed: (base?.failed ?? 0) + slice.failed,
+    locked: (base?.locked ?? 0) + slice.locked,
+    lockedPeriods: [
+      ...new Set([...(base?.lockedPeriods ?? []), ...slice.lockedPeriods]),
+    ].sort(),
+    unmatchedSamples: [
+      ...(base?.unmatchedSamples ?? []),
+      ...slice.unmatchedSamples,
+    ].slice(0, MAX_UNMATCHED_SAMPLES),
+    unreachableSources: [...unreachableByScope.values()],
+    nextCursor: slice.partial ? slice.nextCursor : null,
+    // A slice that answered got through: the connection works again.
+    needsReconnect: false,
+    driver: source.driver,
+    ...(consentId ? { consentId } : {}),
+  };
+}
+
+/**
+ * The run started after every moment in `notBefore`: the sweep skips every
+ * file up to the cursor, so a run is continued only while those files are
+ * the ones it saw. Not when the connection was made after it started (it may
+ * read another Fortnox database), nor when a ledger import landed after it
+ * started (files it left unmatched may match now): those start from the top.
+ * One rule for the page's resume (arcim-document-import-flow.ts) and the
+ * server's continuation (documentImportRunStillCurrent). A missing or
+ * unreadable moment holds nothing back.
+ */
 export function documentImportRunStartedAfter(
   run: Pick<DocumentImportRunSummary, "startedAt">,
   notBefore: readonly (string | null | undefined)[],
 ): boolean {
-  markPortStub(
-    "src/extensions/general/arcim-migration/lib/document-import-run.ts:documentImportRunStartedAfter",
-  );
   const startedAt = Date.parse(run.startedAt);
   return notBefore.every(
     (at) => typeof at !== "string" || !(Date.parse(at) > startedAt),

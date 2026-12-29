@@ -10,12 +10,9 @@ line per account (1470 1900). P2 was archived after the year: a finished project
 3. 120 projects on one account (121 new lines, over the 100 per call): two inline rättelser. With call 2 failing,
    the first run reports what call 1 applied and a rerun continues from there.
 
-needs_stub: the service is import_export's (api.sie.service.preview_opening_balance_split /
-split_opening_balances_per_project) and the rättelse is the engine's (api.bookkeeping.service.
-correct_entry_lines_inline). Accounted ran the service over a pg-backed Supabase shim as the member; here it gets the
-session under as_user. The failing second call is a patch of api.bookkeeping.service.correct_entry_lines_inline.
-`ensure_company_dimensions` (ledger, python_service) is two inserts, so the seed writes the two system dimensions
-itself.
+Accounted ran the service over a pg-backed Supabase shim as the member; here it gets the session under as_user. The
+failing second call is a patch of api.bookkeeping.service.correct_entry_lines_inline. `ensure_company_dimensions`
+(ledger, python_service) is two inserts, so the seed writes the two system dimensions itself.
 """
 
 from collections import defaultdict
@@ -26,17 +23,14 @@ from uuid import UUID
 
 import pytest
 from api.bookkeeping import service as bookkeeping_service
+from api.bookkeeping.journal_rpc import RpcError
 from api.sie.service import preview_opening_balance_split, split_opening_balances_per_project
 from api.tests.fixtures.pg import Line, Seeded, as_user, insert_company, insert_company_member, insert_fiscal_period, insert_posted_journal_entry, insert_user
 from pytest_mock import MockerFixture
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [
-  pytest.mark.asyncio,
-  pytest.mark.needs_stub("api.sie.service.split_opening_balances_per_project"),
-  pytest.mark.needs_stub("api.bookkeeping.service.correct_entry_lines_inline"),
-]
+pytestmark = pytest.mark.asyncio
 
 MANY = 120
 
@@ -200,8 +194,8 @@ async def test_splits_the_ib_verifikat_in_place_in_an_open_year_and_is_idempoten
     preview = await preview_opening_balance_split(session, b["company_id"], b["user_id"], fiscal_period_id=b["fy2026"])
     assert preview["ok"] is True
     data = preview["data"]
-    assert data["journal_entry_id"] == b["ib2026"]
-    assert data["source_fiscal_period_id"] == b["fy2025"]
+    assert data["journal_entry_id"] == str(b["ib2026"])
+    assert data["source_fiscal_period_id"] == str(b["fy2025"])
     assert data["source_period_closed"] is True
     assert data["accumulating_dimensions"] == ["6"]
     assert data["accounts_to_change"] == 1
@@ -216,7 +210,7 @@ async def test_splits_the_ib_verifikat_in_place_in_an_open_year_and_is_idempoten
     assert applied["ok"] is True
     assert applied["data"]["applied"] is True
     assert applied["data"]["accounts_changed"] == ["1470"]
-    assert applied["data"]["journal_entry_id"] == b["ib2026"]
+    assert applied["data"]["journal_entry_id"] == str(b["ib2026"])
 
     rows = await _lines(session, b["ib2026"])
     # The kostnadsställe tag resets annually: never carried. The archived P2 is.
@@ -288,7 +282,7 @@ async def test_splits_120_projects_over_two_inline_rattelser_and_a_rerun_finishe
     nonlocal calls
     calls += 1
     if calls == 2:
-      raise TimeoutError("canceling statement due to statement timeout")
+      raise RpcError("canceling statement due to statement timeout", "57014")
     return await real(*args, **kwargs)
 
   async with as_user(session, b["user_id"], b["company_id"]):
@@ -298,7 +292,11 @@ async def test_splits_120_projects_over_two_inline_rattelser_and_a_rerun_finishe
     assert first["ok"] is False
     assert first["code"] == "OB_SPLIT_FAILED"
     assert first["details"]["accounts_changed"] == ["1470"]
-    assert first["partialPostedIds"] == {"journal_entry_id": b["ib2026"], "accounts_changed": "1470"}
+    assert first["partialPostedIds"] == {
+      "journal_entry_id": str(b["ib2026"]),
+      "rattelse_log_ids": first["details"]["rattelse_log_ids"][0],
+      "accounts_changed": "1470",
+    }
 
     # In between: 99 project lines plus an interim remainder, still 5000 in total.
     between = await _lines(session, b["ib2026"], "1470")

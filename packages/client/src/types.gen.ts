@@ -18029,6 +18029,670 @@ export type ValidateVatNumberResponses = {
   200: unknown;
 };
 
+export type ListSieImportsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie";
+};
+
+export type ListSieImportsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReserveSieUploadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/upload";
+};
+
+export type ReserveSieUploadResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListSieImportHoldsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/holds";
+};
+
+export type ListSieImportHoldsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListOpeningBalanceVouchersData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/opening-balance-vouchers";
+};
+
+export type ListOpeningBalanceVouchersResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateSieAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/create-accounts";
+};
+
+export type CreateSieAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteSieImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/execute";
+};
+
+export type ExecuteSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PlanSieAppendData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/append-plan";
+};
+
+export type PlanSieAppendResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type DeleteSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}";
+};
+
+export type DeleteSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteSieImportError =
+  DeleteSieImportErrors[keyof DeleteSieImportErrors];
+
+export type DeleteSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}";
+};
+
+export type GetSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSieImportError = GetSieImportErrors[keyof GetSieImportErrors];
+
+export type GetSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GetSieImportRecoveryData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}/recovery";
+};
+
+export type GetSieImportRecoveryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetSieImportRecoveryError =
+  GetSieImportRecoveryErrors[keyof GetSieImportRecoveryErrors];
+
+export type GetSieImportRecoveryResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ActOnSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}/action";
+};
+
+export type ActOnSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ActOnSieImportError =
+  ActOnSieImportErrors[keyof ActOnSieImportErrors];
+
+export type ActOnSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UndoSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}/undo";
+};
+
+export type UndoSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UndoSieImportError = UndoSieImportErrors[keyof UndoSieImportErrors];
+
+export type UndoSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ReplaceSieImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/sie/{import_id}/replace";
+};
+
+export type ReplaceSieImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReplaceSieImportError =
+  ReplaceSieImportErrors[keyof ReplaceSieImportErrors];
+
+export type ReplaceSieImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewDocumentImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/documents/preview";
+};
+
+export type PreviewDocumentImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AttachImportDocumentData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/documents/attach";
+};
+
+export type AttachImportDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseSieUploadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/sie/parse";
+};
+
+export type ParseSieUploadResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListRegisterImportsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/registers";
+};
+
+export type ListRegisterImportsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UndoRegisterImportData = {
+  body?: never;
+  path: {
+    /**
+     * Run Id
+     */
+    run_id: string;
+  };
+  query?: never;
+  url: "/import/registers/{run_id}/undo";
+};
+
+export type UndoRegisterImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UndoRegisterImportError =
+  UndoRegisterImportErrors[keyof UndoRegisterImportErrors];
+
+export type UndoRegisterImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseArticleImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/articles/parse";
+};
+
+export type ParseArticleImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MatchArticleImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/articles/match";
+};
+
+export type MatchArticleImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteArticleImportRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/articles/execute";
+};
+
+export type ExecuteArticleImportRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ListBankFileImportsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file";
+};
+
+export type ListBankFileImportsResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseBankFileUploadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file/parse";
+};
+
+export type ParseBankFileUploadResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CheckBankFileDuplicatesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file/check-duplicates";
+};
+
+export type CheckBankFileDuplicatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteBankFileImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file/execute";
+};
+
+export type ExecuteBankFileImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type AttachDepositSpecificationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/bank-file/deposit-specification";
+};
+
+export type AttachDepositSpecificationResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type UndoBankFileImportData = {
+  body?: never;
+  path: {
+    /**
+     * Import Id
+     */
+    import_id: string;
+  };
+  query?: never;
+  url: "/import/bank-file/{import_id}/undo";
+};
+
+export type UndoBankFileImportErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UndoBankFileImportError =
+  UndoBankFileImportErrors[keyof UndoBankFileImportErrors];
+
+export type UndoBankFileImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseCustomerImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/customers/parse";
+};
+
+export type ParseCustomerImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteCustomerImportRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/customers/execute";
+};
+
+export type ExecuteCustomerImportRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseOpeningBalanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/parse";
+};
+
+export type ParseOpeningBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteOpeningBalanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/execute";
+};
+
+export type ExecuteOpeningBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CorrectOpeningBalanceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/correct";
+};
+
+export type CorrectOpeningBalanceResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CorrectOpeningBalanceInlineData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/correct-inline";
+};
+
+export type CorrectOpeningBalanceInlineResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type PreviewOpeningBalanceSplitData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/split-per-project";
+};
+
+export type PreviewOpeningBalanceSplitResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SplitOpeningBalancePerProjectData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/opening-balance/split-per-project";
+};
+
+export type SplitOpeningBalancePerProjectResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseSkattekontoFileUploadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/skattekonto-file/parse";
+};
+
+export type ParseSkattekontoFileUploadResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteSkattekontoFileImportRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/skattekonto-file/execute";
+};
+
+export type ExecuteSkattekontoFileImportRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ParseSupplierImportData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/suppliers/parse";
+};
+
+export type ParseSupplierImportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ExecuteSupplierImportRouteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/import/suppliers/execute";
+};
+
+export type ExecuteSupplierImportRouteResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ArLedgerData = {
   body?: never;
   path?: never;
@@ -18136,6 +18800,20 @@ export type GetFullArchiveData = {
 };
 
 export type GetFullArchiveResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type CreateArchiveDownloadData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/reports/archive-download";
+};
+
+export type CreateArchiveDownloadResponses = {
   /**
    * Successful Response
    */

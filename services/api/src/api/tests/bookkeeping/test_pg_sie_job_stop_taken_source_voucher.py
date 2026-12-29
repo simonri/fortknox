@@ -6,8 +6,6 @@ These tests pin that the refusal is the same on every try, and stop_sie_import_j
 once and gives its year back; a job with booked verifikat is paused with no automatic attempt and keeps its year for
 Ångra; only the worker holding the lease may stop it.
 
-needs_stub: the job protocol is import_export's (python_service RPCs, PortStubs in api.sie.service); wave 7 runs it.
-
 Dropped: "runs for the service role only" (a Python function has no EXECUTE grants, PLAN 4.1 step 4).
 """
 
@@ -25,7 +23,7 @@ from api.tests.bookkeeping.sie_jobs import FISCAL_YEAR, SieJob, job_manifest, se
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.sie.service.stop_sie_import_job")]
+pytestmark = pytest.mark.asyncio
 
 MANIFEST = job_manifest()
 REASON = (

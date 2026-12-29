@@ -5,3 +5,5 @@ files,src/components/onboarding/agent/AgentOnboarding.tsx,dropped,deleted upstre
 files,src/components/onboarding/agent/ReviewCard.tsx,dropped,deleted upstream at f55bc8614
 files,src/lib/onboarding-journey/__tests__/branch.test.ts,dropped,deleted upstream at f55bc8614
 tests,src/lib/onboarding-journey/__tests__/branch.test.ts,dropped,deleted upstream at f55bc8614
+files,src/lib/onboarding/closable-imported-years.ts,todo,also web: apps/web/src/lib/onboarding/closable-imported-years.ts (import_export.web.02)
+files,src/lib/onboarding/__tests__/closable-imported-years.test.ts,todo,also web: apps/web/src/lib/onboarding/closable-imported-years.test.ts; cases 6/6 (import_export.web.02)

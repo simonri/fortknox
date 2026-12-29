@@ -4,8 +4,7 @@ own. The import stores it, recognises a stored invoice by it before anything els
 column by the löpnummer in its supplier number on the same supplier and header, and refuses rather than guesses when the
 header or the löpnummer differs.
 
-The import's steps wait for import_export's provider-migration RPCs (needs_stub); the script's two last steps, the
-column's own constraints, are a case of their own that runs.
+The script's two last steps, the column's own constraints, are a case of their own.
 """
 
 from datetime import date
@@ -61,7 +60,6 @@ async def numbers(session: AsyncSession, invoice_id: UUID) -> tuple[str | None, 
   return row["supplier_invoice_number"], row["fortnox_number"]
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.commit_provider_migration_records")
 async def test_keeps_the_lopnummer_beside_the_supplier_number_and_never_stores_a_fortnox_invoice_twice(session: AsyncSession) -> None:
   job = await start_provider_import(session, "fortnox", {"name": "Frakt AB", "org_number": "5566778822"}, ["367", "55", "56", "57", "78"])
   supplier_id = await job.supplier_id()

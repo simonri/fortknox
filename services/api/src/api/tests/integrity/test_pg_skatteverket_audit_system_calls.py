@@ -1,6 +1,6 @@
 """Port of tests/pg/skatteverket-audit-system-calls.pg.test.ts: skatteverket_api_audit_log rows for system calls
 (no user behind them) are accepted, stay immutable, are read by the company's members (Accounted's RLS policy is the
-company scope here, PLAN 4.2) and count for the migration reset's guard, a stub of import_export.
+company scope here, PLAN 4.2) and count for the migration reset's guard.
 """
 
 from typing import Any
@@ -61,14 +61,12 @@ class TestSystemCallsWithNoUser:
       async with company_scope(session, other.user_id, company_id):
         assert (await session.scalars(query)).all() == []
 
-  @pytest.mark.needs_stub("api.migration_providers.service.get_company_migration_reset_eligibility")
   @pytest.mark.parametrize("endpoint", ["agi/submit", "declaration/submit"])
   async def test_an_ok_submission_with_no_user_still_blocks_the_migration_reset(self, session: AsyncSession, endpoint: str) -> None:
     seeded = await seed_company(session)
     await _insert_system_call(session, seeded.company_id, endpoint)
     assert {"code": "authority_submission_detected", "count": 1} in await _reset_blockers(session, seeded)
 
-  @pytest.mark.needs_stub("api.migration_providers.service.get_company_migration_reset_eligibility")
   async def test_a_non_guard_label_with_no_user_does_not_block_the_migration_reset(self, session: AsyncSession) -> None:
     seeded = await seed_company(session)
     await _insert_system_call(session, seeded.company_id, "kvittenser", "202606")

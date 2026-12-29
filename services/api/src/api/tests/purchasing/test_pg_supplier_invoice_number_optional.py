@@ -6,8 +6,7 @@
 - uniqueness of real numbers is unchanged (idx_supplier_invoices_company_supplier_number): a live duplicate from the
   same supplier still collides, number-less invoices never do;
 - the provider import (tests/pg/sql/supplier-invoice-number-optional.sql) stores a number-less supplier invoice and
-  keeps naming the same number on the same date MIGRATION_INVOICE_NUMBER_TAKEN: needs_stub, import_export's
-  provider-migration RPCs.
+  keeps naming the same number on the same date MIGRATION_INVOICE_NUMBER_TAKEN.
 """
 
 from datetime import date
@@ -90,7 +89,6 @@ class TestTheSupplierInvoiceNumberIsOptional:
     assert found == [{"is_nullable": "YES", "convalidated": True}]
 
 
-@pytest.mark.needs_stub("api.migration_providers.service.commit_provider_migration_records")
 class TestProviderImportOfASupplierInvoiceWithoutANumber:
   async def test_stores_it_with_a_null_number_and_keeps_naming_the_same_number_on_the_same_date(self, session: AsyncSession) -> None:
     # The shape entity-mapper.ts mapSupplierInvoice hands the worker: the key is present and JSON null when the source

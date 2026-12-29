@@ -75,6 +75,7 @@ from api.reports.system_rules import (
   VOUCHER_SERIES_RULES,
 )
 from api.reports.zip_writer import ZipPart
+from api.sie import intake_storage
 from api.sie import service as sie
 
 __all__ = [
@@ -783,7 +784,7 @@ def _attachment_download(bucket: str, storage_path: str, company_id: UUID) -> _D
 
 def _sie_download(storage_path: str) -> _Download:
   async def download() -> tuple[bytes | None, str | None]:
-    return await sie.download_sie_file(storage_path)
+    return await intake_storage.download_sie_file(storage_path)
 
   return download
 

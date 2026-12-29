@@ -1,12 +1,16 @@
-import type { AccountVatTreatment } from "@/lib/vat/account-vat-treatment";
-
 /**
- * Stub of Accounted's src/lib/import/types.ts (import_export.api.12): the shapes the migration wizard
- * (ArcimMigrationWorkspace, integrations_core.web.02) reads, copied from the TS. ParsedSIEFile is opaque here: the
- * wizard only hands it to buildTheaterModel. ImportNotice (src/lib/import/notices.ts) is typed loosely. The
- * import_export module ports the file and keeps these shapes.
+ * SIE Import Types: the shapes of Accounted's src/lib/import/types.ts that the
+ * browser receives. The API parses the files (services/api/src/api/sie).
  */
 
+import type { AccountVatTreatment } from "@/lib/vat/account-vat-treatment";
+import type { ChartPlan } from "./chart-plan";
+import type { ImportNotice } from "./notices";
+
+// SIE file types
+export type SIEType = 1 | 2 | 3 | 4;
+
+// Match type for account mapping
 export type AccountMatchType =
   | "exact"
   | "name"
@@ -14,12 +18,126 @@ export type AccountMatchType =
   | "manual"
   | "bas_range";
 
-/** Opaque until import_export ports the parser's types. */
-export type ParsedSIEFile = Record<string, unknown>;
+// Parse issue severity
+export type ParseIssueSeverity = "error" | "warning" | "info";
 
-/** src/lib/import/notices.ts ImportNotice, loosely. */
-export type ImportNotice = Record<string, unknown>;
+/**
+ * SIE file header information
+ */
+export interface SIEHeader {
+  // File metadata
+  sieType: SIEType;
+  flagga: number | null; // #FLAGGA (0 = not imported, 1 = already imported)
+  program: string | null; // #PROGRAM
+  programVersion: string | null;
+  generatedDate: string | null; // #GEN: "YYYY-MM-DD"
+  format: string | null; // #FORMAT (PC8 = CP437)
 
+  // Company info
+  companyName: string | null; // #FNAMN
+  orgNumber: string | null; // #ORGNR
+  address: string | null; // #ADRESS
+
+  // Fiscal year info
+  fiscalYears: FiscalYearInfo[]; // #RAR
+  currency: string; // #VALUTA (default SEK)
+  kontoPlanType: string | null; // #KPTYP (e.g. 'BAS95', 'BAS96', 'EUBAS')
+}
+
+/**
+ * Fiscal year info from #RAR tag
+ */
+export interface FiscalYearInfo {
+  yearIndex: number; // 0 = current, -1 = previous, etc.
+  start: string; // "YYYY-MM-DD"
+  end: string; // "YYYY-MM-DD"
+}
+
+/**
+ * Account from #KONTO tag
+ */
+export interface SIEAccount {
+  number: string;
+  name: string;
+  sruCode?: string; // #SRU mapping
+  accountType?: string; // #KTYP
+}
+
+/**
+ * Parse issue found during SIE file parsing
+ */
+export interface ParseIssue {
+  severity: ParseIssueSeverity;
+  line: number;
+  message: string;
+  tag?: string;
+  /** Machine-readable scope for records omitted by the tolerant preview parser. */
+  code?: "invalid_amount";
+  account?: string;
+  yearIndex?: number;
+}
+
+/**
+ * What the parse route answers of a SIE file. Its balances and vouchers stay on
+ * the server, which parses the file.
+ */
+export interface ParsedSIEFile {
+  // Header info
+  header: SIEHeader;
+
+  // Chart of accounts
+  accounts: SIEAccount[];
+
+  // Parse issues
+  issues: ParseIssue[];
+
+  // Statistics
+  stats: {
+    totalAccounts: number;
+    totalVouchers: number;
+    totalTransactionLines: number;
+    fiscalYearStart: string | null; // "YYYY-MM-DD"
+    fiscalYearEnd: string | null; // "YYYY-MM-DD"
+  };
+}
+
+/** One set of basis legs a file's vouchers book beside a cost account. */
+export interface RcBasisPairShape {
+  /** The basis legs, ascending: 44xx/45xx accounts opposite the offset. */
+  legs: string[];
+  /** The offsets they balance, ascending: 4598, or a chart's own 4599. */
+  offsets: string[];
+  /** How many vouchers book the account beside these legs. */
+  vouchers: number;
+  /** The latest of those vouchers' dates, in epoch milliseconds. */
+  lastAt: number;
+  /**
+   * The latest date among those that also book reverse-charge output VAT
+   * (2614/2624/2634), absent when none does. Where the legs report nothing in
+   * ruta 20-24, such a purchase is reported by the account's momskod alone.
+   */
+  lastSelfAssessedAt?: number;
+}
+
+/**
+ * How a file's vouchers book the reverse-charge basis beside one cost account,
+ * read by rcBasisPairsByAccount (rc-basis-pairs.ts). Raw: whether a pair
+ * reports ruta 20-24 at all depends on the momskod its legs get, which only
+ * the mapping set knows (rcBasisPairFinding). See AccountMapping.rcBasisPair.
+ */
+export interface RcBasisPairEvidence {
+  pairs: RcBasisPairShape[];
+  /**
+   * The latest date of a voucher that reports the basis on the account itself
+   * (reverse-charge output VAT, no pair at all), in epoch milliseconds; absent
+   * when none does.
+   */
+  ownBasisLastAt?: number;
+}
+
+/**
+ * Account mapping suggestion
+ */
 export interface AccountMapping {
   sourceAccount: string;
   sourceName: string;
@@ -48,8 +166,21 @@ export interface AccountMapping {
    * not lose it.
    */
   providerVatTreatment?: AccountVatTreatment | null;
+  /**
+   * The file's vouchers book this account beside a separate basis pair (a
+   * 44xx/45xx basis leg and its 4598/4599 offset). Where the legs report ruta
+   * 20-24, a reverse-charge momskod on this account would report those
+   * purchases a second time (crm#1096). A fact about the source account, set
+   * by prepareSIEPreviewMappings from the file and absent when there is none.
+   */
+  rcBasisPair?: RcBasisPairEvidence;
 }
 
+/**
+ * Structured import details for UI display.
+ * Provides machine-readable data so the UI can render proper explanations
+ * instead of parsing warning strings.
+ */
 export interface ImportResultDetails {
   /** Fiscal year this import covers */
   fiscalYear?: { start: string; end: string };
@@ -63,8 +194,10 @@ export interface ImportResultDetails {
     total: number;
     /**
      * The source accounts behind `unmapped`, with how many vouchers each one
-     * excluded. Absent when `unmapped` is 0 and on results recorded before
-     * this field existed.
+     * excluded. Lets the result step name the accounts instead of leaving
+     * the user to diff the general ledger against the source system
+     * (issue #2212). Absent when `unmapped` is 0 and on results recorded
+     * before this field existed.
      */
     unmappedAccounts?: Array<{ account: string; vouchers: number }>;
   };
@@ -85,12 +218,37 @@ export interface ImportResultDetails {
     accountsAdjusted: number;
   };
 
-  /** Why the file's #IB was not booked as its own IB voucher. */
+  /**
+   * Why the file's #IB was not booked as its own IB voucher. `prior_activity`:
+   * the company already had posted entries, so this period's opening balance
+   * derives from the prior period's closing balance instead (a second IB
+   * voucher would double-count one year of activity). Informational, not a
+   * warning: it is the correct outcome for every year after the first in a
+   * multi-year migration.
+   */
   openingBalanceSkipped?: "prior_activity";
 
   /**
-   * Non-latest fiscal years whose P&L doesn't net to zero: their result was
-   * never transferred to equity.
+   * With openingBalanceSkipped: the accounts where the carried-forward
+   * balance differs from the file's #IB, so the books now open on another
+   * amount than the source system (crm#1099). Absent when they agree.
+   */
+  openingBalanceDifferences?: OpeningBalanceDifference[];
+
+  /**
+   * With openingBalanceSkipped: the omföring of last year's result that was
+   * all the opening balance differed from the file's #IB by, booked by the
+   * import or found already booked (sie-result-transfer.ts). Its two
+   * accounts are then not in openingBalanceDifferences.
+   */
+  resultTransfer?: SIEResultTransfer;
+
+  /**
+   * Non-latest fiscal years whose P&L doesn't net to zero - their result
+   * was never transferred to equity (omföring av årets resultat saknas).
+   * Each corrupts every later derived opening balance by exactly pl_net,
+   * which surfaces as a balansräkning differens. Structurally identical to
+   * UntransferredResult in @/types.
    */
   untransferredResults?: Array<{
     fiscal_period_id: string;
@@ -99,6 +257,20 @@ export interface ImportResultDetails {
     pl_net: number;
   }>;
 
+  /**
+   * An append to the year's import (issue #108): the import it adds to and
+   * what became of the file's vouchers. Absent for every other import.
+   */
+  append?: {
+    baseImportId: string;
+    /** Already in the books with the same content: skipped. */
+    present: number;
+    /** Same date and lines as a posted entry: skipped unless included. */
+    possibleDuplicatesSkipped: number;
+    possibleDuplicatesIncluded: number;
+    added: number;
+  };
+
   /** Number of batches that needed retries (0 = clean run) */
   retriedBatches: number;
 
@@ -106,6 +278,9 @@ export interface ImportResultDetails {
   failedBatches: number;
 }
 
+/**
+ * Result of executing an import
+ */
 export interface ImportResult {
   success: boolean;
 
@@ -115,21 +290,43 @@ export interface ImportResult {
   openingBalanceEntryId: string | null;
   journalEntriesCreated: number;
   journalEntryIds: string[];
+  /** Full entries remain addressable by import_batch_id when the preview is capped. */
   journalEntryIdsTruncated?: boolean;
 
+  // Accounts the import itself inserted into chart_of_accounts (the mapped
+  // target accounts that did not exist yet). Accounts created from the
+  // preview's "Skapa saknade konton" button are not counted: they exist
+  // before the import runs. Optional: results produced before this field
+  // existed lack it.
   accountsCreated?: number;
+
+  // Chart-of-accounts names updated from the file's #KONTO. Informational
+  // (the source system's names replace BAS defaults), never a warning; the
+  // per-account list lives in the import documentation (BFNAR 2013:2
+  // behandlingshistorik). Optional for the same reason as accountsCreated.
   accountsRenamed?: number;
 
   // Issues
   errors: string[];
   warnings: string[];
+  /**
+   * Structured twins of `warnings` with a severity tier (info | notice |
+   * action) and an i18n code; the UI renders these and falls back to the
+   * strings only when absent. See lib/import/notices.ts.
+   */
   notices?: ImportNotice[];
 
   // Structured details for UI (populated alongside warnings for backwards compat)
   details?: ImportResultDetails;
 
+  // If this import replaced a prior completed import for the same fiscal year
+  // (Fortnox re-sync flow), the prior import's id and the count of journal
+  // entries that were deleted as a result.
   replacedPriorImport?: { importId: string; deletedEntries: number } | null;
 
+  // If a prior-year backfill triggered IB resync on the immediately-following
+  // fiscal period (storno + recreate of its opening_balance entry), the
+  // details of what happened: populated only when the resync ran.
   nextPeriodIBResync?: {
     nextPeriodId: string;
     nextPeriodName: string;
@@ -137,16 +334,23 @@ export interface ImportResult {
     newOpeningBalanceEntryId: string;
   } | null;
 
+  // If the next period's IB needed resync but we couldn't do it (locked,
+  // closed, or no existing IB), the human-readable reason.
   nextPeriodIBResyncSkipped?: { reason: string; nextPeriodName: string } | null;
+  // Durable imports leave adjacent-year balances unchanged and request review.
+  // openingBalanceEntryId is null when an undo took away a derived IB.
   nextPeriodOpeningBalanceReview?: {
     nextPeriodId: string;
     nextPeriodName: string;
-    openingBalanceEntryId: string;
+    openingBalanceEntryId: string | null;
     importId: string;
     reviewToken: string;
     reason: "import" | "undo";
   } | null;
 
+  // Populated when the file carried dimension data (#DIM/#OBJEKT/object
+  // lists): what landed in the registry and whether the import flipped
+  // company_settings.dimensions_enabled on (with a UI notice).
   dimensionsImported?: {
     dimensions: number;
     values: number;
@@ -154,3 +358,208 @@ export interface ImportResult {
     toggleEnabled: boolean;
   } | null;
 }
+
+/**
+ * Preview data shown to user before import
+ */
+export interface ImportPreview {
+  /** Unused source definitions retained in the archive, not created as ledger accounts. */
+  archivedOnlyAccounts?: SIEAccount[];
+  /** Mapped BAS definitions the file does not use (#63): with the import's
+   *  "only the accounts the file uses" option they are not created. */
+  unusedAccounts?: SIEAccount[];
+  /** Mapped definitions outside BAS the file does not use: the company's own
+   *  accounts, created with or without that option. */
+  unusedOwnAccounts?: SIEAccount[];
+  // Company info from file
+  companyName: string | null;
+  orgNumber: string | null;
+
+  // The file's orgNumber against the company's, by the comparison the
+  // submit gate uses (compareSourceOrgNumber). A mismatch needs the user's
+  // confirmation before the import starts. Set by the parse route only.
+  orgNumberMismatch?: boolean;
+  companyOrgNumber?: string | null;
+
+  // Fiscal year
+  fiscalYearStart: string | null; // "YYYY-MM-DD"
+  fiscalYearEnd: string | null; // "YYYY-MM-DD"
+
+  // Statistics
+  accountCount: number;
+  voucherCount: number;
+  transactionLineCount: number;
+
+  // Opening balance total
+  openingBalanceTotal: number;
+
+  // Trial balance preview from opening balances
+  trialBalance: {
+    totalDebit: number;
+    totalCredit: number;
+    isBalanced: boolean;
+  };
+
+  // Mapping status
+  mappingStatus: {
+    total: number;
+    mapped: number;
+    unmapped: number;
+    lowConfidence: number;
+  };
+
+  // Source-system accounts excluded from import (e.g. Fortnox 0099)
+  excludedSystemAccounts: { number: string; name: string }[];
+
+  // Distinct voucher series used by the file's #VER records. Lets the
+  // wizard default the IB-voucher series to one that does not collide
+  // with the file's own numbering (issue #1882). Optional: previews built
+  // before this field existed lack it; consumers must treat absence as [].
+  voucherSeriesInFile?: string[];
+
+  // What the import does to the company's chart of accounts: the file's
+  // accounts are added unconditionally (a chart follows the company across
+  // fiscal years), so the preview must say how many are new to THIS company
+  // rather than how many matched the BAS reference. Counted per distinct
+  // mapped target account (planChartChanges in chart-plan.ts). Optional:
+  // previews built before this field existed lack it.
+  chart?: ChartPlan;
+  /** `chart` with the "only the accounts the file uses" option on (#63). */
+  chartUsedOnly?: ChartPlan;
+
+  // How the file's räkenskapsår relates to the company's existing fiscal
+  // periods, from the same precheck the import runs (precheckFiscalPeriod).
+  // Absent when the file carries no #RAR 0 dates.
+  fiscalYear?: FiscalYearPrecheck;
+
+  // The file's #IB against what the year will open on in the books, missing
+  // years next to it and an empty ended year (crm#1099). Set by the parse
+  // route only; absent when the check could not run.
+  openingBalanceContinuity?: OpeningBalanceContinuity;
+
+  // Issues to review
+  issues: ParseIssue[];
+}
+
+/**
+ * Verdict from precheckFiscalPeriod: how the SIE file's fiscal year relates
+ * to the company's existing fiscal periods.
+ */
+export type FiscalYearPrecheck =
+  | {
+      // A period already contains the file's date range; it is reused.
+      verdict: "match";
+      periodId: string;
+    }
+  | {
+      // No period covers the range; the import creates one. When an empty
+      // onboarding-seeded period overlaps it, that period is replaced.
+      verdict: "create";
+      replacesEmptyPeriodId: string | null;
+    }
+  | {
+      // An overlapping period carries real content, or the containing period
+      // is closed or locked; the import will refuse.
+      verdict: "conflict";
+      existingPeriod: {
+        id: string;
+        name: string;
+        periodStart: string;
+        periodEnd: string;
+      };
+      // The Swedish refusal text the import raises, verbatim.
+      message: string;
+    }
+  | {
+      // The file's own #RAR dates break a BFL 3 kap. shape rule (over 18
+      // months, mid-month start on a non-first year, or an end that is not
+      // the last day of its month); the import will refuse.
+      verdict: "invalid";
+      // The Swedish refusal text the import raises, verbatim.
+      message: string;
+    };
+
+/** A balance-sheet account where the books open on another amount than the file states. Debit-positive. */
+export interface OpeningBalanceDifference {
+  account: string;
+  /** The file's #IB 0, mapped to the company's account. */
+  file: number;
+  /** The balance the books carry forward to the year's first day. */
+  books: number;
+  /** books minus file. */
+  difference: number;
+}
+
+/**
+ * The verifikat that moves last year's result off the result account the way
+ * the file's #IB has moved it (sie-result-transfer.ts).
+ */
+export interface SIEResultTransfer {
+  entryId: string;
+  /** "A12" style. */
+  voucher: string;
+  /** The verifikat's date: the fiscal year's first day. */
+  date: string;
+  /** The result account it moves off (aktiebolag 2099). */
+  from: string;
+  /** Where the file's #IB carries the result (aktiebolag 2098 or 2091). */
+  to: string;
+  /** The amount moved, positive. */
+  amount: number;
+}
+
+/** An account where the file's own #IB 0 differs from its #UB -1: the source changed the opening balance without a voucher. */
+export interface SourceOpeningBalanceEdit {
+  account: string;
+  /** #UB -1: the previous year's closing balance as the file states it. */
+  previousClosing: number;
+  /** #IB 0. */
+  opening: number;
+  /** opening minus previousClosing. */
+  difference: number;
+}
+
+/** The posted IB verifikat a fiscal year opens on (fiscal_periods.opening_balance_entry_id). */
+export interface BookedOpeningBalance {
+  entryId: string;
+  /** Series and number, e.g. "A1". */
+  voucher: string;
+}
+
+/** IB/UB continuity between a SIE file and the books (lib/import/sie-continuity.ts, crm#1099). */
+export interface OpeningBalanceContinuity {
+  /**
+   * The import will not book the file's #IB: the books already have activity
+   * up to the year's end, so the year opens on the carried-forward balance,
+   * or the year already has its own IB verifikat (bookedOpeningBalance).
+   */
+  carriedForward: boolean;
+  /**
+   * The year's posted IB verifikat, when it has one: the year opens on it, and
+   * an import never books the file's IB on top of it (crm#1272).
+   */
+  bookedOpeningBalance?: BookedOpeningBalance;
+  /** Only when carriedForward: the accounts where the books will differ from the file. */
+  differences: OpeningBalanceDifference[];
+  /**
+   * The books open on the file's own #UB -1 on every account, so the file's
+   * #IB is the side that is off (booksMatchFilePreviousYear). Absent: no.
+   */
+  fileOpeningOff?: boolean;
+  /** The file's #IB 0 against its own #UB -1, in source account numbers. */
+  sourceEdits: SourceOpeningBalanceEdit[];
+  /** Fiscal years missing between the company's years and the file's year. */
+  missingYears: Array<{ from: string; to: string }>;
+  /** The file's year has ended but the file holds no vouchers. */
+  noVouchers: boolean;
+}
+
+/**
+ * Wizard step state
+ */
+export type ImportWizardStep =
+  | "upload"
+  | "preview"
+  | "mapping"
+  | "review"
+  | "result";

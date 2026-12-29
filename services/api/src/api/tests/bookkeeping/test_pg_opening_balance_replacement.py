@@ -1,8 +1,7 @@
 """Port of src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts (9 cases; 8 ported, 1 dropped): the
 commit_opening_balance_replacement RPC, the database half of replaceOpeningBalanceEntry.
 
-The RPC is a python_service owned by import_export (api.sie.service.commit_opening_balance_replacement), a PortStub
-until import_export lands, so every case is needs_stub and runs in wave 7. Accounted ran the calls as the
+The RPC is a python_service (api.sie.service.commit_opening_balance_replacement). Accounted ran the calls as the
 `authenticated` role with JWT claims or as `service_role`; here an end-user caller runs under as_user (the DB context's
 user) and the service-role path without one. A refusal is the service's RpcError with the SQL's SQLSTATE.
 
@@ -21,7 +20,7 @@ from api.tests.fixtures.pg import Seeded, as_user, insert_company_member, insert
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.sie.service.commit_opening_balance_replacement")]
+pytestmark = pytest.mark.asyncio
 
 
 async def seed_opening_balance(session: AsyncSession, s: Seeded, *, debit: int = 100, link: bool = True) -> tuple[str, list[dict[str, Any]]]:

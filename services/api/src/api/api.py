@@ -51,6 +51,7 @@ from api.open_banking.endpoints import router as open_banking_router
 from api.parties.endpoints import router as parties_router
 from api.reconciliation.endpoints import router as reconciliation_router
 from api.reports import ar_ledger_endpoints as report_ar_ledger_endpoints  # noqa: F401 - registers on the reports router
+from api.reports import archive_download as report_archive_download  # noqa: F401 - registers on the reports router
 from api.reports import archive_endpoints as report_archive_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import balance_endpoints as report_balance_endpoints  # noqa: F401 - registers on the reports router
 from api.reports import budget_endpoints as report_budget_endpoints  # noqa: F401 - registers on the reports router
@@ -73,6 +74,18 @@ from api.reports import vat_review_endpoints as report_vat_review_endpoints  # n
 from api.reports.endpoints import router as reports_router
 from api.salary.endpoints import router as salary_router
 from api.sales_orders.endpoints import router as sales_orders_router
+from api.sie import document_endpoints as document_import_endpoints  # noqa: F401 - registers on the import router
+from api.sie import import_endpoints as sie_import_endpoints  # noqa: F401 - registers on the import router
+from api.sie import parse_endpoints as sie_parse_endpoints  # noqa: F401 - registers on the import router
+from api.sie import register_endpoints as register_import_endpoints  # noqa: F401 - registers on the import router
+from api.sie.articles import endpoints as article_import_endpoints  # noqa: F401 - registers on the import router
+from api.sie.bank_file import endpoints as bank_file_endpoints  # noqa: F401 - registers on the import router
+from api.sie.customers import endpoints as customer_import_endpoints  # noqa: F401 - registers on the import router
+from api.sie.endpoints import router as sie_router
+from api.sie.intake_storage import storage_router as sie_storage_router
+from api.sie.opening_balance import endpoints as opening_balance_import_endpoints  # noqa: F401 - registers on the import router
+from api.sie.skattekonto_file import endpoints as skattekonto_file_endpoints  # noqa: F401 - registers on the import router
+from api.sie.suppliers import endpoints as supplier_import_endpoints  # noqa: F401 - registers on the import router
 from api.signing.endpoints import router as signing_router
 from api.skatteverket.endpoints import router as skatteverket_router
 from api.storage.endpoints import router as storage_router
@@ -116,8 +129,9 @@ router.include_router(v1_router)
 
 # Accounted's internal routes, at their paths minus /api (PLAN section 1, decision 4).
 router.include_router(platform_router)
-# The documents bucket's signed object URLs (/storage/v1/object/...) before the /storage/{path} proxy catch-all.
+# The documents and sie-files buckets' signed object URLs (/storage/v1/object/...) before the /storage/{path} proxy catch-all.
 router.include_router(storage_object_router)
+router.include_router(sie_storage_router)
 router.include_router(storage_router)
 router.include_router(companies_router)
 router.include_router(documents_router)
@@ -155,6 +169,7 @@ router.include_router(skatteverket_router)
 router.include_router(deadlines_router)
 router.include_router(tax_router)
 router.include_router(vat_router)
+router.include_router(sie_router)
 router.include_router(reports_router)
 router.include_router(kpi_router)
 router.include_router(corporate_router)

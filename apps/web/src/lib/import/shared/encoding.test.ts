@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import {
+  decodeFileContent,
+  hasEncodingIssues,
+  prepareContent,
+} from "./encoding";
+
+/** Text whose UTF-8 bytes were read as Windows-1252. */
+const doubleEncoded = (text: string) =>
+  new TextDecoder("windows-1252").decode(new TextEncoder().encode(text));
+
+describe("prepareContent", () => {
+  it.each([
+    ["\ufeffDatum;Text\r\n1;2\r3", "Datum;Text\n1;2\n3"],
+    ["ï»¿Datum", "Datum"],
+    ["sep=;\nDatum;Text", "Datum;Text"],
+    ["sep=ab\nDatum", "sep=ab\nDatum"],
+    [doubleEncoded("GÖTEBORG, MALMÖ, Årets köp"), "GÖTEBORG, MALMÖ, Årets köp"],
+    ["CHÂTEAU köp", "CHÂTEAU köp"],
+  ])("reads %j", (content, prepared) => {
+    expect(prepareContent(content)).toBe(prepared);
+  });
+});
+
+describe("hasEncodingIssues", () => {
+  it("detects U+FFFD replacement characters", () => {
+    expect(hasEncodingIssues("Foo\uFFFDbar")).toBe(true);
+  });
+
+  it("detects all six Swedish mojibake patterns", () => {
+    expect(hasEncodingIssues("MalmÃ¶")).toBe(true); // ö
+    expect(hasEncodingIssues("Ã¥re")).toBe(true); // å
+    expect(hasEncodingIssues("Ã¤lg")).toBe(true); // ä
+    expect(hasEncodingIssues("GÃ\u0096TEBORG")).toBe(true); // Ö
+    expect(hasEncodingIssues("Ã\u0085NGE")).toBe(true); // Å
+    expect(hasEncodingIssues("Ã\u0084RRA")).toBe(true); // Ä
+  });
+
+  it("returns false for clean strings", () => {
+    expect(hasEncodingIssues("Stockholm")).toBe(false);
+    expect(hasEncodingIssues("Malmö")).toBe(false);
+    expect(hasEncodingIssues("Café")).toBe(false);
+  });
+});
+
+describe("decodeFileContent", () => {
+  function buf(bytes: number[]): ArrayBuffer {
+    return new Uint8Array(bytes).buffer;
+  }
+
+  it("decodes UTF-8 bytes correctly", () => {
+    const utf8 = new TextEncoder().encode("GÖTEBORG").buffer;
+    expect(decodeFileContent(utf8)).toBe("GÖTEBORG");
+  });
+
+  it("falls back to Windows-1252 when UTF-8 decode is invalid", () => {
+    // 0xD6 = Ö in Windows-1252; lone 0xD6 is not valid UTF-8 start byte
+    const cp1252 = buf([0x47, 0xd6, 0x54, 0x45, 0x42, 0x4f, 0x52, 0x47]);
+    expect(decodeFileContent(cp1252)).toBe("GÖTEBORG");
+  });
+
+  it("strips a UTF-8 BOM (EF BB BF) and decodes the remainder as UTF-8", () => {
+    const payload = Array.from(
+      new TextEncoder().encode("Bokföringsdag;Belopp"),
+    );
+    const text = decodeFileContent(buf([0xef, 0xbb, 0xbf, ...payload]));
+    expect(text).toBe("Bokföringsdag;Belopp");
+    expect(text.charCodeAt(0)).not.toBe(0xfeff);
+  });
+
+  it("never produces a mojibake BOM prefix when a BOM-ed file needs the Windows-1252 fallback", () => {
+    // 'Datum;' + 0xD6 (Ö in Windows-1252, invalid as a lone UTF-8 byte),
+    // behind a UTF-8 BOM. The BOM bytes must never re-enter the fallback
+    // decode, so the result starts with 'Datum', not the literal mojibake.
+    const bytes = buf([
+      0xef, 0xbb, 0xbf, 0x44, 0x61, 0x74, 0x75, 0x6d, 0x3b, 0xd6,
+    ]);
+    const text = decodeFileContent(bytes);
+    expect(text.startsWith("ï»¿")).toBe(false);
+    expect(text).toBe("Datum;Ö");
+  });
+
+  it("decodes UTF-16LE content behind a FF FE BOM", () => {
+    // 'Öre' in UTF-16LE: d6 00, 72 00, 65 00
+    const bytes = buf([0xff, 0xfe, 0xd6, 0x00, 0x72, 0x00, 0x65, 0x00]);
+    expect(decodeFileContent(bytes)).toBe("Öre");
+  });
+
+  it("decodes UTF-16BE content behind a FE FF BOM", () => {
+    const bytes = buf([0xfe, 0xff, 0x00, 0xd6, 0x00, 0x72, 0x00, 0x65]);
+    expect(decodeFileContent(bytes)).toBe("Öre");
+  });
+});

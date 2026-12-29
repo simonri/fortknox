@@ -53,17 +53,11 @@ def _route(path: str, schedule: str, module: str, actor_name: str) -> CronPlaceh
 
 
 CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
-  _route("/api/import/sie/invariants/cron", "15 4 * * 1", "import_export", "sie.invariants"),
-  _route("/api/import/sie/worker/cron", "* * * * *", "import_export", "sie.worker"),
   _route("/api/extensions/enable-banking/sync/cron", "0 * * * *", "banking", "open_banking.sync"),
   _route("/api/sandbox/cleanup/cron", "0 4 * * *", "onboarding", "onboarding.sandbox_cleanup"),
-  _route("/api/extensions/cloud-backup/auto-sync/cron", "0 * * * *", "import_export", "backup.auto_sync"),
   _route("/api/pending-operations/expire/cron", "30 2 * * *", "agent", "operations.expire_pending"),
   _route("/api/extensions/whatsapp-inbox/sweep/cron", "* * * * *", "channels", "whatsapp.inbox_sweep"),
   _route("/api/extensions/whatsapp-inbox/retention/cron", "15 4 * * *", "channels", "whatsapp.inbox_retention"),
-  _route("/api/extensions/arcim-migration/worker/cron", "* * * * *", "import_export", "migration_providers.arcim_worker"),
-  _route("/api/extensions/arcim-migration/complete-invoice-lines/cron", "20 * * * *", "import_export", "migration_providers.arcim_complete_invoice_lines"),
-  _route("/api/extensions/arcim-migration/cleanup/cron", "*/5 * * * *", "import_export", "migration_providers.arcim_cleanup"),
   _route("/api/peppol/inbound/cron", "*/10 * * * *", "peppol", "peppol.inbound"),
   _route("/api/agent/categorize/cron", "*/10 * * * *", "agent", "agent.categorize"),
   _route("/api/peppol/outbound/status/cron", "5,20,35,50 * * * *", "peppol", "peppol.outbound_status"),
@@ -75,9 +69,6 @@ CRON_PLACEHOLDERS: tuple[CronPlaceholder, ...] = (
   _route("/api/bank/open-payments/unended-consents/cron", "5 4 * * *", "banking", "transactions.open_payments_unended_consents"),
   _route("/api/billing/usage/cron", "0 6 1 * *", "billing", "billing.usage"),
   _route("/api/digital-mailboxes/cron", "3-59/10 * * * *", "channels", "notifications.digital_mailboxes"),
-  _route("/api/extensions/arcim-migration/document-import/cron", "* * * * *", "import_export", "migration_providers.arcim_document_import"),
-  _route("/api/extensions/arcim-migration/fortnox-topup/cron", "0 2,4 * * *", "import_export", "migration_providers.arcim_fortnox_topup"),
-  _route("/api/extensions/arcim-migration/register-repair/cron", "*/5 * * * *", "import_export", "migration_providers.arcim_register_repair"),
   _route("/api/extensions/tic/budget/cron", "20 6 * * *", "company_lookup", "company_lookup.tic_budget"),
   _route("/api/peppol/daily-report/cron", "0 5 * * *", "peppol", "peppol.daily_report"),
   _route("/api/pos-sales/cron", "25 * * * *", "webshops", "webshop_orders.pos_sales"),

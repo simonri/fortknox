@@ -1,0 +1,150 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.migration_providers.service.run_provider_migration_worker,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/migration-job-worker.ts:runProviderMigrationWorker
+api.migration_providers.service.run_invoice_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/invoice-completion-worker.ts:runInvoiceCompletion
+api.migration_providers.service.run_bokio_supplier_completion,import_export,import_export.api.01,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:runBokioSupplierCompletion
+api.sie.bank_file.formats.get_format,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:getFormat
+api.sie.bank_file.formats.get_all_formats,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:getAllFormats
+api.sie.bank_file.formats.detect_file_format,import_export,import_export.api.01,src/lib/import/bank-file/formats.ts:detectFileFormat
+api.sie.bgmax.parser.detect_bg_max,import_export,import_export.api.01,src/lib/import/bgmax/parser.ts:detectBgMax
+api.sie.camt054.parser.detect_camt054,import_export,import_export.api.01,src/lib/import/camt054/parser.ts:detectCamt054
+api.sie.skattekonto_file.parser.detect_skattekonto_file,import_export,import_export.api.01,src/lib/import/skattekonto-file/parser.ts:detectSkattekontoFile
+api.backup.alert.send_backup_failure_alert,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/backup-alert.ts:sendBackupFailureAlert
+api.backup.sync.perform_sync,import_export,import_export.api.01,src/extensions/general/cloud-backup/lib/sync.ts:performSync
+api.sie.service.resume_sie_import_job,import_export,import_export.api.01,function:resume_sie_import_job
+api.sie.service.parse_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:parseSIEFile
+api.sie.service.decode_sie_file,import_export,import_export.api.01,src/lib/import/sie-parser.ts:decodeBuffer
+api.sie.service.suggest_sie_mappings,import_export,import_export.api.01,src/lib/import/sie-preview-mappings.ts:suggestSIEMappings
+api.sie.service.load_mappings,import_export,import_export.api.01,src/lib/import/sie-import.ts:loadMappings
+api.sie.service.submit_sie_job,import_export,import_export.api.01,src/lib/import/sie-jobs.ts:submitSIEJob
+api.sie.service.run_sie_worker,import_export,import_export.api.01,src/lib/import/sie-job-worker.ts:runSIEWorker
+api.invoices.service.check_invoice_payment_row_invariant,invoicing,import_export.api.01,src/lib/invoices/payment-row-invariant.ts:checkInvoicePaymentRowInvariant
+api.sie.service.detect_sie_encoding,import_export,import_export.api.01,src/lib/import/sie-parser.ts:detectEncoding
+api.sie.service.generate_import_preview,import_export,import_export.api.01,src/lib/import/sie-import.ts:generateImportPreview
+api.sie.service.diagnose_opening_balance_continuity,import_export,import_export.api.01,src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity
+api.sie.service.run_pending_sie_bank_sweeps,import_export,import_export.api.01,src/lib/import/sie-post-import-sweep.ts:runPendingSIEBankSweeps
+api.skatteverket.service.assign_file_dedup_keys,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:assignFileDedupKeys
+api.skatteverket.service.partition_file_rows,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:partitionFileRows
+api.skatteverket.service.ensure_skattekonto_account_derived,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-account.ts:ensureSkattekontoAccountDerived
+api.migration_providers.provider_client.get_auth_url,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/provider-client.ts:getAuthUrl
+api.migration_providers.provider_client.exchange_auth_token,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/provider-client.ts:exchangeAuthToken
+api.migration_providers.provider_client.submit_provider_token,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/provider-client.ts:submitProviderToken
+api.migration_providers.provider_client.resolve_consent,import_export,import_export.api.02,src/lib/providers/resolve-consent.ts:resolveConsent
+api.migration_providers.provider_client.fetch_company_info_direct,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:fetchCompanyInfoDirect
+api.migration_providers.provider_client.fetch_accounting_accounts_direct,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:fetchAccountingAccountsDirect
+api.migration_providers.sie_fetcher.fetch_provider_sie_files,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/sie-fetcher.ts:fetchProviderSieFiles
+api.migration_providers.sie_fetcher.fetch_fortnox_asset_preview,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/import-assets.ts:fetchFortnoxAssetPreview
+api.migration_providers.import_documents.import_provider_documents,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/import-documents.ts:importProviderDocuments
+api.migration_providers.status_route.read_fortnox_topup,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/fortnox-topup.ts:readFortnoxTopup
+api.migration_providers.migration_run.execute_migration,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/migration-orchestrator.ts:executeMigration
+api.migration_providers.migration_run.complete_bokio_supplier_invoices,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoices.ts:completeBokioSupplierInvoices
+api.migration_providers.migration_run.refresh_migrated_supplier_payment_state,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/refresh-migrated-payment-state.ts:refreshMigratedSupplierPaymentState
+api.migration_providers.migration_run.relink_registration_vouchers,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/relink-registration-vouchers.ts:relinkRegistrationVouchers
+api.migration_providers.extension.migration_job_routes,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/migration-job-routes.ts:migrationJobRoutes
+api.migration_providers.extension.invoice_completion_routes,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/invoice-completion-routes.ts:invoiceCompletionRoutes
+api.migration_providers.extension.deduction_backfill_routes,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/deduction-backfill-routes.ts:deductionBackfillRoutes
+api.migration_providers.extension.fortnox_topup_routes,import_export,import_export.api.02,src/extensions/general/arcim-migration/lib/fortnox-topup-routes.ts:fortnoxTopupRoutes
+api.sie.service.merge_parsed_sie_files,import_export,import_export.api.02,src/lib/import/sie-merge.ts:mergeParsedSIEFiles
+api.sie.service.build_theater_model,import_export,import_export.api.02,src/lib/import/theater-model.ts:buildTheaterModel
+api.sie.service.sie_accounts_offered_for_mapping,import_export,import_export.api.02,src/lib/import/sie-amounts-without-target.ts:sieAccountsOfferedForMapping
+api.sie.service.apply_source_vat_codes,import_export,import_export.api.02,src/lib/import/account-vat-treatment.ts:applySourceVatCodes
+api.migration_providers.provider_data_fetcher.fetch_supplier_invoices_direct,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:fetchSupplierInvoicesDirect
+api.migration_providers.provider_data_fetcher.hydrate_supplier_invoices,import_export,import_export.api.02,src/lib/providers/provider-data-fetcher.ts:hydrateSupplierInvoices
+api.migration_providers.fortnox_mapper.map_fortnox_to_supplier,import_export,import_export.api.03,src/lib/providers/fortnox/mapper.ts:mapFortnoxToSupplier (test_entity_mapper_parties.py only)
+api.migration_providers.provider_data_fetcher.fetch_invoice_completion_page,import_export,import_export.api.03,src/lib/providers/provider-data-fetcher.ts:fetchInvoiceCompletionPage
+api.migration_providers.provider_data_fetcher.fetch_invoice_completion_detail,import_export,import_export.api.03,src/lib/providers/provider-data-fetcher.ts:fetchInvoiceCompletionDetail
+api.migration_providers.provider_data_fetcher.fetch_migration_page,import_export,import_export.api.04,src/lib/providers/provider-data-fetcher.ts:fetchMigrationPage
+api.migration_providers.provider_data_fetcher.hydrate_sales_invoices,import_export,import_export.api.04,src/lib/providers/provider-data-fetcher.ts:hydrateSalesInvoices
+api.migration_providers.provider_data_fetcher.hydrate_customers,import_export,import_export.api.04,src/lib/providers/provider-data-fetcher.ts:hydrateCustomers
+api.migration_providers.provider_data_fetcher.hydrate_suppliers,import_export,import_export.api.04,src/lib/providers/provider-data-fetcher.ts:hydrateSuppliers
+api.migration_providers.provider_data_fetcher.fetch_sales_invoices_hydrated,import_export,import_export.api.05,src/lib/providers/provider-data-fetcher.ts:fetchSalesInvoicesHydrated
+api.migration_providers.provider_data_fetcher.fetch_supplier_invoices_hydrated,import_export,import_export.api.05,src/lib/providers/provider-data-fetcher.ts:fetchSupplierInvoicesHydrated
+api.backup.google_provider.GoogleDriveProvider.exchange_code,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/google-provider.ts:exchangeCode
+api.backup.google_provider.GoogleDriveProvider.refresh_access_token,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/google-provider.ts:refreshAccessToken
+api.backup.google_provider.GoogleDriveProvider.prepare_target,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/google-provider.ts:prepareTarget
+api.backup.google_provider.GoogleDriveProvider.put_file,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/google-provider.ts:putFile
+api.backup.dropbox_provider.DropboxProvider.exchange_code,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:exchangeCode
+api.backup.dropbox_provider.DropboxProvider.revoke,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:revoke
+api.backup.dropbox_provider.DropboxProvider.refresh_access_token,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:refreshAccessToken
+api.backup.dropbox_provider.DropboxProvider.prepare_target,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:prepareTarget
+api.backup.dropbox_provider.DropboxProvider.put_file,import_export,import_export.api.05,src/extensions/general/cloud-backup/lib/dropbox-provider.ts:putFile
+api.reports.full_archive_export.stream_base_data_archive,reports,import_export.api.06,src/lib/reports/full-archive-export.ts:streamBaseDataArchive (the cloud backup's Grunddata.zip)
+api.reports.full_archive_export.ARCHIVE_OVERHEAD_BYTES,reports,import_export.api.06,"src/lib/reports/full-archive-export.ts:ARCHIVE_OVERHEAD_BYTES (owner-value stub, RULINGS 1, pinned by tests/parity/import_export/test_parity_accounts.py)"
+api.reports.archive_readme.build_drive_folder_readme,reports,import_export.api.06,src/lib/reports/archive-readme.ts:buildDriveFolderReadme
+api.reports.service.export_filename,reports,import_export.api.06,src/lib/reports/xlsx-export.ts:exportFilename
+api.reports.service.UTF8_BOM,reports,import_export.api.06,"src/lib/reports/xlsx-export.ts:UTF8_BOM (owner-value stub, RULINGS 1, pinned by tests/parity/import_export/test_parity_accounts.py)"
+api.sie.bank_file.formats.nordea,import_export,import_export.api.06,src/lib/import/bank-file/formats/nordea.ts:nordeaFormat
+api.sie.bank_file.formats.nordea_business,import_export,import_export.api.06,src/lib/import/bank-file/formats/nordea-business.ts:nordeaBusinessFormat
+api.sie.bank_file.formats.seb,import_export,import_export.api.06,src/lib/import/bank-file/formats/seb.ts:sebFormat
+api.sie.bank_file.formats.swedbank,import_export,import_export.api.06,src/lib/import/bank-file/formats/swedbank.ts:swedbankFormat
+api.sie.bank_file.formats.handelsbanken,import_export,import_export.api.06,src/lib/import/bank-file/formats/handelsbanken.ts:handelsbankenFormat
+api.sie.bank_file.formats.mynt,import_export,import_export.api.06,src/lib/import/bank-file/formats/mynt.ts:myntFormat
+api.sie.bank_file.formats.lansforsakringar,import_export,import_export.api.06,src/lib/import/bank-file/formats/lansforsakringar.ts:lansforsakringarFormat
+api.sie.bank_file.formats.ica_banken,import_export,import_export.api.06,src/lib/import/bank-file/formats/ica-banken.ts:icaBankenFormat
+api.sie.bank_file.formats.skandia,import_export,import_export.api.06,src/lib/import/bank-file/formats/skandia.ts:skandiaFormat
+api.sie.bank_file.formats.lunar,import_export,import_export.api.06,src/lib/import/bank-file/formats/lunar.ts:lunarFormat
+api.sie.bank_file.formats.northmill,import_export,import_export.api.06,src/lib/import/bank-file/formats/northmill.ts:northmillFormat
+api.sie.bank_file.formats.wise,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise.ts:wiseFormat
+api.sie.bank_file.formats.wise_statement,import_export,import_export.api.06,src/lib/import/bank-file/formats/wise-statement.ts:wiseStatementFormat
+api.sie.bank_file.formats.generic_csv,import_export,import_export.api.06,src/lib/import/bank-file/formats/generic-csv.ts:genericCSVFormat
+api.sie.service.validate_sie_job_input,import_export,import_export.api.06,src/lib/import/sie-jobs.ts:validateSIEJobInput (tests: sie-class9-every-entry)
+api.sie.service.prepare_sie_vouchers,import_export,import_export.api.06,src/lib/import/sie-import.ts:prepareSIEVouchers (tests: sie-class9-every-entry)
+api.reports.service.SIE_RESERVED_DIMENSIONS,reports,import_export.api.09,src/lib/reports/sie-export.ts:SIE_RESERVED_DIMENSIONS (owner value)
+api.reports.service.generate_sie_export,reports,import_export.api.09,src/lib/reports/sie-export.ts:generateSIEExport (sie-dimensions-roundtrip.test.ts; needs_stub)
+api.sie.service.write_sie_job_entries,import_export,import_export.api.10,function:write_sie_job_entries (sie-import-atomic.pg.test.ts; needs_stub)
+api.sie.service.prepare_sie_job,import_export,import_export.api.10,src/lib/import/sie-job-preparation.ts:prepareSIEJob (sie-import-legal-form-difference-account.test.ts; needs_stub)
+api.sie.append.read_sie_append_verdicts,import_export,import_export.api.11,src/lib/import/sie-append.ts:readSIEAppendVerdicts
+api.sie.append.select_sie_append_entries,import_export,import_export.api.11,src/lib/import/sie-append.ts:selectSIEAppendEntries
+api.sie.append.invalid_skipped_vouchers,import_export,import_export.api.11,src/lib/import/sie-append.ts:invalidSkippedVouchers
+api.sie.append.append_conflict_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendConflictRefusal
+api.sie.append.append_invalid_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendInvalidRefusal
+api.sie.append.append_nothing_new_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendNothingNewRefusal
+api.sie.result_transfer.book_file_result_transfer,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:bookFileResultTransfer
+api.sie.result_transfer.result_transfer_notice,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:resultTransferNotice
+api.sie.service.sweep_bank_rows_after_sie_import,import_export,import_export.api.11,src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport
+api.sie.service.read_sie_undo_lock_refusal,import_export,import_export.api.11,src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal (function:sie_undo_lock_refusal)
+api.reports.service.find_untransferred_results,reports,import_export.api.11,src/lib/reports/imbalance-diagnosis.ts:findUntransferredResults
+api.sie.append.plan_sie_append,import_export,import_export.api.11,src/lib/import/sie-append.ts:planSIEAppend
+web:apps/web/src/components/onboarding/books/lib/job-progress.ts,onboarding,import_export.api.12,"src/components/onboarding/books/lib/job-progress.ts (web copy, whole, for job-progress.test.ts)"
+api.migration_providers.visma_mapper,import_export,import_export.api.15,src/lib/providers/visma/mapper.ts (the mappers visma_config.py names)
+api.migration_providers.wint_mapper,import_export,import_export.api.15,src/lib/providers/wint/mapper.ts (the mappers wint_config.py names)
+web:apps/web/src/components/import/BankDepositSpecStep.tsx,import_export,import_export.web.01,src/components/import/BankDepositSpecStep.tsx:default (import_export.web.06; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/BankFileColumnMappingStep.tsx,import_export,import_export.web.01,src/components/import/BankFileColumnMappingStep.tsx:default (import_export.web.02; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/BankFileConfirmStep.tsx,import_export,import_export.web.01,src/components/import/BankFileConfirmStep.tsx:default (import_export.web.02; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/BankFileImportHistory.tsx,import_export,import_export.web.01,src/components/import/BankFileImportHistory.tsx:default (import_export.web.02; rendering throws; the import page)
+web:apps/web/src/components/import/BankFilePreviewStep.tsx,import_export,import_export.web.01,src/components/import/BankFilePreviewStep.tsx:default (import_export.web.02; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/BankFileResultStep.tsx,import_export,import_export.web.01,src/components/import/BankFileResultStep.tsx:default (import_export.web.02; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/BankFileUploadStep.tsx,import_export,import_export.web.01,src/components/import/BankFileUploadStep.tsx:default (import_export.web.02; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/ImportResultStep.tsx,import_export,import_export.web.01,src/components/import/ImportResultStep.tsx:default (import_export.web.03; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/ImportReviewStep.tsx,import_export,import_export.web.01,src/components/import/ImportReviewStep.tsx:default (import_export.web.03; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/KustomSettlementImport.tsx,import_export,import_export.web.01,src/components/import/KustomSettlementImport.tsx:default (import_export.web.06; rendering throws; the import page)
+web:apps/web/src/components/import/OpeningBalanceColumnMappingStep.tsx,import_export,import_export.web.01,src/components/import/OpeningBalanceColumnMappingStep.tsx:default (import_export.web.03; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/OpeningBalanceEditStep.tsx,import_export,import_export.web.01,src/components/import/OpeningBalanceEditStep.tsx:default (import_export.web.03; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/OpeningBalancePeriodStep.tsx,import_export,import_export.web.01,src/components/import/OpeningBalancePeriodStep.tsx:default (import_export.web.03; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/OpeningBalanceResultStep.tsx,import_export,import_export.web.01,src/components/import/OpeningBalanceResultStep.tsx:default (import_export.web.03; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/OpeningBalanceUploadStep.tsx,import_export,import_export.web.01,src/components/import/OpeningBalanceUploadStep.tsx:default (import_export.web.03; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/RegisterImportFlow.tsx,import_export,import_export.web.01,src/components/import/RegisterImportFlow.tsx:default (import_export.web.06; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/RegisterImportHistory.tsx,import_export,import_export.web.01,src/components/import/RegisterImportHistory.tsx:default (import_export.web.03; rendering throws; the import page)
+web:apps/web/src/components/import/SIEExistingYearChoice.tsx,import_export,import_export.web.01,src/components/import/SIEExistingYearChoice.tsx:SIEExistingYearChoice (import_export.web.06; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/SIEImportHistory.tsx,import_export,import_export.web.01,src/components/import/SIEImportHistory.tsx:default (import_export.web.04; rendering throws; the import page)
+web:apps/web/src/components/import/SIEJobProgress.tsx,import_export,import_export.web.01,src/components/import/SIEJobProgress.tsx:default (import_export.web.04; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/SIEPreviewStep.tsx,import_export,import_export.web.01,src/components/import/SIEPreviewStep.tsx:default (import_export.web.04; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/SIEUploadStep.tsx,import_export,import_export.web.01,src/components/import/SIEUploadStep.tsx:default (import_export.web.04; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/SkattekontoFilePreviewStep.tsx,import_export,import_export.web.01,src/components/import/SkattekontoFilePreviewStep.tsx:default (import_export.web.04; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/SkattekontoFileResultStep.tsx,import_export,import_export.web.01,src/components/import/SkattekontoFileResultStep.tsx:default (import_export.web.04; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/SkattekontoFileUploadStep.tsx,import_export,import_export.web.01,src/components/import/SkattekontoFileUploadStep.tsx:default (import_export.web.04; props kept; rendering throws; the import page)
+web:apps/web/src/components/import/UnderlagImportWizard.tsx,import_export,import_export.web.01,src/components/import/UnderlagImportWizard.tsx:default (import_export.web.05; props kept; rendering throws; the import page)
+web:apps/web/src/components/arkiv/DefList.tsx,arkiv,import_export.web.03,"src/components/arkiv/DefList.tsx:DefList,DefRow (ported ahead; ImportResultStep; Section, SourceLink, inlineHref and shortFileName remain for arkiv.web.01)"
+api.migration_providers.document_import_continuation.run_document_import_continuation,import_export,import_export.api.17,src/extensions/general/arcim-migration/lib/document-import-continuation.ts:runDocumentImportContinuation
+api.migration_providers.fortnox_topup.run_fortnox_topups,import_export,import_export.api.17,src/extensions/general/arcim-migration/lib/fortnox-topup.ts:runFortnoxTopups
+api.migration_providers.repair_imported_registers.run_register_repair,import_export,import_export.api.17,src/extensions/general/arcim-migration/lib/repair-imported-registers.ts:runRegisterRepair
+api.sie.bgmax.attach.attach_bg_max_deposits,import_export,import_export.api.17,src/lib/import/bgmax/attach.ts:attachBgMaxDeposits
+api.sie.bgmax.parser.parse_bg_max,import_export,import_export.api.17,src/lib/import/bgmax/parser.ts:parseBgMax
+api.sie.camt054.parser.parse_camt054,import_export,import_export.api.17,src/lib/import/camt054/parser.ts:parseCamt054
+api.sie.append.appendable_sie_years,import_export,import_export.api.17,src/lib/import/sie-append.ts:appendableSIEYears
+route:POST /api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/manual,public_api,import_export.tests.03,src/app/api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/manual/route.ts (test_pg_opening_balance_correct_api_relink.py)
+route:POST /api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/correct,public_api,import_export.tests.03,src/app/api/v1/companies/[companyId]/fiscal-periods/[id]/opening-balances/correct/route.ts (test_pg_opening_balance_correct_api_relink.py)
+api.mcp.service.execute_gnubok_tool,mcp,import_export.tests.03,src/extensions/general/mcp-server/server.ts:tools (gnubok_correct_opening_balances and gnubok_approve_pending_operation; test_pg_opening_balance_correct_api_relink.py)
+api.agent.commit_scope.run_in_operation_commit,agent,import_export.tests.03,src/lib/pending-operations/commit-scope.ts:runInOperationCommit (test_pg_posting_parity_opening_balances.py stands in until it lands)
+mcp:src/extensions/general/mcp-server/server.ts import tools,mcp,import_export (mcp_tools rows),"the gnubok_* tool definitions in server.ts (mcp.api.04): gnubok_connect_migration, gnubok_create_sie_upload, gnubok_export_sie, gnubok_import_sie, gnubok_set_employee_opening_balances, gnubok_set_opening_balances, gnubok_sie_import_status, gnubok_sie_preflight, over api.sie and api.migration_providers"
+agent:src/lib/operations/imports.ts operations,agent,import_export (mcp_tools rows),"the operation registry (agent.api.08) that defines gnubok_acknowledge_opening_balance_review, gnubok_undo_bank_import, gnubok_undo_sie_import over api.sie's ported undo and review services"
+agent:src/lib/operations/opening-balances.ts operations,agent,import_export (mcp_tools rows),"the operation registry (agent.api.09) that defines gnubok_correct_opening_balances, gnubok_preview_opening_balance_split, gnubok_set_opening_balances_manual, gnubok_split_opening_balances_per_project over api.sie.opening_balance"

@@ -1,30 +1,107 @@
-import type { ReactNode } from "react";
-import { markPortStub } from "@/lib/port-stub";
-import { DEFAULT_PALETTE, type Palette } from "@/lib/theme/palettes";
+"use client";
 
-/**
- * Stub of Accounted's src/components/providers/PaletteProvider.tsx (import_export.web.05), mounted by the shell (web_shell.web.01): renders its
- * children until the owner ports it.
- */
-export function PaletteProvider({
-  children,
-}: {
-  children: ReactNode;
-  nonce?: string;
-}) {
-  markPortStub("src/components/providers/PaletteProvider.tsx:PaletteProvider");
-  return <>{children}</>;
-}
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
+import {
+  DEFAULT_PALETTE,
+  isPalette,
+  PALETTE_STORAGE_KEY,
+  PALETTE_VALUES,
+  type Palette,
+} from "@/lib/theme/palettes";
 
-/**
- * Stub of Accounted's usePalette (same file), for AccountSettingsContent's palette row (tenancy.web.06). It must not
- * throw on that page's render path, so until the owner ports the provider it returns the default palette and a
- * setter that changes nothing (the picker keeps showing the default). Row: docs/port/manifest/stubs/tenancy.csv.
- */
-export function usePalette(): {
+const PALETTE_CHANGE_EVENT = "accounted:palette-change";
+
+interface PaletteContextValue {
   palette: Palette;
   setPalette: (palette: Palette) => void;
-} {
-  markPortStub("src/components/providers/PaletteProvider.tsx:usePalette");
-  return { palette: DEFAULT_PALETTE, setPalette: () => {} };
+}
+
+const PaletteContext = createContext<PaletteContextValue | null>(null);
+
+const paletteInitScript = `
+(function () {
+  var palette = ${JSON.stringify(DEFAULT_PALETTE)};
+  try {
+    var stored = window.localStorage.getItem(${JSON.stringify(PALETTE_STORAGE_KEY)});
+    if (${JSON.stringify(PALETTE_VALUES)}.indexOf(stored) !== -1) palette = stored;
+  } catch (_) {}
+  document.documentElement.dataset.palette = palette;
+})();
+`;
+
+function applyPalette(palette: Palette) {
+  document.documentElement.dataset.palette = palette;
+}
+
+function getPaletteSnapshot(): Palette {
+  const palette = document.documentElement.dataset.palette;
+  return isPalette(palette) ? palette : DEFAULT_PALETTE;
+}
+
+function subscribeToPalette(onStoreChange: () => void) {
+  function handlePaletteChange() {
+    onStoreChange();
+  }
+
+  function handleStorage(event: StorageEvent) {
+    if (event.key !== PALETTE_STORAGE_KEY && event.key !== null) return;
+    const palette = isPalette(event.newValue)
+      ? event.newValue
+      : DEFAULT_PALETTE;
+    applyPalette(palette);
+    onStoreChange();
+  }
+
+  window.addEventListener(PALETTE_CHANGE_EVENT, handlePaletteChange);
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    window.removeEventListener(PALETTE_CHANGE_EVENT, handlePaletteChange);
+    window.removeEventListener("storage", handleStorage);
+  };
+}
+
+export function PaletteProvider({ children }: { children: ReactNode }) {
+  const palette = useSyncExternalStore(
+    subscribeToPalette,
+    getPaletteSnapshot,
+    () => DEFAULT_PALETTE,
+  );
+
+  const setPalette = useCallback((nextPalette: Palette) => {
+    applyPalette(nextPalette);
+    try {
+      window.localStorage.setItem(PALETTE_STORAGE_KEY, nextPalette);
+    } catch {
+      // The active tab still keeps the selected palette when storage is blocked.
+    }
+    window.dispatchEvent(new Event(PALETTE_CHANGE_EVENT));
+  }, []);
+
+  const value = useMemo(() => ({ palette, setPalette }), [palette, setPalette]);
+
+  return (
+    <>
+      {/* Sets the palette before the first paint. The SPA document has no
+          per-request nonce: the policy allows this script by its hash
+          (scripts/write-serve-config.mjs). */}
+      <script dangerouslySetInnerHTML={{ __html: paletteInitScript }} />
+      <PaletteContext.Provider value={value}>
+        {children}
+      </PaletteContext.Provider>
+    </>
+  );
+}
+
+export function usePalette() {
+  const context = useContext(PaletteContext);
+  if (!context)
+    throw new Error("usePalette must be used within PaletteProvider");
+  return context;
 }

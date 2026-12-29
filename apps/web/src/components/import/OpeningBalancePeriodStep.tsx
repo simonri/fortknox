@@ -1,0 +1,215 @@
+"use client";
+
+import { Button } from "@fortknox/ui/components/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@fortknox/ui/components/card";
+import { Label } from "@fortknox/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@fortknox/ui/components/select";
+import { LateReveal, Skeleton } from "@fortknox/ui/components/skeleton";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CheckCircleIcon, ExclamationCircleIcon } from "@/components/icons";
+import { ImportNotices } from "@/components/import/ImportNotices";
+import { lineBalance } from "@/lib/bookkeeping/line-balance";
+import { makeNotice } from "@/lib/import/notices";
+import { pickDefaultOpeningBalancePeriod } from "@/lib/import/opening-balance/period-selection";
+import { useFiscalPeriods } from "@/lib/reference-data/hooks";
+
+interface EditableRow {
+  id: string;
+  account_number: string;
+  account_name: string;
+  debit_amount: number;
+  credit_amount: number;
+}
+
+interface OpeningBalancePeriodStepProps {
+  rows: EditableRow[];
+  /** `replace` is true when the selected period already has opening balances
+   *  (the existing IB verifikat will be stornoed and replaced). */
+  onExecute: (fiscalPeriodId: string, replace: boolean) => void;
+  onBack: () => void;
+  isLoading: boolean;
+  error: string | null;
+}
+
+export default function OpeningBalancePeriodStep({
+  rows,
+  onExecute,
+  onBack,
+  isLoading,
+  error,
+}: OpeningBalancePeriodStepProps) {
+  // Session-cached period list (lib/reference-data).
+  const { periods, isLoading: loadingPeriods } = useFiscalPeriods();
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>("");
+  // Auto-select once per load, never again on a background refresh of the list
+  // (that would override a user pick). A period that already has an IB is a
+  // valid pick: selecting it is what makes the replace path reachable.
+  const autoSelectedRef = useRef(false);
+
+  const {
+    totalDebit,
+    totalCredit,
+    difference: balanceDiff,
+  } = lineBalance(rows);
+  const isBalanced = balanceDiff === 0;
+
+  useEffect(() => {
+    if (loadingPeriods || autoSelectedRef.current) return;
+    autoSelectedRef.current = true;
+    const openPeriod = pickDefaultOpeningBalancePeriod(periods);
+    if (openPeriod) setSelectedPeriodId(openPeriod.id);
+  }, [periods, loadingPeriods]);
+
+  const selectedPeriod = periods.find((p) => p.id === selectedPeriodId);
+  const periodHasOB = !!selectedPeriod?.opening_balances_set;
+  const periodIsClosed = selectedPeriod?.is_closed;
+  const periodIsLocked = !!selectedPeriod?.locked_at;
+
+  // A period that already has IB can still be corrected, as long as it is open
+  // and unlocked: the existing IB verifikat is stornoed and replaced.
+  const canExecute =
+    !!selectedPeriodId &&
+    !periodIsClosed &&
+    !periodIsLocked &&
+    isBalanced &&
+    !isLoading;
+
+  const handleExecute = useCallback(() => {
+    if (canExecute) {
+      onExecute(selectedPeriodId, periodHasOB);
+    }
+  }, [canExecute, selectedPeriodId, periodHasOB, onExecute]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Välj räkenskapsperiod</CardTitle>
+        <CardDescription>
+          Välj vilken räkenskapsperiod de ingående balanserna ska bokföras på.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {/* Period selector */}
+        <div className="space-y-2">
+          <Label>Räkenskapsperiod</Label>
+          {loadingPeriods ? (
+            // The field's own shape while the periods load.
+            <LateReveal aria-label="Hämtar perioder">
+              <Skeleton className="h-8 w-full rounded-lg" />
+            </LateReveal>
+          ) : periods.length === 0 ? (
+            <ImportNotices notices={[makeNotice("ob_no_periods", "action")]} />
+          ) : (
+            <Select
+              value={selectedPeriodId}
+              onValueChange={setSelectedPeriodId}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Välj period" />
+              </SelectTrigger>
+              <SelectContent>
+                {periods.map((p) => (
+                  <SelectItem
+                    key={p.id}
+                    value={p.id}
+                    disabled={p.is_closed || !!p.locked_at}
+                  >
+                    {p.name} ({p.period_start} till {p.period_end})
+                    {p.opening_balances_set && ", har redan IB"}
+                    {p.is_closed && ", stängd"}
+                    {p.locked_at && !p.is_closed && ", låst"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
+        {/* Replace notice: selecting a period that already has IB corrects it */}
+        {periodHasOB && !periodIsClosed && !periodIsLocked && (
+          <ImportNotices notices={[makeNotice("ob_period_has_ib", "action")]} />
+        )}
+
+        {/* Summary */}
+        <div className="rounded-lg p-4 space-y-3 bg-control shadow-raised">
+          <h4 className="text-sm font-medium">Sammanfattning</h4>
+          <div className="grid grid-cols-2 gap-y-2 text-sm">
+            <span className="text-muted-foreground">Antal konton:</span>
+            <span className="tabular-nums text-right">{rows.length}</span>
+            <span className="text-muted-foreground">Total debet:</span>
+            <span className="tabular-nums text-right">
+              {totalDebit.toLocaleString("sv-SE", { minimumFractionDigits: 2 })}{" "}
+              SEK
+            </span>
+            <span className="text-muted-foreground">Total kredit:</span>
+            <span className="tabular-nums text-right">
+              {totalCredit.toLocaleString("sv-SE", {
+                minimumFractionDigits: 2,
+              })}{" "}
+              SEK
+            </span>
+          </div>
+          {isBalanced ? (
+            <div className="flex items-center gap-2 pt-1 border-t text-sm">
+              <CheckCircleIcon className="h-4 w-4 text-success" />
+              <span className="text-success font-medium">Balanserar</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 pt-1 border-t text-sm">
+              <ExclamationCircleIcon className="h-4 w-4 text-destructive shrink-0" />
+              <span className="text-destructive font-medium">
+                Balanserar inte (differens{" "}
+                <span className="tabular-nums">
+                  {balanceDiff.toLocaleString("sv-SE", {
+                    minimumFractionDigits: 2,
+                  })}
+                </span>{" "}
+                SEK)
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div className="bg-destructive/8 flex items-start gap-3 rounded-lg px-4 py-3">
+            <ExclamationCircleIcon className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
+            <p className="text-sm text-destructive">{error}</p>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex justify-between pt-2">
+          <Button variant="ghost" onClick={onBack} disabled={isLoading}>
+            Tillbaka
+          </Button>
+          <Button
+            onClick={handleExecute}
+            disabled={!canExecute}
+            loading={isLoading}
+          >
+            {isLoading
+              ? periodHasOB
+                ? "Ersätter..."
+                : "Bokför..."
+              : periodHasOB
+                ? "Ersätt ingående balanser"
+                : "Bokför ingående balanser"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

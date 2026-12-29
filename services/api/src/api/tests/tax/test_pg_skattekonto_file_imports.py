@@ -17,8 +17,8 @@ import pytest
 from api.bookkeeping.fiscal_year_service import OperationContext
 from api.common.logger import create_logger
 from api.companies.scoping import company_scope
-from api.migration_providers.service import import_skattekonto_file
 from api.models.tax import SkattekontoFileImport
+from api.sie.skattekonto_file.import_file import import_skattekonto_file
 from api.tests.fixtures.pg import insert_company_member, insert_user, refused, scalar, seed_company
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -85,7 +85,6 @@ class TestTenancyAndConstraints:
     rows = await session.execute(text("SELECT id, status FROM skattekonto_file_imports WHERE id IN (:own, :other)"), {"own": own, "other": other})
     assert [tuple(row) for row in rows] == [(other, "pending")]
 
-  @pytest.mark.needs_stub("api.migration_providers.service.import_skattekonto_file")
   async def test_records_the_caller_as_the_importer(self, session: AsyncSession) -> None:
     a = await seed_company(session)
     colleague = await insert_user(session)

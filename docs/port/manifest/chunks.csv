@@ -215,28 +215,28 @@ company_lookup.api.01,company_lookup,api,5,6,2488,src/extensions/general/bolagsv
 company_lookup.api.02,company_lookup,api,5,10,3179,src/extensions/general/tic/index.ts,src/extensions/general/tic/lib/tic-client.ts,todo,
 company_lookup.api.03,company_lookup,api,5,7,1032,src/extensions/general/tic/lib/tic-types.ts,src/lib/company-lookup/types.ts,todo,
 company_lookup.script.01,company_lookup,script,5,1,44,scripts/scb/discover.ts,scripts/scb/discover.ts,todo,
-import_export.api.01,import_export,api,5,37,3842,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,src/app/api/import/skattekonto-file/execute/route.ts,todo,
-import_export.api.02,import_export,api,5,8,3722,src/app/api/import/skattekonto-file/parse/route.ts,src/extensions/general/arcim-migration/lib/customer-metadata.ts,todo,
-import_export.api.03,import_export,api,5,12,4861,src/extensions/general/arcim-migration/lib/entity-mapper.ts,src/extensions/general/arcim-migration/lib/migration-job-routes.ts,todo,
-import_export.api.04,import_export,api,5,4,2605,src/extensions/general/arcim-migration/lib/migration-job-worker.ts,src/extensions/general/arcim-migration/lib/refresh-migrated-payment-state.ts,todo,
-import_export.api.05,import_export,api,5,19,3600,src/extensions/general/arcim-migration/lib/relink-registration-vouchers.ts,src/lib/auth/callback-origin.ts,todo,
-import_export.api.06,import_export,api,5,17,4037,src/extensions/general/cloud-backup/lib/sync.ts,src/lib/import/bank-file/formats/ica-banken.ts,todo,
-import_export.api.07,import_export,api,5,20,3900,src/lib/import/bank-file/formats/lansforsakringar.ts,src/lib/import/notices.ts,todo,
-import_export.api.08,import_export,api,5,12,3468,src/lib/import/opening-balance-defaults.ts,src/lib/import/shared/column-utils.ts,todo,
-import_export.api.09,import_export,api,5,7,963,src/lib/import/shared/encoding.ts,src/lib/import/sie-file-extensions.ts,todo,
-import_export.api.10,import_export,api,5,1,1623,src/lib/import/sie-import.ts,src/lib/import/sie-import.ts,todo,
-import_export.api.11,import_export,api,5,13,4613,src/lib/import/sie-intake.ts,src/lib/import/sie-period-read.ts,todo,
-import_export.api.12,import_export,api,5,17,3736,src/lib/import/sie-post-import-sweep.ts,src/lib/onboarding-books/ledger.ts,todo,
-import_export.api.13,import_export,api,5,20,3412,src/lib/onboarding-books/lookback.ts,src/lib/providers/briox/config.ts,todo,
-import_export.api.14,import_export,api,5,14,3334,src/lib/providers/briox/mapper.ts,src/lib/providers/oauth-config.ts,todo,
-import_export.api.15,import_export,api,5,17,3453,src/lib/providers/provider-data-fetcher.ts,src/lib/providers/wint/oauth.ts,todo,
-import_export.api.16,import_export,api,5,2,685,src/lib/providers/wint/sie-builder.ts,src/lib/providers/with-provider-call.ts,todo,
-import_export.script.01,import_export,script,5,24,2624,scripts/migrate-sie-files-to-company-paths.ts,scripts/sie-import/test-staging.mjs,todo,
-import_export.web.01,import_export,web,5,1,2396,src/app/(dashboard)/import/page.tsx,src/app/(dashboard)/import/page.tsx,todo,
-import_export.web.02,import_export,web,5,11,3467,src/components/import/AccountMappingStep.tsx,src/components/import/FiscalYearGapNotice.tsx,todo,
-import_export.web.03,import_export,web,5,16,3371,src/components/import/FullArchiveDialog.tsx,src/components/import/RegisterImportHistory.tsx,todo,
-import_export.web.04,import_export,web,5,14,2912,src/components/import/RegisterResultStep.tsx,src/components/import/TheaterCanvas.tsx,todo,
-import_export.web.05,import_export,web,5,7,1907,src/components/import/UnderlagImportWizard.tsx,src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,todo,
+import_export.api.01,import_export,api,5,37,3842,src/app/api/extensions/arcim-migration/cleanup/cron/route.ts,src/app/api/import/skattekonto-file/execute/route.ts,done,
+import_export.api.02,import_export,api,5,8,3722,src/app/api/import/skattekonto-file/parse/route.ts,src/extensions/general/arcim-migration/lib/customer-metadata.ts,done,see the file rows
+import_export.api.03,import_export,api,5,12,4861,src/extensions/general/arcim-migration/lib/entity-mapper.ts,src/extensions/general/arcim-migration/lib/migration-job-routes.ts,done,see the file rows
+import_export.api.04,import_export,api,5,4,2605,src/extensions/general/arcim-migration/lib/migration-job-worker.ts,src/extensions/general/arcim-migration/lib/refresh-migrated-payment-state.ts,done,see the file rows
+import_export.api.05,import_export,api,5,19,3600,src/extensions/general/arcim-migration/lib/relink-registration-vouchers.ts,src/lib/auth/callback-origin.ts,done,see the file rows
+import_export.api.06,import_export,api,5,17,4037,src/extensions/general/cloud-backup/lib/sync.ts,src/lib/import/bank-file/formats/ica-banken.ts,done,
+import_export.api.07,import_export,api,5,20,3900,src/lib/import/bank-file/formats/lansforsakringar.ts,src/lib/import/notices.ts,done,
+import_export.api.08,import_export,api,5,12,3468,src/lib/import/opening-balance-defaults.ts,src/lib/import/shared/column-utils.ts,done,
+import_export.api.09,import_export,api,5,7,963,src/lib/import/shared/encoding.ts,src/lib/import/sie-file-extensions.ts,done,
+import_export.api.10,import_export,api,5,1,1623,src/lib/import/sie-import.ts,src/lib/import/sie-import.ts,done,
+import_export.api.11,import_export,api,5,13,4613,src/lib/import/sie-intake.ts,src/lib/import/sie-period-read.ts,done,
+import_export.api.12,import_export,api,5,17,3736,src/lib/import/sie-post-import-sweep.ts,src/lib/onboarding-books/ledger.ts,done,
+import_export.api.13,import_export,api,5,20,3412,src/lib/onboarding-books/lookback.ts,src/lib/providers/briox/config.ts,done,all rows closed (parts 1-2)
+import_export.api.14,import_export,api,5,14,3334,src/lib/providers/briox/mapper.ts,src/lib/providers/oauth-config.ts,done,all rows closed (parts 1-2)
+import_export.api.15,import_export,api,5,17,3453,src/lib/providers/provider-data-fetcher.ts,src/lib/providers/wint/oauth.ts,done,all rows closed (parts 1-2)
+import_export.api.16,import_export,api,5,2,685,src/lib/providers/wint/sie-builder.ts,src/lib/providers/with-provider-call.ts,done,all rows closed
+import_export.script.01,import_export,script,5,24,2624,scripts/migrate-sie-files-to-company-paths.ts,scripts/sie-import/test-staging.mjs,done,"all rows closed: 24 scripts deleted upstream at f55bc8614, the renamed fixture ported by import_export.api.15"
+import_export.web.01,import_export,web,5,1,2396,src/app/(dashboard)/import/page.tsx,src/app/(dashboard)/import/page.tsx,done,
+import_export.web.02,import_export,web,5,11,3467,src/components/import/AccountMappingStep.tsx,src/components/import/FiscalYearGapNotice.tsx,done,
+import_export.web.03,import_export,web,5,16,3371,src/components/import/FullArchiveDialog.tsx,src/components/import/RegisterImportHistory.tsx,done,all rows closed (parts 1-2)
+import_export.web.04,import_export,web,5,14,2912,src/components/import/RegisterResultStep.tsx,src/components/import/TheaterCanvas.tsx,done,all rows closed (parts 1-2)
+import_export.web.05,import_export,web,5,7,1907,src/components/import/UnderlagImportWizard.tsx,src/extensions/general/cloud-backup/components/CloudBackupCard.tsx,done,all rows closed (parts 1-2)
 onboarding.api.01,onboarding,api,5,18,3569,src/app/api/onboarding/ai-status/route.ts,src/lib/onboarding-journey/org-number-hint.ts,todo,
 onboarding.api.02,onboarding,api,5,13,2213,src/lib/onboarding-journey/reducer.ts,src/lib/sandbox/guard.ts,todo,
 onboarding.web.01,onboarding,web,5,17,3187,src/app/(dashboard)/onboarding/books/page.tsx,src/components/onboarding/agent/ReviewCard.tsx,todo,
@@ -325,8 +325,8 @@ bookkeeping.tests.03,bookkeeping,tests,1,4,1098,tests/pg/verifikat-without-docum
 channels.tests.01,channels,tests,5,6,983,tests/pg/check-email-exists.pg.test.ts,tests/pg/whatsapp-channel.pg.test.ts,todo,
 closing.tests.01,closing,tests,4,5,1770,tests/pg/annual-report-versions.pg.test.ts,tests/pg/vat-totals-closing-entry.pg.test.ts,done,5 pg suites
 documents.tests.01,documents,tests,1,12,3695,tests/pg/account-reconciliation-attachments.pg.test.ts,tests/pg/teams-kind-deterministic-attachment.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage RLS); pg tests 100/124 cases (11 needs_stub on the bookkeeping/banking surfaces, 2 on reconciliation's insert); new stubs: reconciliation insert_attachment_row, bookkeeping verifikat_without_documents, banking transactions_without_documents, agent NEEDS_DOC_SOURCE_TYPES (value)"
-import_export.tests.01,import_export,tests,5,9,3960,tests/pg/company-migration-reset.pg.test.ts,tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,todo,
-import_export.tests.02,import_export,tests,5,7,1136,tests/pg/replace-period-opening-balance-link.pg.test.ts,tests/pg/sie-rpc-statement-timeout.pg.test.ts,todo,
+import_export.tests.01,import_export,tests,5,9,3960,tests/pg/company-migration-reset.pg.test.ts,tests/pg/relink-bank-rows-after-sie-import.pg.test.ts,done,
+import_export.tests.02,import_export,tests,5,7,1136,tests/pg/replace-period-opening-balance-link.pg.test.ts,tests/pg/sie-rpc-statement-timeout.pg.test.ts,done,
 integrations_core.tests.01,integrations_core,tests,0,1,197,tests/pg/extension-wrappers.pg.test.ts,tests/pg/extension-wrappers.pg.test.ts,done,1/1 rows closed; 12/12 cases ported (+1) against the baseline's public.uuid_generate_v4/gen_random_bytes wrappers
 invoicing.tests.01,invoicing,tests,3,19,3479,tests/pg/complete-invoice-rows-rpc.pg.test.ts,tests/pg/rot-rut-link-payout-voucher.pg.test.ts,done,"19/19 file rows closed (complete-invoice-rows-rpc ported early by api.04; 2 dropped: the snapshot lockdown and the journal_entry_id data backfill); cases 90/109, ported at the pin b0b481b9d (DECISIONS invoicing.tests.01); the 8 completion queue RPCs and list_invoice_delivery_summaries_for_service ported; new stub provider_migration_counts (import_export)"
 invoicing.tests.02,invoicing,tests,3,5,1188,tests/pg/rot-rut-payout-requests.pg.test.ts,tests/pg/supplier-credit-note-not-payable.pg.test.ts,done,"5/5 file rows closed; cases 42/43 (the sales-orders anon-shaped caller not ported), ported at the pin b0b481b9d (DECISIONS invoicing.tests.02); sales_order_invoiced_quantities gained its SECURITY INVOKER membership filter; no new stubs"
@@ -489,12 +489,12 @@ corporate.web.02,corporate,web,5,2,2198,src/components/bolaget/MeetingsRegister.
 corporate.web.03,corporate,web,5,7,3381,src/components/bolaget/ShareRegister.tsx,src/components/formation/FormationFields.tsx,done,
 corporate.web.04,corporate,web,5,12,3472,src/components/formation/FormationFlow.tsx,src/components/signing/SigningRequestsSection.tsx,done,"parts 1, 2 and 3"
 corporate.web.05,corporate,web,5,4,415,src/components/signing/VerifyPage.tsx,src/components/signing/use-signing-availability.ts,done,
-import_export.api.17,import_export,api,5,16,3372,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,src/extensions/general/arcim-migration/lib/key-use.ts,todo,
-import_export.api.18,import_export,api,5,15,3035,src/extensions/general/arcim-migration/lib/repair-fortnox-supplier-numbers.ts,src/lib/import/bank-file/workbook.ts,todo,
-import_export.api.19,import_export,api,5,18,3451,src/lib/import/bgmax/attach.ts,src/lib/import/shared/iso20022-xml.ts,todo,
-import_export.api.20,import_export,api,5,23,3477,src/lib/import/shared/register-parse-route.ts,src/lib/providers/visma/housework.ts,todo,
-import_export.api.21,import_export,api,5,1,76,src/lib/providers/year-selection.ts,src/lib/providers/year-selection.ts,todo,
-import_export.web.06,import_export,web,5,12,2036,src/components/import/BankDepositSpecStep.tsx,src/components/providers/FiscalScopeProvider.tsx,todo,
+import_export.api.17,import_export,api,5,16,3372,src/app/api/extensions/arcim-migration/document-import/cron/route.ts,src/extensions/general/arcim-migration/lib/key-use.ts,done,all file rows closed in three parts
+import_export.api.18,import_export,api,5,15,3035,src/extensions/general/arcim-migration/lib/repair-fortnox-supplier-numbers.ts,src/lib/import/bank-file/workbook.ts,done,all rows closed in 2 parts
+import_export.api.19,import_export,api,5,18,3451,src/lib/import/bgmax/attach.ts,src/lib/import/shared/iso20022-xml.ts,done,all rows closed in 2 parts
+import_export.api.20,import_export,api,5,23,3477,src/lib/import/shared/register-parse-route.ts,src/lib/providers/visma/housework.ts,done,all rows closed in 2 parts
+import_export.api.21,import_export,api,5,1,76,src/lib/providers/year-selection.ts,src/lib/providers/year-selection.ts,done,all rows closed
+import_export.web.06,import_export,web,5,12,2036,src/components/import/BankDepositSpecStep.tsx,src/components/providers/FiscalScopeProvider.tsx,done,"12 of 12 file rows closed; no test files in the chunk (cases 0/0), Fortknox tests: register-kustom-append-steps.test.tsx, fiscal-scope-provider.test.tsx"
 onboarding.api.03,onboarding,api,5,13,1534,src/app/api/sandbox/seed/representation.ts,src/lib/sandbox/demo-pages.ts,todo,
 onboarding.web.05,onboarding,web,5,9,311,src/app/sandbox/agenter/layout.tsx,src/components/onboarding/books/ui/use-ai-connection.ts,todo,
 peppol.api.02,peppol,api,5,1,26,src/app/api/peppol/daily-report/cron/route.ts,src/app/api/peppol/daily-report/cron/route.ts,todo,
@@ -546,8 +546,8 @@ closing.tests.02,closing,tests,4,13,2619,tests/pg/annual-report-auditor-pateckni
 corporate.tests.01,corporate,tests,5,8,2499,tests/pg/bolaget-registers.pg.test.ts,tests/pg/signing-requests.pg.test.ts,done,parts 1 and 2
 documents.tests.02,documents,tests,1,12,2579,tests/pg/credited-underlag-registers-again.pg.test.ts,tests/pg/underlag-on-booking-doors.pg.test.ts,done,"12 of 12 file rows closed (1 replaced: Supabase storage buckets and RLS); part 1: 8 files, part 2: 4; new stubs api.invoices.service.book_customer_bank_match and book_supplier_bank_match, api.agent.service.book_inbox_item_directly"
 events.tests.01,events,tests,0,4,1240,tests/pg/event-outbox-async.pg.test.ts,tests/pg/webhook-event-types.pg.test.ts,done,"4/4 files closed; cases 41/48 ported (7 dropped: client database roles, RLS and grants, PLAN 4.1 step 4)"
-import_export.tests.03,import_export,tests,5,16,3344,tests/pg/company-migration-reset-support.pg.test.ts,tests/pg/sie-import-admission-refusal.pg.test.ts,todo,
-import_export.tests.04,import_export,tests,5,9,2580,tests/pg/sie-import-invariants.pg.test.ts,tests/pg/sie-undo-reversal-retained.pg.test.ts,todo,
+import_export.tests.03,import_export,tests,5,16,3344,tests/pg/company-migration-reset-support.pg.test.ts,tests/pg/sie-import-admission-refusal.pg.test.ts,done,"16/16 file rows closed in 3 parts; cases 61/63, the 2 dropped are EXECUTE grants (PLAN 4.1 step 4)"
+import_export.tests.04,import_export,tests,5,9,2580,tests/pg/sie-import-invariants.pg.test.ts,tests/pg/sie-undo-reversal-retained.pg.test.ts,done,"9/9 file rows closed in 2 parts; cases 54/58, the 4 dropped are EXECUTE grants, the function signature and the run as service_role (PLAN 4.1 step 4)"
 integrations_core.tests.02,integrations_core,tests,0,2,223,tests/pg/extension-data-compare-and-set.pg.test.ts,tests/pg/extension-data-upsert.pg.test.ts,done,2/2 rows closed; 4/6 cases ported (2 replaced with schema-guard.ts)
 invoicing.tests.03,invoicing,tests,3,16,2967,tests/pg/accrued-income-on-invoices.pg.test.ts,tests/pg/invoice-voucher-books-sale-parity.pg.test.ts,done,"16/16 file rows closed (3 ported early by delta.18 and api.25); cases 97/105, the 8 dropped are EXECUTE and table grants (no database roles); 5 cases needs_stub on import_export (commit_provider_migration_records, apply_invoice_reminder_provider_status); no new stubs"
 invoicing.tests.04,invoicing,tests,3,8,3434,tests/pg/invoice-write-offs.pg.test.ts,tests/pg/link-invoice-voucher-share.pg.test.ts,done,"8/8 file rows closed in three parts; cases 105/107: 2 dropped as EXECUTE and table grants (no database roles), 1 of the ported is a strict xfail; one stub (undo_register_import, import_export)"
@@ -733,7 +733,7 @@ salary.delta.13,salary,delta,3,19,3444,src/lib/salary/calculation-engine.ts,src/
 salary.delta.14,salary,delta,3,31,3155,src/lib/salary/next-run-period.ts,src/lib/salary/recurring-lines.ts,done,"all 31 rows closed (part 1: 10, part 2: 21)"
 salary.delta.15,salary,delta,3,6,3192,src/lib/salary/register-locks.ts,src/lib/salary/salary-entries.ts,done,"all 6 rows closed (part 1: 1, part 2: 4, part 3: 1)"
 salary.delta.16,salary,delta,3,15,1769,src/lib/salary/semesterberedning.ts,agi.submitted,done,all 15 rows closed (13 done; traktamente.ts and agi.submitted dropped with upstream)
-import_export.delta.01,import_export,delta,5,1,6,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,todo,
+import_export.delta.01,import_export,delta,5,1,6,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,src/lib/bookkeeping/__tests__/opening-balance-replacement.pg.test.ts,done,
 mcp.delta.01,mcp,delta,6,1,22,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,src/lib/entitlements/__tests__/capability-grants-connector.pg.test.ts,todo,
 auth.delta.05,auth,delta,0,2,0,src/app/api/v1/api-key/route.ts,src/app/api/v1/byra/tasks/route.ts,done,"both registry rows closed: the public /api/v1 segments api-key and byra joined api.auth.mfa_gate.ACCOUNTED_PUBLIC_V1_SEGMENTS (test_session_gate_db.py pins the set to routes.csv); the routes themselves stay todo for public_api.api.14, which owns their files"
 events.delta.03,events,delta,0,25,0,/api/bank/open-payments/switch-reminders/cron,SELECT public.delete_expired_rattelse_actor_names(),done,24 new crons and the ombud reschedule get worker/cron_placeholders.py placeholders on their head schedules; the owners port the jobs

@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.bookkeeping.entry_lines import fetch_entry_lines
 from api.common.js_json import js_number, js_to_number
 from api.dimensions.carry import carries_object_balances, fetch_accumulating_dimensions
-from api.migration_providers import service as migration
 from api.sie.opening_balance_unlinked import UnlinkedOpeningBalance, find_unlinked_opening_balance
 
 type AccountSums = dict[str, dict[str, Decimal]]
@@ -86,6 +85,8 @@ async def get_opening_balances(
       if counts(line["account_number"]):
         add_activity(balances, line["account_number"], line["debit_amount"], line["credit_amount"])
     return result
+
+  from api.migration_providers import service as migration
 
   prior = await migration.compute_prior_opening_balances(session, company_id, period_start, dimensions or None)
   for row in prior:

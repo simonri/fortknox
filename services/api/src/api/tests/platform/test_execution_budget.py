@@ -1,10 +1,10 @@
 """Port of src/lib/http/__tests__/execution-budget.test.ts.
 
 The TS ran on vitest fake timers; these run on real time with deadlines of a few tens of milliseconds. Four of the
-seven cases drive the import_export provider clients (withRetry, TokenBucketRateLimiter, FortnoxClient), which are
-stubs until that module lands: they are ported as written and marked needs_stub, and each has a counterpart here
-that drives the same budget primitive the provider code goes through (wait_in_execution_budget for withRetry's delay,
-wait_for_execution_turn for the limiter's queue, fetch_in_execution_budget for the client's request and body).
+seven cases drive the import_export provider clients (with_retry, TokenBucketRateLimiter, FortnoxClient), each with a
+counterpart here that drives the budget primitive the provider code goes through (wait_in_execution_budget for the
+retry delay, wait_for_execution_turn for the limiter's queue, fetch_in_execution_budget for the client's request and
+body).
 """
 
 import asyncio
@@ -13,6 +13,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 import pytest
+from api.auth import rate_limit_http
 from api.common import fetch as fetch_module
 from api.common.execution_budget import (
   ExecutionBudgetExceeded,
@@ -23,12 +24,21 @@ from api.common.execution_budget import (
   wait_in_execution_budget,
   with_execution_deadline,
 )
+from api.migration_providers.fortnox_client import FortnoxClient
+from api.migration_providers.provider_retry import RetryOptions, with_retry
+from api.migration_providers.rate_limiter import RateLimitConfig, TokenBucketRateLimiter
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def now_ms() -> float:
   return time.time() * 1000
+
+
+@pytest.fixture(autouse=True)
+def _local_limiter(monkeypatch: pytest.MonkeyPatch) -> None:
+  """The provider limiter's in-memory bucket, as in the TS run (no Upstash credentials)."""
+  monkeypatch.setattr(rate_limit_http, "get_redis", lambda: None)
 
 
 @pytest.fixture
@@ -53,11 +63,8 @@ class TestExecutionDeadlinesReachTheActualWork:
       await with_execution_deadline(now_ms(), "test", operation)
     assert calls == []
 
-  @pytest.mark.needs_stub("api.migration_providers.service.with_retry")
   @pytest.mark.asyncio
   async def test_rejects_a_retry_delay_that_cannot_fit_without_scheduling_another_attempt(self) -> None:
-    from api.migration_providers.service import RetryOptions, with_retry
-
     calls: list[int] = []
 
     async def operation() -> None:
@@ -99,11 +106,8 @@ class TestExecutionDeadlinesReachTheActualWork:
       await with_execution_deadline(now_ms() + 10_000, "candidates", lambda: query_in_execution_budget(query()))
     assert info.value.stage == "candidates"
 
-  @pytest.mark.needs_stub("api.migration_providers.service.FortnoxClient")
   @pytest.mark.asyncio
   async def test_aborts_the_fortnox_request_and_never_retries_the_invocation_deadline(self, transport) -> None:
-    from api.migration_providers.service import FortnoxClient
-
     requests: list[httpx.Request] = []
 
     async def handler(request: httpx.Request) -> httpx.Response:
@@ -140,11 +144,8 @@ class TestExecutionDeadlinesReachTheActualWork:
     assert len(requests) == 1
     assert cancelled == [True]
 
-  @pytest.mark.needs_stub("api.migration_providers.service.TokenBucketRateLimiter")
   @pytest.mark.asyncio
   async def test_does_not_let_a_cancelled_local_waiter_consume_a_later_token(self) -> None:
-    from api.migration_providers.service import RateLimitConfig, TokenBucketRateLimiter
-
     limiter = TokenBucketRateLimiter(RateLimitConfig(max_requests=1, window_ms=1000))
     await limiter.acquire("connection")
     with pytest.raises(ExecutionBudgetExceeded):
@@ -162,11 +163,8 @@ class TestExecutionDeadlinesReachTheActualWork:
     turn.set_result("token")
     assert await wait_for_execution_turn(turn) == "token"
 
-  @pytest.mark.needs_stub("api.migration_providers.service.FortnoxClient")
   @pytest.mark.asyncio
   async def test_cancels_a_stalled_response_body_even_when_provider_headers_arrived_immediately(self, transport) -> None:
-    from api.migration_providers.service import FortnoxClient
-
     requests: list[httpx.Request] = []
     transport(_stalled_body_handler(requests))
     with pytest.raises(ExecutionBudgetExceeded):

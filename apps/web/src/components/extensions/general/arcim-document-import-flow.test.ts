@@ -3,7 +3,6 @@ import {
   type DocumentImportRunStatus,
   foldDocumentImportSlice,
 } from "@/extensions/general/arcim-migration/lib/document-import-run";
-import { PortStub } from "@/lib/port-stub";
 import {
   ARCIM_DOCUMENT_IMPORT_ENDPOINT,
   ARCIM_DOCUMENT_IMPORT_STALLED,
@@ -1656,19 +1655,7 @@ describe("a run the server kept, after a reload (crm#1581)", () => {
     });
   });
 
-  // needs_stub: foldDocumentImportSlice is import_export's (document-import-run.ts, a PortStub here until
-  // import_export.api.17 lands); the case runs in full once the real fold exists.
-  it("sends the cursor the server stopped at, so the kept summary takes the slice as the same run", (ctx) => {
-    try {
-      foldDocumentImportSlice(
-        null,
-        { ...result(), unmatchedSamples: [] },
-        null,
-        "2026-11-01T09:00:00Z",
-      );
-    } catch (err) {
-      if (err instanceof PortStub) ctx.skip();
-    }
+  it("sends the cursor the server stopped at, so the kept summary takes the slice as the same run", () => {
     const resumeAt = resumableDocumentImportRun(kept, "fortnox");
     const slice = {
       ...result({

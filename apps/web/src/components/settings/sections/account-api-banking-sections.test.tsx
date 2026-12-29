@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -16,6 +17,7 @@ import {
 import type { ReactNode } from "react";
 import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PaletteProvider } from "@/components/providers/PaletteProvider";
 import {
   type CompanyContextValue,
   CompanyProvider,
@@ -137,7 +139,9 @@ async function renderAt(node: () => ReactNode, url = "/settings") {
       component: () => (
         <QueryClientProvider client={queryClient}>
           <IntlProvider locale="sv" messages={sv} onError={() => {}}>
-            <CompanyProvider value={COMPANY}>{node()}</CompanyProvider>
+            <PaletteProvider>
+              <CompanyProvider value={COMPANY}>{node()}</CompanyProvider>
+            </PaletteProvider>
           </IntlProvider>
         </QueryClientProvider>
       ),
