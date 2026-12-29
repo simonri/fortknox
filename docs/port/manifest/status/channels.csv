@@ -101,3 +101,19 @@ env,GOOGLE_MAIL_CLIENT_SECRET,replaced,FORTKNOX_GOOGLE_MAIL_CLIENT_SECRET
 env,MAIL_TOKEN_ENCRYPTION_KEY,replaced,FORTKNOX_MAIL_TOKEN_ENCRYPTION_KEY
 env,GOOGLE_MAIL_CONNECT_COMPANY_IDS,replaced,FORTKNOX_GOOGLE_MAIL_CONNECT_COMPANY_IDS
 chunks,channels.api.01,done,
+files,src/extensions/general/mail/lib/search-service.ts,done,services/api/src/api/mail/search_service.py
+files,src/extensions/general/mail/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
+files,src/lib/mail-search/service.ts,done,ported early by channels.api.02: services/api/src/api/mail/service.py (the seam and its no-op) and mail/types.py
+files,src/extensions/general/mail/lib/__tests__/erasure-revocation.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+tests,src/extensions/general/mail/lib/__tests__/erasure-revocation.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+files,src/extensions/general/mail/lib/__tests__/fetch-attachment.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 2/2
+tests,src/extensions/general/mail/lib/__tests__/fetch-attachment.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 2/2
+files,src/extensions/general/mail/lib/__tests__/search-concurrency.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+tests,src/extensions/general/mail/lib/__tests__/search-concurrency.test.ts,done,services/api/src/api/tests/channels/test_mail_search_service.py; cases 6/6
+stubs,api.mail.service.prepare_grant_revocation,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.mail_search_is_configured,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.search_mail,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.mail_search_failure_count,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.release_mail_search_cache,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.fetch_mail_attachment,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+stubs,api.mail.service.end_company_grants,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
