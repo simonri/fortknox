@@ -68,10 +68,8 @@ async def stranded_row(
   """The shape the retired hard-delete replace left behind."""
   tx = await insert_transaction(session, owner.company_id, owner.user_id, amount=Decimal(amount), transaction_date=on, cash_account_id=cash_account)
   await session.execute(
-    text(
-      "UPDATE transactions SET is_business = :b, category = 'expense_office', reconciliation_method = 'manual', "
-      "currency = :cur, is_ignored = :ignored WHERE id = :id"
-    ),
+    text("""UPDATE transactions SET is_business = :b, category = 'expense_office', reconciliation_method = 'manual',
+              currency = :cur, is_ignored = :ignored WHERE id = :id"""),
     {"id": tx, "b": is_business, "cur": currency, "ignored": is_ignored},
   )
   return tx
