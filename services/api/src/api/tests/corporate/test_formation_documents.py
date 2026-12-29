@@ -18,6 +18,10 @@ from api.corporate.formation.documents.facts import first_fiscal_year, fiscal_ye
 from api.corporate.formation.documents.format import kr
 from api.corporate.formation.documents.service import build_formation_document
 from api.corporate.formation.documents.signatory import SIGNATORY_RULE_TEXT
+from api.corporate.formation.documents.skatteverket import build_skatteverket
+from api.corporate.formation.documents.stiftelseurkund import build_stiftelseurkund
+from api.corporate.formation.documents.styrelseprotokoll import build_styrelseprotokoll
+from api.corporate.formation.docx import render_docx
 
 PNR_A = "195001182046"
 PNR_B = "201212121212"
@@ -29,8 +33,6 @@ REGISTERED: DocumentContext = {
   "deedDate": "2026-11-21",
   "registration": {"orgNumber": ORG, "name": "Testbolaget Nord AB", "date": "2026-12-03"},
 }
-# Built by corporate.api.06 part 2.
-PENDING = {"stiftelseurkund", "styrelseprotokoll", "skatteverket"}
 DASHES = re.compile("[\u2013\u2014]")
 
 
@@ -111,9 +113,10 @@ def field_value(doc: FormationDocument, label: str) -> str | None:
 class TestCatalog:
   @pytest.mark.parametrize("ctx", [CTX, REGISTERED], ids=["before", "after registration"])
   @pytest.mark.parametrize("answers", [solo(), duo(), with_company(), empty_answers()], ids=["solo", "two founders", "person and company", "empty"])
-  def test_builds_every_available_document(self, answers: Answers, ctx: DocumentContext) -> None:
+  @pytest.mark.asyncio
+  async def test_builds_every_available_document(self, answers: Answers, ctx: DocumentContext) -> None:
     for entry in FORMATION_CATALOG:
-      if entry.slug in PENDING or not entry.available(answers):
+      if not entry.available(answers):
         continue
       doc = build_formation_document(entry.slug, answers, ctx)
       assert doc is not None
@@ -122,6 +125,8 @@ class TestCatalog:
       text = text_of(doc)
       assert not DASHES.search(text)
       assert not re.search(r"undefined|NaN|\bnan\b|null|None|\{'", text)
+      if "docx" in entry.formats:
+        assert (await render_docx(doc))[:2] == b"PK"
 
   def test_offers_the_shareholders_agreement_only_with_two_or_more_founders(self) -> None:
     entry = next(e for e in FORMATION_CATALOG if e.slug == "aktieagaravtal")
@@ -224,6 +229,67 @@ class TestBolagsordning:
     assert fiscal_year_text(3) == "från den 1 mars till den sista februari"
 
 
+class TestStiftelseurkund:
+  def test_subscribes_every_share_at_the_quota_value_and_names_the_board(self) -> None:
+    doc = build_stiftelseurkund(duo(), CTX)
+    text = text_of(doc)
+    assert "verksamt.se skapar den elektroniska stiftelseurkunden" in doc.get("subtitle", "")
+    for expected in (
+      "Undertecknade stiftare är överens om att bilda ett aktiebolag med företagsnamnet Testbolaget Nord AB.",
+      "De som tecknar aktier ska betala 50 kr för varje aktie.",
+      "Cecilia Suppleant",
+      "Bolaget ska inte ha någon revisor.",
+      "Aktiebolaget är bildat när alla stiftare har skrivit under stiftelseurkunden.",
+    ):
+      assert expected in text
+    # The template has no formation-costs clause (ABL 2 kap. 8 § asks for one only for costs beyond the fees).
+    assert "Kostnader för bildandet" not in text
+    assert field_value(doc, "Datum") == "2026-11-21"
+    table = next(block for block in doc["blocks"] if block["kind"] == "table" and "Antal aktier" in block["head"])
+    assert table["rows"] == [
+      ["Anna Ägare", "19500118-2046", "300", "15 000 kr"],
+      ["Bo Bolagsman", "20121212-1212", "200", "10 000 kr"],
+      ["Summa", "", "500", "25 000 kr"],
+    ]
+
+  def test_lets_a_founding_company_sign_through_its_signatories(self) -> None:
+    doc = build_stiftelseurkund(with_company(), {"today": CTX["today"]})
+    signed = next(block for block in doc["blocks"] if block["kind"] == "signatures")
+    assert signed["people"] == [
+      {"name": "Test Testsson", "caption": "Stiftare"},
+      {"name": "Test Testsson", "caption": "För Holding AB, stiftare"},
+    ]
+    assert field_value(doc, "Datum") == "____________"
+
+
+class TestStyrelseprotokoll:
+  def test_is_a_sole_member_decision_for_a_one_member_board(self) -> None:
+    doc = build_styrelseprotokoll(solo(), CTX)
+    assert doc["title"] == "Beslut av ensam styrelseledamot"
+    assert not any("Val av ordförande" in h for h in headings(doc))
+    # Without a chair section the rest renumber: §3 is the VD.
+    assert "§ 3 Verkställande direktör" in headings(doc)
+    assert SIGNATORY_RULE_TEXT["board"] in text_of(doc)
+    assert "Justeras" not in text_of(doc)
+
+  def test_is_minutes_with_a_chair_and_a_justeras_line_for_two_members(self) -> None:
+    doc = build_styrelseprotokoll(duo(), CTX)
+    assert doc["title"] == "Protokoll från konstituerande styrelsemöte"
+    assert headings(doc)[:3] == ["§ 1 Öppnande", "§ 2 Val av ordförande", "§ 3 Firmateckning"]
+    text = text_of(doc)
+    for expected in ("Styrelsen valde Anna Ägare till styrelsens ordförande.", SIGNATORY_RULE_TEXT["board_or_two"], "Justeras"):
+      assert expected in text
+    signed = [person["name"] for block in doc["blocks"] if block["kind"] == "signatures" for person in block["people"]]
+    assert sorted(signed) == ["Anna Ägare", "Bo Bolagsman"]
+
+  def test_omits_the_vd_section_when_there_is_none_and_states_the_first_fiscal_year_once_registered(self) -> None:
+    a = solo()
+    a["parties"][0]["roles"] = ["ledamot"]
+    doc = build_styrelseprotokoll(a, REGISTERED)
+    assert not any("Verkställande direktör" in h for h in headings(doc))
+    assert "Det första räkenskapsåret är 2026-12-03 till 2026-12-31." in text_of(doc)
+
+
 class TestAktiebok:
   def test_numbers_the_shares_in_party_order_and_the_ranges_add_up(self) -> None:
     a = with_company()
@@ -242,6 +308,31 @@ class TestAktiebok:
 
   def test_carries_the_organisation_number_after_registration(self) -> None:
     assert field_value(build_aktiebok(solo(), REGISTERED), "Organisationsnummer") == "559538-6219"
+
+
+class TestSkatteverket:
+  @staticmethod
+  def with_tax(**tax: Any) -> Answers:
+    a = solo()
+    return {**a, "tax": {**a["tax"], **tax}}
+
+  def test_asks_for_vat_registration_above_120_000_kr_and_not_below(self) -> None:
+    label = "Registrera för moms"
+    assert field_value(build_skatteverket(solo(), REGISTERED), label) == "Ja"
+    assert "Inte nödvändigt" in (field_value(build_skatteverket(self.with_tax(expectedTurnover=100_000), REGISTERED), label) or "")
+    assert field_value(build_skatteverket(self.with_tax(expectedTurnover=None), CTX), label) == "____________"
+
+  def test_maps_the_owner_salary_choice_to_the_employer_answer(self) -> None:
+    label = "Registrera som arbetsgivare"
+    assert field_value(build_skatteverket(self.with_tax(ownerSalary="now"), REGISTERED), label) == "Ja, registrera nu"
+    assert field_value(build_skatteverket(self.with_tax(ownerSalary="no"), REGISTERED), label) == "Inte nu"
+
+  def test_warns_when_the_chosen_vat_period_does_not_fit_the_turnover(self) -> None:
+    a = self.with_tax(expectedTurnover=2_000_000, vatPeriod="year")
+    assert "Helår går bara med en omsättning upp till 1 miljon kr" in text_of(build_skatteverket(a, REGISTERED))
+
+  def test_never_invents_an_sni_code(self) -> None:
+    assert field_value(build_skatteverket(solo(), REGISTERED), "SNI-kod") == "Välj i e-tjänsten utifrån verksamheten"
 
 
 def test_the_bank_checklist_adds_bank_facts_for_seb_and_only_the_generic_list_for_handelsbanken() -> None:

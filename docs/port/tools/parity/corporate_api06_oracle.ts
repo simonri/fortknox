@@ -1,5 +1,5 @@
 /**
- * Oracle for corporate.api.06 (part 1): the formation documents built from the founder's answers, and bolaget.md. Recorded by
+ * Oracle for corporate.api.06: the formation documents built from the founder's answers, as Word and as PDF, and bolaget.md. Recorded by
  * docs/port/tools/parity/record_corporate_api06.py.
  */
 
@@ -8,6 +8,10 @@ import { buildFormationDocument } from "@/lib/formation/documents";
 import { buildBolagetMarkdown } from "@/lib/formation/documents/bolaget-md";
 import * as facts from "@/lib/formation/documents/facts";
 import * as format from "@/lib/formation/documents/format";
+import { documentXml, renderDocx } from "@/lib/formation/docx";
+import { FormationPdf } from "@/lib/formation/pdf";
+import * as mark from "@/lib/signing/bankid-mark";
+import { pages } from "./react_pdf_texts";
 
 /** Only the product's name differs in Fortknox. */
 const branded = <T>(value: T): T =>
@@ -35,4 +39,17 @@ export function numbers(value: number) {
     count: format.count(value),
     percent: format.percentText(value),
   };
+}
+
+/** The Word markup and what the PDF prints of a document of the model; the whole .docx too when `whole`. */
+export async function files(doc: any, whole: boolean) {
+  return {
+    xml: documentXml(doc),
+    printed: pages(FormationPdf({ doc })),
+    docx: whole ? Buffer.from(await renderDocx(doc)).toString("base64") : null,
+  };
+}
+
+export function bankidMark() {
+  return { ...mark };
 }

@@ -73,6 +73,10 @@ def paragraph(text: str) -> ParagraphBlock:
   return {"kind": "paragraph", "text": text}
 
 
+def muted_paragraph(text: str) -> ParagraphBlock:
+  return {"kind": "paragraph", "text": text, "muted": True}
+
+
 def bold_paragraph(text: str) -> ParagraphBlock:
   return {"kind": "paragraph", "text": text, "bold": True}
 
@@ -92,3 +96,7 @@ def table(head: list[str], rows: list[list[str]], widths: list[float]) -> TableB
 def fields(*rows: tuple[str, str]) -> FieldsBlock:
   """Label and value pairs."""
   return {"kind": "fields", "rows": [{"label": label, "value": value} for label, value in rows]}
+
+
+def signatures(people: Sequence[SignaturePerson]) -> SignaturesBlock:
+  return {"kind": "signatures", "people": list(people)}
