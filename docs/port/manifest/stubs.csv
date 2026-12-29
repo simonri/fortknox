@@ -815,9 +815,9 @@ api.reports.tax_adjustments.load_persisted_tax_adjustments,reports,closing.api.0
 api.reports.tax_adjustments.build_tax_adjustment_items,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:buildTaxAdjustmentItems,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
 api.reports.tax_adjustments.summarize_tax_adjustments,reports,closing.api.08,src/lib/reports/tax-adjustments.ts:summarizeTaxAdjustments,done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
 api.reports.tax_adjustments.MEMBERSHIP_FEE_ACCOUNT,reports,closing.api.08,"src/lib/reports/tax-adjustments.ts:MEMBERSHIP_FEE_ACCOUNT (value stub, RULINGS ruling 1; with the DetectedTaxAdjustmentAccount shape)",done,ported by reports.api.14: services/api/src/api/reports/tax_adjustments.py
-api.signing.requests.signing_start_refusal,corporate,closing.api.09,src/lib/signing/requests.ts:signingStartRefusal,todo,
-api.signing.requests.check_signers,corporate,closing.api.09,src/lib/signing/requests.ts:checkSigners,todo,
-api.signing.requests.create_signing_request,corporate,closing.api.09,src/lib/signing/requests.ts:createSigningRequest with SignerInput and CreateSigningRequestInput,todo,
+api.signing.requests.signing_start_refusal,corporate,closing.api.09,src/lib/signing/requests.ts:signingStartRefusal,done,services/api/src/api/signing/requests.py
+api.signing.requests.check_signers,corporate,closing.api.09,src/lib/signing/requests.ts:checkSigners,done,services/api/src/api/signing/requests.py
+api.signing.requests.create_signing_request,corporate,closing.api.09,src/lib/signing/requests.ts:createSigningRequest with SignerInput and CreateSigningRequestInput,done,services/api/src/api/signing/requests.py
 web:apps/web/src/lib/bolaget/meetings/disposition-sentence.ts,corporate,closing.api.09,"src/lib/bolaget/meetings/disposition-sentence.ts (value stub without proposalTextWithoutAmounts, for the årsredovisning editor)",done,ported by corporate.api.02: apps/web/src/lib/bolaget/meetings/disposition-sentence.ts
 api.reports.behandlingshistorik.audit_row_to_event,reports,closing.api.15,src/lib/reports/behandlingshistorik.ts:auditRowToEvent (test_contract_revenue_methods.py),done,ported: services/api/src/api/reports/behandlingshistorik_audit.py
 api.reports.vat_revenue_accounts.resolve_revenue_declaration_box,reports,closing.api.16,src/lib/reports/vat-revenue-accounts.ts:resolveRevenueDeclarationBox (saving the pågående arbeten settings),done,ported: services/api/src/api/reports/vat_revenue_accounts.py
@@ -932,13 +932,13 @@ api.signing.ceremony.start_signature,corporate,corporate.api.01,"src/lib/signing
 api.signing.ceremony.poll_signature,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:pollSignature (same module, corporate.api.07)",done,services/api/src/api/signing/ceremony.py
 api.signing.ceremony.cancel_signature_session,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:cancelSignatureSession (same module, corporate.api.07)",done,services/api/src/api/signing/ceremony.py
 api.signing.ceremony.decline_signature,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:declineSignature (same module, corporate.api.07)",done,services/api/src/api/signing/ceremony.py
-api.signing.requests.signing_availability,corporate,corporate.api.01,"src/lib/signing/requests.ts:signingAvailability (same module, corporate.api.07)",todo,
-api.signing.requests.list_signing_requests,corporate,corporate.api.01,"src/lib/signing/requests.ts:listSigningRequests (same module, corporate.api.07)",todo,
-api.signing.requests.get_signing_request,corporate,corporate.api.01,"src/lib/signing/requests.ts:getSigningRequest (same module, corporate.api.07)",todo,
-api.signing.requests.cancel_signing_request,corporate,corporate.api.01,"src/lib/signing/requests.ts:cancelSigningRequest (same module, corporate.api.07)",todo,
-api.signing.requests.remind_signer,corporate,corporate.api.01,"src/lib/signing/requests.ts:remindSigner (same module, corporate.api.07)",todo,
-api.signing.seal.ensure_sealed,corporate,corporate.api.01,"src/lib/signing/seal.ts:ensureSealed (same module, corporate.api.07)",todo,
-api.signing.verify.verify_signed_file,corporate,corporate.api.01,"src/lib/signing/verify.ts:verifySignedFile (same module, corporate.api.07)",todo,
+api.signing.requests.signing_availability,corporate,corporate.api.01,"src/lib/signing/requests.ts:signingAvailability (same module, corporate.api.07)",done,services/api/src/api/signing/requests.py
+api.signing.requests.list_signing_requests,corporate,corporate.api.01,"src/lib/signing/requests.ts:listSigningRequests (same module, corporate.api.07)",done,services/api/src/api/signing/requests.py
+api.signing.requests.get_signing_request,corporate,corporate.api.01,"src/lib/signing/requests.ts:getSigningRequest (same module, corporate.api.07)",done,services/api/src/api/signing/requests.py
+api.signing.requests.cancel_signing_request,corporate,corporate.api.01,"src/lib/signing/requests.ts:cancelSigningRequest (same module, corporate.api.07)",done,services/api/src/api/signing/requests.py
+api.signing.requests.remind_signer,corporate,corporate.api.01,"src/lib/signing/requests.ts:remindSigner (same module, corporate.api.07)",done,services/api/src/api/signing/requests.py
+api.signing.seal.ensure_sealed,corporate,corporate.api.01,"src/lib/signing/seal.ts:ensureSealed (same module, corporate.api.07)",done,services/api/src/api/signing/seal.py
+api.signing.verify.verify_signed_file,corporate,corporate.api.01,"src/lib/signing/verify.ts:verifySignedFile (same module, corporate.api.07)",done,services/api/src/api/signing/verify.py
 api.corporate.formation.documents.bolaget_md.build_bolaget_markdown,corporate,corporate.api.01,"src/lib/formation/documents/bolaget-md.ts:buildBolagetMarkdown (same module, corporate.api.06)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/bolaget_md.py
 api.corporate.formation.start_company_skill.read_start_company_skill,public_api,corporate.api.01,skills/accounted-start-company/SKILL.md (public_api.package.12 ships the file),todo,
 api.corporate.people.ensure_register_party,corporate,corporate.api.01,"src/lib/bolaget/people.ts:ensureRegisterParty (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
@@ -956,7 +956,7 @@ api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/der
 api.corporate.formation.documents.skatteverket.build_skatteverket,corporate,corporate.api.06,"src/lib/formation/documents/skatteverket.ts:buildSkatteverket (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/skatteverket.py
 api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,corporate,corporate.api.06,"src/lib/formation/documents/stiftelseurkund.ts:buildStiftelseurkund (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/stiftelseurkund.py
 api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,corporate,corporate.api.06,"src/lib/formation/documents/styrelseprotokoll.ts:buildStyrelseprotokoll (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/styrelseprotokoll.py
-api.signing.seal.seal_signing_request,corporate,corporate.api.07,"src/lib/signing/seal.ts:sealSigningRequest (same module, corporate.api.07 part 2)",todo,
+api.signing.seal.seal_signing_request,corporate,corporate.api.07,"src/lib/signing/seal.ts:sealSigningRequest (same module, corporate.api.07 part 2)",done,services/api/src/api/signing/seal.py
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,
@@ -2844,7 +2844,7 @@ web:apps/web/src/lib/transactions/underlag-read.ts UnderlagFacts,banking,web_she
 api.common.env_switches,platform,web_shell.delta.01,"src/lib/env/{booking-screen,assistant-chat,bolaget,commitments,company-questions,agent-picture}-switch.ts (GET /dashboard/context answers each one's default: rollouts off, the chat on)",done,"module gate: api/common/env_switches.py re-exports platform.api.10's ports under api.common.switches (booking screen, assistant chat, bolaget, commitments, company questions, agent picture); tests/web_shell pass"
 api.documents.inkorg_flag.is_inkorg_v2_enabled,documents,web_shell.delta.01,src/lib/inkorg/flag.ts:isInkorgV2Enabled (nav rollouts: off),done,ported early by documents.delta.01: services/api/src/api/documents/inkorg_flag.py
 api.invoices.rollouts,invoicing,web_shell.delta.01,src/lib/invoices/send-order-rollout.ts:isSendOrderSetupEnabled (off; isAutogiroEnabled is api.invoices.autogiro_flag since invoicing.api.15),done,services/api/src/api/invoices/rollouts.py; invoicing.api.26
-api.signing.switched_on.signing_switched_on,corporate,web_shell.delta.01,src/lib/signing/switched-on.ts:signingSwitchedOn (off),todo,
+api.signing.switched_on.signing_switched_on,corporate,web_shell.delta.01,src/lib/signing/switched-on.ts:signingSwitchedOn (off),done,services/api/src/api/signing/switched_on.py
 api.agent.rollouts,agent,web_shell.delta.01,"src/lib/agent/support/rollout.ts:isSupportAssistantEnabled, src/lib/community/discord-invite.ts:shouldOfferDiscordInvite (off)",todo,
 api.workspace.acceptance.read_acceptance_state,workspace,web_shell.delta.01,"src/lib/legal/acceptance.ts:readAcceptanceState (nothing pending, the stored analytics_consent)",todo,
 api.companies.module_capabilities,tenancy,web_shell.delta.01,"src/lib/modules/{capabilities,stored-profile,obligations}.ts (the menu's capability surface: the empty surface)",done,"tenancy module gate: now an adapter over api.companies.modules.{capabilities,stored_profile,obligations}; the dashboard's navGate resolves the real surface (test_capability_surface_hides_a_package_the_company_switched_off)"

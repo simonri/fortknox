@@ -64,16 +64,17 @@ def attachments(pdf: bytes) -> list[tuple[str, bytes]]:
   return [(file.get_name(), bytes(file.get_data())) for file in files]
 
 
-def handmade_pdf(*pages: str, root: str = "", inherited: str = "/MediaBox [0 0 595.28 841.89]") -> bytes:
+def handmade_pdf(*pages: str, inherited: str = "/MediaBox [0 0 595.28 841.89]") -> bytes:
   """A PDF whose pages share one content stream, which leaves its graphics state changed, and take the rest from the tree's root."""
   content = b"0.5 0 0 0.5 100 100 cm BT /F1 24 Tf 40 700 Td (Avtalstext) Tj ET"
   kids = " ".join(f"{i + 5} 0 R" for i in range(len(pages)))
   objects = [
-    f"<< /Type /Catalog /Pages 2 0 R {root} >>".encode(),
-    f"<< /Type /Pages /Count {len(pages)} /Kids [{kids}] /Resources << /Font << /F1 4 0 R >> >> {inherited} >>".encode(),
+    b"<< /Type /Catalog /Pages 2 0 R >>",
+    f"<< /Type /Pages /Count {len(pages)} /Kids [{kids}] /Resources << /Font << /F1 4 0 R >> /XObject {len(pages) + 5} 0 R >> {inherited} >>".encode(),
     b"<< /Length %d >>\nstream\n%s\nendstream" % (len(content), content),
     b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     *(f"<< /Type /Page /Parent 2 0 R /Contents 3 0 R {page} >>".encode() for page in pages),
+    b"<< >>",
   ]
   out, offsets = b"%PDF-1.4\n", list[int]()
   for number, body in enumerate(objects, start=1):
@@ -400,7 +401,7 @@ class TestWithASealCertificate:
     await self.completed(desk, timedelta(minutes=1))
 
   async def completed(self, desk: Sealing, ago: timedelta) -> None:
-    await desk.update("signing_requests", desk.request_id, completed_at=datetime.now(UTC) - ago)
+    await desk.update("signing_requests", desk.request_id, completed_at=datetime.now(UTC).replace(microsecond=0) - ago)
 
   async def test_seals_the_copy_over_all_of_it_with_the_original_attached_byte_for_byte_and_says_so(self, desk: Sealing) -> None:
     with capture_logs() as logs:

@@ -463,7 +463,7 @@ stubs,api.corporate.formation.pdf.render_formation_pdf,done,ported by corporate.
 stubs,api.corporate.formation.setup.run_formation_setup,done,ported by corporate.api.06: services/api/src/api/corporate/formation/setup.py
 chunks,corporate.api.06,done,
 files,src/lib/signing/bankid-provider.ts,done,services/api/src/api/signing/bankid_provider.py
-files,src/lib/signing/ceremony.ts,done,services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py; sealSigningRequest a stub until part 2)
+files,src/lib/signing/ceremony.ts,done,services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py)
 files,src/lib/signing/certificate-pdf.tsx,done,services/api/src/api/signing/certificate_pdf.py and templates/signing (WeasyPrint); parity tests/parity/corporate/test_parity_corporate_api07.py
 files,src/lib/signing/document.ts,done,services/api/src/api/signing/document.py; tests services/api/src/api/tests/corporate/test_signing_document.py
 files,src/lib/signing/format.ts,done,services/api/src/api/signing/format.py; parity tests/parity/corporate/test_parity_corporate_api07.py
@@ -503,3 +503,30 @@ stubs,api.signing.logo.mail_logo,done,services/api/src/api/signing/logo.py
 stubs,api.signing.logo.company_initials,done,services/api/src/api/signing/logo.py
 stubs,api.signing.format.format_signing_moment,done,services/api/src/api/signing/format.py
 stubs,api.signing.format.format_signing_short_moment,done,services/api/src/api/signing/format.py
+files,src/lib/signing/requests.ts,done,services/api/src/api/signing/requests.py (rows in signing/repository.py)
+files,src/lib/signing/seal.ts,done,services/api/src/api/signing/seal.py; the signed PDF itself in signing/signed_pdf.py
+files,src/lib/signing/switched-on.ts,done,services/api/src/api/signing/switched_on.py
+files,src/lib/signing/verify.ts,done,services/api/src/api/signing/verify.py
+files,src/lib/signing/__tests__/requests.test.ts,done,"cases 42/42: services/api/src/api/tests/corporate/test_signing_requests.py (real rows; + the preview, the views, dry runs and the switch)"
+tests,src/lib/signing/__tests__/requests.test.ts,done,"cases 42/42: services/api/src/api/tests/corporate/test_signing_requests.py (real rows; + the preview, the views, dry runs and the switch)"
+files,src/lib/signing/__tests__/check-signers.test.ts,done,cases 2/2: services/api/src/api/tests/corporate/test_signing_requests.py TestCheckSigners
+tests,src/lib/signing/__tests__/check-signers.test.ts,done,cases 2/2: services/api/src/api/tests/corporate/test_signing_requests.py TestCheckSigners
+files,src/lib/signing/__tests__/verify.test.ts,done,cases 5/5: services/api/src/api/tests/corporate/test_signing_requests.py TestVerifySignedFile
+tests,src/lib/signing/__tests__/verify.test.ts,done,cases 5/5: services/api/src/api/tests/corporate/test_signing_requests.py TestVerifySignedFile
+files,src/lib/signing/__tests__/seal.test.ts,done,cases 22/22: services/api/src/api/tests/corporate/test_signing_seal.py (real rows and archive; + a file only PDFium reads)
+tests,src/lib/signing/__tests__/seal.test.ts,done,cases 22/22: services/api/src/api/tests/corporate/test_signing_seal.py (real rows and archive; + a file only PDFium reads)
+files,src/lib/signing/__tests__/seal-sealed-copy.test.ts,done,"cases 7/7: services/api/src/api/tests/corporate/test_signing_seal.py TestWithASealCertificate (+ the original's own attachments, an original already sealed)"
+tests,src/lib/signing/__tests__/seal-sealed-copy.test.ts,done,"cases 7/7: services/api/src/api/tests/corporate/test_signing_seal.py TestWithASealCertificate (+ the original's own attachments, an original already sealed)"
+stubs,api.signing.requests.signing_start_refusal,done,services/api/src/api/signing/requests.py
+stubs,api.signing.requests.check_signers,done,services/api/src/api/signing/requests.py
+stubs,api.signing.requests.create_signing_request,done,services/api/src/api/signing/requests.py
+stubs,api.signing.requests.signing_availability,done,services/api/src/api/signing/requests.py
+stubs,api.signing.requests.list_signing_requests,done,services/api/src/api/signing/requests.py
+stubs,api.signing.requests.get_signing_request,done,services/api/src/api/signing/requests.py
+stubs,api.signing.requests.cancel_signing_request,done,services/api/src/api/signing/requests.py
+stubs,api.signing.requests.remind_signer,done,services/api/src/api/signing/requests.py
+stubs,api.signing.seal.ensure_sealed,done,services/api/src/api/signing/seal.py
+stubs,api.signing.seal.seal_signing_request,done,services/api/src/api/signing/seal.py
+stubs,api.signing.verify.verify_signed_file,done,services/api/src/api/signing/verify.py
+stubs,api.signing.switched_on.signing_switched_on,done,services/api/src/api/signing/switched_on.py
+chunks,corporate.api.07,done,parts 1 and 2

@@ -10333,38 +10333,38 @@ src/lib/signing/__tests__/bankid-provider.test.ts,test,api,89,corporate,corporat
 src/lib/signing/__tests__/brand.test.ts,test,api,38,corporate,corporate.api.07,done,cases 3/3: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 src/lib/signing/__tests__/ceremony.test.ts,test,api,652,corporate,corporate.api.07,done,cases 49/49: services/api/src/api/tests/corporate/test_signing_ceremony.py (real rows; the seal stubbed as in the TS)
 src/lib/signing/__tests__/certificate-pdf.test.ts,test,api,76,corporate,corporate.api.07,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py (+3 on the printed PDF)
-src/lib/signing/__tests__/check-signers.test.ts,test,api,37,corporate,corporate.api.07,todo,
+src/lib/signing/__tests__/check-signers.test.ts,test,api,37,corporate,corporate.api.07,done,cases 2/2: services/api/src/api/tests/corporate/test_signing_requests.py TestCheckSigners
 src/lib/signing/__tests__/fixtures.ts,test,api,115,corporate,corporate.api.06,done,"services/api/src/api/tests/corporate/signing_world.py; cases 0/0 (rows, ids and the one-page PDF; storage is the bucket fixture, logs structlog capture_logs; the BankID service fakes come with corporate.api.07)"
 src/lib/signing/__tests__/logo.test.ts,test,api,85,corporate,corporate.api.07,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py
 src/lib/signing/__tests__/pades-seal.test.ts,test,api,138,corporate,corporate.api.07,done,"cases 10/10: services/api/src/api/tests/corporate/test_pades_seal.py (+3: the B-LTA seal validated, a revocation answer missing, the HTTP authority)"
-src/lib/signing/__tests__/requests.test.ts,test,api,673,corporate,corporate.api.07,todo,
+src/lib/signing/__tests__/requests.test.ts,test,api,673,corporate,corporate.api.07,done,"cases 42/42: services/api/src/api/tests/corporate/test_signing_requests.py (real rows; + the preview, the views, dry runs and the switch)"
 src/lib/signing/__tests__/seal-fixture.ts,test,api,78,corporate,corporate.api.07,done,services/api/src/api/tests/corporate/seal_fixture.py; cases 0/0
-src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,api,205,corporate,corporate.api.07,todo,
-src/lib/signing/__tests__/seal.test.ts,test,api,406,corporate,corporate.api.07,todo,
+src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,api,205,corporate,corporate.api.07,done,"cases 7/7: services/api/src/api/tests/corporate/test_signing_seal.py TestWithASealCertificate (+ the original's own attachments, an original already sealed)"
+src/lib/signing/__tests__/seal.test.ts,test,api,406,corporate,corporate.api.07,done,cases 22/22: services/api/src/api/tests/corporate/test_signing_seal.py (real rows and archive; + a file only PDFium reads)
 src/lib/signing/__tests__/signable-file.test.ts,test,api,49,corporate,corporate.api.07,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 src/lib/signing/__tests__/subjects.test.ts,test,api,28,corporate,corporate.api.07,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 src/lib/signing/__tests__/tokens.test.ts,test,api,62,corporate,corporate.api.07,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
-src/lib/signing/__tests__/verify.test.ts,test,api,90,corporate,corporate.api.07,todo,
+src/lib/signing/__tests__/verify.test.ts,test,api,90,corporate,corporate.api.07,done,cases 5/5: services/api/src/api/tests/corporate/test_signing_requests.py TestVerifySignedFile
 src/lib/signing/__tests__/visible-data.test.ts,test,api,136,corporate,corporate.api.07,done,cases 12/12: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 src/lib/signing/bankid-mark.ts,lib,api,24,corporate,corporate.api.06,done,services/api/src/api/signing/bankid_mark.py; parity tests/parity/corporate/bankid_mark
 src/lib/signing/bankid-provider.ts,lib,api,89,corporate,corporate.api.07,done,services/api/src/api/signing/bankid_provider.py
 src/lib/signing/brand.ts,lib,api,29,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
 src/lib/signing/ceremony-routes.ts,lib,api,91,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/ceremony_routes.py
-src/lib/signing/ceremony.ts,lib,api,498,corporate,corporate.api.07,done,services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py; sealSigningRequest a stub until part 2)
+src/lib/signing/ceremony.ts,lib,api,498,corporate,corporate.api.07,done,services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py)
 src/lib/signing/certificate-pdf.tsx,lib,api,370,corporate,corporate.api.07,done,services/api/src/api/signing/certificate_pdf.py and templates/signing (WeasyPrint); parity tests/parity/corporate/test_parity_corporate_api07.py
 src/lib/signing/document.ts,lib,api,111,corporate,corporate.api.07,done,services/api/src/api/signing/document.py; tests services/api/src/api/tests/corporate/test_signing_document.py
 src/lib/signing/format.ts,lib,api,26,corporate,corporate.api.07,done,services/api/src/api/signing/format.py; parity tests/parity/corporate/test_parity_corporate_api07.py
 src/lib/signing/logo.ts,lib,api,91,corporate,corporate.api.07,done,services/api/src/api/signing/logo.py; parity tests/parity/corporate/test_parity_corporate_api07.py
 src/lib/signing/pades-seal.ts,lib,api,130,corporate,corporate.api.07,done,services/api/src/api/signing/pades_seal.py (pyHanko)
-src/lib/signing/requests.ts,lib,api,736,corporate,corporate.api.07,todo,
+src/lib/signing/requests.ts,lib,api,736,corporate,corporate.api.07,done,services/api/src/api/signing/requests.py (rows in signing/repository.py)
 src/lib/signing/route.ts,lib,api,86,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/route.py
-src/lib/signing/seal.ts,lib,api,457,corporate,corporate.api.07,todo,
+src/lib/signing/seal.ts,lib,api,457,corporate,corporate.api.07,done,services/api/src/api/signing/seal.py; the signed PDF itself in signing/signed_pdf.py
 src/lib/signing/signable-file.ts,lib,api,33,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/signable_file.py
 src/lib/signing/subjects.ts,lib,api,78,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/subjects.py
-src/lib/signing/switched-on.ts,lib,api,16,corporate,corporate.api.07,todo,
+src/lib/signing/switched-on.ts,lib,api,16,corporate,corporate.api.07,done,services/api/src/api/signing/switched_on.py
 src/lib/signing/tokens.ts,lib,api,32,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/tokens.py
 src/lib/signing/types.ts,lib,api,87,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/types.py
-src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,todo,
+src/lib/signing/verify.ts,lib,api,101,corporate,corporate.api.07,done,services/api/src/api/signing/verify.py
 src/lib/signing/visible-data.ts,lib,api,96,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/visible_data.py
 src/lib/skatteverket/__tests__/bank-counterpart.test.ts,test,api,143,skatteverket,skatteverket.api.05,done,apps/web/src/lib/skatteverket/bank-counterpart.test.ts
 src/lib/skatteverket/__tests__/connection-state.test.ts,test,api,58,skatteverket,skatteverket.api.07,done,cases 4/4 (test_connection_state.py)

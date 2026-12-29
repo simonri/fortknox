@@ -57,11 +57,10 @@ _SEAL_GIVE_UP_AFTER_MS: Final = 15 * 60 * 1000
 # The original rides along inside a sealed copy up to this size. The copy is mailed to every signer, and with a larger original inside it
 # would outgrow what the largest signed copy already weighs; the manifest then still carries the original's SHA-256.
 _SEALED_COPY_ORIGINAL_MAX_BYTES: Final = SIGNING_MAX_DOCUMENT_BYTES // 2
+_EVIDENCE_NOTE: Final = """\
+Each BankID signature (XML-DSig, with the signer's full personnummer) and its OCSP response is kept in the sender's \
+evidence package; signature_sha256 and ocsp_sha256 are the SHA-256 of those files."""
 # What the BankID signatures are, as both manifests say it.
-_EVIDENCE_NOTE: Final = (
-  "Each BankID signature (XML-DSig, with the signer's full personnummer) and its OCSP response is kept in the sender's "
-  "evidence package; signature_sha256 and ocsp_sha256 are the SHA-256 of those files."
-)
 _SIGNING_METHOD: Final = "BankID (TIC Identity), XML-DSig with OCSP; userNonVisibleData carries {request, signer, sha256}"
 _ARCHIVED: Final = {"upload_source": "system", "extractionOwner": "none"}
 _NOT_IN_A_SLUG: Final = js_re(r"[^\w\s-]")

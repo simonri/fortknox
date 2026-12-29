@@ -150,7 +150,7 @@ def _stamp(writer: IncrementalPdfFileWriter, page: _Page, placement: StampPlacem
   move or scale it. The page gets its own copy of the dictionaries it may share with others."""
   dictionary = _dictionary(page.reference)
   resources = generic.DictionaryObject(_resolved(page.attributes.get("/Resources")) or {})
-  xobjects = generic.DictionaryObject(resources.get("/XObject") or {})
+  xobjects = generic.DictionaryObject(_resolved(resources.get("/XObject")) or {})
   name = "/SigningStamp"
   while name in xobjects:
     name += "x"
