@@ -1568,3 +1568,8 @@ stubs,web:apps/web/src/components/import/RegisterImportFlow.tsx,done,ported by i
 stubs,web:apps/web/src/components/import/SIEExistingYearChoice.tsx,done,ported by import_export.web.06 part 1: apps/web/src/components/import/SIEExistingYearChoice.tsx
 stubs,web:apps/web/src/components/import/RegisterActionsMenu.tsx,done,ported by import_export.web.06 part 1: apps/web/src/components/import/RegisterActionsMenu.tsx
 stubs,web:apps/web/src/components/import/RegisterImportButton.tsx,done,deleted upstream at f55bc8614 (RegisterActionsMenu replaced it); the unused stub is removed
+files,src/components/providers/AllMessagesProvider.tsx,replaced,"the root loader (apps/web/src/i18n/request.ts) hands IntlProvider the whole catalog, so there is nothing for it to add (DECISIONS web_shell.delta.01)"
+files,src/components/providers/FiscalScopeProvider.tsx,done,"apps/web/src/components/providers/FiscalScopeProvider.tsx (ported ahead whole by banking.delta.01, checked equal to the pin here); mounted in both DashboardShell branches; pinned by fiscal-scope-provider.test.tsx (10 cases; Accounted has none)"
+stubs,"web:apps/web/src/components/providers/FiscalScopeProvider.tsx useFiscalScope,useUrlFiscalPeriod",done,ported: apps/web/src/components/providers/FiscalScopeProvider.tsx
+stubs,web:apps/web/src/components/providers/FiscalScopeProvider.tsx,done,ported: apps/web/src/components/providers/FiscalScopeProvider.tsx
+chunks,import_export.web.06,done,"12 of 12 file rows closed; no test files in the chunk (cases 0/0), Fortknox tests: register-kustom-append-steps.test.tsx, fiscal-scope-provider.test.tsx"

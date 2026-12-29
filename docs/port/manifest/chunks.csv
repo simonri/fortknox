@@ -494,7 +494,7 @@ import_export.api.18,import_export,api,5,15,3035,src/extensions/general/arcim-mi
 import_export.api.19,import_export,api,5,18,3451,src/lib/import/bgmax/attach.ts,src/lib/import/shared/iso20022-xml.ts,done,all rows closed in 2 parts
 import_export.api.20,import_export,api,5,23,3477,src/lib/import/shared/register-parse-route.ts,src/lib/providers/visma/housework.ts,done,all rows closed in 2 parts
 import_export.api.21,import_export,api,5,1,76,src/lib/providers/year-selection.ts,src/lib/providers/year-selection.ts,done,all rows closed
-import_export.web.06,import_export,web,5,12,2036,src/components/import/BankDepositSpecStep.tsx,src/components/providers/FiscalScopeProvider.tsx,todo,
+import_export.web.06,import_export,web,5,12,2036,src/components/import/BankDepositSpecStep.tsx,src/components/providers/FiscalScopeProvider.tsx,done,"12 of 12 file rows closed; no test files in the chunk (cases 0/0), Fortknox tests: register-kustom-append-steps.test.tsx, fiscal-scope-provider.test.tsx"
 onboarding.api.03,onboarding,api,5,13,1534,src/app/api/sandbox/seed/representation.ts,src/lib/sandbox/demo-pages.ts,todo,
 onboarding.web.05,onboarding,web,5,9,311,src/app/sandbox/agenter/layout.tsx,src/components/onboarding/books/ui/use-ai-connection.ts,todo,
 peppol.api.02,peppol,api,5,1,26,src/app/api/peppol/daily-report/cron/route.ts,src/app/api/peppol/daily-report/cron/route.ts,todo,
