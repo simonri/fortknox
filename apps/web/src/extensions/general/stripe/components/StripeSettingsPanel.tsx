@@ -1,14 +1,126 @@
 "use client";
 
-import { PortStub } from "@/lib/port-stub";
+// Port of Accounted's src/extensions/general/stripe/components/StripeSettingsPanel.tsx (webshops.web.01): the connect routes are the API's
+// /extensions/ext/stripe/... as absolute URLs, so the request helper sends the bearer token.
 
-/**
- * Stub of Accounted's src/extensions/general/stripe/components/StripeSettingsPanel.tsx (webshops.web.01), the settings panel
- * src/lib/extensions/settings-panel-registry.tsx maps (integrations_core.web.05). Rendering it throws until its owner
- * ports it.
- */
-export default function StripeSettingsPanel(): never {
-  throw new PortStub(
-    "src/extensions/general/stripe/components/StripeSettingsPanel.tsx:default",
+import { Badge } from "@fortknox/ui/components/badge";
+import { Button } from "@fortknox/ui/components/button";
+import { useToast } from "@fortknox/ui/hooks/use-toast";
+import { useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { FeedConnectorPanel } from "@/components/extensions/shared/FeedConnectorPanel";
+import { CreditCardIcon, LinkIcon } from "@/components/icons";
+import { apiUrl } from "@/lib/api-base-url";
+import { failureDescription } from "@/lib/browser/action-failure";
+import type { ErrorLocale } from "@/lib/errors/get-error-message";
+import {
+  STRIPE_SYNC_TIMEOUT_MS,
+  type StripeSyncPayload,
+  stripeRequest,
+  syncSummary,
+} from "../lib/settings-actions";
+import type { StripeStatusResponse } from "../types";
+import { MAX_BACKFILL_YEARS } from "../types";
+import { InvoicePaymentLinksRow } from "./InvoicePaymentLinksRow";
+
+type ConnectionInfo = NonNullable<StripeStatusResponse["connection"]>;
+
+/** Error codes the Connect callback appends as ?stripe_error, the rest are generic. */
+const GENERIC_CONNECT_ERRORS = [
+  "invalid_state",
+  "missing_parameters",
+  "connection_failed",
+  "activation_failed",
+];
+
+/** Stripe on the shared feed panel; connecting is Stripe Connect OAuth. */
+export default function StripeSettingsPanel() {
+  const t = useTranslations("settings_payments");
+  const tf = useTranslations("feed_connector");
+  const locale = useLocale() as ErrorLocale;
+  const { toast } = useToast();
+  const [connecting, setConnecting] = useState(false);
+
+  return (
+    <FeedConnectorPanel<ConnectionInfo, StripeSyncPayload>
+      extensionId="stripe"
+      namespace="settings_payments"
+      icon={CreditCardIcon}
+      request={stripeRequest}
+      syncTimeoutMs={STRIPE_SYNC_TIMEOUT_MS}
+      maxBackfillYears={MAX_BACKFILL_YEARS}
+      summarize={syncSummary}
+      identity={(c) => ({
+        name: c.display_name || c.stripe_account_id || t("unnamed_account"),
+        detail: null,
+      })}
+      lastSyncedAt={(c) => c.last_balance_txn_synced_at}
+      connectErrorMessage={(code) =>
+        code === "account_already_connected"
+          ? t("error_account_already_connected")
+          : code === "access_denied"
+            ? t("error_access_denied")
+            : GENERIC_CONNECT_ERRORS.includes(code)
+              ? t("error_generic")
+              : code
+      }
+      // Non-SEK balance transactions get their own sentence on any counted
+      // outcome: the SEK account on 1686 can never carry them.
+      syncNote={(outcome) =>
+        "values" in outcome && outcome.values.foreignCurrency > 0
+          ? t("sync_foreign_currency", {
+              count: outcome.values.foreignCurrency,
+            })
+          : null
+      }
+      renderBadges={(c) =>
+        !c.livemode && c.status === "active" ? (
+          <Badge variant="warning">{t("test_mode")}</Badge>
+        ) : null
+      }
+      // Connecting does not turn invoice links on (that is the opt-in under
+      // Settings > Invoicing): show the switch where the merchant expects it.
+      renderExtras={(c) =>
+        c.status === "active" ? <InvoicePaymentLinksRow /> : null
+      }
+      renderConnect={({ failureCopy }) => {
+        async function handleConnect() {
+          if (connecting) return;
+          setConnecting(true);
+          try {
+            // The route ignores the request body, so none is sent.
+            const result = await stripeRequest<{ url?: string }>({
+              url: apiUrl("/extensions/ext/stripe/connect"),
+              locale,
+            });
+            if (!result.ok || !result.data?.url) {
+              toast({
+                title: tf("connect_failed_title"),
+                // A 2xx with no url is a route bug: nothing more specific is known.
+                description: result.ok
+                  ? t("error_generic")
+                  : failureDescription(result, failureCopy),
+                variant: "destructive",
+              });
+              return;
+            }
+            window.location.href = result.data.url;
+          } finally {
+            setConnecting(false);
+          }
+        }
+        return (
+          <div>
+            <Button onClick={handleConnect} disabled={connecting}>
+              <LinkIcon className="h-4 w-4" />
+              {connecting ? tf("connecting") : t("connect")}
+            </Button>
+            <p className="mt-3 text-sm text-muted-foreground">
+              {t("connect_hint")}
+            </p>
+          </div>
+        );
+      }}
+    />
   );
 }

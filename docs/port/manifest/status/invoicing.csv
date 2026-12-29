@@ -1277,8 +1277,8 @@ tests,src/components/invoices/__tests__/pdf-canvas-preview.test.ts,done,apps/web
 files,src/components/invoices/PdfCanvasPreview.tsx,done,apps/web/src/components/invoices/PdfCanvasPreview.tsx (on unpdf); ported early by invoicing.delta.06
 stubs,web:apps/web/src/components/invoices/PdfCanvasPreview.tsx,done,ported: apps/web/src/components/invoices/PdfCanvasPreview.tsx (invoicing.delta.06)
 stubs,web:apps/web/src/types/index.ts#WebshopOrder,done,the held-out fields are in the web copy (invoicing.delta.06)
-files,src/components/orders/__tests__/payment-mapping-panels.test.ts,done,"apps/web/src/components/orders/payment-mapping-panels.test.ts (waits, skipped, for webshops.web.01: ownerAtPin)"
-tests,src/components/orders/__tests__/payment-mapping-panels.test.ts,done,"apps/web/src/components/orders/payment-mapping-panels.test.ts; cases 5/5, 0 running: skipped while the three webshop settings panels are stubs; ownerAtPin runs them once webshops.web.01 closes"
+files,src/components/orders/__tests__/payment-mapping-panels.test.ts,done,apps/web/src/components/orders/payment-mapping-panels.test.ts
+tests,src/components/orders/__tests__/payment-mapping-panels.test.ts,done,apps/web/src/components/orders/payment-mapping-panels.test.ts; cases 5/5 (running since webshops.web.01)
 chunks,invoicing.delta.06,done,"31/31 rows closed at the pin f55bc8614 (3 parts), with their tests; the webshop panels test runs once webshops.web.01 closes"
 files,src/lib/invoices/__tests__/batch-cash-method-lines.test.ts,done,services/api/src/api/tests/invoicing/test_batch_cash_method_lines.py
 tests,src/lib/invoices/__tests__/batch-cash-method-lines.test.ts,done,cases 4/4 (test_batch_cash_method_lines.py)

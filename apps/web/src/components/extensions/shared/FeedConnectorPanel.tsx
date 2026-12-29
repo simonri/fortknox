@@ -32,16 +32,14 @@ import {
   type ToastActionElement,
 } from "@fortknox/ui/components/toast";
 import { useToast } from "@fortknox/ui/hooks/use-toast";
-// Head imports these glyphs from Accounted's icon set (@/components/icons, web_shell); until it lands they come
-// from lucide under the head names (as in ArcimMigrationWorkspace).
-import {
-  type LucideIcon as AppIcon,
-  RefreshCw as ArrowPathIcon,
-  Clock as ClockIcon,
-  Unlink as LinkSlashIcon,
-} from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import {
+  type Icon as AppIcon,
+  ArrowPathIcon,
+  ClockIcon,
+  LinkSlashIcon,
+} from "@/components/icons";
 import { HelpPopover } from "@/components/ui/help-popover";
 import { LateReveal } from "@/components/ui/late-reveal";
 import { LoadError } from "@/components/ui/load-error";

@@ -132,7 +132,7 @@ chunks,webshops.api.01,done,"15 sources and their tests closed; the order syncs,
 files,src/extensions/general/shopify/api-routes.ts,done,"services/api/src/api/shopify/extension.py, guards.py, repository.py (served by the /extensions/ext dispatcher)"
 files,src/extensions/general/shopify/index.ts,done,"services/api/src/api/shopify/extension.py shopify_extension, registered in services/api/src/api/integrations/loader.py"
 files,src/extensions/general/shopify/lib/api-client.ts,done,services/api/src/api/shopify/api_client.py
-files,src/extensions/general/shopify/types.ts,done,services/api/src/api/shopify/types.py (ported with part 1: the client answers its order shape)
+files,src/extensions/general/shopify/types.ts,done,services/api/src/api/shopify/types.py (ported with part 1: the client answers its order shape); also web: apps/web/src/extensions/general/shopify/types.ts
 files,src/extensions/general/shopify/lib/connect-failure.ts,done,ported early by webshops.api.02: services/api/src/api/shopify/connect_failure.py
 files,src/extensions/general/shopify/lib/order-contact-route.ts,done,ported early by webshops.api.02: services/api/src/api/shopify/order_contact_route.py
 files,src/extensions/general/shopify/__tests__/api-client.test.ts,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 34/34
@@ -166,7 +166,7 @@ tests,src/lib/webshop-orders/__tests__/ingest.test.ts,done,ported early by websh
 stubs,api.shopify.order_sync.sync_shopify_orders,done,ported by webshops.api.02: services/api/src/api/shopify/order_sync.py
 files,src/extensions/general/stripe/index.ts,done,"services/api/src/api/stripe_payments/extension.py (POST /connect and the feed spec), repository.py; registered by api.integrations.loader's stripe line"
 files,src/extensions/general/stripe/lib/payment-links.ts,done,services/api/src/api/stripe_payments/payment_links.py
-files,src/extensions/general/stripe/types.ts,done,ported early by webshops.api.02: services/api/src/api/stripe_payments/types.py (MAX_BACKFILL_YEARS); StripeConnection is api.models.webshops.StripeConnection
+files,src/extensions/general/stripe/types.ts,done,ported early by webshops.api.02: services/api/src/api/stripe_payments/types.py (MAX_BACKFILL_YEARS); StripeConnection is api.models.webshops.StripeConnection; also web: apps/web/src/extensions/general/stripe/types.ts
 files,src/extensions/general/stripe/__tests__/connect-routes.test.ts,done,services/api/src/api/tests/webshops/test_stripe_routes.py; cases 17/17
 tests,src/extensions/general/stripe/__tests__/connect-routes.test.ts,done,services/api/src/api/tests/webshops/test_stripe_routes.py; cases 17/17
 files,src/extensions/general/stripe/__tests__/payment-links.test.ts,done,services/api/src/api/tests/webshops/test_stripe_payment_links.py; cases 18/18
@@ -186,7 +186,7 @@ files,src/extensions/general/woocommerce/api-routes.ts,done,"services/api/src/ap
 files,src/extensions/general/woocommerce/index.ts,done,"services/api/src/api/woocommerce/extension.py (woocommerce_extension), registered in services/api/src/api/integrations/loader.py"
 files,src/extensions/general/woocommerce/lib/api-client.ts,done,services/api/src/api/woocommerce/api_client.py; parity record_webshops_woocommerce.py (wooStoreUrl)
 files,src/extensions/general/woocommerce/lib/order-currency.ts,done,services/api/src/api/woocommerce/order_currency.py; parity record_webshops_woocommerce.py (wooOrderCurrency)
-files,src/extensions/general/woocommerce/types.ts,done,ported early by webshops.api.03: services/api/src/api/woocommerce/types.py (WooStoreInfo in api_client.py)
+files,src/extensions/general/woocommerce/types.ts,done,ported early by webshops.api.03: services/api/src/api/woocommerce/types.py (WooStoreInfo in api_client.py); also web: apps/web/src/extensions/general/woocommerce/types.ts
 stubs,api.woocommerce.api_client.test_connection_and_fetch_store_info,done,ported by webshops.api.03: services/api/src/api/woocommerce/api_client.py
 events,woocommerce.connected,done,emitted by services/api/src/api/woocommerce/extension.py (POST /extensions/ext/woocommerce/manual-connect and /verify-store)
 events,woocommerce.disconnected,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the WooCommerce feed (DELETE /extensions/ext/woocommerce/disconnect)
@@ -210,7 +210,7 @@ files,src/extensions/general/woocommerce/manifest.json,done,the catalog entry is
 files,src/extensions/general/zettle/index.ts,done,"services/api/src/api/zettle/extension.py zettle_extension, registered in services/api/src/api/integrations/loader.py"
 files,src/extensions/general/zettle/api-routes.ts,done,"services/api/src/api/zettle/extension.py, repository.py"
 files,src/extensions/general/zettle/lib/api-client.ts,done,services/api/src/api/zettle/api_client.py
-files,src/extensions/general/zettle/types.ts,done,services/api/src/api/zettle/types.py (ported with part 1: the client answers its purchase shape)
+files,src/extensions/general/zettle/types.ts,done,services/api/src/api/zettle/types.py (ported with part 1: the client answers its purchase shape); also web: apps/web/src/extensions/general/zettle/types.ts
 events,zettle.connected,done,emitted by services/api/src/api/zettle/callback.py (GET /extensions/zettle/callback)
 events,zettle.disconnected,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the Zettle feed (DELETE /extensions/ext/zettle/disconnect)
 stubs,api.woocommerce.order_sync.sync_woocommerce_orders,done,ported by webshops.api.04: services/api/src/api/woocommerce/order_sync.py
@@ -243,3 +243,14 @@ chunks,webshops.api.05,done,"order booking, booking lines, accounts, ingest and 
 files,src/lib/webshop-orders/__tests__/book-order.engine-input.json,done,"services/api/src/api/tests/webshops/fixtures/book_order.engine-input.json, copied verbatim"
 files,src/lib/webshop-orders/__tests__/book-order.engine-input.test.ts,done,services/api/src/api/tests/webshops/test_order_book_engine_input.py
 tests,src/lib/webshop-orders/__tests__/book-order.engine-input.test.ts,done,"services/api/src/api/tests/webshops/test_order_book_engine_input.py; cases 4/4 (the recorded engine really books: order, verifikat and business_events are real rows)"
+files,src/extensions/general/shopify/components/ShopifySettingsPanel.tsx,done,apps/web/src/extensions/general/shopify/components/ShopifySettingsPanel.tsx (connect calls as apiUrl; status types in ../types.ts); vitest apps/web/src/extensions/general/webshop-panels.test.tsx (no original tests)
+files,src/extensions/general/stripe/components/StripeSettingsPanel.tsx,done,apps/web/src/extensions/general/stripe/components/StripeSettingsPanel.tsx (connect calls as apiUrl; status types in ../types.ts); vitest apps/web/src/extensions/general/webshop-panels.test.tsx (no original tests)
+files,src/extensions/general/woocommerce/components/WooCommerceSettingsPanel.tsx,done,apps/web/src/extensions/general/woocommerce/components/WooCommerceSettingsPanel.tsx (connect calls as apiUrl; status types in ../types.ts); vitest apps/web/src/extensions/general/webshop-panels.test.tsx (no original tests)
+files,src/extensions/general/zettle/components/ZettleSettingsPanel.tsx,done,apps/web/src/extensions/general/zettle/components/ZettleSettingsPanel.tsx (connect calls as apiUrl; status types in ../types.ts); vitest apps/web/src/extensions/general/webshop-panels.test.tsx (no original tests)
+files,src/extensions/general/stripe/components/InvoicePaymentLinksRow.tsx,done,ported early by webshops.web.01: apps/web/src/extensions/general/stripe/components/InvoicePaymentLinksRow.tsx; vitest apps/web/src/extensions/general/webshop-panels.test.tsx (no original tests)
+stubs,web:apps/web/src/extensions/general/stripe/components/StripeSettingsPanel.tsx,done,ported by webshops.web.01
+stubs,web:apps/web/src/extensions/general/woocommerce/components/WooCommerceSettingsPanel.tsx,done,ported by webshops.web.01
+stubs,web:apps/web/src/extensions/general/shopify/components/ShopifySettingsPanel.tsx,done,ported by webshops.web.01
+stubs,web:apps/web/src/extensions/general/zettle/components/ZettleSettingsPanel.tsx,done,ported by webshops.web.01
+stubs,web:source-pin suites waiting on webshops.web.01,done,apps/web/src/components/orders/payment-mapping-panels.test.ts runs since the chunk is done; cases 5/5
+chunks,webshops.web.01,done,the four connector settings panels and the Stripe invoice-link row; order-underlag was ported early by webshops.api.01

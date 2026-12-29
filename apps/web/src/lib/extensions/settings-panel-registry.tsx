@@ -9,7 +9,7 @@ import { type ComponentType, lazy } from "react";
  *
  * Fortknox: next/dynamic becomes React.lazy (as in _generated/workspace-map.tsx), so the settings section that
  * renders a panel wraps it in Suspense. Each panel is its integration's own component (banking, import_export,
- * webshops), a throwing stub until that module ports it.
+ * webshops).
  */
 
 const SETTINGS_PANELS: Record<string, ComponentType> = {
