@@ -1,7 +1,7 @@
 """POST /import/bank-file/deposit-specification (port of src/app/api/import/bank-file/deposit-specification/__tests__/
 route.test.ts, 10 cases). The files are Accounted's own fixtures (bgmax-fixture.ts, camt054-fixture.ts), written out. The
-cases that read one fake the attaching, as the TS did (test_bgmax_attach.py has it); those that read a camt.054 file wait for
-its parser (import_export.api.19), and until then TestTheRoute runs the same route over a faked reading."""
+cases that read one fake the attaching, as the TS did (test_bgmax_attach.py and test_camt054_attach.py have it).
+TestTheRoute, added in the port, runs the route over a faked reading too."""
 
 from pathlib import Path
 from typing import Any

@@ -11,6 +11,7 @@ import pytest_asyncio
 from api.sie import budget_import
 from api.sie.budget_file import BudgetFileFormat, BudgetFileRead, BudgetFileRow
 from api.sie.budget_import import plan_budget_import
+from api.tests.import_export.test_budget_file import xlsx
 from api.tests.reports.conftest import Books, books
 from sqlalchemy import text
 
@@ -165,6 +166,8 @@ class TestImport:
     assert refusal(await send(client, budget, name="budget.pdf")) == (400, "BUDGET_IMPORT_UNSUPPORTED_FILE")
     assert refusal(await send(client, budget, b"")) == (400, "BUDGET_IMPORT_UNREADABLE")
     assert refusal(await send(client, budget, b"PK\x03\x04 cut", "budget.xlsx")) == (400, "BUDGET_IMPORT_UNREADABLE")
+    boolean = xlsx([["Konto", "Månad", "Belopp"], ["3010", "2026-01", True], ["3010", "2026-02", 5]])
+    assert refusal(await send(client, budget, boolean, "budget.xlsx")) == (400, "BUDGET_IMPORT_UNREADABLE")
     assert refusal(await send(client, budget, b"#SIETYP 4\n")) == (400, "BUDGET_IMPORT_NO_BUDGET_IN_FILE")
     assert refusal(await send(client, budget, b"Datum;Text\n", "budget.csv")) == (400, "BUDGET_IMPORT_LAYOUT_UNKNOWN")
 

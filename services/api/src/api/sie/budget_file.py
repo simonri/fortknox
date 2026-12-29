@@ -202,9 +202,12 @@ class _SheetRow:
     return js_trim(_cell_text(self.value(column)))
 
   def amount(self, column: int | None) -> Decimal | None:
-    """A number as it is, text in the Swedish forms."""
+    """parseAmountCell: a number as it is, text in the Swedish forms. An Excel boolean refuses the whole file, as the TS's
+    `cell.trim()` does."""
     value = self.value(column)
-    return parse_swedish_amount(self.text(column) if isinstance(value, str | bool) else value)
+    if isinstance(value, bool):
+      raise TypeError("A boolean cell is not an amount.")
+    return parse_swedish_amount(js_trim(value) if isinstance(value, str) else value)
 
 
 def _dimensions(row: _SheetRow, columns: _Columns) -> dict[str, str] | None:

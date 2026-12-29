@@ -153,3 +153,11 @@ class TestSpreadsheet:
     read = read_spreadsheet_budget(read_best_sheet_values(xlsx([["Konto", date(2027, 1, 1), date(2027, 2, 1)], ["6110", 200, 300]]), "budget.xlsx").rows)
     assert read.format == "wide"
     assert [(r.month, r.amount) for r in read.rows] == [("2027-01", 200), ("2027-02", 300)]
+
+  @pytest.mark.parametrize("cell", [True, False])
+  @pytest.mark.parametrize("header", [["Konto", "Månad", "Belopp"], ["Konto", "2027-01", "2027-02"]])
+  def test_refuses_the_whole_file_on_a_boolean_amount_cell(self, header: list[str], cell: bool) -> None:
+    """Added in the port: parseAmountCell throws on a boolean, so no other row is imported."""
+    sheet = xlsx([header, ["3010", "2027-01" if "Belopp" in header else 5, cell], ["3010", "2027-02" if "Belopp" in header else 5, 5]])
+    with pytest.raises(TypeError):
+      read_spreadsheet_budget(read_best_sheet_values(sheet, "budget.xlsx").rows)
