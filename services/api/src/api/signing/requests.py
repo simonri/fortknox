@@ -28,6 +28,7 @@ from api.billing import service as billing
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.journal_rpc import RpcError, as_rpc_error
 from api.bookkeeping.rows import pg_error_message
+from api.common.observability.redact import iso_string
 from api.common.switches.signing_switch import arsredovisning_signing_enabled_for, signing_enabled_for
 from api.common.zod import js_trim
 from api.companies import capabilities
@@ -321,7 +322,7 @@ async def create_signing_request(ctx: OperationContext, input_: CreateSigningReq
         title=checked.title,
         email=signer.email,
         url=url,
-        expires_at=expires.isoformat(),
+        expires_at=iso_string(expires),
         message=checked.message,
         page_count=page_count,
         signer_count=len(signers),
@@ -366,7 +367,7 @@ async def create_signing_request(ctx: OperationContext, input_: CreateSigningReq
       "title": checked.title,
       "document_id": document.id,
       "document_sha256": document.sha256_hash,
-      "expires_at": expires.isoformat(),
+      "expires_at": iso_string(expires),
       "signers": results,
     },
   )
@@ -594,4 +595,5 @@ def _now(now: float | None) -> float:
 
 
 def _instant(ms: float) -> datetime:
-  return datetime.fromtimestamp(ms / 1000, UTC)
+  """`new Date(ms)`: whole milliseconds, the rest cut off."""
+  return datetime.fromtimestamp(int(ms) / 1000, UTC)

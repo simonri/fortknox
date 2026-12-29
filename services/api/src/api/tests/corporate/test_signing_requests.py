@@ -48,6 +48,10 @@ FORBIDDEN = refused("FORBIDDEN", "Bara den som skickade signeringen, företagets
 OTHER = "00000000-0000-4000-8000-0000000000aa"
 
 
+def js_iso(at: datetime, ms: str = "000") -> str:
+  return at.strftime(f"%Y-%m-%dT%H:%M:%S.{ms}Z")
+
+
 def signer(name: str = "Anna Andersson", **fields: Any) -> SignerInput:
   empty = {"email": None, "role_label": None, "user_id": None, "personal_number": None, "annual_report_signature_id": None}
   return cast(SignerInput, {"name": name, **empty, **fields})
@@ -295,7 +299,7 @@ class TestCreate:
       "title": "Hyresavtal 2026",
       "document_id": str(desk.document_id),
       "document_sha256": sha256_hex(desk.pdf),
-      "expires_at": (NOW + timedelta(days=14)).isoformat(),
+      "expires_at": js_iso(NOW + timedelta(days=14)),
       "signers": None,
     }
 
@@ -310,7 +314,7 @@ class TestCreate:
         "company_name": "Bolaget AB",
         "requester": "Karin Byråsson",
         "title": "Hyresavtal",
-        "expires_at": (NOW + timedelta(days=14)).isoformat(),
+        "expires_at": js_iso(NOW + timedelta(days=14)),
         "message": "Hej",
         "page_count": 1,
         "signer_count": 3,
@@ -347,7 +351,14 @@ class TestCreate:
   async def test_keeps_the_expiry_between_one_and_90_days(self, desk: Desk) -> None:
     for asked, days in ((365, 90), (0, 1), (30.7, 30)):
       outcome = await desk.create(expires_in_days=asked)
-      assert outcome.data["expires_at"] == (NOW + timedelta(days=days)).isoformat()
+      assert outcome.data["expires_at"] == js_iso(NOW + timedelta(days=days))
+
+  async def test_cuts_the_expiry_to_whole_milliseconds(self, desk: Desk) -> None:
+    outcome = await requests.create_signing_request(desk.ctx(), desk.input(ANNA), now=MS + 142.75)
+    expires = NOW + timedelta(days=14)
+    assert outcome.data["expires_at"] == js_iso(expires, "142")
+    assert [call["expires_at"] for _, call in desk.mail.calls] == [js_iso(expires, "142")]
+    assert [r["expires_at"] for r in await desk.rows("signing_requests")] == [expires + timedelta(milliseconds=142)]
 
   async def test_stops_at_the_signings_the_month_includes(self, desk: Desk) -> None:
     details = {"kind": "signing", "included": 3, "unit_price_ore": 1000}
