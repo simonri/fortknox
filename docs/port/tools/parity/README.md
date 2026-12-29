@@ -102,6 +102,7 @@ same for every case.
 | `record_invoicing_api26_refund_reclaim.py` | invoicing module gate: refund-credit-note.ts' refund plan (1,200 credit notes), booked öre (701), ledger amount (168), refund lines (1,381) and failure answers (37), and rot-rut-refused-shares.ts' shares (1,501) (`invoicing/test_parity_refund_reclaim.py`). |
 | `record_webshops_booking.py` + `webshops_booking_oracle.ts` | webshops.api.01: `buildOrderBooking` with its routing, gap, warnings and description over 4,000 seeded orders and store settings, and `countryRuleProblems` / `ossRevenueAccounts` over 3,000 rule sets and charts |
 | `record_webshops_shopify.py` + `webshops_shopify_oracle.ts` | webshops.api.02: `mapOrderToWebshopRow` / `mapRefundToWebshopRow` over 3,000 seeded Shopify orders and their refunds: VAT buckets, line snapshots, Swedish days, countries (`webshops/test_parity_webshops_shopify.py`) |
+| `record_webshops_stripe.py` + `webshops_stripe_oracle.ts` | webshops.api.03: `mapBalanceTransaction` / `withheldTaxOf` / `isLedgerCurrency` over 3,000 seeded balance transactions: gross, fee and withheld-tax rows, titles, methods, Swedish days, countries (`webshops/test_parity_webshops_stripe.py`) |
 | `extract_reskontra_reads_sql.py` | invoicing module gate: get_ar_ledger_invoices and get_paid_invoice_days as pg_temp twins, run live (`tests/invoicing/test_db_parity_reskontra_reads.py`). |
 | `services/api/src/api/tests/parity/conftest.py` | The Python side: the `parity_fixture` loader and the `assert_parity` exact compare. |
 

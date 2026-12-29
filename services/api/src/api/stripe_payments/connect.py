@@ -84,7 +84,7 @@ async def deauthorize_account(stripe_account_id: str) -> None:
   await anyio.to_thread.run_sync(lambda: stripe.oauth.deauthorize(params))
 
 
-def _dig(value: Any, *names: str) -> Any:
+def dig(value: Any, *names: str) -> Any:
   for name in names:
     value = getattr(value, name, None)
   return value
@@ -97,7 +97,7 @@ async def fetch_account_display_name(stripe_account_id: str) -> str | None:
     account = await anyio.to_thread.run_sync(lambda: stripe.accounts.retrieve(stripe_account_id))
   except Exception:
     return None
-  return _dig(account, "business_profile", "name") or _dig(account, "settings", "dashboard", "display_name") or _dig(account, "email") or None
+  return dig(account, "business_profile", "name") or dig(account, "settings", "dashboard", "display_name") or dig(account, "email") or None
 
 
 def is_revoked_connection_error(error: BaseException) -> bool:

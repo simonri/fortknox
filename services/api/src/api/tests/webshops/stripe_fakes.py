@@ -15,6 +15,13 @@ ACCOUNT = "acct_1"
 CONNECTED = {"stripe_account": ACCOUNT}
 
 
+def stripe_object(value: Any) -> Any:
+  """The JSON as the SDK hands it out: objects read by attribute."""
+  if isinstance(value, dict):
+    return SimpleNamespace(**{key: stripe_object(item) for key, item in value.items()})
+  return [stripe_object(item) for item in value] if isinstance(value, list) else value
+
+
 class StripeFake:
   def __init__(self) -> None:
     self.calls: dict[str, list[tuple[Any, ...]]] = {"prices.create": [], "links.create": [], "links.update": []}
