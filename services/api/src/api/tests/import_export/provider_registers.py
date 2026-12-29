@@ -2,11 +2,13 @@
 tests/pg/sql/provider-migration-*.sql scripts. The scripts ran as service_role: the server path without a user here."""
 
 from collections.abc import Sequence
+from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
 
 from api.migration_providers import service as migration
-from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user, scalar
+from api.tests.fixtures.pg import Line, insert_company, insert_company_member, insert_lines, insert_user, scalar
+from api.tests.import_export.arcim import insert_row
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,17 +47,20 @@ class ProviderRegisters:
   def lease(self) -> tuple[Any, UUID, int]:
     return self.job["id"], self.worker_id, self.job["attempt"]
 
-  async def create(self, *resources: str) -> dict[str, Any]:
-    return await migration.create_provider_migration_job(self.session, self.company_id, self.user_id, self.consent_id, list(resources), None)
+  async def create(self, *resources: str, scope: dict[str, Any] | None = None) -> dict[str, Any]:
+    return await migration.create_provider_migration_job(self.session, self.company_id, self.user_id, self.consent_id, list(resources), scope)
 
   async def claim(self) -> None:
     job = await migration.claim_provider_migration_job(self.session, self.worker_id, self.job["id"])
     assert job is not None
     self.job = job
 
-  async def start(self, *resources: str) -> None:
-    self.job = await self.create(*resources)
+  async def start(self, *resources: str, scope: dict[str, Any] | None = None) -> None:
+    self.job = await self.create(*resources, scope=scope)
     await self.claim()
+
+  async def retry(self) -> None:
+    await migration.retry_provider_migration_job(self.session, self.job["id"], self.company_id, self.user_id)
 
   async def page(self, resource: str, source_ids: Sequence[str], *, page: int = 1, next_page: int | None = None) -> None:
     records = [{"source_id": source_id, "payload": "cipher", "payload_hash": "hash"} for source_id in source_ids]
@@ -63,7 +68,7 @@ class ProviderRegisters:
 
   async def chunk(self, source_id: str) -> Any:
     found = await self.session.execute(
-      text("SELECT id, state, target_id, error_code, receipt FROM migration_job_chunks WHERE job_id = :j AND source_id = :s"),
+      text("SELECT id, state, target_id, error_code, error_phase, receipt FROM migration_job_chunks WHERE job_id = :j AND source_id = :s"),
       {"j": self.job["id"], "s": source_id},
     )
     return found.one()
@@ -82,8 +87,58 @@ class ProviderRegisters:
     for _ in range(times):
       await migration.advance_provider_migration_job(self.session, *self.lease)
 
+  async def job_row(self) -> dict[str, Any]:
+    found = await self.session.execute(text("SELECT * FROM migration_jobs WHERE id = :j"), {"j": self.job["id"]})
+    return dict(found.mappings().one())
+
+  async def counts(self, resource: str) -> dict[str, Any]:
+    [found] = [counts for counts in await migration.provider_migration_counts(self.session, self.job["id"]) if counts["resource"] == resource]
+    return found
+
+  async def invoice(self, source_id: str, table: str = "invoices") -> dict[str, Any]:
+    """The whole row the source record was imported to."""
+    found = await self.session.execute(text(f"SELECT * FROM {table} WHERE id = :id"), {"id": (await self.chunk(source_id)).target_id})
+    return dict(found.mappings().one())
+
   async def state(self) -> str:
     return await scalar(self.session, "SELECT state FROM migration_jobs WHERE id = :j", j=self.job["id"])
+
+  async def source_entry(
+    self, period_id: UUID, number: int, series: str, day: date, source: tuple[str, int], lines: Sequence[Line], batch: tuple[UUID, int] | None = None
+  ) -> UUID:
+    """A draft verifikat naming the source voucher it came from; with `batch` (import, ordinal) as that SIE import wrote it."""
+    import_id, ordinal = batch or (None, None)
+    entry_id = await insert_row(
+      self.session,
+      "journal_entries",
+      user_id=self.user_id,
+      company_id=self.company_id,
+      fiscal_period_id=period_id,
+      voucher_number=number,
+      voucher_series=series,
+      entry_date=day,
+      description=f"Source voucher {source[0]}{source[1]}",
+      source_type="import" if batch else "manual",
+      status="draft",
+      source_voucher_series=source[0],
+      source_voucher_number=source[1],
+      import_batch_id=import_id,
+      source_ordinal=ordinal,
+      source_content_hash=uuid4().hex * 2 if batch else None,
+    )
+    await insert_lines(self.session, entry_id, lines)
+    return entry_id
+
+  async def ledger(self) -> list[tuple[Any, ...]]:
+    """Every journal line of the company with its entry, to compare before and after."""
+    found = await self.session.execute(
+      text("""
+        SELECT to_jsonb(e)::text, to_jsonb(l)::text FROM journal_entries e LEFT JOIN journal_entry_lines l ON l.journal_entry_id = e.id
+         WHERE e.company_id = :c ORDER BY e.id, l.id
+      """),
+      {"c": self.company_id},
+    )
+    return [tuple(line) for line in found]
 
   async def count(self, table: str) -> int:
     return await scalar(self.session, f"SELECT count(*) FROM {table} WHERE company_id = :c", c=self.company_id)
