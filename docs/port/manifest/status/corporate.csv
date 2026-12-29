@@ -462,3 +462,44 @@ stubs,api.corporate.formation.docx.render_docx,done,ported by corporate.api.06: 
 stubs,api.corporate.formation.pdf.render_formation_pdf,done,ported by corporate.api.06: services/api/src/api/corporate/formation/pdf.py
 stubs,api.corporate.formation.setup.run_formation_setup,done,ported by corporate.api.06: services/api/src/api/corporate/formation/setup.py
 chunks,corporate.api.06,done,
+files,src/lib/signing/bankid-provider.ts,done,services/api/src/api/signing/bankid_provider.py
+files,src/lib/signing/ceremony.ts,done,services/api/src/api/signing/ceremony.py (record_signing_signature in signing/signature_record.py; sealSigningRequest a stub until part 2)
+files,src/lib/signing/certificate-pdf.tsx,done,services/api/src/api/signing/certificate_pdf.py and templates/signing (WeasyPrint); parity tests/parity/corporate/test_parity_corporate_api07.py
+files,src/lib/signing/document.ts,done,services/api/src/api/signing/document.py; tests services/api/src/api/tests/corporate/test_signing_document.py
+files,src/lib/signing/format.ts,done,services/api/src/api/signing/format.py; parity tests/parity/corporate/test_parity_corporate_api07.py
+files,src/lib/signing/logo.ts,done,services/api/src/api/signing/logo.py; parity tests/parity/corporate/test_parity_corporate_api07.py
+files,src/lib/signing/pades-seal.ts,done,services/api/src/api/signing/pades_seal.py (pyHanko)
+files,src/lib/signing/signable-file.ts,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/signable_file.py
+files,src/lib/signing/subjects.ts,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/subjects.py
+files,src/lib/signing/visible-data.ts,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/visible_data.py
+files,src/lib/signing/__tests__/bankid-provider.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py
+tests,src/lib/signing/__tests__/bankid-provider.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py
+files,src/lib/signing/__tests__/ceremony.test.ts,done,cases 49/49: services/api/src/api/tests/corporate/test_signing_ceremony.py (real rows; the seal stubbed as in the TS)
+tests,src/lib/signing/__tests__/ceremony.test.ts,done,cases 49/49: services/api/src/api/tests/corporate/test_signing_ceremony.py (real rows; the seal stubbed as in the TS)
+files,src/lib/signing/__tests__/certificate-pdf.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py (+3 on the printed PDF)
+tests,src/lib/signing/__tests__/certificate-pdf.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py (+3 on the printed PDF)
+files,src/lib/signing/__tests__/logo.test.ts,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py
+tests,src/lib/signing/__tests__/logo.test.ts,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py
+files,src/lib/signing/__tests__/pades-seal.test.ts,done,"cases 10/10: services/api/src/api/tests/corporate/test_pades_seal.py (+3: the B-LTA seal validated, a revocation answer missing, the HTTP authority)"
+tests,src/lib/signing/__tests__/pades-seal.test.ts,done,"cases 10/10: services/api/src/api/tests/corporate/test_pades_seal.py (+3: the B-LTA seal validated, a revocation answer missing, the HTTP authority)"
+files,src/lib/signing/__tests__/seal-fixture.ts,done,services/api/src/api/tests/corporate/seal_fixture.py; cases 0/0
+tests,src/lib/signing/__tests__/seal-fixture.ts,done,services/api/src/api/tests/corporate/seal_fixture.py; cases 0/0
+files,src/lib/signing/__tests__/signable-file.test.ts,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+tests,src/lib/signing/__tests__/signable-file.test.ts,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+files,src/lib/signing/__tests__/subjects.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+tests,src/lib/signing/__tests__/subjects.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+files,src/lib/signing/__tests__/visible-data.test.ts,done,cases 12/12: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+tests,src/lib/signing/__tests__/visible-data.test.ts,done,cases 12/12: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+db_objects,function:record_signing_signature,done,python_service: services/api/src/api/signing/signature_record.py; its own cases (tests/pg/signing-requests.pg.test.ts) are corporate.tests.01
+npm_deps,@libpdf/core,replaced,"services/api (pyhanko, MIT) in api/signing/pades_seal.py"
+stubs,api.signing.ceremony.start_signature,done,services/api/src/api/signing/ceremony.py
+stubs,api.signing.ceremony.poll_signature,done,services/api/src/api/signing/ceremony.py
+stubs,api.signing.ceremony.cancel_signature_session,done,services/api/src/api/signing/ceremony.py
+stubs,api.signing.ceremony.decline_signature,done,services/api/src/api/signing/ceremony.py
+stubs,api.signing.logo.SigningLogo,done,services/api/src/api/signing/logo.py
+stubs,api.signing.logo.MailLogo,done,services/api/src/api/signing/logo.py
+stubs,api.signing.logo.resolve_signing_logo,done,services/api/src/api/signing/logo.py
+stubs,api.signing.logo.mail_logo,done,services/api/src/api/signing/logo.py
+stubs,api.signing.logo.company_initials,done,services/api/src/api/signing/logo.py
+stubs,api.signing.format.format_signing_moment,done,services/api/src/api/signing/format.py
+stubs,api.signing.format.format_signing_short_moment,done,services/api/src/api/signing/format.py

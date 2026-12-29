@@ -928,10 +928,10 @@ api.agent.corporate_meetings_inputs.MeetingPatchBody,agent,corporate.api.01,"src
 api.agent.corporate_meetings_inputs.UpdateMeetingIn,agent,corporate.api.01,"src/lib/operations/corporate-meetings.ts (value stub, RULINGS ruling 1; pinned by tests/parity/corporate/test_parity_corporate_api01.py)",todo,
 api.agent.corporate_meetings_inputs.DecisionBody,agent,corporate.api.01,"src/lib/operations/corporate-meetings.ts (value stub, RULINGS ruling 1; pinned by tests/parity/corporate/test_parity_corporate_api01.py)",todo,
 api.agent.corporate_meetings_inputs.RecordDecisionIn,agent,corporate.api.01,"src/lib/operations/corporate-meetings.ts (value stub, RULINGS ruling 1; pinned by tests/parity/corporate/test_parity_corporate_api01.py)",todo,
-api.signing.ceremony.start_signature,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:startSignature (same module, corporate.api.07)",todo,
-api.signing.ceremony.poll_signature,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:pollSignature (same module, corporate.api.07)",todo,
-api.signing.ceremony.cancel_signature_session,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:cancelSignatureSession (same module, corporate.api.07)",todo,
-api.signing.ceremony.decline_signature,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:declineSignature (same module, corporate.api.07)",todo,
+api.signing.ceremony.start_signature,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:startSignature (same module, corporate.api.07)",done,services/api/src/api/signing/ceremony.py
+api.signing.ceremony.poll_signature,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:pollSignature (same module, corporate.api.07)",done,services/api/src/api/signing/ceremony.py
+api.signing.ceremony.cancel_signature_session,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:cancelSignatureSession (same module, corporate.api.07)",done,services/api/src/api/signing/ceremony.py
+api.signing.ceremony.decline_signature,corporate,corporate.api.01,"src/lib/signing/ceremony.ts:declineSignature (same module, corporate.api.07)",done,services/api/src/api/signing/ceremony.py
 api.signing.requests.signing_availability,corporate,corporate.api.01,"src/lib/signing/requests.ts:signingAvailability (same module, corporate.api.07)",todo,
 api.signing.requests.list_signing_requests,corporate,corporate.api.01,"src/lib/signing/requests.ts:listSigningRequests (same module, corporate.api.07)",todo,
 api.signing.requests.get_signing_request,corporate,corporate.api.01,"src/lib/signing/requests.ts:getSigningRequest (same module, corporate.api.07)",todo,
@@ -956,6 +956,7 @@ api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/der
 api.corporate.formation.documents.skatteverket.build_skatteverket,corporate,corporate.api.06,"src/lib/formation/documents/skatteverket.ts:buildSkatteverket (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/skatteverket.py
 api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,corporate,corporate.api.06,"src/lib/formation/documents/stiftelseurkund.ts:buildStiftelseurkund (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/stiftelseurkund.py
 api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,corporate,corporate.api.06,"src/lib/formation/documents/styrelseprotokoll.ts:buildStyrelseprotokoll (same chunk, part 2)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/styrelseprotokoll.py
+api.signing.seal.seal_signing_request,corporate,corporate.api.07,"src/lib/signing/seal.ts:sealSigningRequest (same module, corporate.api.07 part 2)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,
@@ -2005,15 +2006,15 @@ api.salary.run_verifikat_reversal.assert_corrected_salary_run_verifikat_reversib
 api.expenses.claim_verifikat_reversal.assert_expense_claim_verifikat_reversible,purchasing,platform.api.09,src/lib/expenses/claim-verifikat-reversal.ts:assertExpenseClaimVerifikatReversible,done,ported (purchasing.api.07); its needs_stub markers lifted
 api.transactions.payments.signing_link_expiry.format_signing_link_expiry,banking,platform.api.09,src/lib/payments/orders/signing-link-expiry.ts:formatSigningLinkExpiry,done,implemented: services/api/src/api/transactions/payments/signing_link_expiry.py
 api.sie.service.apply_invoice_reminder_provider_status,import_export,platform.api.09,"function:apply_invoice_reminder_provider_status (RPC, db_objects python_service; src/lib/email/delivery-reports.ts)",todo,
-api.signing.logo.SigningLogo,corporate,platform.api.09,src/lib/signing/logo.ts:SigningLogo (typed stub),todo,
-api.signing.logo.MailLogo,corporate,platform.api.09,src/lib/signing/logo.ts:MailLogo (typed stub),todo,
-api.signing.logo.resolve_signing_logo,corporate,platform.api.09,src/lib/signing/logo.ts:resolveSigningLogo,todo,
-api.signing.logo.mail_logo,corporate,platform.api.09,src/lib/signing/logo.ts:mailLogo,todo,
-api.signing.logo.company_initials,corporate,platform.api.09,src/lib/signing/logo.ts:companyInitials,todo,
+api.signing.logo.SigningLogo,corporate,platform.api.09,src/lib/signing/logo.ts:SigningLogo (typed stub),done,services/api/src/api/signing/logo.py
+api.signing.logo.MailLogo,corporate,platform.api.09,src/lib/signing/logo.ts:MailLogo (typed stub),done,services/api/src/api/signing/logo.py
+api.signing.logo.resolve_signing_logo,corporate,platform.api.09,src/lib/signing/logo.ts:resolveSigningLogo,done,services/api/src/api/signing/logo.py
+api.signing.logo.mail_logo,corporate,platform.api.09,src/lib/signing/logo.ts:mailLogo,done,services/api/src/api/signing/logo.py
+api.signing.logo.company_initials,corporate,platform.api.09,src/lib/signing/logo.ts:companyInitials,done,services/api/src/api/signing/logo.py
 api.signing.brand.SigningSenderBrand,corporate,platform.api.09,src/lib/signing/brand.ts:SigningSenderBrand (typed stub),done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
 api.signing.brand.signing_sender_brand,corporate,platform.api.09,src/lib/signing/brand.ts:signingSenderBrand,done,ported early by corporate.api.01: services/api/src/api/signing/brand.py
-api.signing.format.format_signing_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningMoment,todo,
-api.signing.format.format_signing_short_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningShortMoment,todo,
+api.signing.format.format_signing_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningMoment,done,services/api/src/api/signing/format.py
+api.signing.format.format_signing_short_moment,corporate,platform.api.09,src/lib/signing/format.ts:formatSigningShortMoment,done,services/api/src/api/signing/format.py
 api.agent.agent_reason.is_missing_column_error,agent,platform.api.10,"src/lib/pending-operations/agent-reason.ts:isMissingColumnError (TS body, a pure one-liner; trace_column reads it on every traced write)",todo,
 api.bookkeeping.kontantmetod_cutoff.record_kontantmetod_cutoff_link,bookkeeping,platform.knowledge.03,supabase/migrations/20261018131100_kontantmetod_cutoff_per_invoice_carry.sql:record_kontantmetod_cutoff_link,done,ported: services/api/src/api/bookkeeping/kontantmetod_cutoff.py (bookkeeping.delta.27)
 api.bookkeeping.voucher_display_amount.voucher_display_amount,bookkeeping,platform.knowledge.09,src/lib/bookkeeping/voucher-display-amount.ts:voucherDisplayAmount (shownAmounts of tests/pg/shown-amount-order.ts),done,ported: services/api/src/api/bookkeeping/voucher_display_amount.py

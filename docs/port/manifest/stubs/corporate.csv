@@ -121,3 +121,4 @@ api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/der
 api.corporate.formation.documents.skatteverket.build_skatteverket,corporate,corporate.api.06,"src/lib/formation/documents/skatteverket.ts:buildSkatteverket (same chunk, part 2)"
 api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,corporate,corporate.api.06,"src/lib/formation/documents/stiftelseurkund.ts:buildStiftelseurkund (same chunk, part 2)"
 api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,corporate,corporate.api.06,"src/lib/formation/documents/styrelseprotokoll.ts:buildStyrelseprotokoll (same chunk, part 2)"
+api.signing.seal.seal_signing_request,corporate,corporate.api.07,"src/lib/signing/seal.ts:sealSigningRequest (same module, corporate.api.07 part 2)"

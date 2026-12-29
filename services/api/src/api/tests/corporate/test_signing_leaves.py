@@ -334,6 +334,7 @@ class TestSubjects:
     assert not bankid_name_matches_slot("Kalle Svensson", "Karl Gustav", "Svensson")
     assert not bankid_name_matches_slot("Anna Svensson", "Anna", "Berg")
     assert not bankid_name_matches_slot("Svensson", "Anna", "Svensson")
+    assert not bankid_name_matches_slot("Kim", "Kim", "Kim")
 
   def test_says_what_a_board_member_signs_with_the_fiscal_year_and_the_role(self) -> None:
     subject = SigningSubject("a" * 64, "2026-01-01", "2026-12-31")
