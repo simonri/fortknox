@@ -18,3 +18,51 @@ files,src/extensions/general/push-notifications/manifest.json,dropped,deleted up
 files,src/extensions/general/push-notifications/notification-scheduler.ts,dropped,deleted upstream at f55bc8614
 files,src/extensions/general/push-notifications/notification-sender.ts,dropped,deleted upstream at f55bc8614
 files,src/extensions/general/push-notifications/payload-builders.ts,dropped,deleted upstream at f55bc8614
+files,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,replaced,actor whatsapp.inbox_sweep (services/api/src/api/whatsapp/jobs.py); api.whatsapp.sweep.run_sweep is a stub until channels.api.04
+routes,src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,replaced,actor whatsapp.inbox_sweep
+crons,/api/extensions/whatsapp-inbox/sweep/cron,replaced,"actor whatsapp.inbox_sweep, * * * * * UTC (services/api/src/api/whatsapp/jobs.py)"
+stubs,api.worker.cron_placeholders.whatsapp_inbox_sweep,done,ported: services/api/src/api/whatsapp/jobs.py
+files,src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 5/5 (the 401 for a rejected cron secret: the actor takes no request)
+tests,src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 5/5 (the 401 for a rejected cron secret: the actor takes no request)
+files,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,replaced,actor whatsapp.inbox_retention (services/api/src/api/whatsapp/jobs.py)
+routes,src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,replaced,actor whatsapp.inbox_retention
+crons,/api/extensions/whatsapp-inbox/retention/cron,replaced,"actor whatsapp.inbox_retention, 15 4 * * * UTC (services/api/src/api/whatsapp/jobs.py)"
+stubs,api.worker.cron_placeholders.whatsapp_inbox_retention,done,ported: services/api/src/api/whatsapp/jobs.py
+files,src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 3/3 (the 401 for a rejected cron secret: the actor takes no request)
+tests,src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 3/3 (the 401 for a rejected cron secret: the actor takes no request)
+files,src/extensions/general/email/index.ts,done,services/api/src/api/mail/email_extension.py; registerEmailService is api.mailer.provider.configure_email_service (api.common.init)
+files,src/extensions/general/email/lib/delivery-webhook.ts,done,services/api/src/api/mail/delivery_webhook.py
+files,src/extensions/general/email/lib/email-provider.ts,done,services/api/src/api/mailer/provider.py
+files,src/extensions/general/email/lib/resend-service.ts,done,"services/api/src/api/mailer/resend.py (httpx, resend_inbound.resend_request)"
+files,src/extensions/general/email/lib/sending-domains.ts,done,"services/api/src/api/mail/sending_domains.py, queries in mail/repository.py"
+files,src/extensions/general/email/lib/smtp-service.ts,done,services/api/src/api/mailer/smtp.py (the transport was ported by the platform module gate)
+files,src/extensions/general/email/__tests__/delivery-webhook.test.ts,done,services/api/src/api/tests/channels/test_email_delivery_webhook.py; cases 25/25
+tests,src/extensions/general/email/__tests__/delivery-webhook.test.ts,done,services/api/src/api/tests/channels/test_email_delivery_webhook.py; cases 25/25
+files,src/extensions/general/email/__tests__/email-provider.test.ts,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 5/5
+tests,src/extensions/general/email/__tests__/email-provider.test.ts,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 5/5
+files,src/extensions/general/email/__tests__/resend-service.test.ts,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 24/24
+tests,src/extensions/general/email/__tests__/resend-service.test.ts,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 24/24
+files,src/extensions/general/email/__tests__/sending-domain-routes.test.ts,done,services/api/src/api/tests/channels/test_email_sending_domain_routes.py; cases 18/18
+tests,src/extensions/general/email/__tests__/sending-domain-routes.test.ts,done,services/api/src/api/tests/channels/test_email_sending_domain_routes.py; cases 18/18
+files,src/extensions/general/email/__tests__/sending-domains.test.ts,done,services/api/src/api/tests/channels/test_email_sending_domains.py; cases 55/55
+tests,src/extensions/general/email/__tests__/sending-domains.test.ts,done,services/api/src/api/tests/channels/test_email_sending_domains.py; cases 55/55
+files,src/extensions/general/email/__tests__/smtp-service.test.ts,done,services/api/src/api/tests/platform/test_mail_smtp.py; cases 16/16
+tests,src/extensions/general/email/__tests__/smtp-service.test.ts,done,services/api/src/api/tests/platform/test_mail_smtp.py; cases 16/16
+stubs,api.mail.service.claim_sending_domain,done,ported: services/api/src/api/mail/sending_domains.py
+stubs,api.mail.service.update_sending_domain_settings,done,ported: services/api/src/api/mail/sending_domains.py
+stubs,api.mail.service.remove_sending_domain,done,ported: services/api/src/api/mail/sending_domains.py
+env,EMAIL_PROVIDER,replaced,FORTKNOX_EMAIL_PROVIDER (api.mailer.provider)
+env,RESEND_API_KEY,replaced,FORTKNOX_RESEND_API_KEY
+env,RESEND_FROM_EMAIL,replaced,FORTKNOX_MAIL_FROM
+env,SMTP_HOST,replaced,FORTKNOX_SMTP_HOST
+env,SMTP_PORT,replaced,FORTKNOX_SMTP_PORT
+env,SMTP_SECURE,replaced,FORTKNOX_SMTP_USE_TLS
+env,SMTP_USER,replaced,FORTKNOX_SMTP_USERNAME
+env,SMTP_PASS,replaced,FORTKNOX_SMTP_PASSWORD
+env,SMTP_FROM_EMAIL,replaced,FORTKNOX_MAIL_FROM
+env,SMTP_REQUIRE_TLS,replaced,FORTKNOX_SMTP_REQUIRE_TLS
+env,SMTP_TLS_REJECT_UNAUTHORIZED,replaced,FORTKNOX_SMTP_TLS_REJECT_UNAUTHORIZED
+env,RESEND_INBOUND_WEBHOOK_SECRET,replaced,FORTKNOX_RESEND_INBOUND_WEBHOOK_SECRET
+files,src/extensions/general/whatsapp-inbox/lib/retention.ts,done,"ported early by channels.api.01: services/api/src/api/whatsapp/retention.py, queries in whatsapp/repository.py"
+files,src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
+tests,src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7

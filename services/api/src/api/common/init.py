@@ -18,7 +18,7 @@ In Fortknox:
 - `registerConnectPaymentsProvider()`: here (api.transactions.payments.initiation_connect). Without a Connect key it
   registers nothing and every payments door answers unavailable;
 - register the configured Peppol transports: here (api.invoices.transports, Qvalia and the connector);
-- register the outbound email service (SMTP, api.mailer.smtp) when it is configured: here.
+- register the outbound email service (SMTP or Resend, api.mailer.provider): here.
 
 `ensure_initialized()` is called once by the API app and by the worker at startup. Idempotent.
 """
@@ -27,7 +27,7 @@ import os
 
 from api.common.analytics.ensure_observability import ensure_observability
 from api.common.logger import create_logger
-from api.mailer.smtp import configure_email_service
+from api.mailer.provider import configure_email_service
 from api.settings import settings
 
 log = create_logger("init")
@@ -74,7 +74,7 @@ def ensure_initialized() -> None:
   # ensureObservability(): PostHog Error Tracking, gated on the token, so with none (core, CI, self-hosted) the sink
   # stays the no-op and PostHog is never constructed and never contacted.
   ensure_observability()
-  # Outbound mail over SMTP when it is configured (PLAN 4.6; Accounted's createEmailService for EMAIL_PROVIDER=smtp).
+  # Outbound mail: what the email extension registered when it was loaded (createEmailService).
   configure_email_service()
   # The Peppol Access Point adapters the environment configures (lib/init.ts registerConfiguredPeppolTransports).
   # Imported here: the transports reach the invoicing package, which imports far more than init needs at import time.

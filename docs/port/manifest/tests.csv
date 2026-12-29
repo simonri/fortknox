@@ -358,8 +358,8 @@ src/app/api/extensions/skatteverket/vat/kvittenser/cron/__tests__/route.test.ts,
 src/app/api/extensions/stripe/callback/__tests__/route.test.ts,test,webshops,16,401,todo,
 src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,test,webshops,11,233,todo,
 src/app/api/extensions/tic/budget/cron/__tests__/route.test.ts,test,company_lookup,4,99,todo,
-src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,test,channels,3,91,todo,
-src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,test,channels,5,149,todo,
+src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,test,channels,3,91,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 3/3 (the 401 for a rejected cron secret: the actor takes no request)
+src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,test,channels,5,149,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 5/5 (the 401 for a rejected cron secret: the actor takes no request)
 src/app/api/extensions/woocommerce/__tests__/approver-binding.test.ts,test,webshops,1,70,todo,
 src/app/api/extensions/woocommerce/__tests__/callback.test.ts,test,webshops,10,236,todo,
 src/app/api/extensions/woocommerce/__tests__/return.test.ts,test,webshops,12,278,todo,
@@ -1334,13 +1334,13 @@ src/extensions/general/cloud-backup/lib/__tests__/sync-providers.test.ts,test,im
 src/extensions/general/cloud-backup/lib/__tests__/sync.test.ts,test,import_export,32,835,done,services/api/src/api/tests/import_export/test_backup_sync.py; cases 32/32
 src/extensions/general/cloud-backup/lib/__tests__/upload-chunks.test.ts,test,import_export,5,66,done,"ported early by import_export.api.05 part 2: services/api/src/api/tests/import_export/test_backup_upload_chunks.py; cases 5/5, plus closing the source when an upload ends early"
 src/extensions/general/document-extraction/__tests__/handler.test.ts,test,documents,17,251,done,delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_extraction_extension.py; cases 17/17
-src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,tenancy,11,328,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin write cases are split: the predicate and the owner's write run, the member/outsider refusals are needs_stub on channels' api.mail.service sending-domain writers)"
-src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,channels,25,491,todo,
-src/extensions/general/email/__tests__/email-provider.test.ts,test,channels,5,51,todo,
-src/extensions/general/email/__tests__/resend-service.test.ts,test,channels,22,271,todo,
-src/extensions/general/email/__tests__/sending-domain-routes.test.ts,test,channels,18,319,todo,
-src/extensions/general/email/__tests__/sending-domains.test.ts,test,channels,49,840,todo,
-src/extensions/general/email/__tests__/smtp-service.test.ts,test,channels,16,263,todo,
+src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,tenancy,11,328,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin refusals run on api.mail.sending_domains since channels.api.01)"
+src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,channels,25,491,done,services/api/src/api/tests/channels/test_email_delivery_webhook.py; cases 25/25
+src/extensions/general/email/__tests__/email-provider.test.ts,test,channels,5,51,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 5/5
+src/extensions/general/email/__tests__/resend-service.test.ts,test,channels,22,271,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 24/24
+src/extensions/general/email/__tests__/sending-domain-routes.test.ts,test,channels,18,319,done,services/api/src/api/tests/channels/test_email_sending_domain_routes.py; cases 18/18
+src/extensions/general/email/__tests__/sending-domains.test.ts,test,channels,49,840,done,services/api/src/api/tests/channels/test_email_sending_domains.py; cases 55/55
+src/extensions/general/email/__tests__/smtp-service.test.ts,test,channels,16,263,done,services/api/src/api/tests/platform/test_mail_smtp.py; cases 16/16
 src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,banking,57,1994,done,services/api/src/api/tests/banking/test_enable_banking_accounts_route.py; cases 57/57 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/aggregator-routing.test.ts,test,banking,6,166,done,services/api/src/api/tests/banking/test_enable_banking_aggregator_routing.py; cases 6/6 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/attach-route.test.ts,test,banking,7,71,done,services/api/src/api/tests/banking/test_enable_banking_attach_route.py; cases 7/7 (banking.delta.07)
@@ -1891,7 +1891,7 @@ src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,test,chann
 src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,test,channels,8,64,todo,
 src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,test,channels,26,923,todo,
 src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,test,channels,11,227,todo,
-src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,channels,7,209,todo,
+src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,channels,7,209,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
 src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,test,channels,9,102,todo,
 src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,test,channels,18,602,todo,
 src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,test,channels,55,1342,todo,

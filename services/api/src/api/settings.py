@@ -225,11 +225,14 @@ class Settings(BaseSettings):
   MAIL_FROM: str = "Fortknox <noreply@fortknox.example>"
   # The shared inbound mail domain (Accounted's RESEND_INBOUND_DOMAIN); no tenant may send as it or a subdomain.
   MAIL_INBOUND_DOMAIN: str = ""
-  # The invoice inbox's Resend inbound adapter (api.supplier_invoices.resend_inbound): the API key that reads received
-  # mail, and the Svix secret the /inbound webhook is signed with (Accounted's RESEND_API_KEY and
-  # RESEND_INBOUND_WEBHOOK_SECRET).
+  # Who sends outgoing mail (api.mailer.provider, Accounted's EMAIL_PROVIDER): "resend" or "smtp"; empty: Resend when
+  # RESEND_API_KEY is set, else SMTP.
+  EMAIL_PROVIDER: str = ""
+  # Resend: the API key (outgoing mail, company sending domains, received mail in api.supplier_invoices.resend_inbound)
+  # and the Svix secrets of its two webhooks, the invoice inbox's /inbound and the email extension's /delivery-status.
   RESEND_API_KEY: str = ""
   RESEND_INBOUND_WEBHOOK_SECRET: str = ""
+  RESEND_DELIVERY_WEBHOOK_SECRET: str = ""
 
   # Uploaded files (attachments, invoices) go to an S3-compatible bucket
   # (MinIO in the local stack); without one, development and tests use a

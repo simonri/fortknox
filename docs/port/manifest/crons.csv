@@ -30,8 +30,8 @@ path,schedule,module,source,status,notes
 /api/extensions/skatteverket/agi/kvittenser/cron,*/15 * * * *,skatteverket,vercel,replaced,"actor skatteverket.agi_kvittenser, */15 * * * * UTC (services/api/src/api/skatteverket/jobs.py)"
 /api/extensions/skatteverket/vat/kvittenser/cron,30 */2 * * *,skatteverket,vercel,replaced,"actor skatteverket.vat_kvittenser, 30 */2 * * * UTC (services/api/src/api/skatteverket/jobs.py)"
 /api/webhooks/dispatch/cron,* * * * *,events,vercel,replaced,"actor webhooks.dispatch, CronTrigger * * * * * UTC (services/api/src/api/webhooks/jobs.py)"
-/api/extensions/whatsapp-inbox/sweep/cron,* * * * *,channels,vercel,todo,
-/api/extensions/whatsapp-inbox/retention/cron,15 4 * * *,channels,vercel,todo,
+/api/extensions/whatsapp-inbox/sweep/cron,* * * * *,channels,vercel,replaced,"actor whatsapp.inbox_sweep, * * * * * UTC (services/api/src/api/whatsapp/jobs.py)"
+/api/extensions/whatsapp-inbox/retention/cron,15 4 * * *,channels,vercel,replaced,"actor whatsapp.inbox_retention, 15 4 * * * UTC (services/api/src/api/whatsapp/jobs.py)"
 /api/extensions/invoice-inbox/sweep/cron,*/2 * * * *,purchasing,vercel,replaced,"actor supplier_invoices.inbox_sweep, */2 * * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
 /api/extensions/invoice-inbox/underlag-reconcile/cron,45 5 * * *,purchasing,vercel,replaced,"actor supplier_invoices.underlag_reconcile, 45 5 * * * UTC (services/api/src/api/supplier_invoices/jobs.py)"
 /api/extensions/arcim-migration/worker/cron,* * * * *,import_export,vercel,replaced,"actor migration_providers.arcim_worker, * * * * * UTC (services/api/src/api/migration_providers/jobs.py)"

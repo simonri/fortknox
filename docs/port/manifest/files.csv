@@ -985,10 +985,10 @@ src/app/api/extensions/stripe/transactions/cron/__tests__/route.test.ts,test,api
 src/app/api/extensions/stripe/transactions/cron/route.ts,route,api,37,webshops,webshops.api.01,todo,
 src/app/api/extensions/tic/budget/cron/__tests__/route.test.ts,test,api,99,company_lookup,company_lookup.api.04,todo,
 src/app/api/extensions/tic/budget/cron/route.ts,route,api,60,company_lookup,company_lookup.api.04,todo,
-src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,test,api,91,channels,channels.api.01,todo,
-src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,route,api,29,channels,channels.api.01,todo,
-src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,test,api,149,channels,channels.api.01,todo,
-src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,route,api,58,channels,channels.api.01,todo,
+src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.ts,test,api,91,channels,channels.api.01,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 3/3 (the 401 for a rejected cron secret: the actor takes no request)
+src/app/api/extensions/whatsapp-inbox/retention/cron/route.ts,route,api,29,channels,channels.api.01,replaced,actor whatsapp.inbox_retention (services/api/src/api/whatsapp/jobs.py)
+src/app/api/extensions/whatsapp-inbox/sweep/cron/__tests__/route.test.ts,test,api,149,channels,channels.api.01,done,services/api/src/api/tests/channels/test_whatsapp_crons.py; cases 5/5 (the 401 for a rejected cron secret: the actor takes no request)
+src/app/api/extensions/whatsapp-inbox/sweep/cron/route.ts,route,api,58,channels,channels.api.01,replaced,actor whatsapp.inbox_sweep (services/api/src/api/whatsapp/jobs.py); api.whatsapp.sweep.run_sweep is a stub until channels.api.04
 src/app/api/extensions/woocommerce/__tests__/approver-binding.test.ts,test,api,70,webshops,webshops.api.01,todo,
 src/app/api/extensions/woocommerce/__tests__/callback.test.ts,test,api,236,webshops,webshops.api.01,todo,
 src/app/api/extensions/woocommerce/__tests__/return.test.ts,test,api,278,webshops,webshops.api.01,todo,
@@ -4181,19 +4181,19 @@ src/extensions/general/cloud-backup/types.ts,extension,api,233,import_export,imp
 src/extensions/general/document-extraction/__tests__/handler.test.ts,test,api,251,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/tests/documents/test_extraction_extension.py; cases 17/17 (the Underlag items, the mirror and the stamps are real rows)"
 src/extensions/general/document-extraction/index.ts,extension,api,228,documents,documents.api.01,done,"delta b0b481b9d..f55bc8614 ported (documents.delta.01): services/api/src/api/documents/extraction_extension.py (company-scoped download through bookkeeping.download_document_object_of_company; extract_and_mirror and carry_reading_to_queued_items from api.documents.inbox_extraction, ported early for documents.api.04; failed:exception stamped then raised; registered in api.integrations.loader FIRST_PARTY_ENTRY_POINTS)"
 src/extensions/general/document-extraction/manifest.json,extension,api,17,documents,documents.api.01,done,the catalog entry is api.integrations.catalog's (integrations_core); the entry point line is in api.integrations.loader
-src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,api,328,tenancy,channels.api.01,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin write cases are split: the predicate and the owner's write run, the member/outsider refusals are needs_stub on channels' api.mail.service sending-domain writers)"
-src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,api,491,channels,channels.api.01,todo,
-src/extensions/general/email/__tests__/email-provider.test.ts,test,api,51,channels,channels.api.01,todo,
-src/extensions/general/email/__tests__/resend-service.test.ts,test,api,271,channels,channels.api.01,todo,
-src/extensions/general/email/__tests__/sending-domain-routes.test.ts,test,api,319,channels,channels.api.01,todo,
-src/extensions/general/email/__tests__/sending-domains.test.ts,test,api,840,channels,channels.api.01,todo,
-src/extensions/general/email/__tests__/smtp-service.test.ts,test,api,263,channels,channels.api.01,todo,
-src/extensions/general/email/index.ts,extension,api,356,channels,channels.api.01,todo,
-src/extensions/general/email/lib/delivery-webhook.ts,extension,api,162,channels,channels.api.01,todo,
-src/extensions/general/email/lib/email-provider.ts,extension,api,28,channels,channels.api.01,todo,
-src/extensions/general/email/lib/resend-service.ts,extension,api,190,channels,channels.api.01,todo,
-src/extensions/general/email/lib/sending-domains.ts,extension,api,713,channels,channels.api.01,todo,
-src/extensions/general/email/lib/smtp-service.ts,extension,api,244,channels,channels.api.01,todo,
+src/extensions/general/email/__tests__/company-sending-domains.pg.test.ts,pg_test,api,328,tenancy,channels.api.01,done,"delta b0b481b9d..f55bc8614: +60/-0; services/api/src/api/tests/integrity/test_pg_company_sending_domains.py; cases 11/11 (constraints, unique indexes, the tenant-guard trigger with the new migration-reset pair case (20261018134300, brought to the pin by the tenancy module gate) and the scoped read run; the owner/admin refusals run on api.mail.sending_domains since channels.api.01)"
+src/extensions/general/email/__tests__/delivery-webhook.test.ts,test,api,491,channels,channels.api.01,done,services/api/src/api/tests/channels/test_email_delivery_webhook.py; cases 25/25
+src/extensions/general/email/__tests__/email-provider.test.ts,test,api,51,channels,channels.api.01,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 5/5
+src/extensions/general/email/__tests__/resend-service.test.ts,test,api,271,channels,channels.api.01,done,services/api/src/api/tests/channels/test_email_resend_service.py; cases 24/24
+src/extensions/general/email/__tests__/sending-domain-routes.test.ts,test,api,319,channels,channels.api.01,done,services/api/src/api/tests/channels/test_email_sending_domain_routes.py; cases 18/18
+src/extensions/general/email/__tests__/sending-domains.test.ts,test,api,840,channels,channels.api.01,done,services/api/src/api/tests/channels/test_email_sending_domains.py; cases 55/55
+src/extensions/general/email/__tests__/smtp-service.test.ts,test,api,263,channels,channels.api.01,done,services/api/src/api/tests/platform/test_mail_smtp.py; cases 16/16
+src/extensions/general/email/index.ts,extension,api,356,channels,channels.api.01,done,services/api/src/api/mail/email_extension.py; registerEmailService is api.mailer.provider.configure_email_service (api.common.init)
+src/extensions/general/email/lib/delivery-webhook.ts,extension,api,162,channels,channels.api.01,done,services/api/src/api/mail/delivery_webhook.py
+src/extensions/general/email/lib/email-provider.ts,extension,api,28,channels,channels.api.01,done,services/api/src/api/mailer/provider.py
+src/extensions/general/email/lib/resend-service.ts,extension,api,190,channels,channels.api.01,done,"services/api/src/api/mailer/resend.py (httpx, resend_inbound.resend_request)"
+src/extensions/general/email/lib/sending-domains.ts,extension,api,713,channels,channels.api.01,done,"services/api/src/api/mail/sending_domains.py, queries in mail/repository.py"
+src/extensions/general/email/lib/smtp-service.ts,extension,api,244,channels,channels.api.01,done,services/api/src/api/mailer/smtp.py (the transport was ported by the platform module gate)
 src/extensions/general/email/manifest.json,extension,api,39,channels,channels.api.01,todo,
 src/extensions/general/enable-banking/__tests__/accounts-route.test.ts,test,api,1994,banking,banking.api.03,done,services/api/src/api/tests/banking/test_enable_banking_accounts_route.py; cases 57/57 (banking.delta.07)
 src/extensions/general/enable-banking/__tests__/aggregator-routing.test.ts,test,api,166,banking,banking.delta.07,done,services/api/src/api/tests/banking/test_enable_banking_aggregator_routing.py; cases 6/6 (banking.delta.07)
@@ -4961,7 +4961,7 @@ src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,test,api,2
 src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,test,api,64,channels,channels.api.03,todo,
 src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,test,api,923,channels,channels.api.04,todo,
 src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,test,api,227,channels,channels.api.04,todo,
-src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,api,209,channels,channels.api.04,todo,
+src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,api,209,channels,channels.api.04,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
 src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,test,api,102,channels,channels.api.05,todo,
 src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,test,api,602,channels,channels.api.04,todo,
 src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,test,api,1342,channels,channels.api.02,todo,
@@ -4981,7 +4981,7 @@ src/extensions/general/whatsapp-inbox/lib/messages.ts,extension,api,492,channels
 src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,extension,api,76,channels,channels.api.03,todo,
 src/extensions/general/whatsapp-inbox/lib/process-inbound.ts,extension,api,1602,channels,channels.api.04,todo,
 src/extensions/general/whatsapp-inbox/lib/questions.ts,extension,api,138,channels,channels.api.04,todo,
-src/extensions/general/whatsapp-inbox/lib/retention.ts,extension,api,168,channels,channels.api.04,todo,
+src/extensions/general/whatsapp-inbox/lib/retention.ts,extension,api,168,channels,channels.api.04,done,"ported early by channels.api.01: services/api/src/api/whatsapp/retention.py, queries in whatsapp/repository.py"
 src/extensions/general/whatsapp-inbox/lib/routing.ts,extension,api,83,channels,channels.api.05,todo,
 src/extensions/general/whatsapp-inbox/lib/sweep.ts,extension,api,648,channels,channels.api.04,todo,
 src/extensions/general/whatsapp-inbox/lib/webhook-parse.ts,extension,api,255,channels,channels.api.04,todo,

@@ -1,0 +1,2 @@
+stub,owner_module,needed_by_chunk,ts_source
+api.whatsapp.sweep.run_sweep,channels,channels.api.01,src/extensions/general/whatsapp-inbox/lib/sweep.ts:runSweep (whatsapp.inbox_sweep; ported by channels.api.04)
