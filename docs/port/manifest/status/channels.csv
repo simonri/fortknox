@@ -131,7 +131,7 @@ files,src/extensions/general/whatsapp-inbox/lib/messages.ts,done,ported early by
 files,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/phone_crypto.py; its own test file stays with its chunk
 files,src/extensions/general/whatsapp-inbox/lib/webhook-parse.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_parse.py; its own test file stays with its chunk
 files,src/extensions/general/whatsapp-inbox/lib/webhook-verify.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_verify.py; its own test file stays with its chunk
-files,src/extensions/general/whatsapp-inbox/lib/company-question.ts,todo,services/api/src/api/whatsapp/company_question.py has the answer half (channels.api.02): loadCompanyOptions and askCompanyQuestion remain
+files,src/extensions/general/whatsapp-inbox/lib/company-question.ts,done,services/api/src/api/whatsapp/company_question.py (the answer half came with channels.api.02)
 files,src/extensions/general/whatsapp-inbox/lib/list-question.ts,todo,services/api/src/api/whatsapp/list_question.py has the button ids; the marker and clearEndedListQuestion (channels.api.02); the rest are stubs
 files,src/extensions/general/whatsapp-inbox/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
 env,WHATSAPP_ACCESS_TOKEN,replaced,FORTKNOX_WHATSAPP_ACCESS_TOKEN (api.whatsapp.graph_api)
@@ -144,3 +144,11 @@ env,WHATSAPP_PUBLIC_NUMBER,replaced,FORTKNOX_WHATSAPP_PUBLIC_NUMBER (api.whatsap
 db_objects,policy:whatsapp_phone_links.whatsapp_phone_links_select_own,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py TestGetLink test_includes_the_7_day_health_counters_for_the_caller_link_only
 db_objects,policy:whatsapp_phone_links.whatsapp_phone_links_update_own,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py TestUnmute / TestRevoke / TestDefaultCompany (the other user's link is untouched)
 chunks,channels.api.02,done,
+files,src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
+tests,src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
+files,src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
+tests,src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
+files,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (8 needs_stub until channels.api.04 ports process-inbound.ts and sweep.ts)
+tests,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (8 needs_stub until channels.api.04 ports process-inbound.ts and sweep.ts)
+files,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
+tests,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)

@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+import pytest_asyncio
 from api.companies import trusted_origin
 from api.integrations.registry import extension_registry
 from api.mail import search_service, sending_domains
@@ -16,8 +17,12 @@ from api.mail.mail_extension import mail_extension
 from api.settings import settings
 from api.supplier_invoices.resend_inbound import ResendResult
 from api.tests.banking.enable_banking_harness import RecordingLog
+from api.tests.channels.whatsapp_harness import PHONE, Chat, Linked
+from api.tests.fixtures.pg import insert_company, insert_company_member, insert_user
 from api.tests.import_export.backup_wire import Wire
 from api.whatsapp.extension import whatsapp_inbox_extension
+from api.whatsapp.phone_crypto import hash_phone
+from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -172,6 +177,21 @@ def whatsapp_settings(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
   }.items():
     monkeypatch.setattr(settings, name, value)
   return monkeypatch
+
+
+@pytest_asyncio.fixture
+async def chat(app: FastAPI, session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Chat:
+  return Chat(app, session, monkeypatch)
+
+
+@pytest_asyncio.fixture
+async def linked(chat: Chat) -> Linked:
+  user = await insert_user(chat.session)
+  companies = [await insert_company(chat.session, user, name=name) for name in ("Bolag A AB", "Bolag B AB")]
+  for company in companies:
+    await insert_company_member(chat.session, company, user, "owner")
+  link = await chat.insert("whatsapp_phone_links", user_id=user, phone_hash=hash_phone(PHONE), phone_enc="enc", phone_masked="+46 70 *** ** 67")
+  return Linked(chat, user, companies, link)
 
 
 @pytest.fixture

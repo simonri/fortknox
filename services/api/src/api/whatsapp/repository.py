@@ -118,18 +118,28 @@ async def read_sent_templates(session: AsyncSession, phone_hash: str, templates:
   )
 
 
+async def template_sent_since(session: AsyncSession, conversation_id: UUID, template: str, since: datetime) -> bool:
+  found = await fetch(
+    session,
+    """SELECT id FROM whatsapp_messages
+        WHERE direction = 'outbound' AND conversation_id = :c AND raw_payload->>'template' = :template AND created_at >= :since LIMIT 1""",
+    {"c": conversation_id, "template": template, "since": since},
+  )
+  return found.first is not None
+
+
 async def find_quoted_item(session: AsyncSession, wamid: str) -> UUID | None:
   found = await fetch(session, "SELECT inbox_item_id FROM whatsapp_messages WHERE wamid = :wamid AND inbox_item_id IS NOT NULL LIMIT 1", {"wamid": wamid})
   return found.first["inbox_item_id"] if found.first else None
 
 
-async def expire_parked_messages(session: AsyncSession, conversation_id: UUID, *, parked: str, expired: str, before: datetime) -> Fetched:
-  """Stamp the parked rows older than `before`: the stamped ids."""
+async def mark_parked_messages(session: AsyncSession, conversation_id: UUID, *, parked: str, marker: str, before: datetime | None = None) -> Fetched:
+  """Stamp the conversation's parked rows, only those older than `before` when it is given: the stamped ids."""
   return await fetch(
     session,
-    """UPDATE whatsapp_messages SET error_message = :expired
-        WHERE conversation_id = :c AND processing_status = 'skipped' AND error_message = :parked AND created_at < :before RETURNING id""",
-    {"c": conversation_id, "parked": parked, "expired": expired, "before": before},
+    f"""UPDATE whatsapp_messages SET error_message = :marker
+        WHERE conversation_id = :c AND processing_status = 'skipped' AND error_message = :parked{" AND created_at < :before" if before else ""} RETURNING id""",
+    {"c": conversation_id, "parked": parked, "marker": marker, **({"before": before} if before else {})},
   )
 
 
@@ -301,6 +311,16 @@ async def touch_conversation(session: AsyncSession, conversation_id: UUID, now: 
   )
 
 
+async def open_company_question(session: AsyncSession, conversation_id: UUID, context: dict[str, Any]) -> Fetched:
+  """Move the conversation to awaiting_company unless it already is there: the written row, or none for whoever comes second."""
+  return await fetch(
+    session,
+    """UPDATE whatsapp_conversations SET state = 'awaiting_company', context = CAST(:context AS jsonb)
+        WHERE id = :id AND state <> 'awaiting_company' RETURNING *""",
+    {"id": conversation_id, "context": json.dumps(context)},
+  )
+
+
 async def claim_pending_ack(session: AsyncSession, conversation_id: UUID, now: datetime) -> Fetched:
   return await fetch(
     session,
@@ -318,6 +338,16 @@ async def read_conversations_holding(session: AsyncSession, question_id: str, li
 
 
 # ── Companies ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+async def read_receipt_companies(session: AsyncSession, user_id: UUID) -> Fetched:
+  """The live companies whose receipts the user may send in, as find_receipt_membership checks one."""
+  return await fetch(
+    session,
+    """SELECT c.id, c.name FROM companies c
+        WHERE c.archived_at IS NULL AND EXISTS (SELECT 1 FROM company_members m WHERE m.company_id = c.id AND m.user_id = :u AND m.role <> :invoicer)""",
+    {"u": user_id, "invoicer": INVOICER_ROLE},
+  )
 
 
 async def find_receipt_membership(session: AsyncSession, user_id: UUID, company_id: str) -> Fetched:

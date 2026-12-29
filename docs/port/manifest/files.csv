@@ -4943,10 +4943,10 @@ src/extensions/general/tic/manifest.json,extension,api,31,company_lookup,company
 src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,test,api,466,channels,channels.api.04,todo,
 src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,test,api,113,channels,channels.api.05,todo,
 src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,test,api,408,channels,channels.api.04,todo,
-src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,test,api,882,channels,channels.api.03,todo,
+src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,test,api,882,channels,channels.api.03,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
 src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,test,api,174,channels,channels.api.04,todo,
-src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,test,api,379,channels,channels.api.03,todo,
-src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,api,560,channels,channels.api.03,todo,
+src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,test,api,379,channels,channels.api.03,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
+src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,api,560,channels,channels.api.03,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (8 needs_stub until channels.api.04 ports process-inbound.ts and sweep.ts)
 src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,test,api,125,channels,channels.api.03,todo,
 src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,test,api,39,channels,channels.api.03,todo,
 src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,test,api,232,channels,channels.api.02,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
@@ -4956,7 +4956,7 @@ src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,t
 src/extensions/general/whatsapp-inbox/__tests__/list-question-webhook.test.ts,test,api,571,channels,channels.api.05,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question-worker.test.ts,test,api,438,channels,channels.api.05,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,test,api,2694,channels,channels.api.05,todo,
-src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,test,api,181,channels,channels.api.03,todo,
+src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,test,api,181,channels,channels.api.03,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
 src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,test,api,227,channels,channels.api.03,todo,
 src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,test,api,64,channels,channels.api.03,todo,
 src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,test,api,923,channels,channels.api.04,todo,
@@ -4969,7 +4969,7 @@ src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,test,api,
 src/extensions/general/whatsapp-inbox/index.ts,extension,api,1192,channels,channels.api.02,done,services/api/src/api/whatsapp/extension.py (routes and event handlers) and webhook.py (message handling)
 src/extensions/general/whatsapp-inbox/lib/arrival.ts,extension,api,73,channels,channels.api.05,todo,
 src/extensions/general/whatsapp-inbox/lib/chat-mime.ts,extension,api,20,channels,channels.api.02,done,services/api/src/api/whatsapp/chat_mime.py
-src/extensions/general/whatsapp-inbox/lib/company-question.ts,extension,api,632,channels,channels.api.03,todo,services/api/src/api/whatsapp/company_question.py has the answer half (channels.api.02): loadCompanyOptions and askCompanyQuestion remain
+src/extensions/general/whatsapp-inbox/lib/company-question.ts,extension,api,632,channels,channels.api.03,done,services/api/src/api/whatsapp/company_question.py (the answer half came with channels.api.02)
 src/extensions/general/whatsapp-inbox/lib/conversation.ts,extension,api,536,channels,channels.api.03,done,ported early by channels.api.02: services/api/src/api/whatsapp/conversation.py and rows.py; its own test file stays with its chunk
 src/extensions/general/whatsapp-inbox/lib/graph-api.ts,extension,api,613,channels,channels.api.03,done,ported early by channels.api.02: services/api/src/api/whatsapp/graph_api.py; its own test file stays with its chunk
 src/extensions/general/whatsapp-inbox/lib/interpret-answer.ts,extension,api,147,channels,channels.api.03,todo,
