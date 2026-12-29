@@ -82,10 +82,10 @@ def fit_logo(width: int, height: int, box: Size) -> Size:
 
 def mail_logo(logo_url: str | None, logo: SigningLogo | None, box: Size = _MAIL_BOX) -> MailLogo | None:
   """The logo for a mail: the stored https URL at its display size, or None to draw initials instead."""
-  href = url_href(logo_url) if logo_url and logo else None
-  if href is None or logo is None:
+  if not logo_url or logo is None or url_protocol(logo_url) != "https:":
     return None
-  if url_protocol(href) != "https:" or not _MAIL_SAFE_LOGO.search(url_pathname(href) or ""):
+  href = url_href(logo_url)
+  if href is None or not _MAIL_SAFE_LOGO.search(url_pathname(href) or ""):
     return None
   return MailLogo(href, *fit_logo(logo.width, logo.height, box))
 

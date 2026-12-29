@@ -395,7 +395,7 @@ async def decline_signature(scope: SignerScope, *, reason: str | None, now: floa
   # request.
   if not await repository.decline_request(session, request["id"], at):
     return _refused("SIGNING_REQUEST_CLOSED")
-  await repository.decline_signer(session, signer["id"], at, js_slice(js_trim(reason or ""), 0, SIGNING_DECLINE_REASON_MAX) or None)
+  await repository.decline_signer(session, signer["id"], at, js_slice(js_trim(reason or ""), SIGNING_DECLINE_REASON_MAX) or None)
   declined = SigningDeclined(signing_request_id=request["id"], signer_id=signer["id"], position=signer["position"], **_sender(request))
   await event_bus.emit(event(declined), session=session)
   return _done({"declined": True})
