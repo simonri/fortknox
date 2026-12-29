@@ -1,11 +1,10 @@
 """Provider migration services: the migration job RPCs, the migration reset of a company and the worker's
-entry, and stubs for the parts other modules need before import_export is ported (PLAN 4.10)."""
+entry, and what the earlier years carry into a year."""
 
 from typing import Any
 from uuid import UUID
 
 from api.common.db import DBContext, db_context
-from api.common.port_stub import PortStub
 from api.migration_providers.company_reset import get_company_migration_reset_eligibility, reset_company_for_migration, support_reset_company_for_migration
 from api.migration_providers.migration_job_rpc import (
   adopt_provider_migration_invoice_party,
@@ -52,7 +51,9 @@ async def compute_prior_opening_balances(session: Any, company_id: Any, period_s
   python_service): the opening balance lines {account_number, debit, credit} derived from the periods before
   `period_start`, for the lines carrying every given dimension (company level, with the untransferred result, when
   none is given). Raises on failure."""
-  raise PortStub("function:compute_prior_opening_balances")
+  from api.migration_providers.prior_opening_balances import compute_prior_opening_balances as port
+
+  return await port(session, company_id, period_start, dimensions)
 
 
 RUN_WORKER_ACTOR = "migration_providers.run_job"

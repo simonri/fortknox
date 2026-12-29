@@ -27,7 +27,6 @@ from api.settings import settings
 from api.sie import intake, service
 from api.sie.import_jobs import SIEJobDatabaseError, SIEJobValidationError, job_database_error
 from api.sie.live_corrections import LiveCorrection, live_correction_sentence
-from api.tests.import_export import sie_fakes
 from api.tests.import_export.arcim import Fakes, LogSpy, ProviderApiError, context, insert_consent, insert_sie_import, json_of, make_request, text_of
 from api.tests.import_export.arcim import visma_module_refusal as module_refusal
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -107,7 +106,6 @@ class Sie:
 
 @pytest_asyncio.fixture
 async def kit(session: AsyncSession, user: User, company: UUID, monkeypatch: pytest.MonkeyPatch) -> Sie:
-  sie_fakes.install(monkeypatch)
   fakes = Fakes(monkeypatch)
   fakes.patch(provider_client, "resolve_consent")
   fakes.patch(provider_client, "fetch_company_info_direct")

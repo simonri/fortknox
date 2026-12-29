@@ -105,7 +105,6 @@ class TestMovementsBeforeResultClosing:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("closing", ["zeroing", "through 8999"])
-@pytest.mark.needs_stub("api.migration_providers.service.compute_prior_opening_balances")
 async def test_the_export_writes_res_before_the_resultatavslut_and_keeps_its_voucher(session: AsyncSession, closing: str) -> None:
   company = await seed_company(session)
   period = await insert_fiscal_period(session, company.user_id, company.company_id, name="2024", period_start=date(2024, 1, 1), period_end=date(2024, 12, 31))

@@ -6,8 +6,7 @@ A year that ended without a booked resultatavslut is read as if it had been clos
 account. A booked closing makes the line disappear, and an IB verifikat after it that already carries the result does
 not count it twice.
 
-compute_prior_opening_balances (import_export) and compute_object_closing_balances (closing) are python_service RPCs not
-ported yet, so every case is needs_stub on their stubs, api.migration_providers.service and api.closing.service. The
+compute_prior_opening_balances (import_export) and compute_object_closing_balances (closing) are python_service RPCs. The
 TS's line path (the ledger summaries hidden, rolled back) is a savepoint that deletes the company's
 ledger_account_days_companies row and is rolled back. A signed-in caller (withUserContext) is company_scope; a stranger
 is a user of no company, whom the scope shows nothing.
@@ -38,7 +37,7 @@ from api.tests.fixtures.pg import (
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.needs_stub("api.migration_providers.service.compute_prior_opening_balances")]
+pytestmark = pytest.mark.asyncio
 
 _voucher_numbers = count(1)
 

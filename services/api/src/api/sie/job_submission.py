@@ -19,6 +19,7 @@ from api.common.zod import safe_parse, zod_output
 from api.companies.org_number import check_source_org_number
 from api.settings import settings
 from api.sie import service
+from api.sie.admission import NO_MATCHING_FISCAL_YEAR
 from api.sie.append import SIEAppendRefusal, plan_sie_append
 from api.sie.arrival import SIEArchivedOriginal, SIEArrivalDoor, app_sie_arrival_door, record_sie_import_arrival
 from api.sie.fiscal_year import resolve_sie_fiscal_year
@@ -33,8 +34,6 @@ from api.sie.voucher_only import is_voucher_only_sie
 
 type JobRow = dict[str, Any]
 
-NO_MATCHING_FISCAL_YEAR: Final = "Inget matchande räkenskapsår hittades."
-"""NO_MATCHING_FISCAL_YEAR of src/lib/import/sie-admission.ts: createFiscalPeriod is off and no year has the file's dates."""
 
 _INPUT_BYTES: Final = 900_000
 

@@ -464,9 +464,10 @@ async def diagnose_opening_balance_continuity(
   session: AsyncSession, company_id: UUID, parsed: Any, mappings: list[dict[str, Any]], *, replaces_import_id: str | None = None
 ) -> dict[str, Any] | None:
   """src/lib/import/sie-continuity.ts diagnoseOpeningBalanceContinuity: what the file's year will open on in the books
-  against its #IB, under the TS keys; None for a file without a year or when a read fails. Stub (PLAN 4.10), needed by
-  import_export.api.01."""
-  raise PortStub("src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity")
+  against its #IB, under the TS keys; None for a file without a year or when a read fails."""
+  from api.sie.continuity import diagnose_opening_balance_continuity as port
+
+  return await port(session, company_id, parsed, mappings, replaces_import_id=replaces_import_id)
 
 
 def sie_accounts_offered_for_mapping(accounts: list[dict[str, Any]], files: list[Any]) -> list[dict[str, Any]]:

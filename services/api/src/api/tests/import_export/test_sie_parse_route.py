@@ -1,7 +1,6 @@
 """POST /import/sie/parse (port of src/app/api/import/sie/parse/__tests__/route.test.ts).
 
-The company's chart, years, imports and stored mappings are real rows. The continuity check is a
-later chunk's stub: sie_fakes stands in until it lands.
+The company's chart, years, imports and stored mappings are real rows.
 
 A file whose text was decoded wrongly upstream and saved again as UTF-8 decodes without error here, so only the artifact
 scan can catch it. The mojibake literals are the subject under test and must stay byte-exact."""
@@ -16,7 +15,6 @@ from api.common.error_messages import get_error_message
 from api.models.user import User
 from api.sie import parse_endpoints, service
 from api.tests.fixtures.pg import insert_fiscal_period
-from api.tests.import_export import sie_fakes
 from api.tests.parties.conftest import anonymous
 from fastapi import FastAPI
 from sqlalchemy import text
@@ -47,11 +45,6 @@ CLEAN_SIE = (
   .replace("Ink”p tj„nster inom EU", "Inköp tjänster inom EU")
   .replace("L”neutbetalning", "Löneutbetalning")
 )
-
-
-@pytest.fixture(autouse=True)
-def fakes(monkeypatch: pytest.MonkeyPatch) -> None:
-  sie_fakes.install(monkeypatch)
 
 
 async def _parse(client: httpx.AsyncClient, content: str = CLEAN_SIE, filename: str = "test.se") -> httpx.Response:
@@ -365,7 +358,6 @@ class TestOpeningBalance:
     assert (await _preview(client, self.SECOND_YEAR))["openingBalanceContinuity"] == {"carriedForward": True, "differences": []}
     assert "openingBalanceContinuity" not in await _preview(client, self.SECOND_YEAR)
 
-  @pytest.mark.needs_stub("api.sie.service.diagnose_opening_balance_continuity")
   async def test_shows_the_accounts_that_will_open_on_another_amount(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     earlier = await _year(session, company, user, 2018)
     await _year(session, company, user, 2019)
@@ -386,7 +378,6 @@ class TestOpeningBalance:
       "noVouchers": False,
     }
 
-  @pytest.mark.needs_stub("api.sie.service.diagnose_opening_balance_continuity")
   async def test_books_the_files_balance_without_earlier_activity(self, client: httpx.AsyncClient, session: AsyncSession, company: UUID, user: User) -> None:
     await _year(session, company, user, 2019)
     continuity = (await _preview(client, self.SECOND_YEAR))["openingBalanceContinuity"]

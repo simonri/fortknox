@@ -298,7 +298,7 @@ stubs,api.sie.service.load_mappings,done,ported: services/api/src/api/sie/import
 files,src/app/api/import/sie/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py
 tests,src/app/api/import/sie/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 5/5
 files,src/app/api/import/sie/parse/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_parse_route.py
-tests,src/app/api/import/sie/parse/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22 (3 of them needs_stub: precheck_fiscal_period, diagnose_opening_balance_continuity; the parser's stand-ins are sie_fakes.py)"
+tests,src/app/api/import/sie/parse/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22"
 files,src/app/api/import/sie/worker/cron/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_invariants_cron.py
 tests,src/app/api/import/sie/worker/cron/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 12/13 (the CRON_SECRET case, run for both routes, has no counterpart: crons are actors)"
 files,src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py
@@ -899,10 +899,10 @@ stubs,api.sie.service.build_sie_opening_balance_entry,done,ported: services/api/
 chunks,import_export.api.10,done,
 files,src/lib/import/sie-job-action-service.ts,done,services/api/src/api/sie/job_actions.py; readSIEUndoLockRefusal is in api/sie/period_read.py
 files,src/lib/import/sie-job-client.ts,done,apps/web/src/lib/import/sie-job-client.ts
-files,src/lib/import/sie-job-preparation.ts,done,services/api/src/api/sie/job_preparation.py; the append half calls the stubs of api/sie/append.py (import_export.api.20)
+files,src/lib/import/sie-job-preparation.ts,done,services/api/src/api/sie/job_preparation.py
 files,src/lib/import/sie-job-worker.ts,done,services/api/src/api/sie/job_worker.py; bookFileResultTransfer and findUntransferredResults are stubs
 files,src/lib/import/sie-import-learning.ts,done,ported early by import_export.api.11: services/api/src/api/sie/import_learning.py (its test row stays with its own chunk)
-files,src/lib/import/sie-continuity.ts,todo,"services/api/src/api/sie/continuity.py holds what a finished job runs (import_export.api.11): the comparison, booksMatchFilePreviousYear, diagnoseCarriedForwardDifferences and continuityNotices; diagnoseOpeningBalanceContinuity, findSourceOpeningBalanceEdits, appendOpeningBalanceDifferences and continuityWarnings are left"
+files,src/lib/import/sie-continuity.ts,done,services/api/src/api/sie/continuity.py
 env,SIE_IMPORT_JOBS,done,"FORTKNOX_SIE_IMPORT_JOBS (services/api/src/api/settings.py), read by api.sie.job_submission.accepts_sie_jobs"
 files,src/lib/import/__tests__/sie-intake.test.ts,done,services/api/src/api/tests/import_export/test_sie_intake.py; cases 14/14
 tests,src/lib/import/__tests__/sie-intake.test.ts,done,services/api/src/api/tests/import_export/test_sie_intake.py; cases 14/14
@@ -930,8 +930,8 @@ files,src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,done,
 tests,src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the stop function not installed yet); sieSourceVoucherTaken in the same file
 files,src/lib/import/__tests__/sie-job-client.test.ts,done,"apps/web/src/lib/import/sie-job-client.test.ts; cases 3/3, and the upload"
 tests,src/lib/import/__tests__/sie-job-client.test.ts,done,"apps/web/src/lib/import/sie-job-client.test.ts; cases 3/3, and the upload"
-files,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 2 needs_stub (compute_prior_opening_balances and the review acknowledgement)"
-tests,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 2 needs_stub (compute_prior_opening_balances and the review acknowledgement)"
+files,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33"
+tests,src/lib/import/__tests__/sie-job.pg.test.ts,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33"
 db_objects,function:claim_sie_import_job,done,services/api/src/api/sie/job_rpc.py claim_sie_import_job
 db_objects,function:sweep_stalled_sie_import_jobs,done,services/api/src/api/sie/job_rpc.py sweep_stalled_sie_import_jobs
 db_objects,function:import_sie_chunk,done,services/api/src/api/sie/job_writer.py import_sie_chunk
@@ -953,7 +953,7 @@ stubs,web:apps/web/src/lib/import/sie-job-client.ts,done,ported: apps/web/src/li
 files,src/lib/import/sie-merge.ts,done,services/api/src/api/sie/merge.py
 files,src/lib/import/sie-amounts-without-target.ts,done,services/api/src/api/sie/amounts_without_target.py; ported early by import_export.api.11 (its test row stays with its own chunk)
 files,src/lib/import/sie-arrival.ts,done,services/api/src/api/sie/arrival.py; ported early by import_export.api.11 (its test row stays with its own chunk)
-files,src/lib/import/sie-admission.ts,todo,NO_MATCHING_FISCAL_YEAR ported early by import_export.api.11: services/api/src/api/sie/job_submission.py; its RPC sie_import_admission_refusal: services/api/src/api/sie/job_admission.py; the rest is import_export.api.20's
+files,src/lib/import/sie-admission.ts,done,services/api/src/api/sie/admission.py; its RPC sie_import_admission_refusal: services/api/src/api/sie/job_admission.py (import_export.api.11)
 files,src/lib/import/__tests__/sie-job-actions.test.ts,done,"services/api/src/api/tests/import_export/test_sie_job_actions.py; cases 16/17 (dropped: the retry without the actor on PGRST202, there is no PostgREST)"
 tests,src/lib/import/__tests__/sie-job-actions.test.ts,done,"services/api/src/api/tests/import_export/test_sie_job_actions.py; cases 16/17 (dropped: the retry without the actor on PGRST202, there is no PostgREST)"
 files,src/lib/import/__tests__/sie-job-admission.test.ts,done,services/api/src/api/tests/import_export/test_sie_job_admission.py; cases 3/3
@@ -984,16 +984,16 @@ files,src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,done,services
 tests,src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,done,services/api/src/api/tests/import_export/test_pg_sie_class9_provider_year.py; cases 1/1
 files,src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,done,"services/api/src/api/tests/import_export/test_sie_eg_vat_mapping.py; cases 5/5, the review gate in apps/web/src/lib/import/account-vat-treatment.test.ts"
 tests,src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,done,"services/api/src/api/tests/import_export/test_sie_eg_vat_mapping.py; cases 5/5, the review gate in apps/web/src/lib/import/account-vat-treatment.test.ts"
-files,src/lib/import/__tests__/sie-numbering-texts.test.ts,done,"services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4, the append's own half needs_stub api.sie.append.select_sie_append_entries"
-tests,src/lib/import/__tests__/sie-numbering-texts.test.ts,done,"services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4, the append's own half needs_stub api.sie.append.select_sie_append_entries"
+files,src/lib/import/__tests__/sie-numbering-texts.test.ts,done,services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4
+tests,src/lib/import/__tests__/sie-numbering-texts.test.ts,done,services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4
 files,src/lib/import/__tests__/sie-parser-pbudget.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_budgets.py; cases 5/5
 tests,src/lib/import/__tests__/sie-parser-pbudget.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_budgets.py; cases 5/5
 files,src/lib/import/__tests__/sie-parser.test.ts,done,"services/api/src/api/tests/import_export/test_sie_parser.py, test_sie_file_validation.py and test_sie_encoding.py; cases 114/114, and 700 damaged files in tests/parity/import_export/test_parity_sie_parser.py"
 tests,src/lib/import/__tests__/sie-parser.test.ts,done,"services/api/src/api/tests/import_export/test_sie_parser.py, test_sie_file_validation.py and test_sie_encoding.py; cases 114/114, and 700 damaged files in tests/parity/import_export/test_parity_sie_parser.py"
 files,src/lib/import/__tests__/sie-period-read.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_read.py; cases 8/8 on real Postgres
 tests,src/lib/import/__tests__/sie-period-read.test.ts,done,services/api/src/api/tests/import_export/test_sie_period_read.py; cases 8/8 on real Postgres
-files,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub compute_prior_opening_balances, which the export reads"
-tests,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub compute_prior_opening_balances, which the export reads"
+files,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9
+tests,src/lib/import/__tests__/sie-reimport-closed-year.test.ts,done,services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9
 files,src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
 tests,src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
 files,src/lib/import/__tests__/sie-valuta.test.ts,done,services/api/src/api/tests/import_export/test_sie_valuta.py; cases 7/7
@@ -1224,7 +1224,7 @@ pages,src/app/(dashboard)/import/page.tsx,done,apps/web/src/routes/_app/import.t
 files,src/components/import/ImportWizardRail.tsx,done,apps/web/src/components/import/ImportWizardRail.tsx; ported early by import_export.web.01
 files,src/lib/import/bank-file/card-statement.ts,done,apps/web/src/lib/import/bank-file/card-statement.ts; ported early by import_export.web.01 (only the import page and BankFilePreviewStep read it: no API copy)
 files,src/lib/import/bank-file/__tests__/card-statement.test.ts,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8 (import_export.web.01)
-files,src/lib/import/sie-append.ts,todo,"also web: apps/web/src/lib/import/sie-append.ts (the append plan types, import_export.web.01)"
+files,src/lib/import/sie-append.ts,done,"services/api/src/api/sie/append.py; also web: apps/web/src/lib/import/sie-append.ts (the append plan types, import_export.web.01)"
 chunks,import_export.web.01,done,
 tests,src/lib/import/bank-file/__tests__/card-statement.test.ts,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8
 files,src/components/import/AccountMappingStep.tsx,done,apps/web/src/components/import/AccountMappingStep.tsx
@@ -1420,10 +1420,10 @@ files,src/extensions/general/arcim-migration/lib/__tests__/document-import-conti
 tests,src/extensions/general/arcim-migration/lib/__tests__/document-import-continuation.test.ts,done,services/api/src/api/tests/import_export/test_document_import_continuation.py; cases 20/20
 files,src/extensions/general/arcim-migration/lib/__tests__/document-import-run.test.ts,done,services/api/src/api/tests/import_export/test_document_import_run.py
 tests,src/extensions/general/arcim-migration/lib/__tests__/document-import-run.test.ts,done,services/api/src/api/tests/import_export/test_document_import_run.py; cases 44/44
-files,src/extensions/general/arcim-migration/lib/fortnox-topup-routes.ts,done,"services/api/src/api/migration_providers/fortnox_topup_routes.py (needs_stub: appendableSIEYears, import_export.api.20)"
+files,src/extensions/general/arcim-migration/lib/fortnox-topup-routes.ts,done,services/api/src/api/migration_providers/fortnox_topup_routes.py
 files,src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup-routes.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_topup_routes.py
 tests,src/extensions/general/arcim-migration/lib/__tests__/fortnox-topup-routes.test.ts,done,services/api/src/api/tests/import_export/test_fortnox_topup_routes.py; cases 10/10
-files,src/extensions/general/arcim-migration/lib/fortnox-topup.ts,done,"services/api/src/api/migration_providers/fortnox_topup.py (needs_stub: appendableSIEYears and planSIEAppend, import_export.api.20)"
+files,src/extensions/general/arcim-migration/lib/fortnox-topup.ts,done,services/api/src/api/migration_providers/fortnox_topup.py
 stubs,api.migration_providers.document_import_continuation.run_document_import_continuation,done,ported: services/api/src/api/migration_providers/document_import_continuation.py
 stubs,api.migration_providers.status_route.read_fortnox_topup,done,ported: services/api/src/api/migration_providers/fortnox_topup.py read_fortnox_topup
 stubs,api.migration_providers.extension.fortnox_topup_routes,done,ported: services/api/src/api/migration_providers/fortnox_topup_routes.py
@@ -1506,3 +1506,29 @@ stubs,api.sie.service.previous_year_has_bookkeeping,done,ported by import_export
 stubs,api.sie.service.read_sie_file_opening_balance,done,ported by import_export.api.19 part 2
 stubs,api.sie.opening_balance_existing.find_existing_opening_balance,done,ported by import_export.api.19 part 2
 chunks,import_export.api.19,done,all rows closed in 2 parts
+files,src/lib/import/__tests__/sie-append.test.ts,done,services/api/src/api/tests/import_export/test_sie_append.py
+tests,src/lib/import/__tests__/sie-append.test.ts,done,services/api/src/api/tests/import_export/test_sie_append.py; cases 25/25; the verdicts are the real sie_append_plan over a year the job imported
+files,src/lib/import/__tests__/sie-append-years.test.ts,done,services/api/src/api/tests/import_export/test_sie_append_years.py
+tests,src/lib/import/__tests__/sie-append-years.test.ts,done,services/api/src/api/tests/import_export/test_sie_append_years.py; cases 5/5
+files,src/lib/import/__tests__/sie-admission.test.ts,done,services/api/src/api/tests/import_export/test_sie_admission.py
+tests,src/lib/import/__tests__/sie-admission.test.ts,done,services/api/src/api/tests/import_export/test_sie_admission.py; cases 8/8
+files,src/lib/import/__tests__/sie-amounts-without-target.test.ts,done,services/api/src/api/tests/import_export/test_sie_amounts_without_target.py
+tests,src/lib/import/__tests__/sie-amounts-without-target.test.ts,done,services/api/src/api/tests/import_export/test_sie_amounts_without_target.py; cases 14/14
+files,src/lib/import/__tests__/sie-arrival.test.ts,done,services/api/src/api/tests/import_export/test_sie_arrival.py
+tests,src/lib/import/__tests__/sie-arrival.test.ts,done,services/api/src/api/tests/import_export/test_sie_arrival.py; cases 6/6
+files,src/lib/import/__tests__/sie-continuity.test.ts,done,services/api/src/api/tests/import_export/test_sie_continuity.py
+tests,src/lib/import/__tests__/sie-continuity.test.ts,done,services/api/src/api/tests/import_export/test_sie_continuity.py; cases 33/33
+files,src/lib/import/shared/__tests__/stated-fields.test.ts,done,services/api/src/api/tests/import_export/test_stated_fields.py
+tests,src/lib/import/shared/__tests__/stated-fields.test.ts,done,services/api/src/api/tests/import_export/test_stated_fields.py; cases 13/13
+db_objects,function:sie_append_plan,done,services/api/src/api/sie/append.py sie_append_plan
+db_objects,function:compute_prior_opening_balances,done,services/api/src/api/migration_providers/prior_opening_balances.py (line path and ledger-summary path); prior-opening-balances-summaries.pg.test.ts is import_export.tests.03
+stubs,api.sie.append.read_sie_append_verdicts,done,ported by import_export.api.20 part 1
+stubs,api.sie.append.select_sie_append_entries,done,ported by import_export.api.20 part 1
+stubs,api.sie.append.invalid_skipped_vouchers,done,ported by import_export.api.20 part 1
+stubs,api.sie.append.append_conflict_refusal,done,ported by import_export.api.20 part 1
+stubs,api.sie.append.append_invalid_refusal,done,ported by import_export.api.20 part 1
+stubs,api.sie.append.append_nothing_new_refusal,done,ported by import_export.api.20 part 1
+stubs,api.sie.append.plan_sie_append,done,ported by import_export.api.20 part 1
+stubs,api.sie.append.appendable_sie_years,done,ported by import_export.api.20 part 1
+stubs,api.sie.service.diagnose_opening_balance_continuity,done,ported by import_export.api.20 part 1
+stubs,api.migration_providers.service.compute_prior_opening_balances,done,ported by import_export.api.20 part 1

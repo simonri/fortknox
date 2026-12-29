@@ -109,7 +109,6 @@ async def _import_dimensions(session: AsyncSession, company_id: UUID, parsed: An
 
 
 @pytest.mark.asyncio
-@pytest.mark.needs_stub("api.migration_providers.service.compute_prior_opening_balances")
 async def test_round_trip_keeps_the_dimensions(session: AsyncSession) -> None:
   source = service.parse_sie_file(SOURCE_SIE)
   assert not [issue for issue in source["issues"] if issue["severity"] == "error"]

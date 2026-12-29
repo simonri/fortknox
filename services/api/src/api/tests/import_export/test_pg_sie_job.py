@@ -136,7 +136,6 @@ class TestNextYearsOpeningBalance:
     assert receipt["reviewToken"] == str(flagged["opening_balance_review_token"])
     assert "räknades fram från föregående räkenskapsår" in result["warnings"][-1]
 
-  @pytest.mark.needs_stub("api.migration_providers.service.compute_prior_opening_balances")
   async def test_an_ib_booked_after_the_undo_carries_into_later_years_without_the_undone_year(self, session: AsyncSession) -> None:
     job = await started_job(session)
     year = await add_year(job, 2027)

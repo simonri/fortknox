@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-import pytest
 from api.sie.append import select_sie_append_entries
 from api.sie.parser import parse_sie_file
 from api.sie.voucher_preparation import prepare_sie_vouchers
@@ -65,7 +64,6 @@ def test_the_text_says_that_an_append_holds_no_numbers() -> None:
   assert "does not keep its number" in said("en", "sie_review.what_vouchers")
 
 
-@pytest.mark.needs_stub("api.sie.append.select_sie_append_entries")
 def test_an_append_holds_no_numbers() -> None:
   parsed, entries = prepared()
   verdicts = {entry["sourceOrdinal"]: {"sourceOrdinal": entry["sourceOrdinal"], "verdict": "new", "entryId": None, "voucher": None} for entry in entries}
