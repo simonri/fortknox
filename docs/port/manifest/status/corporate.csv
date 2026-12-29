@@ -617,3 +617,19 @@ chunks,corporate.web.04,done,"parts 1, 2 and 3"
 files,src/components/signing/VerifyPage.tsx,done,apps/web/src/components/signing/VerifyPage.tsx; tests: apps/web/src/components/signing/VerifyPage.test.tsx
 stubs,web:apps/web/src/components/signing/VerifyPage.tsx,done,ported by corporate.web.05
 chunks,corporate.web.05,done,
+files,tests/pg/bolaget-registers.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_bolaget_registers.py
+tests,tests/pg/bolaget-registers.pg.test.ts,done,"cases 22/22 (test_pg_bolaget_registers.py; RLS on company_scope and the writer-role trigger, the owner-or-admin policies as api.corporate.share_register's FORBIDDEN; dropped under PLAN 4.1 step 4: the 42501 of a member on party_person_private, a member's DELETE of a share class)"
+files,tests/pg/capability-signing-seed.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_capability_signing_seed.py
+tests,tests/pg/capability-signing-seed.pg.test.ts,done,cases 4/4 (test_pg_capability_signing_seed.py; the backfill INSERT verbatim)
+files,tests/pg/commitments-and-holdings.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_commitments_and_holdings.py
+tests,tests/pg/commitments-and-holdings.pg.test.ts,done,cases 13/13 (test_pg_commitments_and_holdings.py; a member's writes to a derived agreement refused by api.corporate.commitments; a member's refused DELETE of an agreement or a security dropped under PLAN 4.1 step 4)
+files,tests/pg/company-formations.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_company_formations.py
+tests,tests/pg/company-formations.pg.test.ts,done,cases 5/5 (test_pg_company_formations.py; the refused client writes as the autosave route writing nothing but the answers)
+files,tests/pg/payment-signing-links.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_payment_signing_links.py
+tests,tests/pg/payment-signing-links.pg.test.ts,done,cases 5/5 (test_pg_payment_signing_links.py; the token_hash column grant as the list leaving it out; the refused session and anon writes dropped under PLAN 4.1 step 4)
+files,tests/pg/share-register-setup.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_share_register_setup.py
+tests,tests/pg/share-register-setup.pg.test.ts,done,"cases 20/20 (test_pg_share_register_setup.py; the 42501 of a member on party_person_private_history dropped under PLAN 4.1 step 4, its company scope tested instead)"
+files,tests/pg/signing-pending-types.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_signing_pending_types.py
+tests,tests/pg/signing-pending-types.pg.test.ts,done,cases 2/2 (test_pg_signing_pending_types.py; the it.each as 2 parametrized)
+db_objects,policy:company_formations.Users read own company formations,done,services/api/src/api/tests/integrity/test_pg_company_formations.py (the user filter of api.corporate.formation.repository)
+db_objects,policy:payment_signing_links.payment_signing_links_select_member,done,services/api/src/api/tests/integrity/test_pg_payment_signing_links.py
