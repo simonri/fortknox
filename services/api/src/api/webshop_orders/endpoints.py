@@ -1,5 +1,9 @@
-"""Booking routes of one webshop order (ports of src/app/api/webshop-orders/[id]/**, webshops.api.01):
+"""Routes of the webshop orders (ports of src/app/api/webshop-orders/**, webshops.api.01):
 
+GET    /webshop-orders                            the Orders page's rows, with the stores of its filter
+GET    /webshop-orders/settings                   per-store booking settings: payment methods and country rules
+PUT    /webshop-orders/settings                   save either part of them
+POST   /webshop-orders/bulk-book                  book N rows, each as its own verifikat (bulk_book.py)
 POST   /webshop-orders/{order_id}/book            book the row as a verifikat with the user's lines
 POST   /webshop-orders/{order_id}/create-invoice  a pre-filled draft kundfaktura (create_invoice.py)
 POST   /webshop-orders/{order_id}/mark-booked     booked outside the integration, or voided (makulerad)
@@ -8,7 +12,7 @@ DELETE /webshop-orders/{order_id}/mark-booked     undo either mark
 A path id that is not a uuid names no order: 404, after the body's 400, as PostgREST's cast error read in the TS.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
@@ -19,18 +23,33 @@ from sqlalchemy.exc import DBAPIError
 from starlette.responses import Response
 
 from api.accounts.ops import attempt, db_message
+from api.bookkeeping.rows import pg_row
 from api.bookkeeping.service import bookkeeping_error_response
-from api.common.api_schemas.banking import BookWebshopOrderSchema, CreateInvoiceFromWebshopOrderSchema, MarkWebshopOrderBookedSchema
+from api.common.api_schemas.banking import (
+  BookWebshopOrderSchema,
+  BulkBookWebshopOrdersSchema,
+  CreateInvoiceFromWebshopOrderSchema,
+  MarkWebshopOrderBookedSchema,
+  WebshopOrdersListQuerySchema,
+  WebshopStoreSettingsUpdateSchema,
+)
 from api.common.error_messages import get_error_message
 from api.common.errors import error_response, error_response_from_code
+from api.common.js_json import js_stringify
 from api.common.route_context import RouteContext, with_route_context
-from api.common.validate import ValidationFailed, validate_body
+from api.common.validate import ValidationFailed, validate_body, validate_query
 from api.common.zod import zod_output
 from api.invoices.insert_row import update_returning
 from api.webshop_orders.book_order import book_webshop_order, load_webshop_order
-from api.webshop_orders.booking_status import WEBSHOP_ORDER_CANCELLED_STATUS, is_cancelled_in_store, is_cancelled_without_refund
+from api.webshop_orders.booking_status import WEBSHOP_ORDER_CANCELLED_STATUS, is_cancelled_in_store, is_cancelled_without_refund, where_webshop_order_booked
+from api.webshop_orders.bulk_book import bulk_book_webshop_orders
+from api.webshop_orders.country_rule_settings import prepare_country_rules
 from api.webshop_orders.create_invoice import create_invoice_from_webshop_order
+from api.webshop_orders.released_booking import read_company_released_webshop_bookings, read_released_webshop_bookings
 from api.webshop_orders.router import router
+from api.webshop_orders.stores import list_webshop_stores
+
+DEFAULT_LIMIT = 50
 
 # The claim every mark makes: an order booked, invoiced or marked since the read is left alone.
 OPEN_ROW = ("journal_entry_id", "invoice_id", "manually_booked_at")
@@ -38,6 +57,123 @@ OPEN_ROW = ("journal_entry_id", "invoice_id", "manually_booked_at")
 
 def _json(data: Any, status_code: int = 200) -> JSONResponse:
   return JSONResponse(jsonable_encoder(data), status_code=status_code)
+
+
+@router.get("/webshop-orders", summary="List webshop orders", response_model=None)
+@with_route_context("webshop_order.list")
+async def list_orders(request: Request, ctx: RouteContext) -> Response:
+  """The rows of the Orders page, with a store facet for the per-shop filter. Refund rows are returned inline and grouped
+  client-side under their parent. booking_released says whether a storno released the row from the verifikat it names."""
+  try:
+    query = zod_output(validate_query(request.query_params, WebshopOrdersListQuerySchema, log=ctx.log, operation="webshop_order.list"))
+  except ValidationFailed as failed:
+    return failed.response
+
+  def failed_read(message: str, error: Exception) -> Response:
+    ctx.log.error(message, error=repr(error))
+    return error_response(error, ctx.log, request_id=ctx.request_id)
+
+  conditions = ["company_id = CAST(:c AS uuid)"]
+  params: dict[str, Any] = {"c": str(ctx.company_id), "limit": query.get("limit", DEFAULT_LIMIT), "offset": query.get("offset", 0)}
+  for column in ("platform", "store_scope", "status", "row_type"):
+    if query.get(column):
+      conditions.append(f"{column} = :{column}")
+      params[column] = query[column]
+  if query.get("paid"):
+    conditions.append("is_paid = :paid")
+    params["paid"] = query["paid"] == "paid"
+
+  # The booked split needs the company's released verifikat before the query; without it, the page's own are read after.
+  released: Collection[str] | None = None
+  if query.get("booked"):
+    try:
+      released = await read_company_released_webshop_bookings(ctx.session, ctx.company_id)
+    except Exception as err:
+      return failed_read("failed to read released webshop bookings", err)
+    booked_split, booked_params = where_webshop_order_booked(query["booked"], list(released))
+    conditions.append(booked_split)
+    params |= booked_params
+
+  where = " AND ".join(conditions)
+  page = await attempt(ctx.session, f"SELECT * FROM webshop_orders WHERE {where} ORDER BY order_date DESC, created_at DESC LIMIT :limit OFFSET :offset", params)
+  if page.error is not None:
+    return failed_read("failed to list webshop orders", page.error)
+  total = await attempt(ctx.session, f"SELECT count(*) AS n FROM webshop_orders WHERE {where}", params)
+  if total.error is not None:
+    return failed_read("failed to list webshop orders", total.error)
+
+  try:
+    stores = await list_webshop_stores(ctx.session, ctx.company_id)
+  except Exception as err:
+    return failed_read("failed to build store facet", err)
+
+  rows = [pg_row(r) for r in page.rows]
+  if released is None:
+    try:
+      released = await read_released_webshop_bookings(ctx.session, ctx.company_id, [r["journal_entry_id"] for r in rows])
+    except Exception as err:
+      return failed_read("failed to read released webshop bookings", err)
+  return _json({"data": [{**r, "booking_released": r["journal_entry_id"] in released} for r in rows], "count": total.rows[0]["n"], "stores": stores})
+
+
+@router.get("/webshop-orders/settings", summary="Read webshop store settings", response_model=None)
+@with_route_context("webshop_order.settings.read")
+async def read_settings(request: Request, ctx: RouteContext) -> Response:
+  """Per-store booking settings: the payment-method to account mapping and, for Shopify, the accounts per destination
+  country. Both only shape the booking prefill and the bulk sweep; nothing here auto-books."""
+  filters = {column: value for column in ("platform", "store_scope") if (value := request.query_params.get(column))}
+  where = " AND ".join(["company_id = CAST(:c AS uuid)", *(f"{column} = :{column}" for column in filters)])
+  read = await attempt(ctx.session, f"SELECT * FROM webshop_store_settings WHERE {where}", {"c": str(ctx.company_id), **filters})
+  if read.error is not None:
+    ctx.log.error("failed to read webshop store settings", error=db_message(read.error))
+    return error_response(read.error, ctx.log, request_id=ctx.request_id)
+  return _json({"data": [pg_row(r) for r in read.rows]})
+
+
+@router.put("/webshop-orders/settings", summary="Save webshop store settings", response_model=None)
+@with_route_context("webshop_order.settings.update", require_write=True)
+async def update_settings(request: Request, ctx: RouteContext) -> Response:
+  """Only the parts the request carries are written: the payment-method form and the country form save independently and
+  must not reset each other."""
+  try:
+    body = zod_output(await validate_body(request, WebshopStoreSettingsUpdateSchema, log=ctx.log, operation="webshop_order.settings.update"))
+  except ValidationFailed as failed:
+    return failed.response
+
+  # Country rules are checked against the chart before anything is stored, and the chart gets the preset accounts they name.
+  if "country_account_rules" in body:
+    refused = await prepare_country_rules(ctx.session, ctx.company_id, ctx.user.id, body["platform"], body["country_account_rules"], ctx.log)
+    if refused is not None and refused.error is not None:
+      ctx.log.error("failed to check webshop country rules", error=db_message(refused.error))
+      return error_response(refused.error, ctx.log, request_id=ctx.request_id)
+    if refused is not None:
+      return error_response_from_code("WEBSHOP_COUNTRY_RULES_INVALID", ctx.log, request_id=ctx.request_id, details={"problems": refused.problems})
+
+  parts = {column: js_stringify(body[column]) for column in ("payment_method_account_map", "country_account_rules") if column in body}
+  saved = await attempt(
+    ctx.session,
+    f"""INSERT INTO webshop_store_settings (company_id, user_id, platform, store_scope, {", ".join(parts)})
+        VALUES (CAST(:c AS uuid), CAST(:u AS uuid), :platform, :store_scope, {", ".join(f"CAST(:{column} AS jsonb)" for column in parts)})
+        ON CONFLICT (company_id, platform, store_scope)
+        DO UPDATE SET {", ".join(f"{column} = excluded.{column}" for column in ("user_id", *parts))}
+        RETURNING *""",
+    {"c": str(ctx.company_id), "u": str(ctx.user.id), "platform": body["platform"], "store_scope": body["store_scope"], **parts},
+  )
+  if saved.error is not None:
+    ctx.log.error("failed to upsert webshop store settings", error=db_message(saved.error))
+    return error_response(saved.error, ctx.log, request_id=ctx.request_id)
+  return _json({"data": pg_row(saved.rows[0])})
+
+
+@router.post("/webshop-orders/bulk-book", summary="Book several webshop orders", response_model=None)
+@with_route_context("webshop_order.bulk_book", require_write=True)
+async def bulk_book(request: Request, ctx: RouteContext) -> Response:
+  """Book the selected rows in one sweep, each as its own verifikat; partial failure is reported per order."""
+  try:
+    body = zod_output(await validate_body(request, BulkBookWebshopOrdersSchema, log=ctx.log, operation="webshop_order.bulk_book"))
+  except ValidationFailed as failed:
+    return failed.response
+  return await bulk_book_webshop_orders(ctx, body)
 
 
 @router.post("/webshop-orders/{order_id}/book", summary="Book a webshop order", response_model=None)
