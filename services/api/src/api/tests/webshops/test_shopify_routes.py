@@ -6,6 +6,7 @@ sync, the capability check and the rate limiter are the doubles."""
 
 import base64
 import dataclasses
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -14,6 +15,7 @@ import httpx
 import pytest
 from api.auth.rate_limit_http import RateLimitResult
 from api.common.route_context import request_user
+from api.integrations.registry import extension_registry
 from api.models.user import User
 from api.onboarding import service as onboarding_service
 from api.settings import settings
@@ -355,6 +357,20 @@ class TestDisconnect:
 CONTACT_PATH = "/orders/:id/customer"
 
 
+@pytest.fixture
+def shopify_registered() -> Iterator[None]:
+  """shopify in the extension registry for the case that goes through the /extensions/ext dispatcher: the core-only run
+  (FORTKNOX_INTEGRATIONS_ENABLED empty) does not load it."""
+  if extension_registry.get(extension.shopify_extension.id) is not None:
+    yield
+    return
+  extension_registry.register(extension.shopify_extension)
+  try:
+    yield
+  finally:
+    extension_registry.unregister(extension.shopify_extension.id)
+
+
 def contact_request(order_id: object) -> Request:
   """What the dispatcher hands the handler: the path param as `_id`."""
   request = make_request("GET", f"/orders/{order_id}/customer", raw=b"")
@@ -375,6 +391,7 @@ class TestOrderContactRoute:
     assert routes == [order_contact_route.shopify_order_contact_route]
     assert routes[0].require_write is True
 
+  @pytest.mark.usefixtures("shopify_registered")
   async def test_returns_401_through_the_dispatcher_when_not_authenticated(self, world: World, app: FastAPI) -> None:
     order_id = await shopify_order(world)
     override = app.dependency_overrides.pop(request_user)
