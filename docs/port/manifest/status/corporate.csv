@@ -232,8 +232,8 @@ files,src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,done,cases 2/2: s
 tests,src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,done,cases 2/2: services/api/src/api/tests/corporate/test_beneficial_owners.py
 files,src/lib/bolaget/__tests__/briefing.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
 tests,src/lib/bolaget/__tests__/briefing.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
-files,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.04)
-tests,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.04)
+files,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py; the pdf data (8) and csv (1) cases unskipped by corporate.api.04
+tests,src/lib/bolaget/__tests__/derived.test.ts,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py; the pdf data (8) and csv (1) cases unskipped by corporate.api.04
 files,src/lib/bolaget/capital/__tests__/capital-math.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
 tests,src/lib/bolaget/capital/__tests__/capital-math.test.ts,done,cases 15/15: services/api/src/api/tests/corporate/test_capital_math.py
 files,src/lib/bolaget/capital/__tests__/contributions-changes.test.ts,done,cases 14/14: services/api/src/api/tests/corporate/test_contributions_changes.py
@@ -315,10 +315,10 @@ files,src/lib/bolaget/owner-tax/k10.ts,done,services/api/src/api/corporate/owner
 files,src/lib/bolaget/owner-tax/payroll.ts,done,ported early by corporate.api.03: services/api/src/api/corporate/owner_tax/payroll.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py; parity (nameKey) tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
 files,src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
 files,src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
-files,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,"cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts unskipped by corporate.api.04"
+files,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts unskipped by corporate.api.04
 tests,src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
 tests,src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
-tests,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,"cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts unskipped by corporate.api.04"
+tests,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts unskipped by corporate.api.04
 stubs,api.corporate.meetings.view.list_meetings_view,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
 stubs,api.corporate.meetings.view.get_meeting_view,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
 stubs,api.corporate.meetings.view.build_meeting_view,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
@@ -351,3 +351,28 @@ stubs,api.corporate.owner_tax.loans_view.special_list,done,ported by corporate.a
 stubs,api.corporate.owner_tax.loans_view.load_board_loans_note,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/loans_view.py
 stubs,api.corporate.owner_tax.pdf.render_k10_underlag_pdf,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/pdf.py
 stubs,api.corporate.owner_tax.pdf.render_special_list_pdf,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/pdf.py
+files,src/lib/bolaget/people.ts,done,services/api/src/api/corporate/people.py (queries in repository.py); tests services/api/src/api/tests/corporate/test_register_people.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
+files,src/lib/bolaget/register-state.ts,done,services/api/src/api/corporate/register_state.py; tests services/api/src/api/tests/corporate/test_share_register_state.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
+files,src/lib/bolaget/pdf-data.ts,done,services/api/src/api/corporate/pdf_data.py; tests services/api/src/api/tests/corporate/test_derived.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
+files,src/lib/bolaget/pdf.tsx,done,"services/api/src/api/corporate/pdf.py; templates corporate/aktiebok.html, holder_extract.html, aktiebrev.html; tests services/api/src/api/tests/corporate/test_register_documents.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py"
+files,src/lib/bolaget/__tests__/people.test.ts,done,cases 18/18: services/api/src/api/tests/corporate/test_register_people.py
+files,src/lib/bolaget/__tests__/register-state.test.ts,done,cases 22/22: services/api/src/api/tests/corporate/test_share_register_state.py
+tests,src/lib/bolaget/__tests__/people.test.ts,done,cases 18/18: services/api/src/api/tests/corporate/test_register_people.py
+tests,src/lib/bolaget/__tests__/register-state.test.ts,done,cases 22/22: services/api/src/api/tests/corporate/test_share_register_state.py
+stubs,api.corporate.register_state.replay_share_register,done,ported by corporate.api.04: services/api/src/api/corporate/register_state.py
+stubs,api.corporate.register_state.summarize_holdings,done,ported by corporate.api.04: services/api/src/api/corporate/register_state.py
+stubs,api.corporate.people.load_register_parties,done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+stubs,api.corporate.people.load_full_identity,done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+stubs,api.corporate.people.rename_register_party,done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+stubs,api.corporate.people.save_person_private,done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+stubs,api.corporate.people.ensure_register_party,done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+stubs,api.corporate.people.load_full_personnummer,done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+stubs,api.corporate.pdf_data.build_aktiebok_pdf_data,done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
+stubs,api.corporate.pdf_data.build_holder_extract_data,done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
+stubs,api.corporate.pdf_data.build_aktiebrev_data,done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
+stubs,api.corporate.pdf_data.describe_event,done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
+stubs,api.corporate.pdf_data.company_category,done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
+stubs,api.corporate.pdf.render_aktiebok_pdf,done,ported by corporate.api.04: services/api/src/api/corporate/pdf.py
+stubs,api.corporate.pdf.render_holder_extract_pdf,done,ported by corporate.api.04: services/api/src/api/corporate/pdf.py
+stubs,api.corporate.pdf.render_aktiebrev_pdf,done,ported by corporate.api.04: services/api/src/api/corporate/pdf.py
+chunks,corporate.api.04,done,

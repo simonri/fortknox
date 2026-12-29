@@ -25,8 +25,13 @@ class _Texts(HTMLParser):
     self._own = ""
 
 
-def printed_pages(html: str) -> list[list[str]]:
+def printed_texts(html: str) -> list[list[str]]:
+  """The texts of a document without a running header and footer."""
   parser = _Texts()
   parser.feed(html[html.index("<body>") :])
+  return parser.pages
+
+
+def printed_pages(html: str) -> list[list[str]]:
   # The footer is the first text after the header here, the last of the page in react-pdf's tree.
-  return [[page[0], page[1], *page[3:], page[2]] for page in parser.pages]
+  return [[page[0], page[1], *page[3:], page[2]] for page in printed_texts(html)]

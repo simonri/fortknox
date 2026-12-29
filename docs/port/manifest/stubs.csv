@@ -839,24 +839,24 @@ api.corporate.share_register.register_share_event,corporate,corporate.api.01,"sr
 api.corporate.share_register.complete_share_register_setup,corporate,corporate.api.01,"src/lib/bolaget/share-register.ts:completeShareRegisterSetup (same module, corporate.api.05)",todo,
 api.corporate.share_register.update_share_class,corporate,corporate.api.01,"src/lib/bolaget/share-register.ts:updateShareClass (same module, corporate.api.05)",todo,
 api.corporate.share_register.set_avstamningsbolag,corporate,corporate.api.01,"src/lib/bolaget/share-register.ts:setAvstamningsbolag (same module, corporate.api.05)",todo,
-api.corporate.register_state.replay_share_register,corporate,corporate.api.01,"src/lib/bolaget/register-state.ts:replayShareRegister (same module, corporate.api.04)",todo,
+api.corporate.register_state.replay_share_register,corporate,corporate.api.01,"src/lib/bolaget/register-state.ts:replayShareRegister (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/register_state.py
 api.corporate.roles.add_company_role,corporate,corporate.api.01,"src/lib/bolaget/roles.ts:addCompanyRole (same module, corporate.api.05)",todo,
 api.corporate.roles.end_company_role,corporate,corporate.api.01,"src/lib/bolaget/roles.ts:endCompanyRole (same module, corporate.api.05)",todo,
 api.corporate.roles.set_signatory_rule,corporate,corporate.api.01,"src/lib/bolaget/roles.ts:setSignatoryRule (same module, corporate.api.05)",todo,
-api.corporate.people.load_register_parties,corporate,corporate.api.01,"src/lib/bolaget/people.ts:loadRegisterParties (same module, corporate.api.04)",todo,
-api.corporate.people.load_full_identity,corporate,corporate.api.01,"src/lib/bolaget/people.ts:loadFullIdentity (same module, corporate.api.04)",todo,
-api.corporate.people.rename_register_party,corporate,corporate.api.01,"src/lib/bolaget/people.ts:renameRegisterParty (same module, corporate.api.04)",todo,
-api.corporate.people.save_person_private,corporate,corporate.api.01,"src/lib/bolaget/people.ts:savePersonPrivate (same module, corporate.api.04)",todo,
+api.corporate.people.load_register_parties,corporate,corporate.api.01,"src/lib/bolaget/people.ts:loadRegisterParties (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+api.corporate.people.load_full_identity,corporate,corporate.api.01,"src/lib/bolaget/people.ts:loadFullIdentity (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+api.corporate.people.rename_register_party,corporate,corporate.api.01,"src/lib/bolaget/people.ts:renameRegisterParty (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+api.corporate.people.save_person_private,corporate,corporate.api.01,"src/lib/bolaget/people.ts:savePersonPrivate (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
 api.corporate.view.roles_view,corporate,corporate.api.01,"src/lib/bolaget/view.ts:rolesView (same module, corporate.api.05)",todo,
 api.corporate.view.share_events_view,corporate,corporate.api.01,"src/lib/bolaget/view.ts:shareEventsView (same module, corporate.api.05)",todo,
 api.corporate.view.share_register_view,corporate,corporate.api.01,"src/lib/bolaget/view.ts:shareRegisterView (same module, corporate.api.05)",todo,
 api.corporate.csv_export.aktiebok_csv,corporate,corporate.api.01,"src/lib/bolaget/csv.ts:aktiebokCsv (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/csv_export.py
-api.corporate.pdf_data.build_aktiebok_pdf_data,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:buildAktiebokPdfData (same module, corporate.api.04)",todo,
-api.corporate.pdf_data.build_holder_extract_data,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:buildHolderExtractData (same module, corporate.api.04)",todo,
-api.corporate.pdf_data.build_aktiebrev_data,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:buildAktiebrevData (same module, corporate.api.04)",todo,
-api.corporate.pdf.render_aktiebok_pdf,corporate,corporate.api.01,"src/lib/bolaget/pdf.tsx:renderAktiebokPdf (same module, corporate.api.04)",todo,
-api.corporate.pdf.render_holder_extract_pdf,corporate,corporate.api.01,"src/lib/bolaget/pdf.tsx:renderHolderExtractPdf (same module, corporate.api.04)",todo,
-api.corporate.pdf.render_aktiebrev_pdf,corporate,corporate.api.01,"src/lib/bolaget/pdf.tsx:renderAktiebrevPdf (same module, corporate.api.04)",todo,
+api.corporate.pdf_data.build_aktiebok_pdf_data,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:buildAktiebokPdfData (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
+api.corporate.pdf_data.build_holder_extract_data,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:buildHolderExtractData (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
+api.corporate.pdf_data.build_aktiebrev_data,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:buildAktiebrevData (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
+api.corporate.pdf.render_aktiebok_pdf,corporate,corporate.api.01,"src/lib/bolaget/pdf.tsx:renderAktiebokPdf (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf.py
+api.corporate.pdf.render_holder_extract_pdf,corporate,corporate.api.01,"src/lib/bolaget/pdf.tsx:renderHolderExtractPdf (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf.py
+api.corporate.pdf.render_aktiebrev_pdf,corporate,corporate.api.01,"src/lib/bolaget/pdf.tsx:renderAktiebrevPdf (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf.py
 api.corporate.beneficial_owners.load_beneficial_owner_view,corporate,corporate.api.01,"src/lib/bolaget/beneficial-owners.ts:loadBeneficialOwnerView (same module, corporate.api.01 (part 2))",done,ported by corporate.api.01: services/api/src/api/corporate/beneficial_owners.py
 api.corporate.beneficial_owners.confirm_beneficial_owners,corporate,corporate.api.01,"src/lib/bolaget/beneficial-owners.ts:confirmBeneficialOwners (same module, corporate.api.01 (part 2))",done,ported by corporate.api.01: services/api/src/api/corporate/beneficial_owners.py
 api.corporate.capital.view.load_capital_view,corporate,corporate.api.01,"src/lib/bolaget/capital/view.ts:loadCapitalView (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/capital/view.py
@@ -941,12 +941,12 @@ api.signing.seal.ensure_sealed,corporate,corporate.api.01,"src/lib/signing/seal.
 api.signing.verify.verify_signed_file,corporate,corporate.api.01,"src/lib/signing/verify.ts:verifySignedFile (same module, corporate.api.07)",todo,
 api.corporate.formation.documents.bolaget_md.build_bolaget_markdown,corporate,corporate.api.01,"src/lib/formation/documents/bolaget-md.ts:buildBolagetMarkdown (same module, corporate.api.06)",todo,
 api.corporate.formation.start_company_skill.read_start_company_skill,public_api,corporate.api.01,skills/accounted-start-company/SKILL.md (public_api.package.12 ships the file),todo,
-api.corporate.people.ensure_register_party,corporate,corporate.api.01,"src/lib/bolaget/people.ts:ensureRegisterParty (same module, corporate.api.04)",todo,
-api.corporate.register_state.summarize_holdings,corporate,corporate.api.01,"src/lib/bolaget/register-state.ts:summarizeHoldings (same module, corporate.api.04)",todo,
-api.corporate.pdf_data.describe_event,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:describeEvent (same module, corporate.api.04)",todo,
-api.corporate.pdf_data.company_category,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:companyCategory (same module, corporate.api.04)",todo,
+api.corporate.people.ensure_register_party,corporate,corporate.api.01,"src/lib/bolaget/people.ts:ensureRegisterParty (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
+api.corporate.register_state.summarize_holdings,corporate,corporate.api.01,"src/lib/bolaget/register-state.ts:summarizeHoldings (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/register_state.py
+api.corporate.pdf_data.describe_event,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:describeEvent (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
+api.corporate.pdf_data.company_category,corporate,corporate.api.01,"src/lib/bolaget/pdf-data.ts:companyCategory (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/pdf_data.py
 api.corporate.capital.free_equity.check_free_equity,corporate,corporate.api.01,"src/lib/bolaget/capital/free-equity.ts:checkFreeEquity (same module, corporate.api.02)",done,ported by corporate.api.02: services/api/src/api/corporate/capital/free_equity.py
-api.corporate.people.load_full_personnummer,corporate,corporate.api.02,"src/lib/bolaget/people.ts:loadFullPersonnummer (same module, corporate.api.04)",todo,
+api.corporate.people.load_full_personnummer,corporate,corporate.api.02,"src/lib/bolaget/people.ts:loadFullPersonnummer (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
 api.corporate.meetings.payloads.parse_decision_payload,corporate,corporate.api.02,"src/lib/bolaget/meetings/payloads.ts:parseDecisionPayload (same module, corporate.api.02 part 3)",done,ported by corporate.api.02: services/api/src/api/corporate/meetings/payloads.py
 api.corporate.meetings.view.build_meeting_view,corporate,corporate.api.03,"src/lib/bolaget/meetings/view.ts:buildMeetingView (same module, corporate.api.03 part 2)",done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,

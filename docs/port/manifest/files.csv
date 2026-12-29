@@ -6003,11 +6003,11 @@ src/lib/bokslut/types.ts,lib,api,150,closing,closing.api.08,done,"types only: th
 src/lib/bokslut/zeroed-tax.ts,lib,api,40,closing,closing.api.16,done,ported early by closing.api.05: services/api/src/api/closing/zeroed_tax.py; parity tests/parity/closing/test_parity_closing_api05.py
 src/lib/bolaget/__tests__/beneficial-owner-filed.test.ts,test,api,40,corporate,corporate.api.01,done,cases 2/2: services/api/src/api/tests/corporate/test_beneficial_owners.py
 src/lib/bolaget/__tests__/briefing.test.ts,test,api,71,corporate,corporate.api.01,done,cases 4/4: services/api/src/api/tests/corporate/test_briefing.py
-src/lib/bolaget/__tests__/derived.test.ts,test,api,272,corporate,corporate.api.01,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py (pdf data 8 and csv 1 are needs_stub until corporate.api.04)
+src/lib/bolaget/__tests__/derived.test.ts,test,api,272,corporate,corporate.api.01,done,cases 17/17: services/api/src/api/tests/corporate/test_derived.py; the pdf data (8) and csv (1) cases unskipped by corporate.api.04
 src/lib/bolaget/__tests__/gate.test.ts,test,api,60,corporate,corporate.api.02,done,services/api/src/api/tests/corporate/test_gate.py; cases 5/5; ported early by corporate.api.01
 src/lib/bolaget/__tests__/hub.test.ts,test,api,23,corporate,corporate.api.02,done,cases 4/4: apps/web/src/lib/bolaget/hub.test.ts
-src/lib/bolaget/__tests__/people.test.ts,test,api,164,corporate,corporate.api.04,todo,
-src/lib/bolaget/__tests__/register-state.test.ts,test,api,276,corporate,corporate.api.04,todo,
+src/lib/bolaget/__tests__/people.test.ts,test,api,164,corporate,corporate.api.04,done,cases 18/18: services/api/src/api/tests/corporate/test_register_people.py
+src/lib/bolaget/__tests__/register-state.test.ts,test,api,276,corporate,corporate.api.04,done,cases 22/22: services/api/src/api/tests/corporate/test_share_register_state.py
 src/lib/bolaget/__tests__/services.test.ts,test,api,636,corporate,corporate.api.05,todo,
 src/lib/bolaget/beneficial-owners.ts,lib,api,352,corporate,corporate.api.01,done,services/api/src/api/corporate/beneficial_owners.py; parity tests/parity/corporate/capital_propose
 src/lib/bolaget/briefing.ts,lib,api,51,corporate,corporate.api.01,done,services/api/src/api/corporate/briefing.py
@@ -6076,11 +6076,11 @@ src/lib/bolaget/owner-tax/pdf.tsx,lib,api,152,corporate,corporate.api.04,done,"s
 src/lib/bolaget/owner-tax/reconcile.ts,lib,api,63,corporate,corporate.api.04,done,services/api/src/api/corporate/owner_tax/reconcile.py; tests services/api/src/api/tests/corporate/test_owner_loans_reconcile.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
 src/lib/bolaget/owner-tax/schemas.ts,lib,api,83,corporate,corporate.api.04,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/schemas.py; parity tests/parity/corporate/schemas
 src/lib/bolaget/owner-tax/types.ts,lib,api,77,corporate,corporate.api.04,done,ported early by corporate.api.01: services/api/src/api/corporate/owner_tax/types.py; parity tests/parity/corporate/vocabulary
-src/lib/bolaget/pdf-data.ts,lib,api,430,corporate,corporate.api.04,todo,
-src/lib/bolaget/pdf.tsx,lib,api,260,corporate,corporate.api.04,todo,
-src/lib/bolaget/people.ts,lib,api,510,corporate,corporate.api.04,todo,
+src/lib/bolaget/pdf-data.ts,lib,api,430,corporate,corporate.api.04,done,services/api/src/api/corporate/pdf_data.py; tests services/api/src/api/tests/corporate/test_derived.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
+src/lib/bolaget/pdf.tsx,lib,api,260,corporate,corporate.api.04,done,"services/api/src/api/corporate/pdf.py; templates corporate/aktiebok.html, holder_extract.html, aktiebrev.html; tests services/api/src/api/tests/corporate/test_register_documents.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py"
+src/lib/bolaget/people.ts,lib,api,510,corporate,corporate.api.04,done,services/api/src/api/corporate/people.py (queries in repository.py); tests services/api/src/api/tests/corporate/test_register_people.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
 src/lib/bolaget/reconcile.ts,lib,api,43,corporate,corporate.api.04,done,ported early by corporate.api.01: services/api/src/api/corporate/share_capital_reconciliation.py; parity tests/parity/corporate/capital_reconcile
-src/lib/bolaget/register-state.ts,lib,api,422,corporate,corporate.api.04,todo,
+src/lib/bolaget/register-state.ts,lib,api,422,corporate,corporate.api.04,done,services/api/src/api/corporate/register_state.py; tests services/api/src/api/tests/corporate/test_share_register_state.py; parity services/api/src/api/tests/parity/corporate/test_parity_corporate_api04_registers.py
 src/lib/bolaget/roles.ts,lib,api,346,corporate,corporate.api.05,todo,
 src/lib/bolaget/roster.ts,lib,api,31,corporate,corporate.api.05,todo,
 src/lib/bolaget/session.ts,lib,api,46,corporate,corporate.api.05,done,ported early by corporate.api.01: services/api/src/api/corporate/session.py

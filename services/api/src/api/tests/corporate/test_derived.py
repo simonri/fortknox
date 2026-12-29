@@ -1,7 +1,6 @@
 """Port of src/lib/bolaget/__tests__/derived.test.ts (17): what is derived from the aktiebok and the registry snapshot.
 
-The pdf data (8) and csv (1) cases wait for their libraries (corporate.api.02 and corporate.api.04). The two proposals run on the
-summaries the TS cases replay to (register_state is corporate.api.04's), and system_deadlines' own rules are here too."""
+The two proposals run on the summaries the TS cases replay to, and system_deadlines' own rules are here too."""
 
 from datetime import date
 from typing import Any
