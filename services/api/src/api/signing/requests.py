@@ -316,6 +316,7 @@ async def create_signing_request(ctx: OperationContext, input_: CreateSigningReq
     email_sent = False
     if sender and signer.email:
       email_sent = await send_signing_request.send_signing_request_mail(
+        session=session,
         company_id=ctx.company_id,
         company_name=sender.company_name,
         requester=sender.requester,
@@ -574,6 +575,7 @@ async def remind_signer(ctx: OperationContext, signing_request_id: str, signer_i
   if signer["email"]:
     sender = await describe_requester(session, str(ctx.company_id), request["created_by"])
     email_sent = await send_signing_request.send_signing_request_mail(
+      session=session,
       company_id=ctx.company_id,
       company_name=sender.company_name,
       requester=sender.requester,

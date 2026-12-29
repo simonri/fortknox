@@ -217,7 +217,9 @@ def signing_stand_ins(monkeypatch: pytest.MonkeyPatch) -> None:
   monkeypatch.setattr(signing_logo, "company_initials", lambda name: {"Bolaget AB": "BA"}[name])
 
 
+SESSION: Any = object()
 COMPLETED: dict[str, Any] = {
+  "session": SESSION,
   "company_id": "company-1",
   "company_name": "Bolaget AB",
   "title": "Hyresavtal",
@@ -244,7 +246,7 @@ class TestSendSigningCompletedMail:
   async def test_sends_one_mail_per_recipient_with_the_signed_pdf_attached_as_company_via_platform(self, service: FakeEmailService, identity: Recorder) -> None:
     with capture_logs() as logs:
       assert await send_signing_completed.send_signing_completed_mail(**COMPLETED) == 2
-    assert identity.calls == [("company-1", "Bolaget AB")]
+    assert identity.calls == [(SESSION, "company-1", "Bolaget AB")]
     assert [c.to for c in service.calls] == ["anna@example.se", "karin@byran.se"]
     first = service.calls[0]
     assert first.from_name == "Bolaget AB via Accounted"
@@ -280,6 +282,7 @@ class TestSendSigningCompletedMail:
 
 
 REQUEST: dict[str, Any] = {
+  "session": SESSION,
   "company_id": "company-1",
   "company_name": "Arcim Technology AB",
   "requester": "Anna Andersson",
@@ -308,7 +311,7 @@ class TestSendSigningRequestMail:
   async def test_mails_the_link_as_company_via_platform_with_the_logo_and_the_document_card(self, service: FakeEmailService, identity: Recorder) -> None:
     with capture_logs() as logs:
       assert await send_signing_request.send_signing_request_mail(**REQUEST) is True
-    assert identity.calls == [("company-1", "Arcim Technology AB")]
+    assert identity.calls == [(SESSION, "company-1", "Arcim Technology AB")]
     sent = service.calls[0]
     assert (sent.to, sent.subject, sent.from_name) == ("emil@example.se", "Signera: Testavtal", "Arcim Technology AB via Accounted")
     assert sent.from_address is None

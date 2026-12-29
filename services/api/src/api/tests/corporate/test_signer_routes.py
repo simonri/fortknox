@@ -14,6 +14,7 @@ import pytest_asyncio
 from api.bookkeeping.documents_bucket import LocalDocumentsBucket
 from api.common.token_rate_limit import create_token_rate_limiter
 from api.companies import branding
+from api.mailer.signing_mail_sender import resolve_signing_mail_identity
 from api.models.user import User
 from api.signing import ceremony, route, tokens, verify
 from api.signing import endpoints as signing_endpoints
@@ -472,6 +473,16 @@ class TestSenderBrand:
 
     monkeypatch.setattr("api.signing.brand.resolve_brand_for_company", branded)
     assert (await signing_sender_brand(signing.company_id, session=signing.session)).platform_name == "Byrån Ekonomi"
+
+  async def test_a_mail_sent_from_a_request_carries_the_company_logo_and_the_platform(self, signing: Signing, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[str | None] = []
+
+    async def logo(url: str | None) -> None:
+      asked.append(url)
+
+    monkeypatch.setattr("api.signing.logo.resolve_signing_logo", logo)
+    identity = await resolve_signing_mail_identity(signing.session, signing.company_id, "Bolaget AB")
+    assert (identity.from_name, identity.platform_name, asked) == ("Bolaget AB via Fortknox", "Fortknox", ["https://cdn.example.test/bolaget.png"])
 
   async def test_answers_no_logo_for_a_missing_settings_row_or_a_blank_logo(self, signing: Signing) -> None:
     await signing.sql("UPDATE company_settings SET logo_url = '  ' WHERE company_id = :c", c=signing.company_id)

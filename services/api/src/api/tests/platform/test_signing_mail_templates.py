@@ -6,6 +6,7 @@ logo, is replaced, as in the TS.
 """
 
 import re
+from contextlib import nullcontext
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any, cast
@@ -197,6 +198,8 @@ class TestSigningCompletedMail:
 
 _BRAND = cast(Any, SimpleNamespace(app_name="Byrån Ekonomi", domain="ekonomi.byran.se"))
 _LOGO_URL = "https://storage.example.test/logos/c/logo-1.png"
+# The reads are replaced; only the savepoint around them is asked of the session.
+_SESSION: Any = SimpleNamespace(begin_nested=nullcontext)
 _NO_BRAND = BrandSender(from_name=None, from_address=None, reply_to=None, brand=None)
 
 
@@ -208,7 +211,7 @@ def mail_identity(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
   async def get_sender_for_company(company_id: Any) -> BrandSender:
     return state["sender"]
 
-  async def signing_sender_brand(company_id: Any) -> SigningSenderBrand:
+  async def signing_sender_brand(company_id: Any, *, session: Any) -> SigningSenderBrand:
     state["calls"].append(("brand", company_id))
     if isinstance(state["brand"], BaseException):
       raise state["brand"]
@@ -245,7 +248,7 @@ class TestSigningFromIdentity:
 class TestResolveSigningMailIdentity:
   @pytest.mark.asyncio
   async def test_answers_the_sender_the_platform_and_the_logo_at_its_mail_size(self, mail_identity: dict[str, Any]) -> None:
-    assert await resolve_signing_mail_identity("company-1", "Arcim Technology AB") == SigningMailIdentity(
+    assert await resolve_signing_mail_identity(_SESSION, "company-1", "Arcim Technology AB") == SigningMailIdentity(
       from_name="Arcim Technology AB via Accounted",
       from_address=None,
       reply_to=None,
@@ -258,9 +261,9 @@ class TestResolveSigningMailIdentity:
   @pytest.mark.asyncio
   async def test_still_mails_with_initials_when_the_logo_or_the_brand_lookup_fails(self, mail_identity: dict[str, Any]) -> None:
     mail_identity["logo"] = TimeoutError("timeout")
-    assert (await resolve_signing_mail_identity("company-1", "Bolaget AB")).logo is None
+    assert (await resolve_signing_mail_identity(_SESSION, "company-1", "Bolaget AB")).logo is None
     mail_identity["brand"] = RuntimeError("db down")
     mail_identity["sender"] = BrandSender(from_name="Byrån Ekonomi", from_address=None, reply_to="kontakt@byran.se", brand=_BRAND)
-    assert await resolve_signing_mail_identity("company-1", "Bolaget AB") == SigningMailIdentity(
+    assert await resolve_signing_mail_identity(_SESSION, "company-1", "Bolaget AB") == SigningMailIdentity(
       from_name="Byrån Ekonomi", from_address=None, reply_to="kontakt@byran.se", platform_name="Byrån Ekonomi", logo=None
     )

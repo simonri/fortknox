@@ -22,13 +22,7 @@ class SigningSenderBrand:
   platform_name: str
 
 
-async def signing_sender_brand(company_id: UUID | str, *, session: AsyncSession | None = None) -> SigningSenderBrand:
-  """`session`: the caller's; a caller without one (a mail) reads on a session of its own."""
-  if session is None:
-    from api.worker import AsyncSessionMaker
-
-    async with AsyncSessionMaker() as own:
-      return await signing_sender_brand(company_id, session=own)
+async def signing_sender_brand(company_id: UUID | str, *, session: AsyncSession) -> SigningSenderBrand:
   logo_url = js_trim(await repository.company_logo_url(session, str(company_id)) or "") or None
   brand = await resolve_brand_for_company(company_id, session=session)
   return SigningSenderBrand(logo_url=logo_url, platform_name=brand.app_name if brand is not None else get_branding().app_name)

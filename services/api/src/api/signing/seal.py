@@ -305,6 +305,7 @@ def signed_copy_recipients(signer_emails: Sequence[str | None], sender_email: st
 async def _mail_signed_copy(session: AsyncSession, sealed: _Sealed, log: Logger) -> None:
   request, certificate = sealed.request, sealed.certificate
   await send_signing_completed.send_signing_completed_mail(
+    session=session,
     company_id=request["company_id"],
     company_name=certificate.company_name,
     title=request["title"],
