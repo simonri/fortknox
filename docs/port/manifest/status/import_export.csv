@@ -1555,3 +1555,16 @@ chunks,import_export.api.20,done,all rows closed in 2 parts
 files,src/lib/providers/__tests__/year-selection.test.ts,done,apps/web/src/lib/providers/year-selection.test.ts
 tests,src/lib/providers/__tests__/year-selection.test.ts,done,apps/web/src/lib/providers/year-selection.test.ts; cases 13/13
 chunks,import_export.api.21,done,all rows closed
+files,src/components/import/BankDepositSpecStep.tsx,done,apps/web/src/components/import/BankDepositSpecStep.tsx; the wire types in apps/web/src/lib/import/bgmax/attach.ts; pinned by register-kustom-append-steps.test.tsx
+files,src/components/import/KustomSettlementImport.tsx,done,"apps/web/src/components/import/KustomSettlementImport.tsx; KustomPayout in apps/web/src/lib/webshop-orders/kustom-settlement.ts; pinned by register-kustom-append-steps.test.tsx; its route POST /webshop-orders/kustom-settlement is webshops.api.06, an upload answers 404 until then"
+files,src/components/import/RegisterActionsMenu.tsx,done,apps/web/src/components/import/RegisterActionsMenu.tsx; pinned by register-kustom-append-steps.test.tsx
+files,src/components/import/RegisterEditStep.tsx,done,apps/web/src/components/import/RegisterEditStep.tsx; pinned by register-kustom-append-steps.test.tsx
+files,src/components/import/RegisterImportFlow.tsx,done,apps/web/src/components/import/RegisterImportFlow.tsx; pinned by register-kustom-append-steps.test.tsx
+files,src/components/import/SIEExistingYearChoice.tsx,done,apps/web/src/components/import/SIEExistingYearChoice.tsx; pinned by register-kustom-append-steps.test.tsx
+files,src/components/import/register-import-config.tsx,done,apps/web/src/components/import/register-import-config.tsx; ported early by import_export.web.06 part 1 (RegisterImportFlow and RegisterEditStep import it); english-ui-chrome.test.ts runs its three surfaces
+stubs,web:apps/web/src/components/import/BankDepositSpecStep.tsx,done,ported by import_export.web.06 part 1: apps/web/src/components/import/BankDepositSpecStep.tsx
+stubs,web:apps/web/src/components/import/KustomSettlementImport.tsx,done,ported by import_export.web.06 part 1: apps/web/src/components/import/KustomSettlementImport.tsx
+stubs,web:apps/web/src/components/import/RegisterImportFlow.tsx,done,ported by import_export.web.06 part 1: apps/web/src/components/import/RegisterImportFlow.tsx
+stubs,web:apps/web/src/components/import/SIEExistingYearChoice.tsx,done,ported by import_export.web.06 part 1: apps/web/src/components/import/SIEExistingYearChoice.tsx
+stubs,web:apps/web/src/components/import/RegisterActionsMenu.tsx,done,ported by import_export.web.06 part 1: apps/web/src/components/import/RegisterActionsMenu.tsx
+stubs,web:apps/web/src/components/import/RegisterImportButton.tsx,done,deleted upstream at f55bc8614 (RegisterActionsMenu replaced it); the unused stub is removed

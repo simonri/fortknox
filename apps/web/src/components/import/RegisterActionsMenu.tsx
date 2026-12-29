@@ -1,14 +1,94 @@
-import type { RegisterImportEntity } from "@/lib/import/register-import-link";
-import { markPortStub } from "@/lib/port-stub";
+"use client";
+
+import { Button } from "@fortknox/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@fortknox/ui/components/dropdown-menu";
+import { useTranslations } from "use-intl";
+import { Link } from "@/components/auth/HrefLink";
+import {
+  ArrowDownTrayIcon,
+  ArrowUpTrayIcon,
+  EllipsisHorizontalIcon,
+  LockClosedIcon,
+} from "@/components/icons";
+import { apiUrl } from "@/lib/api-base-url";
+import { useCanWrite } from "@/lib/hooks/use-can-write";
+import { useExportDownload } from "@/lib/hooks/use-export-download";
+import {
+  type RegisterImportEntity,
+  registerImportHref,
+} from "@/lib/import/register-import-link";
 
 /**
- * Stub of Accounted's src/components/import/RegisterActionsMenu.tsx (import_export.web.06), the import/export menu
- * beside "Ny ..." of the article, customer and supplier registers: renders nothing until import_export ports it.
- * Row: docs/port/manifest/stubs/parties.csv.
+ * The ⋯ beside "Ny ..." in a register list page's top bar (Kunder,
+ * Leverantörer, Artiklar): Importera opens the CSV/Excel wizard on the
+ * import page with this register already selected, and the register exports
+ * as Excel or CSV. Import and export are occasional, so they sit behind one
+ * icon instead of two outline buttons beside the primary. Viewers see
+ * Importera locked, like every other write action; export stays open.
  */
-export function RegisterActionsMenu(_props: { entity: RegisterImportEntity }) {
-  markPortStub(
-    "src/components/import/RegisterActionsMenu.tsx:RegisterActionsMenu",
+export function RegisterActionsMenu({
+  entity,
+}: {
+  entity: RegisterImportEntity;
+}) {
+  const t = useTranslations("import");
+  const tCommon = useTranslations("common");
+  const { canWrite } = useCanWrite();
+  const { pending, download } = useExportDownload();
+  const exportHref = apiUrl(`/export/${entity}`);
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={tCommon("more_options")}
+          title={tCommon("more_options")}
+          loading={pending}
+        >
+          {!pending && <EllipsisHorizontalIcon className="h-4 w-4" />}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {canWrite ? (
+          <DropdownMenuItem asChild>
+            <Link href={registerImportHref(entity)}>
+              <ArrowUpTrayIcon className="mr-2 h-4 w-4" />
+              {t("register_import_button")}
+            </Link>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem
+            disabled
+            title={t("register_import_viewer_tooltip")}
+          >
+            <LockClosedIcon className="mr-2 h-4 w-4" />
+            {t("register_import_button")}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => void download(exportHref, `${entity}.xlsx`)}
+        >
+          <ArrowDownTrayIcon className="mr-2 h-4 w-4" />
+          {t("register_export_xlsx")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() =>
+            void download(`${exportHref}?format=csv`, `${entity}.csv`)
+          }
+        >
+          <ArrowDownTrayIcon className="mr-2 h-4 w-4" />
+          {t("register_export_csv")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
-  return null;
 }

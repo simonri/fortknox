@@ -174,7 +174,7 @@ const MODULES = import.meta.glob<AnyModule>(
     "./extensions/ExtensionWorkspaceLoader.tsx",
     "./onboarding/journey/JourneyTrack.tsx",
     "./bookkeeping/JournalEntryReviewContent.tsx",
-    "./import/register-import-config.ts",
+    "./import/register-import-config.tsx",
   ],
   { eager: true },
 );
@@ -202,7 +202,7 @@ type Surface = [
   (mod: AnyModule, renderLocale: "sv" | "en") => ReactElement,
 ];
 
-const REGISTER_IMPORT_CONFIG = "./import/register-import-config.ts";
+const REGISTER_IMPORT_CONFIG = "./import/register-import-config.tsx";
 
 function RegisterColumns({
   entity,
@@ -410,7 +410,7 @@ describe("English chrome (crm#1356)", () => {
     ],
     ["./reports/Ink2FilingHelp.tsx", "Skatteverkets filöverföringstjänst"],
     ["./system/AppErrorBoundary.tsx", "Något gick fel"],
-    ["./import/register-import-config.ts", "Typ (vara/tjänst)"],
+    ["./import/register-import-config.tsx", "Typ (vara/tjänst)"],
   ];
   it.skipIf(!said.every(([file]) => ready(file)))(
     "says the Swedish it said before",

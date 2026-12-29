@@ -3130,7 +3130,7 @@ src/components/icons/animated-icon.tsx,component,web,92,web_shell,web_shell.web.
 src/components/icons/icon-class.ts,component,web,52,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/icon-class.ts; moved to packages/ui/src/icons/icon-class.ts by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
 src/components/icons/index.tsx,component,web,371,web_shell,web_shell.web.06,done,ported early by web_shell.delta.01: apps/web/src/components/icons/index.tsx (@heroicons-animated/react); moved to packages/ui/src/icons/index.tsx by web_shell.delta.02 (the kit renders them; apps/web/src/components/icons/index.tsx re-exports @fortknox/ui/icons)
 src/components/import/AccountMappingStep.tsx,component,web,1044,import_export,import_export.web.02,done,apps/web/src/components/import/AccountMappingStep.tsx
-src/components/import/BankDepositSpecStep.tsx,component,web,160,import_export,import_export.web.06,todo,
+src/components/import/BankDepositSpecStep.tsx,component,web,160,import_export,import_export.web.06,done,apps/web/src/components/import/BankDepositSpecStep.tsx; the wire types in apps/web/src/lib/import/bgmax/attach.ts; pinned by register-kustom-append-steps.test.tsx
 src/components/import/BankFileColumnMappingStep.tsx,component,web,468,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileColumnMappingStep.tsx (own test BankFileColumnMappingStep.test.tsx; Accounted has none)
 src/components/import/BankFileConfirmStep.tsx,component,web,295,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileConfirmStep.tsx (own test bank-file-steps.test.tsx; Accounted has none)
 src/components/import/BankFileImportHistory.tsx,component,web,225,import_export,import_export.web.02,done,apps/web/src/components/import/BankFileImportHistory.tsx (own test bank-file-steps.test.tsx; Accounted has none)
@@ -3146,7 +3146,7 @@ src/components/import/ImportReviewStep.tsx,component,web,639,import_export,impor
 src/components/import/ImportStatRow.tsx,component,web,40,import_export,import_export.web.03,done,ported early by import_export.web.02: apps/web/src/components/import/ImportStatRow.tsx
 src/components/import/ImportTheater.tsx,component,web,158,import_export,import_export.web.03,done,apps/web/src/components/import/ImportTheater.tsx; own test sie-review-result.test.tsx
 src/components/import/ImportWizardRail.tsx,component,web,60,import_export,import_export.web.06,done,apps/web/src/components/import/ImportWizardRail.tsx; ported early by import_export.web.01
-src/components/import/KustomSettlementImport.tsx,component,web,239,import_export,import_export.web.06,todo,
+src/components/import/KustomSettlementImport.tsx,component,web,239,import_export,import_export.web.06,done,"apps/web/src/components/import/KustomSettlementImport.tsx; KustomPayout in apps/web/src/lib/webshop-orders/kustom-settlement.ts; pinned by register-kustom-append-steps.test.tsx; its route POST /webshop-orders/kustom-settlement is webshops.api.06, an upload answers 404 until then"
 src/components/import/OpeningBalanceColumnMappingStep.tsx,component,web,237,import_export,import_export.web.03,done,apps/web/src/components/import/OpeningBalanceColumnMappingStep.tsx; own test opening-balance-steps.test.tsx
 src/components/import/OpeningBalanceDifferencesTable.tsx,component,web,64,import_export,import_export.web.06,done,ported early by import_export.web.03: apps/web/src/components/import/OpeningBalanceDifferencesTable.tsx
 src/components/import/OpeningBalanceEditStep.tsx,component,web,74,import_export,import_export.web.03,done,apps/web/src/components/import/OpeningBalanceEditStep.tsx; own test opening-balance-steps.test.tsx
@@ -3155,15 +3155,15 @@ src/components/import/OpeningBalanceResultStep.tsx,component,web,132,import_expo
 src/components/import/OpeningBalanceRowEditor.tsx,component,web,452,import_export,import_export.web.03,done,apps/web/src/components/import/OpeningBalanceRowEditor.tsx; own test opening-balance-steps.test.tsx; fuse.js 7.4.2 added to apps/web (PLAN 3.3)
 src/components/import/OpeningBalanceUploadStep.tsx,component,web,111,import_export,import_export.web.03,done,apps/web/src/components/import/OpeningBalanceUploadStep.tsx; own test opening-balance-steps.test.tsx
 src/components/import/PossibleDuplicateChoice.tsx,component,web,40,import_export,import_export.web.03,done,apps/web/src/components/import/PossibleDuplicateChoice.tsx; own test opening-balance-steps.test.tsx
-src/components/import/RegisterActionsMenu.tsx,component,web,71,import_export,import_export.web.06,todo,
+src/components/import/RegisterActionsMenu.tsx,component,web,71,import_export,import_export.web.06,done,apps/web/src/components/import/RegisterActionsMenu.tsx; pinned by register-kustom-append-steps.test.tsx
 src/components/import/RegisterColumnMappingStep.tsx,component,web,131,import_export,import_export.web.03,done,apps/web/src/components/import/RegisterColumnMappingStep.tsx; own test opening-balance-steps.test.tsx
-src/components/import/RegisterEditStep.tsx,component,web,280,import_export,import_export.web.06,todo,
-src/components/import/RegisterImportFlow.tsx,component,web,319,import_export,import_export.web.06,todo,
+src/components/import/RegisterEditStep.tsx,component,web,280,import_export,import_export.web.06,done,apps/web/src/components/import/RegisterEditStep.tsx; pinned by register-kustom-append-steps.test.tsx
+src/components/import/RegisterImportFlow.tsx,component,web,319,import_export,import_export.web.06,done,apps/web/src/components/import/RegisterImportFlow.tsx; pinned by register-kustom-append-steps.test.tsx
 src/components/import/RegisterImportHistory.tsx,component,web,271,import_export,import_export.web.03,done,apps/web/src/components/import/RegisterImportHistory.tsx; own test RegisterImportHistory.test.tsx; its wire types are in apps/web/src/lib/import/register-runs.ts
 src/components/import/RegisterResultStep.tsx,component,web,165,import_export,import_export.web.04,done,apps/web/src/components/import/RegisterResultStep.tsx; component test sie-job-register-steps.test.tsx
 src/components/import/RegisterReviewDetails.tsx,component,web,185,import_export,import_export.web.04,done,apps/web/src/components/import/RegisterReviewDetails.tsx; component test sie-job-register-steps.test.tsx
 src/components/import/RegisterUploadStep.tsx,component,web,117,import_export,import_export.web.04,done,apps/web/src/components/import/RegisterUploadStep.tsx; component test sie-job-register-steps.test.tsx
-src/components/import/SIEExistingYearChoice.tsx,component,web,215,import_export,import_export.web.06,todo,
+src/components/import/SIEExistingYearChoice.tsx,component,web,215,import_export,import_export.web.06,done,apps/web/src/components/import/SIEExistingYearChoice.tsx; pinned by register-kustom-append-steps.test.tsx
 src/components/import/SIEImportHistory.tsx,component,web,278,import_export,import_export.web.04,done,apps/web/src/components/import/SIEImportHistory.tsx; component test sie-job-register-steps.test.tsx
 src/components/import/SIEImportHoldBanner.tsx,component,web,82,import_export,import_export.web.04,done,apps/web/src/components/import/SIEImportHoldBanner.tsx; component test sie-job-register-steps.test.tsx
 src/components/import/SIEJobProgress.tsx,component,web,103,import_export,import_export.web.04,done,apps/web/src/components/import/SIEJobProgress.tsx; component test sie-job-register-steps.test.tsx
@@ -3183,7 +3183,7 @@ src/components/import/__tests__/sie-preview-org-mismatch.test.ts,test,web,62,imp
 src/components/import/__tests__/sie-preview-step.test.ts,test,web,82,import_export,import_export.web.04,done,apps/web/src/components/import/sie-preview-step.test.ts; cases 4/4
 src/components/import/__tests__/underlag-include-all.test.ts,test,web,57,import_export,import_export.web.05,done,apps/web/src/components/import/underlag-include-all.test.ts; cases 6/6
 src/components/import/import-history-parts.tsx,component,web,64,import_export,import_export.web.06,done,ported early by import_export.web.02: apps/web/src/components/import/import-history-parts.tsx
-src/components/import/register-import-config.tsx,component,web,380,import_export,import_export.web.06,todo,
+src/components/import/register-import-config.tsx,component,web,380,import_export,import_export.web.06,done,apps/web/src/components/import/register-import-config.tsx; ported early by import_export.web.06 part 1 (RegisterImportFlow and RegisterEditStep import it); english-ui-chrome.test.ts runs its three surfaces
 src/components/import/register-review-fields.ts,component,web,116,import_export,import_export.web.05,done,ported early by import_export.web.04: apps/web/src/components/import/register-review-fields.ts
 src/components/inbox/PurchaseCategoryChip.tsx,component,web,259,purchasing,purchasing.web.05,done,apps/web/src/components/inbox/PurchaseCategoryChip.tsx (+ purchase-category-chip.test.tsx)
 src/components/inbox/PurchaseCategoryPicker.tsx,component,web,234,purchasing,purchasing.web.05,done,apps/web/src/components/inbox/PurchaseCategoryPicker.tsx (tested through the chip)
