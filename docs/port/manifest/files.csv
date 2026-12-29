@@ -3731,16 +3731,16 @@ src/components/settings/useSettings.ts,component,web,126,tenancy,tenancy.web.07,
 src/components/settings/useSettingsNavItems.ts,component,web,132,tenancy,tenancy.web.07,done,"delta b0b481b9d..f55bc8614: +63/-85; apps/web/src/components/settings/useSettingsNavItems.ts at the pin over lib/navigation/settings-sections.ts (Agenter split, Hjälp row, role filter, byrå group); /help is public_api's page, not served yet (FOLLOWUPS)"
 src/components/signing/CopyLink.tsx,component,web,36,corporate,corporate.web.04,done,apps/web/src/components/signing/CopyLink.tsx; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
 src/components/signing/RequestSignatureDialog.tsx,component,web,343,corporate,corporate.web.04,done,apps/web/src/components/signing/RequestSignatureDialog.tsx; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
-src/components/signing/SigningDocument.tsx,component,web,323,corporate,corporate.web.04,todo,
-src/components/signing/SigningPage.tsx,component,web,895,corporate,corporate.web.04,todo,
-src/components/signing/SigningRequestCard.tsx,component,web,199,corporate,corporate.web.04,todo,
-src/components/signing/SigningRequestsHome.tsx,component,web,205,corporate,corporate.web.04,todo,
+src/components/signing/SigningDocument.tsx,component,web,323,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningDocument.tsx; tests: apps/web/src/components/signing/SigningDocument.test.tsx
+src/components/signing/SigningPage.tsx,component,web,895,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningPage.tsx (file links through apps/web/src/components/signing/SigningFileLink.tsx); tests: apps/web/src/components/signing/SigningPage.test.tsx
+src/components/signing/SigningRequestCard.tsx,component,web,199,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestCard.tsx; tests: apps/web/src/components/signing/SigningRequestCard.test.tsx
+src/components/signing/SigningRequestsHome.tsx,component,web,205,corporate,corporate.web.04,done,apps/web/src/components/signing/SigningRequestsHome.tsx; tests: apps/web/src/components/signing/SigningRequestsHome.test.tsx
 src/components/signing/SigningRequestsList.tsx,component,web,197,corporate,corporate.web.04,todo,
 src/components/signing/SigningRequestsSection.tsx,component,web,60,corporate,corporate.web.04,todo,
 src/components/signing/VerifyPage.tsx,component,web,132,corporate,corporate.web.05,todo,
 src/components/signing/signer-fields.ts,component,web,15,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/signer-fields.ts; tests: apps/web/src/components/signing/RequestSignatureDialog.test.tsx
-src/components/signing/signing-client.ts,component,web,224,corporate,corporate.web.05,todo,
-src/components/signing/use-signing-availability.ts,component,web,44,corporate,corporate.web.05,todo,
+src/components/signing/signing-client.ts,component,web,224,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/signing-client.ts; tests: apps/web/src/components/signing/SigningPage.test.tsx and RequestSignatureDialog.test.tsx
+src/components/signing/use-signing-availability.ts,component,web,44,corporate,corporate.web.05,done,ported early by corporate.web.04: apps/web/src/components/signing/use-signing-availability.ts; tests: apps/web/src/components/signing/use-signing-availability.test.ts
 src/components/skattekonto/SkattekontoBookDialog.tsx,component,web,862,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoBookDialog.tsx; test skattekonto-dialogs.test.tsx
 src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx,component,web,275,tax,tax.web.03,done,apps/web/src/components/skattekonto/SkattekontoLinkProposalsDialog.tsx; ported early by banking.delta.01; test skattekonto-link-proposals.test.tsx
 src/components/skattekonto/SkattekontoMatchDialog.tsx,component,web,372,tax,tax.web.01,done,apps/web/src/components/skattekonto/SkattekontoMatchDialog.tsx; test skattekonto-dialogs.test.tsx
@@ -10341,7 +10341,7 @@ src/lib/signing/__tests__/requests.test.ts,test,api,673,corporate,corporate.api.
 src/lib/signing/__tests__/seal-fixture.ts,test,api,78,corporate,corporate.api.07,done,services/api/src/api/tests/corporate/seal_fixture.py; cases 0/0
 src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,api,205,corporate,corporate.api.07,done,"cases 7/7: services/api/src/api/tests/corporate/test_signing_seal.py TestWithASealCertificate (+ the original's own attachments, an original already sealed)"
 src/lib/signing/__tests__/seal.test.ts,test,api,406,corporate,corporate.api.07,done,cases 22/22: services/api/src/api/tests/corporate/test_signing_seal.py (real rows and archive; + a file only PDFium reads)
-src/lib/signing/__tests__/signable-file.test.ts,test,api,49,corporate,corporate.api.07,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+src/lib/signing/__tests__/signable-file.test.ts,test,api,49,corporate,corporate.api.07,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; also web 7/7: apps/web/src/lib/signing/signable-file.test.ts; ported early by corporate.api.07 part 1
 src/lib/signing/__tests__/subjects.test.ts,test,api,28,corporate,corporate.api.07,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 src/lib/signing/__tests__/tokens.test.ts,test,api,62,corporate,corporate.api.07,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 src/lib/signing/__tests__/verify.test.ts,test,api,90,corporate,corporate.api.07,done,cases 5/5: services/api/src/api/tests/corporate/test_signing_requests.py TestVerifySignedFile
@@ -10359,7 +10359,7 @@ src/lib/signing/pades-seal.ts,lib,api,130,corporate,corporate.api.07,done,servic
 src/lib/signing/requests.ts,lib,api,736,corporate,corporate.api.07,done,services/api/src/api/signing/requests.py (rows in signing/repository.py); also web: apps/web/src/lib/signing/requests.ts
 src/lib/signing/route.ts,lib,api,86,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/route.py
 src/lib/signing/seal.ts,lib,api,457,corporate,corporate.api.07,done,services/api/src/api/signing/seal.py; the signed PDF itself in signing/signed_pdf.py
-src/lib/signing/signable-file.ts,lib,api,33,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/signable_file.py
+src/lib/signing/signable-file.ts,lib,api,33,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/signable_file.py; also web: apps/web/src/lib/signing/signable-file.ts
 src/lib/signing/subjects.ts,lib,api,78,corporate,corporate.api.07,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/subjects.py
 src/lib/signing/switched-on.ts,lib,api,16,corporate,corporate.api.07,done,services/api/src/api/signing/switched_on.py
 src/lib/signing/tokens.ts,lib,api,32,corporate,corporate.api.07,done,ported early by corporate.api.01: services/api/src/api/signing/tokens.py

@@ -43,3 +43,23 @@ export interface SignerPageData {
     signed_at: string | null;
   }>;
 }
+
+/** What POST {door}/start answers (api.signing.ceremony.start_signature). */
+export interface StartedSigning {
+  auto_start_token: string;
+  qr_start_token: string;
+  qr_start_secret: string;
+  expires_at: string;
+}
+
+/** What POST {door}/poll answers (api.signing.ceremony.poll_signature). */
+export type SignerPollAnswer =
+  | { state: "idle" }
+  | {
+      state: "pending";
+      hint_code: string | null;
+      qr_start_token: string | null;
+      qr_start_secret: string | null;
+    }
+  | { state: "failed"; hint_code: string | null; code: string | null }
+  | { state: "signed"; signed_at: string | null; completed: boolean };

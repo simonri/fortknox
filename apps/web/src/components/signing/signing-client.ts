@@ -1,4 +1,4 @@
-// Port of Accounted's src/components/signing/signing-client.ts. Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api). The signer's own calls (SignerClient, createSignerClient) come with the signing page that makes them (SigningPage).
+// Port of Accounted's src/components/signing/signing-client.ts. Fortknox: fetch('/api/...') goes through apiFetch (the API path minus /api).
 /**
  * The browser side of BankID document signing (lib/signing).
  *
@@ -16,6 +16,11 @@
  */
 
 import { type ApiFetchInit, apiFetch } from "@/lib/extensions/api-fetch";
+import type {
+  SignerPageData,
+  SignerPollAnswer,
+  StartedSigning,
+} from "@/lib/signing/ceremony";
 import type {
   CreatedSigningRequest,
   RemindedSigner,
@@ -81,6 +86,39 @@ export function signerTokenBase(token: string): string {
 /** The member door: the logged-in member who is the signer. */
 export function memberSignerBase(signerId: string): string {
   return `/signing/me/${encodeURIComponent(signerId)}`;
+}
+
+export interface SignerClient {
+  /** The API path the PDF being signed is served at inline (the page draws it and links it). */
+  documentUrl: string;
+  /** The API path the signed copy is served at once everyone has signed. */
+  signedCopyUrl: string;
+  describe(): Promise<SignerPageData>;
+  start(): Promise<StartedSigning>;
+  poll(signal?: AbortSignal): Promise<SignerPollAnswer>;
+  cancel(): Promise<void>;
+  decline(reason: string | null): Promise<void>;
+}
+
+/** The signer's calls through one door; `base` is signerTokenBase or memberSignerBase. */
+export function createSignerClient(base: string): SignerClient {
+  return {
+    documentUrl: `${base}/document`,
+    signedCopyUrl: `${base}/document?copy=signed`,
+    describe: () => send<SignerPageData>(base),
+    start: () => send<StartedSigning>(`${base}/start`, { method: "POST" }),
+    poll: (signal) =>
+      send<SignerPollAnswer>(`${base}/poll`, { method: "POST", signal }),
+    cancel: async () => {
+      await send<{ cancelled: true }>(`${base}/cancel`, { method: "POST" });
+    },
+    decline: async (reason) => {
+      await send<{ declined: true }>(`${base}/decline`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      });
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -4494,7 +4494,7 @@ src/lib/signing/__tests__/requests.test.ts,test,corporate,42,673,done,"cases 42/
 src/lib/signing/__tests__/seal-fixture.ts,test,corporate,0,78,done,services/api/src/api/tests/corporate/seal_fixture.py; cases 0/0
 src/lib/signing/__tests__/seal-sealed-copy.test.ts,test,corporate,7,205,done,"cases 7/7: services/api/src/api/tests/corporate/test_signing_seal.py TestWithASealCertificate (+ the original's own attachments, an original already sealed)"
 src/lib/signing/__tests__/seal.test.ts,test,corporate,22,406,done,cases 22/22: services/api/src/api/tests/corporate/test_signing_seal.py (real rows and archive; + a file only PDFium reads)
-src/lib/signing/__tests__/signable-file.test.ts,test,corporate,7,49,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+src/lib/signing/__tests__/signable-file.test.ts,test,corporate,7,49,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; also web 7/7: apps/web/src/lib/signing/signable-file.test.ts; ported early by corporate.api.07 part 1
 src/lib/signing/__tests__/subjects.test.ts,test,corporate,4,28,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 src/lib/signing/__tests__/tokens.test.ts,test,corporate,8,62,done,cases 8/8: services/api/src/api/tests/corporate/test_signer_routes.py; ported early by corporate.api.01
 src/lib/signing/__tests__/verify.test.ts,test,corporate,5,90,done,cases 5/5: services/api/src/api/tests/corporate/test_signing_requests.py TestVerifySignedFile

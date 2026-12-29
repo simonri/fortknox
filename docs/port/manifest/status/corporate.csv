@@ -469,7 +469,7 @@ files,src/lib/signing/document.ts,done,services/api/src/api/signing/document.py;
 files,src/lib/signing/format.ts,done,services/api/src/api/signing/format.py; parity tests/parity/corporate/test_parity_corporate_api07.py
 files,src/lib/signing/logo.ts,done,services/api/src/api/signing/logo.py; parity tests/parity/corporate/test_parity_corporate_api07.py
 files,src/lib/signing/pades-seal.ts,done,services/api/src/api/signing/pades_seal.py (pyHanko)
-files,src/lib/signing/signable-file.ts,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/signable_file.py
+files,src/lib/signing/signable-file.ts,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/signable_file.py; also web: apps/web/src/lib/signing/signable-file.ts
 files,src/lib/signing/subjects.ts,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/subjects.py
 files,src/lib/signing/visible-data.ts,done,ported early by corporate.api.07 part 1: services/api/src/api/signing/visible_data.py
 files,src/lib/signing/__tests__/bankid-provider.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_signing_leaves.py
@@ -484,8 +484,8 @@ files,src/lib/signing/__tests__/pades-seal.test.ts,done,"cases 10/10: services/a
 tests,src/lib/signing/__tests__/pades-seal.test.ts,done,"cases 10/10: services/api/src/api/tests/corporate/test_pades_seal.py (+3: the B-LTA seal validated, a revocation answer missing, the HTTP authority)"
 files,src/lib/signing/__tests__/seal-fixture.ts,done,services/api/src/api/tests/corporate/seal_fixture.py; cases 0/0
 tests,src/lib/signing/__tests__/seal-fixture.ts,done,services/api/src/api/tests/corporate/seal_fixture.py; cases 0/0
-files,src/lib/signing/__tests__/signable-file.test.ts,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
-tests,src/lib/signing/__tests__/signable-file.test.ts,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
+files,src/lib/signing/__tests__/signable-file.test.ts,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; also web 7/7: apps/web/src/lib/signing/signable-file.test.ts; ported early by corporate.api.07 part 1
+tests,src/lib/signing/__tests__/signable-file.test.ts,done,cases 7/7: services/api/src/api/tests/corporate/test_signing_leaves.py; also web 7/7: apps/web/src/lib/signing/signable-file.test.ts; ported early by corporate.api.07 part 1
 files,src/lib/signing/__tests__/subjects.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 tests,src/lib/signing/__tests__/subjects.test.ts,done,cases 4/4: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
 files,src/lib/signing/__tests__/visible-data.test.ts,done,cases 12/12: services/api/src/api/tests/corporate/test_signing_leaves.py; ported early by corporate.api.07 part 1
@@ -596,7 +596,17 @@ files,src/components/signing/signer-fields.ts,done,ported early by corporate.web
 stubs,web:apps/web/src/components/formation/FormationFlow.tsx,done,ported by corporate.web.04 (FormationView in apps/web/src/lib/formation/store.ts)
 stubs,web:apps/web/src/components/signing/CopyLink.tsx,done,ported by corporate.web.04
 stubs,web:apps/web/src/components/signing/signer-fields.ts,done,ported by corporate.web.04
-stubs,web:apps/web/src/components/signing/signing-client.ts,done,ported by corporate.web.04: every sender call; the signer's calls (createSignerClient) were never stubbed and come with SigningPage
+stubs,web:apps/web/src/components/signing/signing-client.ts,done,ported by corporate.web.04: every sender call; the signer's calls (createSignerClient) came with SigningPage (part 2)
 stubs,web:apps/web/src/lib/signing/types.ts,done,ported by corporate.web.04 (the limits the forms check)
 stubs,web:apps/web/src/lib/signing/requests.ts,done,ported by corporate.web.04 (the shapes the routes answer; services/api has api/signing/requests.py)
 stubs,web:apps/web/src/lib/signing/requests.ts CreatedSigningRequest,done,ported by corporate.web.04
+files,src/components/signing/SigningDocument.tsx,done,apps/web/src/components/signing/SigningDocument.tsx; tests: apps/web/src/components/signing/SigningDocument.test.tsx
+files,src/components/signing/SigningPage.tsx,done,apps/web/src/components/signing/SigningPage.tsx (file links through apps/web/src/components/signing/SigningFileLink.tsx); tests: apps/web/src/components/signing/SigningPage.test.tsx
+files,src/components/signing/SigningRequestCard.tsx,done,apps/web/src/components/signing/SigningRequestCard.tsx; tests: apps/web/src/components/signing/SigningRequestCard.test.tsx
+files,src/components/signing/SigningRequestsHome.tsx,done,apps/web/src/components/signing/SigningRequestsHome.tsx; tests: apps/web/src/components/signing/SigningRequestsHome.test.tsx
+files,src/components/signing/signing-client.ts,done,ported early by corporate.web.04: apps/web/src/components/signing/signing-client.ts; tests: apps/web/src/components/signing/SigningPage.test.tsx and RequestSignatureDialog.test.tsx
+files,src/components/signing/use-signing-availability.ts,done,ported early by corporate.web.04: apps/web/src/components/signing/use-signing-availability.ts; tests: apps/web/src/components/signing/use-signing-availability.test.ts
+stubs,web:apps/web/src/components/signing/SigningPage.tsx,done,ported by corporate.web.04
+stubs,web:apps/web/src/components/signing/SigningRequestCard.tsx,done,ported by corporate.web.04
+stubs,web:apps/web/src/components/signing/use-signing-availability.ts,done,ported by corporate.web.04
+stubs,web:apps/web/src/components/signing/use-signing-availability.ts arsredovisning,done,ported by corporate.web.04
