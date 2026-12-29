@@ -408,7 +408,7 @@ files,src/extensions/general/arcim-migration/lib/complete-bokio-supplier-invoice
 files,src/extensions/general/arcim-migration/lib/complete-invoice-lines.ts,done,services/api/src/api/migration_providers/complete_invoice_lines.py; parity: tests/parity/import_export plan_invoice_line_completion
 files,src/extensions/general/arcim-migration/lib/customer-metadata.ts,done,services/api/src/api/migration_providers/customer_metadata.py
 files,src/lib/providers/amounts.ts,done,"services/api/src/api/migration_providers/amounts.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
-files,src/lib/providers/settlement.ts,done,"services/api/src/api/migration_providers/settlement.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk)"
+files,src/lib/providers/settlement.ts,done,"services/api/src/api/migration_providers/settlement.py; ported early by import_export.api.02 (its test row, if any, stays with its own chunk); parity import_export/test_parity_sie_continuity.py"
 stubs,api.migration_providers.service.run_bokio_supplier_completion,done,ported: services/api/src/api/migration_providers/complete_bokio_supplier_invoices.py run_bokio_supplier_completion (stub removed; the cron calls it there)
 stubs,api.migration_providers.migration_run.complete_bokio_supplier_invoices,done,ported: services/api/src/api/migration_providers/complete_bokio_supplier_invoices.py complete_bokio_supplier_invoices (stub removed; /reconcile calls it there)
 stubs,api.migration_providers.amounts.line_vat_from_percent,done,ported: services/api/src/api/migration_providers/amounts.py line_vat_from_percent (a Decimal; needs_stub lifted in tests/bookkeeping/test_vat_arithmetic_doors.py)
@@ -902,7 +902,7 @@ files,src/lib/import/sie-job-client.ts,done,apps/web/src/lib/import/sie-job-clie
 files,src/lib/import/sie-job-preparation.ts,done,services/api/src/api/sie/job_preparation.py
 files,src/lib/import/sie-job-worker.ts,done,services/api/src/api/sie/job_worker.py; bookFileResultTransfer and findUntransferredResults are stubs
 files,src/lib/import/sie-import-learning.ts,done,ported early by import_export.api.11: services/api/src/api/sie/import_learning.py (its test row stays with its own chunk)
-files,src/lib/import/sie-continuity.ts,done,services/api/src/api/sie/continuity.py
+files,src/lib/import/sie-continuity.ts,done,services/api/src/api/sie/continuity.py; parity import_export/test_parity_sie_continuity.py
 env,SIE_IMPORT_JOBS,done,"FORTKNOX_SIE_IMPORT_JOBS (services/api/src/api/settings.py), read by api.sie.job_submission.accepts_sie_jobs"
 files,src/lib/import/__tests__/sie-intake.test.ts,done,services/api/src/api/tests/import_export/test_sie_intake.py; cases 14/14
 tests,src/lib/import/__tests__/sie-intake.test.ts,done,services/api/src/api/tests/import_export/test_sie_intake.py; cases 14/14
@@ -951,7 +951,7 @@ stubs,api.sie.service.read_sie_job_source,done,ported: services/api/src/api/sie/
 stubs,api.sie.service.apply_sie_fiscal_year,done,ported: services/api/src/api/sie/fiscal_year.py
 stubs,web:apps/web/src/lib/import/sie-job-client.ts,done,ported: apps/web/src/lib/import/sie-job-client.ts
 files,src/lib/import/sie-merge.ts,done,services/api/src/api/sie/merge.py
-files,src/lib/import/sie-amounts-without-target.ts,done,services/api/src/api/sie/amounts_without_target.py; ported early by import_export.api.11 (its test row stays with its own chunk)
+files,src/lib/import/sie-amounts-without-target.ts,done,services/api/src/api/sie/amounts_without_target.py; ported early by import_export.api.11 (its test row stays with its own chunk); parity import_export/test_parity_sie_continuity.py
 files,src/lib/import/sie-arrival.ts,done,services/api/src/api/sie/arrival.py; ported early by import_export.api.11 (its test row stays with its own chunk)
 files,src/lib/import/sie-admission.ts,done,services/api/src/api/sie/admission.py; its RPC sie_import_admission_refusal: services/api/src/api/sie/job_admission.py (import_export.api.11)
 files,src/lib/import/__tests__/sie-job-actions.test.ts,done,"services/api/src/api/tests/import_export/test_sie_job_actions.py; cases 16/17 (dropped: the retry without the actor on PGRST202, there is no PostgREST)"
@@ -1224,7 +1224,7 @@ pages,src/app/(dashboard)/import/page.tsx,done,apps/web/src/routes/_app/import.t
 files,src/components/import/ImportWizardRail.tsx,done,apps/web/src/components/import/ImportWizardRail.tsx; ported early by import_export.web.01
 files,src/lib/import/bank-file/card-statement.ts,done,apps/web/src/lib/import/bank-file/card-statement.ts; ported early by import_export.web.01 (only the import page and BankFilePreviewStep read it: no API copy)
 files,src/lib/import/bank-file/__tests__/card-statement.test.ts,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8 (import_export.web.01)
-files,src/lib/import/sie-append.ts,done,"services/api/src/api/sie/append.py; also web: apps/web/src/lib/import/sie-append.ts (the append plan types, import_export.web.01)"
+files,src/lib/import/sie-append.ts,done,"services/api/src/api/sie/append.py; also web: apps/web/src/lib/import/sie-append.ts (the append plan types, import_export.web.01); parity import_export/test_parity_sie_continuity.py"
 chunks,import_export.web.01,done,
 tests,src/lib/import/bank-file/__tests__/card-statement.test.ts,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8
 files,src/components/import/AccountMappingStep.tsx,done,apps/web/src/components/import/AccountMappingStep.tsx
@@ -1548,7 +1548,7 @@ files,src/lib/providers/__tests__/preview-counts.test.ts,done,apps/web/src/lib/p
 tests,src/lib/providers/__tests__/preview-counts.test.ts,done,apps/web/src/lib/providers/preview-counts.test.ts; cases 8/8
 files,src/lib/providers/__tests__/settlement.test.ts,done,services/api/src/api/tests/import_export/test_provider_settlement.py
 tests,src/lib/providers/__tests__/settlement.test.ts,done,services/api/src/api/tests/import_export/test_provider_settlement.py; cases 15/15
-files,src/lib/import/sie-result-transfer.ts,done,services/api/src/api/sie/result_transfer.py
+files,src/lib/import/sie-result-transfer.ts,done,services/api/src/api/sie/result_transfer.py; parity import_export/test_parity_sie_continuity.py
 stubs,api.sie.result_transfer.book_file_result_transfer,done,ported by import_export.api.20 part 2
 stubs,api.sie.result_transfer.result_transfer_notice,done,ported by import_export.api.20 part 2
 chunks,import_export.api.20,done,all rows closed in 2 parts

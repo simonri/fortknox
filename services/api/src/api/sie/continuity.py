@@ -107,7 +107,7 @@ def books_match_file_previous_year(
   if all(is_bas_equity_group_account(row["account"]) for row in differences):
     return False
   previous_closing = file_previous_closing_by_account(closing, mappings)
-  if not previous_closing:
+  if previous_closing is None:
     return False
   # The differences list only the accounts where the books depart from the #IB: elsewhere the books open on it.
   opens_on = file_opening_balance_by_account(opening, mappings) | {row["account"]: row["books"] for row in differences}

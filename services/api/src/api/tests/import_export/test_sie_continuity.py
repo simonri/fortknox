@@ -135,6 +135,11 @@ class TestBooksMatchFilePreviousYear:
     assert match(DIFFERENCES, closing=[]) is False
     assert match([]) is False
 
+  def test_a_previous_closing_on_unmapped_accounts_only_closes_the_books_accounts_at_zero(self) -> None:
+    records = ("#UB -1 1999 5.00", "#IB 0 1930 100.00")
+    assert match([row("1930", 100, 0)], two_years(*records), identity("1930")) is True
+    assert match([row("1930", 100, 40)], two_years(*records), identity("1930")) is False
+
   def test_is_false_when_only_equity_differs(self) -> None:
     """A program that moves 2019 into 2010 in the new year's #IB (enskild firma)."""
     records = ("#UB -1 1930 5000.00", "#UB -1 2010 -3000.00", "#UB -1 2019 -2000.00", "#IB 0 1930 5000.00", "#IB 0 2010 -5000.00")

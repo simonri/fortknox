@@ -1,6 +1,5 @@
 /**
- * Client side of the SIE import { apiFetch } from '@/lib/extensions/api-fetch'
-import hold banner (components/import/SIEImportHoldBanner):
+ * Client side of the SIE import hold banner (components/import/SIEImportHoldBanner):
  * the fetch, its refresh schedule, and the same-browser signal that a hold may
  * have changed.
  *

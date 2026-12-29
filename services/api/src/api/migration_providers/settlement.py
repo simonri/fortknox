@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Final, Literal
 
-from api.money import round_ore
+from api.money import round_ore, to_double
 
 _ZERO: Final = Decimal(0)
 
@@ -46,7 +46,7 @@ def resolve_invoice_settlement(payment_status: Mapping[str, Any], lifecycle_stat
     return NOTHING_SETTLED
   balance = _trusted_balance(payment_status, total)
   settled = bool(payment_status.get("paid")) or lifecycle_status == "paid" or (balance <= 0 and total > 0 and payment_status.get("source") != "enum")
-  paid_amount = total if settled else max(_ZERO, round_ore(total - balance))
+  paid_amount = total if settled else max(_ZERO, round_ore(to_double(total) - to_double(balance)))
   partial = 0 < paid_amount < total
   status: Literal["paid", "partially_paid"] | None = None
   if lifecycle_status != "credited":
