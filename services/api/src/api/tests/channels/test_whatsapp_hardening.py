@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.documents.repository import Fetched
-from api.tests.channels.whatsapp_harness import PHONE, Linked, ago
+from api.tests.channels.whatsapp_harness import FAILED, PHONE, Linked, ago, current, inbox_item, received
 from api.whatsapp import repository
 from api.whatsapp.company_question import ask_company_question
 from api.whatsapp.conversation import (
@@ -23,7 +23,7 @@ from api.whatsapp.conversation import (
   resolve_recipient,
   update_conversation,
 )
-from api.whatsapp.graph_api import ReplyBase, SendResult
+from api.whatsapp.graph_api import ReplyBase
 from api.whatsapp.messages import Template, bot_copy
 from api.whatsapp.phone_crypto import encrypt_phone
 from api.whatsapp.process_inbound import finalize_burst, process_inbound_message
@@ -32,36 +32,6 @@ from api.whatsapp.sweep import run_sweep
 from sqlalchemy import text
 
 database = [pytest.mark.asyncio, pytest.mark.usefixtures("whatsapp_settings")]
-FAILED = SendResult(ok=False, error_detail="Send failed (HTTP 500)", failure="http_rejected")
-
-
-async def current(linked: Linked) -> Conversation:
-  return Conversation.of(await linked.conversation_row())
-
-
-async def inbox_item(linked: Linked, extracted: dict[str, Any] | None = None) -> UUID:
-  return await linked.chat.insert(
-    "invoice_inbox_items",
-    user_id=linked.user,
-    company_id=linked.companies[0],
-    source="whatsapp",
-    extracted_data=extracted or {},
-    channel_context={"channel": "whatsapp"},
-  )
-
-
-async def received(linked: Linked, conversation: UUID, **over: Any) -> UUID:
-  row = {
-    "direction": "inbound",
-    "wamid": "wamid.IN1",
-    "phone_link_id": linked.link,
-    "conversation_id": conversation,
-    "message_type": "text",
-    "raw_payload": {"from": PHONE},
-    "correlation_id": uuid4(),
-    **over,
-  }
-  return await linked.chat.insert("whatsapp_messages", **row)
 
 
 class TestCompanyQuestionIsNotOneShotWhenTheSendFails:

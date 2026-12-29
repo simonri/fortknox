@@ -17,6 +17,7 @@ from api.whatsapp.graph_api import MediaFound, MediaNotFound, SendResult
 from api.whatsapp.linking import hash_link_code
 from api.whatsapp.messages import Template
 from api.whatsapp.phone_crypto import hash_phone
+from api.whatsapp.rows import Conversation
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 WEBHOOK = "/extensions/ext/whatsapp-inbox/webhook"
 PHONE = "46701234567"
 WAMID = "wamid.IN1"
+FAILED = SendResult(ok=False, error_detail="Send failed (HTTP 500)", failure="http_rejected")
 
 
 def ago(**span: float) -> datetime:
@@ -62,6 +64,7 @@ class Chat:
     self.reactions: list[tuple[str, str]] = []
     self.kicks: list[tuple[list[UUID], str | None]] = []
     self.looked_up: list[str] = []
+    self.marked_read: list[str] = []
     self.media: dict[str, MediaFound | MediaNotFound] = {}
     self.on_send: Callable[[], Any] | None = None
     # Meta's answer per kind of message ("text", "buttons", "list"); a kind without one is accepted.
@@ -70,6 +73,7 @@ class Chat:
     patch.setattr(graph_api, "send_reply_buttons", self._sends("buttons"))
     patch.setattr(graph_api, "send_list", self._sends("list"))
     patch.setattr(graph_api, "send_reaction", self._send_reaction)
+    patch.setattr(graph_api, "mark_read_with_typing", self._mark_read)
     patch.setattr(graph_api, "lookup_media", self._lookup_media)
     patch.setattr(process_inbound, "kick_inbound_processing", self._kick)
 
@@ -84,6 +88,9 @@ class Chat:
 
   async def _send_reaction(self, to: str, wamid: str) -> None:
     self.reactions.append((to, wamid))
+
+  async def _mark_read(self, wamid: str) -> None:
+    self.marked_read.append(wamid)
 
   async def _lookup_media(self, media_id: str) -> MediaFound | MediaNotFound:
     self.looked_up.append(media_id)
@@ -200,3 +207,44 @@ class Linked:
       {"context": json.dumps(context)},
     )
     await self.chat.session.execute(text("SET LOCAL session_replication_role = DEFAULT"))
+
+
+async def current(linked: Linked) -> Conversation:
+  return Conversation.of(await linked.conversation_row())
+
+
+async def inbox_item(linked: Linked, extracted: dict[str, Any] | None = None, **over: Any) -> UUID:
+  row = {
+    "user_id": linked.user,
+    "company_id": linked.companies[0],
+    "source": "whatsapp",
+    "extracted_data": extracted or {},
+    "channel_context": {"channel": "whatsapp"},
+    **over,
+  }
+  return await linked.chat.insert("invoice_inbox_items", **row)
+
+
+async def received(linked: Linked, conversation: UUID, **over: Any) -> UUID:
+  row = {
+    "direction": "inbound",
+    "wamid": "wamid.IN1",
+    "phone_link_id": linked.link,
+    "conversation_id": conversation,
+    "message_type": "text",
+    "raw_payload": {"from": PHONE},
+    "correlation_id": uuid4(),
+    **over,
+  }
+  return await linked.chat.insert("whatsapp_messages", **row)
+
+
+async def context_of(linked: Linked, item: UUID) -> dict[str, Any]:
+  [row] = await linked.chat.rows("invoice_inbox_items", f"id = '{item}'")
+  return row["channel_context"]
+
+
+async def question_events(linked: Linked) -> list[tuple[str, str]]:
+  """The question trail of the items: (event, item id)."""
+  rows = await linked.chat.rows("processing_history", "event_type LIKE 'ChannelQuestion%'", "occurred_at")
+  return [(row["event_type"], row["payload"]["inbox_item_id"]) for row in rows]

@@ -8,3 +8,6 @@ api.whatsapp.list_question.settle_list_question,channels,channels.api.02,src/ext
 api.whatsapp.list_question.tell_list_prepared,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:tellListPrepared (ported by channels.api.05)
 api.whatsapp.process_inbound.process_inbound_message,channels,channels.api.03,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts:processInboundMessage (ported by channels.api.04)
 api.whatsapp.process_inbound.finalize_burst,channels,channels.api.03,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts:finalizeBurst (ported by channels.api.04)
+api.whatsapp.list_question.offer_list_question_after_burst,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionAfterBurst (ported by channels.api.05)
+api.whatsapp.list_question.offer_list_question_when_done,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionWhenDone (ported by channels.api.05)
+api.whatsapp.list_question.apply_list_question_text,channels,channels.api.04,src/extensions/general/whatsapp-inbox/lib/list-question.ts:applyListQuestionText (ported by channels.api.05)

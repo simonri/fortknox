@@ -4,6 +4,7 @@ writes were. Other workers must see a claim at once, and no row lock is held whi
 from typing import Any, Literal
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.transactions.payments.order_release import keep_written
@@ -31,9 +32,11 @@ async def keep_or_drop(session: AsyncSession) -> None:
   """After an exception: keep the steps already written, or drop the transaction when the failure broke it, so the outcome can be
   recorded."""
   try:
-    await keep_written(session)
+    await session.execute(text("SELECT 1"))
   except Exception:
     await session.rollback()
+  else:
+    await keep_written(session)
 
 
 async def load_link(session: AsyncSession, link_id: UUID) -> PhoneLink | None:

@@ -1870,13 +1870,13 @@ src/extensions/general/tic/__tests__/search.test.ts,test,company_lookup,21,273,t
 src/extensions/general/tic/__tests__/tic-client-budget.test.ts,test,company_lookup,9,147,todo,
 src/extensions/general/tic/__tests__/tic-client-search.test.ts,test,company_lookup,6,93,todo,
 src/extensions/general/tic/__tests__/tic-client.test.ts,test,company_lookup,26,405,todo,
-src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,test,channels,9,466,todo,
+src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,test,channels,9,466,done,services/api/src/api/tests/channels/test_whatsapp_answer_flow.py; cases 9/9
 src/extensions/general/whatsapp-inbox/__tests__/arrival.test.ts,test,channels,4,113,todo,
-src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,test,channels,10,408,todo,
+src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,test,channels,10,408,done,services/api/src/api/tests/channels/test_whatsapp_burst_ack.py; cases 10/10
 src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,test,channels,32,882,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
-src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,test,channels,2,174,todo,
+src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,test,channels,2,174,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 2/2
 src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,test,channels,24,379,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
-src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,channels,18,560,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (8 needs_stub until channels.api.04 ports process-inbound.ts and sweep.ts)
+src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,channels,18,560,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (run_sweep needs_stub until channels.api.04 ports sweep.ts)
 src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,test,channels,6,125,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
 src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,test,channels,2,39,done,services/api/src/api/tests/channels/test_whatsapp_last_event.py; cases 2/2
 src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,test,channels,9,232,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
@@ -1889,8 +1889,8 @@ src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,test,chann
 src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,test,channels,6,181,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
 src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,test,channels,24,227,done,services/api/src/api/tests/channels/test_whatsapp_messages_copy.py; cases 24/24
 src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,test,channels,8,64,done,services/api/src/api/tests/channels/test_whatsapp_phone_crypto.py; cases 8/8
-src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,test,channels,26,923,todo,
-src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,test,channels,11,227,todo,
+src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,test,channels,26,923,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 26/26
+src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,test,channels,11,227,done,services/api/src/api/tests/channels/test_whatsapp_questions.py; cases 11/11
 src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,channels,7,209,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
 src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,test,channels,9,102,todo,
 src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,test,channels,18,602,todo,

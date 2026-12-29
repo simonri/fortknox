@@ -5,14 +5,18 @@ The rejected cron secret has no counterpart (PLAN 4.5: there is no request to au
 scheduler fires the actor and that it takes no request."""
 
 from typing import Any
+from uuid import UUID, uuid4
 
+import dramatiq
 import pytest
 from api.ai.call_limit import current_ai_deadline
 from api.common import cron_context
+from api.common.db.context import current_db_context
 from api.integrations.registry import extension_registry
-from api.whatsapp import jobs, retention, sweep
+from api.whatsapp import jobs, process_inbound, retention, sweep
 from api.whatsapp.sweep import SweepSummary
 from api.worker import scheduler_middleware
+from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
@@ -139,3 +143,19 @@ class TestRetention:
   async def test_runs_the_retention_pass_and_returns_its_summary_when_enabled(self, purged: Pass, cron_session: FakeSession) -> None:
     assert await jobs.run_retention_cron() == purged.summary
     assert cron_session.commits == 1
+
+
+async def test_the_webhooks_rows_are_processed_by_an_actor_that_is_never_retried(cron_session: FakeSession, monkeypatch: pytest.MonkeyPatch) -> None:
+  runs: list[tuple[Any, ...]] = []
+
+  async def run(session: Any, message_ids: list[UUID], *, company_selected_via: str | None) -> None:
+    runs.append((session, message_ids, company_selected_via, current_db_context(AsyncSession())))
+
+  monkeypatch.setattr(process_inbound, "run_inbound_processing", run)
+  message = uuid4()
+  actor = dramatiq.get_broker().get_actor(process_inbound.PROCESS_ACTOR)
+  assert actor.options["max_retries"] == 0
+  await jobs.process_inbound_rows.__wrapped__([str(message)], "button")  # type: ignore[attr-defined]
+  [(session, message_ids, via, context)] = runs
+  assert (session, message_ids, via) == (cron_session, [message], "button")
+  assert (context.actor_type, context.actor_label) == ("system", "whatsapp-inbound")

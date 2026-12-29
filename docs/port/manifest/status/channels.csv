@@ -148,8 +148,8 @@ files,src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,d
 tests,src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_company_question.py; cases 32/32
 files,src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
 tests,src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
-files,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (8 needs_stub until channels.api.04 ports process-inbound.ts and sweep.ts)
-tests,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (8 needs_stub until channels.api.04 ports process-inbound.ts and sweep.ts)
+files,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (run_sweep needs_stub until channels.api.04 ports sweep.ts)
+tests,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (run_sweep needs_stub until channels.api.04 ports sweep.ts)
 files,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
 tests,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
 files,src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
@@ -165,3 +165,20 @@ tests,src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,done,
 files,src/extensions/general/whatsapp-inbox/lib/interpret-answer.ts,done,services/api/src/api/whatsapp/interpret_answer.py
 files,src/extensions/general/whatsapp-inbox/lib/item-context.ts,done,services/api/src/api/whatsapp/item_context.py; tested by test_whatsapp_item_context.py (no TS test file of its own)
 chunks,channels.api.03,done,
+files,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts,done,services/api/src/api/whatsapp/process_inbound.py with burst.py answers.py worker_steps.py and jobs.py
+files,src/extensions/general/whatsapp-inbox/lib/questions.ts,done,services/api/src/api/whatsapp/questions.py
+files,src/extensions/general/whatsapp-inbox/lib/routing.ts,done,ported early by channels.api.04: services/api/src/api/whatsapp/routing.py
+files,src/extensions/general/whatsapp-inbox/lib/arrival.ts,done,ported early by channels.api.04: services/api/src/api/whatsapp/arrival.py
+files,src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 26/26
+tests,src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 26/26
+files,src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_questions.py; cases 11/11
+tests,src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_questions.py; cases 11/11
+files,src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_answer_flow.py; cases 9/9
+tests,src/extensions/general/whatsapp-inbox/__tests__/answer-flow.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_answer_flow.py; cases 9/9
+files,src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_burst_ack.py; cases 10/10
+tests,src/extensions/general/whatsapp-inbox/__tests__/burst-ack.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_burst_ack.py; cases 10/10
+files,src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 2/2
+tests,src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_process_inbound.py; cases 2/2
+stubs,api.whatsapp.process_inbound.kick_inbound_processing,done,ported by channels.api.04
+stubs,api.whatsapp.process_inbound.process_inbound_message,done,ported by channels.api.04
+stubs,api.whatsapp.process_inbound.finalize_burst,done,ported by channels.api.04
