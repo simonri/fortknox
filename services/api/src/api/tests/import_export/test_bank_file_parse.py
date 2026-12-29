@@ -1,5 +1,5 @@
 """POST /import/bank-file/parse (port of src/app/api/import/bank-file/parse/__tests__/route.test.ts). Requests run on the
-database and the documents bucket is faked; the redirect detectors are parser_fakes' until ported."""
+database and the documents bucket is faked."""
 
 from datetime import date
 from typing import Any
@@ -12,7 +12,6 @@ from api.models.user import User
 from api.sie.bank_file import endpoints
 from api.sie.bank_file.parser import generate_file_hash
 from api.tests.fixtures.streamed_xlsx import HANDELSBANKEN_XLSX_ROWS, XlsxSheet, streamed_xlsx
-from api.tests.import_export import parser_fakes
 from api.tests.import_export.conftest import insert_import
 from api.tests.import_export.workbooks import cut_off_xls, xlsx
 from api.tests.parties.conftest import anonymous, insert_row
@@ -39,11 +38,6 @@ BG_MAX = "01BGMAX               0120260916173035010331P\r\n"
 CAMT054 = '<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.054.001.02"><BkToCstmrDbtCdtNtfctn></BkToCstmrDbtCdtNtfctn></Document>'
 
 type Uploads = list[dict[str, Any]]
-
-
-@pytest.fixture(autouse=True)
-def _parsers(monkeypatch: pytest.MonkeyPatch) -> None:
-  parser_fakes.install(monkeypatch)
 
 
 @pytest.fixture(autouse=True)

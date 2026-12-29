@@ -1,4 +1,4 @@
-"""Record the BG Max and budget file parity fixtures from Accounted (PLAN 6.2; import_export.api.19).
+"""Record the BG Max, camt.054, budget file and stated opening balance parity fixtures from Accounted (PLAN 6.2; import_export.api.19).
 
   docs/port/tools/parity/setup.sh                                                      # once: the Accounted copy
   python3 -I docs/port/tools/parity/record_import_export_deposit_and_budget_files.py  # writes import_export/*.expected.json.gz
@@ -6,6 +6,8 @@
 | Fixture (under import_export/) | TS (src/lib/import/)                                             | Python                                       |
 | ------------------------------ | ---------------------------------------------------------------- | -------------------------------------------- |
 | parse_bg_max                   | bgmax/parser.ts parseBgMax                                       | api.sie.bgmax.parser.parse_bg_max            |
+| parse_camt054                  | camt054/parser.ts parseCamt054                                   | api.sie.camt054.parser.parse_camt054         |
+| sie_file_opening_balance       | opening-balance/sie-file.ts toSIEFileOpeningBalance              | api.sie.opening_balance.sie_file             |
 | budget_file                    | budget/read-file.ts, then import-budget.ts planBudgetImport, by  | api.sie.budget_file, api.sie.budget_import   |
 |                                | the oracle                                                       |                                              |
 
@@ -193,6 +195,106 @@ def _budget_file(rng: random.Random) -> list[Any]:
   return [_sie(rng) if rng.random() < 0.3 else _sheet(rng), options]
 
 
+def _tag(name: str, body: str) -> str:
+  return f"<{name}>{body}</{name}>" if body else ""
+
+
+def _scheme(rng: random.Random, giro: str) -> str:
+  scheme = rng.choice(["<Prtry>BGNR</Prtry>", "<Cd>bgnr</Cd>", "<Cd>BBAN</Cd>", ""])
+  return _tag("Id", _tag("Othr", _tag("Id", giro) + _tag("SchmeNm", scheme)))
+
+
+def _strd(rng: random.Random) -> str:
+  code = rng.choice(["", "<Cd>CINV</Cd>", "<Cd>CREN</Cd>", "<Cd>cnfa</Cd>", "<Prtry>DEBN</Prtry>", "<Cd>PUOR</Cd>"])
+  number = _tag("RfrdDocInf", _tag("Tp", _tag("CdOrPrtry", code)) + _tag("Nb", rng.choice(["1002", "K-7", "", " F  12 ", "A &amp; B"])))
+  amounts = rng.choice(["", '<RmtdAmt Ccy="SEK">10.00</RmtdAmt>', '<CdtNoteAmt Ccy="SEK">10.00</CdtNoteAmt>'])
+  reference = _tag("CdtrRefInf", _tag("Ref", rng.choice(["10017", "10025", "1002", " "]))) if rng.random() < 0.5 else ""
+  return _tag("Strd", number * (rng.random() < 0.7) + _tag("RfrdDocAmt", amounts) + reference)
+
+
+CAMT_AMOUNTS = ["100.00", "100", "+50.5", ".50", "7.", "100.005", "100.0500", "-5.00", "1 000.00", "", "0"]
+
+
+def _amt(rng: random.Random, amount: str) -> str:
+  currency = rng.choice([' Ccy="SEK"'] * 12 + [' Ccy="EUR"', " Ccy = 'sek'", ""])
+  return f"<Amt{currency}>{amount}</Amt>"
+
+
+def _tx(rng: random.Random, amount: str) -> str:
+  ids = [_tag(name, rng.choice(["492950108394", "A1", ""])) for name in ("AcctSvcrRef", "PmtInfId", "TxId", "ClrSysRef") if rng.random() < 0.4]
+  where = rng.random()
+  own = _amt(rng, amount) if where < 0.3 else ""
+  own += rng.choice(["", "", "<CdtDbtInd>CRDT</CdtDbtInd>", "<CdtDbtInd>DBIT</CdtDbtInd>"])
+  details = _tag("AmtDtls", _tag("InstdAmt", _amt(rng, amount)) + _tag("TxAmt", _amt(rng, amount)) * (rng.random() < 0.8)) if 0.2 < where < 0.95 else ""
+  organisation = _tag("Id", _tag("OrgId", _tag(rng.choice(["Othr", "Other"]), _tag("Id", rng.choice(["559123-4567", "165560160680", "12345", "0"])))))
+  person = _tag("Nm", rng.choice([*NAMES, "A &#38; B"]).replace("O'Brien & Co", "O&apos;Brien &amp; Co")) + organisation * (rng.random() < 0.5)
+  debtor = _tag("Dbtr", _tag("Pty", person) if rng.random() < 0.3 else person)
+  payer = rng.choice(["", _tag("DbtrAcct", _tag("Id", _tag("IBAN", "SE3550000000054910000003"))), _tag("DbtrAcct", _scheme(rng, rng.choice(GIROS)))])
+  receiver = _tag("CdtrAcct", _scheme(rng, rng.choice(GIROS[:2]))) if rng.random() < 0.6 else ""
+  texts = [_tag(rng.choice(["Ustrd", "AddtlRmtInf"]), rng.choice(["Faktura  1004", "<![CDATA[a <b> & c]]>", "Tack"])) for _ in range(rng.choice([0, 0, 1, 2]))]
+  remittance = _tag("RmtInf", "".join([*texts, *(_strd(rng) for _ in range(rng.choice([0, 1, 1, 2, 3])))]))
+  comment = "<!-- <Amt>1</Amt> -->" if rng.random() < 0.05 else ""
+  return _tag("TxDtls", _tag("Refs", "".join(ids)) + own + details + _tag("RltdPties", debtor + payer + receiver) + comment + remittance)
+
+
+def _ntry(rng: random.Random) -> str:
+  if rng.random() < 0.8:
+    ore = [rng.choice([10000, 25050, 1, 99900, 5]) for _ in range(rng.choice([1, 1, 2, 3]))]
+    amounts = [f"{o // 100}.{o % 100:02}" for o in ore]
+    signs = [rng.choice([1, 1, 1, -1]) for _ in ore]
+    total = abs(sum(o * sign for o, sign in zip(ore, signs, strict=True))) if rng.random() < 0.4 else sum(ore)
+    stated = f"{total // 100}.{total % 100:02}"
+  else:
+    amounts, stated = [rng.choice(CAMT_AMOUNTS) for _ in range(rng.choice([0, 1, 1, 2]))], rng.choice(CAMT_AMOUNTS)
+  status = rng.choice(["<Sts>BOOK</Sts>"] * 8 + ["<Sts><Cd>BOOK</Cd></Sts>", "<Sts>PDNG</Sts>", "<Sts><Cd>info</Cd></Sts>", ""])
+  dates = ["<Dt>2026-12-01</Dt>", "<DtTm>2026-12-01T23:30:00+00:00</DtTm>", "<Dt>2026-12-03+01:00</Dt>", "<Dt>2026-13-01</Dt>", ""]
+  count, serial = rng.choice(["1", "2", "x", ""]), rng.choice(["00012", "MSG-1", "123456", ""])
+  batch = "".join(_tag("Btch", _tag("MsgId", serial) + _tag("NbOfTxs", count)) for _ in range(rng.choice([0, 0, 0, 1, 2])))
+  fields = [
+    _amt(rng, stated),
+    _tag("CdtDbtInd", rng.choice(["CRDT"] * 10 + ["DBIT", "crdt"])),
+    rng.choice([""] * 10 + ["<RvslInd>true</RvslInd>", "<RvslInd>1</RvslInd>", "<RvslInd>false</RvslInd>"]),
+    status,
+    _tag("BookgDt", rng.choice([dates[0], *dates])),
+    _tag("ValDt", rng.choice(dates)),
+    _tag("NtryDtls", batch + "".join(_tx(rng, amount) for amount in amounts)),
+  ]
+  return _tag("Ntry", "".join(fields))
+
+
+def _ntfctn(rng: random.Random) -> str:
+  ids = [_tag("Id", _tag("IBAN", "SE4550000000058398257466")), _scheme(rng, "50000000058398257466"), _scheme(rng, "9990128"), _scheme(rng, "123"), ""]
+  typed = _tag("Tp", "<Prtry>BGNR</Prtry>") if rng.random() < 0.4 else ""
+  name = _tag("Nm", rng.choice(["9990128", "999-0128", "Bolag 123 4567 AB", "12345678", ""]))
+  currency = rng.choice(["<Ccy>SEK</Ccy>", "<Ccy>eur</Ccy>", ""])
+  owner = _tag("Ownr", "<Nm>5550444</Nm><Id><OrgId><Othr><Id>5560160680</Id></Othr></OrgId></Id>") if rng.random() < 0.4 else ""
+  account = _tag("Acct", rng.choice(ids) + typed + currency + name + owner) if rng.random() < 0.9 else ""
+  return _tag("Ntfctn", "<Id>NTF-1</Id>" + account + "".join(_ntry(rng) for _ in range(rng.choice([0, 1, 2, 3]))))
+
+
+def _camt054(rng: random.Random) -> list[str]:
+  body = _tag("BkToCstmrDbtCdtNtfctn", "<GrpHdr><MsgId>MSG-1</MsgId></GrpHdr>" + "".join(_ntfctn(rng) for _ in range(rng.choice([1, 1, 2]))))
+  xml = f'<?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.054.001.02">{body}</Document>'
+  if rng.random() < 0.1:
+    xml = xml.replace("</", "</ns2:").replace("<Ntry>", "<ns2:Ntry>").replace("<Ntfctn>", "<ns2:Ntfctn>")
+  return [xml[: rng.randrange(len(xml))] if rng.random() < 0.05 else xml]
+
+
+def _stated_opening_balance(rng: random.Random) -> list[Any]:
+  accounts = ["1930", "1911", "1912", "2081", "2099", "0099", "1510"]
+  amounts = [100.1, 0.2, -100.3, 0, 1.005, -10.075, 12500.5, 1e9, "12.5", "x", None]
+  balances = [
+    {"account": rng.choice([*accounts, 1510]), "amount": rng.choice(amounts), "yearIndex": rng.choice([0, 0, 0, -1])} for _ in range(rng.randint(0, 8))
+  ]
+  mappings = [
+    {"sourceAccount": account, "sourceName": account, "targetAccount": rng.choice([account, "1930", "2099", ""]), "targetName": "", "confidence": 1}
+    for account in accounts
+    if rng.random() < 0.8
+  ]
+  manifest = rng.choice([{"effectiveOpeningBalances": balances, "input": {"mappings": mappings}}] * 12 + [{"input": {"mappings": mappings}}, {}, None])
+  return [{"id": "import-1", "filename": rng.choice(["2019.SE", None]), "manifest": manifest}]
+
+
 def run(module: str, export: str, cases: list[list[Any]], out: str, tmp: Path) -> None:
   fixture = tmp / f"{out}.json"
   fixture.write_text(json.dumps({"cases": [{"args": args} for args in cases]}))
@@ -206,6 +308,9 @@ def main() -> None:
     tmp = Path(folder)
     run("src/lib/import/bgmax/parser.ts", "parseBgMax", [_bg_max(rng) for _ in range(1200)], "parse_bg_max", tmp)
     run(str(HERE / "import_export_budget_file_oracle.ts"), "budgetFile", [_budget_file(rng) for _ in range(2000)], "budget_file", tmp)
+    run("src/lib/import/camt054/parser.ts", "parseCamt054", [_camt054(rng) for _ in range(1500)], "parse_camt054", tmp)
+    stated = [_stated_opening_balance(rng) for _ in range(500)]
+    run("src/lib/import/opening-balance/sie-file.ts", "toSIEFileOpeningBalance", stated, "sie_file_opening_balance", tmp)
 
 
 if __name__ == "__main__":

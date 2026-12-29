@@ -16,8 +16,6 @@ monkeypatch; the routes, the fiscal-year service between them and the error enve
 service against the database too.
 """
 
-import inspect
-import re
 from datetime import date
 from typing import Any
 from uuid import UUID, uuid4
@@ -25,7 +23,6 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from api.bookkeeping import fiscal_year_reset, period_service, year_end_service
-from api.bookkeeping.fiscal_year_service import OperationOutcome
 from api.bookkeeping.sie_import_hold import assert_no_unfinished_sie_import
 from api.closing import service as closing
 from api.common.js_error import error_with
@@ -301,51 +298,6 @@ REVIEW_ID = "11111111-1111-4111-8111-111111111111"
 REVIEW_TOKEN = "22222222-2222-4222-8222-222222222222"
 
 
-ADMIN_MESSAGE_SV = "Endast ägare och administratörer kan bekräfta granskningen."
-
-
-async def acknowledge_opening_balance_review(ctx: Any, input_: dict[str, Any], *, dry_run: bool) -> OperationOutcome:
-  """The non-dry-run body of lib/import/opening-balance/review.ts acknowledgeOpeningBalanceReview, with its rpcRefusal:
-  used only while sie_service's own is a PortStub (the route never asks for a dry run)."""
-  assert not dry_run
-  row = (
-    (
-      await ctx.session.execute(
-        text(
-          "SELECT id, name, opening_balance_entry_id, opening_balance_review_token FROM fiscal_periods " + "WHERE id = CAST(:id AS uuid) AND company_id = :c"
-        ),
-        {"id": input_["fiscal_period_id"], "c": ctx.company_id},
-      )
-    )
-    .mappings()
-    .one_or_none()
-  )
-  if row is None:
-    return OperationOutcome(ok=False, code="OB_PERIOD_NOT_FOUND", details={"fiscal_period_id": input_["fiscal_period_id"]})
-  period_id, entry_id = str(row["id"]), (str(row["opening_balance_entry_id"]) if row["opening_balance_entry_id"] else None)
-  token = str(row["opening_balance_review_token"]) if row["opening_balance_review_token"] else None
-  if not token:
-    return OperationOutcome(ok=False, code="OB_REVIEW_NOT_PENDING", details={"fiscal_period_id": period_id, "period_name": row["name"]})
-  token_moved = input_.get("review_token") is not None and input_["review_token"] != token
-  entry_moved = input_.get("opening_balance_entry_id") is not None and input_["opening_balance_entry_id"] != entry_id
-  if token_moved or entry_moved:
-    return OperationOutcome(ok=False, code="OB_REVIEW_CHANGED", details={"fiscal_period_id": period_id, "period_name": row["name"]})
-  try:
-    await sie_service.acknowledge_sie_opening_balance_review(ctx.session, ctx.company_id, row["id"], ctx.user_id, token, entry_id)
-  except Exception as err:
-    sqlstate, message = getattr(err, "sqlstate", None), str(err)
-    if sqlstate == "42501":
-      return OperationOutcome(ok=False, code="FORBIDDEN", message_sv=ADMIN_MESSAGE_SV, details={"required_roles": ["owner", "admin"]})
-    if sqlstate == "P0002":
-      return OperationOutcome(ok=False, code="OB_PERIOD_NOT_FOUND", details={"fiscal_period_id": period_id})
-    if sqlstate == "55000" and re.search(r"unfinished", message, re.I):
-      return OperationOutcome(ok=False, code="OB_REVIEW_IMPORT_RUNNING", details={"fiscal_period_id": period_id})
-    if sqlstate in ("55000", "40001", "55P03"):
-      return OperationOutcome(ok=False, code="OB_REVIEW_CHANGED", details={"fiscal_period_id": period_id})
-    raise
-  return OperationOutcome(ok=True, data={"fiscal_period_id": period_id, "period_name": row["name"], "reviewed": True})
-
-
 class Rpc:
   """supabase.rpc('acknowledge_sie_opening_balance_review'): records its arguments, answers the queued error."""
 
@@ -359,8 +311,6 @@ class Rpc:
         raise self.error
 
     monkeypatch.setattr(sie_service, "acknowledge_sie_opening_balance_review", rpc)
-    if "raise PortStub(" in inspect.getsource(sie_service.acknowledge_opening_balance_review):
-      monkeypatch.setattr(sie_service, "acknowledge_opening_balance_review", acknowledge_opening_balance_review)
 
   def refuse(self, sqlstate: str, message: str) -> None:
     self.error = error_with(message, sqlstate=sqlstate)
@@ -400,9 +350,8 @@ def review(client: httpx.AsyncClient, body: Any = None, period_id: str = REVIEW_
 
 
 class TestOpeningBalanceReview:
-  """At the pin the route runs lib/import/opening-balance/review.ts (sie_service.acknowledge_opening_balance_review, a
-  stub until import_export lands; its non-dry-run TS body above stands in while it is one). The year is a real row
-  with its IB verifikat and open review; the RPC is replaced as the TS mocked supabase.rpc."""
+  """At the pin the route runs lib/import/opening-balance/review.ts (sie_service.acknowledge_opening_balance_review).
+  The year is a real row with its IB verifikat and open review; the RPC is replaced as the TS mocked supabase.rpc."""
 
   async def test_requires_authentication(self, app: FastAPI, rpc: Rpc) -> None:
     res = await anonymous(app, "POST", f"{URL}/{REVIEW_ID}/opening-balance-review", json={"reviewToken": REVIEW_TOKEN, "expectedEntryId": REVIEW_ID})

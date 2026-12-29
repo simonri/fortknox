@@ -1,7 +1,7 @@
 """SIE services. Stubs for the parts other modules need before import_export ports src/lib/import (PLAN 4.10)."""
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,6 +33,9 @@ from api.sie.preview_mappings import suggest_sie_mappings as suggest_sie_mapping
 from api.sie.register_export import build_register_export as build_register_export
 from api.sie.register_export import parse_export_format as parse_export_format
 from api.sie.voucher_preparation import prepare_sie_vouchers as prepare_sie_vouchers
+
+if TYPE_CHECKING:
+  from api.sie.opening_balance.sie_file import SIEFileOpeningBalance
 
 
 async def mark_entry_as_opening_balance(session: AsyncSession, company_id: UUID, entry_id: UUID) -> dict[str, Any]:
@@ -89,14 +92,16 @@ async def start_sie_import_job(
 
 
 async def acknowledge_sie_opening_balance_review(
-  session: AsyncSession, company_id: UUID, period_id: UUID, actor: UUID, review_token: str, expected_entry_id: str | None
+  session: AsyncSession, company_id: UUID, period_id: UUID, actor: UUID, review_token: UUID | str, expected_entry_id: UUID | str | None
 ) -> None:
   """The `acknowledge_sie_opening_balance_review(p_company_id, p_period_id, p_actor, p_review_token,
   p_expected_entry_id)` RPC (db_objects: import_export, python_service): an owner/admin confirms the manual review of a
   SIE import's opening balances for the period, against the exact review snapshot. Raises an error carrying the
   RPC's sqlstate (`sqlstate` attribute, or a DBAPIError's `orig.sqlstate`): 42501 not owner/admin, P0002 period not
   found, 40001/55000/55P03 the snapshot changed or an import holds the period."""
-  raise PortStub("function:acknowledge_sie_opening_balance_review")
+  from api.sie.opening_balance.review import acknowledge_sie_opening_balance_review as port
+
+  await port(session, company_id, period_id, actor, review_token, expected_entry_id)
 
 
 async def replace_sie_import_job(
@@ -400,7 +405,9 @@ async def acknowledge_opening_balance_review(ctx: Any, input_: dict[str, Any], *
   `input_`: fiscal_period_id, review_token, opening_balance_entry_id. Answers an OperationOutcome: data
   `{fiscal_period_id, period_name, reviewed}`, or a failure coded OB_PERIOD_NOT_FOUND, OB_REVIEW_NOT_PENDING,
   OB_REVIEW_CHANGED, OB_REVIEW_IMPORT_RUNNING or FORBIDDEN; a database failure that is not a refusal raises."""
-  raise PortStub("src/lib/import/opening-balance/review.ts:acknowledgeOpeningBalanceReview")
+  from api.sie.opening_balance.review import acknowledge_opening_balance_review as port
+
+  return await port(ctx, input_, dry_run=dry_run)
 
 
 async def sign_sie_files_url(storage_path: str, expires_in_seconds: int) -> tuple[str | None, str | None]:
@@ -419,15 +426,18 @@ async def download_sie_file(storage_path: str) -> tuple[bytes | None, str | None
 
 async def previous_year_has_bookkeeping(session: AsyncSession, company_id: UUID | str, period_start: str) -> bool:
   """src/lib/import/opening-balance/sie-file.ts previousYearHasBookkeeping: whether the year ending the day before
-  `period_start` holds a posted verifikat that is not a storno. Stub (PLAN 4.10), needed by bookkeeping.delta.24."""
-  raise PortStub("src/lib/import/opening-balance/sie-file.ts:previousYearHasBookkeeping")
+  `period_start` holds a posted verifikat that is not a storno."""
+  from api.sie.opening_balance.sie_file import previous_year_has_bookkeeping as port
+
+  return await port(session, company_id, period_start)
 
 
-async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> dict[str, Any] | None:
+async def read_sie_file_opening_balance(session: AsyncSession, company_id: UUID | str, fiscal_period_id: str) -> "SIEFileOpeningBalance | None":
   """src/lib/import/opening-balance/sie-file.ts readSIEFileOpeningBalance: the ingående balanser the year's own SIE file
-  stated and its continuation import did not book, `{import_id, filename, lines, total_debit, total_credit}`, or None.
-  Stub (PLAN 4.10), needed by bookkeeping.api.13."""
-  raise PortStub("src/lib/import/opening-balance/sie-file.ts:readSIEFileOpeningBalance")
+  stated and its continuation import did not book, `{import_id, filename, lines, total_debit, total_credit}`, or None."""
+  from api.sie.opening_balance.sie_file import read_sie_file_opening_balance as port
+
+  return await port(session, company_id, fiscal_period_id)
 
 
 def decode_sie_file(data: bytes) -> str:

@@ -18,7 +18,6 @@ from api.sie import service as sie
 from api.sie.opening_balance import cascade, service
 from api.tests.fixtures.pg import insert_fiscal_period
 from api.tests.fixtures.streamed_xlsx import XlsxSheet, streamed_xlsx
-from api.tests.import_export import parser_fakes
 from api.tests.import_export.workbooks import cut_off_xls, xlsx
 from api.tests.parties.conftest import anonymous, row
 from fastapi import FastAPI
@@ -192,8 +191,7 @@ class TestParse:
     assert [notice["code"] for notice in data["notices"]] == ["ob_duplicate_account", "ob_invalid_account_row", "ob_unbalanced"]
     assert data["warnings"][-1] == "Debet (1001.50) och kredit (901.00) balanserar inte: differens: 100.50 SEK"
 
-  async def test_names_the_bank_when_a_bank_statement_was_uploaded(self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch) -> None:
-    parser_fakes.install(monkeypatch)
+  async def test_names_the_bank_when_a_bank_statement_was_uploaded(self, client: httpx.AsyncClient, company: UUID) -> None:
     csv = b"Radnr,Bokfdag,Referens,Belopp,Saldo\n1,2026-01-02,Hyra,-100.00,900.00\n"
     data = (await self._post(client, csv, "konto.csv")).json()["data"]
     assert (data["rows"], data["detected_bank_format"]) == ([], "Swedbank")

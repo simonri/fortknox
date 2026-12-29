@@ -1399,7 +1399,7 @@ tests,src/app/api/import/articles/__tests__/match.test.ts,done,services/api/src/
 files,src/app/api/import/bank-file/deposit-specification/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
 routes,src/app/api/import/bank-file/deposit-specification/route.ts,done,services/api/src/api/sie/bank_file/endpoints.py attach_deposit_specification
 files,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_deposit_specification_route.py
-tests,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (3 needs_stub: the camt.054 parser, import_export.api.19 part 2; the route also runs over a faked reading)"
+tests,src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,done,"services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (the route also runs over a faked reading)"
 files,src/app/api/import/sie/append-plan/route.ts,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
 routes,src/app/api/import/sie/append-plan/route.ts,done,services/api/src/api/sie/import_endpoints.py plan_sie_append (over the planSIEAppend stub until import_export.api.20)
 files,src/app/api/import/sie/append-plan/__tests__/route.test.ts,done,services/api/src/api/tests/import_export/test_sie_append_plan_route.py
@@ -1477,3 +1477,32 @@ stubs,api.sie.bgmax.parser.parse_bg_max,done,ported by import_export.api.19 part
 stubs,api.sie.bgmax.attach.attach_bg_max_deposits,done,ported by import_export.api.19 part 1
 stubs,api.sie.service.attach_bg_max_deposits,done,ported by import_export.api.19 part 1
 stubs,api.sie.budget_import.import_budget_file,done,ported by import_export.api.19 part 1
+files,src/lib/import/camt054/parser.ts,done,services/api/src/api/sie/camt054/parser.py; parity import_export/parse_camt054
+files,src/lib/import/opening-balance/existing.ts,done,ported early by bookkeeping.delta.28: services/api/src/api/sie/opening_balance_existing.py
+files,src/lib/import/opening-balance/review.ts,done,"services/api/src/api/sie/opening_balance/review.py, with the acknowledge_sie_opening_balance_review RPC; the doors enter through api.sie.service"
+files,src/lib/import/opening-balance/sie-file.ts,done,services/api/src/api/sie/opening_balance/sie_file.py; the doors enter through api.sie.service; parity import_export/sie_file_opening_balance
+files,src/lib/import/camt054/__tests__/camt054-fixture.ts,done,services/api/src/api/tests/import_export/camt054_file.py
+tests,src/lib/import/camt054/__tests__/camt054-fixture.ts,done,services/api/src/api/tests/import_export/camt054_file.py
+files,src/lib/import/__tests__/import-business-events.test.ts,done,services/api/src/api/tests/import_export/test_import_business_events.py; cases 3/3
+tests,src/lib/import/__tests__/import-business-events.test.ts,done,services/api/src/api/tests/import_export/test_import_business_events.py; cases 3/3
+files,src/lib/import/camt054/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_camt054_parser.py; cases 22/22
+tests,src/lib/import/camt054/__tests__/parser.test.ts,done,services/api/src/api/tests/import_export/test_camt054_parser.py; cases 22/22
+files,src/lib/import/camt054/__tests__/attach.test.ts,done,services/api/src/api/tests/import_export/test_camt054_attach.py; cases 17/17
+tests,src/lib/import/camt054/__tests__/attach.test.ts,done,services/api/src/api/tests/import_export/test_camt054_attach.py; cases 17/17
+files,src/lib/import/opening-balance/__tests__/existing.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_existing.py; cases 6/6
+tests,src/lib/import/opening-balance/__tests__/existing.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_existing.py; cases 6/6
+files,src/lib/import/opening-balance/__tests__/review.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_review.py; cases 11/11
+tests,src/lib/import/opening-balance/__tests__/review.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_review.py; cases 11/11
+files,src/lib/import/opening-balance/__tests__/sie-file.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_sie_file.py; cases 12/12
+tests,src/lib/import/opening-balance/__tests__/sie-file.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_sie_file.py; cases 12/12
+files,src/lib/import/opening-balance/__tests__/unlinked.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_unlinked.py; cases 4/4
+tests,src/lib/import/opening-balance/__tests__/unlinked.test.ts,done,services/api/src/api/tests/import_export/test_opening_balance_unlinked.py; cases 4/4
+db_objects,function:acknowledge_sie_opening_balance_review,done,services/api/src/api/sie/opening_balance/review.py; api.sie.service.acknowledge_sie_opening_balance_review
+stubs,api.sie.camt054.parser.detect_camt054,done,ported by import_export.api.19 part 2
+stubs,api.sie.camt054.parser.parse_camt054,done,ported by import_export.api.19 part 2
+stubs,api.sie.service.acknowledge_sie_opening_balance_review,done,ported by import_export.api.19 part 2
+stubs,api.sie.service.acknowledge_opening_balance_review,done,ported by import_export.api.19 part 2
+stubs,api.sie.service.previous_year_has_bookkeeping,done,ported by import_export.api.19 part 2
+stubs,api.sie.service.read_sie_file_opening_balance,done,ported by import_export.api.19 part 2
+stubs,api.sie.opening_balance_existing.find_existing_opening_balance,done,ported by import_export.api.19 part 2
+chunks,import_export.api.19,done,all rows closed in 2 parts

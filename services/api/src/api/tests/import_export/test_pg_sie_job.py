@@ -43,8 +43,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.asyncio
 
-ACKNOWLEDGE = pytest.mark.needs_stub("api.sie.service.acknowledge_sie_opening_balance_review")
-
 
 @asynccontextmanager
 async def rejects(match: str, code: str | None = None) -> Any:
@@ -87,7 +85,6 @@ class TestNextYearsOpeningBalance:
     assert (await row(session, "SELECT * FROM journal_entries WHERE id = :e", e=entry), await rows(session, lines, e=entry)) == original
     assert await manifest_of(job) == finished["manifest"]
 
-  @ACKNOWLEDGE
   async def test_only_the_named_review_of_the_named_entry_is_acknowledged(self, session: AsyncSession) -> None:
     job = await started_job(session)
     year, entry = await next_opening(job)

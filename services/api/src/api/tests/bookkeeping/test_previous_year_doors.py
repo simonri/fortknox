@@ -4,8 +4,7 @@ The year before a räkenskapsår ends the day before it starts; a year across a 
 (api.bookkeeping.period_service.resolve_previous_fiscal_period). Each door here answered "the nearest earlier year" or
 read the year itself: 2024 is missing, 92 years in production sit behind such a gap.
 
-The doors belong to closing, import_export and reports; a case is needs_stub while its owner has not ported the door, which
-calls resolve_previous_fiscal_period.
+The doors belong to closing, import_export and reports.
 """
 
 from datetime import date
@@ -83,7 +82,6 @@ class TestLossCarryforwardProposal:
     assert data["previous_fiscal_period"]["id"] == str(s.fiscal_period_id)
 
 
-@pytest.mark.needs_stub("api.sie.service.previous_year_has_bookkeeping")
 class TestSieOpeningBalanceReview:
   async def test_takes_no_evidence_from_a_year_across_a_gap(self, session: AsyncSession) -> None:
     s = await aktiebolag(session, 2023)

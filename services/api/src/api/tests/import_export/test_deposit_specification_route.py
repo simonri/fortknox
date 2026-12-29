@@ -23,7 +23,6 @@ pytestmark = pytest.mark.asyncio
 URL = "/import/bank-file/deposit-specification"
 FILES = Path(__file__).parent / "fixtures/deposit_specification"
 STATEMENT = '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt></BkToCstmrStmt></Document>'
-needs_camt054 = pytest.mark.needs_stub("api.sie.camt054.parser.parse_camt054")
 
 
 def summary(applied: bool) -> dict[str, Any]:
@@ -76,7 +75,6 @@ async def test_is_closed_to_a_viewer(client: httpx.AsyncClient, session: AsyncSe
   assert attaching.calls == []
 
 
-@needs_camt054
 async def test_refuses_a_file_that_is_neither_a_bg_max_file_nor_a_camt054_notification(client: httpx.AsyncClient, company: UUID, attaching: Fake) -> None:
   for content in ("Bokföringsdag;Text;Belopp\n2026-09-14;BG 123-4567;1500,00", STATEMENT):
     assert code(await upload(client, content)) == (400, "BGMAX_NOT_DEPOSIT_FILE")
@@ -109,7 +107,6 @@ async def test_attaches_when_asked_to_apply(client: httpx.AsyncClient, company: 
   assert (data["applied"], data["matched_payments"], data["ready_rows"], data["filename"]) == (True, 5, 2, "BGMAX_20260930.txt")
 
 
-@needs_camt054
 async def test_reads_a_camt054_notification_and_hands_its_entries_over_as_deposits(client: httpx.AsyncClient, company: UUID, attaching: Fake) -> None:
   response = await upload(client, fixture("camt054_december.xml"), apply=True)
   assert response.status_code == 200
@@ -122,7 +119,6 @@ async def test_reads_a_camt054_notification_and_hands_its_entries_over_as_deposi
   assert (data["applied"], data["date_from"], data["date_to"], data["rejected_deposits"]) == (True, "2026-12-01", "2026-12-01", 0)
 
 
-@needs_camt054
 async def test_refuses_a_camt054_notification_with_nothing_to_attach(client: httpx.AsyncClient, company: UUID, attaching: Fake) -> None:
   assert code(await upload(client, fixture("camt054_debits_only.xml"), apply=True)) == (400, "CAMT054_NO_DEPOSITS")
   assert attaching.calls == []

@@ -7745,7 +7745,7 @@ src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,api,95,bookk
 src/lib/import/__tests__/fixtures/eg-eu-bas97.se,test,api,0,import_export,import_export.api.06,done,services/api/src/api/tests/fixtures/sie/eg-eu-bas97.se (byte for byte)
 src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,api,39,import_export,import_export.api.06,done,services/api/src/api/tests/fixtures/fortnox_source_system_accounts.py
 src/lib/import/__tests__/fixtures/valuta-eur.se,test,api,0,import_export,import_export.api.06,done,services/api/src/api/tests/fixtures/sie/valuta-eur.se (byte for byte)
-src/lib/import/__tests__/import-business-events.test.ts,test,api,78,import_export,import_export.api.19,todo,
+src/lib/import/__tests__/import-business-events.test.ts,test,api,78,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_import_business_events.py; cases 3/3
 src/lib/import/__tests__/import-failure.test.ts,test,api,164,import_export,import_export.api.07,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
 src/lib/import/__tests__/notices.test.ts,test,api,85,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,api,70,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; also web: apps/web/src/lib/import/opening-balance-defaults.test.ts; cases 7/7
@@ -7883,10 +7883,10 @@ src/lib/import/budget/__tests__/read-file.test.ts,test,api,165,import_export,imp
 src/lib/import/budget/import-budget.ts,lib,api,353,import_export,import_export.api.19,done,services/api/src/api/sie/budget_import.py; also web: apps/web/src/lib/import/budget/import-budget.ts (the result type); parity import_export/budget_file
 src/lib/import/budget/read-file.ts,lib,api,303,import_export,import_export.api.19,done,services/api/src/api/sie/budget_file.py; parity import_export/budget_file
 src/lib/import/budget/session-door.ts,lib,api,56,import_export,import_export.api.19,done,services/api/src/api/reports/budget_endpoints.py (_import); ported early by reports.api.10
-src/lib/import/camt054/__tests__/attach.test.ts,test,api,294,import_export,import_export.api.19,todo,
-src/lib/import/camt054/__tests__/camt054-fixture.ts,test,api,187,import_export,import_export.api.19,todo,
-src/lib/import/camt054/__tests__/parser.test.ts,test,api,335,import_export,import_export.api.19,todo,
-src/lib/import/camt054/parser.ts,lib,api,398,import_export,import_export.api.19,todo,
+src/lib/import/camt054/__tests__/attach.test.ts,test,api,294,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_camt054_attach.py; cases 17/17
+src/lib/import/camt054/__tests__/camt054-fixture.ts,test,api,187,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/camt054_file.py
+src/lib/import/camt054/__tests__/parser.test.ts,test,api,335,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_camt054_parser.py; cases 22/22
+src/lib/import/camt054/parser.ts,lib,api,398,import_export,import_export.api.19,done,services/api/src/api/sie/camt054/parser.py; parity import_export/parse_camt054
 src/lib/import/chart-plan.ts,lib,api,67,import_export,import_export.api.07,done,services/api/src/api/sie/chart_plan.py; ported early by import_export.api.01
 src/lib/import/customers/__tests__/column-detector.test.ts,test,api,178,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 16/16
 src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,api,225,import_export,import_export.api.07,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 9/9
@@ -7901,26 +7901,26 @@ src/lib/import/notices.ts,lib,api,126,import_export,import_export.api.07,done,"s
 src/lib/import/opening-balance/__tests__/amount-draft.test.ts,test,api,70,import_export,import_export.api.19,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/amount-draft.test.ts; cases 10/10
 src/lib/import/opening-balance/__tests__/cascade.test.ts,test,api,457,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_cascade.py; cases 14/14
 src/lib/import/opening-balance/__tests__/column-detector.test.ts,test,api,99,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 7/7
-src/lib/import/opening-balance/__tests__/existing.test.ts,test,api,87,import_export,import_export.api.19,todo,
+src/lib/import/opening-balance/__tests__/existing.test.ts,test,api,87,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_opening_balance_existing.py; cases 6/6
 src/lib/import/opening-balance/__tests__/parser.test.ts,test,api,346,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 20/20
 src/lib/import/opening-balance/__tests__/period-selection.test.ts,test,api,60,import_export,import_export.api.19,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/period-selection.test.ts; cases 6/6
-src/lib/import/opening-balance/__tests__/review.test.ts,test,api,198,import_export,import_export.api.19,todo,
+src/lib/import/opening-balance/__tests__/review.test.ts,test,api,198,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_opening_balance_review.py; cases 11/11
 src/lib/import/opening-balance/__tests__/service.engine-input.json,test,api,336,import_export,import_export.api.08,done,"services/api/src/api/tests/import_export/fixtures/opening_balance_service.engine-input.json (verbatim), read by the engine-input test port"
 src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,api,269,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
-src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,api,149,import_export,import_export.api.19,todo,
+src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,api,149,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_opening_balance_sie_file.py; cases 12/12
 src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,api,458,platform,import_export.api.08,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness (date OID parser, query object form), which Fortknox replaces with its AsyncSession; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py; cases 3/3, run since import_export.api.08 ported the service"
 src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,api,824,import_export,import_export.api.08,done,services/api/src/api/tests/import_export/test_opening_balance_split_per_project.py; cases 34/34; plus a Python-only case of an IB edited under the split
-src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,api,87,import_export,import_export.api.19,todo,
+src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,api,87,import_export,import_export.api.19,done,services/api/src/api/tests/import_export/test_opening_balance_unlinked.py; cases 4/4
 src/lib/import/opening-balance/amount-draft.ts,lib,api,21,import_export,import_export.api.19,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/amount-draft.ts (web only)
 src/lib/import/opening-balance/cascade.ts,lib,api,436,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/cascade.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/opening-balance/column-detector.ts,lib,api,182,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/column_detector.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/opening-balance/execute-helpers.ts,lib,api,167,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/lines.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/opening-balance/existing.ts,lib,api,158,import_export,import_export.api.19,todo,
+src/lib/import/opening-balance/existing.ts,lib,api,158,import_export,import_export.api.19,done,ported early by bookkeeping.delta.28: services/api/src/api/sie/opening_balance_existing.py
 src/lib/import/opening-balance/parser.ts,lib,api,245,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/parser.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
 src/lib/import/opening-balance/period-selection.ts,lib,api,34,import_export,import_export.api.19,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/period-selection.ts (web only)
-src/lib/import/opening-balance/review.ts,lib,api,161,import_export,import_export.api.19,todo,
+src/lib/import/opening-balance/review.ts,lib,api,161,import_export,import_export.api.19,done,"services/api/src/api/sie/opening_balance/review.py, with the acknowledge_sie_opening_balance_review RPC; the doors enter through api.sie.service"
 src/lib/import/opening-balance/service.ts,lib,api,567,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/service.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk)"
-src/lib/import/opening-balance/sie-file.ts,lib,api,118,import_export,import_export.api.19,todo,
+src/lib/import/opening-balance/sie-file.ts,lib,api,118,import_export,import_export.api.19,done,services/api/src/api/sie/opening_balance/sie_file.py; the doors enter through api.sie.service; parity import_export/sie_file_opening_balance
 src/lib/import/opening-balance/split-per-project.ts,lib,api,1113,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/split_per_project.py, behind api.sie.service (preview_opening_balance_split, split_opening_balances_per_project with dry_run for the v1 and MCP doors); parity import_export/split_opening_balance"
 src/lib/import/opening-balance/types.ts,lib,api,70,import_export,import_export.api.08,done,"services/api/src/api/sie/opening_balance/types.py; ported early by import_export.api.01 (its test row, if any, stays with its own chunk); also web: apps/web/src/lib/import/opening-balance/types.ts (import_export.web.01)"
 src/lib/import/opening-balance/unlinked.ts,lib,api,52,import_export,import_export.api.19,done,ported early by reports.api.01: services/api/src/api/sie/opening_balance_unlinked.py

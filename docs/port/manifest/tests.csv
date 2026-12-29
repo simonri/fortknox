@@ -379,7 +379,7 @@ src/app/api/import/articles/__tests__/parse.test.ts,test,import_export,7,129,don
 src/app/api/import/bank-file/[id]/undo/__tests__/route.test.ts,test,import_export,8,234,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 8/8
 src/app/api/import/bank-file/__tests__/route.test.ts,test,import_export,6,171,done,services/api/src/api/tests/import_export/test_bank_file_list.py; cases 6/6
 src/app/api/import/bank-file/check-duplicates/__tests__/route.test.ts,test,import_export,10,196,done,services/api/src/api/tests/import_export/test_bank_file_check_duplicates.py; cases 10/10
-src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,import_export,10,167,done,"services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (3 needs_stub: the camt.054 parser, import_export.api.19 part 2; the route also runs over a faked reading)"
+src/app/api/import/bank-file/deposit-specification/__tests__/route.test.ts,test,import_export,10,167,done,services/api/src/api/tests/import_export/test_deposit_specification_route.py; cases 10/10 (the route also runs over a faked reading)
 src/app/api/import/bank-file/execute/__tests__/route.test.ts,test,import_export,26,695,done,services/api/src/api/tests/import_export/test_bank_file_execute.py; cases 26/26
 src/app/api/import/bank-file/parse/__tests__/route.test.ts,test,import_export,19,386,done,services/api/src/api/tests/import_export/test_bank_file_parse.py; cases 19/19
 src/app/api/import/customers/__tests__/execute.test.ts,test,import_export,21,384,done,services/api/src/api/tests/import_export/test_customer_import_execute.py; cases 21/21
@@ -3167,7 +3167,7 @@ src/lib/import/__tests__/account-vat-treatment.test.ts,test,import_export,27,607
 src/lib/import/__tests__/chart-plan.test.ts,test,import_export,6,111,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 6/6; ported early by import_export.api.01
 src/lib/import/__tests__/fiscal-period-start-day.pg.test.ts,pg_test,bookkeeping,4,95,done,"delta b0b481b9d..f55bc8614: +2/-2 (the first years start 07-15, not 06-15); services/api/src/api/tests/bookkeeping/test_pg_fiscal_period_start_day.py at the pin; cases 4/4 (ported early by the bookkeeping gate, ahead of import_export.api.06: the fiscal_periods trigger only)"
 src/lib/import/__tests__/fixtures/fortnox-source-system-accounts.ts,test,import_export,0,39,todo,
-src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,todo,
+src/lib/import/__tests__/import-business-events.test.ts,test,import_export,3,78,done,services/api/src/api/tests/import_export/test_import_business_events.py; cases 3/3
 src/lib/import/__tests__/import-failure.test.ts,test,import_export,10,164,done,apps/web/src/lib/import/import-failure.test.ts; cases 10/10
 src/lib/import/__tests__/notices.test.ts,test,import_export,6,85,done,services/api/src/api/tests/import_export/test_import_notices.py; cases 6/6; also web: apps/web/src/lib/import/notices.test.ts (import_export.api.06)
 src/lib/import/__tests__/opening-balance-defaults.test.ts,test,import_export,7,70,done,services/api/src/api/tests/import_export/test_opening_balance_defaults.py; also web: apps/web/src/lib/import/opening-balance-defaults.test.ts; cases 7/7
@@ -3263,24 +3263,24 @@ src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,import_export,0,133,todo,
 src/lib/import/bgmax/__tests__/parser.test.ts,test,import_export,11,146,done,services/api/src/api/tests/import_export/test_bgmax_parser.py; cases 11/11
 src/lib/import/budget/__tests__/import-budget.test.ts,test,import_export,9,228,done,services/api/src/api/tests/import_export/test_budget_import.py; cases 9/9
 src/lib/import/budget/__tests__/read-file.test.ts,test,import_export,12,165,done,services/api/src/api/tests/import_export/test_budget_file.py; cases 12/12
-src/lib/import/camt054/__tests__/attach.test.ts,test,import_export,17,294,todo,
-src/lib/import/camt054/__tests__/camt054-fixture.ts,test,import_export,0,187,todo,
-src/lib/import/camt054/__tests__/parser.test.ts,test,import_export,22,335,todo,
+src/lib/import/camt054/__tests__/attach.test.ts,test,import_export,17,294,done,services/api/src/api/tests/import_export/test_camt054_attach.py; cases 17/17
+src/lib/import/camt054/__tests__/camt054-fixture.ts,test,import_export,0,187,done,services/api/src/api/tests/import_export/camt054_file.py
+src/lib/import/camt054/__tests__/parser.test.ts,test,import_export,22,335,done,services/api/src/api/tests/import_export/test_camt054_parser.py; cases 22/22
 src/lib/import/customers/__tests__/column-detector.test.ts,test,import_export,16,178,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 16/16
 src/lib/import/customers/__tests__/parser-csv-shapes.test.ts,test,import_export,9,225,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 9/9
 src/lib/import/customers/__tests__/parser.test.ts,test,import_export,19,303,done,services/api/src/api/tests/import_export/test_customer_file_parser.py; cases 19/19
 src/lib/import/opening-balance/__tests__/amount-draft.test.ts,test,import_export,10,70,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/amount-draft.test.ts; cases 10/10
 src/lib/import/opening-balance/__tests__/cascade.test.ts,test,import_export,14,457,done,services/api/src/api/tests/import_export/test_opening_balance_cascade.py; cases 14/14
 src/lib/import/opening-balance/__tests__/column-detector.test.ts,test,import_export,7,99,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 7/7
-src/lib/import/opening-balance/__tests__/existing.test.ts,test,import_export,6,87,todo,
+src/lib/import/opening-balance/__tests__/existing.test.ts,test,import_export,6,87,done,services/api/src/api/tests/import_export/test_opening_balance_existing.py; cases 6/6
 src/lib/import/opening-balance/__tests__/parser.test.ts,test,import_export,20,346,done,services/api/src/api/tests/import_export/test_opening_balance_file_parser.py; cases 20/20
 src/lib/import/opening-balance/__tests__/period-selection.test.ts,test,import_export,6,60,done,ported early by import_export.web.03: apps/web/src/lib/import/opening-balance/period-selection.test.ts; cases 6/6
-src/lib/import/opening-balance/__tests__/review.test.ts,test,import_export,11,198,todo,
+src/lib/import/opening-balance/__tests__/review.test.ts,test,import_export,11,198,done,services/api/src/api/tests/import_export/test_opening_balance_review.py; cases 11/11
 src/lib/import/opening-balance/__tests__/service.engine-input.test.ts,test,import_export,5,269,done,services/api/src/api/tests/import_export/test_opening_balance_engine_input.py; cases 5/5
-src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,import_export,12,149,todo,
+src/lib/import/opening-balance/__tests__/sie-file.test.ts,test,import_export,12,149,done,services/api/src/api/tests/import_export/test_opening_balance_sie_file.py; cases 12/12
 src/lib/import/opening-balance/__tests__/split-per-project.pg.test.ts,pg_test,platform,3,458,done,"at f55bc8614 (module gate): the delta only touches the TS PostgREST-over-pg harness, which Fortknox replaces; services/api/src/api/tests/integrity/test_pg_opening_balance_split_per_project.py; cases 3/3, run since import_export.api.08 ported the service"
 src/lib/import/opening-balance/__tests__/split-per-project.test.ts,test,import_export,34,824,done,services/api/src/api/tests/import_export/test_opening_balance_split_per_project.py; cases 34/34; plus a Python-only case of an IB edited under the split
-src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,import_export,4,87,todo,
+src/lib/import/opening-balance/__tests__/unlinked.test.ts,test,import_export,4,87,done,services/api/src/api/tests/import_export/test_opening_balance_unlinked.py; cases 4/4
 src/lib/import/shared/__tests__/classify.test.ts,test,import_export,14,107,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 14/14
 src/lib/import/shared/__tests__/column-utils.test.ts,test,import_export,12,99,done,services/api/src/api/tests/import_export/test_import_shared.py; cases 12/12
 src/lib/import/shared/__tests__/encoding.test.ts,test,import_export,23,167,done,services/api/src/api/tests/import_export/test_import_encoding.py; cases 23/23
