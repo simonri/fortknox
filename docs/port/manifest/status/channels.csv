@@ -66,3 +66,38 @@ env,RESEND_INBOUND_WEBHOOK_SECRET,replaced,FORTKNOX_RESEND_INBOUND_WEBHOOK_SECRE
 files,src/extensions/general/whatsapp-inbox/lib/retention.ts,done,"ported early by channels.api.01: services/api/src/api/whatsapp/retention.py, queries in whatsapp/repository.py"
 files,src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
 tests,src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
+files,src/extensions/general/email/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
+files,src/extensions/general/mail/index.ts,done,services/api/src/api/mail/mail_extension.py; registerMailSearchService comes with search-service.ts (channels.api.02); also web: apps/web/src/routes/extensions/ext/mail/oauth/callback.tsx
+files,src/extensions/general/mail/lib/connect-gate.ts,done,services/api/src/api/mail/connect_gate.py
+files,src/extensions/general/mail/lib/connections.ts,done,"services/api/src/api/mail/connections.py, queries in mail/connections_repository.py"
+files,src/extensions/general/mail/lib/crypto.ts,done,services/api/src/api/mail/token_crypto.py (legacy key derived from CREDENTIALS_ENCRYPTION_KEY)
+files,src/extensions/general/mail/lib/gmail-client.ts,done,services/api/src/api/mail/gmail_client.py
+files,src/extensions/general/mail/lib/gmail-query.ts,done,services/api/src/api/mail/gmail_query.py
+files,src/extensions/general/mail/lib/google-oauth.ts,done,services/api/src/api/mail/google_oauth.py
+files,src/extensions/general/mail/__tests__/connect-gate.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 7/7
+tests,src/extensions/general/mail/__tests__/connect-gate.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 7/7
+files,src/extensions/general/mail/__tests__/oauth-callback.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 24/24
+tests,src/extensions/general/mail/__tests__/oauth-callback.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 24/24
+files,src/extensions/general/mail/__tests__/routes.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 21/21
+tests,src/extensions/general/mail/__tests__/routes.test.ts,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 21/21
+files,src/extensions/general/mail/lib/__tests__/connect-audit.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 4/4
+tests,src/extensions/general/mail/lib/__tests__/connect-audit.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 4/4
+files,src/extensions/general/mail/lib/__tests__/crypto.test.ts,done,services/api/src/api/tests/channels/test_mail_crypto.py; cases 14/14
+tests,src/extensions/general/mail/lib/__tests__/crypto.test.ts,done,services/api/src/api/tests/channels/test_mail_crypto.py; cases 14/14
+files,src/extensions/general/mail/lib/__tests__/disconnect-audit.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 10/10
+tests,src/extensions/general/mail/lib/__tests__/disconnect-audit.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 10/10
+files,src/extensions/general/mail/lib/__tests__/gmail-client.test.ts,done,services/api/src/api/tests/channels/test_mail_gmail_client.py; cases 10/10
+tests,src/extensions/general/mail/lib/__tests__/gmail-client.test.ts,done,services/api/src/api/tests/channels/test_mail_gmail_client.py; cases 10/10
+files,src/extensions/general/mail/lib/__tests__/gmail-query.test.ts,done,services/api/src/api/tests/channels/test_mail_gmail_query.py; cases 16/16
+tests,src/extensions/general/mail/lib/__tests__/gmail-query.test.ts,done,services/api/src/api/tests/channels/test_mail_gmail_query.py; cases 16/16
+files,src/extensions/general/mail/lib/__tests__/google-oauth.test.ts,done,services/api/src/api/tests/channels/test_mail_google_oauth.py; cases 15/15
+tests,src/extensions/general/mail/lib/__tests__/google-oauth.test.ts,done,services/api/src/api/tests/channels/test_mail_google_oauth.py; cases 15/15
+files,src/extensions/general/mail/lib/__tests__/scope-missing.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 9/9
+tests,src/extensions/general/mail/lib/__tests__/scope-missing.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 9/9
+files,src/extensions/general/mail/lib/__tests__/token-reseal.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 5/5
+tests,src/extensions/general/mail/lib/__tests__/token-reseal.test.ts,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 5/5
+env,GOOGLE_MAIL_CLIENT_ID,replaced,FORTKNOX_GOOGLE_MAIL_CLIENT_ID
+env,GOOGLE_MAIL_CLIENT_SECRET,replaced,FORTKNOX_GOOGLE_MAIL_CLIENT_SECRET
+env,MAIL_TOKEN_ENCRYPTION_KEY,replaced,FORTKNOX_MAIL_TOKEN_ENCRYPTION_KEY
+env,GOOGLE_MAIL_CONNECT_COMPANY_IDS,replaced,FORTKNOX_GOOGLE_MAIL_CONNECT_COMPANY_IDS
+chunks,channels.api.01,done,

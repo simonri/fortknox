@@ -345,6 +345,15 @@ class Settings(BaseSettings):
   DROPBOX_APP_SECRET: str = ""
   # The name the Dropbox app was registered with, for a link straight to the company's folder; empty links to Apps/.
   DROPBOX_APP_FOLDER_NAME: str = ""
+  # The connected mailboxes (api.mail.google_oauth), Accounted's names: an OAuth client of their own, in another Google
+  # project than the cloud backup's, so one credential's rotation cannot break the other.
+  GOOGLE_MAIL_CLIENT_ID: str = ""
+  GOOGLE_MAIL_CLIENT_SECRET: str = ""
+  # Who may start a new Gmail consent on hosted (api.mail.connect_gate): empty nobody, `*` everybody, else a
+  # comma-separated list of company ids.
+  GOOGLE_MAIL_CONNECT_COMPANY_IDS: str = ""
+  # 32 bytes of hex sealing the mailbox tokens (api.mail.token_crypto); empty: a key derived from CREDENTIALS_ENCRYPTION_KEY.
+  MAIL_TOKEN_ENCRYPTION_KEY: str = ""
   # The migration connections (api.migration_providers), Accounted's names. The redirect overrides let a development
   # environment route an OAuth login through one registered URI; empty means the web app's callback page. WINT is offered
   # only when WINT_MIGRATION_ENABLED is exactly "true". BJORN_LUNDEN_ACTIVATION_KEY is the integration key Björn Lundén

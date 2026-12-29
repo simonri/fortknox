@@ -25,6 +25,7 @@ FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
   "email": "api.mail.email_extension:email_extension",
   "enable-banking": "api.open_banking.extension:enable_banking_extension",
   "invoice-inbox": "api.supplier_invoices.inbox_extension:invoice_inbox_extension",
+  "mail": "api.mail.mail_extension:mail_extension",
   "skatteverket": "api.skatteverket.extension:skatteverket_extension",
 }
 """Integration id -> `api.<module>.<file>:<Extension value>`, one line per ported former extension."""

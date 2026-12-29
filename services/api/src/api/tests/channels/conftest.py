@@ -1,16 +1,21 @@
-"""Shared pieces of the channels tests: a fake Resend REST API and the email extension's logger."""
+"""Shared pieces of the channels tests: a fake Resend REST API and the email extension's logger, and the connected
+mailboxes' deployment, Google and rows."""
 
 from collections.abc import Iterator
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
 import pytest
+from api.companies import trusted_origin
 from api.integrations.registry import extension_registry
 from api.mail import sending_domains
 from api.mail.email_extension import email_extension
+from api.mail.mail_extension import mail_extension
 from api.settings import settings
 from api.supplier_invoices.resend_inbound import ResendResult
 from api.tests.banking.enable_banking_harness import RecordingLog
+from api.tests.import_export.backup_wire import Wire
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,3 +97,73 @@ async def insert_domain(session: AsyncSession, company_id: UUID, **over: Any) ->
 async def domain_row(session: AsyncSession, company_id: UUID) -> dict[str, Any] | None:
   row = (await session.execute(text("SELECT * FROM company_sending_domains WHERE company_id = :c"), {"c": company_id})).mappings().one_or_none()
   return dict(row) if row is not None else None
+
+
+# ── The connected mailboxes ───────────────────────────────────────────────────────────────────────────────────────
+
+APP_URL = "https://app.example"
+BRAND_ORIGIN = "https://books.partner.example"
+GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
+
+
+@pytest.fixture
+def wire(monkeypatch: pytest.MonkeyPatch) -> Wire:
+  """Google's HTTP: the real clients, against answers queued here."""
+  return Wire(monkeypatch)
+
+
+@pytest.fixture
+def mail_settings(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+  """A hosted deployment with a Gmail client, open for everybody, whose only brand host is books.partner.example."""
+  for name, value in {
+    "FRONTEND_BASE_URL": APP_URL,
+    "SELF_HOSTED": "false",
+    "MAIL_TOKEN_ENCRYPTION_KEY": "22" * 32,
+    "GOOGLE_MAIL_CLIENT_ID": "client-id",
+    "GOOGLE_MAIL_CLIENT_SECRET": "client-secret",
+    "GOOGLE_MAIL_CONNECT_COMPANY_IDS": "*",
+  }.items():
+    monkeypatch.setattr(settings, name, value)
+
+  async def brand(host: str, **_: Any) -> Any:
+    return SimpleNamespace(brand=SimpleNamespace(domain=host) if host == "books.partner.example" else None, lookup_failed=False)
+
+  monkeypatch.setattr(trusted_origin, "resolve_brand_result_by_host", brand)
+  return monkeypatch
+
+
+@pytest.fixture
+def mail_registered() -> Iterator[None]:
+  if extension_registry.get(mail_extension.id) is not None:
+    yield
+    return
+  extension_registry.register(mail_extension)
+  try:
+    yield
+  finally:
+    extension_registry.unregister(mail_extension.id)
+
+
+async def insert_connection(session: AsyncSession, company_id: UUID, connected_by: UUID | None, **over: Any) -> UUID:
+  values = {
+    "company_id": company_id,
+    "connected_by": connected_by,
+    "provider": "gmail",
+    "email_address": "ekonomi@nordvik.se",
+    "encrypted_refresh_token": "enc",
+    "scopes": [GMAIL_SCOPE],
+    "status": "active",
+    **over,
+  }
+  statement = f"INSERT INTO mail_connections ({', '.join(values)}) VALUES ({', '.join(f':{c}' for c in values)}) RETURNING id"
+  return (await session.execute(text(statement), values)).scalar_one()
+
+
+async def connection_rows(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  rows = await session.execute(text("SELECT * FROM mail_connections WHERE company_id = :c ORDER BY email_address"), {"c": company_id})
+  return [dict(row) for row in rows.mappings()]
+
+
+async def mail_audits(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  rows = await session.execute(text("SELECT * FROM audit_log WHERE company_id = :c AND table_name = 'mail_connections'"), {"c": company_id})
+  return [dict(row) for row in rows.mappings()]

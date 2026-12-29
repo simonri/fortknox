@@ -1422,20 +1422,20 @@ src/extensions/general/invoice-inbox/__tests__/upload-arrival.test.ts,test,purch
 src/extensions/general/invoice-inbox/__tests__/upload-page-count-gate.test.ts,test,purchasing,6,359,done,at f55bc8614 (purchasing.delta.06 part 3): services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py; cases 6/6; the it.each rows parametrized
 src/extensions/general/invoice-inbox/__tests__/upload-signed-route.test.ts,test,purchasing,15,419,done,at f55bc8614 (purchasing.delta.06 part 3): services/api/src/api/tests/purchasing/test_invoice_inbox_upload_routes.py; cases 15/15 (the two removed 401 cases kept)
 src/extensions/general/invoice-inbox/lib/__tests__/route-from-arkiv.test.ts,test,purchasing,57,679,done,cases 57/57 services/api/src/api/tests/purchasing/test_route_from_arkiv.py at f55bc8614 (purchasing.delta.07 part 2)
-src/extensions/general/mail/__tests__/connect-gate.test.ts,test,channels,7,127,todo,
-src/extensions/general/mail/__tests__/oauth-callback.test.ts,test,channels,24,490,todo,
-src/extensions/general/mail/__tests__/routes.test.ts,test,channels,21,339,todo,
-src/extensions/general/mail/lib/__tests__/connect-audit.test.ts,test,channels,4,107,todo,
-src/extensions/general/mail/lib/__tests__/crypto.test.ts,test,channels,14,139,todo,
-src/extensions/general/mail/lib/__tests__/disconnect-audit.test.ts,test,channels,10,216,todo,
+src/extensions/general/mail/__tests__/connect-gate.test.ts,test,channels,7,127,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 7/7
+src/extensions/general/mail/__tests__/oauth-callback.test.ts,test,channels,24,490,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 24/24
+src/extensions/general/mail/__tests__/routes.test.ts,test,channels,21,339,done,services/api/src/api/tests/channels/test_mail_routes.py; cases 21/21
+src/extensions/general/mail/lib/__tests__/connect-audit.test.ts,test,channels,4,107,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 4/4
+src/extensions/general/mail/lib/__tests__/crypto.test.ts,test,channels,14,139,done,services/api/src/api/tests/channels/test_mail_crypto.py; cases 14/14
+src/extensions/general/mail/lib/__tests__/disconnect-audit.test.ts,test,channels,10,216,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 10/10
 src/extensions/general/mail/lib/__tests__/erasure-revocation.test.ts,test,channels,6,113,todo,
 src/extensions/general/mail/lib/__tests__/fetch-attachment.test.ts,test,channels,2,71,todo,
-src/extensions/general/mail/lib/__tests__/gmail-client.test.ts,test,channels,10,191,todo,
-src/extensions/general/mail/lib/__tests__/gmail-query.test.ts,test,channels,16,135,todo,
-src/extensions/general/mail/lib/__tests__/google-oauth.test.ts,test,channels,15,181,todo,
-src/extensions/general/mail/lib/__tests__/scope-missing.test.ts,test,channels,9,148,todo,
+src/extensions/general/mail/lib/__tests__/gmail-client.test.ts,test,channels,10,191,done,services/api/src/api/tests/channels/test_mail_gmail_client.py; cases 10/10
+src/extensions/general/mail/lib/__tests__/gmail-query.test.ts,test,channels,16,135,done,services/api/src/api/tests/channels/test_mail_gmail_query.py; cases 16/16
+src/extensions/general/mail/lib/__tests__/google-oauth.test.ts,test,channels,15,181,done,services/api/src/api/tests/channels/test_mail_google_oauth.py; cases 15/15
+src/extensions/general/mail/lib/__tests__/scope-missing.test.ts,test,channels,9,148,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 9/9
 src/extensions/general/mail/lib/__tests__/search-concurrency.test.ts,test,channels,6,134,todo,
-src/extensions/general/mail/lib/__tests__/token-reseal.test.ts,test,channels,5,132,todo,
+src/extensions/general/mail/lib/__tests__/token-reseal.test.ts,test,channels,5,132,done,services/api/src/api/tests/channels/test_mail_connections.py; cases 5/5
 src/extensions/general/mcp-server/__tests__/account-roles-previews.test.ts,test,mcp,3,133,todo,
 src/extensions/general/mcp-server/__tests__/account-tools.test.ts,test,mcp,41,678,todo,
 src/extensions/general/mcp-server/__tests__/accounting-task.test.ts,test,mcp,30,361,todo,
