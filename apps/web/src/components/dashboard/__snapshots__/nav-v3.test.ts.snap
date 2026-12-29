@@ -106,7 +106,6 @@ exports[`every dashboard route belongs to an area > places each route as the cov
   "/settings/backup": "settings",
   "/settings/bank-payments": "settings",
   "/settings/banking": "settings",
-  "/settings/billing": "settings",
   "/settings/bookkeeping": "settings",
   "/settings/brand": "settings",
   "/settings/collections": "settings",
