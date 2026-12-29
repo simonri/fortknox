@@ -127,3 +127,146 @@ async def decline_signer(session: AsyncSession, signer_id: str, at: datetime, re
     SET status = 'declined', declined_at = :at, decline_reason = :reason, bankid_session_id = NULL, poll_lease_until = NULL
     WHERE id = :id AND status = 'pending'"""
   await session.execute(text(sql), {"id": UUID(signer_id), "at": at, "reason": reason})
+
+
+async def _all(session: AsyncSession, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+  return [pg_row(row) for row in (await session.execute(text(sql), params)).mappings()]
+
+
+# ── The sender's requests ──
+
+
+async def member_ids(session: AsyncSession, company_id: UUID, user_ids: list[str]) -> set[str]:
+  """Those of `user_ids` who are members of the company."""
+  sql = "SELECT user_id FROM company_members WHERE company_id = :c AND user_id = ANY(:ids)"
+  return {str(user_id) for user_id in await session.scalars(text(sql), {"c": company_id, "ids": [UUID(user_id) for user_id in user_ids]})}
+
+
+async def insert_request(session: AsyncSession, values: dict[str, Any]) -> str:
+  sql = """INSERT INTO signing_requests
+      (company_id, created_by, created_via, document_id, document_sha256, title, message, annual_report_version_id, expires_at)
+    VALUES
+      (:company_id, :created_by, :created_via, :document_id, :document_sha256, :title, :message, :annual_report_version_id, :expires_at)
+    RETURNING id"""
+  return str((await session.execute(text(sql), values)).scalar_one())
+
+
+async def insert_signer(session: AsyncSession, values: dict[str, Any]) -> str:
+  sql = """INSERT INTO signing_request_signers
+      (company_id, signing_request_id, position, name, email, role_label, user_id, lock_kind, annual_report_signature_id, token_hash)
+    VALUES
+      (:company_id, :signing_request_id, :position, :name, :email, :role_label, :user_id, :lock_kind, :annual_report_signature_id, :token_hash)
+    RETURNING id"""
+  return str((await session.execute(text(sql), values)).scalar_one())
+
+
+async def insert_personnummer_lock(session: AsyncSession, company_id: UUID, signer_id: str, digest: str, encrypted: bytes) -> None:
+  sql = """INSERT INTO signing_signer_private (signer_id, company_id, lock_personnummer_hash, lock_personnummer_encrypted)
+    VALUES (:s, :c, :digest, :encrypted)"""
+  await session.execute(text(sql), {"s": UUID(signer_id), "c": company_id, "digest": digest, "encrypted": encrypted})
+
+
+async def mark_link_sent(session: AsyncSession, signer_id: str, at: datetime) -> None:
+  await session.execute(text("UPDATE signing_request_signers SET link_sent_at = :at WHERE id = :id"), {"id": UUID(signer_id), "at": at})
+
+
+async def company_requests(
+  session: AsyncSession, company_id: UUID, *, document_id: str | None, annual_report_version_id: str | None, status: str | None, limit: int
+) -> list[dict[str, Any]]:
+  """Newest first. `document_id`: as what was sent for signing, its signed copy or its evidence package."""
+  params: dict[str, Any] = {"c": company_id, "limit": limit}
+  where = ["company_id = :c"]
+  if document_id:
+    where.append(":document IN (document_id, signed_document_id, evidence_document_id)")
+    params["document"] = UUID(document_id)
+  if annual_report_version_id:
+    where.append("annual_report_version_id = :version")
+    params["version"] = UUID(annual_report_version_id)
+  if status:
+    where.append("status = :status")
+    params["status"] = status
+  sql = f"SELECT {_REQUEST_COLUMNS} FROM signing_requests WHERE {' AND '.join(where)} ORDER BY created_at DESC LIMIT :limit"
+  return await _all(session, sql, params)
+
+
+async def company_request(session: AsyncSession, company_id: UUID, request_id: str) -> dict[str, Any] | None:
+  sql = f"SELECT {_REQUEST_COLUMNS} FROM signing_requests WHERE company_id = :c AND id = :id"
+  return await _one(session, sql, {"c": company_id, "id": UUID(request_id)})
+
+
+async def request_signers(session: AsyncSession, company_id: UUID, request_ids: list[str]) -> list[dict[str, Any]]:
+  sql = f"SELECT {_SIGNER_COLUMNS} FROM signing_request_signers WHERE company_id = :c AND signing_request_id = ANY(:ids) ORDER BY position"
+  return await _all(session, sql, {"c": company_id, "ids": [UUID(request_id) for request_id in request_ids]})
+
+
+async def cancel_request(session: AsyncSession, company_id: UUID, request_id: str, at: datetime) -> bool:
+  """False when the request is no longer open."""
+  sql = "UPDATE signing_requests SET status = 'cancelled', cancelled_at = :at WHERE id = :id AND company_id = :c AND status = 'open'"
+  return await _updated(session, sql, {"id": UUID(request_id), "c": company_id, "at": at})
+
+
+async def running_sessions(session: AsyncSession, request_id: str) -> list[dict[str, Any]]:
+  """The request's pending signers with a BankID signing in progress."""
+  sql = """SELECT id, bankid_session_id FROM signing_request_signers
+    WHERE signing_request_id = :r AND status = 'pending' AND bankid_session_id IS NOT NULL"""
+  return await _all(session, sql, {"r": UUID(request_id)})
+
+
+async def rotate_link(session: AsyncSession, signer_id: str, token_hash: str, at: datetime) -> bool:
+  """The signer's new link, their session dropped; False when they are no longer pending."""
+  sql = """UPDATE signing_request_signers
+    SET token_hash = :hash, last_reminded_at = :at, bankid_session_id = NULL, poll_lease_until = NULL
+    WHERE id = :id AND status = 'pending'"""
+  return await _updated(session, sql, {"id": UUID(signer_id), "hash": token_hash, "at": at})
+
+
+# ── The seal ──
+
+
+async def signed_signers(session: AsyncSession, request_id: str) -> list[dict[str, Any]]:
+  sql = """SELECT id, position, name, email, role_label, signed_at, bankid_given_name, bankid_surname
+    FROM signing_request_signers WHERE signing_request_id = :r AND status = 'signed' ORDER BY position"""
+  return await _all(session, sql, {"r": UUID(request_id)})
+
+
+async def signature_evidence(session: AsyncSession, request_id: str) -> dict[str, dict[str, Any]]:
+  """Each signed signer's masked personnummer, BankID signature and OCSP response (both base64), by signer id."""
+  sql = """SELECT p.signer_id, p.personnummer_masked, p.signature_xml, p.ocsp_response
+    FROM signing_signer_private p JOIN signing_request_signers s ON s.id = p.signer_id
+    WHERE s.signing_request_id = :r AND s.status = 'signed'"""
+  return {row["signer_id"]: row for row in await _all(session, sql, {"r": UUID(request_id)})}
+
+
+async def company_org_number(session: AsyncSession, company_id: str) -> str | None:
+  number: str | None = await session.scalar(text("SELECT org_number FROM companies WHERE id = :id"), {"id": UUID(company_id)})
+  return number
+
+
+async def user_email(session: AsyncSession, user_id: str) -> str | None:
+  email: str | None = await session.scalar(text("SELECT email FROM users WHERE id = :id"), {"id": UUID(user_id)})
+  return email
+
+
+async def store_sealed_copies(session: AsyncSession, request_id: str, signed_document_id: str, evidence_document_id: str) -> bool:
+  """False when another seal stored its copies first."""
+  sql = """UPDATE signing_requests SET signed_document_id = :signed, evidence_document_id = :evidence
+    WHERE id = :id AND status = 'completed' AND signed_document_id IS NULL AND evidence_document_id IS NULL"""
+  return await _updated(session, sql, {"id": UUID(request_id), "signed": UUID(signed_document_id), "evidence": UUID(evidence_document_id)})
+
+
+# ── The public check ──
+
+
+async def completed_by_signed_copy(session: AsyncSession, sha256: str) -> dict[str, Any] | None:
+  """The latest completed request whose signed copy, a document the system archived, has this hash."""
+  sql = """SELECT r.id, r.company_id, r.title, r.completed_at
+    FROM signing_requests r JOIN document_attachments d ON d.id = r.signed_document_id
+    WHERE d.sha256_hash = :h AND d.upload_source = 'system' AND r.status = 'completed'
+    ORDER BY r.completed_at DESC LIMIT 1"""
+  return await _one(session, sql, {"h": sha256})
+
+
+async def completed_by_original(session: AsyncSession, sha256: str) -> dict[str, Any] | None:
+  sql = """SELECT id, company_id, title, completed_at FROM signing_requests
+    WHERE document_sha256 = :h AND status = 'completed' ORDER BY completed_at DESC LIMIT 1"""
+  return await _one(session, sql, {"h": sha256})

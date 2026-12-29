@@ -355,8 +355,7 @@ async def _complete(scope: SignerScope) -> None:
   session, request = scope.session, scope.request
   sealed: seal.SealedCopies | None = None
   try:
-    async with session.begin_nested():
-      sealed = await seal.seal_signing_request(session, request["id"], scope.log)
+    sealed = await seal.seal_signing_request(session, request["id"], scope.log)
   except Exception:
     scope.log.exception("signing request seal failed; retried on the next read", signingRequestId=request["id"])
   completed = SigningCompleted(

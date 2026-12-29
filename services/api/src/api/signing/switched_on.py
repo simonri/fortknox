@@ -1,9 +1,11 @@
-"""Stub of Accounted's src/lib/signing/switched-on.ts signingSwitchedOn (corporate.api.07), read by the dashboard's
-nav rollouts (needed by web_shell.delta.01). PLAN 4.10."""
+"""Whether BankID document signing is switched on for a company, without a request round trip (port of src/lib/signing/switched-on.ts):
+the SIGNING_ENABLED rollout and the BankID flag (always off self-hosted). For the sidebar's Signeringar entry and the Att göra rows of
+documents to sign; the doors themselves ask signing_availability (requests.py), which also needs the provider wired and the company's
+paid capability."""
 
-from api.common.port_stub import PortStub
+from api.auth import bankid
+from api.common.switches.signing_switch import signing_enabled_for
 
 
 def signing_switched_on(company_id: str | None) -> bool:
-  """BankID document signing is switched on for the company (the rollout and the BankID flag)."""
-  raise PortStub("src/lib/signing/switched-on.ts:signingSwitchedOn")
+  return signing_enabled_for(company_id) and bankid.is_bankid_enabled()

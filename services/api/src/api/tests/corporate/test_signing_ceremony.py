@@ -1,6 +1,6 @@
 """Port of src/lib/signing/__tests__/ceremony.test.ts (49): the signer's side of a signing request on real rows, so every guard on the
 signer, the session, the lease and the request is PostgreSQL's own, and record_signing_signature is the ported one. BankID is the
-registry's tic services, faked; the seal is stubbed (corporate.api.07 part 2 ports it)."""
+registry's tic services, faked; the seal is stubbed (test_signing_seal.py tests it)."""
 
 import base64
 import json
@@ -22,6 +22,7 @@ from api.signing import bankid_provider, ceremony, repository, tokens
 from api.signing.bankid_provider import BankIdSigningFailure, BankIdSignPoll, BankIdSignStarted, CollectedBankIdSignature
 from api.signing.ceremony import ResolvedSigner, SignerScope
 from api.signing.seal import SealedCopies
+from api.signing.seal import seal_signing_request as SEAL_SIGNING_REQUEST
 from api.signing.visible_data import SignedPayload, build_user_non_visible_data
 from api.tests.annual_report.versions import ReportVersions
 from api.tests.corporate.conftest import done, refused
@@ -613,7 +614,9 @@ class TestPollSignature:
     async def seal(session: AsyncSession, *_: Any) -> Any:
       await session.execute(text("SELECT 1 / 0"))
 
-    monkeypatch.setattr(ceremony.seal, "seal_signing_request", seal)
+    # The real one's savepoint keeps the recorded signature.
+    monkeypatch.setattr(ceremony.seal, "seal_signing_request", SEAL_SIGNING_REQUEST)
+    monkeypatch.setattr(ceremony.seal, "_seal", seal)
     world.complete(world.payload(await world.scope()))
     with capture_logs() as logs:
       answer = await self.poll(world)
