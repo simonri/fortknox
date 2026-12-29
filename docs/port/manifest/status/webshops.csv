@@ -149,3 +149,18 @@ files,src/extensions/general/shopify/__tests__/order-contact-route.test.ts,done,
 tests,src/extensions/general/shopify/__tests__/order-contact-route.test.ts,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_routes.py; cases 12/12
 events,shopify.connected,done,emitted by services/api/src/api/shopify/extension.py (POST /extensions/ext/shopify/connect)
 events,shopify.disconnected,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the Shopify feed (DELETE /extensions/ext/shopify/disconnect)
+files,src/extensions/general/shopify/lib/order-sync.ts,done,"services/api/src/api/shopify/order_sync.py, repository.py; parity record_webshops_shopify.py"
+files,src/extensions/general/shopify/__tests__/order-sync.test.ts,done,services/api/src/api/tests/webshops/test_shopify_order_sync.py; cases 68/68
+tests,src/extensions/general/shopify/__tests__/order-sync.test.ts,done,services/api/src/api/tests/webshops/test_shopify_order_sync.py; cases 68/68
+files,src/extensions/general/shopify/lib/settings-actions.ts,done,apps/web/src/extensions/general/shopify/lib/settings-actions.ts (browser-only)
+files,src/extensions/general/shopify/__tests__/settings-actions.test.ts,done,apps/web/src/extensions/general/shopify/lib/settings-actions.test.ts; cases 11/11
+tests,src/extensions/general/shopify/__tests__/settings-actions.test.ts,done,apps/web/src/extensions/general/shopify/lib/settings-actions.test.ts; cases 11/11
+files,src/extensions/general/stripe/lib/settings-actions.ts,done,apps/web/src/extensions/general/stripe/lib/settings-actions.ts (browser-only)
+files,src/extensions/general/stripe/__tests__/settings-actions.test.ts,done,apps/web/src/extensions/general/stripe/lib/settings-actions.test.ts; cases 20/20
+tests,src/extensions/general/stripe/__tests__/settings-actions.test.ts,done,apps/web/src/extensions/general/stripe/lib/settings-actions.test.ts; cases 20/20
+files,src/extensions/general/shopify/manifest.json,done,the catalog entry is api.integrations.catalog's shopify (integrations_core); the entry point is api.integrations.loader's shopify line; the env var is settings.SHOPIFY_CREDENTIALS_ENCRYPTION_KEY
+files,src/lib/webshop-orders/ingest.ts,done,ported early by webshops.api.02: services/api/src/api/webshop_orders/ingest.py
+files,src/lib/webshop-orders/types.ts,done,ported early by webshops.api.02: services/api/src/api/webshop_orders/types.py
+files,src/lib/webshop-orders/__tests__/ingest.test.ts,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
+tests,src/lib/webshop-orders/__tests__/ingest.test.ts,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
+stubs,api.shopify.order_sync.sync_shopify_orders,done,ported by webshops.api.02: services/api/src/api/shopify/order_sync.py

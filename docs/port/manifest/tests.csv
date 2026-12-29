@@ -1755,8 +1755,8 @@ src/extensions/general/shopify/__tests__/connect-failure.test.ts,test,webshops,7
 src/extensions/general/shopify/__tests__/credentials.test.ts,test,webshops,5,64,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 5/5
 src/extensions/general/shopify/__tests__/order-contact-route.test.ts,test,webshops,12,313,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_routes.py; cases 12/12
 src/extensions/general/shopify/__tests__/order-contact.test.ts,test,webshops,7,169,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
-src/extensions/general/shopify/__tests__/order-sync.test.ts,test,webshops,68,1044,todo,
-src/extensions/general/shopify/__tests__/settings-actions.test.ts,test,webshops,11,86,todo,
+src/extensions/general/shopify/__tests__/order-sync.test.ts,test,webshops,68,1044,done,services/api/src/api/tests/webshops/test_shopify_order_sync.py; cases 68/68
+src/extensions/general/shopify/__tests__/settings-actions.test.ts,test,webshops,11,86,done,apps/web/src/extensions/general/shopify/lib/settings-actions.test.ts; cases 11/11
 src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,skatteverket,5,521,done,cases 5/5 (test_agi_correction_flow.py)
 src/extensions/general/skatteverket/__tests__/agi-kontrollrapport.test.ts,test,skatteverket,6,121,done,cases 6/6 (test_agi_kontrollrapport.py)
 src/extensions/general/skatteverket/__tests__/agi-kvittens-history.test.ts,test,skatteverket,5,71,done,cases 5/5 (test_agi_kvittens_history.py)
@@ -1852,7 +1852,7 @@ src/extensions/general/stripe/__tests__/connect-routes.test.ts,test,webshops,17,
 src/extensions/general/stripe/__tests__/feed-import-source.test.ts,test,webshops,2,16,todo,
 src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,test,webshops,2,115,todo,
 src/extensions/general/stripe/__tests__/payment-links.test.ts,test,webshops,18,342,todo,
-src/extensions/general/stripe/__tests__/settings-actions.test.ts,test,webshops,20,303,todo,
+src/extensions/general/stripe/__tests__/settings-actions.test.ts,test,webshops,20,303,done,apps/web/src/extensions/general/stripe/lib/settings-actions.test.ts; cases 20/20
 src/extensions/general/stripe/__tests__/transaction-sync.test.ts,test,webshops,84,1944,todo,
 src/extensions/general/tic/__tests__/bankid-client.test.ts,test,company_lookup,9,207,todo,
 src/extensions/general/tic/__tests__/bankid-complete.test.ts,test,company_lookup,62,1870,todo,
@@ -4838,7 +4838,7 @@ src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,test,webshops,20,29
 src/lib/webshop-orders/__tests__/day-underlag.test.ts,test,webshops,3,60,todo,
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,webshops,8,177,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
 src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,webshops,7,111,todo,
-src/lib/webshop-orders/__tests__/ingest.test.ts,test,webshops,35,698,todo,
+src/lib/webshop-orders/__tests__/ingest.test.ts,test,webshops,35,698,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
 src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,test,webshops,26,441,todo,
 src/lib/webshop-orders/__tests__/order-bank-row.test.ts,test,webshops,16,267,todo,
 src/lib/webshop-orders/__tests__/order-cron.test.ts,test,webshops,14,271,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_crons.py; cases 14/14

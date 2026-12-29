@@ -4749,8 +4749,8 @@ src/extensions/general/shopify/__tests__/connect-failure.test.ts,test,api,82,web
 src/extensions/general/shopify/__tests__/credentials.test.ts,test,api,64,webshops,webshops.api.02,done,services/api/src/api/tests/webshops/test_shopify_routes.py; cases 5/5
 src/extensions/general/shopify/__tests__/order-contact-route.test.ts,test,api,313,webshops,webshops.api.06,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_shopify_routes.py; cases 12/12
 src/extensions/general/shopify/__tests__/order-contact.test.ts,test,api,169,webshops,webshops.api.02,done,services/api/src/api/tests/webshops/test_shopify_client.py; cases 7/7
-src/extensions/general/shopify/__tests__/order-sync.test.ts,test,api,1044,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/__tests__/settings-actions.test.ts,test,api,86,webshops,webshops.api.02,todo,
+src/extensions/general/shopify/__tests__/order-sync.test.ts,test,api,1044,webshops,webshops.api.02,done,services/api/src/api/tests/webshops/test_shopify_order_sync.py; cases 68/68
+src/extensions/general/shopify/__tests__/settings-actions.test.ts,test,api,86,webshops,webshops.api.02,done,apps/web/src/extensions/general/shopify/lib/settings-actions.test.ts; cases 11/11
 src/extensions/general/shopify/api-routes.ts,extension,api,207,webshops,webshops.api.02,done,"services/api/src/api/shopify/extension.py, guards.py, repository.py (served by the /extensions/ext dispatcher)"
 src/extensions/general/shopify/components/ShopifySettingsPanel.tsx,extension,web,155,webshops,webshops.web.01,todo,
 src/extensions/general/shopify/index.ts,extension,api,27,webshops,webshops.api.02,done,"services/api/src/api/shopify/extension.py shopify_extension, registered in services/api/src/api/integrations/loader.py"
@@ -4758,9 +4758,9 @@ src/extensions/general/shopify/lib/api-client.ts,extension,api,757,webshops,webs
 src/extensions/general/shopify/lib/connect-failure.ts,extension,api,45,webshops,webshops.api.06,done,ported early by webshops.api.02: services/api/src/api/shopify/connect_failure.py
 src/extensions/general/shopify/lib/credentials.ts,extension,api,45,webshops,webshops.api.02,done,ported early by webshops.api.01: services/api/src/api/shopify/credentials.py (common/partner_credentials.py)
 src/extensions/general/shopify/lib/order-contact-route.ts,extension,api,110,webshops,webshops.api.06,done,ported early by webshops.api.02: services/api/src/api/shopify/order_contact_route.py
-src/extensions/general/shopify/lib/order-sync.ts,extension,api,777,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/lib/settings-actions.ts,extension,api,80,webshops,webshops.api.02,todo,
-src/extensions/general/shopify/manifest.json,extension,api,19,webshops,webshops.api.02,todo,
+src/extensions/general/shopify/lib/order-sync.ts,extension,api,777,webshops,webshops.api.02,done,"services/api/src/api/shopify/order_sync.py, repository.py; parity record_webshops_shopify.py"
+src/extensions/general/shopify/lib/settings-actions.ts,extension,api,80,webshops,webshops.api.02,done,apps/web/src/extensions/general/shopify/lib/settings-actions.ts (browser-only)
+src/extensions/general/shopify/manifest.json,extension,api,19,webshops,webshops.api.02,done,the catalog entry is api.integrations.catalog's shopify (integrations_core); the entry point is api.integrations.loader's shopify line; the env var is settings.SHOPIFY_CREDENTIALS_ENCRYPTION_KEY
 src/extensions/general/shopify/types.ts,extension,api,166,webshops,webshops.api.02,done,services/api/src/api/shopify/types.py (ported with part 1: the client answers its order shape)
 src/extensions/general/skatteverket/__tests__/agi-correction-flow.test.ts,test,api,521,skatteverket,skatteverket.api.07,done,cases 5/5 (test_agi_correction_flow.py)
 src/extensions/general/skatteverket/__tests__/agi-kontrollrapport.test.ts,test,api,121,skatteverket,skatteverket.api.07,done,cases 6/6 (test_agi_kontrollrapport.py)
@@ -4898,7 +4898,7 @@ src/extensions/general/stripe/__tests__/connect-routes.test.ts,test,api,439,webs
 src/extensions/general/stripe/__tests__/feed-import-source.test.ts,test,api,16,webshops,webshops.api.03,todo,
 src/extensions/general/stripe/__tests__/payment-link-event-contexts.test.ts,test,api,115,webshops,webshops.api.02,todo,
 src/extensions/general/stripe/__tests__/payment-links.test.ts,test,api,342,webshops,webshops.api.02,todo,
-src/extensions/general/stripe/__tests__/settings-actions.test.ts,test,api,303,webshops,webshops.api.02,todo,
+src/extensions/general/stripe/__tests__/settings-actions.test.ts,test,api,303,webshops,webshops.api.02,done,apps/web/src/extensions/general/stripe/lib/settings-actions.test.ts; cases 20/20
 src/extensions/general/stripe/__tests__/transaction-sync.test.ts,test,api,1944,webshops,webshops.api.03,todo,
 src/extensions/general/stripe/components/InvoicePaymentLinksRow.tsx,extension,web,60,webshops,webshops.web.02,todo,
 src/extensions/general/stripe/components/StripeSettingsPanel.tsx,extension,web,107,webshops,webshops.web.01,todo,
@@ -4906,7 +4906,7 @@ src/extensions/general/stripe/index.ts,extension,api,227,webshops,webshops.api.0
 src/extensions/general/stripe/lib/connect.ts,extension,api,107,webshops,webshops.api.02,done,ported early by webshops.api.01: services/api/src/api/stripe_payments/connect.py
 src/extensions/general/stripe/lib/payment-links.ts,extension,api,211,webshops,webshops.api.02,todo,
 src/extensions/general/stripe/lib/revoked.ts,extension,api,47,webshops,webshops.api.06,todo,
-src/extensions/general/stripe/lib/settings-actions.ts,extension,api,93,webshops,webshops.api.02,todo,
+src/extensions/general/stripe/lib/settings-actions.ts,extension,api,93,webshops,webshops.api.02,done,apps/web/src/extensions/general/stripe/lib/settings-actions.ts (browser-only)
 src/extensions/general/stripe/lib/transaction-sync.ts,extension,api,1260,webshops,webshops.api.03,todo,
 src/extensions/general/stripe/manifest.json,extension,api,20,webshops,webshops.api.03,todo,
 src/extensions/general/stripe/types.ts,extension,api,63,webshops,webshops.api.03,todo,
@@ -11041,7 +11041,7 @@ src/lib/webshop-orders/__tests__/country-rule-checks.test.ts,test,api,297,websho
 src/lib/webshop-orders/__tests__/day-underlag.test.ts,test,api,60,webshops,webshops.web.02,todo,
 src/lib/webshop-orders/__tests__/ensure-accounts.test.ts,test,api,177,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_booking_lib.py; cases 8/8
 src/lib/webshop-orders/__tests__/ensure-order-underlag.test.ts,test,api,111,webshops,webshops.api.07,todo,
-src/lib/webshop-orders/__tests__/ingest.test.ts,test,api,698,webshops,webshops.api.05,todo,
+src/lib/webshop-orders/__tests__/ingest.test.ts,test,api,698,webshops,webshops.api.05,done,ported early by webshops.api.02: services/api/src/api/tests/webshops/test_order_ingest.py; cases 35/35
 src/lib/webshop-orders/__tests__/kustom-settlement.test.ts,test,api,441,webshops,webshops.api.07,todo,
 src/lib/webshop-orders/__tests__/order-bank-row.test.ts,test,api,267,webshops,webshops.api.07,todo,
 src/lib/webshop-orders/__tests__/order-cron.test.ts,test,api,271,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/tests/webshops/test_order_crons.py; cases 14/14
@@ -11063,7 +11063,7 @@ src/lib/webshop-orders/country-rule-settings.ts,lib,api,202,webshops,webshops.ap
 src/lib/webshop-orders/day-underlag.tsx,lib,web,244,webshops,webshops.web.02,todo,
 src/lib/webshop-orders/ensure-accounts.ts,lib,api,168,webshops,webshops.api.05,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/ensure_accounts.py
 src/lib/webshop-orders/ensure-order-underlag.ts,lib,api,71,webshops,webshops.api.07,todo,
-src/lib/webshop-orders/ingest.ts,lib,api,634,webshops,webshops.api.05,todo,
+src/lib/webshop-orders/ingest.ts,lib,api,634,webshops,webshops.api.05,done,ported early by webshops.api.02: services/api/src/api/webshop_orders/ingest.py
 src/lib/webshop-orders/kustom-settlement.ts,lib,api,528,webshops,webshops.api.07,todo,
 src/lib/webshop-orders/order-bank-row.ts,lib,api,217,webshops,webshops.api.07,todo,
 src/lib/webshop-orders/order-cron.ts,lib,api,301,webshops,webshops.api.07,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/order_cron.py
@@ -11072,7 +11072,7 @@ src/lib/webshop-orders/oss-underlag.ts,lib,api,1359,webshops,webshops.api.08,tod
 src/lib/webshop-orders/released-booking.ts,lib,api,126,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/released_booking.py
 src/lib/webshop-orders/service.ts,lib,api,598,webshops,webshops.api.08,todo,
 src/lib/webshop-orders/stores.ts,lib,api,60,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/stores.py
-src/lib/webshop-orders/types.ts,lib,api,87,webshops,webshops.api.05,todo,
+src/lib/webshop-orders/types.ts,lib,api,87,webshops,webshops.api.05,done,ported early by webshops.api.02: services/api/src/api/webshop_orders/types.py
 src/lib/webshop-orders/unattended-lines.ts,lib,api,198,webshops,webshops.api.08,done,ported early by webshops.api.01: services/api/src/api/webshop_orders/unattended_lines.py
 src/lib/worklist/__tests__/aggregate.test.ts,test,api,373,agent,agent.api.13,todo,
 src/lib/worklist/__tests__/ai-task.test.ts,test,api,63,agent,agent.api.13,todo,
