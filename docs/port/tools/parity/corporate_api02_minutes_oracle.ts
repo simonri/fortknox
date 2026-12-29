@@ -21,6 +21,7 @@ import {
   minutesFilename,
 } from "@/lib/bolaget/meetings/minutes-pdf-data";
 import { decisionText } from "@/lib/bolaget/meetings/minutes-text";
+import { pages } from "./react_pdf_texts";
 
 export function csv(data: any, view: any) {
   return aktiebokCsv(data, view);
@@ -64,36 +65,11 @@ export function sentence(stored: string | null, dividend: number) {
   };
 }
 
-function ownText(node: any): string {
-  if (Array.isArray(node)) return node.map(ownText).join("");
-  return typeof node === "string" || typeof node === "number"
-    ? String(node)
-    : "";
-}
-
-/** Every text of the element tree, page by page: the file's own text is hyphenated English-style where a line wraps. */
-function walk(node: any, pages: string[][]): void {
-  if (Array.isArray(node)) {
-    for (const child of node) walk(child, pages);
-    return;
-  }
-  if (typeof node !== "object" || node === null) return;
-  if (typeof node.type === "function") {
-    walk(node.type(node.props), pages);
-    return;
-  }
-  if (node.type === "PAGE") pages.push([]);
-  if (node.type === "TEXT") {
-    const own = ownText(node.props.children);
-    if (own) pages.at(-1)!.push(own);
-    return;
-  }
-  walk(node.props.children, pages);
-}
-
 export function minutes(view: any, company: any, generatedAt: string) {
   const data = buildMinutesPdfData(view, company, generatedAt);
-  const pages: string[][] = [];
-  walk(MinutesPDF({ data }), pages);
-  return { data, filename: minutesFilename(view), pages };
+  return {
+    data,
+    filename: minutesFilename(view),
+    pages: pages(MinutesPDF({ data })),
+  };
 }

@@ -2392,11 +2392,11 @@ src/lib/bolaget/meetings/__tests__/rules.test.ts,test,corporate,25,413,done,case
 src/lib/bolaget/meetings/__tests__/services.test.ts,test,corporate,18,296,done,"cases 18/18: services/api/src/api/tests/corporate/test_meeting_store.py (15), services/api/src/api/tests/corporate/test_register_effects.py (3)"
 src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,test,corporate,6,118,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
 src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,test,corporate,9,122,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
-src/lib/bolaget/owner-tax/__tests__/ku20-xml.test.ts,test,corporate,3,79,todo,
-src/lib/bolaget/owner-tax/__tests__/ledger.test.ts,test,corporate,3,43,todo,
-src/lib/bolaget/owner-tax/__tests__/loan-ban.test.ts,test,corporate,8,86,todo,
-src/lib/bolaget/owner-tax/__tests__/reconcile-note.test.ts,test,corporate,6,67,todo,
-src/lib/bolaget/owner-tax/__tests__/services.test.ts,test,corporate,16,289,done,"cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts are needs_stub until corporate.api.04, which unskips them"
+src/lib/bolaget/owner-tax/__tests__/ku20-xml.test.ts,test,corporate,3,79,done,cases 3/3: services/api/src/api/tests/corporate/test_ku20_xml.py
+src/lib/bolaget/owner-tax/__tests__/ledger.test.ts,test,corporate,3,43,done,cases 3/3: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+src/lib/bolaget/owner-tax/__tests__/loan-ban.test.ts,test,corporate,8,86,done,cases 8/8: services/api/src/api/tests/corporate/test_loan_ban.py
+src/lib/bolaget/owner-tax/__tests__/reconcile-note.test.ts,test,corporate,6,67,done,cases 6/6: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+src/lib/bolaget/owner-tax/__tests__/services.test.ts,test,corporate,16,289,done,cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts unskipped by corporate.api.04
 src/lib/booking-review/__tests__/approval-gate.test.ts,test,bookkeeping,2,63,done,services/api/src/api/tests/bookkeeping/test_booking_review_approval_gate.py; cases 2/2 (both needs_stub on api.agent.service.commit_pending_operation and apply_company_grant)
 src/lib/booking-review/__tests__/enforcement.test.ts,test,bookkeeping,12,168,done,services/api/src/api/tests/bookkeeping/test_booking_review_enforcement.py; cases 12/12
 src/lib/booking-review/__tests__/match.test.ts,test,bookkeeping,18,250,done,services/api/src/api/tests/bookkeeping/test_booking_review_match.py; cases 18/18

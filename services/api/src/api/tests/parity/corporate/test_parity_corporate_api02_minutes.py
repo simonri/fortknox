@@ -4,7 +4,6 @@ docs/port/tools/parity/record_corporate_api02_minutes.py records the fixtures.""
 
 from datetime import datetime
 from decimal import Decimal
-from html.parser import HTMLParser
 from typing import Any, cast
 
 from api.corporate import disposition_sentence
@@ -16,6 +15,7 @@ from api.corporate.meetings.minutes_pdf_data import build_minutes_pdf_data, minu
 from api.corporate.meetings.minutes_text import decision_text
 from api.corporate.meetings.rules import DecisionShape
 from api.tests.parity.conftest import ParityCase, load_parity, parity_diff
+from api.tests.parity.corporate.printed import printed_pages
 
 
 def _cases(name: str) -> list[ParityCase]:
@@ -79,40 +79,10 @@ def test_the_disposition_sentence() -> None:
     assert disposition_sentence.stated_dividend(dividend) == case.result["stated"]
 
 
-class _Texts(HTMLParser):
-  """The texts of the document's innermost blocks, page section by page section."""
-
-  def __init__(self) -> None:
-    super().__init__()
-    self.pages: list[list[str]] = []
-    self._own = ""
-
-  def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-    self._own = ""
-    if tag == "section":
-      self.pages.append([])
-
-  def handle_data(self, data: str) -> None:
-    self._own += data
-
-  def handle_endtag(self, tag: str) -> None:
-    if tag in ("div", "td", "th") and self._own.strip():
-      self.pages[-1].append(self._own)
-    self._own = ""
-
-
-def _printed(html: str) -> list[list[str]]:
-  parser = _Texts()
-  parser.feed(html[html.index("<body>") :])
-  return parser.pages
-
-
 def test_the_content_and_the_pages_of_the_minutes() -> None:
   for case in _cases("minutes"):
     view, company, generated_at = case.args
     data = build_minutes_pdf_data(view, company, generated_at)
     assert not parity_diff(data, case.result["data"], str(view))
     assert minutes_filename(view) == case.result["filename"]
-    # The footer is the first text after the header here, the last of the page in react-pdf's tree.
-    pages = [[page[0], page[1], *page[3:], page[2]] for page in _printed(render_minutes_html(data))]
-    assert pages == case.result["pages"]
+    assert printed_pages(render_minutes_html(data)) == case.result["pages"]

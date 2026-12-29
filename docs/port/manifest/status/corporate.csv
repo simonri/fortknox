@@ -315,13 +315,39 @@ files,src/lib/bolaget/owner-tax/k10.ts,done,services/api/src/api/corporate/owner
 files,src/lib/bolaget/owner-tax/payroll.ts,done,ported early by corporate.api.03: services/api/src/api/corporate/owner_tax/payroll.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py; parity (nameKey) tests/parity/corporate/test_parity_corporate_api03_owner_tax.py
 files,src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
 files,src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
-files,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,"cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts are needs_stub until corporate.api.04, which unskips them"
+files,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,"cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts unskipped by corporate.api.04"
 tests,src/lib/bolaget/owner-tax/__tests__/cost-basis.test.ts,done,cases 6/6: services/api/src/api/tests/corporate/test_cost_basis.py
 tests,src/lib/bolaget/owner-tax/__tests__/k10-math.test.ts,done,cases 9/9: services/api/src/api/tests/corporate/test_k10_math.py
-tests,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,"cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts are needs_stub until corporate.api.04, which unskips them"
+tests,src/lib/bolaget/owner-tax/__tests__/services.test.ts,done,"cases 16/16: services/api/src/api/tests/corporate/test_owner_tax_services.py; the 10 of loans.ts and ku20.ts unskipped by corporate.api.04"
 stubs,api.corporate.meetings.view.list_meetings_view,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
 stubs,api.corporate.meetings.view.get_meeting_view,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
 stubs,api.corporate.meetings.view.build_meeting_view,done,ported by corporate.api.03: services/api/src/api/corporate/meetings/view.py
 stubs,api.corporate.owner_tax.k10.load_k10_year,done,ported by corporate.api.03: services/api/src/api/corporate/owner_tax/k10.py
 stubs,api.corporate.owner_tax.k10.save_k10_inputs,done,ported by corporate.api.03: services/api/src/api/corporate/owner_tax/k10.py
 chunks,corporate.api.03,done,
+files,src/lib/bolaget/owner-tax/ku20-xml.ts,done,services/api/src/api/corporate/owner_tax/ku20_xml.py; tests services/api/src/api/tests/corporate/test_ku20_xml.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
+files,src/lib/bolaget/owner-tax/ku20.ts,done,"services/api/src/api/corporate/owner_tax/ku20.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py, test_owner_loans.py"
+files,src/lib/bolaget/owner-tax/ledger.ts,done,services/api/src/api/corporate/owner_tax/ledger.py; tests services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+files,src/lib/bolaget/owner-tax/loan-ban.ts,done,services/api/src/api/corporate/owner_tax/loan_ban.py; tests services/api/src/api/tests/corporate/test_loan_ban.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
+files,src/lib/bolaget/owner-tax/loans-view.ts,done,services/api/src/api/corporate/owner_tax/loans_view.py; tests services/api/src/api/tests/corporate/test_owner_loans.py
+files,src/lib/bolaget/owner-tax/loans.ts,done,"services/api/src/api/corporate/owner_tax/loans.py; tests services/api/src/api/tests/corporate/test_owner_tax_services.py, test_owner_loans.py"
+files,src/lib/bolaget/owner-tax/pdf.tsx,done,"services/api/src/api/corporate/owner_tax/pdf.py; templates corporate/k10_underlag.html, special_list.html; tests services/api/src/api/tests/corporate/test_owner_loans.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py"
+files,src/lib/bolaget/owner-tax/reconcile.ts,done,services/api/src/api/corporate/owner_tax/reconcile.py; tests services/api/src/api/tests/corporate/test_owner_loans_reconcile.py; parity tests/parity/corporate/test_parity_corporate_api04_owner_tax.py
+files,src/lib/bolaget/owner-tax/__tests__/ku20-xml.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_ku20_xml.py
+tests,src/lib/bolaget/owner-tax/__tests__/ku20-xml.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_ku20_xml.py
+files,src/lib/bolaget/owner-tax/__tests__/ledger.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+tests,src/lib/bolaget/owner-tax/__tests__/ledger.test.ts,done,cases 3/3: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+files,src/lib/bolaget/owner-tax/__tests__/loan-ban.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_loan_ban.py
+tests,src/lib/bolaget/owner-tax/__tests__/loan-ban.test.ts,done,cases 8/8: services/api/src/api/tests/corporate/test_loan_ban.py
+files,src/lib/bolaget/owner-tax/__tests__/reconcile-note.test.ts,done,cases 6/6: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+tests,src/lib/bolaget/owner-tax/__tests__/reconcile-note.test.ts,done,cases 6/6: services/api/src/api/tests/corporate/test_owner_loans_reconcile.py
+stubs,api.corporate.owner_tax.ku20.load_ku20_status,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/ku20.py
+stubs,api.corporate.owner_tax.ku20.generate_ku20_file,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/ku20.py
+stubs,api.corporate.owner_tax.loans.create_owner_loan,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/loans.py
+stubs,api.corporate.owner_tax.loans.update_owner_loan,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/loans.py
+stubs,api.corporate.owner_tax.loans.set_loan_interest,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/loans.py
+stubs,api.corporate.owner_tax.loans_view.load_owner_loans_view,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/loans_view.py
+stubs,api.corporate.owner_tax.loans_view.special_list,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/loans_view.py
+stubs,api.corporate.owner_tax.loans_view.load_board_loans_note,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/loans_view.py
+stubs,api.corporate.owner_tax.pdf.render_k10_underlag_pdf,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/pdf.py
+stubs,api.corporate.owner_tax.pdf.render_special_list_pdf,done,ported by corporate.api.04: services/api/src/api/corporate/owner_tax/pdf.py
