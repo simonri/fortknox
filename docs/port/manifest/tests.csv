@@ -5528,7 +5528,7 @@ tests/pg/settlement-dimensions.pg.test.ts,pg_test,ledger,7,589,done,"services/ap
 tests/pg/share-register-setup.pg.test.ts,pg_test,corporate,20,356,done,"cases 20/20 (test_pg_share_register_setup.py; the 42501 of a member on party_person_private_history dropped under PLAN 4.1 step 4, its company scope tested instead)"
 tests/pg/shared-bank-renewal.pg.test.ts,pg_test,banking,12,148,done,"cases 12/12 (services/api/src/api/tests/banking/test_pg_shared_bank_renewal.py, 16 rows; 'denies direct %s calls' asserts no SQL function is left (the service-only grant), its anon row is not ported; the race on a scratch database)"
 tests/pg/shift-premium-rule-forms.pg.test.ts,pg_test,platform,5,153,done,services/api/src/api/tests/integrity/test_pg_shift_premium_rule_forms.py; cases 5/5
-tests/pg/shopify-connections.pg.test.ts,pg_test,webshops,5,130,todo,
+tests/pg/shopify-connections.pg.test.ts,pg_test,webshops,5,130,done,services/api/src/api/tests/webshops/test_pg_shopify_connections.py; cases 5/5 (RLS reads on company_scope; the INSERT policy is the writer-role trigger; the refused DELETE is the disconnect route's status flip)
 tests/pg/sie-append-import.pg.test.ts,pg_test,import_export,11,280,done,services/api/src/api/tests/import_export/test_pg_sie_append_import.py; cases 11/11
 tests/pg/sie-duplicate-repair.pg.test.ts,pg_test,import_export,7,155,done,"services/api/src/api/tests/import_export/test_pg_sie_duplicate_repair.py; cases 7/7 (stage_sie_duplicate_repair and stop_sie_duplicate_repair ported with it; dropped halves: anon/authenticated denied the table, the EXECUTE grant, PLAN 4.1 step 4)"
 tests/pg/sie-import-admission-refusal.pg.test.ts,pg_test,import_export,8,246,done,services/api/src/api/tests/import_export/test_pg_sie_import_admission_refusal.py; cases 8/8
@@ -5569,7 +5569,7 @@ tests/pg/sql-posting-paths-actor.pg.test.ts,pg_test,platform,5,281,done,"service
 tests/pg/stockholm-today.pg.test.ts,pg_test,platform,4,83,done,"services/api/src/api/tests/integrity/test_pg_stockholm_today.py; cases 4/4 (1 split: grants half dropped, PLAN 4.1 step 4)"
 tests/pg/storage-receipts-logos-lockdown.pg.test.ts,pg_test,documents,8,211,replaced,"cases 0/8; replays a one-time Supabase migration over storage.buckets rows and storage.objects RLS, with no counterpart (PLAN 4.1 step 4, 4.6): Fortknox has no receipts bucket and no client upload into a public one; the logos half (no SVG) is the two logo doors' magic-byte allowlist (tests/tenancy/test_settings_routes.py and test_byra_routes.py refuse SVG) (DECISIONS documents.tests.02)"
 tests/pg/storno-legacy-negative-line.pg.test.ts,pg_test,bookkeeping,2,169,done,services/api/src/api/tests/bookkeeping/test_pg_storno_legacy_negative_line.py; cases 2/2
-tests/pg/stripe-integration.pg.test.ts,pg_test,webshops,9,246,todo,
+tests/pg/stripe-integration.pg.test.ts,pg_test,webshops,9,246,done,"services/api/src/api/tests/webshops/test_pg_stripe_integration.py; cases 9/9 (RLS reads on company_scope; the refused member INSERT into the two ledgers has no counterpart: it was the database role, and no code writes them)"
 tests/pg/suggestion-log-provenance.pg.test.ts,pg_test,platform,7,187,done,services/api/src/api/tests/integrity/test_pg_suggestion_log_provenance.py; cases 7/7
 tests/pg/suggestion-log-removed-item.pg.test.ts,pg_test,platform,9,303,done,"services/api/src/api/tests/integrity/test_pg_suggestion_log_removed_item.py; cases 9/9 (7 needs_stub: agent.api.20 inbox-restore, documents.api.02 delta)"
 tests/pg/suggestion-log.pg.test.ts,pg_test,platform,10,243,done,"services/api/src/api/tests/integrity/test_pg_suggestion_log.py; cases 10/10 (1 split: the resolved_by = auth.uid() third dropped, PLAN 4.1 step 4)"
@@ -5651,11 +5651,11 @@ tests/pg/voucher-vat-impact-shapes.pg.test.ts,pg_test,bookkeeping,2,125,done,"se
 tests/pg/webhook-event-types.pg.test.ts,pg_test,events,12,174,done,services/api/src/api/tests/events/test_pg_webhook_event_types.py; cases 11/12
 tests/pg/webshop-orders-kustom-platform.pg.test.ts,pg_test,webshops,3,64,todo,
 tests/pg/webshop-orders-voided-mark.pg.test.ts,pg_test,webshops,6,160,todo,
-tests/pg/webshop-orders.pg.test.ts,pg_test,webshops,19,589,todo,
+tests/pg/webshop-orders.pg.test.ts,pg_test,webshops,19,589,done,services/api/src/api/tests/webshops/test_pg_webshop_orders.py; cases 19/19 (RLS reads on company_scope; members' refused INSERT and DELETE of orders are routes that do not exist)
 tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,auth,4,183,done,services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 4/4 (through api.common.account_erasure.anonymize_user_account)
 tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,todo,
-tests/pg/woocommerce-connections.pg.test.ts,pg_test,webshops,12,372,todo,
-tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,todo,
+tests/pg/woocommerce-connections.pg.test.ts,pg_test,webshops,12,372,done,services/api/src/api/tests/webshops/test_pg_woocommerce_connections.py; cases 12/12 (the conditional flip is activate_if_complete; the refused DELETE is the disconnect route's status flip)
+tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,done,services/api/src/api/tests/webshops/test_pg_zettle_connections.py; cases 7/7 (RLS reads on company_scope; the refused DELETE is the disconnect route's status flip)
 tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 1/16 (matcher case runs on proxy_matches; dropped: the 10 white-label verdict cases and the 2 guard wiring tests with their subject production-white-label-backend.ts, DECISIONS 2026-11-16 tenancy.api.04 and tenancy gate; the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
 tests/schema/no-phantom-columns.test.ts,test,platform,25,765,replaced,"delta b0b481b9d..f55bc8614: +99/-5; cases 0/25: Supabase-only scanner and parser cases, the new one replaying a migration's unnamed UNIQUE drop (schema-guard.ts replaced by platform.knowledge.02)"
 tests/sim/agi.sim.test.ts,test,closing,4,90,done,"services/api/src/api/tests/sim/judge/test_sim_agi.py; cases 4/4; the judge of the simulated company, collected with SIM_TESTS only (uv run task test_sim); first run on a built company waits for api.mcp.service.execute_gnubok_tool (FOLLOWUPS); each case but the avgifter report proven green and red over a stand-in answering the key"
