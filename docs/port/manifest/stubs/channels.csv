@@ -1,2 +1,8 @@
 stub,owner_module,needed_by_chunk,ts_source
 api.whatsapp.sweep.run_sweep,channels,channels.api.01,src/extensions/general/whatsapp-inbox/lib/sweep.ts:runSweep (whatsapp.inbox_sweep; ported by channels.api.04)
+api.whatsapp.process_inbound.kick_inbound_processing,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts:kickInboundProcessing (ported by channels.api.04)
+api.whatsapp.list_question.apply_list_question_tap,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:applyListQuestionTap (ported by channels.api.05)
+api.whatsapp.list_question.offer_list_question_on_text,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerListQuestionOnText (ported by channels.api.05)
+api.whatsapp.list_question.offer_filed_list_question,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:offerFiledListQuestion (ported by channels.api.05)
+api.whatsapp.list_question.settle_list_question,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:settleListQuestion (ported by channels.api.05)
+api.whatsapp.list_question.tell_list_prepared,channels,channels.api.02,src/extensions/general/whatsapp-inbox/lib/list-question.ts:tellListPrepared (ported by channels.api.05)

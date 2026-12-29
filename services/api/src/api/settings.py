@@ -354,6 +354,16 @@ class Settings(BaseSettings):
   GOOGLE_MAIL_CONNECT_COMPANY_IDS: str = ""
   # 32 bytes of hex sealing the mailbox tokens (api.mail.token_crypto); empty: a key derived from CREDENTIALS_ENCRYPTION_KEY.
   MAIL_TOKEN_ENCRYPTION_KEY: str = ""
+  # The WhatsApp receipt channel (api.whatsapp), Accounted's names: Meta's Cloud API token and phone number id, the app secret
+  # that signs the webhook, the subscription handshake's token, the pepper of the phone hashes, 32 bytes of hex sealing the phone
+  # numbers, and the number of the wa.me link (empty: asked of Meta).
+  WHATSAPP_ACCESS_TOKEN: str = ""
+  WHATSAPP_PHONE_NUMBER_ID: str = ""
+  WHATSAPP_APP_SECRET: str = ""
+  WHATSAPP_VERIFY_TOKEN: str = ""
+  WHATSAPP_PHONE_HASH_KEY: str = ""
+  WHATSAPP_PHONE_ENCRYPTION_KEY: str = ""
+  WHATSAPP_PUBLIC_NUMBER: str = ""
   # The migration connections (api.migration_providers), Accounted's names. The redirect overrides let a development
   # environment route an OAuth login through one registered URI; empty means the web app's callback page. WINT is offered
   # only when WINT_MIGRATION_ENABLED is exactly "true". BJORN_LUNDEN_ACTIVATION_KEY is the integration key Björn Lundén

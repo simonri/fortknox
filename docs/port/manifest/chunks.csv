@@ -207,7 +207,7 @@ vat.api.01,vat,api,4,15,3020,src/app/api/vat/validate/route.ts,src/lib/vat/vies-
 billing.api.01,billing,api,5,8,1091,src/app/api/billing/checkout/route.ts,src/lib/stripe/subscription-sync.ts,todo,
 billing.web.01,billing,web,5,4,267,src/app/(dashboard)/settings/billing/page.tsx,src/components/billing/UpgradeNote.tsx,todo,
 channels.api.01,channels,api,5,18,3492,src/app/api/extensions/push-notifications/cron/route.ts,src/extensions/general/mail/lib/google-oauth.ts,done,
-channels.api.02,channels,api,5,10,2979,src/extensions/general/mail/lib/search-service.ts,src/extensions/general/whatsapp-inbox/lib/chat-mime.ts,todo,
+channels.api.02,channels,api,5,10,2979,src/extensions/general/mail/lib/search-service.ts,src/extensions/general/whatsapp-inbox/lib/chat-mime.ts,done,
 channels.api.03,channels,api,5,9,2891,src/extensions/general/whatsapp-inbox/lib/company-question.ts,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,todo,
 channels.api.04,channels,api,5,9,3216,src/extensions/general/whatsapp-inbox/lib/process-inbound.ts,src/lib/notifications/member-email.ts,todo,
 channels.web.01,channels,web,5,3,15,src/app/(dashboard)/settings/mail/page.tsx,src/app/(dashboard)/settings/whatsapp/page.tsx,todo,

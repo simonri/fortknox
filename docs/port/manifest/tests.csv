@@ -1879,7 +1879,7 @@ src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,test,channels,
 src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,channels,18,560,todo,
 src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,test,channels,6,125,todo,
 src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,test,channels,2,39,todo,
-src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,test,channels,9,232,todo,
+src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,test,channels,9,232,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
 src/extensions/general/whatsapp-inbox/__tests__/linking.test.ts,test,channels,23,261,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question-on-text.test.ts,test,channels,28,1006,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,test,channels,19,447,todo,
@@ -1894,7 +1894,7 @@ src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,test,channels,
 src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,channels,7,209,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7
 src/extensions/general/whatsapp-inbox/__tests__/routing.test.ts,test,channels,9,102,todo,
 src/extensions/general/whatsapp-inbox/__tests__/sweep.test.ts,test,channels,18,602,todo,
-src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,test,channels,55,1342,todo,
+src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,test,channels,55,1342,done,services/api/src/api/tests/channels/test_whatsapp_webhook_post.py; cases 55/55
 src/extensions/general/whatsapp-inbox/__tests__/webhook-verify.test.ts,test,channels,13,128,todo,
 src/extensions/general/woocommerce/__tests__/api-client.test.ts,test,webshops,17,312,todo,
 src/extensions/general/woocommerce/__tests__/api-routes.test.ts,test,webshops,25,604,todo,

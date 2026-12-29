@@ -13,11 +13,11 @@ from uuid import UUID
 
 from api.common.js_error import error_message
 from api.common.logger import create_logger
+from api.common.own_session import own_session
 from api.mail import connections, connections_repository, gmail_client
 from api.mail.connections import MailConnectionRow
 from api.mail.gmail_query import build_gmail_query, looks_like_receipt
 from api.mail.google_oauth import is_google_mail_configured
-from api.mail.own_session import own_session
 from api.mail.types import FetchedAttachment, MailCandidate, MailSearchQuery, PreparedGrantRevocation
 from api.settings import settings
 

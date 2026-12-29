@@ -17,6 +17,7 @@ from api.settings import settings
 from api.supplier_invoices.resend_inbound import ResendResult
 from api.tests.banking.enable_banking_harness import RecordingLog
 from api.tests.import_export.backup_wire import Wire
+from api.whatsapp.extension import whatsapp_inbox_extension
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -143,6 +144,34 @@ def mail_registered() -> Iterator[None]:
     yield
   finally:
     extension_registry.unregister(mail_extension.id)
+
+
+@pytest.fixture
+def whatsapp_registered() -> Iterator[None]:
+  if extension_registry.get(whatsapp_inbox_extension.id) is not None:
+    yield
+    return
+  extension_registry.register(whatsapp_inbox_extension)
+  try:
+    yield
+  finally:
+    extension_registry.unregister(whatsapp_inbox_extension.id)
+
+
+@pytest.fixture
+def whatsapp_settings(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+  for name, value in {
+    "WHATSAPP_ACCESS_TOKEN": "meta-token",
+    "WHATSAPP_PHONE_NUMBER_ID": "123456",
+    "WHATSAPP_APP_SECRET": "meta-app-secret",
+    "WHATSAPP_VERIFY_TOKEN": "verify-me",
+    "WHATSAPP_PHONE_HASH_KEY": "test-pepper",
+    "WHATSAPP_PHONE_ENCRYPTION_KEY": "a" * 64,
+    "WHATSAPP_PUBLIC_NUMBER": "",
+    "COMPANY_QUESTIONS_COMPANY_IDS": "",
+  }.items():
+    monkeypatch.setattr(settings, name, value)
+  return monkeypatch
 
 
 @pytest.fixture

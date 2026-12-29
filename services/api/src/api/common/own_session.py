@@ -1,5 +1,5 @@
-"""A database session of the mail service's own. Accounted's mail search used a service client of its own, never the caller's: a
-search works across parallel mailboxes, and what a disconnect wrote stays whatever the caller does after it."""
+"""A database session of a service's own, for work that is not the caller's transaction: a search across mailboxes in parallel, or an
+event handler that was given none. Accounted opened a service client for these."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager

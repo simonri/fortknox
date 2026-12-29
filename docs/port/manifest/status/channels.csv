@@ -117,3 +117,30 @@ stubs,api.mail.service.mail_search_failure_count,done,ported: services/api/src/a
 stubs,api.mail.service.release_mail_search_cache,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
 stubs,api.mail.service.fetch_mail_attachment,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
 stubs,api.mail.service.end_company_grants,done,ported: services/api/src/api/mail/service.py over mail/search_service.py
+files,src/extensions/general/whatsapp-inbox/index.ts,done,services/api/src/api/whatsapp/extension.py (routes and event handlers) and webhook.py (message handling)
+files,src/extensions/general/whatsapp-inbox/lib/chat-mime.ts,done,services/api/src/api/whatsapp/chat_mime.py
+files,src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
+tests,src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
+files,src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_webhook_post.py; cases 55/55
+tests,src/extensions/general/whatsapp-inbox/__tests__/webhook-post.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_webhook_post.py; cases 55/55
+files,src/extensions/general/whatsapp-inbox/lib/conversation.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/conversation.py and rows.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/graph-api.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/graph_api.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/last-event.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/last_event.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/linking.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/linking.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/messages.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/messages.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/phone-crypto.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/phone_crypto.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/webhook-parse.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_parse.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/webhook-verify.ts,done,ported early by channels.api.02: services/api/src/api/whatsapp/webhook_verify.py; its own test file stays with its chunk
+files,src/extensions/general/whatsapp-inbox/lib/company-question.ts,todo,services/api/src/api/whatsapp/company_question.py has the answer half (channels.api.02): loadCompanyOptions and askCompanyQuestion remain
+files,src/extensions/general/whatsapp-inbox/lib/list-question.ts,todo,services/api/src/api/whatsapp/list_question.py has the button ids; the marker and clearEndedListQuestion (channels.api.02); the rest are stubs
+files,src/extensions/general/whatsapp-inbox/manifest.json,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)
+env,WHATSAPP_ACCESS_TOKEN,replaced,FORTKNOX_WHATSAPP_ACCESS_TOKEN (api.whatsapp.graph_api)
+env,WHATSAPP_PHONE_NUMBER_ID,replaced,FORTKNOX_WHATSAPP_PHONE_NUMBER_ID (api.whatsapp.graph_api)
+env,WHATSAPP_APP_SECRET,replaced,FORTKNOX_WHATSAPP_APP_SECRET (api.whatsapp.extension)
+env,WHATSAPP_VERIFY_TOKEN,replaced,FORTKNOX_WHATSAPP_VERIFY_TOKEN (api.whatsapp.extension)
+env,WHATSAPP_PHONE_HASH_KEY,replaced,FORTKNOX_WHATSAPP_PHONE_HASH_KEY (api.whatsapp.phone_crypto)
+env,WHATSAPP_PHONE_ENCRYPTION_KEY,replaced,FORTKNOX_WHATSAPP_PHONE_ENCRYPTION_KEY (api.whatsapp.phone_crypto)
+env,WHATSAPP_PUBLIC_NUMBER,replaced,FORTKNOX_WHATSAPP_PUBLIC_NUMBER (api.whatsapp.extension)
+db_objects,policy:whatsapp_phone_links.whatsapp_phone_links_select_own,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py TestGetLink test_includes_the_7_day_health_counters_for_the_caller_link_only
+db_objects,policy:whatsapp_phone_links.whatsapp_phone_links_update_own,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py TestUnmute / TestRevoke / TestDefaultCompany (the other user's link is untouched)
+chunks,channels.api.02,done,

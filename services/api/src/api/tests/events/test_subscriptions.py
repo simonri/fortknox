@@ -21,7 +21,6 @@ FIXTURE: dict[str, list[str]] = json.loads((Path(__file__).parent / "subscriptio
 PENDING_CONSUMERS: dict[str, str] = {
   "suggestion-detectors": "agent.api.27",
   "ext:stripe": "webshops.api.02",
-  "ext:whatsapp-inbox": "channels.api.02",
 }
 """Consumers of the fixture whose handler is not ported yet, with the chunk that ports it."""
 
