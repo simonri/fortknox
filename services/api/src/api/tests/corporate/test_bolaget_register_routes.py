@@ -81,7 +81,7 @@ def register_data() -> dict[str, Any]:
     "classes": classes,
     "events": events,
     "replay": replay,
-    "summary": getattr(register_state, "summarize_holdings")(replay["ranges"], classes),  # noqa: B009 (corporate.domain ports it)
+    "summary": register_state.summarize_holdings(replay["ranges"], classes),
     "parties": {ANNA: ANNA_ROW},
     "reconciliation": {"status": "match", "register_shares": 100, "settings_shares": 100, "aktiekapital": 25000, "kvotvarde": 250},
     "note_problems": [],
@@ -113,7 +113,7 @@ class TestShareRegister:
   async def test_refuses_a_malformed_as_of(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get(REGISTER, params={"as_of": "2026-13-45"})).status_code == 400
 
-  @pytest.mark.needs_stub("api.corporate.register_state.replay_share_register, api.corporate.view.share_register_view")
+  @pytest.mark.needs_stub("api.corporate.view.share_register_view")
   async def test_answers_the_register_the_history_and_the_roles_never_a_full_personnummer(
     self, client: httpx.AsyncClient, company: UUID, monkeypatch: pytest.MonkeyPatch
   ) -> None:
@@ -345,7 +345,6 @@ class TestExports:
   async def test_refuses_an_unknown_format(self, client: httpx.AsyncClient, company: UUID) -> None:
     assert (await client.get("/bolaget/aktiebok/export", params={"format": "xls"})).status_code == 400
 
-  @pytest.mark.needs_stub("api.corporate.register_state.replay_share_register, api.corporate.pdf_data.build_aktiebok_pdf_data")
   @pytest.mark.parametrize(("role", "identity"), [("member", "XXXXXXXX-1234"), ("owner", "19800101-1234")])
   async def test_answers_the_csv_with_the_full_personnummer_only_for_an_owner_or_admin(
     self, role: str, identity: str, client: httpx.AsyncClient, session: AsyncSession, user: User, monkeypatch: pytest.MonkeyPatch

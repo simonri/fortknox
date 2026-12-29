@@ -1,20 +1,22 @@
 """Corporate (Bolaget) queries."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import delete, exists, insert, select, update
+from sqlalchemy import Uuid, delete, exists, func, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth.like_pattern import escape_like_pattern
 from api.bookkeeping.rows import pg_row, pg_value
+from api.common.invariants.uuid import is_uuid
 from api.corporate.types import ShareClass, ShareEvent
 from api.models.bookkeeping import FiscalPeriod
 from api.models.corporate import BeneficialOwnerAssessment, ShareRegisterEvent
-from api.models.parties import Party, PartyKind
+from api.models.parties import Party, PartyKind, PartyOrigin, PartyPersonPrivate
 from api.models.platform import ShareClass as ShareClassRow
 from api.models.tax import Deadline
 from api.models.tenancy import Company, CompanyRole, CompanyRoleRole, CompanySettings
@@ -47,12 +49,83 @@ async def company_name(session: AsyncSession, company_id: UUID) -> str | None:
   return await session.scalar(select(Company.name).where(Company.id == company_id))
 
 
-async def parties_in_company(session: AsyncSession, company_id: UUID, party_ids: Collection[str]) -> set[str]:
-  """The party ids that belong to the company, of those given."""
-  if not party_ids:
-    return set()
-  statement = select(Party.id).where(Party.company_id == company_id, Party.id.in_([UUID(id_) for id_ in party_ids]))
-  return {str(party_id) for party_id in await session.scalars(statement)}
+def _uuids(ids: Iterable[str]) -> list[UUID]:
+  """The ids that are uuids: any other names no row."""
+  return [UUID(id_) for id_ in ids if is_uuid(id_)]
+
+
+async def parties_in_company(session: AsyncSession, company_id: UUID, party_ids: Collection[str]) -> dict[str, dict[str, Any]]:
+  """The parties that belong to the company, of those given, by id."""
+  if not (wanted := _uuids(party_ids)):
+    return {}
+  statement = select(Party.id, Party.display_name, Party.kind, Party.org_number).where(Party.company_id == company_id, Party.id.in_(wanted))
+  return {row["id"]: row for row in map(pg_row, (await session.execute(statement)).mappings())}
+
+
+async def register_people(session: AsyncSession, company_id: UUID) -> list[dict[str, Any]]:
+  """Every (unmerged) person of the Bolaget registers."""
+  statement = (
+    select(Party.id, Party.display_name)
+    .where(Party.company_id == company_id, Party.kind == PartyKind.PERSON, Party.origin == PartyOrigin.BOLAGET, Party.merged_into.is_(None))
+    .order_by(Party.id)
+  )
+  return [pg_row(row) for row in (await session.execute(statement)).mappings()]
+
+
+async def ensure_register_party(session: AsyncSession, company_id: UUID, user_id: UUID, *, name: str, org_number: str | None, kind: str) -> str:
+  """The company's party with the org number, or a new one of origin 'bolaget'."""
+  ensured = func.public.ensure_party(company_id, user_id, name, org_number, kind, PartyOrigin.BOLAGET.value, type_=Uuid)
+  return str((await session.execute(select(ensured))).scalar_one())
+
+
+async def org_number_on_another_party(session: AsyncSession, company_id: UUID, org_number: str, party_id: str) -> bool:
+  others = exists().where(Party.company_id == company_id, Party.org_number == org_number, Party.merged_into.is_(None), Party.id != UUID(party_id))
+  return bool(await session.scalar(select(others)))
+
+
+async def update_party(session: AsyncSession, company_id: UUID, party_id: str, values: dict[str, Any]) -> None:
+  await session.execute(update(Party).where(Party.company_id == company_id, Party.id == UUID(party_id)).values(**values))
+
+
+async def personnummer_on_another_party(session: AsyncSession, company_id: UUID, personnummer_hmac: str, party_id: str) -> bool:
+  p = PartyPersonPrivate
+  others = exists().where(p.company_id == company_id, p.personnummer_hmac == personnummer_hmac, p.party_id != UUID(party_id))
+  return bool(await session.scalar(select(others)))
+
+
+async def save_person_private(session: AsyncSession, company_id: UUID, party_id: str, values: dict[str, Any]) -> str | None:
+  """Writes the particulars given and keeps the rest; answers the masked personnummer on file."""
+  statement = pg_insert(PartyPersonPrivate).values(party_id=UUID(party_id), company_id=company_id, **values)
+  statement = statement.on_conflict_do_update(index_elements=["party_id"], set_={"company_id": company_id, **values})
+  return (await session.execute(statement.returning(PartyPersonPrivate.personnummer_masked))).scalar_one()
+
+
+_PARTICULARS = (
+  PartyPersonPrivate.party_id,
+  PartyPersonPrivate.personnummer_masked,
+  PartyPersonPrivate.foreign_id,
+  PartyPersonPrivate.birth_date,
+  PartyPersonPrivate.address_line1,
+  PartyPersonPrivate.address_line2,
+  PartyPersonPrivate.postal_code,
+  PartyPersonPrivate.city,
+  PartyPersonPrivate.country,
+  PartyPersonPrivate.email,
+)
+
+
+async def person_particulars(session: AsyncSession, company_id: UUID, party_ids: Collection[str]) -> dict[str, dict[str, Any]]:
+  """The particulars by party id, the personnummer masked only."""
+  p = PartyPersonPrivate
+  statement = select(*_PARTICULARS).where(p.company_id == company_id, p.party_id.in_(_uuids(party_ids)))
+  return {row["party_id"]: row for row in map(pg_row, (await session.execute(statement)).mappings())}
+
+
+async def identity_numbers(session: AsyncSession, company_id: UUID, party_ids: Collection[str]) -> list[tuple[str, bytes | None, str | None]]:
+  """(party id, encrypted personnummer, foreign identity number) of the parties with particulars."""
+  p = PartyPersonPrivate
+  statement = select(p.party_id, p.personnummer_encrypted, p.foreign_id).where(p.company_id == company_id, p.party_id.in_(_uuids(party_ids)))
+  return [(str(party_id), encrypted, foreign_id) for party_id, encrypted, foreign_id in await session.execute(statement)]
 
 
 async def parties_with_org_number(session: AsyncSession, company_id: UUID, org_number: str) -> list[str]:

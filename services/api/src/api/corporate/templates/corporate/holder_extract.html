@@ -1,0 +1,21 @@
+{#- One holder's extract of the aktiebok (HolderExtractPDF of src/lib/bolaget/pdf.tsx). -#}
+{% extends "corporate/register_base.html" %}
+{% import "corporate/running.html" as shared %}
+{% import "corporate/register_tables.html" as tables %}
+{% set title = "Utdrag ur aktieboken " ~ data.holder.name %}
+{% block body %}
+<section>
+  {{ shared.running(company_line, "Utdrag per " ~ data.as_of, "Utskriven " ~ data.generated_at) }}
+  <div class="title">Utdrag ur aktieboken</div>
+  <div class="subtitle">{{ data.holder.name }}{% if data.holder.identity %}, {{ data.holder.identity }}{% endif %}{% if data.holder.address %}, {{ data.holder.address }}{% endif %}</div>
+  <div>Per {{ data.as_of }} äger {{ data.holder.name }} {{ count(data.shares) }} av bolagets {{ count(data.total_shares) }} aktier, {{ pct(data.capital_pct) }} % av kapitalet och {{ pct(data.votes_pct) }} % av rösterna.</div>
+  <div class="section">Aktier</div>
+  {% if data.rows %}
+  {{ tables.share_rows(data.rows, count, range_label) }}
+  {% else %}
+  <div>Inga aktier per {{ data.as_of }}.</div>
+  {% endif %}
+  <div class="section">Anteckningar som rör ägaren</div>
+  {{ tables.history(data.history) }}
+</section>
+{% endblock %}

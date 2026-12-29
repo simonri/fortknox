@@ -184,7 +184,6 @@ class TestProposeBeneficialOwners:
     assert (p["owners"], [o["name"] for o in p["indirect"]], p["conclusion"]) == ([], ["Bo Holding AB"], "no_beneficial_owner")
 
 
-@pytest.mark.needs_stub("api.corporate.pdf_data.build_aktiebok_pdf_data")
 class TestPdfData:
   def test_prints_shares_in_numerical_order_with_identity_address_aktiebrev_and_the_8_45_flag(self) -> None:
     company: pdf_data.PdfCompany = {"name": "Testbolaget AB", "org_number": "5561234567"}
@@ -261,7 +260,6 @@ class TestPdfData:
     assert pdf_data.describe_event(note, PARTIES, [CLASS_A], {}) == "Anteckning: Hembud avslutat."
 
 
-@pytest.mark.needs_stub("api.corporate.pdf_data.build_aktiebok_pdf_data")
 def test_csv_writes_semicolon_rows_with_a_bom_in_three_views() -> None:
   data = pdf_data.build_aktiebok_pdf_data(register_data(), ROLES, T_AB, generated_at="2026-10-29")
   rows = csv_export.aktiebok_csv(data, "shares")
