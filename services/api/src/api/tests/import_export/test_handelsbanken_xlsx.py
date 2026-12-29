@@ -11,7 +11,6 @@ from api.sie.bank_file.types import BankFileParseResult
 from api.sie.bank_file.workbook import decode_bank_file
 from api.sie.shared.workbook_reader import UnreadableWorkbookError
 from api.tests.fixtures.streamed_xlsx import HANDELSBANKEN_XLSX_ROWS, XlsxCell, XlsxSheet, streamed_xlsx
-from api.tests.import_export import parser_fakes
 
 FILENAME = "Handelsbanken_Account_Transactions_2026-11-16.xlsx"
 
@@ -23,11 +22,6 @@ EXPECTED_ROWS: list[Row] = [
   ("2026-11-12", "INSÄTTNING KUND AB", Decimal(12500), Decimal("10434.25")),
   ("2026-11-03", "BG LEVERANTÖR AB", Decimal("-2065.75"), Decimal("-2065.75")),
 ]
-
-
-@pytest.fixture(autouse=True)
-def _ported_formats(monkeypatch: pytest.MonkeyPatch) -> None:
-  parser_fakes.leave_stubs_out(monkeypatch)
 
 
 def _text(sheet: XlsxSheet, *, descriptor_signature: bool = True, deflate: bool = False) -> str:

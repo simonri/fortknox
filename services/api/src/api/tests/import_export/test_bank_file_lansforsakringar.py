@@ -8,7 +8,6 @@ import pytest
 from api.sie.bank_file import formats
 from api.sie.bank_file.formats.lansforsakringar import LANSFORSAKRINGAR_FORMAT, parse_lansforsakringar_amount
 from api.sie.bank_file.parser import parse_bank_file
-from api.tests.import_export import parser_fakes
 
 HEADER = "Bokföringsdag;Transaktionsdag;Text;Belopp"
 SWEDISH_EXCEL_CSV = "\r\n".join(
@@ -37,11 +36,6 @@ LF_ROWS = [
 LF_CSV = "\n".join(['"Datum";"Bokföringsdag";"Typ";"Text";"Belopp";"Saldo"', *LF_ROWS])
 LF_CSV_NO_HEADER = "\n".join(LF_ROWS[:2])
 UNRELATED = "Kontoutdrag oktober 2025\nDag;Vad;Summa kronor\n3 okt;ICA;-500"
-
-
-@pytest.fixture(autouse=True)
-def _ported_formats(monkeypatch: pytest.MonkeyPatch) -> None:
-  parser_fakes.leave_stubs_out(monkeypatch)
 
 
 def _detected(content: str) -> str | None:

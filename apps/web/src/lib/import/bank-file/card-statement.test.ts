@@ -113,3 +113,15 @@ describe("cardStatementStats", () => {
     expect(stats.purchases.total).toBe(-0.3);
   });
 });
+
+describe("Mynt's export", () => {
+  it("needs no sign flip on a company card: purchases already read as money out", () => {
+    const rows = [
+      row("Kafé Test, Stockholm - Fika med kund", -436.65),
+      row("Testhotell Berlin - 99,00 EUR", -1129.04),
+      row("Kafé Test, Stockholm - Återbetalning", 120),
+      row("Top up", 5000),
+    ];
+    expect(cardStatementPrintsPurchasesAsPlus(rows)).toBe(false);
+  });
+});

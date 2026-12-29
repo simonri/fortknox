@@ -28,7 +28,7 @@ def _read_bank_csv(format_id: BankFileFormatId, content: str, mapping: GenericCS
   return {"detected": bank.detect(content, "export.csv"), "parsed": {**parsed, "issues": issues}}
 
 
-@pytest.mark.parametrize("recorded", ["read_bank_csv", "read_swedish_bank_csv", "read_wise_csv"])
+@pytest.mark.parametrize("recorded", ["read_bank_csv", "read_swedish_bank_csv", "read_wise_csv", "read_mynt_csv"])
 def test_a_banks_csv_is_claimed_and_read_as_accounted_does(parity_fixture: Any, assert_parity: Any, recorded: str) -> None:
   assert_parity(_read_bank_csv, parity_fixture(f"import_export/{recorded}.expected.json.gz"), signed_zero=False)
 

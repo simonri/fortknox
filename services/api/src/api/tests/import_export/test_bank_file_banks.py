@@ -12,7 +12,6 @@ from api.sie.bank_file.formats.northmill import NORTHMILL_FORMAT
 from api.sie.bank_file.formats.seb import SEB_FORMAT
 from api.sie.bank_file.parser import generate_external_id, generate_file_hash, parse_bank_file, to_raw_transaction, unread_rows
 from api.sie.bank_file.types import BankFileFormatId, BankFileParseResult, ParsedBankTransaction
-from api.tests.import_export import parser_fakes
 
 NORDEA_HEADER = "Datum,Transaktion,Kategori,Belopp,Saldo"
 NORDEA_ROWS = [
@@ -164,11 +163,6 @@ NORTHMILL_CSV = "\n".join(
 )
 UNKNOWN_CSV = "id,name,value,timestamp\n1,Widget A,100,2024-01-15T10:00:00\n2,Widget B,200,2024-01-16T11:00:00"
 STATS = {"total_rows": 3, "parsed_rows": 3, "skipped_rows": 0, "total_income": 25000, "total_expenses": Decimal("-531.5")}
-
-
-@pytest.fixture(autouse=True)
-def _ported_formats(monkeypatch: pytest.MonkeyPatch) -> None:
-  parser_fakes.leave_stubs_out(monkeypatch)
 
 
 def _detected(content: str) -> str | None:

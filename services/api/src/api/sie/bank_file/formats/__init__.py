@@ -1,13 +1,13 @@
 """Bank file format registry (port of src/lib/import/bank-file/formats.ts): which parsers exist and how a file is matched
-to one. The formats still to be ported are stubs (PLAN 4.10) that name themselves and raise when a file reaches them."""
+to one."""
 
-from api.common.port_stub import PortStub
 from api.sie.bank_file.formats.camt053 import CAMT053_FORMAT
 from api.sie.bank_file.formats.generic_csv import GENERIC_CSV_FORMAT
 from api.sie.bank_file.formats.handelsbanken import HANDELSBANKEN_FORMAT
 from api.sie.bank_file.formats.ica_banken import ICA_BANKEN_FORMAT
 from api.sie.bank_file.formats.lansforsakringar import LANSFORSAKRINGAR_FORMAT
 from api.sie.bank_file.formats.lunar import LUNAR_FORMAT
+from api.sie.bank_file.formats.mynt import MYNT_FORMAT
 from api.sie.bank_file.formats.nordea import NORDEA_FORMAT
 from api.sie.bank_file.formats.nordea_business import NORDEA_BUSINESS_FORMAT
 from api.sie.bank_file.formats.northmill import NORTHMILL_FORMAT
@@ -16,18 +16,7 @@ from api.sie.bank_file.formats.skandia import SKANDIA_FORMAT
 from api.sie.bank_file.formats.swedbank import SWEDBANK_FORMAT
 from api.sie.bank_file.formats.wise import WISE_FORMAT
 from api.sie.bank_file.formats.wise_statement import WISE_STATEMENT_FORMAT
-from api.sie.bank_file.types import BankFileFormat, BankFileFormatId, BankFileParseResult
-
-
-def _stub(format_id: BankFileFormatId, name: str, description: str, file_extensions: tuple[str, ...], source: str) -> BankFileFormat:
-  def detect(_content: str, _filename: str) -> bool:
-    raise PortStub(f"src/lib/import/bank-file/formats/{source}")
-
-  def parse(_content: str) -> BankFileParseResult:
-    raise PortStub(f"src/lib/import/bank-file/formats/{source}")
-
-  return BankFileFormat(id=format_id, name=name, description=description, file_extensions=file_extensions, detect=detect, parse=parse)
-
+from api.sie.bank_file.types import BankFileFormat, BankFileFormatId
 
 # In detection order: camt.053 first (XML is unambiguous), then the banks' own, new ones last before generic CSV, which
 # never detects itself. One exception: Mynt goes ahead of Länsförsäkringar. Its header names seven columns no bank file has,
@@ -40,7 +29,7 @@ FORMATS: tuple[BankFileFormat, ...] = (
   SEB_FORMAT,
   SWEDBANK_FORMAT,
   HANDELSBANKEN_FORMAT,
-  _stub("mynt", "Mynt", "Mynt card export, CSV or Excel (Bokföring & Export report)", (".csv", ".xls", ".xlsx"), "mynt.ts:myntFormat"),
+  MYNT_FORMAT,
   LANSFORSAKRINGAR_FORMAT,
   ICA_BANKEN_FORMAT,
   SKANDIA_FORMAT,

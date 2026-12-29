@@ -8,7 +8,6 @@ import pytest
 from api.sie.bank_file import formats
 from api.sie.bank_file.parser import generate_external_id, parse_bank_file
 from api.sie.bank_file.types import BankFileParseResult, ParsedBankTransaction
-from api.tests.import_export import parser_fakes
 
 HISTORY_HEADER = (
   'ID,Status,Direction,"Created on","Finished on","Source fee amount","Source fee currency","Target fee amount","Target fee currency","Source name",'
@@ -118,11 +117,6 @@ STATEMENT_ROWS = [
     total_fees="0.35",
   ),
 ]
-
-
-@pytest.fixture(autouse=True)
-def _ported_formats(monkeypatch: pytest.MonkeyPatch) -> None:
-  parser_fakes.leave_stubs_out(monkeypatch)
 
 
 def _history(*rows: str) -> BankFileParseResult:

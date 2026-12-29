@@ -11,7 +11,6 @@ from api.sie.bank_file.formats.handelsbanken import HANDELSBANKEN_FORMAT
 from api.sie.bank_file.formats.ica_banken import ICA_BANKEN_FORMAT
 from api.sie.bank_file.parser import parse_bank_file, unread_rows
 from api.sie.bank_file.types import BankFileParseResult, GenericCSVColumnMapping
-from api.tests.import_export import parser_fakes
 
 SHB_HEADER = "Reskontradatum;Transaktionsdatum;Text;Belopp;Saldo"
 SHB_ROWS = [
@@ -35,11 +34,6 @@ ICA_CSV = "\n".join(
     "2024-01-13;LÖNEUTBETALNING;25000,00;12877,17",
   ]
 )
-
-
-@pytest.fixture(autouse=True)
-def _ported_formats(monkeypatch: pytest.MonkeyPatch) -> None:
-  parser_fakes.leave_stubs_out(monkeypatch)
 
 
 def _amounts(result: BankFileParseResult) -> list[Decimal]:

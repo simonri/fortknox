@@ -1,6 +1,6 @@
 /**
  * What a bank's CSV parser claims and reads, or parseGenericCSV under a mapping, recorded by
- * record_import_export_file_formats.py (import_export.api.06, api.07).
+ * record_import_export_file_formats.py (import_export.api.06, api.07, api.18).
  */
 
 import {
@@ -11,6 +11,7 @@ import { handelsbankenFormat } from "@/lib/import/bank-file/formats/handelsbanke
 import { icaBankenFormat } from "@/lib/import/bank-file/formats/ica-banken";
 import { lansforsakringarFormat } from "@/lib/import/bank-file/formats/lansforsakringar";
 import { lunarFormat } from "@/lib/import/bank-file/formats/lunar";
+import { myntFormat } from "@/lib/import/bank-file/formats/mynt";
 import { nordeaFormat } from "@/lib/import/bank-file/formats/nordea";
 import { nordeaBusinessFormat } from "@/lib/import/bank-file/formats/nordea-business";
 import { northmillFormat } from "@/lib/import/bank-file/formats/northmill";
@@ -27,6 +28,7 @@ const FORMATS = {
   generic_csv: genericCSVFormat,
   lansforsakringar: lansforsakringarFormat,
   lunar: lunarFormat,
+  mynt: myntFormat,
   nordea: nordeaFormat,
   nordea_business: nordeaBusinessFormat,
   northmill: northmillFormat,

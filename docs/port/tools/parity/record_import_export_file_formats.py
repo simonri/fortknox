@@ -1,4 +1,4 @@
-"""Record the bank file and source momskod parity fixtures from Accounted (PLAN 6.2; import_export.api.06, api.07).
+"""Record the bank file and source momskod parity fixtures from Accounted (PLAN 6.2; import_export.api.06, 07, 18).
 
   docs/port/tools/parity/setup.sh                                         # once: the Accounted copy
   python3 -I docs/port/tools/parity/record_import_export_file_formats.py  # writes import_export/*.expected.json.gz
@@ -12,6 +12,7 @@
 |                                | nordea-business.ts, northmill.ts, seb.ts, skandia.ts, | nordea,nordea_business,northmill,seb,skandia,        |
 |                                | swedbank.ts, through the same oracle                  | swedbank}                                            |
 | read_wise_csv                  | wise.ts, wise-statement.ts, through the same oracle   | api.sie.bank_file.formats.{wise,wise_statement}      |
+| read_mynt_csv                  | mynt.ts, through the same oracle                      | api.sie.bank_file.formats.mynt                       |
 | detect_camt053                 | the same format's detect                              | the same                                             |
 | source_vat_codes               | rc-basis-pairs.ts and account-vat-treatment.ts,       | api.sie.rc_basis_pairs, api.sie.account_vat_treatment |
 |                                | through the oracle                                    |                                                      |
@@ -369,6 +370,57 @@ def _wise_csv(rng: random.Random, bank: str) -> str:
   return rng.choice(["", "", "", "\ufeff", "sep=,\n"]) + rng.choice(["\n", "\r\n"]).join(lines)
 
 
+MYNT_LABELS = [
+  *("Transaction date", "Settlement date", "Amount", "Currency", "Original amount", "Original currency", "VAT amount", "Reverse VAT", "Description"),
+  *("Account", "Category", "Comment", "Settlement status", "Person", "Card number", "Project"),
+]
+MYNT_CELLS: dict[str, tuple[list[str], list[str]]] = {
+  "date": (["2026-10-02", "2026-10-05", "2025-12-31", "20261009"], ["", "igår", "2026-13-40", "2026-10-02 13:45", " 2026-10-02T08:00:00 ", "02/10/2026"]),
+  "amount": (["-436.65", "120.00", "-1129.04", "5000", "-0.29", "1.005"], ["", "abc", "0.00", "-0", "−12.50", "1 120,00", "1.234", "-1234567.891", "50 kr"]),
+  "amount,": (["-436,65", "120,00", "-1 129,04", "5000", "-0,29"], ["", "abc", "0,00", "12.50", "1.234,5", "1,234", "(50,00)"]),
+  "currency": (["SEK", "SEK", "SEK", "EUR"], ["", "sek", "kr", "US D", "Usd"]),
+  "original amount": (["", "", "-99.00", "-1234.50", "-7"], ["0", "abc", "1,5", "-1234567.89"]),
+  "original amount,": (["", "", "-99,00", "-1234,50", "-7"], ["0", "abc", "1.5"]),
+  "original currency": (["", "", "EUR", "USD", "SEK"], ["eur", "kr", "EURO"]),
+  "text": (["Kafé Test, Stockholm", "Testhotell Berlin", "Butik Test", "Top up", ""], ["Pärmar\noch  pennor", 'Bar "Kvar"', "a;b", " ", "Kafé", "x\u00a0y"]),
+}
+
+
+def _mynt_cell(rng: random.Random, label: str, delimiter: str) -> str:
+  kind = "date" if label.endswith("date") or label == "Date" else label.lower()
+  kind += "," if "amount" in kind and delimiter != "," else ""
+  usual, seldom = MYNT_CELLS.get(kind, MYNT_CELLS["text"])
+  return rng.choice(seldom if rng.random() < 0.08 else usual)
+
+
+def _mynt_csv(rng: random.Random) -> str:
+  labels, delimiter = list(MYNT_LABELS), rng.choice([",", ",", ";", "\t"])
+  if rng.random() < 0.25:
+    labels[:2] = ["Date"]
+  if rng.random() < 0.15:
+    rng.shuffle(labels)
+  if rng.random() < 0.15:
+    labels.remove(rng.choice(labels))
+  if rng.random() < 0.05:
+    labels.append(rng.choice([*labels, "Date"]))
+  if rng.random() < 0.1:
+    labels = [label.upper() + ":" for label in labels]
+
+  def line(cells: list[str]) -> str:
+    quoted = ['"' + cell.replace('"', '""') + '"' if any(ch in cell for ch in delimiter + '"\n') or rng.random() < 0.05 else cell for cell in cells]
+    return delimiter.join(quoted)
+
+  lines = ["Mynt rapport oktober 2026", *[""] * rng.randint(0, 2), *["Kort"] * rng.choice([0, 0, 8, 9, 10])] if rng.random() < 0.2 else []
+  lines.append(line(labels))
+  for _ in range(rng.randint(0, 7)):
+    cells = [_mynt_cell(rng, label.rstrip(":").capitalize() if label.endswith(":") else label, delimiter) for label in labels]
+    lines.append(line(cells if rng.random() < 0.95 else cells[: rng.randint(0, len(cells))]))
+    if rng.random() < 0.05:
+      lines.append(rng.choice(["", " ", delimiter * 3]))
+  cut = delimiter + '"Butik' if rng.random() < 0.04 else ""
+  return rng.choice(["", "", "", "\ufeff", f"sep={delimiter}\n"]) + rng.choice(["\n", "\r\n"]).join(lines) + cut
+
+
 def main() -> None:
   rng = random.Random(20261228)
   documents = [_document(rng) for _ in range(1200)]
@@ -387,6 +439,7 @@ def main() -> None:
     run("parity:import_export_bank_csv_oracle.ts", "readBankCsv", swedish, "read_swedish_bank_csv", tmp)
     wise = [[bank, _wise_csv(rng, bank), None] for bank in WISE_LABELS for _ in range(900)]
     run("parity:import_export_bank_csv_oracle.ts", "readBankCsv", wise, "read_wise_csv", tmp)
+    run("parity:import_export_bank_csv_oracle.ts", "readBankCsv", [["mynt", _mynt_csv(rng), None] for _ in range(1500)], "read_mynt_csv", tmp)
 
 
 if __name__ == "__main__":

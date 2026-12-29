@@ -1447,3 +1447,14 @@ files,src/extensions/general/arcim-migration/lib/repair-imported-registers.ts,do
 files,src/extensions/general/arcim-migration/lib/__tests__/repair-imported-registers.test.ts,done,services/api/src/api/tests/import_export/test_repair_imported_registers.py; cases 30/30; its 'function not deployed' cases have no undeployed function here: any failed append is kept for the end of the run
 tests,src/extensions/general/arcim-migration/lib/__tests__/repair-imported-registers.test.ts,done,services/api/src/api/tests/import_export/test_repair_imported_registers.py; cases 30/30; its 'function not deployed' cases have no undeployed function here: any failed append is kept for the end of the run
 stubs,api.migration_providers.repair_imported_registers.run_register_repair,done,ported in import_export.api.18
+files,src/lib/import/bank-file/formats/mynt.ts,done,services/api/src/api/sie/bank_file/formats/mynt.py; parity import_export/read_mynt_csv
+stubs,api.sie.bank_file.formats.mynt,done,ported by import_export.api.18: services/api/src/api/sie/bank_file/formats/mynt.py
+files,src/lib/import/bank-file/__tests__/mynt.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_mynt.py; cases 15/16 there; the card sign check is a case of apps/web/src/lib/import/bank-file/card-statement.test.ts; parity import_export/read_mynt_csv
+tests,src/lib/import/bank-file/__tests__/mynt.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_mynt.py; cases 15/16 there; the card sign check is a case of apps/web/src/lib/import/bank-file/card-statement.test.ts; parity import_export/read_mynt_csv
+files,src/lib/import/bank-file/__tests__/arrival.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_arrival.py; cases 9/9
+tests,src/lib/import/bank-file/__tests__/arrival.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_arrival.py; cases 9/9
+files,src/lib/import/bank-file/__tests__/account-identity.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_account_identity.py; cases 15/15
+tests,src/lib/import/bank-file/__tests__/account-identity.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_account_identity.py; cases 15/15
+files,src/lib/import/bank-file/__tests__/workbook.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_workbook.py; cases 9/9
+tests,src/lib/import/bank-file/__tests__/workbook.test.ts,done,services/api/src/api/tests/import_export/test_bank_file_workbook.py; cases 9/9
+chunks,import_export.api.18,done,all rows closed in 2 parts

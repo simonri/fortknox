@@ -3246,18 +3246,18 @@ src/lib/import/articles/__tests__/bulk-update.test.ts,test,import_export,5,84,do
 src/lib/import/articles/__tests__/column-detector.test.ts,test,import_export,7,62,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestDetectArticleColumns; cases 7/7
 src/lib/import/articles/__tests__/parser-gron-teknik.test.ts,test,import_export,1,36,done,services/api/src/api/tests/import_export/test_article_file_parser.py TestHousework; cases 1/1
 src/lib/import/articles/__tests__/parser.test.ts,test,import_export,21,344,done,services/api/src/api/tests/import_export/test_article_file_parser.py; cases 21/21
-src/lib/import/bank-file/__tests__/account-identity.test.ts,test,import_export,15,163,todo,
-src/lib/import/bank-file/__tests__/arrival.test.ts,test,import_export,9,155,todo,
+src/lib/import/bank-file/__tests__/account-identity.test.ts,test,import_export,15,163,done,services/api/src/api/tests/import_export/test_bank_file_account_identity.py; cases 15/15
+src/lib/import/bank-file/__tests__/arrival.test.ts,test,import_export,9,155,done,services/api/src/api/tests/import_export/test_bank_file_arrival.py; cases 9/9
 src/lib/import/bank-file/__tests__/card-statement.test.ts,test,import_export,8,89,done,apps/web/src/lib/import/bank-file/card-statement.test.ts; cases 8/8
 src/lib/import/bank-file/__tests__/currency-summary.test.ts,test,import_export,3,44,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 3/3
 src/lib/import/bank-file/__tests__/date-utils.test.ts,test,import_export,15,92,done,services/api/src/api/tests/import_export/test_bank_file_values.py; cases 15/15
 src/lib/import/bank-file/__tests__/handelsbanken-xlsx.test.ts,test,import_export,9,166,done,services/api/src/api/tests/import_export/test_handelsbanken_xlsx.py; cases 8/9 (the ninth pins that SheetJS alone cannot open the zip; Python's zipfile can)
 src/lib/import/bank-file/__tests__/lansforsakringar.test.ts,test,import_export,21,259,done,services/api/src/api/tests/import_export/test_bank_file_lansforsakringar.py; cases 21/21
-src/lib/import/bank-file/__tests__/mynt.test.ts,test,import_export,16,245,todo,
+src/lib/import/bank-file/__tests__/mynt.test.ts,test,import_export,16,245,done,services/api/src/api/tests/import_export/test_bank_file_mynt.py; cases 15/16 there; the card sign check is a case of apps/web/src/lib/import/bank-file/card-statement.test.ts; parity import_export/read_mynt_csv
 src/lib/import/bank-file/__tests__/parser.test.ts,test,import_export,278,3266,done,"services/api/src/api/tests/import_export/test_bank_file_{camt053,csv,banks,lansforsakringar,wise}.py and apps/web/src/lib/import/bank-file/formats/generic-csv.test.ts (what the mapping step runs, parseCSVLine and normalizeMinusSign); cases 278/278"
 src/lib/import/bank-file/__tests__/suggest-column-mapping.test.ts,test,import_export,16,262,done,apps/web/src/lib/import/bank-file/formats/suggest-column-mapping.test.ts; cases 16/16
 src/lib/import/bank-file/__tests__/undo.test.ts,test,import_export,6,115,done,services/api/src/api/tests/import_export/test_bank_file_undo.py; cases 6/6
-src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,todo,
+src/lib/import/bank-file/__tests__/workbook.test.ts,test,import_export,9,140,done,services/api/src/api/tests/import_export/test_bank_file_workbook.py; cases 9/9
 src/lib/import/bgmax/__tests__/attach.test.ts,test,import_export,17,375,todo,
 src/lib/import/bgmax/__tests__/bgmax-fixture.ts,test,import_export,0,133,todo,
 src/lib/import/bgmax/__tests__/parser.test.ts,test,import_export,11,146,todo,
