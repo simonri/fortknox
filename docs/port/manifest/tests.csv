@@ -1877,18 +1877,18 @@ src/extensions/general/whatsapp-inbox/__tests__/company-question.test.ts,test,ch
 src/extensions/general/whatsapp-inbox/__tests__/file-too-large.test.ts,test,channels,2,174,todo,
 src/extensions/general/whatsapp-inbox/__tests__/graph-api.test.ts,test,channels,24,379,done,services/api/src/api/tests/channels/test_whatsapp_graph_api.py; cases 24/24
 src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,test,channels,18,560,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (8 needs_stub until channels.api.04 ports process-inbound.ts and sweep.ts)
-src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,test,channels,6,125,todo,
-src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,test,channels,2,39,todo,
+src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,test,channels,6,125,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
+src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,test,channels,2,39,done,services/api/src/api/tests/channels/test_whatsapp_last_event.py; cases 2/2
 src/extensions/general/whatsapp-inbox/__tests__/link-routes.test.ts,test,channels,9,232,done,services/api/src/api/tests/channels/test_whatsapp_link_routes.py; cases 9/9
-src/extensions/general/whatsapp-inbox/__tests__/linking.test.ts,test,channels,23,261,todo,
+src/extensions/general/whatsapp-inbox/__tests__/linking.test.ts,test,channels,23,261,done,services/api/src/api/tests/channels/test_whatsapp_linking.py; cases 23/23
 src/extensions/general/whatsapp-inbox/__tests__/list-question-on-text.test.ts,test,channels,28,1006,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question-prepared.test.ts,test,channels,19,447,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question-webhook.test.ts,test,channels,24,571,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question-worker.test.ts,test,channels,14,438,todo,
 src/extensions/general/whatsapp-inbox/__tests__/list-question.test.ts,test,channels,160,2694,todo,
 src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,test,channels,6,181,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
-src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,test,channels,24,227,todo,
-src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,test,channels,8,64,todo,
+src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,test,channels,24,227,done,services/api/src/api/tests/channels/test_whatsapp_messages_copy.py; cases 24/24
+src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,test,channels,8,64,done,services/api/src/api/tests/channels/test_whatsapp_phone_crypto.py; cases 8/8
 src/extensions/general/whatsapp-inbox/__tests__/process-inbound.test.ts,test,channels,26,923,todo,
 src/extensions/general/whatsapp-inbox/__tests__/questions.test.ts,test,channels,11,227,todo,
 src/extensions/general/whatsapp-inbox/__tests__/retention.test.ts,test,channels,7,209,done,ported early by channels.api.01: services/api/src/api/tests/channels/test_whatsapp_retention.py; cases 7/7

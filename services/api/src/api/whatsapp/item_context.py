@@ -53,4 +53,4 @@ async def append_question_history(
       ),
     )
   except Exception as error:
-    log.error("question history append failed", error, {"inboxItemId": str(inbox_item_id)})
+    log.error("question history append failed", error, {"inboxItemId": str(inbox_item_id)})  # noqa: TRY400

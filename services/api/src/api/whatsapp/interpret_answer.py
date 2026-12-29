@@ -52,7 +52,7 @@ Rules:
 - Extract only what the reply actually says. Never invent names, companies, purposes or dates.
 - Keep Swedish text Swedish. Do not translate.
 - If the reply answers nothing, return is_denial false and all other fields null.
-Report via the record_answer tool. Never reply in free text."""
+Report via the record_answer tool. Never reply in free text."""  # noqa: E501 (the prompt as Accounted sends it)
 
 _TOOL_NAME: Final = "record_answer"
 _TOOL_SCHEMA: Final[dict[str, Any]] = {

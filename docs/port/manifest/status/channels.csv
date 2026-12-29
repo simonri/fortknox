@@ -152,3 +152,16 @@ files,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,ser
 tests,src/extensions/general/whatsapp-inbox/__tests__/hardening.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_hardening.py; cases 18/18 (8 needs_stub until channels.api.04 ports process-inbound.ts and sweep.ts)
 files,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
 tests,src/extensions/general/whatsapp-inbox/__tests__/m18-resend.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_m18_resend.py; cases 6/6 (needs_stub until channels.api.04 ports sweep.ts)
+files,src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
+tests,src/extensions/general/whatsapp-inbox/__tests__/interpret-answer.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_interpret_answer.py; cases 6/6
+files,src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_last_event.py; cases 2/2
+tests,src/extensions/general/whatsapp-inbox/__tests__/last-event.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_last_event.py; cases 2/2
+files,src/extensions/general/whatsapp-inbox/__tests__/linking.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_linking.py; cases 23/23
+tests,src/extensions/general/whatsapp-inbox/__tests__/linking.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_linking.py; cases 23/23
+files,src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_messages_copy.py; cases 24/24
+tests,src/extensions/general/whatsapp-inbox/__tests__/messages-copy.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_messages_copy.py; cases 24/24
+files,src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_phone_crypto.py; cases 8/8
+tests,src/extensions/general/whatsapp-inbox/__tests__/phone-crypto.test.ts,done,services/api/src/api/tests/channels/test_whatsapp_phone_crypto.py; cases 8/8
+files,src/extensions/general/whatsapp-inbox/lib/interpret-answer.ts,done,services/api/src/api/whatsapp/interpret_answer.py
+files,src/extensions/general/whatsapp-inbox/lib/item-context.ts,done,services/api/src/api/whatsapp/item_context.py; tested by test_whatsapp_item_context.py (no TS test file of its own)
+chunks,channels.api.03,done,
