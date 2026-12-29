@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.rows import pg_value
+from api.common.invariants.uuid import is_uuid
 from api.corporate.capital.values import date_or_none, uuid_or_none
 from api.corporate.meetings.types import DECISION_COLUMNS, MEETING_COLUMNS, DecisionRecord, MeetingRecord
 from api.models.bookkeeping import FiscalPeriod
@@ -51,6 +52,9 @@ def _meeting_values(values: Mapping[str, Any]) -> dict[str, Any]:
 
 
 async def meeting(session: AsyncSession, company_id: UUID, meeting_id: str) -> MeetingRecord | None:
+  """None when it is not the company's, or the id is none."""
+  if not is_uuid(meeting_id):
+    return None
   statement = select(*_MEETING).where(CorporateMeeting.company_id == company_id, CorporateMeeting.id == UUID(meeting_id))
   row = (await session.execute(statement)).mappings().one_or_none()
   return cast(MeetingRecord, _record(row)) if row is not None else None
@@ -115,6 +119,8 @@ async def decisions(session: AsyncSession, company_id: UUID, meeting_id: str) ->
 
 
 async def decision(session: AsyncSession, company_id: UUID, decision_id: str) -> DecisionRecord | None:
+  if not is_uuid(decision_id):
+    return None
   d = CorporateDecision
   row = (await session.execute(select(*_DECISION).where(d.company_id == company_id, d.id == UUID(decision_id)))).mappings().one_or_none()
   return cast(DecisionRecord, _record(row)) if row is not None else None
@@ -180,6 +186,15 @@ async def signer_names(session: AsyncSession, company_id: UUID, request_id: str)
     select(s.name, s.bankid_given_name, s.bankid_surname).where(s.company_id == company_id, s.signing_request_id == UUID(request_id)).order_by(s.position)
   )
   return [(row.name, row.bankid_given_name, row.bankid_surname) for row in await session.execute(statement)]
+
+
+async def signer_states(session: AsyncSession, company_id: UUID, request_id: str) -> list[dict[str, Any]]:
+  """{name, role_label, status, signed_at} of a request's signers, in order."""
+  s = SigningRequestSigner
+  statement = (
+    select(s.name, s.role_label, s.status, s.signed_at).where(s.company_id == company_id, s.signing_request_id == UUID(request_id)).order_by(s.position)
+  )
+  return [_record(row) for row in (await session.execute(statement)).mappings()]
 
 
 async def latest_annual_report(session: AsyncSession, company_id: UUID, fiscal_period_id: str) -> tuple[str, dict[str, Any] | None] | None:

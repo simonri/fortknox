@@ -1,12 +1,27 @@
 """The aktiebok (ABL 5 kap.) (src/lib/bolaget/share-register.ts, corporate.api.05).
 
-Stubs for the routes of corporate.api.01, which land before the library."""
+load_share_events and load_share_classes are ported; the rest is stubs for the routes of corporate.api.01, which land before the
+library."""
 
 from collections.abc import Mapping
 from typing import Any
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.common.port_stub import PortStub
+from api.corporate import repository
+from api.corporate.types import ShareClass, ShareEvent
+
+
+async def load_share_classes(session: AsyncSession, company_id: UUID) -> list[ShareClass]:
+  return await repository.share_classes(session, company_id)
+
+
+async def load_share_events(session: AsyncSession, company_id: UUID) -> list[ShareEvent]:
+  """Every entry of the company's aktiebok, in entry order."""
+  return await repository.share_events(session, company_id)
 
 
 async def load_share_register_data(ctx: OperationContext, as_of: str | None = None) -> Any:

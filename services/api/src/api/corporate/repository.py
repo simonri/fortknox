@@ -2,22 +2,44 @@
 
 from collections.abc import Collection, Sequence
 from datetime import UTC, date, datetime
-from typing import Any
+from decimal import Decimal
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import delete, exists, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.bookkeeping.rows import pg_row
+from api.bookkeeping.rows import pg_row, pg_value
+from api.corporate.types import ShareClass, ShareEvent
 from api.models.bookkeeping import FiscalPeriod
 from api.models.corporate import BeneficialOwnerAssessment, ShareRegisterEvent
 from api.models.parties import Party
+from api.models.platform import ShareClass as ShareClassRow
 from api.models.tax import Deadline
 from api.models.tenancy import Company, CompanyRole, CompanyRoleRole, CompanySettings
 
 
 async def has_share_register_events(session: AsyncSession, company_id: UUID) -> bool:
   return bool(await session.scalar(select(exists().where(ShareRegisterEvent.company_id == company_id))))
+
+
+_SHARE_CLASS = tuple(getattr(ShareClassRow, name) for name in ShareClass.__annotations__)
+_SHARE_EVENT = tuple(getattr(ShareRegisterEvent, name) for name in ShareEvent.__annotations__)
+
+
+def _amounts_kept(mapping: Any) -> dict[str, Any]:
+  return {key: value if isinstance(value, Decimal) else pg_value(value) for key, value in dict(mapping).items()}
+
+
+async def share_classes(session: AsyncSession, company_id: UUID) -> list[ShareClass]:
+  statement = select(*_SHARE_CLASS).where(ShareClassRow.company_id == company_id).order_by(ShareClassRow.code)
+  return [cast(ShareClass, _amounts_kept(row)) for row in (await session.execute(statement)).mappings()]
+
+
+async def share_events(session: AsyncSession, company_id: UUID) -> list[ShareEvent]:
+  """Every aktiebok entry, by number."""
+  statement = select(*_SHARE_EVENT).where(ShareRegisterEvent.company_id == company_id).order_by(ShareRegisterEvent.event_number)
+  return [cast(ShareEvent, _amounts_kept(row)) for row in (await session.execute(statement)).mappings()]
 
 
 async def company_name(session: AsyncSession, company_id: UUID) -> str | None:

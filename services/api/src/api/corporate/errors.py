@@ -2,11 +2,13 @@
 src/lib/bolaget/errors.ts): the code of the error registry and, where the refusal names the shares or the entry, its Swedish
 sentence."""
 
-from typing import Final
+from collections.abc import Awaitable, Callable
+from functools import wraps
+from typing import Concatenate, Final
 
 from sqlalchemy.exc import DBAPIError
 
-from api.bookkeeping.fiscal_year_service import OperationOutcome
+from api.bookkeeping.fiscal_year_service import OperationContext, OperationOutcome
 from api.bookkeeping.rows import pg_error_message
 from api.corporate.people import PartyRefError
 from api.corporate.register_state import ShareRegisterError
@@ -41,3 +43,19 @@ def bolaget_failure(error: Exception) -> OperationOutcome:
   if code:
     return OperationOutcome(ok=False, code=code)
   return OperationOutcome(ok=False, code="UNKNOWN_ERROR", error=error)
+
+
+def answered_operation[**P](
+  failure: Callable[[Exception], OperationOutcome], operation: Callable[Concatenate[OperationContext, P], Awaitable[OperationOutcome]]
+) -> Callable[Concatenate[OperationContext, P], Awaitable[OperationOutcome]]:
+  """A service whose writes stand or fall together: it runs in one savepoint, and what it raises is answered as `failure` says."""
+
+  @wraps(operation)
+  async def answered(ctx: OperationContext, *args: P.args, **kwargs: P.kwargs) -> OperationOutcome:
+    try:
+      async with ctx.session.begin_nested():
+        return await operation(ctx, *args, **kwargs)
+    except Exception as error:
+      return failure(error)
+
+  return answered

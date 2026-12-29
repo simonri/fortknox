@@ -1,8 +1,8 @@
 """The aktiebok replayed from its entries (src/lib/bolaget/register-state.ts, corporate.api.04).
 
-Stubs for the routes of corporate.api.01, which land before the library."""
+voided_event_ids and event_order are ported; the rest is stubs for the routes of corporate.api.01, which land before the library."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, Literal
 
 from api.common.port_stub import PortStub
@@ -23,6 +23,17 @@ class ShareRegisterError(Exception):
     self.code = code
     self.event_number = event_number
     super().__init__(message)
+
+
+def voided_event_ids(events: Iterable[Mapping[str, Any]]) -> set[str]:
+  """voidedEventIds: the entries a rättelse took back."""
+  return {e["corrects_event_id"] for e in events if e["kind"] == "rattelse" and e["corrects_event_id"]}
+
+
+def event_order(event: Mapping[str, Any]) -> tuple[str, bool, int]:
+  """compareEvents as a sort key: date, then number; an unsaved entry (number 0 or less) last on its date."""
+  number = event["event_number"]
+  return (event["event_date"], number <= 0, max(number, 0))
 
 
 def replay_share_register(events: Sequence[Mapping[str, Any]], as_of: str | None = None) -> Any:
