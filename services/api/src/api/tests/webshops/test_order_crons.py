@@ -230,6 +230,22 @@ class TestStripeTransactions:
     assert len(sync.calls) == 1
     assert body["results"] == [{"connectionId": paid["id"], "inserted": 2, "updated": 0, "status": "synced"}]
 
+  async def test_syncs_every_entitled_connection_while_there_is_time_also_past_50(self, world: World, sync: Sync) -> None:
+    # As in production, connections that are not entitled sit among the entitled (crm#2164).
+    paid: list[dict[str, Any]] = []
+    for i in range(51):
+      if i < 13:
+        await world.connection("stripe_connections")
+      paid.append(await world.connection("stripe_connections"))
+    companies = {connection["company_id"] for connection in paid}
+    world.entitled(lambda company: company in companies)
+    with capture_logs() as logs:
+      body = await run(world, stripe_jobs.transaction_cron_spec())
+    assert [c[1]["id"] for c in sync.calls] == [connection["id"] for connection in paid]
+    assert body["processed"] == 51
+    [summary] = [entry for entry in logs if entry["event"] == "stripe order sync summary"]
+    assert (summary["processed"], summary["scanned"]) == (51, 64)
+
   async def test_marks_a_connection_stripe_reports_as_revoked(self, world: World, sync: Sync) -> None:
     one = await world.connection("stripe_connections")
     sync.answers = [StripeTransactionSyncSummary(revoked=True)]
@@ -375,6 +391,38 @@ class TestRunner:
       await run(world, shopify_jobs.order_cron_spec())
     assert [entry["log_level"] for entry in quiet] == ["info"]
     assert [(entry["log_level"], entry["connections"], entry["alert"]) for entry in loud] == [("error", 1, True)]
+
+  async def test_an_unconfigured_installation_reports_an_error_when_its_connections_cannot_be_counted(self, world: World, sync: Sync) -> None:
+    world.monkeypatch.setattr(settings, "SHOPIFY_CREDENTIALS_ENCRYPTION_KEY", "")
+    await rename_table(world.session, "shopify_connections")
+    with capture_logs() as logs:
+      body = await run(world, shopify_jobs.order_cron_spec())
+    assert body == {"message": "Shopify not configured", "processed": 0}
+    [error] = [entry for entry in logs if entry["log_level"] == "error"]
+    assert (error["event"], error["extensionId"], error["alert"]) == (
+      "Shopify is not configured, and its connections could not be counted",
+      "shopify",
+      True,
+    )
+    assert "shopify_connections" in error["error"]
+    assert sync.calls == []
+
+  async def test_writes_nothing_for_a_healthy_connection_and_leaves_a_revoked_one_its_own_text(self, world: World, sync: Sync) -> None:
+    own_text = "Butiken avvisade appens uppgifter. Anslut butiken igen."
+    healthy = await world.connection("shopify_connections")
+    revoked = await world.connection("shopify_connections", error_message=own_text)
+
+    async def row_versions() -> list[Any]:
+      # Any UPDATE moves the row to a new ctid, also one that changes nothing.
+      return list(await world.session.scalars(text("SELECT CAST(ctid AS text) FROM shopify_connections ORDER BY last_order_synced_at")))
+
+    before = await row_versions()
+    sync.answers = [OrderSyncSummary(), OrderSyncSummary(revoked=True)]
+    body = await run(world, shopify_jobs.order_cron_spec())
+    assert [result["status"] for result in body["results"]] == ["synced", "revoked"]
+    assert await self.note(world, healthy) is None
+    assert await self.note(world, revoked) == own_text
+    assert await row_versions() == before
 
   async def test_the_note_is_cut_at_400_characters(self) -> None:
     swedish = "Kunde inte läsa beställningarna från butiken eftersom anslutningen inte är godkänd. " * 8
