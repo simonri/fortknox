@@ -203,3 +203,24 @@ tests,src/extensions/general/woocommerce/__tests__/order-currency.test.ts,done,s
 files,src/extensions/general/woocommerce/__tests__/verify-store.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 16/16
 tests,src/extensions/general/woocommerce/__tests__/verify-store.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 16/16
 chunks,webshops.api.03,done,"Stripe balance feed, WooCommerce routes, client and order currency; ported in 2 parts"
+files,src/extensions/general/woocommerce/lib/order-sync.ts,done,"services/api/src/api/woocommerce/order_sync.py, repository.py; parity record_webshops_woocommerce.py (wooRows)"
+files,src/extensions/general/woocommerce/lib/skipped-orders.ts,done,"services/api/src/api/woocommerce/skipped_orders.py, repository.py"
+files,src/extensions/general/woocommerce/lib/settings-actions.ts,done,apps/web/src/extensions/general/woocommerce/lib/settings-actions.ts (browser-only)
+files,src/extensions/general/woocommerce/manifest.json,done,the catalog entry is api.integrations.catalog's woocommerce (integrations_core); the entry point is api.integrations.loader's woocommerce line; the env var is settings.WOOCOMMERCE_CREDENTIALS_ENCRYPTION_KEY
+files,src/extensions/general/zettle/index.ts,done,"services/api/src/api/zettle/extension.py zettle_extension, registered in services/api/src/api/integrations/loader.py"
+files,src/extensions/general/zettle/api-routes.ts,done,"services/api/src/api/zettle/extension.py, repository.py"
+files,src/extensions/general/zettle/lib/api-client.ts,done,services/api/src/api/zettle/api_client.py
+files,src/extensions/general/zettle/types.ts,done,services/api/src/api/zettle/types.py (ported with part 1: the client answers its purchase shape)
+events,zettle.connected,done,emitted by services/api/src/api/zettle/callback.py (GET /extensions/zettle/callback)
+events,zettle.disconnected,done,emitted by services/api/src/api/transactions/feed_connector_routes.py for the Zettle feed (DELETE /extensions/ext/zettle/disconnect)
+stubs,api.woocommerce.order_sync.sync_woocommerce_orders,done,ported by webshops.api.04: services/api/src/api/woocommerce/order_sync.py
+files,src/extensions/general/woocommerce/__tests__/order-sync.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_order_sync.py; cases 65/65
+tests,src/extensions/general/woocommerce/__tests__/order-sync.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_order_sync.py; cases 65/65
+files,src/extensions/general/woocommerce/__tests__/skipped-orders.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_skipped_orders.py; cases 18/18
+tests,src/extensions/general/woocommerce/__tests__/skipped-orders.test.ts,done,services/api/src/api/tests/webshops/test_woocommerce_skipped_orders.py; cases 18/18
+files,src/extensions/general/woocommerce/__tests__/settings-actions.test.ts,done,apps/web/src/extensions/general/woocommerce/lib/settings-actions.test.ts; cases 6/6
+tests,src/extensions/general/woocommerce/__tests__/settings-actions.test.ts,done,apps/web/src/extensions/general/woocommerce/lib/settings-actions.test.ts; cases 6/6
+files,src/extensions/general/zettle/__tests__/api-client.test.ts,done,services/api/src/api/tests/webshops/test_zettle_client.py; cases 5/5
+tests,src/extensions/general/zettle/__tests__/api-client.test.ts,done,services/api/src/api/tests/webshops/test_zettle_client.py; cases 5/5
+files,src/extensions/general/zettle/__tests__/api-routes.test.ts,done,services/api/src/api/tests/webshops/test_zettle_routes.py; cases 12/12
+tests,src/extensions/general/zettle/__tests__/api-routes.test.ts,done,services/api/src/api/tests/webshops/test_zettle_routes.py; cases 12/12

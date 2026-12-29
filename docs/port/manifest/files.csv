@@ -4992,10 +4992,10 @@ src/extensions/general/woocommerce/__tests__/api-routes.test.ts,test,api,604,web
 src/extensions/general/woocommerce/__tests__/connect.test.ts,test,api,209,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 11/11
 src/extensions/general/woocommerce/__tests__/credentials.test.ts,test,api,69,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
 src/extensions/general/woocommerce/__tests__/order-currency.test.ts,test,api,71,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_client.py; cases 8/8
-src/extensions/general/woocommerce/__tests__/order-sync.test.ts,test,api,1208,webshops,webshops.api.04,todo,
+src/extensions/general/woocommerce/__tests__/order-sync.test.ts,test,api,1208,webshops,webshops.api.04,done,services/api/src/api/tests/webshops/test_woocommerce_order_sync.py; cases 65/65
 src/extensions/general/woocommerce/__tests__/probe-failure.test.ts,test,api,94,webshops,webshops.api.06,todo,
-src/extensions/general/woocommerce/__tests__/settings-actions.test.ts,test,api,62,webshops,webshops.api.04,todo,
-src/extensions/general/woocommerce/__tests__/skipped-orders.test.ts,test,api,362,webshops,webshops.api.04,todo,
+src/extensions/general/woocommerce/__tests__/settings-actions.test.ts,test,api,62,webshops,webshops.api.04,done,apps/web/src/extensions/general/woocommerce/lib/settings-actions.test.ts; cases 6/6
+src/extensions/general/woocommerce/__tests__/skipped-orders.test.ts,test,api,362,webshops,webshops.api.04,done,services/api/src/api/tests/webshops/test_woocommerce_skipped_orders.py; cases 18/18
 src/extensions/general/woocommerce/__tests__/verify-store.test.ts,test,api,428,webshops,webshops.api.03,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 16/16
 src/extensions/general/woocommerce/api-routes.ts,extension,api,695,webshops,webshops.api.03,done,"services/api/src/api/woocommerce/extension.py, repository.py (served by the /extensions/ext dispatcher)"
 src/extensions/general/woocommerce/components/WooCommerceSettingsPanel.tsx,extension,web,300,webshops,webshops.web.01,todo,
@@ -5004,30 +5004,30 @@ src/extensions/general/woocommerce/lib/api-client.ts,extension,api,500,webshops,
 src/extensions/general/woocommerce/lib/connect.ts,extension,api,252,webshops,webshops.api.03,done,ported early by webshops.api.01: services/api/src/api/woocommerce/connect.py
 src/extensions/general/woocommerce/lib/credentials.ts,extension,api,29,webshops,webshops.api.03,done,ported early by webshops.api.01: services/api/src/api/woocommerce/credentials.py (common/partner_credentials.py)
 src/extensions/general/woocommerce/lib/order-currency.ts,extension,api,115,webshops,webshops.api.03,done,services/api/src/api/woocommerce/order_currency.py; parity record_webshops_woocommerce.py (wooOrderCurrency)
-src/extensions/general/woocommerce/lib/order-sync.ts,extension,api,934,webshops,webshops.api.04,todo,
+src/extensions/general/woocommerce/lib/order-sync.ts,extension,api,934,webshops,webshops.api.04,done,"services/api/src/api/woocommerce/order_sync.py, repository.py; parity record_webshops_woocommerce.py (wooRows)"
 src/extensions/general/woocommerce/lib/probe-failure.ts,extension,api,98,webshops,webshops.api.06,done,ported early by webshops.api.01: services/api/src/api/woocommerce/probe_failure.py
-src/extensions/general/woocommerce/lib/settings-actions.ts,extension,api,66,webshops,webshops.api.04,todo,
-src/extensions/general/woocommerce/lib/skipped-orders.ts,extension,api,229,webshops,webshops.api.04,todo,
-src/extensions/general/woocommerce/manifest.json,extension,api,19,webshops,webshops.api.04,todo,
+src/extensions/general/woocommerce/lib/settings-actions.ts,extension,api,66,webshops,webshops.api.04,done,apps/web/src/extensions/general/woocommerce/lib/settings-actions.ts (browser-only)
+src/extensions/general/woocommerce/lib/skipped-orders.ts,extension,api,229,webshops,webshops.api.04,done,"services/api/src/api/woocommerce/skipped_orders.py, repository.py"
+src/extensions/general/woocommerce/manifest.json,extension,api,19,webshops,webshops.api.04,done,the catalog entry is api.integrations.catalog's woocommerce (integrations_core); the entry point is api.integrations.loader's woocommerce line; the env var is settings.WOOCOMMERCE_CREDENTIALS_ENCRYPTION_KEY
 src/extensions/general/woocommerce/types.ts,extension,api,215,webshops,webshops.api.04,done,ported early by webshops.api.03: services/api/src/api/woocommerce/types.py (WooStoreInfo in api_client.py)
-src/extensions/general/zettle/__tests__/api-client.test.ts,test,api,48,webshops,webshops.api.04,todo,
-src/extensions/general/zettle/__tests__/api-routes.test.ts,test,api,366,webshops,webshops.api.04,todo,
+src/extensions/general/zettle/__tests__/api-client.test.ts,test,api,48,webshops,webshops.api.04,done,services/api/src/api/tests/webshops/test_zettle_client.py; cases 5/5
+src/extensions/general/zettle/__tests__/api-routes.test.ts,test,api,366,webshops,webshops.api.04,done,services/api/src/api/tests/webshops/test_zettle_routes.py; cases 12/12
 src/extensions/general/zettle/__tests__/credentials.test.ts,test,api,30,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/__tests__/oauth.test.ts,test,api,29,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/__tests__/order-sync-claim.test.ts,test,api,60,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/__tests__/order-sync.test.ts,test,api,349,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,api,27,webshops,webshops.api.04,todo,
-src/extensions/general/zettle/api-routes.ts,extension,api,140,webshops,webshops.api.04,todo,
+src/extensions/general/zettle/api-routes.ts,extension,api,140,webshops,webshops.api.04,done,"services/api/src/api/zettle/extension.py, repository.py"
 src/extensions/general/zettle/components/ZettleSettingsPanel.tsx,extension,web,88,webshops,webshops.web.01,todo,
-src/extensions/general/zettle/index.ts,extension,api,28,webshops,webshops.api.04,todo,
-src/extensions/general/zettle/lib/api-client.ts,extension,api,134,webshops,webshops.api.04,todo,
+src/extensions/general/zettle/index.ts,extension,api,28,webshops,webshops.api.04,done,"services/api/src/api/zettle/extension.py zettle_extension, registered in services/api/src/api/integrations/loader.py"
+src/extensions/general/zettle/lib/api-client.ts,extension,api,134,webshops,webshops.api.04,done,services/api/src/api/zettle/api_client.py
 src/extensions/general/zettle/lib/credentials.ts,extension,api,43,webshops,webshops.api.04,done,ported early by webshops.api.01: services/api/src/api/zettle/credentials.py (common/partner_credentials.py)
 src/extensions/general/zettle/lib/oauth.ts,extension,api,169,webshops,webshops.api.04,done,ported early by webshops.api.01: services/api/src/api/zettle/oauth.py
 src/extensions/general/zettle/lib/order-sync.ts,extension,api,651,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/lib/return-origin.ts,extension,api,28,webshops,webshops.api.04,done,ported early by webshops.api.01: services/api/src/api/zettle/return_origin.py
 src/extensions/general/zettle/lib/settings-actions.ts,extension,api,47,webshops,webshops.api.04,todo,
 src/extensions/general/zettle/manifest.json,extension,api,23,webshops,webshops.api.04,todo,
-src/extensions/general/zettle/types.ts,extension,api,125,webshops,webshops.api.04,todo,
+src/extensions/general/zettle/types.ts,extension,api,125,webshops,webshops.api.04,done,services/api/src/api/zettle/types.py (ported with part 1: the client answers its purchase shape)
 src/i18n/__tests__/message-keys.test.ts,test,api,102,web_shell,web_shell.api.01,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
 src/i18n/__tests__/root-client-namespaces.test.ts,test,api,24,web_shell,web_shell.api.02,dropped,"its subject is dropped (DECISIONS 2026-12-02, web_shell.delta.01); cases 0/3"
 src/i18n/config.ts,lib,api,34,web_shell,web_shell.api.01,done,apps/web/src/i18n/config.ts

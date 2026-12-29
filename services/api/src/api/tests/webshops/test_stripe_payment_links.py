@@ -288,14 +288,16 @@ class TestHandlersInEveryEmitPath:
 
     monkeypatch.setattr(payment_links, "AsyncSessionMaker", own_session if emitter == "without_session" else unexpected)
     bus = EventBus()
-    monkeypatch.setattr(registry_module, "event_bus", bus)
     monkeypatch.setattr(registry_module, "_context_factory", create_extension_context)
     saved = extension_registry.get_all()
     for extension in saved:
       extension_registry.unregister(extension.id)
-    extension_registry.register(stripe_extension)
-    yield bus
-    extension_registry.clear()
+    with pytest.MonkeyPatch.context() as patch:
+      patch.setattr(registry_module, "event_bus", bus)
+      extension_registry.register(stripe_extension)
+      yield bus
+      extension_registry.clear()
+    # Back on the process's own bus, or every later test in this worker misses these subscriptions.
     for extension in saved:
       extension_registry.register(extension)
 

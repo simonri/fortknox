@@ -494,6 +494,12 @@ class TestSyncWooCommerceOrders:
     await sync_woocommerce_orders(store.session, connection)
     assert await listed.orders() is None
 
+  async def test_removes_an_order_the_store_no_longer_imports_from_the_skipped_list(self, store: WooStore, listed: SkippedList) -> None:
+    await listed.store(stored_entry(7), stored_entry(8))
+    store.pages = [[make_order(id=7, currency="&euro;", status="failed", date_paid_gmt=None)]]
+    await sync_woocommerce_orders(store.session, await store.connect())
+    assert await listed.ids() == [8]
+
   async def test_keeps_a_listed_order_while_its_upsert_reports_errors(self, store: WooStore, listed: SkippedList, monkeypatch: pytest.MonkeyPatch) -> None:
     await listed.store(stored_entry(7))
     store.pages = [[make_order(id=7)]]
