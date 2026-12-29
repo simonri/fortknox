@@ -27,6 +27,7 @@ FIRST_PARTY_ENTRY_POINTS: dict[str, str] = {
   "shopify": "api.shopify.extension:shopify_extension",
   "skatteverket": "api.skatteverket.extension:skatteverket_extension",
   "stripe": "api.stripe_payments.extension:stripe_extension",
+  "woocommerce": "api.woocommerce.extension:woocommerce_extension",
 }
 """Integration id -> `api.<module>.<file>:<Extension value>`, one line per ported former extension."""
 

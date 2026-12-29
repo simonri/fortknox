@@ -29,15 +29,14 @@ from urllib.parse import urlencode
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.common.db import as_service
 from api.common.js_error import database_error_fields
 from api.settings import settings
 from api.woocommerce.api_client import WooCredentials
 from api.woocommerce.credentials import decrypt_credential
+from api.woocommerce.types import KEY_SUFFIX_LENGTH
 
 APP_NAME = "Fortknox"
-
-KEY_SUFFIX_LENGTH = 7
-"""How many trailing characters of the consumer key the store's admin shows ("Consumer key ending in")."""
 
 HANDSHAKE_TTL = timedelta(minutes=15)
 """A pending handshake older than this is dead: the return leg and the proof route refuse it, activate_if_complete will
@@ -56,10 +55,17 @@ _MASK = re.compile("[\\s*.\u2026]")
 
 # A row that will not complete keeps nothing of the handshake: the state is consumed, and the staged keys and the store
 # settings the probe read are wiped.
-_WIPED = """
-  oauth_state = NULL, consumer_key_encrypted = NULL, consumer_secret_encrypted = NULL, store_name = NULL, currency = NULL,
-  prices_include_tax = NULL, wc_version = NULL, key_permissions = NULL
-"""
+WIPED_COLUMNS = (
+  "oauth_state",
+  "consumer_key_encrypted",
+  "consumer_secret_encrypted",
+  "store_name",
+  "currency",
+  "prices_include_tax",
+  "wc_version",
+  "key_permissions",
+)
+_WIPED = ", ".join(f"{column} = NULL" for column in WIPED_COLUMNS)
 
 
 def statement_error(error: BaseException) -> dict[str, Any]:
@@ -137,8 +143,9 @@ async def activate_if_complete(session: AsyncSession, connection_id: Any, now: d
   """Flip a pending row to active if, and only if, both signals are present: the keys the callback verified and staged,
   and the confirmation the proof route records once the initiator has typed the key's suffix.
 
-  Only the proof route calls this, right after recording the confirmation. The status = 'pending' scope makes it
-  idempotent and blocks replay. The TTL is part of the predicate, not only of the routes that check it first: a proof that
+  Only the proof route calls this, right after recording the confirmation, and only the server activates a connection
+  (the trigger woocommerce_browser_confirmation_server_only). The status = 'pending' scope makes it idempotent and blocks
+  replay. The TTL is part of the predicate, not only of the routes that check it first: a proof that
   lands after the handshake expired matches zero rows, and the sweep parks the row."""
   # Seed the order cursor with the connection moment. Orders placed before the merchant connected are already in the books
   # from the bank side, so a first sync that reached further back would only manufacture duplicates (#2631). The state has

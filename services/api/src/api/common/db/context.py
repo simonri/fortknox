@@ -89,6 +89,19 @@ def _apply_context(session: Session, _transaction: SessionTransaction, connectio
     connection.execute(_SET_CONFIG, _params(ctx.settings()))
 
 
+@asynccontextmanager
+async def as_service(session: AsyncSession) -> AsyncIterator[None]:
+  """The block's writes in one savepoint and without a session user, as Accounted's service role made them: a guard trigger that
+  refuses an end user's own write lets the server's through. A savepoint opened inside the block has the user again
+  (_apply_context), so run the writes directly in it."""
+  set_user = text("SELECT set_config('app.user_id', :u, true)")
+  async with session.begin_nested():
+    user = await session.scalar(text("SELECT current_setting('app.user_id', true)"))
+    await session.execute(set_user, {"u": ""})
+    yield
+    await session.execute(set_user, {"u": user or ""})
+
+
 # The flags the integrity triggers honour, and the value each expects. app.sie_repair_job carries the id of the
 # repair job instead (pass sie_repair_job=), and gnubok.support_sie_removal / gnubok.support_sie_renumber the id of
 # the SIE import support removes or renumbers (support_sie_removal= / support_sie_renumber=; only

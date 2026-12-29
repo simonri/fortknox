@@ -1,7 +1,6 @@
 """Corporate (Bolaget) queries."""
 
-from collections.abc import AsyncIterator, Collection, Iterable, Sequence
-from contextlib import asynccontextmanager
+from collections.abc import Collection, Iterable, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -82,18 +81,6 @@ async def signed_in_member_is_no_admin(session: AsyncSession, company_id: UUID) 
   """Whether the transaction has a session user who is neither the company's owner nor an administrator."""
   check = text("SELECT app.current_user_id() IS NOT NULL AND public.user_is_company_admin(:c) IS NOT TRUE")
   return bool(await session.scalar(check, {"c": company_id}))
-
-
-@asynccontextmanager
-async def as_service(session: AsyncSession) -> AsyncIterator[None]:
-  """The block's writes in one savepoint and without a session user, as Accounted's service role made them: a viewer's request may be the
-  one that makes them."""
-  set_user = text("SELECT set_config('app.user_id', :u, true)")
-  async with session.begin_nested():
-    user = await session.scalar(text("SELECT current_setting('app.user_id', true)"))
-    await session.execute(set_user, {"u": ""})
-    yield
-    await session.execute(set_user, {"u": user or ""})
 
 
 async def company_name(session: AsyncSession, company_id: UUID) -> str | None:
