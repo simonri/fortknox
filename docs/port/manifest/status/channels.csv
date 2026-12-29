@@ -202,3 +202,22 @@ pages,src/app/(dashboard)/settings/sending/page.tsx,done,apps/web/src/routes/_ap
 files,src/app/(dashboard)/settings/whatsapp/page.tsx,done,apps/web/src/routes/_app/settings/whatsapp.tsx
 pages,src/app/(dashboard)/settings/whatsapp/page.tsx,done,apps/web/src/routes/_app/settings/whatsapp.tsx
 chunks,channels.web.01,done,
+files,tests/pg/check-email-exists.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_check_email_exists.py; cases 4/7 (the service-role case is every call here; the function in the schema and the two denied grants have no counterpart: no SQL function and no end-user database role)
+tests,tests/pg/check-email-exists.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_check_email_exists.py; cases 4/7 (the service-role case is every call here; the function in the schema and the two denied grants have no counterpart: no SQL function and no end-user database role)
+files,tests/pg/inbox-inbound-mail-received.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_inbox_inbound_mail_received.py; cases 5/5
+tests,tests/pg/inbox-inbound-mail-received.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_inbox_inbound_mail_received.py; cases 5/5
+files,tests/pg/mail-connections.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_mail_connections.py; cases 7/9 (row security on without policies and the refused insert as a member have no counterpart: no end-user database role)
+tests,tests/pg/mail-connections.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_mail_connections.py; cases 7/9 (row security on without policies and the refused insert as a member have no counterpart: no end-user database role)
+files,tests/pg/mail-hunt-file-dedupe.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_mail_hunt_file_dedupe.py; cases 5/5
+tests,tests/pg/mail-hunt-file-dedupe.pg.test.ts,done,services/api/src/api/tests/integrity/test_pg_mail_hunt_file_dedupe.py; cases 5/5
+files,tests/pg/profile-email-sync.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_profile_email_sync.py; cases 3/3 (through the login sync; the self-service change is test_auth_callback.py TestEmailChangeStatus)
+tests,tests/pg/profile-email-sync.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_profile_email_sync.py; cases 3/3 (through the login sync; the self-service change is test_auth_callback.py TestEmailChangeStatus)
+files,tests/pg/whatsapp-channel.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_whatsapp_channel.py; cases 12/14 (the tables hidden from a user and the quota RPC a user may not execute have no counterpart: no end-user database role)
+tests,tests/pg/whatsapp-channel.pg.test.ts,done,services/api/src/api/tests/channels/test_pg_whatsapp_channel.py; cases 12/14 (the tables hidden from a user and the quota RPC a user may not execute have no counterpart: no end-user database role)
+db_objects,function:check_email_exists,done,services/api/src/api/mail/service.py check_email_exists; tests/channels/test_pg_check_email_exists.py
+db_objects,function:release_email_change_request,done,services/api/src/api/mail/service.py release_email_change_request; tests/auth/test_pg_email_change_claim.py
+stubs,api.mail.service.check_email_exists,done,ported by channels.tests.01
+stubs,api.mail.service.sync_profile_email,done,ported by channels.tests.01
+stubs,api.mail.service.claim_email_change_request,done,ported by channels.tests.01
+stubs,api.mail.service.release_email_change_request,done,ported by channels.tests.01
+chunks,channels.tests.01,done,

@@ -29,7 +29,6 @@ from api.auth import service as auth_service
 from api.auth.schemas import UserInfo
 from api.common.js_json import json_parse
 from api.common.logger import create_logger
-from api.common.port_stub import PortStub
 from api.common.route_context import RouteContext, with_route_context
 from api.common.validate import ValidationFailed, validate_body, validate_json
 from api.common.zod import OMIT, RefineCtx, ZodModel, ZodValidationError, ZString, email, js_trim, parse, trim, uuid, zod_refine
@@ -69,8 +68,6 @@ async def _email_exists(session: DBSession, email_address: str) -> Any:
   """The check_email_exists RPC's `data`: its answer, or null when the call failed."""
   try:
     return await mail_service.check_email_exists(session, email_address)
-  except PortStub:
-    raise
   except Exception:
     return None
 

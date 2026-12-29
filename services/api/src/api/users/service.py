@@ -5,6 +5,7 @@ from sqlalchemy import text
 
 from api.common.db.postgres import AsyncSession
 from api.common.repository.get_or_create import get_or_create
+from api.mail import service as mail_service
 from api.models.user import User
 from api.users.repository import UserRepository
 
@@ -52,6 +53,8 @@ class UserService:
         changes["email_verified"] = email_verified
       if changes and not await self.is_anonymized(session, user.id):
         await repo.update(user, update_dict=changes, flush=True)
+        if "email" in changes:
+          await mail_service.sync_profile_email(session, user.id, email)
       return user
 
     user, created = await get_or_create(

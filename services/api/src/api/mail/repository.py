@@ -1,4 +1,5 @@
-"""Queries of the email extension: company_sending_domains and the invoice delivery a provider report names.
+"""Queries of the email extension: company_sending_domains and the invoice delivery a provider report names. The accounts'
+login addresses are at the end.
 
 Reads and writes answer supabase-js's `{data, error}` (`Fetched`). Accounted had two clients: the caller's, under RLS
 (company_sending_domains_insert/update/delete: owners and admins only, here `user_is_company_admin`), and the service
@@ -110,3 +111,35 @@ async def read_delivery_recipients(session: AsyncSession, provider_message_id: s
     "SELECT to_addresses, cc_addresses, bcc_addresses FROM invoice_deliveries WHERE provider = 'resend' AND provider_message_id = :m",
     {"m": provider_message_id},
   )
+
+
+# --- Login addresses: users.email, its mirror on profiles, and the claims in front of a change. ---
+
+
+async def email_exists(session: AsyncSession, email: str) -> bool:
+  return (await session.execute(text("SELECT EXISTS (SELECT 1 FROM users WHERE lower(email) = lower(:email))"), {"email": email})).scalar_one()
+
+
+async def mirror_profile_email(session: AsyncSession, user_id: UUID, email: str | None) -> None:
+  await session.execute(
+    text("UPDATE profiles SET email = CAST(:email AS text) WHERE id = :u AND email IS DISTINCT FROM CAST(:email AS text)"), {"email": email, "u": user_id}
+  )
+
+
+async def claim_email_change(session: AsyncSession, user_id: UUID, email: str, window_seconds: int) -> bool:
+  """One INSERT ... ON CONFLICT: the row lock lets one caller per user, address and window through."""
+  won = await session.execute(
+    text("""
+      INSERT INTO email_change_requests (user_id, target_email, claimed_at) VALUES (:u, lower(btrim(:email)), now())
+      ON CONFLICT (user_id) DO UPDATE SET target_email = EXCLUDED.target_email, claimed_at = now()
+        WHERE email_change_requests.target_email <> EXCLUDED.target_email
+           OR email_change_requests.claimed_at < now() - make_interval(secs => :window)
+      RETURNING true
+    """),
+    {"u": user_id, "email": email, "window": window_seconds},
+  )
+  return won.scalar_one_or_none() is True
+
+
+async def release_email_change(session: AsyncSession, user_id: UUID) -> None:
+  await session.execute(text("DELETE FROM email_change_requests WHERE user_id = :u"), {"u": user_id})

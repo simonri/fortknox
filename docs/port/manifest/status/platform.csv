@@ -55,7 +55,7 @@ db_objects,function:check_cash_twin_expected_state,done,"delta b0b481b9d..f55bc8
 db_objects,function:check_journal_entry_balance,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:check_salary_day_hours_cap,done,"0001_baseline (alembic_utils PGFunction), auth/JWT rewritten to app.*"
 db_objects,function:checkpoint_sie_preparation,done,services/api/src/api/sie/job_rpc.py checkpoint_sie_preparation
-db_objects,function:claim_email_change_request,todo,disposition=python_service RPC called from app/api/account/email/route.ts; ported with the channels service
+db_objects,function:claim_email_change_request,done,disposition=python_service services/api/src/api/mail/service.py claim_email_change_request; tests/auth/test_pg_email_change_claim.py
 db_objects,function:cleanup_sandbox_user,done,"delta b0b481b9d..f55bc8614: +31/-0; disposition=sql_integrity sandbox teardown the kept guards name; replaced in 0008_platform_schema_03 from the head definition (collections, write-offs and customer merges purged)"
 db_objects,function:clear_je_suggestions_on_reversal,done,disposition=sql_integrity trigger clears transactions' potential_journal_entry suggestion when the entry is reversed (derived state); in 0003_reviewed_functions
 db_objects,function:clear_potential_journal_entry_on_close,done,disposition=sql_integrity trigger clears a bank row's suggestion once it is booked or ignored (derived state); in 0003_reviewed_functions
@@ -445,7 +445,7 @@ db_objects,function:stamp_journal_entry_committed_by,done,disposition=sql_integr
 db_objects,function:start_sie_import_job,done,services/api/src/api/sie/job_admission.py
 db_objects,function:strip_inbound_mail_pii_from_processing_history,done,"disposition=sql_integrity trigger strips sender, subject and recipients from inbound-mail processing_history payloads on every write path (GDPR retention); in 0003_reviewed_functions"
 db_objects,function:supported_entity_types,todo,"disposition=python_service helper of RPCs correct_company_entity_type, create_company_for_brand_signup, create_company_for_user and create_company_with_owner (python_service) (no TS caller); moves with them"
-db_objects,function:sync_profile_email,todo,disposition=python_service its trigger was on auth.users (not in the public dump); the auth module's user service updates profiles.email when the Auth0 email changes
+db_objects,function:sync_profile_email,done,disposition=python_service services/api/src/api/mail/service.py sync_profile_email called by users/service.py (login sync) and auth/email_change_request.py; tests/channels/test_pg_profile_email_sync.py
 db_objects,function:sync_team_member_to_companies,done,delta b0b481b9d..f55bc8614: +5/-0; disposition=sql_integrity team-to-company membership sync; replaced in 0010_platform_schema_05 from the head definition (a member limited to chosen companies is not synced); tests/integrity/test_pg_schema_05_functions.py
 db_objects,function:time_dist,done,"disposition=sql_keep btree_gist extension member (C), created by CREATE EXTENSION btree_gist in the 0001_baseline prelude; verified against pg_depend of a fresh btree_gist install"
 db_objects,function:total_amount,done,"services/api/src/api/common/journal_total.py journal_entry_total_amount (correlated coalesce(sum(debit_amount), 0) subquery the verifikat list selects and orders by); tests/integrity/test_pg_total_amount.py"

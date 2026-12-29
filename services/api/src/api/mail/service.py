@@ -1,12 +1,12 @@
 """Mail (channels) services: mail search (connected mailboxes), sending domains
-(api.mail.sending_domains) and email-change claims. The last are stubs until channels ports them (PLAN 4.10)."""
+(api.mail.sending_domains), and the accounts' login addresses with their email-change claims."""
 
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.common.port_stub import PortStub
 from api.integrations.registry import extension_registry
+from api.mail import repository
 from api.mail.search_service import GmailSearchService, mail_search_service
 from api.mail.sending_domains import claim_sending_domain, remove_sending_domain, update_sending_domain_settings
 from api.mail.types import FetchedAttachment, MailCandidate, MailSearchQuery, PreparedGrantRevocation
@@ -16,8 +16,8 @@ __all__ = ["PreparedGrantRevocation", "claim_sending_domain", "remove_sending_do
 
 async def check_email_exists(session: AsyncSession, email: str) -> bool:
   """The `check_email_exists(email_to_check)` RPC (db_objects: channels, python_service): whether an account with
-  that email exists."""
-  raise PortStub("function:check_email_exists")
+  that email exists, whatever the case of either."""
+  return await repository.email_exists(session, email)
 
 
 # --- Email-change request claims and the profile address mirror (db_objects: channels, python_service). ---
@@ -33,17 +33,26 @@ async def claim_email_change_request(session: AsyncSession, user_id: UUID | None
   20260903083000): one INSERT ... ON CONFLICT row lock per user, so exactly one caller per user, address (trimmed,
   lowercased) and window proceeds (True); the rest answer "already pending" (False). A different address always
   wins."""
-  raise PortStub("function:claim_email_change_request")
+  if user_id is None:
+    raise EmailChangeClaimError("claim_email_change_request requires an authenticated user")
+  if not email or not email.strip(" "):
+    raise EmailChangeClaimError("claim_email_change_request requires an address")
+  if window_seconds <= 0:
+    raise EmailChangeClaimError("claim_email_change_request requires a positive window")
+  return await repository.claim_email_change(session, user_id, email, window_seconds)
 
 
 async def release_email_change_request(session: AsyncSession, user_id: UUID | None) -> None:
   """Drop the caller's claim so a retry is clean (release_email_change_request RPC)."""
-  raise PortStub("function:release_email_change_request")
+  if user_id is None:
+    raise EmailChangeClaimError("release_email_change_request requires an authenticated user")
+  await repository.release_email_change(session, user_id)
 
 
 async def sync_profile_email(session: AsyncSession, user_id: UUID, email: str | None) -> None:
-  """profiles.email follows the account's login address (sync_profile_email, Accounted's trigger on auth.users)."""
-  raise PortStub("function:sync_profile_email")
+  """profiles.email follows the account's login address (sync_profile_email, Accounted's trigger on auth.users):
+  every writer of a changed users.email calls it."""
+  await repository.mirror_profile_email(session, user_id, email)
 
 
 # --- The mail-search seam (port of src/lib/mail-search/service.ts). Accounted's mail extension registered its service here when

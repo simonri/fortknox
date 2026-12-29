@@ -2148,7 +2148,7 @@ src/lib/auth/__tests__/company-scoped-client.test.ts,test,auth,26,391,dropped,ca
 src/lib/auth/__tests__/confirm-link.test.ts,test,auth,4,26,done,apps/web/src/lib/auth/confirm-link.test.ts; cases 4/4; ported early by auth.delta.01
 src/lib/auth/__tests__/consume-invite-cookie.test.ts,test,auth,23,316,done,apps/web/src/lib/auth/consume-invite-cookie.test.ts; cases 23/23 (the injected post in place of the stubbed fetch)
 src/lib/auth/__tests__/cron.test.ts,test,auth,6,64,done,services/api/src/api/tests/auth/test_cron.py; cases 6/6
-src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,done,"services/api/src/api/tests/auth/test_pg_email_change_claim.py; cases 9/10, needs_stub api.mail.service.claim_email_change_request (channels ports the RPCs); the case that an end-user role cannot read or write email_change_requests is dropped: no end-user database role (PLAN 4.1 step 4)"
+src/lib/auth/__tests__/email-change-claim.pg.test.ts,pg_test,channels,10,176,done,services/api/src/api/tests/auth/test_pg_email_change_claim.py; cases 9/10; the case that an end-user role cannot read or write email_change_requests is dropped: no end-user database role (PLAN 4.1 step 4)
 src/lib/auth/__tests__/generated-password.test.ts,test,auth,10,178,done,services/api/src/api/tests/auth/test_generated_password.py; cases 10/10
 src/lib/auth/__tests__/google-oauth.test.ts,test,auth,7,105,done,services/api/src/api/tests/auth/test_auth_api_04_libs.py; cases 7/7
 src/lib/auth/__tests__/gotrue-providers.test.ts,test,auth,20,267,replaced,cases 0/20: GoTrue /auth/v1/settings has no Fortknox caller; the provider list is the Auth0 tenant's connection configuration
@@ -5118,7 +5118,7 @@ tests/pg/categorization-templates-rules-ladder.pg.test.ts,pg_test,bookkeeping,5,
 tests/pg/categorize-calibration-samples.pg.test.ts,pg_test,agent,6,112,todo,
 tests/pg/chart-of-accounts-oss-country.pg.test.ts,pg_test,ledger,6,92,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_oss_country.py; cases 6/6
 tests/pg/chart-of-accounts-vat-box.pg.test.ts,pg_test,ledger,3,70,done,services/api/src/api/tests/ledger/test_pg_chart_of_accounts_vat_box.py; cases 3/3
-tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,todo,
+tests/pg/check-email-exists.pg.test.ts,pg_test,channels,7,91,done,services/api/src/api/tests/channels/test_pg_check_email_exists.py; cases 4/7 (the service-role case is every call here; the function in the schema and the two denied grants have no counterpart: no SQL function and no end-user database role)
 tests/pg/closing-entry-detach.pg.test.ts,pg_test,closing,8,268,done,services/api/src/api/tests/integrity/test_pg_closing_entry_detach.py; cases 8/8 (each case builds its own rows)
 tests/pg/collection-bank-sweep.pg.test.ts,pg_test,banking,13,349,done,services/api/src/api/tests/invoicing/test_pg_collection_bank_sweep.py; services/api/src/api/tests/invoicing/test_pg_collection_forward_reconcile.py; cases 13/13 (4 needs_stub on collection_attention_case_ids)
 tests/pg/collection-cases.pg.test.ts,pg_test,platform,11,491,done,"services/api/src/api/tests/integrity/test_pg_collection_cases.py; cases 10/11, 1 needs_stub (agent.api.13), 1 dropped (grants)"
@@ -5271,7 +5271,7 @@ tests/pg/imported-invoice-deliveries.pg.test.ts,pg_test,invoicing,6,243,done,ser
 tests/pg/inbox-address-rename.pg.test.ts,pg_test,platform,8,204,done,"services/api/src/api/tests/integrity/test_pg_inbox_address_rename.py; cases 7/8: the four rename_company_inbox cases run against api.supplier_invoices.service.rename_company_inbox, the rotation case runs since purchasing.delta.11 with its previous row inserted directly, the migration reset case runs since import_export.tests.01; the EXECUTE-grant case dropped (PLAN 4.1 step 4); +1 case runs the kept company_inboxes_previous_follow_active trigger now"
 tests/pg/inbox-approval-verifikat.pg.test.ts,pg_test,bookkeeping,7,414,done,services/api/src/api/tests/bookkeeping/test_pg_inbox_approval_verifikat.py; cases 11/11 needs_stub api.mcp.service.execute_gnubok_tool (and agent's commit_pending_operation and GET /pending-operations/{id}/verifikat)
 tests/pg/inbox-convert-doors.pg.test.ts,pg_test,platform,7,372,done,"services/api/src/api/tests/integrity/test_pg_inbox_convert_doors.py; cases 7/7, all needs_stub (vat, public_api, mcp, agent)"
-tests/pg/inbox-inbound-mail-received.pg.test.ts,pg_test,channels,5,147,todo,
+tests/pg/inbox-inbound-mail-received.pg.test.ts,pg_test,channels,5,147,done,services/api/src/api/tests/integrity/test_pg_inbox_inbound_mail_received.py; cases 5/5
 tests/pg/inbox-item-open-doors.pg.test.ts,pg_test,platform,11,418,done,"services/api/src/api/tests/integrity/test_pg_inbox_item_open_doors.py; cases 11/11, 10 needs_stub (public_api, documents, agent, mcp)"
 tests/pg/inbox-rate-limit.pg.test.ts,pg_test,platform,5,162,done,"services/api/src/api/tests/integrity/test_pg_inbox_rate_limit.py; cases 5/5 (5 run against api.rate_limit.inbox.check_and_increment_inbox_quota; the updated_at case commits on a scratch database of the module's own, since now() never moves inside the test's transaction)"
 tests/pg/inbox-underlag-reconciled-event-type.pg.test.ts,pg_test,reconciliation,2,39,done,services/api/src/api/tests/reconciliation/test_pg_inbox_underlag_reconciled_event_type.py; cases 2/2
@@ -5345,8 +5345,8 @@ tests/pg/link-voucher-fx-residual.pg.test.ts,pg_test,bookkeeping,17,1051,done,de
 tests/pg/link-voucher-rpcs-tenant-guard.pg.test.ts,pg_test,bookkeeping,4,217,done,"services/api/src/api/tests/bookkeeping/test_pg_link_voucher_rpcs_tenant_guard.py; cases 4/4 (all needs_stub: api.invoices.service.link_invoice_to_voucher, api.supplier_invoices.service.link_supplier_invoice_to_voucher)"
 tests/pg/list-company-accounts.pg.test.ts,pg_test,tenancy,9,239,done,"services/api/src/api/tests/tenancy/test_list_company_accounts.py; cases 7/9 (filtering, ordering, select(*) parity and the member's read against api.companies.accounts.list_company_accounts; not ported: the non-member RLS case, the caller passes the resolved ctx.company_id, and the migration re-run, there is no SQL function)"
 tests/pg/list-verifikat-missing-underlag.pg.test.ts,pg_test,bookkeeping,14,620,done,"services/api/src/api/tests/bookkeeping/test_pg_list_verifikat_missing_underlag.py; cases 13/14 (dropped: not executable by anon, a Python function has no grants)"
-tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,todo,
-tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,channels,5,100,todo,
+tests/pg/mail-connections.pg.test.ts,pg_test,channels,9,213,done,services/api/src/api/tests/channels/test_pg_mail_connections.py; cases 7/9 (row security on without policies and the refused insert as a member have no counterpart: no end-user database role)
+tests/pg/mail-hunt-file-dedupe.pg.test.ts,pg_test,channels,5,100,done,services/api/src/api/tests/integrity/test_pg_mail_hunt_file_dedupe.py; cases 5/5
 tests/pg/manual-accrual-schedules.pg.test.ts,pg_test,bookkeeping,5,89,done,services/api/src/api/tests/bookkeeping/test_pg_manual_accrual_schedules.py; cases 5/5
 tests/pg/mark-entry-as-opening-balance.pg.test.ts,pg_test,import_export,18,426,done,"services/api/src/api/tests/integrity/test_pg_mark_entry_as_opening_balance.py; cases 18/18 (the 10 RPC cases with the RPC's port, import_export.tests.01)"
 tests/pg/mark-paid-lines-booked-ore.pg.test.ts,pg_test,platform,7,277,done,"services/api/src/api/tests/integrity/test_pg_mark_paid_lines_booked_ore.py; cases 7/7, all run against settle_invoice_payment at head under run_with_actor(user)"
@@ -5446,7 +5446,7 @@ tests/pg/prior-opening-balances-summaries.pg.test.ts,pg_test,import_export,4,340
 tests/pg/processing-event-types.pg.test.ts,pg_test,platform,4,136,done,services/api/src/api/tests/integrity/test_pg_processing_event_types.py; cases 4/4 (5 run)
 tests/pg/prod-drift-leftovers.pg.test.ts,pg_test,platform,7,229,done,services/api/src/api/tests/integrity/test_pg_prod_drift_leftovers.py; cases 5/7; dropped 2: the oauth_used_codes role grants and RLS cases (PLAN 4.1 step 4)
 tests/pg/production-error-regressions.pg.test.ts,pg_test,platform,5,183,done,"services/api/src/api/tests/integrity/test_pg_production_error_regressions.py; cases 5/5 (4 run: the two processing_event_types catalog cases, get_account_period_activity against api.common.gl_lines (ported by this chunk), the covering indexes; 1 needs_stub api.vat.service.get_vat_ruta_source_lines)"
-tests/pg/profile-email-sync.pg.test.ts,pg_test,channels,3,87,todo,
+tests/pg/profile-email-sync.pg.test.ts,pg_test,channels,3,87,done,services/api/src/api/tests/channels/test_pg_profile_email_sync.py; cases 3/3 (through the login sync; the self-service change is test_auth_callback.py TestEmailChangeStatus)
 tests/pg/provider-migration-adopt-by-number.pg.test.ts,pg_test,import_export,1,15,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_adopt_by_number.py; cases 1/1 (the script's two EXECUTE-grant asserts dropped, PLAN 4.1 step 4)"
 tests/pg/provider-migration-credit-note-counts.pg.test.ts,pg_test,invoicing,1,23,done,"cases 1/1 (services/api/src/api/tests/invoicing/test_pg_invoice_completion_work.py test_provider_migration_credit_note_counts_script, needs_stub api.migration_providers.service.provider_migration_counts and import_export's provider-migration job stubs; the anon grant and RLS-visibility asserts dropped, PLAN 4.1 step 4); the needs_stub part runs since import_export.api.04"
 tests/pg/provider-migration-jobs.pg.test.ts,pg_test,import_export,1,15,done,"services/api/src/api/tests/import_export/test_pg_provider_migration_jobs.py; cases 1/1 (as three tests; the EXECUTE-grant asserts and the outsider's RLS-empty counts dropped, PLAN 4.1 step 4)"
@@ -5653,7 +5653,7 @@ tests/pg/webshop-orders-kustom-platform.pg.test.ts,pg_test,webshops,3,64,todo,
 tests/pg/webshop-orders-voided-mark.pg.test.ts,pg_test,webshops,6,160,todo,
 tests/pg/webshop-orders.pg.test.ts,pg_test,webshops,19,589,todo,
 tests/pg/whatsapp-account-deletion.pg.test.ts,pg_test,auth,4,183,done,services/api/src/api/tests/auth/test_pg_account_deletion.py; cases 4/4 (through api.common.account_erasure.anonymize_user_account)
-tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,todo,
+tests/pg/whatsapp-channel.pg.test.ts,pg_test,channels,14,345,done,services/api/src/api/tests/channels/test_pg_whatsapp_channel.py; cases 12/14 (the tables hidden from a user and the quota RPC a user may not execute have no counterpart: no end-user database role)
 tests/pg/woocommerce-connections.pg.test.ts,pg_test,webshops,12,372,todo,
 tests/pg/zettle-connections.pg.test.ts,pg_test,webshops,7,161,todo,
 tests/proxy.test.ts,test,auth,16,270,done,"services/api/src/api/tests/auth/test_proxy_guards.py; cases 1/16 (matcher case runs on proxy_matches; dropped: the 10 white-label verdict cases and the 2 guard wiring tests with their subject production-white-label-backend.ts, DECISIONS 2026-11-16 tenancy.api.04 and tenancy gate; the 5 Supabase-env guard cases, Supabase/Next build-time plumbing with no Fortknox counterpart, DECISIONS 2026-11-16 auth.api.03)"
