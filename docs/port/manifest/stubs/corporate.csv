@@ -118,3 +118,6 @@ api.arkiv.service.sync_obligations,arkiv,corporate.api.05,src/lib/arkiv/agreemen
 api.arkiv.service.sync_agreement_deadlines,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncAgreementDeadlines
 api.arkiv.agreements.dates.monthly_series,arkiv,corporate.api.05,"src/lib/arkiv/agreements/dates.ts:monthlySeries (pure; ported ahead at the owner's target, pinned by tests/parity/corporate/commitments_schedule)"
 api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/derive.ts:HORIZON,ObligationDraft,DeadlineDraft (value stubs, pinned by tests/parity/corporate/commitments_schedule)"
+api.corporate.formation.documents.skatteverket.build_skatteverket,corporate,corporate.api.06,"src/lib/formation/documents/skatteverket.ts:buildSkatteverket (same chunk, part 2)"
+api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,corporate,corporate.api.06,"src/lib/formation/documents/stiftelseurkund.ts:buildStiftelseurkund (same chunk, part 2)"
+api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,corporate,corporate.api.06,"src/lib/formation/documents/styrelseprotokoll.ts:buildStyrelseprotokoll (same chunk, part 2)"

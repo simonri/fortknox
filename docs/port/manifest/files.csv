@@ -7644,25 +7644,25 @@ src/lib/forecast/realise.ts,lib,api,163,reports,reports.api.11,done,"services/ap
 src/lib/forecast/report-view.ts,lib,api,141,reports,reports.api.11,done,"web: apps/web/src/lib/forecast/report-view.ts (only LikviditetsprognosView reads it, reports.web.08), with its types.ts"
 src/lib/forecast/rows.ts,lib,api,419,reports,reports.api.11,done,"services/api/src/api/reports/forecast_rows.py; upsertForecastRows tested by services/api/src/api/tests/reports/test_forecast_rows_upsert.py, its RPC by tests/integrity/test_pg_cash_forecast_rows.py; also web: apps/web/src/lib/forecast/rows.ts (categories, confidences and the row type)"
 src/lib/forecast/types.ts,lib,api,180,reports,reports.api.11,done,ported early by reports.api.10: services/api/src/api/reports/forecast_types.py; also web: apps/web/src/lib/forecast/types.ts
-src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,todo,
+src/lib/formation/__tests__/documents.test.ts,test,api,429,corporate,corporate.api.06,todo,"cases 29/38 in services/api/src/api/tests/corporate/test_formation_documents.py; part 2 ports the stiftelseurkund, styrelseprotokoll and skatteverket cases, empties PENDING and renders the Word copy in the catalog cases"
 src/lib/formation/__tests__/docx.test.ts,test,api,59,corporate,corporate.api.06,todo,
 src/lib/formation/__tests__/rules.test.ts,test,api,119,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 16/16; ported early by corporate.api.01
 src/lib/formation/__tests__/store.test.ts,test,api,101,corporate,corporate.api.06,done,services/api/src/api/tests/corporate/test_formation.py; cases 13/13; ported early by corporate.api.01
 src/lib/formation/answers.ts,lib,api,148,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/answers.py; parity tests/parity/corporate/schemas
 src/lib/formation/constants.ts,lib,api,8,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/constants.py
 src/lib/formation/document-model.ts,lib,api,25,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/document_model.py
-src/lib/formation/documents/aktieagaravtal.ts,lib,api,169,corporate,corporate.api.06,todo,
-src/lib/formation/documents/aktiebok.ts,lib,api,60,corporate,corporate.api.06,todo,
-src/lib/formation/documents/answer-sheet.ts,lib,api,304,corporate,corporate.api.06,todo,
-src/lib/formation/documents/bank.ts,lib,api,111,corporate,corporate.api.06,todo,
-src/lib/formation/documents/bolaget-md.ts,lib,api,190,corporate,corporate.api.06,todo,
-src/lib/formation/documents/bolagsordning.ts,lib,api,92,corporate,corporate.api.06,todo,
+src/lib/formation/documents/aktieagaravtal.ts,lib,api,169,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/aktieagaravtal.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/aktiebok.ts,lib,api,60,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/aktiebok.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/answer-sheet.ts,lib,api,304,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/answer_sheet.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/bank.ts,lib,api,111,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/bank.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/bolaget-md.ts,lib,api,190,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/bolaget_md.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/bolagsordning.ts,lib,api,92,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/bolagsordning.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/documents/catalog.ts,lib,api,48,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/catalog.py; parity tests/parity/corporate/vocabulary
 src/lib/formation/documents/context.ts,lib,api,14,corporate,corporate.api.06,done,ported early by corporate.api.01: services/api/src/api/corporate/formation/documents/context.py
-src/lib/formation/documents/facts.ts,lib,api,201,corporate,corporate.api.06,todo,
-src/lib/formation/documents/format.ts,lib,api,138,corporate,corporate.api.06,todo,
-src/lib/formation/documents/index.ts,lib,api,57,corporate,corporate.api.06,todo,
-src/lib/formation/documents/signatory.ts,lib,api,18,corporate,corporate.api.06,todo,
+src/lib/formation/documents/facts.ts,lib,api,201,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/facts.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/format.ts,lib,api,138,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/format.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/index.ts,lib,api,57,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/service.py; parity tests/parity/corporate/formation_documents
+src/lib/formation/documents/signatory.ts,lib,api,18,corporate,corporate.api.06,done,services/api/src/api/corporate/formation/documents/signatory.py; parity tests/parity/corporate/formation_documents
 src/lib/formation/documents/skatteverket.ts,lib,api,176,corporate,corporate.api.06,todo,
 src/lib/formation/documents/stiftelseurkund.ts,lib,api,144,corporate,corporate.api.06,todo,
 src/lib/formation/documents/styrelseprotokoll.ts,lib,api,140,corporate,corporate.api.06,todo,

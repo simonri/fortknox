@@ -272,7 +272,7 @@ class TestDocumentRoute:
     monkeypatch.setattr(settings, "FORMATION_SHAREHOLDER_AGREEMENT_ENABLED", "")
     assert (await client.get(f"/formation/{complete.id}/documents/aktieagaravtal")).status_code == 404
 
-  @pytest.mark.needs_stub("api.corporate.formation.documents.service.build_formation_document, api.corporate.formation.docx.render_docx")
+  @pytest.mark.needs_stub("api.corporate.formation.docx.render_docx")
   async def test_renders_a_word_bolagsordning_for_a_complete_formation_with_no_payment(self, client: httpx.AsyncClient, complete: CompanyFormation) -> None:
     res = await client.get(f"/formation/{complete.id}/documents/bolagsordning", params={"format": "docx"})
     assert res.status_code == 200

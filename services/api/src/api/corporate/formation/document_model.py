@@ -2,6 +2,7 @@
 of src/lib/formation/document-model.ts). Builders in `documents/` produce it from the founder's answers; `docx.py` and
 `pdf.py` render the same model, so the Word and PDF copies never drift."""
 
+from collections.abc import Sequence
 from typing import Literal, NotRequired, TypedDict
 
 
@@ -62,3 +63,32 @@ class FormationDocument(TypedDict):
   blocks: list[DocBlock]
   # A note printed at the foot of every page, e.g. that a draft needs review.
   footer: NotRequired[str]
+
+
+def heading(text: str) -> HeadingBlock:
+  return {"kind": "heading", "text": text}
+
+
+def paragraph(text: str) -> ParagraphBlock:
+  return {"kind": "paragraph", "text": text}
+
+
+def bold_paragraph(text: str) -> ParagraphBlock:
+  return {"kind": "paragraph", "text": text, "bold": True}
+
+
+def bullets(items: Sequence[str]) -> ListBlock:
+  return {"kind": "list", "items": list(items)}
+
+
+def numbered(items: Sequence[str]) -> ListBlock:
+  return {"kind": "list", "items": list(items), "ordered": True}
+
+
+def table(head: list[str], rows: list[list[str]], widths: list[float]) -> TableBlock:
+  return {"kind": "table", "head": head, "rows": rows, "widths": widths}
+
+
+def fields(*rows: tuple[str, str]) -> FieldsBlock:
+  """Label and value pairs."""
+  return {"kind": "fields", "rows": [{"label": label, "value": value} for label, value in rows]}

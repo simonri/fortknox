@@ -909,7 +909,7 @@ api.corporate.commitments.group_links.create_group_link,corporate,corporate.api.
 api.corporate.commitments.group_links.update_group_link,corporate,corporate.api.01,"src/lib/commitments/group-links.ts:updateGroupLink (same module, corporate.api.05)",done,ported by corporate.api.05: services/api/src/api/corporate/commitments/group_links.py
 api.corporate.formation.docx.render_docx,corporate,corporate.api.01,"src/lib/formation/docx.ts:renderDocx (same module, corporate.api.06)",todo,
 api.corporate.formation.pdf.render_formation_pdf,corporate,corporate.api.01,"src/lib/formation/pdf.tsx:renderFormationPdf (same module, corporate.api.06)",todo,
-api.corporate.formation.documents.service.build_formation_document,corporate,corporate.api.01,"src/lib/formation/documents/index.ts:buildFormationDocument (same module, corporate.api.06)",todo,
+api.corporate.formation.documents.service.build_formation_document,corporate,corporate.api.01,"src/lib/formation/documents/index.ts:buildFormationDocument (same module, corporate.api.06)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/service.py
 api.corporate.formation.setup.run_formation_setup,corporate,corporate.api.01,"src/lib/formation/setup.ts:runFormationSetup (same module, corporate.api.06)",todo,
 api.agent.bolaget_inputs.ShareEventIn,agent,corporate.api.01,"src/lib/operations/bolaget.ts (value stub, RULINGS ruling 1; pinned by tests/parity/corporate/test_parity_corporate_api01.py)",todo,
 api.agent.bolaget_inputs.ShareClassCreateIn,agent,corporate.api.01,"src/lib/operations/bolaget.ts (value stub, RULINGS ruling 1; pinned by tests/parity/corporate/test_parity_corporate_api01.py)",todo,
@@ -939,7 +939,7 @@ api.signing.requests.cancel_signing_request,corporate,corporate.api.01,"src/lib/
 api.signing.requests.remind_signer,corporate,corporate.api.01,"src/lib/signing/requests.ts:remindSigner (same module, corporate.api.07)",todo,
 api.signing.seal.ensure_sealed,corporate,corporate.api.01,"src/lib/signing/seal.ts:ensureSealed (same module, corporate.api.07)",todo,
 api.signing.verify.verify_signed_file,corporate,corporate.api.01,"src/lib/signing/verify.ts:verifySignedFile (same module, corporate.api.07)",todo,
-api.corporate.formation.documents.bolaget_md.build_bolaget_markdown,corporate,corporate.api.01,"src/lib/formation/documents/bolaget-md.ts:buildBolagetMarkdown (same module, corporate.api.06)",todo,
+api.corporate.formation.documents.bolaget_md.build_bolaget_markdown,corporate,corporate.api.01,"src/lib/formation/documents/bolaget-md.ts:buildBolagetMarkdown (same module, corporate.api.06)",done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/bolaget_md.py
 api.corporate.formation.start_company_skill.read_start_company_skill,public_api,corporate.api.01,skills/accounted-start-company/SKILL.md (public_api.package.12 ships the file),todo,
 api.corporate.people.ensure_register_party,corporate,corporate.api.01,"src/lib/bolaget/people.ts:ensureRegisterParty (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/people.py
 api.corporate.register_state.summarize_holdings,corporate,corporate.api.01,"src/lib/bolaget/register-state.ts:summarizeHoldings (same module, corporate.api.04)",done,ported by corporate.api.04: services/api/src/api/corporate/register_state.py
@@ -953,6 +953,9 @@ api.arkiv.service.sync_obligations,arkiv,corporate.api.05,src/lib/arkiv/agreemen
 api.arkiv.service.sync_agreement_deadlines,arkiv,corporate.api.05,src/lib/arkiv/agreements/store.ts:syncAgreementDeadlines,todo,
 api.arkiv.agreements.dates.monthly_series,arkiv,corporate.api.05,"src/lib/arkiv/agreements/dates.ts:monthlySeries (pure; ported ahead at the owner's target, pinned by tests/parity/corporate/commitments_schedule)",todo,
 api.arkiv.agreements.derive,arkiv,corporate.api.05,"src/lib/arkiv/agreements/derive.ts:HORIZON,ObligationDraft,DeadlineDraft (value stubs, pinned by tests/parity/corporate/commitments_schedule)",todo,
+api.corporate.formation.documents.skatteverket.build_skatteverket,corporate,corporate.api.06,"src/lib/formation/documents/skatteverket.ts:buildSkatteverket (same chunk, part 2)",todo,
+api.corporate.formation.documents.stiftelseurkund.build_stiftelseurkund,corporate,corporate.api.06,"src/lib/formation/documents/stiftelseurkund.ts:buildStiftelseurkund (same chunk, part 2)",todo,
+api.corporate.formation.documents.styrelseprotokoll.build_styrelseprotokoll,corporate,corporate.api.06,"src/lib/formation/documents/styrelseprotokoll.ts:buildStyrelseprotokoll (same chunk, part 2)",todo,
 api.arkiv.service.is_arkiv_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivEnabled,todo,
 api.arkiv.service.is_arkiv_brain_enabled,arkiv,documents.api.01,src/lib/arkiv/flag.ts:isArkivBrainEnabled,todo,
 api.arkiv.service.capture_arkiv_event,arkiv,documents.api.01,src/lib/arkiv/events.ts:captureArkivEvent,todo,

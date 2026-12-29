@@ -430,3 +430,16 @@ tests,src/lib/commitments/__tests__/note-text.test.ts,done,cases 10/10: services
 tests,src/lib/commitments/__tests__/register-view.test.ts,done,cases 8/8: apps/web/src/lib/commitments/register-view.test.ts
 tests,src/lib/commitments/__tests__/schedule.test.ts,done,cases 11/11: services/api/src/api/tests/corporate/test_agreement_schedule.py
 tests,src/lib/commitments/__tests__/services.test.ts,done,cases 16/16: services/api/src/api/tests/corporate/test_commitments.py (the payments and dates in the database: needs_stub api.arkiv.service.sync_obligations)
+files,src/lib/formation/documents/aktieagaravtal.ts,done,services/api/src/api/corporate/formation/documents/aktieagaravtal.py; parity tests/parity/corporate/formation_documents
+files,src/lib/formation/documents/aktiebok.ts,done,services/api/src/api/corporate/formation/documents/aktiebok.py; parity tests/parity/corporate/formation_documents
+files,src/lib/formation/documents/answer-sheet.ts,done,services/api/src/api/corporate/formation/documents/answer_sheet.py; parity tests/parity/corporate/formation_documents
+files,src/lib/formation/documents/bank.ts,done,services/api/src/api/corporate/formation/documents/bank.py; parity tests/parity/corporate/formation_documents
+files,src/lib/formation/documents/bolaget-md.ts,done,services/api/src/api/corporate/formation/documents/bolaget_md.py; parity tests/parity/corporate/formation_documents
+files,src/lib/formation/documents/bolagsordning.ts,done,services/api/src/api/corporate/formation/documents/bolagsordning.py; parity tests/parity/corporate/formation_documents
+files,src/lib/formation/documents/facts.ts,done,services/api/src/api/corporate/formation/documents/facts.py; parity tests/parity/corporate/formation_documents
+files,src/lib/formation/documents/format.ts,done,services/api/src/api/corporate/formation/documents/format.py; parity tests/parity/corporate/formation_documents
+files,src/lib/formation/documents/index.ts,done,services/api/src/api/corporate/formation/documents/service.py; parity tests/parity/corporate/formation_documents
+files,src/lib/formation/documents/signatory.ts,done,services/api/src/api/corporate/formation/documents/signatory.py; parity tests/parity/corporate/formation_documents
+stubs,api.corporate.formation.documents.service.build_formation_document,done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/service.py
+stubs,api.corporate.formation.documents.bolaget_md.build_bolaget_markdown,done,ported by corporate.api.06: services/api/src/api/corporate/formation/documents/bolaget_md.py
+files,src/lib/formation/__tests__/documents.test.ts,todo,"cases 29/38 in services/api/src/api/tests/corporate/test_formation_documents.py; part 2 ports the stiftelseurkund, styrelseprotokoll and skatteverket cases, empties PENDING and renders the Word copy in the catalog cases"
