@@ -1908,11 +1908,11 @@ src/extensions/general/woocommerce/__tests__/skipped-orders.test.ts,test,webshop
 src/extensions/general/woocommerce/__tests__/verify-store.test.ts,test,webshops,16,428,done,services/api/src/api/tests/webshops/test_woocommerce_verify_store.py; cases 16/16
 src/extensions/general/zettle/__tests__/api-client.test.ts,test,webshops,5,48,done,services/api/src/api/tests/webshops/test_zettle_client.py; cases 5/5
 src/extensions/general/zettle/__tests__/api-routes.test.ts,test,webshops,12,366,done,services/api/src/api/tests/webshops/test_zettle_routes.py; cases 12/12
-src/extensions/general/zettle/__tests__/credentials.test.ts,test,webshops,2,30,todo,
-src/extensions/general/zettle/__tests__/oauth.test.ts,test,webshops,1,29,todo,
-src/extensions/general/zettle/__tests__/order-sync-claim.test.ts,test,webshops,1,60,todo,
-src/extensions/general/zettle/__tests__/order-sync.test.ts,test,webshops,26,349,todo,
-src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1,27,todo,
+src/extensions/general/zettle/__tests__/credentials.test.ts,test,webshops,2,30,done,services/api/src/api/tests/webshops/test_zettle_order_sync.py; cases 2/2
+src/extensions/general/zettle/__tests__/oauth.test.ts,test,webshops,1,29,done,services/api/src/api/tests/webshops/test_zettle_order_sync.py; cases 1/1
+src/extensions/general/zettle/__tests__/order-sync-claim.test.ts,test,webshops,1,60,done,services/api/src/api/tests/webshops/test_zettle_order_sync.py; cases 1/1
+src/extensions/general/zettle/__tests__/order-sync.test.ts,test,webshops,26,349,done,services/api/src/api/tests/webshops/test_zettle_order_sync.py; cases 26/26
+src/extensions/general/zettle/__tests__/settings-actions.test.ts,test,webshops,1,27,done,apps/web/src/extensions/general/zettle/lib/settings-actions.test.ts; cases 1/1
 src/i18n/__tests__/message-keys.test.ts,test,web_shell,2,102,done,"apps/web/src/i18n/message-keys.test.ts; cases 3/3, running since web_shell.web.05; the reference floor is relaxed from 500 to 50 until the module web chunks land (DECISIONS/FOLLOWUPS web_shell.web.05)"
 src/i18n/__tests__/root-client-namespaces.test.ts,test,web_shell,3,24,dropped,"its subject is dropped (DECISIONS 2026-12-02, web_shell.delta.01); cases 0/3"
 src/lib/__tests__/concurrency.test.ts,test,platform,8,64,done,services/api/src/api/tests/platform/test_concurrency.py; cases 8/8 (ported early by platform.api.03)
