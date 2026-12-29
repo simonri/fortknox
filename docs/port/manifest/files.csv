@@ -4191,7 +4191,7 @@ src/extensions/general/email/__tests__/smtp-service.test.ts,test,api,263,channel
 src/extensions/general/email/index.ts,extension,api,356,channels,channels.api.01,done,services/api/src/api/mail/email_extension.py; registerEmailService is api.mailer.provider.configure_email_service (api.common.init)
 src/extensions/general/email/lib/delivery-webhook.ts,extension,api,162,channels,channels.api.01,done,services/api/src/api/mail/delivery_webhook.py
 src/extensions/general/email/lib/email-provider.ts,extension,api,28,channels,channels.api.01,done,services/api/src/api/mailer/provider.py
-src/extensions/general/email/lib/resend-service.ts,extension,api,190,channels,channels.api.01,done,"services/api/src/api/mailer/resend.py (httpx, resend_inbound.resend_request)"
+src/extensions/general/email/lib/resend-service.ts,extension,api,190,channels,channels.api.01,done,"services/api/src/api/mailer/resend.py (httpx, resend_inbound.resend_request); the shipped MAIL_FROM placeholder counts as no sender"
 src/extensions/general/email/lib/sending-domains.ts,extension,api,713,channels,channels.api.01,done,"services/api/src/api/mail/sending_domains.py, queries in mail/repository.py"
 src/extensions/general/email/lib/smtp-service.ts,extension,api,244,channels,channels.api.01,done,services/api/src/api/mailer/smtp.py (the transport was ported by the platform module gate)
 src/extensions/general/email/manifest.json,extension,api,39,channels,channels.api.01,done,services/api/src/api/integrations/catalog.py (the definition); the variables are FORTKNOX_ settings (api.settings)

@@ -186,7 +186,10 @@ class TestSendEmail:
     await mail()
     assert [key for _, key in send.calls] == [None]
 
-  @pytest.mark.parametrize(("setting", "value"), [("RESEND_API_KEY", ""), ("MAIL_FROM", "noreply@localhost"), ("MAIL_FROM", "")])
+  @pytest.mark.parametrize(
+    ("setting", "value"),
+    [("RESEND_API_KEY", ""), ("MAIL_FROM", "noreply@localhost"), ("MAIL_FROM", ""), ("MAIL_FROM", "Fortknox <noreply@fortknox.example>")],
+  )
   async def test_unconfigured_sends_nothing(self, send: Send, monkeypatch: pytest.MonkeyPatch, setting: str, value: str) -> None:
     monkeypatch.setattr(settings, setting, value)
     assert ResendEmailService().is_configured() is False

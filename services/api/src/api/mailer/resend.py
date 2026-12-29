@@ -13,12 +13,15 @@ from api.common.js_error import error_message
 from api.common.logger import create_logger
 from api.mailer.service import SendEmailOptions, SendEmailResult
 from api.mailer.smtp import address_list, build_smtp_from_header
-from api.settings import settings
+from api.settings import Settings, settings
 from api.supplier_invoices.resend_inbound import ResendResult, resend_request
 
 log = create_logger("email")
 
 _UNCONFIGURED_FROM = "noreply@localhost"
+# The shipped FORTKNOX_MAIL_FROM is a placeholder too: a deployment still on it has set no sender (the TS's unset
+# RESEND_FROM_EMAIL). SMTP keeps sending from it, which is what local Mailpit uses.
+_PLACEHOLDER_SENDERS = frozenset({_UNCONFIGURED_FROM, parseaddr(Settings.model_fields["MAIL_FROM"].default)[1]})
 
 
 def build_from_header(*, from_name: str | None = None, from_: tuple[str, str] | None = None, from_address: str | None = None) -> str:
@@ -108,4 +111,4 @@ class ResendEmailService:
 
   def is_configured(self) -> bool:
     from_email = parseaddr(settings.MAIL_FROM)[1]
-    return bool(settings.RESEND_API_KEY) and "@" in from_email and from_email != _UNCONFIGURED_FROM
+    return bool(settings.RESEND_API_KEY) and "@" in from_email and from_email not in _PLACEHOLDER_SENDERS

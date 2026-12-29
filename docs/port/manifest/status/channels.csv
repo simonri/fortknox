@@ -33,7 +33,7 @@ tests,src/app/api/extensions/whatsapp-inbox/retention/cron/__tests__/route.test.
 files,src/extensions/general/email/index.ts,done,services/api/src/api/mail/email_extension.py; registerEmailService is api.mailer.provider.configure_email_service (api.common.init)
 files,src/extensions/general/email/lib/delivery-webhook.ts,done,services/api/src/api/mail/delivery_webhook.py
 files,src/extensions/general/email/lib/email-provider.ts,done,services/api/src/api/mailer/provider.py
-files,src/extensions/general/email/lib/resend-service.ts,done,"services/api/src/api/mailer/resend.py (httpx, resend_inbound.resend_request)"
+files,src/extensions/general/email/lib/resend-service.ts,done,"services/api/src/api/mailer/resend.py (httpx, resend_inbound.resend_request); the shipped MAIL_FROM placeholder counts as no sender"
 files,src/extensions/general/email/lib/sending-domains.ts,done,"services/api/src/api/mail/sending_domains.py, queries in mail/repository.py"
 files,src/extensions/general/email/lib/smtp-service.ts,done,services/api/src/api/mailer/smtp.py (the transport was ported by the platform module gate)
 files,src/extensions/general/email/__tests__/delivery-webhook.test.ts,done,services/api/src/api/tests/channels/test_email_delivery_webhook.py; cases 25/25
