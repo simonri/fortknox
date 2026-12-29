@@ -1521,7 +1521,7 @@ tests,src/lib/import/__tests__/sie-continuity.test.ts,done,services/api/src/api/
 files,src/lib/import/shared/__tests__/stated-fields.test.ts,done,services/api/src/api/tests/import_export/test_stated_fields.py
 tests,src/lib/import/shared/__tests__/stated-fields.test.ts,done,services/api/src/api/tests/import_export/test_stated_fields.py; cases 13/13
 db_objects,function:sie_append_plan,done,services/api/src/api/sie/append.py sie_append_plan
-db_objects,function:compute_prior_opening_balances,done,services/api/src/api/migration_providers/prior_opening_balances.py (line path and ledger-summary path); prior-opening-balances-summaries.pg.test.ts is import_export.tests.03
+db_objects,function:compute_prior_opening_balances,done,services/api/src/api/sie/prior_opening_balances.py (line path and ledger-summary path); prior-opening-balances-summaries.pg.test.ts is import_export.tests.03
 stubs,api.sie.append.read_sie_append_verdicts,done,ported by import_export.api.20 part 1
 stubs,api.sie.append.select_sie_append_entries,done,ported by import_export.api.20 part 1
 stubs,api.sie.append.invalid_skipped_vouchers,done,ported by import_export.api.20 part 1

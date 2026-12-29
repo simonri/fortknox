@@ -65,8 +65,9 @@ def _objects(parsed: Any) -> set[tuple[int, str, str]]:
   return {(value["sieDimNo"], value["code"], value["name"]) for value in parsed["dimensionValues"]}
 
 
-def _line_dimensions(parsed: Any) -> list[dict[str, str] | None]:
-  return [line.get("dimensions") for voucher in parsed["vouchers"] for line in voucher["lines"]]
+def _line_dimensions(parsed: Any) -> list[list[tuple[str, float, dict[str, str]]]]:
+  """Each voucher's lines by account: the export reads lines by their random id, so their order in a voucher is not kept."""
+  return [sorted((line["account"], line["amount"], line.get("dimensions") or {}) for line in voucher["lines"]) for voucher in parsed["vouchers"]]
 
 
 class TestCollectUsage:

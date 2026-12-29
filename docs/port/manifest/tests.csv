@@ -404,7 +404,7 @@ src/app/api/import/sie/__tests__/route.test.ts,test,import_export,5,143,done,ser
 src/app/api/import/sie/append-plan/__tests__/route.test.ts,test,import_export,6,116,done,services/api/src/api/tests/import_export/test_sie_append_plan_route.py; cases 6/6
 src/app/api/import/sie/create-accounts/__tests__/route.test.ts,test,import_export,8,153,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 8/8
 src/app/api/import/sie/execute/__tests__/jobs-routes.test.ts,test,import_export,27,363,done,services/api/src/api/tests/import_export/test_sie_import_routes.py; cases 27/27
-src/app/api/import/sie/parse/__tests__/route.test.ts,test,import_export,22,519,done,"services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22 (3 of them needs_stub: precheck_fiscal_period, diagnose_opening_balance_continuity; the parser's stand-ins are sie_fakes.py)"
+src/app/api/import/sie/parse/__tests__/route.test.ts,test,import_export,22,519,done,services/api/src/api/tests/import_export/test_sie_parse_route.py; cases 22/22
 src/app/api/import/sie/worker/cron/__tests__/route.test.ts,test,import_export,13,132,done,"services/api/src/api/tests/import_export/test_sie_invariants_cron.py; cases 12/13 (the CRON_SECRET case, run for both routes, has no counterpart: crons are actors)"
 src/app/api/import/skattekonto-file/execute/__tests__/route.test.ts,test,import_export,7,183,done,services/api/src/api/tests/import_export/test_skattekonto_file_execute.py; cases 7/7
 src/app/api/import/skattekonto-file/parse/__tests__/route.test.ts,test,import_export,10,177,done,services/api/src/api/tests/import_export/test_skattekonto_file_parse.py; cases 10/10
@@ -3175,15 +3175,15 @@ src/lib/import/__tests__/rc-basis-pairs.test.ts,test,import_export,11,159,done,s
 src/lib/import/__tests__/register-import-flow.test.ts,test,import_export,26,361,done,ported early by import_export.web.04: apps/web/src/lib/import/register-import-flow.test.ts; cases 26/26
 src/lib/import/__tests__/register-import-link.test.ts,test,import_export,4,32,done,apps/web/src/lib/import/register-import-link.test.ts; cases 4/4
 src/lib/import/__tests__/register-runs.test.ts,test,import_export,20,383,done,services/api/src/api/tests/import_export/test_register_runs.py; cases 20/20
-src/lib/import/__tests__/sie-admission.test.ts,test,import_export,8,128,todo,
-src/lib/import/__tests__/sie-amounts-without-target.test.ts,test,import_export,14,189,todo,
-src/lib/import/__tests__/sie-append-years.test.ts,test,import_export,5,92,todo,
-src/lib/import/__tests__/sie-append.test.ts,test,import_export,25,332,todo,
-src/lib/import/__tests__/sie-arrival.test.ts,test,import_export,6,120,todo,
+src/lib/import/__tests__/sie-admission.test.ts,test,import_export,8,128,done,services/api/src/api/tests/import_export/test_sie_admission.py; cases 8/8
+src/lib/import/__tests__/sie-amounts-without-target.test.ts,test,import_export,14,189,done,services/api/src/api/tests/import_export/test_sie_amounts_without_target.py; cases 14/14
+src/lib/import/__tests__/sie-append-years.test.ts,test,import_export,5,92,done,services/api/src/api/tests/import_export/test_sie_append_years.py; cases 5/5
+src/lib/import/__tests__/sie-append.test.ts,test,import_export,25,332,done,services/api/src/api/tests/import_export/test_sie_append.py; cases 25/25; the verdicts are the real sie_append_plan over a year the job imported
+src/lib/import/__tests__/sie-arrival.test.ts,test,import_export,6,120,done,services/api/src/api/tests/import_export/test_sie_arrival.py; cases 6/6
 src/lib/import/__tests__/sie-artifact-scan.test.ts,test,import_export,8,161,done,services/api/src/api/tests/import_export/test_sie_import_helpers.py; cases 8/8; ported early by import_export.api.01
 src/lib/import/__tests__/sie-class9-every-entry.test.ts,test,import_export,4,153,done,services/api/src/api/tests/import_export/test_sie_class9_every_entry.py; cases 4/4
 src/lib/import/__tests__/sie-class9-provider-year.pg.test.ts,pg_test,import_export,1,146,done,services/api/src/api/tests/import_export/test_pg_sie_class9_provider_year.py; cases 1/1
-src/lib/import/__tests__/sie-continuity.test.ts,test,import_export,33,506,todo,
+src/lib/import/__tests__/sie-continuity.test.ts,test,import_export,33,506,done,services/api/src/api/tests/import_export/test_sie_continuity.py; cases 33/33
 src/lib/import/__tests__/sie-dimension-value-events.test.ts,test,import_export,4,111,done,services/api/src/api/tests/import_export/test_sie_job_preparation.py; cases 4/4
 src/lib/import/__tests__/sie-dimensions-roundtrip.test.ts,test,import_export,3,231,done,services/api/src/api/tests/import_export/test_sie_dimensions.py; cases 3/3 (the round trip needs_stub compute_prior_opening_balances
 src/lib/import/__tests__/sie-eg-vat-mapping.test.ts,test,import_export,5,128,done,"services/api/src/api/tests/import_export/test_sie_eg_vat_mapping.py; cases 5/5, the review gate in apps/web/src/lib/import/account-vat-treatment.test.ts"
@@ -3215,11 +3215,11 @@ src/lib/import/__tests__/sie-job-worker-lost-lease.test.ts,test,import_export,3,
 src/lib/import/__tests__/sie-job-worker-reclaim.test.ts,test,import_export,4,62,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 4/4
 src/lib/import/__tests__/sie-job-worker-stall.test.ts,test,import_export,7,108,done,"services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the sweep not installed yet, a deploy order that cannot occur when the function is Python)"
 src/lib/import/__tests__/sie-job-worker-taken-source-voucher.test.ts,test,import_export,7,128,done,services/api/src/api/tests/import_export/test_sie_job_worker.py; cases 6/7 (dropped: the stop function not installed yet); sieSourceVoucherTaken in the same file
-src/lib/import/__tests__/sie-job.pg.test.ts,pg_test,import_export,33,608,done,"services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33, 2 needs_stub (compute_prior_opening_balances and the review acknowledgement)"
+src/lib/import/__tests__/sie-job.pg.test.ts,pg_test,import_export,33,608,done,services/api/src/api/tests/import_export/test_pg_sie_job.py and test_pg_sie_job_run.py; cases 33/33
 src/lib/import/__tests__/sie-legacy-recovery.test.ts,test,import_export,15,147,done,"services/api/src/api/tests/import_export/test_sie_legacy_recovery.py; cases 14/15 (dropped: an unavailable count, SQL count() is never null)"
 src/lib/import/__tests__/sie-live-corrections.test.ts,test,import_export,14,185,todo,
 src/lib/import/__tests__/sie-merge.test.ts,test,import_export,6,175,done,services/api/src/api/tests/import_export/test_sie_merge.py; cases 6/6
-src/lib/import/__tests__/sie-numbering-texts.test.ts,test,import_export,4,83,done,"services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4, the append's own half needs_stub api.sie.append.select_sie_append_entries"
+src/lib/import/__tests__/sie-numbering-texts.test.ts,test,import_export,4,83,done,services/api/src/api/tests/import_export/test_sie_numbering_texts.py; cases 4/4
 src/lib/import/__tests__/sie-object-balances.test.ts,test,import_export,30,472,done,services/api/src/api/tests/import_export/test_sie_object_balances.py; cases 30/30
 src/lib/import/__tests__/sie-org-number.test.ts,test,import_export,11,142,done,services/api/src/api/tests/import_export/test_sie_org_number.py; cases 11/11
 src/lib/import/__tests__/sie-parser-pbudget.test.ts,test,import_export,5,69,done,services/api/src/api/tests/import_export/test_sie_period_budgets.py; cases 5/5
@@ -3227,7 +3227,7 @@ src/lib/import/__tests__/sie-parser.test.ts,test,import_export,114,1809,done,"se
 src/lib/import/__tests__/sie-period-read.test.ts,test,import_export,8,61,done,services/api/src/api/tests/import_export/test_sie_period_read.py; cases 8/8 on real Postgres
 src/lib/import/__tests__/sie-post-import-sweep.test.ts,test,import_export,15,321,done,"services/api/src/api/tests/import_export/test_sie_post_import_sweep.py; cases 16/16, on real rows"
 src/lib/import/__tests__/sie-preview-mappings.test.ts,test,import_export,25,252,done,services/api/src/api/tests/import_export/test_sie_preview_mappings.py; cases 25/25; parity preview_mappings
-src/lib/import/__tests__/sie-reimport-closed-year.test.ts,test,import_export,9,180,done,"services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9, the 2 on what the export writes needs_stub compute_prior_opening_balances, which the export reads"
+src/lib/import/__tests__/sie-reimport-closed-year.test.ts,test,import_export,9,180,done,services/api/src/api/tests/import_export/test_sie_reimport_closed_year.py; cases 9/9
 src/lib/import/__tests__/sie-repeated-voucher-number.test.ts,test,import_export,6,99,done,services/api/src/api/tests/import_export/test_sie_repeated_voucher_number.py; cases 6/6
 src/lib/import/__tests__/sie-replace-linked-year.test.ts,test,import_export,5,199,done,services/api/src/api/tests/import_export/test_sie_fiscal_period.py; cases 5/5
 src/lib/import/__tests__/sie-result-transfer.test.ts,test,import_export,17,227,todo,
@@ -3287,7 +3287,7 @@ src/lib/import/shared/__tests__/encoding.test.ts,test,import_export,23,167,done,
 src/lib/import/shared/__tests__/file-columns.test.ts,test,import_export,7,99,done,apps/web/src/lib/import/shared/file-columns.test.ts; cases 7/7
 src/lib/import/shared/__tests__/iso20022-xml.test.ts,test,import_export,6,44,done,services/api/src/api/tests/import_export/test_iso20022_xml.py; cases 6/6; ported early by import_export.api.06
 src/lib/import/shared/__tests__/register-match.test.ts,test,import_export,24,242,done,services/api/src/api/tests/import_export/test_register_match.py; cases 24/24
-src/lib/import/shared/__tests__/stated-fields.test.ts,test,import_export,13,85,todo,
+src/lib/import/shared/__tests__/stated-fields.test.ts,test,import_export,13,85,done,services/api/src/api/tests/import_export/test_stated_fields.py; cases 13/13
 src/lib/import/shared/__tests__/workbook-reader.test.ts,test,import_export,18,286,done,"services/api/src/api/tests/import_export/test_workbook_reader.py; cases 17/18; dropped 1: withCentralDirectorySizes works around SheetJS, zipfile reads the central directory"
 src/lib/import/skattekonto-file/__tests__/parser.test.ts,test,import_export,29,316,done,services/api/src/api/tests/import_export/test_skattekonto_file_parser.py; cases 29/29
 src/lib/import/source-chart/__tests__/apply-source-chart.test.ts,test,import_export,33,551,done,apps/web/src/lib/import/source-chart/apply-source-chart.test.ts; cases 33/33; ported early by import_export.api.06
@@ -4225,7 +4225,7 @@ src/lib/reports/__tests__/opening-balances.test.ts,test,reports,28,542,done,"ser
 src/lib/reports/__tests__/operational-report-pdf-template.test.ts,test,reports,7,302,done,services/api/src/api/tests/reports/test_operational_report_pdf.py; cases 7/7; plus the dimension cross and 38 PDFs against Node (reports/operational_pdf.expected.json.gz)
 src/lib/reports/__tests__/periodisk-sammanstallning-csv.test.ts,test,reports,14,146,done,services/api/src/api/tests/reports/test_periodisk_sammanstallning_csv.py; cases 14/14
 src/lib/reports/__tests__/periodisk-sammanstallning.test.ts,test,reports,66,1473,done,"services/api/src/api/tests/reports/test_periodisk_sammanstallning.py; cases 66/66, booked as verifikat; the paged read the RPC cases compare with does not exist here, so those run over the journal lines and over the day summaries"
-src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_export,7,182,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the member and stranger case is needs_stub compute_prior_opening_balances (import_export), the others read Accounted's SQL until it lands; the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
+src/lib/reports/__tests__/project-opening-balances.pg.test.ts,pg_test,import_export,7,182,done,"services/api/src/api/tests/reports/test_pg_project_opening_balances.py; cases 6/7: the EXECUTE grants case is dropped (no database roles, PLAN 4.1 step 4), as is the one-overload assert (no SQL function)"
 src/lib/reports/__tests__/public-doc-templates.test.ts,test,reports,3,50,done,services/api/src/api/tests/reports/test_public_doc_templates.py; cases 3/3
 src/lib/reports/__tests__/rc-basis-gaps.test.ts,test,reports,24,510,done,ported early by reports.api.02: services/api/src/api/tests/reports/test_rc_basis_gaps.py; cases 24/24
 src/lib/reports/__tests__/report-budget-columns.test.ts,test,reports,6,242,done,"services/api/src/api/tests/reports/test_report_budget_columns.py; cases 6/6, over stored budget lines"
@@ -5192,7 +5192,7 @@ tests/pg/delete-last-voucher-released-pointers.pg.test.ts,pg_test,bookkeeping,13
 tests/pg/delete-last-voucher-storno-bank-row.pg.test.ts,pg_test,bookkeeping,4,204,done,services/api/src/api/tests/bookkeeping/test_pg_delete_last_voucher_storno_bank_row.py; cases 4/4
 tests/pg/delivery-note-number.pg.test.ts,pg_test,invoicing,4,101,done,services/api/src/api/tests/invoicing/test_pg_delivery_note_number.py; cases 4/4
 tests/pg/depreciation-schedule-storno-release.pg.test.ts,pg_test,assets,10,296,done,assets.delta.01 b0b481b9d..f55bc8614: +3/-1; services/api/src/api/tests/assets/test_pg_depreciation_schedule_storno_release.py; cases 10/10
-tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done,"services/api/src/api/tests/integrity/test_pg_derived_ib_untransferred_result.py; cases 14/14, all needs_stub (import_export, closing)"
+tests/pg/derived-ib-untransferred-result.pg.test.ts,pg_test,platform,12,282,done,services/api/src/api/tests/integrity/test_pg_derived_ib_untransferred_result.py; cases 14/14
 tests/pg/detach-underlag-duplicate.pg.test.ts,pg_test,documents,8,260,done,"services/api/src/api/tests/documents/test_pg_detach_underlag_duplicate.py (against api.documents.repository.detach_underlag_duplicate); cases 8/8 ('not a member' answered by the port's writer-role refusal, the JWT branch being the route context: DECISIONS documents.api.01)"
 tests/pg/detect-voucher-gaps.pg.test.ts,pg_test,bookkeeping,4,56,done,services/api/src/api/tests/bookkeeping/test_pg_detect_voucher_gaps.py; cases 4/4 (journal_rpc.detect_voucher_gaps)
 tests/pg/development-expenditure-model.pg.test.ts,pg_test,platform,10,281,done,services/api/src/api/tests/integrity/test_pg_development_expenditure_model.py; cases 10/10

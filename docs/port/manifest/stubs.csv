@@ -1124,7 +1124,7 @@ api.sie.service.run_sie_worker,import_export,import_export.api.01,src/lib/import
 api.invoices.service.check_invoice_payment_row_invariant,invoicing,import_export.api.01,src/lib/invoices/payment-row-invariant.ts:checkInvoicePaymentRowInvariant,done,ported: services/api/src/api/invoices/payment_row_invariant.py
 api.sie.service.detect_sie_encoding,import_export,import_export.api.01,src/lib/import/sie-parser.ts:detectEncoding,done,ported by import_export.api.05: services/api/src/api/sie/sie_encoding.py
 api.sie.service.generate_import_preview,import_export,import_export.api.01,src/lib/import/sie-import.ts:generateImportPreview,done,ported: services/api/src/api/sie/import_preview.py
-api.sie.service.diagnose_opening_balance_continuity,import_export,import_export.api.01,src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity,todo,
+api.sie.service.diagnose_opening_balance_continuity,import_export,import_export.api.01,src/lib/import/sie-continuity.ts:diagnoseOpeningBalanceContinuity,done,ported by import_export.api.20 part 1
 api.sie.service.run_pending_sie_bank_sweeps,import_export,import_export.api.01,src/lib/import/sie-post-import-sweep.ts:runPendingSIEBankSweeps,done,ported: services/api/src/api/sie/post_import_sweep.py
 api.skatteverket.service.assign_file_dedup_keys,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:assignFileDedupKeys,done,ported: services/api/src/api/skatteverket/skattekonto_dedup.py
 api.skatteverket.service.partition_file_rows,skatteverket,import_export.api.01,src/lib/skatteverket/skattekonto-dedup.ts:partitionFileRows,done,ported: services/api/src/api/skatteverket/skattekonto_dedup.py
@@ -1196,18 +1196,18 @@ api.reports.service.SIE_RESERVED_DIMENSIONS,reports,import_export.api.09,src/lib
 api.reports.service.generate_sie_export,reports,import_export.api.09,src/lib/reports/sie-export.ts:generateSIEExport (sie-dimensions-roundtrip.test.ts; needs_stub),done,landed with the reports module: services/api/src/api/reports/sie_export.py
 api.sie.service.write_sie_job_entries,import_export,import_export.api.10,function:write_sie_job_entries (sie-import-atomic.pg.test.ts; needs_stub),done,ported: services/api/src/api/sie/job_writer.py
 api.sie.service.prepare_sie_job,import_export,import_export.api.10,src/lib/import/sie-job-preparation.ts:prepareSIEJob (sie-import-legal-form-difference-account.test.ts; needs_stub),done,ported: services/api/src/api/sie/job_preparation.py
-api.sie.append.read_sie_append_verdicts,import_export,import_export.api.11,src/lib/import/sie-append.ts:readSIEAppendVerdicts,todo,
-api.sie.append.select_sie_append_entries,import_export,import_export.api.11,src/lib/import/sie-append.ts:selectSIEAppendEntries,todo,
-api.sie.append.invalid_skipped_vouchers,import_export,import_export.api.11,src/lib/import/sie-append.ts:invalidSkippedVouchers,todo,
-api.sie.append.append_conflict_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendConflictRefusal,todo,
-api.sie.append.append_invalid_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendInvalidRefusal,todo,
-api.sie.append.append_nothing_new_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendNothingNewRefusal,todo,
+api.sie.append.read_sie_append_verdicts,import_export,import_export.api.11,src/lib/import/sie-append.ts:readSIEAppendVerdicts,done,ported by import_export.api.20 part 1
+api.sie.append.select_sie_append_entries,import_export,import_export.api.11,src/lib/import/sie-append.ts:selectSIEAppendEntries,done,ported by import_export.api.20 part 1
+api.sie.append.invalid_skipped_vouchers,import_export,import_export.api.11,src/lib/import/sie-append.ts:invalidSkippedVouchers,done,ported by import_export.api.20 part 1
+api.sie.append.append_conflict_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendConflictRefusal,done,ported by import_export.api.20 part 1
+api.sie.append.append_invalid_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendInvalidRefusal,done,ported by import_export.api.20 part 1
+api.sie.append.append_nothing_new_refusal,import_export,import_export.api.11,src/lib/import/sie-append.ts:appendNothingNewRefusal,done,ported by import_export.api.20 part 1
 api.sie.result_transfer.book_file_result_transfer,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:bookFileResultTransfer,todo,
 api.sie.result_transfer.result_transfer_notice,import_export,import_export.api.11,src/lib/import/sie-result-transfer.ts:resultTransferNotice,todo,
 api.sie.service.sweep_bank_rows_after_sie_import,import_export,import_export.api.11,src/lib/import/sie-post-import-sweep.ts:sweepBankRowsAfterSIEImport,done,ported: services/api/src/api/sie/post_import_sweep.py
 api.sie.service.read_sie_undo_lock_refusal,import_export,import_export.api.11,src/lib/import/sie-period-read.ts:readSIEUndoLockRefusal (function:sie_undo_lock_refusal),done,ported: services/api/src/api/sie/period_read.py
 api.reports.service.find_untransferred_results,reports,import_export.api.11,src/lib/reports/imbalance-diagnosis.ts:findUntransferredResults,done,landed with the reports module: services/api/src/api/reports/imbalance_diagnosis.py
-api.sie.append.plan_sie_append,import_export,import_export.api.11,src/lib/import/sie-append.ts:planSIEAppend,todo,
+api.sie.append.plan_sie_append,import_export,import_export.api.11,src/lib/import/sie-append.ts:planSIEAppend,done,ported by import_export.api.20 part 1
 web:apps/web/src/components/onboarding/books/lib/job-progress.ts,onboarding,import_export.api.12,"src/components/onboarding/books/lib/job-progress.ts (web copy, whole, for job-progress.test.ts)",todo,
 api.migration_providers.visma_mapper,import_export,import_export.api.15,src/lib/providers/visma/mapper.ts (the mappers visma_config.py names),done,ported by import_export.api.15
 api.migration_providers.wint_mapper,import_export,import_export.api.15,src/lib/providers/wint/mapper.ts (the mappers wint_config.py names),done,ported by import_export.api.15
@@ -1244,7 +1244,7 @@ api.migration_providers.repair_imported_registers.run_register_repair,import_exp
 api.sie.bgmax.attach.attach_bg_max_deposits,import_export,import_export.api.17,src/lib/import/bgmax/attach.ts:attachBgMaxDeposits,done,ported by import_export.api.19 part 1
 api.sie.bgmax.parser.parse_bg_max,import_export,import_export.api.17,src/lib/import/bgmax/parser.ts:parseBgMax,done,ported by import_export.api.19 part 1
 api.sie.camt054.parser.parse_camt054,import_export,import_export.api.17,src/lib/import/camt054/parser.ts:parseCamt054,done,ported by import_export.api.19 part 2
-api.sie.append.appendable_sie_years,import_export,import_export.api.17,src/lib/import/sie-append.ts:appendableSIEYears,todo,
+api.sie.append.appendable_sie_years,import_export,import_export.api.17,src/lib/import/sie-append.ts:appendableSIEYears,done,ported by import_export.api.20 part 1
 api.cash_accounts.service.list_for_company,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:listForCompany,done,ported: services/api/src/api/cash_accounts/service.py
 api.cash_accounts.service.get_primary,banking,integrations_core.api.01,src/lib/cash-accounts/service.ts:getPrimary,done,ported: services/api/src/api/cash_accounts/service.py
 api.transactions.service.ingest_transactions,banking,integrations_core.api.01,src/lib/transactions/ingest.ts:ingestTransactions,done,ported: services/api/src/api/transactions/ingest.py (banking.api.08)
@@ -2494,7 +2494,7 @@ api.reports.service.build_opening_balances,reports,tenancy.api.02,src/lib/report
 api.reports.service.build_trial_balance_rows,reports,tenancy.api.02,src/lib/reports/kpi-aggregates.ts:buildTrialBalanceRows,done,"ported by reports.api.01: services/api/src/api/reports/trial_balance.py, re-exported from the service"
 api.reports.service.calculate_cash_position,reports,tenancy.api.02,src/lib/reports/kpi.ts:calculateCashPosition,done,"ported by reports.api.01: services/api/src/api/reports/kpi.py, re-exported from the service"
 api.reports.service.calculate_vat_liability,reports,tenancy.api.02,src/lib/reports/kpi.ts:calculateVatLiability,done,"ported by reports.api.01: services/api/src/api/reports/kpi.py, re-exported from the service"
-api.migration_providers.service.compute_prior_opening_balances,import_export,tenancy.api.02,"function:compute_prior_opening_balances (RPC, db_objects python_service)",todo,
+api.migration_providers.service.compute_prior_opening_balances,import_export,tenancy.api.02,"function:compute_prior_opening_balances (RPC, db_objects python_service)",done,ported by import_export.api.20 part 1
 api.deadlines.service.has_tax_relevant_fields,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:hasTaxRelevantFields,done,services/api/src/api/tax/deadline_generator.py
 api.deadlines.service.should_regenerate_tax_deadlines,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:shouldRegenerateTaxDeadlines,done,services/api/src/api/tax/deadline_generator.py
 api.deadlines.service.to_deadline_settings,tax,tenancy.api.02,src/lib/tax/deadline-generator.ts:toDeadlineSettings,done,services/api/src/api/tax/deadline_generator.py

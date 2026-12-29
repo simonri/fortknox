@@ -51,7 +51,7 @@ async def compute_prior_opening_balances(session: Any, company_id: Any, period_s
   python_service): the opening balance lines {account_number, debit, credit} derived from the periods before
   `period_start`, for the lines carrying every given dimension (company level, with the untransferred result, when
   none is given). Raises on failure."""
-  from api.migration_providers.prior_opening_balances import compute_prior_opening_balances as port
+  from api.sie.prior_opening_balances import compute_prior_opening_balances as port
 
   return await port(session, company_id, period_start, dimensions)
 
