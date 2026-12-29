@@ -239,6 +239,7 @@ tests,src/extensions/general/zettle/__tests__/order-sync.test.ts,done,services/a
 files,src/extensions/general/zettle/__tests__/settings-actions.test.ts,done,apps/web/src/extensions/general/zettle/lib/settings-actions.test.ts; cases 1/1
 tests,src/extensions/general/zettle/__tests__/settings-actions.test.ts,done,apps/web/src/extensions/general/zettle/lib/settings-actions.test.ts; cases 1/1
 chunks,webshops.api.04,done,"WooCommerce order sync and skipped orders, Zettle client, routes and purchase sync; ported in 2 parts"
+chunks,webshops.api.05,done,"order booking, booking lines, accounts, ingest and types; ported early by webshops.api.01 and .02, checked against the pin in 2 parts"
 files,src/lib/webshop-orders/__tests__/book-order.engine-input.json,done,"services/api/src/api/tests/webshops/fixtures/book_order.engine-input.json, copied verbatim"
 files,src/lib/webshop-orders/__tests__/book-order.engine-input.test.ts,done,services/api/src/api/tests/webshops/test_order_book_engine_input.py
 tests,src/lib/webshop-orders/__tests__/book-order.engine-input.test.ts,done,"services/api/src/api/tests/webshops/test_order_book_engine_input.py; cases 4/4 (the recorded engine really books: order, verifikat and business_events are real rows)"
