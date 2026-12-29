@@ -73,3 +73,13 @@ async def test_the_latest_version_not_superseded_wins_over_the_narrative(session
   assert (proposal["resultatdisposition"], proposal["proposed_dividend"]) == ("Styrelsens text.", 40_000)
   assert proposal["amounts"] is not None
   assert {key: float(value) for key, value in proposal["amounts"].items()} == amounts  # type: ignore[arg-type]
+
+
+async def test_a_version_with_an_empty_forvaltningsberattelse_still_wins_over_the_narrative(session: AsyncSession) -> None:
+  seeded = await seed_company(session)
+  await _narrative(session, seeded, "Narrativets text.", 50_000)
+  await _version(session, seeded, 1, {"forvaltningsberattelse": {}})
+  proposal = await _proposal(session, seeded)
+  assert proposal is not None
+  assert proposal["version_id"] is not None
+  assert (proposal["resultatdisposition"], proposal["proposed_dividend"], proposal["amounts"]) == (None, 0, None)

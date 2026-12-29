@@ -1,7 +1,8 @@
 """The access policies of company registers whose tables have no running pg test of their own that checks them:
 k10_owner_inputs, ku20_specification_numbers, ku31_filings, ku31_specification_numbers, owner_loans,
 owner_loan_interest, securities_and_contingencies, share_classes, share_register_events, share_register_settings,
-capital_changes, k3_transitions, budgets and
+capital_changes, dividends, dividend_distributions, shareholder_contributions, beneficial_owner_assessments,
+k3_transitions, budgets and
 budget_lines (test_pg_budgets.py's own RLS case waits on reports' upsert_budget_lines), and collection_sweep_hits'
 read. These cases close their db_objects policy rows at the platform module gate, as
 test_pg_bolaget_registers_access.py did at tenancy's.
@@ -22,7 +23,14 @@ from uuid import UUID
 
 import pytest
 from api.companies.scoping import company_scope
-from api.models.corporate import ShareRegisterEvent, ShareRegisterSetting
+from api.models.corporate import (
+  BeneficialOwnerAssessment,
+  Dividend,
+  DividendDistribution,
+  ShareholderContribution,
+  ShareRegisterEvent,
+  ShareRegisterSetting,
+)
 from api.models.platform import (
   Budget,
   BudgetLine,
@@ -64,6 +72,16 @@ async def _owner_loan(session: AsyncSession, s: Seeded) -> dict[str, Any]:
     c=s.company_id,
     p=ctx["party"],
   )
+  return ctx
+
+
+_INSERT_DIVIDEND = """INSERT INTO dividends (company_id, decided_on, decided_by, total_amount, record_date, record_date_basis, payment_date)
+  VALUES (:c, '2026-05-20', 'arsstamma', 1000, '2026-05-20', 'decision_date', '2026-06-01') RETURNING id"""
+
+
+async def _dividend(session: AsyncSession, s: Seeded) -> dict[str, Any]:
+  ctx = await _party(session, s)
+  ctx["dividend"] = await scalar(session, _INSERT_DIVIDEND, c=s.company_id)
   return ctx
 
 
@@ -192,6 +210,31 @@ REGISTERS: list[Register] = [
        VALUES (:c, 'minskning', '2026-06-01', 'extra_stamma', 10, 250, 'fri_fond', '2091') RETURNING id""",
     "decided_on = '2026-06-02'",
   ),
+  Register("dividends", Dividend, _nothing, _INSERT_DIVIDEND, "note = 'ändrad'"),
+  Register(
+    "dividend_distributions",
+    DividendDistribution,
+    _dividend,
+    """INSERT INTO dividend_distributions (company_id, dividend_id, party_id, share_count, amount)
+       VALUES (:c, :dividend, :party, 500, 1000) RETURNING id""",
+    "share_count = 501",
+  ),
+  Register(
+    "shareholder_contributions",
+    ShareholderContribution,
+    _party,
+    """INSERT INTO shareholder_contributions (company_id, party_id, kind, promised_on, amount, conditional)
+       VALUES (:c, :party, 'contribution', '2026-03-01', 50000, true) RETURNING id""",
+    "note = 'ändrad'",
+  ),
+  Register(
+    "beneficial_owner_assessments",
+    BeneficialOwnerAssessment,
+    _nothing,
+    """INSERT INTO beneficial_owner_assessments (company_id, assessed_on, basis, conclusion)
+       VALUES (:c, '2026-03-01', 'Aktieboken', 'no_beneficial_owner') RETURNING id""",
+    None,
+  ),
   Register(
     "budgets",
     Budget,
@@ -276,6 +319,23 @@ class TestCompanyRegisterPolicies:
         update(register.model).where(register.model.id == row_id).values(company_id=register.model.company_id).execution_options(synchronize_session=False)
       )
     assert changed.rowcount == 0  # type: ignore[attr-defined]
+
+
+async def test_a_member_deletes_a_dividends_distribution_and_a_viewer_does_not(session: AsyncSession) -> None:
+  """dividend_distributions' delete policy, the only one of these registers with one of its own to check."""
+  s = await seed_company(session)
+  ctx = await _dividend(session, s)
+  register = next(r for r in REGISTERS if r.table == "dividend_distributions")
+  row_id = await _insert(session, register, s, ctx, s.user_id)
+  viewer, member = await insert_user(session), await insert_user(session)
+  await insert_company_member(session, s.company_id, viewer, "viewer")
+  await insert_company_member(session, s.company_id, member, "member")
+  delete_row = text("DELETE FROM dividend_distributions WHERE id = :id")
+  async with as_user(session, viewer, s.company_id):
+    async with refused(session, "row-level security"):
+      await session.execute(delete_row, {"id": row_id})
+  async with as_user(session, member, s.company_id):
+    assert (await session.execute(delete_row, {"id": row_id})).rowcount == 1  # type: ignore[attr-defined]
 
 
 async def test_members_read_their_own_companys_sweep_hits_only(session: AsyncSession) -> None:

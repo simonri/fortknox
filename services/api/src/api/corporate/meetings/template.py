@@ -188,7 +188,7 @@ async def load_annual_report_proposal(session: AsyncSession, company_id: UUID, f
   signed), else from the narrative (the proposal and dividend the user entered)."""
   version = await repository.latest_annual_report(session, company_id, fiscal_period_id)
   report = (version[1] or {}).get("forvaltningsberattelse") if version else None
-  if version and report:
+  if version and report is not None:
     return {
       "version_id": version[0],
       "resultatdisposition": report.get("resultatdisposition"),

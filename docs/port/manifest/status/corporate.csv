@@ -638,3 +638,20 @@ tests,tests/pg/signing-requests.pg.test.ts,done,"cases 35/35 (test_pg_signing_re
 db_objects,policy:signing_requests.signing_requests_select_member,done,services/api/src/api/tests/integrity/test_pg_signing_requests.py
 db_objects,policy:signing_request_signers.signing_request_signers_select_member,done,services/api/src/api/tests/integrity/test_pg_signing_requests.py
 chunks,corporate.tests.01,done,parts 1 and 2
+db_objects,policy:beneficial_owner_assessments.insert own-company beneficial_owner_assessments,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[beneficial_owner_assessments]
+db_objects,policy:beneficial_owner_assessments.view own-company beneficial_owner_assessments,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[beneficial_owner_assessments]
+db_objects,policy:dividend_distributions.delete own-company dividend_distributions,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py test_a_member_deletes_a_dividends_distribution_and_a_viewer_does_not
+db_objects,policy:dividend_distributions.insert own-company dividend_distributions,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[dividend_distributions]
+db_objects,policy:dividend_distributions.update own-company dividend_distributions,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[dividend_distributions]
+db_objects,policy:dividend_distributions.view own-company dividend_distributions,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[dividend_distributions]
+db_objects,policy:dividends.insert own-company dividends,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[dividends]
+db_objects,policy:dividends.update own-company dividends,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[dividends]
+db_objects,policy:dividends.view own-company dividends,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[dividends]
+db_objects,policy:shareholder_contributions.insert own-company shareholder_contributions,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[shareholder_contributions]
+db_objects,policy:shareholder_contributions.update own-company shareholder_contributions,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[shareholder_contributions]
+db_objects,policy:shareholder_contributions.view own-company shareholder_contributions,done,services/api/src/api/tests/integrity/test_pg_company_register_policies.py TestCompanyRegisterPolicies[shareholder_contributions]
+events,signing.cancelled,done,services/api/src/api/events/types.py SigningCancelled; emitted through api.events.bus by signing/requests.py (cancel_signing_request)
+events,signing.completed,done,services/api/src/api/events/types.py SigningCompleted; emitted through api.events.bus by signing/ceremony.py (the last signature)
+events,signing.declined,done,services/api/src/api/events/types.py SigningDeclined; emitted through api.events.bus by signing/ceremony.py (a signer declines)
+events,signing.requested,done,services/api/src/api/events/types.py SigningRequested; emitted through api.events.bus by signing/requests.py (create_signing_request)
+events,signing.signer_signed,done,services/api/src/api/events/types.py SigningSignerSigned; emitted through api.events.bus by signing/ceremony.py (each signature)
