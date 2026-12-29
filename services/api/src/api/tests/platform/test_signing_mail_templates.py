@@ -1,9 +1,8 @@
 """Ports of src/lib/email/__tests__/signing-request-templates.test.ts, signing-completed-templates.test.ts and
 signing-mail-sender.test.ts.
 
-The mails print through corporate's signing leaves (format_signing_moment, format_signing_short_moment,
-company_initials, mail_logo), PortStubs until corporate.api.07: they are stood in with the answers the TS gives for
-these inputs (needs_stub). format_signing_deadline is platform's own and runs for real.
+The mails print through corporate's signing leaves (api.signing.format and api.signing.logo); only resolve_signing_logo, which fetches the
+logo, is replaced, as in the TS.
 """
 
 import re
@@ -29,21 +28,11 @@ from api.mailer.signing_request_templates import (
   generate_signing_request_email_text,
 )
 from api.signing import brand as signing_brand
-from api.signing import format as signing_format
 from api.signing import logo as signing_logo
 from api.signing.brand import SigningSenderBrand
 from api.signing.logo import MailLogo, SigningLogo
 
-_MOMENTS = {"2026-10-17T12:05:00.000Z": "17 oktober 2026 kl. 14:05"}
-_SHORT_MOMENTS = {"2026-10-17T11:00:00.000Z": "17 okt 2026, 13:00", "2026-10-17T12:05:00.000Z": "17 okt 2026, 14:05"}
 _DASHES = re.compile("[–—]")
-
-
-@pytest.fixture(autouse=True)
-def signing_leaves(monkeypatch: pytest.MonkeyPatch) -> None:
-  monkeypatch.setattr(signing_format, "format_signing_moment", lambda iso: _MOMENTS[iso])
-  monkeypatch.setattr(signing_format, "format_signing_short_moment", lambda iso: _SHORT_MOMENTS[iso])
-  monkeypatch.setattr(signing_logo, "company_initials", lambda name: {"Bolaget & Co AB": "BC"}[name])
 
 
 REQUEST = SigningRequestEmailData(
@@ -231,14 +220,9 @@ def mail_identity(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
       raise state["logo"]
     return state["logo"]
 
-  # mailLogo scales the 494x505 PNG to the mail's 48 px box: 47x48 (corporate's leaf, stood in).
-  def mail_logo(logo_url: str | None, logo: SigningLogo | None) -> MailLogo | None:
-    return MailLogo(src=logo_url, width=47, height=48) if logo_url and logo else None
-
   monkeypatch.setattr(brand_sender, "get_sender_for_company", get_sender_for_company)
   monkeypatch.setattr(signing_brand, "signing_sender_brand", signing_sender_brand)
   monkeypatch.setattr(signing_logo, "resolve_signing_logo", resolve_signing_logo)
-  monkeypatch.setattr(signing_logo, "mail_logo", mail_logo)
   return state
 
 

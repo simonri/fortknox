@@ -20,6 +20,7 @@ from datetime import date, timedelta
 from uuid import UUID, uuid4
 
 import pytest
+from api.common.db import sanctioned
 from api.companies.create_company import sync_team_to_company
 from api.tests.fixtures.pg import (
   Line,
@@ -1371,6 +1372,24 @@ class TestSigningSigners:
         await run(session, f"UPDATE signing_request_signers SET {change} WHERE id = :s", s=signer)
     async with refused(session, "SIGNING_SIGNER_FROZEN"):
       await run(session, "UPDATE signing_request_signers SET name = 'Annan' WHERE id = :s", s=signer)
+
+  async def test_sanctioned_signs_the_one_signer_it_names_and_closes_after_itself(self, session: AsyncSession) -> None:
+    s = await seed_company(session)
+    await signers_table(session)
+    await private_table(session)
+    request = await signing_request(session, s)
+    signer, other = await insert_signer(session, s, request), await insert_signer(session, s, request, 2)
+    sign = f"UPDATE signing_request_signers SET {SIGNED} WHERE id = :s"
+    keep = f"INSERT INTO signing_signer_private (signer_id, company_id) VALUES (:s, :c) ON CONFLICT (signer_id) DO UPDATE SET {SIGNATURE}"
+    for signer_id in (signer, other):
+      await run(session, "INSERT INTO signing_signer_private (signer_id, company_id) VALUES (:s, :c)", s=signer_id, c=s.company_id)
+    async with sanctioned(session, recording_signature=signer):
+      for statement, params in ((sign, {}), (keep, {"c": s.company_id, "h": "a" * 64})):
+        async with refused(session, "SIGNING_SIGNATURE_RPC_ONLY"):
+          await run(session, statement, s=other, **params)
+        await run(session, statement, s=signer, **params)
+    assert await scalar(session, "SELECT status FROM signing_request_signers WHERE id = :s", s=signer) == "signed"
+    assert not await scalar(session, "SELECT current_setting('gnubok.recording_signature', true)")
 
   async def test_a_signed_signer_is_never_deleted_outside_the_sandbox_teardown(self, session: AsyncSession) -> None:
     s = await seed_company(session)

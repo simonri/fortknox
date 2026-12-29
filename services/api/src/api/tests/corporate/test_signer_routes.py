@@ -18,6 +18,7 @@ from api.models.user import User
 from api.signing import ceremony, route, tokens, verify
 from api.signing import endpoints as signing_endpoints
 from api.signing.brand import SigningSenderBrand, signing_sender_brand
+from api.signing.signature_record import SignatureEvidence, record_signing_signature
 from api.tests.bookkeeping.conftest import anonymous, error_code
 from api.tests.corporate.conftest import done, refused
 from api.tests.fixtures.pg import insert_user
@@ -29,6 +30,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 PDF = b"%PDF"
 SHA = "ab" * 32
+EVIDENCE: SignatureEvidence = {
+  "given_name": "Erik",
+  "surname": "Eriksson",
+  "personnummer_hash": "0" * 64,
+  "personnummer_masked": "19900101-XXXX",
+  "completed_at": "2026-10-25T10:00:00Z",
+  "user_visible_data": "Jag signerar *Hyresavtal* för Bolaget AB.",
+  "signature_xml": "xml",
+  "ocsp_response": "ocsp",
+}
 
 
 class Signing:
@@ -166,9 +177,9 @@ class TestNotALiveLink:
 @pytest.mark.asyncio
 class TestDescribe:
   async def test_shows_the_signers_page_without_an_address_or_a_personnummer(self, signing: Signing) -> None:
-    # The TS case's Erik had signed. Only record_signing_signature may sign (its port is corporate.api.07), so here he declined.
-    erik = await signing.signer(2, "Erik Eriksson")
-    await signing.sql("UPDATE signing_request_signers SET status = 'declined', declined_at = now() WHERE id = :s", s=erik)
+    erik = await signing.signer(2, "Erik Eriksson", bankid_session_id="sess-erik")
+    signed = await record_signing_signature(signing.session, erik, "sess-erik", EVIDENCE)
+    assert not isinstance(signed, str)
     res = await signing.call()
     assert (res.status_code, res.headers["cache-control"]) == (200, "private, no-store")
     data = res.json()["data"]
@@ -199,7 +210,7 @@ class TestDescribe:
       },
       "signers": [
         {"position": 1, "name": "Anna Andersson", "role_label": "VD", "status": "pending", "signed_at": None},
-        {"position": 2, "name": "Erik Eriksson", "role_label": None, "status": "declined", "signed_at": None},
+        {"position": 2, "name": "Erik Eriksson", "role_label": None, "status": "signed", "signed_at": signed["signed_at"]},
       ],
     }
     assert "anna@example.se" not in res.text
