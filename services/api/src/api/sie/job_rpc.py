@@ -663,6 +663,8 @@ async def claim_sie_import_bank_sweep(session: AsyncSession, company_id: Id, imp
 async def record_sie_import_bank_sweep(session: AsyncSession, company_id: Id, import_id: Id, summary: Mapping[str, Any]) -> bool:
   """`record_sie_import_bank_sweep`: the finished sweep's receipt, which keeps its claim's attempt. Only a claimed sweep can
   be recorded."""
+  if not isinstance(summary, Mapping):
+    raise RpcError("record_sie_import_bank_sweep: p_summary must be a JSON object", "22023")
   recorded = await _row(
     session,
     """
